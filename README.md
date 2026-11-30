@@ -96,7 +96,7 @@ In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props
 
 ## Layout
 
-The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts), and render with no JS. An Astro site uses `Header.astro` and `Footer.astro`, which take no props and render them from the route. A site's layout composes them with the display controls and passes only what is its own.
+The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). An Astro site uses `Header.astro` and `Footer.astro`, which take no props; `Header.astro` passes its route as `currentPath`. A site's layout composes them with the display controls and passes only what is its own.
 
 ```astro
 ---
@@ -107,7 +107,7 @@ import Footer from '@metacensus/library-ui/Footer.astro'
 <Footer />
 ```
 
-A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` (`organization.url`) makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
+A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
 
 ```tsx
 <SiteHeader origin={organization.url} actions={<Button>Log in</Button>} />

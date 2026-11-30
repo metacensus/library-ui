@@ -4,8 +4,6 @@ import { FOOTER_COLUMNS, TEXT_LICENCE } from '../site/links.js'
 import { Footer } from './Footer.js'
 import { onOrigin } from './origin.js'
 
-/** The organization's footer: the site's link columns, the copyright and the
- *  licence line. */
 export function SiteFooter({ origin }: { origin?: string }) {
   const id = useId()
   return (

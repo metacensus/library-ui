@@ -5,8 +5,6 @@ import { Header } from './Header.js'
 import { Nav } from './Nav.js'
 import { onOrigin } from './origin.js'
 
-/** The organization's main bar: the site links, the link `currentPath` falls
- *  under marked current, and `actions` (by default Join us, off its own page). */
 export function SiteHeader({
   currentPath,
   origin,
@@ -18,7 +16,7 @@ export function SiteHeader({
 }) {
   const path = currentPath?.replace(/\/?$/, '/')
   const current = (href: string) =>
-    href === '/' ? path === '/' : !!path?.startsWith(href)
+    href === '/' ? path === '/' : path?.startsWith(href)
   return (
     <Header
       className="mc-main-bar"

@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test'
 
 const origin = 'https://www.metacensus.org'
 
-// Both mounted live, as an app on another origin renders them, with its own actions.
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.evaluate((origin) => {

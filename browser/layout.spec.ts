@@ -113,6 +113,13 @@ test.describe('with JS disabled', () => {
   })
 })
 
+test('the header and footer render in no island', async ({ page }) => {
+  await page.goto('/')
+  await expect(
+    page.locator('astro-island header, astro-island footer'),
+  ).toHaveCount(0)
+})
+
 test('the licence line reads with its space inside the footer, clear of the display button at 375 px', async ({
   page,
 }) => {
