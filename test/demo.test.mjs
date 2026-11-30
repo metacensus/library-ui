@@ -16,16 +16,6 @@ const NOT_ELEMENTS = new Set([
   './package.json',
 ])
 
-/** Published elements no page shows yet. */
-const PENDING = new Set([
-  'pdf/PdfPage',
-  'pdf/PdfReader',
-  'pdf/configurePdf',
-  'pdf/quadFromRect',
-  'pdf/quadsFromFractions',
-  'pdf.css',
-])
-
 /** The names `package.json`'s `exports` publishes, as a page lists them. */
 async function published() {
   const names = []
@@ -100,11 +90,10 @@ test('listed reads only a list of quoted names', () => {
   }
 })
 
-test('every published element is shown by a page or pending, and nothing else is named', async () => {
+test('every published element is shown by a page, and nothing else is named', async () => {
   const pages = shown()
   const named = pages.flatMap(({ names }) => names ?? [])
   const elements = await published()
-  const unknown = [...named, ...PENDING].filter((n) => !elements.includes(n))
 
   assert.deepEqual(
     pages.filter(({ names }) => !names).map(({ file }) => file),
@@ -112,14 +101,13 @@ test('every published element is shown by a page or pending, and nothing else is
     'pages with no `shows` list of string literals',
   )
   assert.deepEqual(
-    elements.filter((n) => !named.includes(n) && !PENDING.has(n)),
+    elements.filter((n) => !named.includes(n)),
     [],
-    'published elements that no page shows and the pending list does not hold',
+    'published elements that no page shows',
   )
-  assert.deepEqual(unknown, [], 'names that are not published elements')
   assert.deepEqual(
-    named.filter((n) => PENDING.has(n)),
+    named.filter((n) => !elements.includes(n)),
     [],
-    'names both shown and pending',
+    'names that are not published elements',
   )
 })

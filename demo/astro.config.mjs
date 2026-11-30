@@ -21,6 +21,7 @@ const alias = Object.entries(exports)
   }))
 
 export default defineConfig({
+  devToolbar: { enabled: false },
   integrations: [react()],
   vite: { resolve: { alias } },
 })
