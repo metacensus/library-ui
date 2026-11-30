@@ -88,7 +88,7 @@
   );
   --mc-tint-blue-ink: light-dark(var(--mc-blue-bold), var(--mc-blue-mid));
 
-  /* Marks, apart from the UI roles: solid and reversed as TRADEMARKS.md fixes. */
+  /* Marks. */
   --mc-mark-solid: var(--mc-purple-bold);
   --mc-mark-reversed: var(--mc-white);
   --mc-arrow-reversed: var(--mc-purple-mid);

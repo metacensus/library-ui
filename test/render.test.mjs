@@ -1161,7 +1161,6 @@ test('an inverse Button is white on Purple ink, 3:1 on Purple and night, label 4
       styles,
     )[1],
   ]
-  // It reads the same in light and dark.
   for (const value of reads) assert.equal(resolve(value, true), resolve(value))
   const [fill, label, hover, ring] = reads.map((value) => resolve(value))
   assert.equal(fill.toUpperCase(), '#FFF')

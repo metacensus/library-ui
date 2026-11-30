@@ -69,7 +69,6 @@
   .mc-stroke-reversed {
     stroke: var(--mc-mark-reversed);
   }
-  /* The arrow reverses to Amethyst, the mark to white. */
   .mc-arrow.mc-stroke-auto {
     stroke: light-dark(var(--mc-mark-solid), var(--mc-arrow-reversed));
   }
@@ -384,8 +383,7 @@
   .mc-button-danger:hover:not(:disabled) {
     background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
   }
-  /* For a Purple or night ground, where primary vanishes: primary's pair
-     swapped, each role the same in light and dark. */
+  /* For a Purple or night ground, where primary vanishes. */
   .mc-button-inverse {
     background: var(--mc-ink-on-fill);
     color: var(--mc-action);
