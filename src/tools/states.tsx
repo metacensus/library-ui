@@ -1,4 +1,10 @@
-import type { ComponentProps, HTMLAttributes, ReactNode } from 'react'
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react'
 import { Button } from './Button.js'
 import { cn } from './cn.js'
 import { Notice } from './Notice.js'
@@ -8,18 +14,25 @@ type LoadingStateProps = HTMLAttributes<HTMLDivElement> & {
   lines?: number
 }
 
-/** A placeholder while a view loads: its label, announced politely, over
- *  `lines` pulsing bars that `.still` stops. `aria-busy` belongs on the region
- *  being filled, not here, where it would silence the label. */
+/** A placeholder while a view loads: its label over `lines` pulsing bars that
+ *  `.still` stops. The label is drawn on the server; a hidden status region
+ *  mounts empty and takes the label after, so it is announced, politely. */
 export function LoadingState({
   label = 'Loading',
   lines = 3,
   className,
   ...props
 }: LoadingStateProps) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   return (
-    <div role="status" className={cn('mc-loading', className)} {...props}>
-      <p className="mc-loading-label">{label}</p>
+    <div className={cn('mc-loading', className)} {...props}>
+      <p className="mc-loading-label" aria-hidden="true">
+        {label}
+      </p>
+      <div role="status" className="mc-loading-status">
+        {mounted && label}
+      </div>
       <div aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => (
           <div key={i} className="mc-loading-bar" />

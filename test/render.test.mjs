@@ -172,8 +172,8 @@ test('the states render on the server', () => {
   const loading = renderToString(
     h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
   )
-  assert.match(loading, /role="status"/)
-  assert.match(loading, /Loading papers/)
+  assert.match(loading, /<p[^>]*aria-hidden="true"[^>]*>Loading papers<\/p>/)
+  assert.match(loading, /<div role="status"[^>]*><\/div>/)
   assert.doesNotMatch(loading, /aria-busy/)
   assert.equal(loading.match(/mc-loading-bar/g)?.length, 2)
 
@@ -195,6 +195,10 @@ test('the states render on the server', () => {
   )
   for (const text of ['None yet', 'Nothing here.', 'href="/new"'])
     assert.ok(empty.includes(text), text)
+  assert.doesNotMatch(
+    renderToString(h(ui.EmptyState, null, 'Nothing here.')),
+    /mc-empty-action/,
+  )
 })
 
 test('a Field wires its label, control and error together', () => {

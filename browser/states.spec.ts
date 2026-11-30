@@ -39,10 +39,12 @@ test('axe reports no violations in light or dark', async ({ page }) => {
   }
 })
 
-test('the loading state announces its label and the error its message', async ({
+test('the loading state announces its label once, and the error its message', async ({
   page,
 }) => {
   await expect(page.getByRole('status')).toHaveText('Loading papers')
+  const tree = await page.locator('main').ariaSnapshot()
+  expect(tree.split('Loading papers').length - 1, tree).toBe(1)
   await expect(page.getByRole('alert')).toContainText(
     'The server did not answer.',
   )
