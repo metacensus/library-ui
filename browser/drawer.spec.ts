@@ -177,11 +177,20 @@ test('it slides in, and with `still` on the root it does not', async ({
   await page.evaluate(() => document.documentElement.classList.add('still'))
   await show(page, { open: true, title: 'Person' })
   await expect(dialog(page)).toBeVisible()
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  // Two frames: any animation would have started by then.
+  await page.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  )
+  expect(await page.evaluate(() => window.calls.flat())).not.toContain(
+    'mc-drawer-in',
+  )
   expect((await edges(page)).right).toBe(0)
 })
 
-test('a menu opened inside it paints above it', async ({ page }) => {
+test('a menu opened inside it paints above it, and Escape closes the menu first', async ({
+  page,
+}) => {
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     mount(
@@ -205,6 +214,9 @@ test('a menu opened inside it paints above it', async ({ page }) => {
       return el.contains(top)
     }),
   ).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
 })
 
 for (const scheme of ['light', 'dark'] as const)

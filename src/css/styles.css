@@ -660,7 +660,6 @@
     box-sizing: border-box;
     height: 100%;
     padding: 1rem;
-    outline: none;
   }
   .mc-drawer[data-entering] {
     animation: mc-drawer-in 200ms ease-out;
@@ -685,7 +684,7 @@
   }
   @keyframes mc-fade-in {
     from {
-      opacity: 0;
+      background-color: transparent;
     }
   }
 
