@@ -99,6 +99,84 @@ test('in an open Dialog, the first Escape clears and the second closes it', asyn
   await expect.poll(() => calls(page)).toEqual([['close']])
 })
 
+test('a clearing Escape stops at the input; in an empty input it reaches the ancestors', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    mount(
+      h(
+        'div',
+        {
+          onKeyDown: (e: { key: string; preventDefault: () => void }) =>
+            calls.push(['ancestor', e.key]),
+        },
+        h(ui.SearchInput, {
+          label: 'Filter',
+          defaultValue: 'ab',
+          onChange: (v: string) => calls.push([v]),
+        }),
+      ),
+    )
+  })
+  await box(page).focus()
+  await page.keyboard.press('Escape')
+  await expect(box(page)).toHaveValue('')
+  expect(await calls(page)).toEqual([['']])
+  await page.keyboard.press('Escape')
+  expect(await calls(page)).toEqual([[''], ['ancestor', 'Escape']])
+})
+
+test("a caller's onKeyDown that prevents Escape stops the clear", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    mount(
+      h(ui.SearchInput, {
+        label: 'Filter',
+        defaultValue: 'ab',
+        onChange: (v: string) => calls.push([v]),
+        onKeyDown: (e: { key: string; preventDefault: () => void }) =>
+          e.preventDefault(),
+      }),
+    )
+  })
+  await box(page).focus()
+  await page.keyboard.press('Escape')
+  await expect(box(page)).toHaveValue('ab')
+  expect(await calls(page)).toEqual([])
+})
+
+test('Space on the clear button clears and returns focus to the input', async ({
+  page,
+}) => {
+  await mount(page, { label: 'Filter', defaultValue: 'ab' })
+  await clear(page).focus()
+  await page.keyboard.press('Space')
+  await expect(box(page)).toHaveValue('')
+  await expect(box(page)).toBeFocused()
+  expect(await calls(page)).toEqual([['']])
+})
+
+test('controlled, a clear reports an empty value and the input shows the value it is given', async ({
+  page,
+}) => {
+  await mount(page, { label: 'Filter', value: 'x' })
+  await clear(page).click()
+  expect(await calls(page)).toEqual([['']])
+  await expect(box(page)).toHaveValue('x')
+})
+
+for (const state of ['disabled', 'readOnly'])
+  test(`${state}, it has no clear button`, async ({ page }) => {
+    await mount(page, { label: 'Filter', defaultValue: 'ab', [state]: true })
+    await expect(box(page)).toHaveValue('ab')
+    await expect(clear(page)).toHaveCount(0)
+  })
+
 test('Tab goes from Before to the input, the clear button and After, and Enter on the button clears', async ({
   page,
   browserName,

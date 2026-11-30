@@ -410,6 +410,10 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.match(labelled, /<input[^>]* type="search"/)
   assert.doesNotMatch(labelled, /<button/)
 
+  const given = renderToString(h(ui.SearchInput, { label: 'Filter', id: 'q' }))
+  assert.match(given, /<input[^>]* id="q"/)
+  assert.ok(given.includes('for="q"'))
+
   const named = renderToString(
     h(ui.SearchInput, { 'aria-label': 'Filter rows', defaultValue: 'ab' }),
   )

@@ -53,7 +53,12 @@ export function SearchInput({
 
   return (
     <Field className={cn('mc-search', className)}>
-      {label !== undefined && <Label>{label}</Label>}
+      {/* Label spreads its props over the Field's id: pass `htmlFor` only when set. */}
+      {label !== undefined && (
+        <Label {...(props.id !== undefined && { htmlFor: props.id })}>
+          {label}
+        </Label>
+      )}
       <div className="mc-search-box">
         <Input
           {...props}
@@ -64,10 +69,13 @@ export function SearchInput({
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => {
             onKeyDown?.(e)
-            // Prevented, Escape clears the input and leaves a Dialog open;
-            // in an empty input it passes on, and closes the Dialog.
+            // An Escape that ends an IME composition clears nothing.
+            if (e.nativeEvent.isComposing) return
+            // Escape that clears goes no further, so a Dialog or other
+            // ancestor stays as it is; in an empty input it passes on.
             if (e.key === 'Escape' && clearable && !e.defaultPrevented) {
               e.preventDefault()
+              e.stopPropagation()
               clear()
             }
           }}
