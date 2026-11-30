@@ -1,0 +1,64 @@
+---
+import { DisplayChoices, Rail } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Sampler from '../layouts/Sampler.astro'
+
+export const shows = ['Rail', 'SectionShell']
+
+const sections = ['People', 'Studies', 'Datasets', 'Reviews', 'Settings'].map(
+  (label, i) => ({ href: `#${label.toLowerCase()}`, label, current: i === 1 }),
+)
+const many = Array.from({ length: 12 }, (_, i) => ({
+  href: `#section-${i + 1}`,
+  label: `Section ${i + 1}`,
+}))
+---
+
+<Sampler title="Shell">
+  <h1>Shell</h1>
+
+  <Example id="SectionShell" title="SectionShell" props="rail, links, label, children, className">
+    <p class="note">
+      The whole shell, in two frames of one page: each frame is its own viewport,
+      so the wide one keeps the rail beside the section and the 375px one folds it
+      under Sections. The toggle works with no JS. A theme chosen in one frame
+      reaches the other on reload.
+    </p>
+    <iframe class="shell-frame" src="/shell/frame" title="SectionShell at the page's width"></iframe>
+    <iframe class="shell-frame shell-narrow" src="/shell/frame" title="SectionShell at 375px"></iframe>
+  </Example>
+
+  <Example id="Rail" title="Rail" props="sections, label, footer, className; section current">
+    <p class="note">DisplayChoices as its footer</p>
+    <div class="rail-frame">
+      <Rail sections={sections}>
+        <DisplayChoices slot="footer" client:load />
+      </Rail>
+    </div>
+    <p class="note">no footer</p>
+    <div class="rail-frame"><Rail sections={sections} /></div>
+    <p class="note">twelve sections</p>
+    <div class="rail-frame"><Rail sections={many} /></div>
+  </Example>
+</Sampler>
+
+<style is:global>
+  .shell-frame,
+  .rail-frame {
+    display: block;
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .shell-frame {
+    width: 100%;
+    height: 36rem;
+  }
+  .shell-frame.shell-narrow {
+    width: 375px;
+    max-width: 100%;
+  }
+  .rail-frame {
+    max-width: 15rem;
+  }
+</style>

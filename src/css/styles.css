@@ -214,6 +214,104 @@
     }
   }
 
+  /* App shell: the rail beside the section. Under 48rem the rail is a bar
+     whose toggle shows its panel in flow, a checkbox as in Nav. */
+  .mc-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-rail {
+    position: relative;
+    background: var(--mc-ground);
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  .mc-rail .mc-nav-menu {
+    margin: 0.5rem 1rem;
+  }
+  .mc-rail-panel {
+    display: none;
+  }
+  .mc-nav-toggle:checked ~ .mc-rail-panel {
+    display: block;
+  }
+  .mc-rail-links {
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+  }
+  .mc-rail-links a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 3px solid transparent;
+    color: var(--mc-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .mc-rail-links a:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-rail-links a[aria-current='true'] {
+    border-inline-start-color: var(--mc-line-accent);
+    background: var(--mc-tint-purple-fill);
+    color: var(--mc-ink-accent);
+  }
+  .mc-rail-footer {
+    margin-inline: 0.5rem;
+    padding: 1rem 0.75rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-section {
+    min-width: 0;
+  }
+  .mc-section-links {
+    display: flex;
+    gap: 1.5rem;
+    padding-inline: 1rem;
+    border-bottom: 1px solid var(--mc-hairline);
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .mc-section-links a {
+    padding-block: 0.75rem;
+    border-bottom: 2px solid transparent;
+    color: var(--mc-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .mc-section-links a:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-section-links a[aria-current='page'] {
+    border-bottom-color: var(--mc-line-accent);
+    color: var(--mc-ink-accent);
+  }
+  /* Both lists scroll, which would clip a ring drawn outside the link. */
+  .mc-rail-links a:focus-visible,
+  .mc-section-links a:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  .mc-section-content {
+    min-width: 0;
+    padding: 1rem;
+  }
+  @media (min-width: 48rem) {
+    .mc-shell {
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+    .mc-rail {
+      border-bottom: 0;
+      border-inline-end: 1px solid var(--mc-hairline);
+    }
+    .mc-rail-panel {
+      display: block;
+      position: sticky;
+      top: 0;
+      max-height: 100dvh;
+      overflow-y: auto;
+    }
+  }
+
   /* Footer. */
   .mc-footer {
     display: flex;
