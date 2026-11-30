@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createElement as h } from 'react'
+import { compile } from 'tailwindcss4'
 // Loaded before the guards below: ContributorCard's portal imports it, and
 // react-dom probes for `window` as it loads, not as it renders.
 import 'react-dom'
@@ -378,6 +379,17 @@ test('the tailwind3 preset builds bg-mc-card with and without a modifier', () =>
   )
   assert.ok(css.includes('background-color: var(--mc-card)'))
   assert.ok(css.includes('color-mix(in srgb, var(--mc-card) 50%, transparent)'))
+})
+
+test('theme.css builds bg-mc-card under Tailwind 4, with and without a modifier', async () => {
+  const tw = await compile(
+    `${read('../src/css/theme.css')}\n@tailwind utilities;`,
+  )
+  const css = tw.build(['bg-mc-card', 'bg-mc-card/50'])
+  assert.ok(css.includes('background-color: var(--mc-card)'))
+  assert.ok(
+    css.includes('color-mix(in oklab, var(--mc-card) 50%, transparent)'),
+  )
 })
 
 test('styles.css wraps the Header and keeps control labels on one line', () => {
