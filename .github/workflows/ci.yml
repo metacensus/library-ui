@@ -96,12 +96,33 @@ jobs:
       - run: make browsers
       - run: make test-browser
 
+  react18:
+    name: React 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: make deps
+      - run: npm i --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: make browsers
+      - run: make typecheck test test-browser
+
   # The only required check from this workflow: a skipped job reports as passing,
   # so this fails unless every check succeeded.
   ci:
     name: CI
     if: always()
-    needs: [lint, typecheck, build, test, browser]
+    needs: [lint, typecheck, build, test, browser, react18]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -111,4 +132,5 @@ jobs:
           [ "${{ needs.typecheck.result }}" = success ] &&
           [ "${{ needs.build.result }}" = success ] &&
           [ "${{ needs.test.result }}" = success ] &&
-          [ "${{ needs.browser.result }}" = success ]
+          [ "${{ needs.browser.result }}" = success ] &&
+          [ "${{ needs.react18.result }}" = success ]

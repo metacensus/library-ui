@@ -122,7 +122,7 @@ export function PageView({
   const [near, setNear] = useState(false)
   // Drawing the text layer drops a selection in it, so one kept for a
   // selection is drawn again only for a new view.
-  const textFor = useRef<View>()
+  const textFor = useRef<View | undefined>(undefined)
   const placed = useMemo(
     () => (view ? place(marks, view.page.pageNumber, view.viewport) : []),
     [marks, view],

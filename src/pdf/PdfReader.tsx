@@ -85,11 +85,13 @@ export function PdfReader({
   const [shown, setShown] = useState(1)
   const [said, setSaid] = useState('')
   const [goal, setGoal] = useState<Goal>()
-  const reached = useRef<Goal>()
-  const wanted = useRef<Goal>()
-  const place = useRef<Place>()
+  const reached = useRef<Goal | undefined>(undefined)
+  const wanted = useRef<Goal | undefined>(undefined)
+  const place = useRef<Place | undefined>(undefined)
   // Where the view stood when `place` was last set; any scroll away is a person's.
-  const scrolledTo = useRef<{ top: number; left: number }>()
+  const scrolledTo = useRef<{ top: number; left: number } | undefined>(
+    undefined,
+  )
 
   const failOpen = (error: unknown) => loaded?.live() && fail(error)
 
@@ -142,7 +144,9 @@ export function PdfReader({
   const now = useRef({ zoom, scale: 0 })
   // A pinch or ctrl+wheel in progress: the pages wear a transform until the
   // zoom it ends at is drawn, so no rect is read while it is set.
-  const gesture = useRef<{ ratio: number; at: number; done?: boolean }>()
+  const gesture = useRef<
+    { ratio: number; at: number; done?: boolean } | undefined
+  >(undefined)
   // A new place supersedes a jump still waiting for its page.
   const capture = (at?: number) => {
     if (!box || !now.current.scale) return
