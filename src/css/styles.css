@@ -214,6 +214,104 @@
     }
   }
 
+  /* App shell: the rail beside the section. Under 48rem the rail is a bar
+     whose toggle shows its panel in flow, a checkbox as in Nav. */
+  .mc-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-rail {
+    position: relative;
+    background: var(--mc-ground);
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  .mc-rail .mc-nav-menu {
+    margin: 0.5rem 1rem;
+  }
+  .mc-rail-panel {
+    display: none;
+  }
+  .mc-nav-toggle:checked ~ .mc-rail-panel {
+    display: block;
+  }
+  .mc-rail-links {
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+  }
+  .mc-rail-links a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 3px solid transparent;
+    color: var(--mc-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .mc-rail-links a:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-rail-links a[aria-current='true'] {
+    border-inline-start-color: var(--mc-line-accent);
+    background: var(--mc-tint-purple-fill);
+    color: var(--mc-ink-accent);
+  }
+  .mc-rail-footer {
+    margin-inline: 0.5rem;
+    padding: 1rem 0.75rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-section {
+    min-width: 0;
+  }
+  .mc-section-links {
+    display: flex;
+    gap: 1.5rem;
+    padding-inline: 1rem;
+    border-bottom: 1px solid var(--mc-hairline);
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .mc-section-links a {
+    padding-block: 0.75rem;
+    border-bottom: 2px solid transparent;
+    color: var(--mc-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .mc-section-links a:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-section-links a[aria-current='page'] {
+    border-bottom-color: var(--mc-line-accent);
+    color: var(--mc-ink-accent);
+  }
+  /* Both lists scroll, which would clip a ring drawn outside the link. */
+  .mc-rail-links a:focus-visible,
+  .mc-section-links a:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  .mc-section-content {
+    min-width: 0;
+    padding: 1rem;
+  }
+  @media (min-width: 48rem) {
+    .mc-shell {
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+    .mc-rail {
+      border-bottom: 0;
+      border-inline-end: 1px solid var(--mc-hairline);
+    }
+    .mc-rail-panel {
+      display: block;
+      position: sticky;
+      top: 0;
+      max-height: 100dvh;
+      overflow-y: auto;
+    }
+  }
+
   /* Footer. */
   .mc-footer {
     display: flex;
@@ -395,6 +493,147 @@
     margin-top: 0.75rem;
   }
 
+  /* Description list. */
+  .mc-dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+  }
+  .mc-dl > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+  .mc-dl dt {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .mc-dl dd {
+    margin: 0;
+    color: var(--mc-ink);
+    overflow-wrap: anywhere;
+  }
+  .mc-dl .mc-dl-empty {
+    color: var(--mc-ink-secondary);
+  }
+
+  /* Disclosure card. */
+  .mc-disclosure {
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+  }
+  .mc-disclosure-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .mc-disclosure-summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-disclosure-summary:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-disclosure-summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  /* The marker: a chevron of two currentColor borders, so it draws in forced colours. */
+  .mc-disclosure-summary::after {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 150ms;
+  }
+  .mc-disclosure[open] > .mc-disclosure-summary::after {
+    transform: rotate(-135deg);
+  }
+  :root.still .mc-disclosure-summary::after {
+    transition: none;
+  }
+  .mc-disclosure-body {
+    padding: 1rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-disclosure-body > :first-child {
+    margin-top: 0;
+  }
+  .mc-disclosure-body > :last-child {
+    margin-bottom: 0;
+  }
+  /* Paper cannot open a card: print shows every detail. */
+  @media print {
+    .mc-disclosure::details-content {
+      content-visibility: visible;
+    }
+    .mc-disclosure-summary::after {
+      display: none;
+    }
+  }
+
+  /* Checklist. */
+  .mc-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--mc-ink);
+  }
+  /* The label wraps beside the mark on its first line, never under it. */
+  .mc-checklist-item {
+    position: relative;
+    padding-left: 1.5rem;
+  }
+  .mc-checklist-item::before {
+    content: '';
+    position: absolute;
+    top: calc(0.5lh - 0.5rem);
+    left: 0;
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--mc-ink-secondary);
+    border-radius: 0.1875rem;
+  }
+  .mc-checklist-done::before {
+    border-color: var(--mc-ink-accent);
+    background: var(--mc-ink-accent);
+  }
+  /* The check: two borders, as the disclosure's chevron is drawn, so it stays in forced colours. */
+  .mc-checklist-done::after {
+    content: '';
+    position: absolute;
+    top: calc(0.5lh - 0.3125rem);
+    left: 0.375rem;
+    box-sizing: border-box;
+    width: 0.3125rem;
+    height: 0.5625rem;
+    border-right: 2px solid var(--mc-ground);
+    border-bottom: 2px solid var(--mc-ground);
+    transform: rotate(45deg);
+  }
+  .mc-checklist-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* Dialog: the native modal; the UA centres it. */
   .mc-dialog {
     display: flex;
@@ -519,6 +758,14 @@
   .mc-choice input {
     accent-color: var(--mc-fill-solid);
   }
+  .mc-choice:has(.mc-choice-description) {
+    align-items: baseline;
+  }
+  .mc-choice-description {
+    display: block;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
   .mc-radio-group {
     display: flex;
     flex-direction: column;
@@ -531,6 +778,109 @@
     margin: 0;
     color: var(--mc-alert-ink);
     font-size: 0.875rem;
+  }
+
+  /* Segmented control. */
+  .mc-segmented {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+  .mc-segments {
+    display: inline-flex;
+    align-self: flex-start;
+    border: 1px solid var(--mc-line-input);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+  }
+  .mc-segment {
+    padding: 0.375rem 0.875rem;
+    border: 1px solid transparent;
+    border-radius: var(--mc-radius);
+    color: var(--mc-ink);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mc-segment:hover {
+    background: var(--mc-surface);
+  }
+  .mc-segment:has(:checked) {
+    border-color: var(--mc-line-accent);
+    background: var(--mc-fill-solid);
+    color: var(--mc-ink-on-fill);
+  }
+  .mc-segment:has(:focus-visible) {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+
+  /* Menu and Popover: a panel portalled to the end of the body, at the
+     drawer's layer, so one opened inside a drawer paints above it. React Aria
+     places it and caps its height; it scrolls inside. */
+  .mc-popover {
+    z-index: 50;
+    box-sizing: border-box;
+    overflow: auto;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--mc-ink) 20%, transparent);
+  }
+  .mc-popover > [role='dialog'] {
+    padding: 0.75rem 1rem;
+    outline: none;
+  }
+  .mc-menu {
+    min-width: var(--trigger-width);
+    padding: 0.25rem;
+    outline: none;
+  }
+  .mc-menu > section:not(:first-child) {
+    margin-block-start: 0.25rem;
+    padding-block-start: 0.25rem;
+    border-block-start: 1px solid var(--mc-hairline);
+  }
+  .mc-menu-header {
+    padding: 0.375rem 0.75rem;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .mc-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--mc-radius);
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+  }
+  .mc-menu-item[data-focused] {
+    background: var(--mc-surface);
+  }
+  .mc-menu-item[data-focus-visible] {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  .mc-menu-item[data-disabled] {
+    color: var(--mc-ink-secondary);
+    cursor: not-allowed;
+  }
+  /* A check, drawn as the two strokes of a rotated corner. */
+  .mc-menu-item[role='menuitemcheckbox']::before {
+    content: '';
+    box-sizing: border-box;
+    width: 0.375rem;
+    height: 0.75rem;
+    margin-inline: 0.25rem;
+    transform: rotate(45deg) translate(-0.0625rem, -0.0625rem);
+  }
+  .mc-menu-item[data-selected]::before {
+    border-block-end: 2px solid currentColor;
+    border-inline-end: 2px solid currentColor;
   }
 
   /* Floating controls: a round icon button fixed to the viewport, with a panel

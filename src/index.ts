@@ -9,12 +9,17 @@ export * from './marks/geometry.js'
 export { Footer } from './chrome/Footer.js'
 export { Header } from './chrome/Header.js'
 export { Nav, type NavLink } from './chrome/Nav.js'
+export { Rail } from './chrome/Rail.js'
+export { SectionShell } from './chrome/SectionShell.js'
 export { SiteFooter } from './chrome/SiteFooter.js'
 export { SiteHeader } from './chrome/SiteHeader.js'
 export { Button } from './tools/Button.js'
+export { Checklist } from './tools/Checklist.js'
 export { Chip } from './tools/Chip.js'
 export { cn } from './tools/cn.js'
 export { Dialog } from './tools/Dialog.js'
+export { DescriptionList } from './tools/DescriptionList.js'
+export { DisclosureCard } from './tools/DisclosureCard.js'
 export {
   formatBibtex,
   formatCitationText,
@@ -34,6 +39,9 @@ export {
 } from './tools/form.js'
 export { Notice } from './tools/Notice.js'
 export { EmptyState, ErrorState, LoadingState } from './tools/states.js'
+export { SegmentedControl } from './tools/SegmentedControl.js'
+export { Menu } from './tools/Menu.js'
+export { Popover } from './tools/Popover.js'
 export {
   AUDIENCES,
   AUDIENCE_LABELS,

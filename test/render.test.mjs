@@ -3,18 +3,39 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
 import { compile } from 'tailwindcss4'
-// Loaded before the guards below: ContributorCard's portal imports it, and
-// react-dom probes for `window` as it loads, not as it renders.
+// Loaded before the guards below: ContributorCard's portal imports react-dom and
+// the composite controls import React Aria, and both probe for `window` as they
+// load, not as they render.
 import 'react-dom'
+import 'react-aria-components/Menu'
+import 'react-aria-components/RadioGroup'
 import { renderToString } from 'react-dom/server'
 
-// A browser global read while rendering throws.
+// A browser global read while rendering throws. React Aria alone, with its
+// strings package `@internationalized`, may probe for one, on a line reading
+// `typeof <name>`, and it answers as on a server.
+const probes = (frame, name) => {
+  const at = /\(?((?:file:\/\/)?\/[^()]+):(\d+):\d+\)?$/.exec(frame)
+  if (!at) return false
+  const path = at[1].startsWith('file:') ? fileURLToPath(at[1]) : at[1]
+  if (!/\/node_modules\/(react-aria|@internationalized)\//.test(path))
+    return false
+  const line = readFileSync(path, 'utf8').split('\n')[at[2] - 1]
+  return new RegExp(`typeof\\s+${name}\\b`).test(line)
+}
 for (const name of [
   'window',
   'document',
@@ -24,6 +45,7 @@ for (const name of [
 ]) {
   Object.defineProperty(globalThis, name, {
     get() {
+      if (probes(new Error().stack.split('\n')[2], name)) return undefined
       throw new Error(`${name} read during render`)
     },
   })
@@ -148,6 +170,56 @@ test('the nav disclosure is a checkbox its label controls', () => {
   assert.ok(html.includes(`for="${id}"`))
 })
 
+const shell = (rail = {}, section = {}) =>
+  renderToString(
+    h(
+      ui.SectionShell,
+      {
+        rail: h(ui.Rail, {
+          sections: [
+            { href: '/people/', label: 'People', current: true },
+            { href: '/studies/', label: 'Studies' },
+          ],
+          footer: h('button', null, 'Theme'),
+          ...rail,
+        }),
+        label: 'People',
+        links: [
+          { href: '/people/', label: 'Directory' },
+          { href: '/people/invites/', label: 'Invites', current: true },
+        ],
+        ...section,
+      },
+      h('h1', null, 'Invites'),
+    ),
+  )
+
+test('SectionShell renders the rail, the section nav, then one main, with no script', () => {
+  const html = shell()
+  assert.doesNotMatch(html, /<script/)
+  assert.match(
+    html,
+    /<nav[^>]*aria-label="Sections".*aria-current="true"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+  )
+  assert.equal(html.match(/aria-current="true"/g).length, 1)
+  assert.deepEqual(currentLinks(html), ['Invites'])
+  assert.equal(html.match(/<main/g).length, 1)
+})
+
+test("the rail's disclosure is a checkbox its label controls", () => {
+  const html = shell()
+  const id = /<input id="([^"]+)" type="checkbox"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.ok(html.includes(`for="${id}"`))
+})
+
+test('with no links SectionShell renders no section nav, and with no footer the rail none', () => {
+  const html = shell({ footer: undefined }, { links: undefined })
+  assert.equal(html.match(/<nav/g).length, 1)
+  assert.doesNotMatch(html, /mc-rail-footer/)
+  assert.equal(shell({}, { links: [] }).match(/<nav/g).length, 1)
+})
+
 test('the tools render on the server', () => {
   const html = renderToString(
     h(
@@ -226,6 +298,73 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   assert.ok(!ok.includes('mc-notice-info'))
 })
 
+test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
+  const html = renderToString(
+    h(ui.DescriptionList, {
+      className: 'extra',
+      items: [
+        { label: 'Title', value: 'A record' },
+        { label: 'Steward', value: h('a', { href: '/ada' }, 'Ada') },
+        { label: 'Funding', value: null },
+        { label: 'Source', value: '' },
+        { label: 'Issues', value: 0 },
+      ],
+    }),
+  )
+  assert.ok(
+    html.startsWith(
+      '<dl class="mc-dl extra"><div><dt>Title</dt><dd>A record</dd></div>',
+    ),
+  )
+  assert.ok(html.includes('<dd><a href="/ada">Ada</a></dd>'))
+  const dash = '<dd class="mc-dl-empty">—</dd>'
+  assert.ok(html.includes(`<dt>Funding</dt>${dash}`))
+  assert.ok(html.includes(`<dt>Source</dt>${dash}`))
+  assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
+})
+
+test('a DisclosureCard renders a native details with its summary first, and open as an attribute', () => {
+  const card = (props) =>
+    renderToString(
+      h(ui.DisclosureCard, { summary: 'S', ...props }, h('p', null, 'D')),
+    )
+  const closed = card({ className: 'extra' })
+  assert.equal(
+    closed,
+    '<details class="mc-disclosure extra"><summary class="mc-disclosure-summary">S</summary><div class="mc-disclosure-body"><p>D</p></div></details>',
+  )
+  assert.doesNotMatch(closed, /role=|aria-expanded|<script/)
+  assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
+})
+
+test('a Checklist says each state in hidden words when read-only, and is native checkboxes with onToggle', () => {
+  const items = [
+    { label: 'Draft', done: true },
+    { label: 'Field', done: false },
+  ]
+  const list = (props) =>
+    renderToString(h(ui.Checklist, { items, ...props })).replaceAll(
+      '<!-- -->',
+      '',
+    )
+  assert.equal(
+    list({ className: 'extra' }),
+    '<ul class="mc-checklist extra"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span>Draft</li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span>Field</li></ul>',
+  )
+  assert.match(
+    list({ doneLabel: 'Fait', notDoneLabel: 'À faire' }),
+    /Fait: <\/span>Draft.*À faire: <\/span>Field/,
+  )
+  const togglable = list({ onToggle: () => {} })
+  const boxes = togglable.match(/<input[^>]*>/g) ?? []
+  assert.equal(boxes.length, 2)
+  assert.ok(boxes.every((box) => box.includes('type="checkbox"')))
+  assert.ok(boxes[0].includes('checked=""'))
+  assert.ok(!boxes[1].includes('checked'))
+  assert.ok(togglable.includes('<span>Draft</span></label>'))
+  assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
+})
+
 test('the states render on the server', () => {
   const loading = renderToString(
     h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
@@ -268,6 +407,71 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes(`for="${id}"`))
   assert.ok(html.includes(`aria-describedby="${id}-error"`))
   assert.ok(html.includes('aria-invalid="true"'))
+})
+
+test('a SegmentedControl renders a labelled group of native radios with no script', () => {
+  const html = renderToString(
+    h(ui.SegmentedControl, {
+      label: 'Span',
+      name: 'span',
+      options: [
+        { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' },
+      ],
+      defaultValue: 'week',
+    }),
+  )
+  const label = /<span class="mc-label" id="([^"]+)"/.exec(html)?.[1]
+  assert.ok(label)
+  assert.match(
+    html,
+    new RegExp(`role="radiogroup"[^>]*aria-labelledby="${label}"`),
+  )
+  const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
+  for (const attribute of [
+    'type="radio"',
+    'name="span"',
+    'value="week"',
+    'tabindex="0"',
+  ])
+    assert.ok(checked.includes(attribute), attribute)
+  assert.doesNotMatch(html, /<script/)
+})
+
+test('a Menu and a Popover render their trigger alone, collapsed, with no script', () => {
+  for (const [node, popup] of [
+    [
+      h(ui.Menu, { trigger: 'Actions', items: [{ id: 'a', label: 'A' }] }),
+      'true',
+    ],
+    [h(ui.Popover, { trigger: 'i', label: 'About' }, 'Text'), 'dialog'],
+  ]) {
+    const html = renderToString(node)
+    const button = /^<button[^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [
+      'class="mc-button mc-button-secondary"',
+      `aria-haspopup="${popup}"`,
+      'aria-expanded="false"',
+    ])
+      assert.ok(button.includes(attribute), attribute)
+    assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
+  }
+})
+
+test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
+  assert.throws(() => renderToString(h(() => typeof window)), /window read/)
+  const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
+  for (const pkg of ['react-aria', '@internationalized/x']) {
+    mkdirSync(join(dir, pkg), { recursive: true })
+    const file = join(dir, pkg, 'reads.mjs')
+    writeFileSync(
+      file,
+      'export const probe = () => typeof window\nexport const plain = () => window\n',
+    )
+    const { probe, plain } = await import(pathToFileURL(file))
+    assert.equal(probe(), 'undefined', pkg)
+    assert.throws(plain, /window read/, pkg)
+  }
 })
 
 test('DisplayControls renders its button and a closed panel of theme and motion', () => {
@@ -618,6 +822,22 @@ test('the success Notice reads the purple tint fill and the accent ink, 4.5:1 in
   }
 })
 
+test("the rail's current section reads the purple tint fill and the accent ink, 4.5:1 in light and dark", () => {
+  const rule = /\.mc-rail-links a\[aria-current='true'\] \{([^}]*)\}/.exec(
+    styles,
+  )[1]
+  const fill = /background:\s*([^;]+);/.exec(rule)[1]
+  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
+  assert.equal(fill, 'var(--mc-tint-purple-fill)')
+  assert.equal(ink, 'var(--mc-ink-accent)')
+  for (const dark of [false, true]) {
+    assert.ok(
+      contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
+      dark ? 'dark' : 'light',
+    )
+  }
+})
+
 test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark', () => {
   const rule = /\.mc-control \{([^}]*)\}/.exec(styles)[1]
   assert.equal(
@@ -626,6 +846,55 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
   )
   for (const dark of [false, true]) {
     const line = resolve('var(--mc-line-input)', dark)
+    const card = resolve('var(--mc-card)', dark)
+    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+  }
+})
+
+test('a described radio is named by its label and described by its description, in the secondary ink', () => {
+  const html = renderToString(
+    h(ui.RadioGroup, {
+      legend: 'Pick',
+      name: 'pick',
+      options: [
+        { value: 'a b', label: 'A', description: 'What A means.' },
+        { value: 'c', label: 'C' },
+      ],
+    }),
+  )
+  const [described, plain] = html.match(/<input[^>]*>/g)
+  assert.doesNotMatch(described, /aria-(labelledby|describedby)="[^"]*\s/)
+  const labelledby = /aria-labelledby="([^"]+)"/.exec(described)[1]
+  const describedby = /aria-describedby="([^"]+)"/.exec(described)[1]
+  assert.ok(html.includes(`<span id="${labelledby}">A</span>`))
+  assert.match(
+    html,
+    new RegExp(
+      `<span (?=[^>]*id="${describedby}")(?=[^>]*class="mc-choice-description")[^>]*>What A means\\.</span>`,
+    ),
+  )
+  assert.doesNotMatch(plain, /aria-labelledby|aria-describedby/)
+  assert.ok(html.includes('<span>C</span>'))
+
+  const rule = /\.mc-choice-description \{([^}]*)\}/.exec(styles)[1]
+  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
+  assert.equal(ink, 'var(--mc-ink-secondary)')
+  for (const dark of [false, true]) {
+    for (const ground of ['card', 'ground']) {
+      const on = resolve(`var(--mc-${ground})`, dark)
+      assert.ok(contrast(resolve(ink, dark), on) >= 4.5, `${ground} ${dark}`)
+    }
+  }
+})
+
+test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
+  const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(
+    /border-color:\s*([^;]+);/.exec(rule)[1],
+    'var(--mc-line-accent)',
+  )
+  for (const dark of [false, true]) {
+    const line = resolve('var(--mc-line-accent)', dark)
     const card = resolve('var(--mc-card)', dark)
     assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
   }

@@ -1,0 +1,83 @@
+---
+import { Checklist, Chip, DescriptionList, DisclosureCard } from '@metacensus/library-ui'
+import { createElement as h } from 'react'
+import Example from '../components/Example.astro'
+import Sampler from '../layouts/Sampler.astro'
+import { STEPS, Togglable } from '../records/Checklists.tsx'
+
+export const shows = ['DescriptionList', 'DisclosureCard', 'Checklist']
+
+// React nodes, not Astro markup: a value is a prop, and Astro renders no JSX passed as one.
+const items = [
+  { label: 'Title', value: 'Household survey, wave 3' },
+  { label: 'Steward', value: h('a', { href: '#DescriptionList' }, 'Ada Sample') },
+  { label: 'Licence', value: h(Chip, { family: 'blue' }, 'CC BY 4.0') },
+  { label: 'Updated', value: '2026-11-20' },
+  { label: 'Open issues', value: 0 },
+  { label: 'Funding', value: null },
+  {
+    label: 'Source',
+    value: 'https://example.org/archive/surveys/household/wave-3/release-notes',
+  },
+]
+---
+
+<Sampler title="Records">
+  <h1>Records</h1>
+  <p class="note">The record is invented.</p>
+
+  <Example
+    id="DescriptionList"
+    title="DescriptionList"
+    props="items: { label, value }[]; an empty value shows —"
+  >
+    <DescriptionList items={items} />
+    <div class="sampler-narrow">
+      <DescriptionList items={items} />
+    </div>
+    <p class="note">The second list sits in a narrow wrapper, so it holds one column.</p>
+  </Example>
+
+  <Example
+    id="DisclosureCard"
+    title="DisclosureCard"
+    props="summary; children (the detail); open; onToggle; name"
+  >
+    <div class="sampler-stack">
+      <DisclosureCard summary="Household survey, wave 3">
+        <DescriptionList items={items} />
+      </DisclosureCard>
+      <DisclosureCard summary="Methods" open>
+        <p>Households answer the same questions each wave, so a change between waves is a change in the households.</p>
+      </DisclosureCard>
+      <DisclosureCard summary="A long summary, such as the full title of a catalogued release, wraps beside the marker and never runs under it">
+        <p>The detail follows the summary.</p>
+      </DisclosureCard>
+    </div>
+    <p class="note">The second card starts open. None of them ships JS.</p>
+  </Example>
+
+  <Example
+    id="Checklist"
+    title="Checklist"
+    props="items: { label, done }[]; onToggle(index, done) makes each item a checkbox; doneLabel, notDoneLabel"
+  >
+    <div class="grid">
+      <Checklist items={STEPS} />
+      <Togglable client:load />
+    </div>
+    <p class="note">The first list ships no JS, and the second’s boxes toggle.</p>
+  </Example>
+</Sampler>
+
+<style is:global>
+  .sampler-narrow {
+    max-width: 16rem;
+    margin-top: 2rem;
+  }
+  .sampler-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+</style>
