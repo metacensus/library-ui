@@ -468,6 +468,15 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
   }
 })
 
+test('a Drawer renders nothing on the server, open or closed', () => {
+  for (const open of [true, false])
+    for (const naming of [{ title: 'Person' }, { label: 'Person' }])
+      assert.equal(
+        renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
+        '',
+      )
+})
+
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
   const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
