@@ -129,7 +129,8 @@ export const Checkbox = forwardRef<
 type RadioGroupProps = {
   legend: ReactNode
   name: string
-  options: { value: string; label: ReactNode }[]
+  /** A description is phrasing content: it sits in the option's label. */
+  options: { value: string; label: ReactNode; description?: ReactNode }[]
   value?: string
   defaultValue?: string
   onChange?: (value: string) => void
@@ -147,27 +148,50 @@ export function RadioGroup({
   className,
 }: RadioGroupProps) {
   const field = useContext(FieldContext)
+  const id = useId()
   return (
     <fieldset
       className={cn('mc-radio-group', className)}
       aria-describedby={field?.invalid ? field.errorId : undefined}
     >
       <legend className="mc-label">{legend}</legend>
-      {options.map((o) => (
-        <label key={o.value} className="mc-choice">
-          <input
-            type="radio"
-            name={name}
-            value={o.value}
-            checked={value === undefined ? undefined : value === o.value}
-            defaultChecked={
-              defaultValue === undefined ? undefined : defaultValue === o.value
-            }
-            onChange={() => onChange?.(o.value)}
-          />
-          <span>{o.label}</span>
-        </label>
-      ))}
+      {options.map((o, i) => {
+        // The index, not the value, names the ids: a value may hold a space.
+        const ids = o.description !== undefined && {
+          label: `${id}-${i}-label`,
+          description: `${id}-${i}-description`,
+        }
+        return (
+          <label key={o.value} className="mc-choice">
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              checked={value === undefined ? undefined : value === o.value}
+              defaultChecked={
+                defaultValue === undefined
+                  ? undefined
+                  : defaultValue === o.value
+              }
+              onChange={() => onChange?.(o.value)}
+              aria-labelledby={ids ? ids.label : undefined}
+              aria-describedby={ids ? ids.description : undefined}
+            />
+            <span>
+              {ids ? (
+                <>
+                  <span id={ids.label}>{o.label}</span>
+                  <span id={ids.description} className="mc-choice-description">
+                    {o.description}
+                  </span>
+                </>
+              ) : (
+                o.label
+              )}
+            </span>
+          </label>
+        )
+      })}
     </fieldset>
   )
 }

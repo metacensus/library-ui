@@ -653,6 +653,14 @@
   .mc-choice input {
     accent-color: var(--mc-fill-solid);
   }
+  .mc-choice:has(.mc-choice-description) {
+    align-items: baseline;
+  }
+  .mc-choice-description {
+    display: block;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
   .mc-radio-group {
     display: flex;
     flex-direction: column;
