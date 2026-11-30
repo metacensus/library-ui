@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear())
 })
 
-// The choices on `<html>`; `mc-pointer` marks a press, not a choice.
+// `mc-pointer` marks a press, not a choice.
 const classes = (page: Page) =>
   page.evaluate(() =>
     Array.from(document.documentElement.classList).filter(
