@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
 import { compile } from 'tailwindcss4'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
@@ -26,13 +26,12 @@ import { renderToString } from 'react-dom/server'
 // A browser global read while rendering throws. React Aria alone may probe for
 // one, on a line reading `typeof <name>`, and it answers as on a server.
 const probes = (frame, name) => {
-  const at =
-    /(?:file:\/\/)?(\/[^()]*\/node_modules\/react-aria\/[^()]+):(\d+):\d+\)?$/.exec(
-      frame,
-    )
+  const at = /\(?((?:file:\/\/)?\/[^()]+):(\d+):\d+\)?$/.exec(frame)
   if (!at) return false
-  const line = readFileSync(at[1], 'utf8').split('\n')[at[2] - 1]
-  return line.includes(`typeof ${name}`)
+  const path = at[1].startsWith('file:') ? fileURLToPath(at[1]) : at[1]
+  if (!path.includes('/node_modules/react-aria/')) return false
+  const line = readFileSync(path, 'utf8').split('\n')[at[2] - 1]
+  return new RegExp(`typeof\\s+${name}\\b`).test(line)
 }
 for (const name of [
   'window',
@@ -313,7 +312,7 @@ test('a SegmentedControl renders a labelled group of native radios with no scrip
 
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
-  const dir = join(mkdtempSync(join(tmpdir(), 'mc-guard-')), 'node_modules')
+  const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
   mkdirSync(join(dir, 'react-aria'), { recursive: true })
   const file = join(dir, 'react-aria', 'reads.mjs')
   writeFileSync(

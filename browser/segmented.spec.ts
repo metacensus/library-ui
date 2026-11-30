@@ -39,7 +39,6 @@ const mount = (page: Page, props: object = { defaultValue: 'week' }) =>
     { span, props },
   )
 
-/** Sets Span as the server renders it into the page, with nothing mounted. */
 const unhydrated = (page: Page) =>
   page.evaluate(
     (html) => {
@@ -100,11 +99,12 @@ test('arrow keys move the selection and wrap, and Tab enters and leaves on the c
     ['day'],
     ['month'],
   ])
-  if (browserName === 'webkit') return // Safari tabs to links, not controls
+  // WebKit tabs to controls only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.getByRole('link', { name: 'Before' }).focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await expect(radio(page, 'Month')).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
 })
 

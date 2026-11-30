@@ -13,7 +13,7 @@ type SegmentedControlProps<V extends string> = {
 }
 
 /** One of a few short options, picked in place from a row; controlled with
- *  `value`, else not. Its options are native radios, so it works unhydrated. */
+ *  `value`, else not. */
 export function SegmentedControl<V extends string>({
   label,
   options,

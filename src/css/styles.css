@@ -506,7 +506,7 @@
     font-size: 0.875rem;
   }
 
-  /* Segmented control: states read the native radio, so they hold before hydration. */
+  /* Segmented control. */
   .mc-segmented {
     display: flex;
     flex-direction: column;
