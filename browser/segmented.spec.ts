@@ -162,7 +162,7 @@ for (const hydrated of [true, false]) {
       await page.locator('input:not(:checked)').first().focus()
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       await page.keyboard.press('ArrowRight')
-      // Safari's own arrow keys move focus between radios without :focus-visible.
+      // Safari's own arrow keys move focus between radios without :focus-visible (#151).
       if (hydrated || browserName !== 'webkit')
         expect(await ring(page), scheme).toEqual(['solid', '2px'])
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

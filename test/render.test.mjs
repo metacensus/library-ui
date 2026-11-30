@@ -3,10 +3,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
 import { compile } from 'tailwindcss4'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
@@ -16,8 +23,17 @@ import 'react-dom'
 import 'react-aria-components/RadioGroup'
 import { renderToString } from 'react-dom/server'
 
-// A browser global read while rendering throws. React Aria alone reads it as a
-// server does, as `undefined`: its reads only probe for a browser.
+// A browser global read while rendering throws. React Aria alone may probe for
+// one, on a line reading `typeof <name>`, and it answers as on a server.
+const probes = (frame, name) => {
+  const at =
+    /(?:file:\/\/)?(\/[^()]*\/node_modules\/react-aria\/[^()]+):(\d+):\d+\)?$/.exec(
+      frame,
+    )
+  if (!at) return false
+  const line = readFileSync(at[1], 'utf8').split('\n')[at[2] - 1]
+  return line.includes(`typeof ${name}`)
+}
 for (const name of [
   'window',
   'document',
@@ -27,8 +43,7 @@ for (const name of [
 ]) {
   Object.defineProperty(globalThis, name, {
     get() {
-      const caller = new Error().stack.split('\n')[2]
-      if (caller.includes('/node_modules/react-aria/')) return undefined
+      if (probes(new Error().stack.split('\n')[2], name)) return undefined
       throw new Error(`${name} read during render`)
     },
   })
@@ -270,8 +285,18 @@ test('a SegmentedControl renders a labelled group of native radios with no scrip
   assert.doesNotMatch(html, /<script/)
 })
 
-test('a browser global read outside React Aria still throws', () => {
+test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
+  const dir = join(mkdtempSync(join(tmpdir(), 'mc-guard-')), 'node_modules')
+  mkdirSync(join(dir, 'react-aria'), { recursive: true })
+  const file = join(dir, 'react-aria', 'reads.mjs')
+  writeFileSync(
+    file,
+    'export const probe = () => typeof window\nexport const plain = () => window\n',
+  )
+  const { probe, plain } = await import(pathToFileURL(file))
+  assert.equal(probe(), 'undefined')
+  assert.throws(plain, /window read/)
 })
 
 test('DisplayControls renders its button and a closed panel of theme and motion', () => {

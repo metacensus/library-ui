@@ -99,7 +99,7 @@ In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props
 
 A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/) (`react-aria-components`, Apache-2.0). React Aria carries its keyboard, screen-reader and internationalization behaviour, and that is the dependency's only reason. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes reading the roles, so React Aria can change under it.
 
-React Aria ships only where a composite control is imported. The package is ES modules marked free of side effects, so a bundler drops React Aria from every page that imports none. A wrapped control renders on the server like the rest.
+React Aria ships only where a composite control is imported. The package is ES modules marked free of side effects, so a bundler drops React Aria from every page that imports none. A wrapped control renders on the server like the rest; React Aria reads a browser global only to probe for one (`typeof window`), which `test/render.test.mjs` allows from React Aria alone.
 
 To add one, import React Aria by component (`react-aria-components/RadioGroup`), so that the server loads only that control. Style its states from the native element's pseudo-classes where it renders one, since those hold before hydration; otherwise style them from React Aria's `data-*` attributes (`[data-focus-visible]`, `[data-selected]`).
 
