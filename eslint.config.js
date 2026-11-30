@@ -8,6 +8,8 @@ export default tseslint.config(
       'node_modules',
       'browser/site/dist',
       'browser/site/.astro',
+      'demo/public',
+      'demo/.astro',
     ],
   },
   js.configs.recommended,
