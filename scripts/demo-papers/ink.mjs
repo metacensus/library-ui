@@ -182,7 +182,6 @@ export class Ink {
     }
   }
 
-  /** Ink from 0 to 1 for every pixel. */
   coverage() {
     const out = new Float64Array(this.width * this.height)
     for (let y = 0; y < this.height; y++) {
@@ -196,7 +195,6 @@ export class Ink {
   }
 }
 
-/** The ink of a page's display list at `k` pixels a point. */
 export function inkOf(page, k) {
   const ink = new Ink(Math.round(page.w * k), Math.round(page.h * k))
   for (const item of page.items) {

@@ -2,7 +2,6 @@
 // pow or exp, whose last bit a platform's libm may vary: the papers' bytes are
 // the same on every machine.
 
-/** A mulberry32 stream. */
 export function mulberry32(seed) {
   let s = seed >>> 0
   return () => {
@@ -27,7 +26,6 @@ const onsets = 'b d f g k l m n p r s t v z br st tr kl sh ch gr pl'.split(' ')
 const vowels = 'a e i o u a e o ae ou'.split(' ')
 const codas = ['', '', '', 'n', 'r', 's', 'l', 'm', 't', 'k']
 
-/** About 400 invented words, the short ones first. */
 export function vocabulary(seed) {
   const rnd = stream(seed, 'vocabulary')
   const words = new Set()
@@ -47,7 +45,6 @@ export const draw = (rnd, vocab) => {
   return vocab[Math.floor(vocab.length * u * u)]
 }
 
-/** The words of one sentence of 6 to 18, capitalised, with commas and a stop. */
 export function sentence(rnd, vocab) {
   const words = Array.from({ length: 6 + Math.floor(rnd() * 13) }, () =>
     draw(rnd, vocab),
@@ -58,12 +55,10 @@ export function sentence(rnd, vocab) {
   return words
 }
 
-/** The words of a paragraph of `count` sentences, 4 to 7 when not given. */
 export function paragraph(rnd, vocab, count = 4 + Math.floor(rnd() * 4)) {
   return Array.from({ length: count }, () => sentence(rnd, vocab)).flat()
 }
 
-/** Two to four words, capitalised. */
 export function title(rnd, vocab) {
   const words = Array.from({ length: 2 + Math.floor(rnd() * 3) }, () =>
     draw(rnd, vocab),
@@ -85,5 +80,4 @@ export function reference(rnd, vocab) {
   ]
 }
 
-/** A number with `digits` decimals in [0, `max`). */
 export const number = (rnd, max, digits = 1) => (rnd() * max).toFixed(digits)

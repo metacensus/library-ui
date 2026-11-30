@@ -25,7 +25,6 @@ import {
   showText,
   stroke,
 } from 'pdf-lib'
-import { FONTS } from './layout.mjs'
 
 const STANDARD = {
   times: StandardFonts.TimesRoman,
@@ -42,7 +41,7 @@ export async function start({ title, author }) {
   doc.setTitle(title)
   doc.setAuthor(author)
   const fonts = {}
-  for (const key of Object.keys(FONTS))
+  for (const key of Object.keys(STANDARD))
     fonts[key] = await doc.embedFont(STANDARD[key])
   // Each character alone: pdf-lib's widths add kerning pairs, which viewers
   // do not apply to a standard font's text.
@@ -67,7 +66,6 @@ export function frame({ h, rotate }) {
     : { to: ([x, y]) => [x, h - y], text: [1, 0, 0, 1] }
 }
 
-/** The media box of a displayed page of `w` by `h`, as unrotated. */
 const mediaBox = ({ w, h, rotate }) => (rotate === 90 ? [h, w] : [w, h])
 
 const path = (to, points, close) => [
@@ -76,7 +74,6 @@ const path = (to, points, close) => [
   ...(close ? [closePath()] : []),
 ]
 
-/** Adds `page`'s display list to `doc` as a page. */
 export function drawPage(doc, fonts, page) {
   const added = doc.addPage(mediaBox(page))
   if (page.rotate) added.setRotation(degrees(page.rotate))

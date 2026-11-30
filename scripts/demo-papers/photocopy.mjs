@@ -117,7 +117,6 @@ export function photocopy(
     }
   }
 
-  // Dust specks of one to three pixels.
   for (let n = Math.round(width * height * dust); n > 0; n--) {
     const x = Math.floor(rnd() * (width - 3))
     const y = Math.floor(rnd() * (height - 3))
@@ -130,7 +129,6 @@ export function photocopy(
       }
   }
 
-  // The spine's shadow down the left edge.
   const edge = Math.round(2.4 * k)
   for (let y = 0; y < height; y++)
     for (let x = 0; x < edge; x++) {

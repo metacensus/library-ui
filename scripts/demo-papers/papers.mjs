@@ -34,16 +34,25 @@ const sup = (text) => ({ font: 'times', text, dy: -4, size: 0.7 })
 const op = (text) => ({ font: 'sym', text })
 const t = (text) => ({ font: 'times', text })
 
+/** A header and `count` rows of a label and three figures. */
+const dataRows = (data, vocab, count) => [
+  [tidy(vocab[11]), vocab[12], vocab[13], vocab[14]],
+  ...Array.from({ length: count }, (_, r) => [
+    `${tidy(vocab[20 + r])} ${vocab[30 + r]}`,
+    number(data, 100),
+    number(data, 100),
+    number(data, 10, 2),
+  ]),
+]
+
 const tidy = (word) => word[0].toUpperCase() + word.slice(1)
 
-/** Names of invented authors, as initials and a name. */
 const authors = (rnd, vocab, count) =>
   Array.from({ length: count }, () => {
     const name = vocab[40 + Math.floor(rnd() * 300)]
     return `${'ABCDEFGHJKLMNPRSTVWZ'[Math.floor(rnd() * 20)]}. ${tidy(name)}`
   }).join(', ')
 
-/** A caption's words: its label, then a sentence. */
 const caption = (rnd, vocab, label) => [
   ...label.split(' '),
   ...sentence(rnd, vocab),
@@ -276,15 +285,7 @@ async function twoColumn({ revised }) {
       { w: 55, align: 'right' },
       { w: 55, align: 'right' },
     ],
-    [
-      [tidy(vocab[11]), vocab[12], vocab[13], vocab[14]],
-      ...Array.from({ length: 5 }, (_, r) => [
-        `${tidy(vocab[20 + r])} ${vocab[30 + r]}`,
-        number(data, 100),
-        number(data, 100),
-        number(data, 10, 2),
-      ]),
-    ],
+    dataRows(data, vocab, 5),
   )
   paras(13, 14)
   flow.figure('fig1', 132, (box) =>
@@ -356,15 +357,7 @@ async function singleColumn() {
       { w: 90, align: 'right' },
       { w: 90, align: 'right' },
     ],
-    [
-      [tidy(vocab[11]), vocab[12], vocab[13], vocab[14]],
-      ...Array.from({ length: 4 }, (_, r) => [
-        `${tidy(vocab[20 + r])} ${vocab[30 + r]}`,
-        number(data, 100),
-        number(data, 100),
-        number(data, 10, 2),
-      ]),
-    ],
+    dataRows(data, vocab, 4),
     { font: 'helv', size: 9, row: 13, width: 420 },
   )
   section('Findings')
@@ -451,15 +444,7 @@ async function scanned(seed, titleText) {
       { w: 100, align: 'right' },
       { w: 100, align: 'right' },
     ],
-    [
-      [tidy(vocab[11]), vocab[12], vocab[13], vocab[14]],
-      ...Array.from({ length: 4 }, (_, r) => [
-        `${tidy(vocab[20 + r])} ${vocab[30 + r]}`,
-        number(data, 100),
-        number(data, 100),
-        number(data, 10, 2),
-      ]),
-    ],
+    dataRows(data, vocab, 4),
     { font: 'helv', size: 10, row: 15, width: 450 },
   )
   flow.heading('Results', { font: 'helvB', size: 11.5 })
@@ -532,7 +517,6 @@ function barChart(layout, { page, x, y, w, h }, rnd, vocab) {
   }
 }
 
-/** Reads misread words into a scan's OCR layer. */
 const OCR_SLIPS = [
   ['l', '1'],
   ['o', '0'],
@@ -559,7 +543,6 @@ function misread(layout, forced, seed) {
         item.ocr = item.words.map((word) => word.ocr ?? word.text).join(' ')
 }
 
-/** Every paper: its builder, the marks the data file takes anchors for. */
 const PAPERS = [
   {
     id: 'two-column',

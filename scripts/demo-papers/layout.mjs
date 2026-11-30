@@ -1,16 +1,6 @@
 // A page layout engine. Pages are y-down, in points, as displayed; a page's
 // display list holds text runs, filled polygons and stroked polylines, and the
 // layout keeps the box of every word and region it places.
-/** Pdf-lib's standard-14 fonts by the key a display list uses. */
-export const FONTS = {
-  times: 'Times-Roman',
-  timesI: 'Times-Italic',
-  timesB: 'Times-Bold',
-  helv: 'Helvetica',
-  helvB: 'Helvetica-Bold',
-  sym: 'Symbol',
-}
-
 export class Layout {
   /** `measure(font, text)` is the width of `text` at size 1, kerning aside. */
   constructor(measure) {
@@ -152,7 +142,7 @@ export class Layout {
     return item
   }
 
-  /** The box of a run of words, one quad's worth per line: [page, x0, x1, base, size]. */
+  /** One box per line a run of words spans. */
   lineBoxes(words) {
     const boxes = []
     for (const word of words) {

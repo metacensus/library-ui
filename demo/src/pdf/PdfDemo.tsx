@@ -25,18 +25,45 @@ const COLORS = ['crimson', 'darkgreen', 'royalblue', 'darkorange']
 const firstPage = (anchor: PdfAnchor) =>
   anchor.selector.find((s) => s.type === 'PdfQuadSelector')?.quads[0]?.page ?? 1
 
-/** A typed page number, held to 1..`max`. */
-const within = (value: string, max: number) =>
-  Math.min(max, Math.max(1, Math.round(Number(value)) || 1))
+const sourceOf = (paper: Paper) => ({
+  url: `/papers/${paper.file}`,
+  sha256: paper.sha256,
+})
+
+/** A page number that takes what is typed, and the page once it is in range. */
+function PageInput({
+  value,
+  max,
+  onChange,
+}: {
+  value: number
+  max: number
+  onChange: (page: number) => void
+}) {
+  const [text, setText] = useState(String(value))
+  return (
+    <input
+      type="number"
+      min={1}
+      max={max}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        const page = Number(e.target.value)
+        if (Number.isInteger(page) && page >= 1 && page <= max) onChange(page)
+      }}
+      onBlur={() => setText(String(value))}
+    />
+  )
+}
 
 const json = (value: unknown) => JSON.stringify(value, null, 2)
 
-/** A mark skeleton around `anchor`, as the data file takes it. */
 const skeleton = (paper: Paper, anchor: PdfAnchor) =>
   json({ id: `${paper.id}:new`, label: '', anchor })
 
 function Snippet({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<string>()
   return (
     <div className="snippet">
       <pre>{value}</pre>
@@ -44,12 +71,12 @@ function Snippet({ value }: { value: string }) {
         type="button"
         onClick={() =>
           navigator.clipboard.writeText(value).then(
-            () => setCopied(true),
-            () => setCopied(false),
+            () => setCopied(value),
+            () => setCopied(undefined),
           )
         }
       >
-        {copied ? 'Copied' : 'Copy'}
+        {copied === value ? 'Copied' : 'Copy'}
       </button>
     </div>
   )
@@ -93,10 +120,7 @@ function MarkList({
               {resolution?.anchor && (
                 <details>
                   <summary>The anchor to store</summary>
-                  <Snippet
-                    key={json(resolution.anchor)}
-                    value={json(resolution.anchor)}
-                  />
+                  <Snippet value={json(resolution.anchor)} />
                 </details>
               )}
             </li>
@@ -124,10 +148,7 @@ function Selection({
               ? 'This anchor validates against anchor.schema.json.'
               : 'This anchor does not validate against anchor.schema.json.'}
           </p>
-          <Snippet
-            key={skeleton(paper, anchor)}
-            value={skeleton(paper, anchor)}
-          />
+          <Snippet value={skeleton(paper, anchor)} />
         </>
       ) : (
         <p>Select text in the reader to see the anchor it makes.</p>
@@ -138,7 +159,6 @@ function Selection({
 
 type Fractions = { x: number; y: number; w: number; h: number }
 
-/** A quad-only anchor over a region no selection reaches. */
 function Region({ paper }: { paper: Paper }) {
   const [page, setPage] = useState(1)
   const [corner, setCorner] = useState<PdfPoint>()
@@ -181,13 +201,11 @@ function Region({ paper }: { paper: Paper }) {
       </p>
       <label>
         page{' '}
-        <input
-          type="number"
-          min={1}
-          max={paper.pages.length}
+        <PageInput
           value={page}
-          onChange={(e) => {
-            setPage(within(e.target.value, paper.pages.length))
+          max={paper.pages.length}
+          onChange={(n) => {
+            setPage(n)
             setCorner(undefined)
           }}
         />
@@ -209,7 +227,7 @@ function Region({ paper }: { paper: Paper }) {
       </div>
       <p>{corner ? 'Click the opposite corner.' : 'Click a first corner.'}</p>
       <PdfPage
-        source={{ url: `/papers/${paper.file}`, sha256: paper.sha256 }}
+        source={sourceOf(paper)}
         page={page}
         marks={mark}
         label={`Page ${page}, to mark a region`}
@@ -225,12 +243,7 @@ function Region({ paper }: { paper: Paper }) {
           setCorner(undefined)
         }}
       />
-      {anchor && (
-        <Snippet
-          key={skeleton(paper, anchor)}
-          value={skeleton(paper, anchor)}
-        />
-      )}
+      {anchor && <Snippet value={skeleton(paper, anchor)} />}
     </section>
   )
 }
@@ -245,7 +258,7 @@ function Crops({
   resolution?: PdfResolution
 }) {
   const [page, setPage] = useState(1)
-  const source = { url: `/papers/${paper.file}`, sha256: paper.sha256 }
+  const source = sourceOf(paper)
   const anchor =
     resolution?.status === 'orphan'
       ? undefined
@@ -277,14 +290,10 @@ function Crops({
           <figcaption>
             <label>
               A whole page{' '}
-              <input
-                type="number"
-                min={1}
-                max={paper.pages.length}
+              <PageInput
                 value={page}
-                onChange={(e) =>
-                  setPage(within(e.target.value, paper.pages.length))
-                }
+                max={paper.pages.length}
+                onChange={setPage}
               />
             </label>
           </figcaption>
@@ -385,7 +394,7 @@ export default function PdfDemo() {
         <PdfReader
           key={paper.id}
           className="reader"
-          source={{ url: `/papers/${paper.file}`, sha256: paper.sha256 }}
+          source={sourceOf(paper)}
           marks={marks}
           current={current}
           target={current ? { mark: current } : undefined}
