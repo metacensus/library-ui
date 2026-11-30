@@ -46,13 +46,19 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const panel = (page: Page) => page.locator('.mc-drawer')
 const close = (page: Page) => page.getByRole('button', { name: 'Close' })
 
-/** Opens it, and waits out its slide. */
+/** Opens it, and waits for its slide to end. The slide starts a frame or more
+ *  after the dialog shows, so `getAnimations()` read then can be empty. */
 async function opened(page: Page, opts: Omit<Opts, 'open'>) {
+  await page.evaluate(() => {
+    const w = window as unknown as { slid: Promise<void> }
+    w.slid = new Promise((resolve) =>
+      document.addEventListener('animationend', (e) => {
+        if (e.animationName === 'mc-drawer-in') resolve()
+      }),
+    )
+  })
   await show(page, { open: true, ...opts })
-  await expect(dialog(page)).toBeVisible()
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished)),
-  )
+  await page.evaluate(() => (window as unknown as { slid: Promise<void> }).slid)
 }
 
 /** The panel's edges against the viewport's, which excludes a scrollbar. */
