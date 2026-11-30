@@ -22,6 +22,7 @@ import { compile } from 'tailwindcss4'
 import 'react-dom'
 import 'react-aria-components/Menu'
 import 'react-aria-components/RadioGroup'
+import 'react-aria-components/Table'
 import { renderToString } from 'react-dom/server'
 
 // A browser global read while rendering throws. React Aria alone, with its
@@ -525,6 +526,121 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
       assert.ok(button.includes(attribute), attribute)
     assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
   }
+})
+
+const surveys = Array.from({ length: 30 }, (_, i) => ({
+  id: i,
+  name: `Wave ${i + 1}`,
+  year: 2000 + (i % 7),
+  licence: i % 2 ? 'CC0' : 'CC BY',
+}))
+const table = (props) =>
+  renderToString(
+    h(ui.DataTable, {
+      label: 'Surveys',
+      rows: surveys,
+      rowKey: (s) => s.id,
+      columns: [
+        { key: 'name', header: 'Name', sortable: true },
+        { key: 'year', header: 'Year', sortable: true },
+        { key: 'id', header: 'Id' },
+        { key: 'licence', header: 'Licence', hidden: true },
+      ],
+      defaultPageSize: 10,
+      ...props,
+    }),
+  )
+const outsideTemplates = (html) =>
+  html.replace(/<template>.*?<\/template>/gs, '')
+const rowHeaders = (html) =>
+  [...outsideTemplates(html).matchAll(/role="rowheader"[^>]*>([^<]*)</g)].map(
+    (m) => m[1],
+  )
+
+test('a DataTable renders its first page as a named grid, sorted, with no script', () => {
+  const html = table({
+    defaultSort: { column: 'year', direction: 'descending' },
+  })
+  assert.match(html, /<table [^>]*>/)
+  const grid = /<table [^>]*>/.exec(html)[0]
+  for (const attribute of ['role="grid"', 'aria-label="Surveys"'])
+    assert.ok(grid.includes(attribute), attribute)
+  const header = (name) =>
+    new RegExp(`<th [^>]*>${name}</th>`).exec(html)?.[0] ?? ''
+  assert.ok(header('Year').includes('aria-sort="descending"'))
+  assert.ok(header('Name').includes('aria-sort="none"'))
+  assert.ok(header('Id'))
+  assert.doesNotMatch(header('Id'), /aria-sort/)
+  assert.doesNotMatch(html, />Licence</)
+  // Years 2006 first, then 2005, each in the rows' given order.
+  assert.deepEqual(rowHeaders(html), [
+    'Wave 7',
+    'Wave 14',
+    'Wave 21',
+    'Wave 28',
+    'Wave 6',
+    'Wave 13',
+    'Wave 20',
+    'Wave 27',
+    'Wave 5',
+    'Wave 12',
+  ])
+  assert.ok(text(html).includes('Rows 1–10 of 30'))
+  assert.doesNotMatch(html, /<script/)
+})
+
+test('a DataTable with a default filter renders only the matching rows', () => {
+  const html = table({ defaultFilter: 'wave 2' })
+  assert.deepEqual(rowHeaders(html), [
+    'Wave 2',
+    'Wave 20',
+    'Wave 21',
+    'Wave 22',
+    'Wave 23',
+    'Wave 24',
+    'Wave 25',
+    'Wave 26',
+    'Wave 27',
+    'Wave 28',
+  ])
+  assert.ok(text(html).includes('Rows 1–10 of 11'))
+})
+
+test('a DataTable sorts blank values last in either direction, keeping their order', () => {
+  const rows = [
+    { id: 1, v: '' },
+    { id: 2, v: 'b' },
+    { id: 3 },
+    { id: 4, v: 'a' },
+  ]
+  for (const [direction, ids] of [
+    ['ascending', ['4', '2', '1', '3']],
+    ['descending', ['2', '4', '1', '3']],
+  ])
+    assert.deepEqual(
+      rowHeaders(
+        table({
+          rows,
+          columns: [
+            { key: 'id', header: 'Id' },
+            { key: 'v', header: 'V', sortable: true },
+          ],
+          defaultSort: { column: 'v', direction },
+        }),
+      ),
+      ids,
+      direction,
+    )
+})
+
+test('a DataTable with no rows renders `empty`, and loading renders LoadingState in a busy table', () => {
+  const empty = table({ rows: [], empty: h('b', null, 'No surveys yet.') })
+  assert.match(outsideTemplates(empty), /<td[^>]*><b>No surveys yet.<\/b>/)
+  assert.ok(text(empty).includes('No rows'))
+  const loading = table({ loading: true })
+  assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
+  assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
+  assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
 test('a Drawer renders nothing on the server, open or closed', () => {
