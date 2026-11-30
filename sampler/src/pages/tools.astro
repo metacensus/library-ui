@@ -1,0 +1,106 @@
+---
+import { Button, Chip, Notice, cn } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import Sampler from '../layouts/Sampler.astro'
+import Dialogs from '../tools/Dialogs.tsx'
+
+export const shows = ['cn', 'Button', 'Chip', 'Notice', 'Dialog']
+
+const variants = ['primary', 'secondary', 'text', 'danger', 'inverse'] as const
+const tones = ['alert', 'info', 'success'] as const
+const families = ['purple', 'grey', 'red', 'blue'] as const
+const calls = [
+  ['cn()', cn()],
+  ['cn("a", "b")', cn('a', 'b')],
+  ['cn("a", false, null, undefined, "")', cn('a', false, null, undefined, '')],
+  ['cn("a", false)', cn('a', false)],
+] as const
+---
+
+<Sampler title="Tools">
+  <h1>Tools</h1>
+
+  <Example
+    id="Button"
+    title="Button"
+    props="variant: 'primary' | 'secondary' | 'text' | 'danger' | 'inverse'; href; disabled"
+  >
+    <table class="sampler">
+      <tr><th></th><th>button</th><th>link</th><th>disabled</th></tr>
+      {
+        variants.map((variant) => (
+          <tr>
+            <th>{variant}</th>
+            <td><Button variant={variant}>{variant}</Button></td>
+            <td><Button variant={variant} href="#Button">{variant}</Button></td>
+            <td><Button variant={variant} disabled>{variant}</Button></td>
+          </tr>
+        ))
+      }
+    </table>
+    <p class="note">
+      <code>inverse</code> is for the brand and dark grounds only.
+    </p>
+    <div class="grid">
+      <Ground ground="brand">
+        <div class="row">
+          <Button variant="inverse">inverse</Button>
+          <Button variant="inverse" href="#Button">inverse link</Button>
+          <Button variant="inverse" disabled>inverse disabled</Button>
+        </div>
+      </Ground>
+      <Ground ground="dark">
+        <div class="row">
+          <Button variant="inverse">inverse</Button>
+          <Button variant="inverse" href="#Button">inverse link</Button>
+          <Button variant="inverse" disabled>inverse disabled</Button>
+        </div>
+      </Ground>
+    </div>
+  </Example>
+
+  <Example id="Notice" title="Notice" props="tone: 'alert' | 'info' | 'success'; title; role">
+    {
+      tones.map((tone) => (
+        <>
+          <Notice tone={tone} title={`Tone: ${tone}`}>
+            With a title and a body.
+          </Notice>
+          <p></p>
+          <Notice tone={tone}>The {tone} tone without a title.</Notice>
+          <p></p>
+        </>
+      ))
+    }
+    <Notice tone="alert" role="alert" title={'role="alert"'}>
+      An error a screen reader announces.
+    </Notice>
+  </Example>
+
+  <Example id="Chip" title="Chip" props="family: 'purple' | 'grey' | 'red' | 'blue'">
+    <div class="row">
+      {families.map((family) => <Chip family={family}>{family}</Chip>)}
+    </div>
+  </Example>
+
+  <Example id="cn" title="cn" props="(...names: (string | false | null | undefined)[]) => string">
+    <table class="sampler">
+      {
+        calls.map(([call, result]) => (
+          <tr><td><code>{call}</code></td><td><code>{JSON.stringify(result)}</code></td></tr>
+        ))
+      }
+    </table>
+  </Example>
+
+  <Example id="Dialog" title="Dialog" props="open, onClose, title | label, closeLabel, className">
+    <Dialogs client:load />
+  </Example>
+</Sampler>
+
+<style is:global>
+  .sampler-narrow {
+    max-width: 16rem;
+  }
+</style>

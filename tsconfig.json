@@ -17,5 +17,5 @@
       "@metacensus/library-ui/pdf": ["./src/pdf/index.ts"]
     }
   },
-  "include": ["src", "browser", "demo/src"]
+  "include": ["src", "browser", "sampler/src"]
 }

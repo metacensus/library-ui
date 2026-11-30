@@ -1,0 +1,67 @@
+---
+import {
+  DisplayControls,
+  displayScript,
+  Footer,
+  Header,
+  Nav,
+} from '@metacensus/library-ui'
+import '@metacensus/library-ui/fonts.css'
+import '@metacensus/library-ui/tokens.css'
+import '@metacensus/library-ui/styles.css'
+import { pages } from '../pages'
+
+const { title } = Astro.props
+const here = Astro.url.pathname.replace(/\/$/, '') || '/'
+const links = pages.map(({ href, label }) => ({
+  href,
+  label,
+  current: href === here,
+}))
+const [reader, ...rest] = pages
+const columns = [
+  { label: 'Read', links: [reader] },
+  { label: 'Elements', links: rest },
+]
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === 'Sampler' ? title : `${title} · Sampler`}</title>
+    <script is:inline set:html={displayScript} />
+  </head>
+  <body>
+    <Header>
+      <Nav slot="nav" links={links} label="Sampler" />
+    </Header>
+    <main><slot /></main>
+    <Footer tagline="The sampler: every published element of @metacensus/library-ui, live from src/.">
+      {
+        columns.map((column) => (
+          <nav class="mc-footer-column" aria-labelledby={`footer-${column.label}`}>
+            <h2 class="mc-footer-heading" id={`footer-${column.label}`}>{column.label}</h2>
+            {column.links.map((link) => (
+              <a href={link.href}>{link.label}</a>
+            ))}
+          </nav>
+        ))
+      }
+    </Footer>
+    <DisplayControls client:visible />
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: var(--mc-ground);
+    color: var(--mc-ink);
+    font-family: var(--mc-font-sans);
+  }
+  main {
+    padding: 1rem;
+    min-height: 60vh;
+  }
+</style>
