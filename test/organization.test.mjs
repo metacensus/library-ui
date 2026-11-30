@@ -28,9 +28,9 @@ test('the script body has no `<` and parses back to the JSON-LD', () => {
   assert.deepEqual(JSON.parse(script), organizationJsonLd())
 })
 
-test('the logo URL that published releases name still resolves to the same mark', () => {
-  // Releases before the workspace split point their Organization logo at
-  // marks/mark.svg on main. That copy stays until no published release names it.
+test('the logo URL every release names resolves to the shipped mark', () => {
+  // Every release's Organization logo is marks/mark.svg on main, so that copy
+  // stays for good, whatever the layout of the packages.
   const root = join(import.meta.dirname, '..')
   assert.equal(
     readFileSync(join(root, 'marks/mark.svg'), 'utf8'),
