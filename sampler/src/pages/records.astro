@@ -1,0 +1,46 @@
+---
+import { Chip, DescriptionList } from '@metacensus/library-ui'
+import { createElement as h } from 'react'
+import Example from '../components/Example.astro'
+import Sampler from '../layouts/Sampler.astro'
+
+export const shows = ['DescriptionList']
+
+// React nodes, not Astro markup: a value is a prop, and Astro renders no JSX passed as one.
+const items = [
+  { label: 'Title', value: 'Household survey, wave 3' },
+  { label: 'Steward', value: h('a', { href: '#DescriptionList' }, 'Ada Sample') },
+  { label: 'Licence', value: h(Chip, { family: 'blue' }, 'CC BY 4.0') },
+  { label: 'Updated', value: '2026-11-20' },
+  { label: 'Open issues', value: 0 },
+  { label: 'Funding', value: null },
+  {
+    label: 'Source',
+    value: 'https://example.org/archive/surveys/household/wave-3/release-notes',
+  },
+]
+---
+
+<Sampler title="Records">
+  <h1>Records</h1>
+  <p class="note">The record is invented.</p>
+
+  <Example
+    id="DescriptionList"
+    title="DescriptionList"
+    props="items: { label, value }[]; an empty value shows —"
+  >
+    <DescriptionList items={items} />
+    <div class="sampler-narrow">
+      <DescriptionList items={items} />
+    </div>
+    <p class="note">The second list sits in a narrow wrapper, so it holds one column.</p>
+  </Example>
+</Sampler>
+
+<style is:global>
+  .sampler-narrow {
+    max-width: 16rem;
+    margin-top: 2rem;
+  }
+</style>
