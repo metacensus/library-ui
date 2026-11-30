@@ -112,9 +112,10 @@ test('pdf.js reads each paper as the data file says', async () => {
       // One includes on the pages the anchor names: a check of the
       // generator's claim, not a locator.
       const where = text.slice(Math.min(...on) - 1, Math.max(...on))
+      const context = (quote.prefix ?? '') + quote.exact + (quote.suffix ?? '')
       assert.ok(
-        strip(where.join(' ')).includes(strip(quote.exact)),
-        `${mark.id}: "${quote.exact}" is not on page ${on}`,
+        strip(where.join(' ')).includes(strip(context)),
+        `${mark.id}: "${context}" is not on page ${on}`,
       )
     }
   }
@@ -130,5 +131,29 @@ test('the second edition keeps every phrase but the one it rewords', async () =>
   assert.deepEqual(
     missing.map(({ id }) => id),
     ['two-column:method'],
+  )
+})
+
+test('the marks show every look, a colour, a badge, a tag, and marks no quote can reanchor', () => {
+  const marks = papers.flatMap((paper) => paper.marks)
+  assert.deepEqual([...new Set(marks.map((mark) => mark.look))].sort(), [
+    'dashed',
+    'fill',
+    'outline',
+    'underline',
+  ])
+  for (const field of ['color', 'badge', 'tag'])
+    assert.ok(
+      marks.some((mark) => mark[field]),
+      `a mark with a ${field}`,
+    )
+  assert.ok(
+    marks.some((mark) => mark.badge && mark.tag),
+    'a mark with both a badge and a tag',
+  )
+  const first = papers.find(({ id }) => id === 'two-column')
+  assert.ok(
+    first.marks.some((mark) => !quotes(mark).quote),
+    'a mark with no quote, an orphan on the second edition',
   )
 })

@@ -59,8 +59,8 @@ export class Ink {
         area[row + left + 1] += d * mid
       } else {
         const s = 1 / (b - a)
-        const first = 0.5 * s * (1 - (a - left)) ** 2
-        const last = 0.5 * s * (b - right + 1) ** 2
+        const first = 0.5 * s * (1 - (a - left)) * (1 - (a - left))
+        const last = 0.5 * s * (b - right + 1) * (b - right + 1)
         area[row + left] += d * first
         if (right === left + 2) {
           area[row + left + 1] += d * (1 - first - last)
@@ -98,7 +98,7 @@ export class Ink {
     for (let i = 1; i < points.length; i++) {
       const [x0, y0] = points[i - 1]
       const [x1, y1] = points[i]
-      const length = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2)
+      const length = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
       if (!length) continue
       const [nx, ny] = [
         ((y1 - y0) / length) * (width / 2),

@@ -544,7 +544,7 @@ const OCR_SLIPS = [
 function misread(layout, forced, seed) {
   const rnd = stream(seed, 'ocr')
   const slip = (word) => {
-    const [from, to] = OCR_SLIPS.find(([c]) => word.includes(c))
+    const [from, to] = OCR_SLIPS.find(([c]) => word.includes(c)) ?? ['', '']
     return word.replace(from, to)
   }
   for (const [id, words] of Object.entries(layout.words)) {
@@ -612,7 +612,7 @@ const PAPERS = [
     },
     title: 'A scanned article with a text layer',
     marks: [
-      ['lines', 'phrase', 'p1', 4, 9],
+      ['lines', 'phrase', 'p1', 17, 9],
       ['misread', 'phrase', 'p2', 2, 5],
     ],
   },

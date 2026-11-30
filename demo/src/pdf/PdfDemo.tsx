@@ -25,6 +25,10 @@ const COLORS = ['crimson', 'darkgreen', 'royalblue', 'darkorange']
 const firstPage = (anchor: PdfAnchor) =>
   anchor.selector.find((s) => s.type === 'PdfQuadSelector')?.quads[0]?.page ?? 1
 
+/** A typed page number, held to 1..`max`. */
+const within = (value: string, max: number) =>
+  Math.min(max, Math.max(1, Math.round(Number(value)) || 1))
+
 const json = (value: unknown) => JSON.stringify(value, null, 2)
 
 /** A mark skeleton around `anchor`, as the data file takes it. */
@@ -83,12 +87,16 @@ function MarkList({
               >
                 {mark.id}
               </button>{' '}
-              {mark.label}: {mark.look}, page {firstPage(mark.anchor)},{' '}
+              {mark.label}: {mark.look}, page{' '}
+              {firstPage(resolution?.anchor ?? mark.anchor)},{' '}
               <strong>{resolution?.status ?? 'resolving'}</strong>
               {resolution?.anchor && (
                 <details>
                   <summary>The anchor to store</summary>
-                  <Snippet value={json(resolution.anchor)} />
+                  <Snippet
+                    key={json(resolution.anchor)}
+                    value={json(resolution.anchor)}
+                  />
                 </details>
               )}
             </li>
@@ -116,7 +124,10 @@ function Selection({
               ? 'This anchor validates against anchor.schema.json.'
               : 'This anchor does not validate against anchor.schema.json.'}
           </p>
-          <Snippet value={skeleton(paper, anchor)} />
+          <Snippet
+            key={skeleton(paper, anchor)}
+            value={skeleton(paper, anchor)}
+          />
         </>
       ) : (
         <p>Select text in the reader to see the anchor it makes.</p>
@@ -176,7 +187,7 @@ function Region({ paper }: { paper: Paper }) {
           max={paper.pages.length}
           value={page}
           onChange={(e) => {
-            setPage(Number(e.target.value))
+            setPage(within(e.target.value, paper.pages.length))
             setCorner(undefined)
           }}
         />
@@ -214,7 +225,12 @@ function Region({ paper }: { paper: Paper }) {
           setCorner(undefined)
         }}
       />
-      {anchor && <Snippet value={skeleton(paper, anchor)} />}
+      {anchor && (
+        <Snippet
+          key={skeleton(paper, anchor)}
+          value={skeleton(paper, anchor)}
+        />
+      )}
     </section>
   )
 }
@@ -248,6 +264,7 @@ function Crops({
           </figcaption>
           {anchor && (
             <PdfPage
+              key={mark!.id}
               source={source}
               page={firstPage(anchor)}
               crop={anchor}
@@ -265,7 +282,9 @@ function Crops({
                 min={1}
                 max={paper.pages.length}
                 value={page}
-                onChange={(e) => setPage(Number(e.target.value))}
+                onChange={(e) =>
+                  setPage(within(e.target.value, paper.pages.length))
+                }
               />
             </label>
           </figcaption>
@@ -389,7 +408,7 @@ export default function PdfDemo() {
         </div>
       </div>
       <Crops
-        key={paper.id + current}
+        key={`crops-${paper.id}`}
         paper={paper}
         mark={currentMark}
         resolution={current ? resolutions[current] : undefined}

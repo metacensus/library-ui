@@ -76,7 +76,7 @@ export class Layout {
 
   /** A line from (x0, y0) to (x1, y1) with an arrowhead at its end. */
   arrow(page, [x0, y0], [x1, y1], width = 0.8) {
-    const length = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2)
+    const length = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
     const [ux, uy] = [(x1 - x0) / length, (y1 - y0) / length]
     this.stroke(
       page,
@@ -185,7 +185,10 @@ export class Flow {
     while (this.y + h > this.cell.bottom && this.y > this.cell.top) {
       if (this.column + 1 < this.columns(this.page.index).length) this.column++
       else {
-        this.page = this.newPage()
+        const page = this.newPage()
+        if (page === this.page)
+          throw new Error('the content overflows its page')
+        this.page = page
         this.column = 0
       }
       this.y = this.cell.top

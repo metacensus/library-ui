@@ -452,17 +452,24 @@ export const papers: Paper[] = [
                 {
                   page: 1,
                   points: [
-                    137.92, 618.77, 339.04, 615.55, 339.21, 626.55, 138.09,
-                    629.76,
+                    446.62, 613.83, 543.2, 612.28, 543.38, 623.28, 446.8,
+                    624.82,
+                  ],
+                },
+                {
+                  page: 1,
+                  points: [
+                    72.29, 605.81, 148.71, 604.59, 148.89, 615.59, 72.47,
+                    616.81,
                   ],
                 },
               ],
             },
             {
               type: 'TextQuoteSelector',
-              exact: 'touplis de bal bren mas gro ga kouplem fi',
-              prefix: 'en\nIntroduction\nTrin re tat dir ',
-              suffix: ' man. Stimshur fen fa tot sa zae',
+              exact: 'tot sa zaem fi gram.\nBel dir note del,',
+              prefix: 'kouplem fi man. Stimshur fen fa ',
+              suffix: ' fukpo de bru. Seraetar tren vil',
             },
           ],
         },
