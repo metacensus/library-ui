@@ -24,7 +24,7 @@ export function Checklist({
   ...props
 }: ChecklistProps) {
   return (
-    <ul className={cn('mc-checklist', className)} {...props}>
+    <ul role="list" className={cn('mc-checklist', className)} {...props}>
       {items.map(({ label, done }, i) =>
         onToggle ? (
           <li key={i}>

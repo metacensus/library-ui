@@ -76,6 +76,7 @@ export function ContributorFlavorKey({ className }: { className?: string }) {
   ]
   return (
     <ul
+      role="list"
       aria-label="Contributor flavors"
       className={cn('mc-flavor-key', className)}
     >
