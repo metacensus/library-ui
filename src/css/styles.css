@@ -440,6 +440,32 @@
     font-weight: 700;
   }
 
+  /* Reveal: shown as rendered. The effect arms only what is out of view, and
+     what is armed shows at once when focused, printed or still. */
+  .mc-reveal-armed {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  .mc-reveal-in {
+    transition:
+      opacity 600ms ease-out var(--mc-reveal-delay),
+      transform 600ms ease-out var(--mc-reveal-delay);
+  }
+  .mc-reveal-armed:focus-within,
+  :root.still .mc-reveal-armed {
+    opacity: 1;
+    transform: none;
+  }
+  :root.still .mc-reveal-in {
+    transition: none;
+  }
+  @media print {
+    .mc-reveal-armed {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   /* Description list. */
   .mc-dl {
     display: grid;

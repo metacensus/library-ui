@@ -36,6 +36,7 @@ export {
   Textarea,
 } from './tools/form.js'
 export { Notice } from './tools/Notice.js'
+export { Reveal } from './tools/Reveal.js'
 export {
   AUDIENCES,
   AUDIENCE_LABELS,

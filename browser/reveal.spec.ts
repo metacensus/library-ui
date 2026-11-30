@@ -1,0 +1,162 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Reveal } from '@metacensus/library-ui'
+
+/** A link at the top, then the reveals, `below` the fold or in view. */
+const mount = async (page: Page, below = true, still?: 'stored') => {
+  await page.goto('/')
+  await page.evaluate(
+    ([below, still]) => {
+      const { ui, h, mount } = window.harness
+      if (still) localStorage.setItem('mc-motion', 'still')
+      // As a consumer's <head> does, before the page draws.
+      new Function(ui.displayScript)()
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Reveal'),
+          h('a', { href: '#top' }, 'Top'),
+          below && h('div', { style: { height: '200vh' } }),
+          h(ui.Reveal, null, h('a', { href: '#first' }, 'First')),
+          h(ui.Reveal, { as: 'section', delay: 300 }, 'Second'),
+        ),
+      )
+    },
+    [below, still] as const,
+  )
+}
+
+const first = (page: Page) => page.locator('.mc-reveal').first()
+
+const look = (reveal: Locator) =>
+  reveal.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return {
+      opacity: style.opacity,
+      transform: style.transform,
+      animations: el.getAnimations().length,
+    }
+  })
+
+const shown = { opacity: '1', transform: 'none', animations: 0 }
+
+/** Resolves once every observer made so far has reported on `reveal`, and
+ *  what they set has rendered. */
+const reported = (reveal: Locator) =>
+  reveal.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        const observer = new IntersectionObserver(() => {
+          observer.disconnect()
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        })
+        observer.observe(el)
+      }),
+  )
+
+test.describe('with JS disabled', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the server markup shows its content', async ({ page }) => {
+    await page.route('/reveal', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reveal</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+          h(Reveal, null, 'Served'),
+        )}</body></html>`,
+      }),
+    )
+    await page.goto('/reveal')
+    await expect(page.getByText('Served')).toBeVisible()
+    expect(await look(page.locator('.mc-reveal'))).toEqual(shown)
+  })
+})
+
+test('a Reveal in view at mount stays shown and never animates', async ({
+  page,
+}) => {
+  await mount(page, false)
+  await reported(first(page))
+  await expect(first(page)).toHaveAttribute('class', 'mc-reveal')
+  expect(await look(first(page))).toEqual(shown)
+})
+
+test('below the fold it is hidden until scrolled to, then fades in once, after its delay', async ({
+  page,
+}) => {
+  await mount(page)
+  const second = page.locator('.mc-reveal').nth(1)
+  await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+  expect((await look(first(page))).opacity).toBe('0')
+
+  await second.scrollIntoViewIfNeeded()
+  await expect(first(page)).toHaveClass(/mc-reveal-in/)
+  expect((await look(first(page))).animations).toBeGreaterThan(0)
+  expect(
+    await second.evaluate((el) => getComputedStyle(el).transitionDelay),
+  ).toMatch(/^0\.3s/)
+  await expect.poll(() => look(first(page))).toEqual(shown)
+  await expect.poll(() => look(second)).toEqual(shown)
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await reported(first(page))
+  await second.scrollIntoViewIfNeeded()
+  await reported(first(page))
+  await expect(first(page)).toHaveClass(/mc-reveal-in/)
+  expect(await look(first(page))).toEqual(shown)
+})
+
+for (const [name, still, reducedMotion] of [
+  ['stored', 'stored', 'no-preference'],
+  ['the OS', undefined, 'reduce'],
+] as const)
+  test(`stopped by ${name}, content below the fold shows with no animation`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    await mount(page, true, still)
+    await reported(first(page))
+    expect(await look(first(page))).toEqual(shown)
+    await first(page).scrollIntoViewIfNeeded()
+    await reported(first(page))
+    expect(await look(first(page))).toEqual(shown)
+  })
+
+test('stopping animations shows armed content at once', async ({ page }) => {
+  await mount(page)
+  await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  expect(await look(first(page))).toEqual(shown)
+})
+
+test('Tab to a link in an armed Reveal lands on it in view and opaque', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+  await page.getByRole('link', { name: 'Top' }).focus()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  const link = page.getByRole('link', { name: 'First' })
+  await expect(link).toBeFocused()
+  await expect(link).toBeInViewport()
+  expect((await look(first(page))).opacity).toBe('1')
+})
+
+test('axe finds nothing in light or dark', async ({ page }) => {
+  await mount(page)
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      colorScheme,
+    ).toEqual([])
+  }
+})
