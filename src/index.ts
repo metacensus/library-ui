@@ -15,6 +15,7 @@ export { Button } from './tools/Button.js'
 export { Chip } from './tools/Chip.js'
 export { cn } from './tools/cn.js'
 export { Dialog } from './tools/Dialog.js'
+export { DescriptionList } from './tools/DescriptionList.js'
 export {
   formatBibtex,
   formatCitationText,

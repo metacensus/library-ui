@@ -342,6 +342,32 @@
     font-weight: 700;
   }
 
+  /* Description list. */
+  .mc-dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+  }
+  .mc-dl > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+  .mc-dl dt {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .mc-dl dd {
+    margin: 0;
+    color: var(--mc-ink);
+    overflow-wrap: anywhere;
+  }
+  .mc-dl .mc-dl-empty {
+    color: var(--mc-ink-secondary);
+  }
+
   /* Dialog: the native modal; the UA centres it. */
   .mc-dialog {
     display: flex;
