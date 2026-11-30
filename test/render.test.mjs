@@ -334,6 +334,34 @@ test('a DisclosureCard renders a native details with its summary first, and open
   assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
 })
 
+test('a Checklist says each state in hidden words when read-only, and is native checkboxes with onToggle', () => {
+  const items = [
+    { label: 'Draft', done: true },
+    { label: 'Field', done: false },
+  ]
+  const list = (props) =>
+    renderToString(h(ui.Checklist, { items, ...props })).replaceAll(
+      '<!-- -->',
+      '',
+    )
+  assert.equal(
+    list({ className: 'extra' }),
+    '<ul class="mc-checklist extra"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span>Draft</li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span>Field</li></ul>',
+  )
+  assert.match(
+    list({ doneLabel: 'Fait', notDoneLabel: 'À faire' }),
+    /Fait: <\/span>Draft.*À faire: <\/span>Field/,
+  )
+  const togglable = list({ onToggle: () => {} })
+  const boxes = togglable.match(/<input[^>]*>/g) ?? []
+  assert.equal(boxes.length, 2)
+  assert.ok(boxes.every((box) => box.includes('type="checkbox"')))
+  assert.ok(boxes[0].includes('checked=""'))
+  assert.ok(!boxes[1].includes('checked'))
+  assert.ok(togglable.includes('<span>Draft</span></label>'))
+  assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
+})
+
 test('a Field wires its label, control and error together', () => {
   const html = renderToString(
     h(ui.Field, { error: 'Bad' }, h(ui.Label, null, 'N'), h(ui.Input)),
