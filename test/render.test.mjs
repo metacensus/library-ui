@@ -483,6 +483,30 @@ test('a SegmentedControl renders a labelled group of native radios with no scrip
   assert.doesNotMatch(html, /<script/)
 })
 
+test('a SearchInput renders a labelled search input, its clear button only with text, and no script', () => {
+  const labelled = renderToString(h(ui.SearchInput, { label: 'Filter' }))
+  const id = /<input[^>]* id="([^"]+)"/.exec(labelled)?.[1]
+  assert.ok(id)
+  assert.ok(labelled.includes(`for="${id}"`))
+  assert.match(labelled, /<input[^>]* type="search"/)
+  assert.doesNotMatch(labelled, /<button/)
+
+  const given = renderToString(h(ui.SearchInput, { label: 'Filter', id: 'q' }))
+  assert.match(given, /<input[^>]* id="q"/)
+  assert.ok(given.includes('for="q"'))
+
+  const named = renderToString(
+    h(ui.SearchInput, { 'aria-label': 'Filter rows', defaultValue: 'ab' }),
+  )
+  assert.doesNotMatch(named, /<label/)
+  assert.match(named, /<input[^>]* aria-label="Filter rows"/)
+  assert.match(named, /<input[^>]* value="ab"/)
+  const button = /<button[^>]*>/.exec(named)?.[0] ?? ''
+  for (const attribute of ['type="button"', 'aria-label="Clear search"'])
+    assert.ok(button.includes(attribute), attribute)
+  assert.doesNotMatch(labelled + named, /<script/)
+})
+
 test('a Menu and a Popover render their trigger alone, collapsed, with no script', () => {
   for (const [node, popup] of [
     [
@@ -920,6 +944,16 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
     const line = resolve('var(--mc-line-input)', dark)
     const card = resolve('var(--mc-card)', dark)
     assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+  }
+})
+
+test("a SearchInput's clear button draws in --mc-ink-secondary, 3:1 on --mc-card in light and dark", () => {
+  const rule = /\.mc-search-clear \{([^}]*)\}/.exec(styles)[1]
+  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
+  assert.equal(ink, 'var(--mc-ink-secondary)')
+  for (const dark of [false, true]) {
+    const card = resolve('var(--mc-card)', dark)
+    assert.ok(contrast(resolve(ink, dark), card) >= 3, dark ? 'dark' : 'light')
   }
 })
 

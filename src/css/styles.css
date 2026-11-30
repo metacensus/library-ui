@@ -893,6 +893,43 @@
     font-size: 0.875rem;
   }
 
+  /* Search input: one clear button, the library's, at the inline end. */
+  .mc-search-box {
+    position: relative;
+  }
+  .mc-search-input {
+    appearance: none;
+    padding-inline-end: 2.25rem;
+  }
+  .mc-search-input::-webkit-search-cancel-button,
+  .mc-search-input::-webkit-search-decoration {
+    display: none;
+  }
+  .mc-search-clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0.375rem;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-block: auto;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--mc-radius);
+    background: transparent;
+    color: var(--mc-ink-secondary);
+    cursor: pointer;
+  }
+  .mc-search-clear:hover {
+    color: var(--mc-ink);
+  }
+  .mc-search-clear:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 1px;
+  }
+
   /* Segmented control. */
   .mc-segmented {
     display: flex;
