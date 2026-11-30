@@ -408,6 +408,41 @@ test('the states render on the server', () => {
   )
 })
 
+test('the not-found page renders on the server', () => {
+  const plain = renderToString(h(ui.NotFound))
+  assert.match(plain, /<h1[^>]*>Page not found<\/h1>/)
+  assert.ok(plain.includes('This page does not exist, or it has moved.'))
+  assert.match(
+    plain,
+    /<a (?=[^>]*class="mc-button mc-button-primary")(?=[^>]*href="\/")[^>]*>Go to the home page<\/a>/,
+  )
+  assert.doesNotMatch(plain, /<main|<header/)
+
+  const custom = renderToString(
+    h(
+      ui.NotFound,
+      {
+        homeHref: '/pdf',
+        homeLabel: 'Go to the reader',
+        title: 'This paper is not here',
+        actions: h(
+          ui.Button,
+          { variant: 'secondary', href: '/search' },
+          'Search',
+        ),
+      },
+      'It was withdrawn.',
+    ),
+  )
+  for (const text of ['This paper is not here', 'It was withdrawn.'])
+    assert.ok(custom.includes(text), text)
+  assert.match(
+    custom,
+    /<a [^>]*href="\/pdf"[^>]*>Go to the reader<\/a>.*href="\/search"/,
+  )
+  assert.doesNotMatch(custom, /Page not found|does not exist|home page/)
+})
+
 test('a Field wires its label, control and error together', () => {
   const html = renderToString(
     h(ui.Field, { error: 'Bad' }, h(ui.Label, null, 'N'), h(ui.Input)),

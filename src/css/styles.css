@@ -517,6 +517,26 @@
     margin-top: 0.75rem;
   }
 
+  /* Not found: a route's whole content. */
+  .mc-not-found {
+    padding: 3rem 1rem;
+    color: var(--mc-ink-secondary);
+    text-align: center;
+  }
+  .mc-not-found-title {
+    margin: 0 0 0.5rem;
+    color: var(--mc-ink);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .mc-not-found-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
   /* Description list. */
   .mc-dl {
     display: grid;

@@ -40,6 +40,7 @@ export {
 export { Notice } from './tools/Notice.js'
 export { Reveal } from './tools/Reveal.js'
 export { EmptyState, ErrorState, LoadingState } from './tools/states.js'
+export { NotFound } from './tools/NotFound.js'
 export { SearchInput } from './tools/SearchInput.js'
 export { SegmentedControl } from './tools/SegmentedControl.js'
 export { Menu } from './tools/Menu.js'
