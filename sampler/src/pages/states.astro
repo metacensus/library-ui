@@ -1,10 +1,10 @@
 ---
-import { Button, EmptyState, ErrorState, LoadingState } from '@metacensus/library-ui'
+import { Button, EmptyState, ErrorState, LoadingState, NotFound } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import Sampler from '../layouts/Sampler.astro'
 import Retry from '../states/Retry.tsx'
 
-export const shows = ['LoadingState', 'EmptyState', 'ErrorState']
+export const shows = ['LoadingState', 'EmptyState', 'ErrorState', 'NotFound']
 ---
 
 <Sampler title="States">
@@ -32,5 +32,15 @@ export const shows = ['LoadingState', 'EmptyState', 'ErrorState']
     <ErrorState>The papers did not load.</ErrorState>
     <p></p>
     <Retry client:load />
+  </Example>
+
+  <Example id="NotFound" title="NotFound" props="homeHref; homeLabel; title; actions; children">
+    <NotFound />
+    <p></p>
+    <NotFound title="This paper is not here" homeHref="/pdf" homeLabel="Go to the reader">
+      It was withdrawn, or its address is wrong.
+      <Button slot="actions" variant="secondary" href="#NotFound">Search papers</Button>
+    </NotFound>
+    <p class="note">The host returns the 404 status, from <code>404.astro</code> or a router's catch-all route.</p>
   </Example>
 </Sampler>
