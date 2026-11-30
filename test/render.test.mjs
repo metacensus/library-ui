@@ -1,7 +1,6 @@
 // Renders the package as an Astro page would at build time: on the server, with
 // no client directive and no browser. Runs against the built `dist`.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import {
   mkdirSync,
@@ -15,7 +14,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
-import { compile } from 'tailwindcss4'
+import { compile } from 'tailwindcss'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
 // the composite controls import React Aria, and both probe for `window` as they
 // load, not as they render.
@@ -1031,26 +1030,6 @@ test('a primary Button fills Purple and a danger Button Garnet', () => {
   assert.equal(background('danger'), '#91042A')
 })
 
-test('the tailwind3 preset builds bg-mc-card with and without a modifier', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'mc-tw3-'))
-  writeFileSync(join(dir, 'in.html'), '<i class="bg-mc-card bg-mc-card/50">')
-  writeFileSync(join(dir, 'in.css'), '@tailwind utilities;')
-  writeFileSync(
-    join(dir, 'tailwind.config.cjs'),
-    `module.exports = {
-  presets: [require('${join(import.meta.dirname, '../packages/library-ui/src/css/tailwind3.cjs')}')],
-  content: ['${join(dir, 'in.html')}'],
-}`,
-  )
-  const css = execFileSync(
-    join(import.meta.dirname, '../node_modules/.bin/tailwindcss'),
-    ['-c', join(dir, 'tailwind.config.cjs'), '-i', join(dir, 'in.css')],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
-  )
-  assert.ok(css.includes('background-color: var(--mc-card)'))
-  assert.ok(css.includes('color-mix(in srgb, var(--mc-card) 50%, transparent)'))
-})
-
 test('theme.css builds bg-mc-card under Tailwind 4, with and without a modifier', async () => {
   const tw = await compile(
     `${read('../packages/library-ui/src/css/theme.css')}\n@tailwind utilities;`,
@@ -1070,7 +1049,7 @@ test('styles.css wraps the Header and keeps control labels on one line', () => {
   assert.ok(declares('mc-button', 'white-space: nowrap'))
 })
 
-test('every role in tokens.css has a Tailwind colour in theme.css and the tailwind3 preset', () => {
+test('every role in tokens.css has a Tailwind colour in theme.css', () => {
   const roles = [
     ...read('../packages/library-ui/src/css/tokens.css')
       .split('/* Roles. */')[1]
@@ -1078,11 +1057,7 @@ test('every role in tokens.css has a Tailwind colour in theme.css and the tailwi
       .matchAll(/^ {2}--mc-([\w-]+):/gm),
   ].map((m) => m[1])
   const theme = read('../packages/library-ui/src/css/theme.css')
-  const mc = createRequire(import.meta.url)(
-    '../packages/library-ui/src/css/tailwind3.cjs',
-  ).theme.extend.colors.mc
   assert.ok(roles.length > 0)
-  assert.deepEqual(Object.keys(mc).sort(), [...roles].sort())
   for (const role of roles) {
     assert.ok(
       theme.includes(`--color-mc-${role}: var(--mc-${role});`),

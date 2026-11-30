@@ -11,7 +11,6 @@ const NOT_ELEMENTS = {
     './pdf/anchor.schema.json',
     './pdf-assets/*',
     './theme.css',
-    './tailwind3',
     './package.json',
   ]),
   'packages/library-ui-astro': new Set(['./route-inventory', './package.json']),
