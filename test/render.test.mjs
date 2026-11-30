@@ -921,6 +921,23 @@ test('every role in tokens.css has a Tailwind colour in theme.css and the tailwi
 
 const tokens = read('../src/css/tokens.css')
 const styles = read('../src/css/styles.css')
+
+test('styles.css reads roles, never a palette variable', () => {
+  const palette = new Set(
+    [...tokens.split('/* Roles. */')[0].matchAll(/(--mc-[\w-]+):/g)].map(
+      (m) => m[1],
+    ),
+  )
+  const reads = [
+    ...styles.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\((--mc-[\w-]+)/g),
+  ].map((m) => m[1])
+  assert.ok(palette.size > 0)
+  assert.deepEqual(
+    reads.filter((name) => palette.has(name)),
+    [],
+  )
+})
+
 const split = (args) => {
   const parts = []
   let depth = 0
@@ -1134,21 +1151,21 @@ test('the series role holds 3:1 on the card in light and dark', () => {
 
 test('an inverse Button is white on Purple ink, 3:1 on Purple and night, label 4.5:1', () => {
   const rule = /\.mc-button-inverse \{([^}]*)\}/.exec(styles)[1]
-  const fill = resolve(/background:\s*([^;]+);/.exec(rule)[1])
-  const label = resolve(/color:\s*([^;]+);/.exec(rule)[1])
-  const hover = resolve(
+  const reads = [
+    /background:\s*([^;]+);/.exec(rule)[1],
+    /color:\s*([^;]+);/.exec(rule)[1],
     /\.mc-button-inverse:hover:not\(:disabled\) \{[^}]*background:\s*([^;]+);/.exec(
       styles,
     )[1],
-  )
-  assert.equal(fill.toUpperCase(), '#FFF')
-  assert.equal(label, resolve('var(--mc-purple-bold)'))
-  assert.equal(hover, resolve('var(--mc-purple-tint)'))
-  const ring = resolve(
     /\.mc-button-inverse:focus-visible \{[^}]*outline-color:\s*([^;]+);/.exec(
       styles,
     )[1],
-  )
+  ]
+  for (const value of reads) assert.equal(resolve(value, true), resolve(value))
+  const [fill, label, hover, ring] = reads.map((value) => resolve(value))
+  assert.equal(fill.toUpperCase(), '#FFF')
+  assert.equal(label, resolve('var(--mc-purple-bold)'))
+  assert.equal(hover, resolve('var(--mc-purple-tint)'))
   // Both grounds, and Purple mid, hold 3:1.
   for (const ground of ['fill-solid', 'night', 'purple-mid']) {
     const g = resolve(`var(--mc-${ground})`)

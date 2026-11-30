@@ -17,14 +17,14 @@
     width: auto;
   }
   .mc-fill-auto {
-    fill: var(--mc-purple-bold);
+    fill: var(--mc-mark-solid);
     overflow: visible;
   }
   /* The halo under an `auto` mark, rendered only on a dark ground: the OS
      setting, or the nearest `.dark` or `.light` ancestor, as tokens.css
      resolves the scheme. */
   .mc-halo-flood {
-    flood-color: var(--mc-purple-tint);
+    flood-color: var(--mc-mark-halo);
   }
   .mc-halo {
     display: none;
@@ -55,26 +55,25 @@
     display: inline;
   }
   .mc-fill-solid {
-    fill: var(--mc-purple-bold);
+    fill: var(--mc-mark-solid);
   }
   .mc-fill-reversed {
-    fill: var(--mc-white);
+    fill: var(--mc-mark-reversed);
   }
   .mc-stroke-auto {
-    stroke: light-dark(var(--mc-purple-bold), var(--mc-white));
+    stroke: light-dark(var(--mc-mark-solid), var(--mc-mark-reversed));
   }
   .mc-stroke-solid {
-    stroke: var(--mc-purple-bold);
+    stroke: var(--mc-mark-solid);
   }
   .mc-stroke-reversed {
-    stroke: var(--mc-white);
+    stroke: var(--mc-mark-reversed);
   }
-  /* The arrow reverses to Amethyst, the mark to white. */
   .mc-arrow.mc-stroke-auto {
-    stroke: light-dark(var(--mc-purple-bold), var(--mc-purple-mid));
+    stroke: light-dark(var(--mc-mark-solid), var(--mc-arrow-reversed));
   }
   .mc-arrow.mc-stroke-reversed {
-    stroke: var(--mc-purple-mid);
+    stroke: var(--mc-arrow-reversed);
   }
 
   /* Header. */
@@ -384,18 +383,17 @@
   .mc-button-danger:hover:not(:disabled) {
     background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
   }
-  /* For a Purple or night ground, where primary vanishes. White and Purple
-     are palette steps: no role names a white fill or the ink on it. */
+  /* For a Purple or night ground, where primary vanishes. */
   .mc-button-inverse {
-    background: var(--mc-white);
-    color: var(--mc-purple-bold);
+    background: var(--mc-ink-on-fill);
+    color: var(--mc-action);
   }
   .mc-button-inverse:hover:not(:disabled) {
-    background: var(--mc-purple-tint);
+    background: var(--mc-fill-inverse-hover);
   }
   /* The accent ring is Purple in light: 1:1 on a Purple ground. */
   .mc-button-inverse:focus-visible {
-    outline-color: var(--mc-white);
+    outline-color: var(--mc-ink-on-fill);
   }
   .mc-button-secondary {
     border-color: var(--mc-ink);
@@ -699,7 +697,7 @@
   }
   .mc-dialog::backdrop,
   .mc-drawer-overlay {
-    background: color-mix(in srgb, var(--mc-night) 60%, transparent);
+    background: var(--mc-scrim);
   }
   .mc-dialog-header {
     display: flex;

@@ -53,6 +53,7 @@
   --mc-action: var(--mc-purple-bold);
   --mc-action-risk: var(--mc-red-bold);
   --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */
+  --mc-fill-inverse-hover: var(--mc-purple-tint);
   --mc-alert-fill: light-dark(
     var(--mc-red-tint),
     color-mix(in srgb, var(--mc-red-bold) 40%, var(--mc-ground))
@@ -60,6 +61,7 @@
   --mc-alert-ink: light-dark(var(--mc-red-bold), var(--mc-red-mid));
   --mc-alert-border: var(--mc-red-bold);
   --mc-signal: var(--mc-red-mid); /* one per surface */
+  --mc-scrim: color-mix(in srgb, var(--mc-night) 60%, transparent);
 
   /* Tint-fill pairs: fill, and ink with border. Dark inverts each family. */
   --mc-tint-purple-fill: light-dark(
@@ -85,6 +87,12 @@
     color-mix(in srgb, var(--mc-blue-bold) 18%, var(--mc-ground))
   );
   --mc-tint-blue-ink: light-dark(var(--mc-blue-bold), var(--mc-blue-mid));
+
+  /* Marks. */
+  --mc-mark-solid: var(--mc-purple-bold);
+  --mc-mark-reversed: var(--mc-white);
+  --mc-arrow-reversed: var(--mc-purple-mid);
+  --mc-mark-halo: var(--mc-purple-tint);
 
   /* Type: the face only, no scale. */
   --mc-font-sans:
