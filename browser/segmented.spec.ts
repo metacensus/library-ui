@@ -26,7 +26,7 @@ const mount = (page: Page, props: object = { defaultValue: 'week' }) =>
           'main',
           null,
           h('h1', null, 'Span'),
-          h('button', null, 'Before'),
+          h('a', { href: '#' }, 'Before'),
           h(ui.SegmentedControl, {
             ...span,
             ...props,
@@ -101,7 +101,7 @@ test('arrow keys move the selection and wrap, and Tab enters and leaves on the c
     ['month'],
   ])
   if (browserName === 'webkit') return // Safari tabs to links, not controls
-  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.getByRole('link', { name: 'Before' }).focus()
   await page.keyboard.press('Tab')
   await expect(radio(page, 'Month')).toBeFocused()
   await page.keyboard.press('Tab')

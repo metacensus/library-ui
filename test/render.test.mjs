@@ -202,10 +202,14 @@ test('a SegmentedControl renders a labelled group of native radios with no scrip
     html,
     new RegExp(`role="radiogroup"[^>]*aria-labelledby="${label}"`),
   )
-  assert.match(
-    html,
-    /<input[^>]*tabindex="0" type="radio"[^>]*name="span" checked="" value="week"/,
-  )
+  const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
+  for (const attribute of [
+    'type="radio"',
+    'name="span"',
+    'value="week"',
+    'tabindex="0"',
+  ])
+    assert.ok(checked.includes(attribute), attribute)
   assert.doesNotMatch(html, /<script/)
 })
 
