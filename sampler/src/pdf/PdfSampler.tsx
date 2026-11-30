@@ -12,7 +12,7 @@ import {
 } from '@metacensus/library-ui/pdf'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { useMemo, useState } from 'react'
-import schema from '../../../src/pdf/anchor.schema.json'
+import schema from '@metacensus/library-ui/pdf/anchor.schema.json'
 import { papers, type Paper } from './papers'
 
 configurePdf({ assets: '/pdf-assets/' })

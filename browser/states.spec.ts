@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { LoadingState } from '../src/tools/states.js'
+import { LoadingState } from '@metacensus/library-ui'
 
 test.beforeEach(async ({ page, javaScriptEnabled }) => {
   if (!javaScriptEnabled) return

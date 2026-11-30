@@ -6,7 +6,7 @@ import {
   humansTxt,
   organizationJsonLd,
   organizationJsonLdScript,
-} from '../dist/organization/index.js'
+} from '@metacensus/library-ui/organization'
 
 const expected = (name) =>
   readFileSync(join(import.meta.dirname, 'expected', name), 'utf8')
@@ -26,4 +26,14 @@ test('the script body has no `<` and parses back to the JSON-LD', () => {
   const script = organizationJsonLdScript()
   assert.ok(!script.includes('<'))
   assert.deepEqual(JSON.parse(script), organizationJsonLd())
+})
+
+test('the logo URL every release names resolves to the shipped mark', () => {
+  // Every release's Organization logo is marks/mark.svg on main, so that copy
+  // stays for good, whatever the layout of the packages.
+  const root = join(import.meta.dirname, '..')
+  assert.equal(
+    readFileSync(join(root, 'marks/mark.svg'), 'utf8'),
+    readFileSync(join(root, 'packages/library-ui/marks/mark.svg'), 'utf8'),
+  )
 })

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
-import routeInventory from '../src/inventory/routes.mjs'
+import routeInventory from '@metacensus/library-ui-astro/route-inventory'
 
 /** Runs the integration's hooks over a built `/` page that links to `hrefs`. */
 async function build({ entries, hrefs = [], deniedLinks }) {

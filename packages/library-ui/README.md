@@ -1,0 +1,258 @@
+# @metacensus/library-ui
+
+MetaCensus's brand layer and a small set of UI tools, as one ESM React package (React 18 or 19 peer).
+
+The first release's contents are tracked in this repository's issues. So far it ships the marks, the brand tokens, the components, the shared layout and the PDF anchor format.
+
+## Use
+
+```shell
+npm install @metacensus/library-ui
+```
+
+Marks are importable as `@metacensus/library-ui/marks/mark.svg` and its siblings.
+
+## Components
+
+```css
+@import '@metacensus/library-ui/fonts.css';
+@import '@metacensus/library-ui/tokens.css';
+@import '@metacensus/library-ui/styles.css';
+```
+
+`styles.css` is plain CSS, every class `mc-` prefixed and none scoped to a site, reading the roles in `tokens.css`. No Tailwind is needed. Set `font-family: var(--mc-font-sans)` on your page.
+
+`styles.css` declares `@layer mc`, so its rules sit in a cascade layer and lose to any unlayered rule of yours. `tokens.css` stays unlayered: custom properties do not compete with utilities. With Tailwind 4, put this line first so utilities beat the components, and `className="p-0"` or `"hidden"` on `Button`, `Header`, `Nav` or `DisplayControls` wins without `!important`:
+
+```css
+@layer theme, base, mc, components, utilities;
+```
+
+Any unlayered rule of yours now beats the package's, whatever its specificity: a bare `button { ... }` beats `.mc-button`, which it did not before. That is how your own CSS wins. To choose the layer's name, import it as `@import '@metacensus/library-ui/styles.css' layer(brand);`, which nests the rules as `brand.mc`, and name `brand` in the ordering line in place of `mc`.
+
+Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices`, `ContributorCard`, `SearchInput` and `DataTable` need one, as `client:visible`, and `Reveal`, as `client:idle`.
+
+Each component is in one of two layers, a folder of its own in `src/`:
+
+- **Static** (`src/static/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
+- **App** (`src/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
+
+A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers.
+
+- Marks: `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it).
+- Chrome: `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children).
+- Tools: `cn`, `Button`, `Notice`, `Reveal`, `LoadingState`, `EmptyState`, `ErrorState`, `NotFound`, `Chip`, `Dialog`, `CiteThisPage` with the formatters `formatRis`, `formatBibtex` and `formatCitationText`, the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`), `SearchInput`, `DataTable`, `SegmentedControl`, `Menu`, `Popover`, `Drawer`, `useTheme`, `useStill`, `DisplayControls`, `DisplayChoices`, `displayScript`.
+- Records: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `DisclosureCard` (a native `<details>` card whose summary shows its detail by pointer or keyboard with no JS; `open` sets its state and `onToggle` reports the reader's; print shows every detail), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox).
+- People: `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape), `ContributorFlavorKey`, and `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`. The floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper.
+
+- Marks take `variant`: `auto` (the default: solid on every ground, over a Soft Lavender halo on dark that spills about one mark-height past its box, so its container must not clip it), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
+- `LogoArrowMorph` is a pure function of `progress`, 0 the mark and 1 the arrow; whatever places it owns the timing. Keep it horizontal.
+- `Nav`'s mobile menu is a checkbox and CSS, so it works without JS.
+- `Button` takes `variant`: `primary` (the default; one per view), `secondary`, `text`, `danger` or `inverse`. A solid Garnet fill marks only a risky action: one that destroys, discards, revokes or cannot be undone. A vote, a filter or a choice between options is not risky. `inverse` is a white fill for the call to action on a `--mc-fill-solid` or `--mc-night` ground, where `primary` is the ground's own colour or nearly so. Use it on those grounds only: it reads the same in light and dark, and `secondary` inside `.dark` is its quieter sibling.
+- `Notice` takes `tone`: `alert` (the default, which reads the `--mc-alert-*` roles), `info` (the blue tint) or `success` (the purple tint fill with the accent ink, since the palette has no green). It renders `role="note"`; pass `role="alert"` for an error.
+- `Reveal` (`as`, `delay` in ms) fades its children in and lifts them the first time they scroll into view; a row staggers by giving each a larger `delay`. Its content shows with no JS, at once under `still`, when focused and in print; under `client:visible` it would hydrate in view and show plainly.
+- A view's states: `LoadingState` (`label`, drawn on the server and announced politely once it mounts, over `lines` placeholder bars that `still` stops), `EmptyState` (a message, a `title` and an `action`, usually a `Button`) and `ErrorState` (an alert `Notice`, with a retry button when `onRetry` is given; `retryLabel` replaces "Try again"). Put `aria-busy` on the region the view is filling, not on `LoadingState`, where it would silence the label.
+- `NotFound` is a route's not-found content: an `<h1>` `title` ("Page not found"), the message as children, a primary link to `homeHref` (`/`) reading `homeLabel` ("Go to the home page"), and `actions`, more `Button`s in its row. It draws no landmark, so render it inside the host's layout, from an Astro site's `src/pages/404.astro` or a React router's catch-all route, which set the 404 status. It offers no "Go back": that needs JS, and fails for a visitor who came from another site.
+- `Dialog` is a native `<dialog>` opened with `showModal`: `open` is yours, `onClose` fires when Escape, the close control or a press on the backdrop closes it (not when `open` goes false), and focus returns to what opened it. Give it a `title`, its heading and name, or a `label`; `closeLabel` replaces "Close". Size it with `className`.
+- `SearchInput` is a native search input with a clear button: `label`, or `aria-label` where the context already names it; `defaultValue`, or `value` with `onChange`, which reports each value as the user types and `''` once on a clear; `clearLabel` replaces "Clear search". The clear button, or Escape, empties it and keeps focus in it; in an empty input Escape passes on, so inside a `Dialog` a second Escape closes it. `className` goes to the wrapper, and every other input attribute, `name` among them, to the input. Unhydrated it is a plain labelled input that submits with its form; reporting and clearing need JS.
+- `DataTable` filters, sorts and pages rows held in memory: `label` (its accessible name), `rows`, `rowKey` and `columns`, each `key`, `header`, `value` (what it sorts and filters by; `row[key]` unless set), `render` (what its cell shows, where that differs), `sortable` and `hidden` (until the column menu shows it). `sort`, `filter`, `pageSize` and `visibleColumns` each take a default and an `on…Change`, controlled when given; `sort={undefined}` is given, and holds the rows' own order; `pageSizes` sets the page-size choices, `loading` shows `LoadingState` and `empty` replaces "No rows.". The filter matches any visible column's value, ignoring case and accents. Its first page renders with no JS as a table; its filter, sort, column menu and pager need hydration. The column menu is a `Menu`, so it carries `Menu`'s limit inside a `Dialog`.
+- `Drawer` is a modal panel that slides in from the `start` or `end` edge (`side`, `end` by default) and spans the viewport's height: `open` and `onClose` as on `Dialog`, a `title` or a `label`, and `closeLabel`; size it with `className`. Focus stays inside it until it closes, then returns to its opener. It renders nothing on the server, so render it in a hydrated island (`client:load`) beside its opener. `still` stops its slide.
+- `SegmentedControl` picks one of a few short options in place, as a row: `label`, `options` (`value`, `label`), and `defaultValue`, or `value` with `onChange`; `name` submits it with a form. Its options are native radios, so an Astro page renders it with no `client:` directive and no JS, and a click or an arrow key still checks an option. Hydrate it (`client:visible`) where the page reacts to `onChange`. For a list, or long labels, use `RadioGroup`.
+- `Menu` and `Popover` open a panel from a trigger button, which takes `trigger` (its content), `label` (its name, where the content is an icon alone), `variant` (`Button`'s, `secondary` by default) and `align` (`start` or `end`, the trigger's edge the panel lines up with); `className` sizes the panel. The panel opens below the trigger, or above it where there is no room, and stays inside the viewport. It is portalled to the end of `<body>`, so it reads the page's theme, not a `.dark` wrapper's. Until hydrated the trigger does nothing: render both with `client:load` or `client:visible`.
+- `Menu` takes `items`, each `id`, `label` and `disabled`, or a section of them under a `title`, and calls `onAction` with the chosen `id`. With `selected` and `onSelectionChange` its items are checkboxes, and a toggle reports the new set of ids; with `selected`, a toggle also calls `onAction`.
+- `Popover` holds any content, `children`, in a dialog named by its trigger, or by `label`.
+- `Button` and `Notice` follow the guidelines' illustrated Actions and Callout patterns. Those patterns do not bind yet: the guidelines have yet to state their shape.
+- Display: inline `displayScript` in `<head>` so the stored choices are on `<html>` before first paint. It also marks a pointer press, so a radio a click focuses rings only where the browser grants `:focus-visible`; without it, such a radio rings until focus leaves. `DisplayControls` is a round icon button fixed at the viewport's bottom-left corner; hover, focus or a tap opens a panel with the theme (`system`, the OS, `light` or `dark`) and a switch that stops animations. Render it once, from the layout; the panel may cover content on a phone. `DisplayChoices` is the same theme and switch in flow, for an app that places them itself, and may be mounted beside `DisplayControls`. `useTheme` and `useStill` read and set the same choices. Stopped animations put `still` on `<html>`, whether the viewer chose it or the OS prefers reduced motion, so a page styles its own animations from `:root.still`, as the marks' halo does. With no stored choice the theme and `still` follow the system.
+
+```astro
+---
+import { Header, Nav, Button, displayScript } from '@metacensus/library-ui'
+---
+<head>
+  <script is:inline set:html={displayScript} />
+</head>
+<Header>
+  <Nav slot="nav" links={[{ href: '/research', label: 'Research' }]} />
+  <Button slot="actions" href="/join">Join</Button>
+</Header>
+<Button variant="danger">Delete account</Button>
+```
+
+`CiteThisPage` takes a `citation` (`title`, `authors` as `Family, Given`, an ISO `date`, `publisher` and `url`) plus `risHref` and `bibHref`, and renders a round `Cite this page` button fixed at the viewport's bottom-right corner, mirroring `DisplayControls` at the bottom-left. Hover, focus or a tap opens a panel above it with the citation as text and a download link to each file. Render it once per page, from the layout, and hydrate it alone (`client:load`); it renders nothing when `citation.url` is empty. The page owns the URL and its permanence. The formatters are pure functions: a page writes the two files at build and links to them.
+
+```astro
+---
+// src/pages/a-page.astro
+import { CiteThisPage } from '@metacensus/library-ui'
+import { citation } from '../citation'
+---
+<CiteThisPage client:load citation={citation} risHref="/a-page.ris" bibHref="/a-page.bib" />
+```
+
+```ts
+// src/citation.ts
+export const citation = {
+  title: 'A page',
+  authors: ['Doe, Jane', 'Roe, Richard'],
+  date: '2026-11-10',
+  publisher: 'MetaCensus',
+  url: 'https://example.org/a-page',
+}
+```
+
+```ts
+// src/pages/a-page.ris.ts, and the same with formatBibtex in a-page.bib.ts
+import { formatRis } from '@metacensus/library-ui'
+import { citation } from '../citation'
+export const GET = () =>
+  new Response(formatRis(citation), {
+    headers: { 'Content-Type': 'application/x-research-info-systems' },
+  })
+```
+
+In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props there fail the build.
+
+### Composite controls
+
+A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
+
+React Aria is ES modules free of side effects, so a bundler ships it only to a page that imports a composite control. A wrapped control renders on the server like the rest: `test/render.test.mjs` lets React Aria, and its strings package `@internationalized`, read a browser global while rendering only on a line that probes for it (`typeof window`), and throws on any other read, so each wrapped control must render under it.
+
+A control whose panel renders only when open, `Menu` and `Popover`, renders its trigger alone on the server, and the trigger does nothing until it hydrates. Content a reader without JS must reach belongs in `DisclosureCard`, which opens with none. Their panel sits at `z-index: 50`, appended after a drawer opened before it, so it paints above one; a native `Dialog` holds its content in the browser's top layer, above any z-index, so a `Menu` or `Popover` inside a `Dialog` is not supported.
+
+To add one, import React Aria by component (`react-aria-components/RadioGroup`), so that the server loads only that control's part of React Aria. Style its states from the native element's pseudo-classes where it renders one, since those hold before hydration; otherwise style them from React Aria's `data-*` attributes (`[data-focus-visible]`, `[data-selected]`).
+
+## Layout
+
+The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). An Astro site renders them through [`@metacensus/library-ui-astro`](../library-ui-astro). A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
+
+```tsx
+<SiteHeader origin={organization.url} actions={<Button>Log in</Button>} />
+<SiteFooter origin={organization.url} />
+```
+
+An app renders `SiteHeader`, then `SectionShell` with its `Rail`, then `SiteFooter`. It passes `current` itself, on the section in the rail and the link in the section: neither component reads the route. Under 48rem the rail folds under a Sections toggle above the section, with no JS.
+
+- Site links: `HEADER_LINKS`, `SECTION_LINKS`, `FOOTER_COLUMNS`, `JOIN_PATH`, `LEGAL_PATH`, and `TEXT_LICENCE`, the licence line `SiteFooter` renders.
+- The log-in route is reached by typing `/log-in`; no component links to it.
+
+## Organization facts
+
+`@metacensus/library-ui/organization` holds the organization's name, URL, logo, contact address and the people credited as plain `organization` data, with no Astro or React, and the stewards (`cofounders`, `contributors` and `advisoryBoard`: each person's name, role, portrait file, link and flavor) from which the people credited are built (cofounders as `founder`, contributors as `member`; the advisory board is not credited), and what every site derives from it: `organizationJsonLd()`, `organizationJsonLdScript()` and `humansTxt()`.
+
+`OrganizationJsonLd` renders the JSON-LD as a script, for the page's `<head>`; an Astro site renders it through `@metacensus/library-ui-astro`.
+
+```tsx
+<head>
+  <OrganizationJsonLd />
+</head>
+```
+
+`humans.txt` is an Astro endpoint, built to `/humans.txt`:
+
+```ts
+// src/pages/humans.txt.ts
+import { humansTxt } from '@metacensus/library-ui/organization'
+
+export const GET = () =>
+  new Response(humansTxt(), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
+```
+
+## PDF
+
+`@metacensus/library-ui/pdf` is a separate entry point, so the main one never loads pdf.js.
+
+- `<PdfPage source={…} page={12} crop={anchor} label="…" marks={[…]} />` draws one page, cropped to an anchor's quads plus 30 pt or whole, with marks that stay on their glyphs at every width and DPR. Import `@metacensus/library-ui/pdf.css` beside `tokens.css`.
+- `<PdfReader source={…} marks={[…]} target={{ mark: id }} jump={n} className="h-full" />` scrolls the whole document inside its frame, which sets its height: a toolbar, zoom from 50% to 400% of fit width, and the reader's place kept through zoom and resize. `target` scrolls on load, when it changes, and when `jump` does.
+- Print shows only the pages drawn as it starts, those near the view; the rest print as empty frames.
+- A stored mark is a `PdfAnchor`, whose JSON Schema is `@metacensus/library-ui/pdf/anchor.schema.json`, and `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
+- Serve `dist/pdf-assets/` (the worker, wasm, cmaps, standard fonts and the ICC profiles for CMYK pages) from your own origin, copied again on each upgrade since pdf.js refuses a worker of another version, and name its URL once per page with `configurePdf({ assets: '/pdfjs/' })`. The page's CSP needs `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'`, and no `unsafe-eval`.
+
+## Brand tokens
+
+```css
+@import '@metacensus/library-ui/fonts.css';
+@import '@metacensus/library-ui/tokens.css';
+@import '@metacensus/library-ui/theme.css'; /* on Tailwind 4 */
+```
+
+- `tokens.css` holds every `--mc-*` property below.
+- `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). No type scale ships: the guidelines state none. Medium over bold.
+- `theme.css` maps the roles, the font and the shape into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
+
+Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element overrides its subtree, which is also how a light panel stays light on a dark page. Components read roles, never the palette.
+
+### Palette
+
+Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Golds are named for print and no role uses them.
+
+| Family   | Bold      | Mid       | Tint      |
+| -------- | --------- | --------- | --------- |
+| `purple` | `#3B0E75` | `#915EDA` | `#D0B5E6` |
+| `grey`   | `#444A5A` | `#8A90A2` | `#E8E8EC` |
+| `red`    | `#91042A` | `#FF6F5E` | `#FFE5E2` |
+| `blue`   | `#0A4A78` | `#3D9BD1` | `#DCEDF7` |
+| `gold`   | `#C28E2F` | `#E0D3A8` | `#F9F7EF` |
+
+A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-night` (`#121318`, the dark ground) complete it.
+
+### Roles
+
+| Role                      | Light        | Dark                        |
+| ------------------------- | ------------ | --------------------------- |
+| `--mc-ground`             | white        | night                       |
+| `--mc-card`               | white        | grey bold into the ground   |
+| `--mc-surface`            | grey tint    | grey bold, deeper           |
+| `--mc-hairline`           | grey tint    | grey bold, deepest          |
+| `--mc-ink`                | grey bold    | grey tint                   |
+| `--mc-ink-secondary`      | grey bold    | grey mid                    |
+| `--mc-line-input`         | grey mid     | grey mid                    |
+| `--mc-series`             | blue bold    | blue mid                    |
+| `--mc-ink-accent`         | purple bold  | purple tint                 |
+| `--mc-line-accent`        | purple mid   | purple mid                  |
+| `--mc-fill-solid`         | purple bold  | purple bold                 |
+| `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
+| `--mc-action`             | purple bold  | purple bold                 |
+| `--mc-action-risk`        | red bold     | red bold                    |
+| `--mc-ink-on-fill`        | white        | white                       |
+| `--mc-fill-inverse-hover` | purple tint  | purple tint                 |
+| `--mc-alert-fill`         | red tint     | red bold into the ground    |
+| `--mc-alert-ink`          | red bold     | red mid                     |
+| `--mc-alert-border`       | red bold     | red bold                    |
+| `--mc-signal`             | red mid      | red mid                     |
+| `--mc-scrim`              | night at 60% | night at 60%                |
+| `--mc-mark-solid`         | purple bold  | purple bold                 |
+| `--mc-mark-reversed`      | white        | white                       |
+| `--mc-arrow-reversed`     | purple mid   | purple mid                  |
+| `--mc-mark-halo`          | purple tint  | purple tint                 |
+
+`--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
+
+`--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
+
+`--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
+
+`--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
+
+### Tint fills
+
+The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts: bold at 18% over the ground is the fill, mid is the ink and border. Purple's ink is its tint instead, since its mid falls under 4.5:1 on that fill.
+
+`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red` and `blue`. The border takes the ink. Gold has no pair; it is print only.
+
+### Slate Mist
+
+`--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Copy that is merely secondary starts in Charcoal, which is `--mc-ink`. `--mc-ink-secondary` is Charcoal in light, where Slate Mist is about 3.2:1 on white, and Slate Mist in dark, where it clears 4.5:1 on the night ground, so it holds small text in both. For an outline, use `--mc-line-input`.
+
+### Shape (provisional)
+
+- `--mc-radius: 6px`
+- `--mc-shadow`: a hard `5px 5px 0` offset in `--mc-ink` at 90%
+
+Both are the public site's values. The guidelines state no shape yet; the pending shape decision settles them.
+
+## License
+
+The code is [`AGPL-3.0-only`](LICENSE). The marks in [`marks/`](marks) are not: all rights reserved, with their permitted use in [TRADEMARKS.md](TRADEMARKS.md).

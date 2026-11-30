@@ -1,12 +1,12 @@
 import { createElement, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import * as ui from '../src/index.js'
-import * as documents from '../src/pdf/document.js'
-import * as pdf from '../src/pdf/index.js'
+import * as ui from '../packages/library-ui/src/index.js'
+import * as documents from '../packages/library-ui/src/app/pdf/document.js'
+import * as pdf from '../packages/library-ui/src/app/pdf/index.js'
 import * as ink from './ink.js'
-import '../src/css/tokens.css'
-import '../src/css/styles.css'
-import '../src/css/pdf.css'
+import '../packages/library-ui/src/css/tokens.css'
+import '../packages/library-ui/src/css/styles.css'
+import '../packages/library-ui/src/css/pdf.css'
 
 const violations: string[] = []
 document.addEventListener('securitypolicyviolation', (e) =>

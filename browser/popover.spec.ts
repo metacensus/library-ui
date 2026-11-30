@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Popover } from '../src/tools/Popover.js'
+import { Popover } from '@metacensus/library-ui'
 
 type Mount = {
   label?: string

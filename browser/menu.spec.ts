@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Menu } from '../src/tools/Menu.js'
+import { Menu } from '@metacensus/library-ui'
 
 const actions = {
   trigger: 'Actions',

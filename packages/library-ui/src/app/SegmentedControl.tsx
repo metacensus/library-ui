@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react'
+import { Label, Radio, RadioGroup } from 'react-aria-components/RadioGroup'
+import { cn } from '../static/cn.js'
+
+type SegmentedControlProps<V extends string> = {
+  label: ReactNode
+  options: { value: V; label: ReactNode }[]
+  value?: V
+  defaultValue?: V
+  onChange?: (value: V) => void
+  name?: string
+  className?: string
+}
+
+/** One of a few short options, picked in place from a row; controlled with
+ *  `value`, else not. */
+export function SegmentedControl<V extends string>({
+  label,
+  options,
+  value,
+  defaultValue,
+  onChange,
+  name,
+  className,
+}: SegmentedControlProps<V>) {
+  return (
+    <RadioGroup
+      className={cn('mc-segmented', className)}
+      orientation="horizontal"
+      value={value}
+      defaultValue={defaultValue}
+      onChange={(v) => onChange?.(v as V)}
+      name={name}
+    >
+      <Label className="mc-label">{label}</Label>
+      <div className="mc-segments">
+        {options.map((o) => (
+          <Radio key={o.value} value={o.value} className="mc-segment">
+            {o.label}
+          </Radio>
+        ))}
+      </div>
+    </RadioGroup>
+  )
+}

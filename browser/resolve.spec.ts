@@ -1,8 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { quadsOf, type Quad, type Quote } from '../src/pdf/anchor.js'
-import type { PdfAnchor, PdfMark, PdfResolution } from '../src/pdf/index.js'
+import {
+  quadsOf,
+  type Quad,
+  type Quote,
+} from '../packages/library-ui/src/app/pdf/anchor.js'
+import type {
+  PdfAnchor,
+  PdfMark,
+  PdfResolution,
+} from '@metacensus/library-ui/pdf'
 import { corpus, quadsOff, quarterEm, sha256, valid } from './targets.js'
 
 type Target = Quad & { text: string }

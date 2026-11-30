@@ -1,7 +1,6 @@
 // Renders the package as an Astro page would at build time: on the server, with
 // no client directive and no browser. Runs against the built `dist`.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import {
   mkdirSync,
@@ -11,11 +10,11 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
-import { compile } from 'tailwindcss4'
+import { compile } from 'tailwindcss'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
 // the composite controls import React Aria, and both probe for `window` as they
 // load, not as they render.
@@ -24,6 +23,7 @@ import 'react-aria-components/Menu'
 import 'react-aria-components/RadioGroup'
 import 'react-aria-components/Table'
 import { renderToString } from 'react-dom/server'
+import { FOOTER_COLUMNS, HEADER_LINKS } from '@metacensus/library-ui/site-links'
 
 // A browser global read while rendering throws. React Aria alone, with its
 // strings package `@internationalized`, may probe for one, on a line reading
@@ -52,7 +52,7 @@ for (const name of [
   })
 }
 
-const ui = await import('../dist/index.js')
+const ui = await import('@metacensus/library-ui')
 const read = (path) => readFileSync(join(import.meta.dirname, path), 'utf8')
 
 const nav = h(ui.Nav, {
@@ -98,6 +98,164 @@ const currentLinks = (html) =>
   [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]+)</g)].map(
     (m) => m[1],
   )
+
+// Each static component's props, and the content a reader with no JavaScript
+// must get: `text` in the markup's text, `label` as an `aria-label`.
+const STATIC = {
+  MetaCensusMark: { label: ['MetaCensus'] },
+  MetaCensusLockup: { label: ['MetaCensus'] },
+  MetaCensusWordmark: { label: ['MetaCensus'] },
+  MetaCensusArrow: { props: { title: 'Onward' }, label: ['Onward'] },
+  LogoArrowMorph: {
+    props: { progress: 0.5 },
+    label: ['Evidence becomes consensus'],
+  },
+  Header: {
+    props: {
+      nav: h(ui.Nav, { links: [{ href: '/r', label: 'Research' }] }),
+      actions: h(ui.Button, { href: '/d' }, 'Donate'),
+    },
+    text: ['Research', 'Donate'],
+  },
+  Footer: {
+    props: {
+      tagline: 'A tagline',
+      children: h('a', { href: '/c' }, 'Contact'),
+    },
+    text: ['A tagline', 'Contact'],
+  },
+  Nav: {
+    props: { links: [{ href: '/r', label: 'Research' }] },
+    text: ['Research'],
+  },
+  Rail: {
+    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
+    text: ['Section', 'Help'],
+  },
+  SectionShell: {
+    props: {
+      rail: 'Rail',
+      links: [{ href: '/l', label: 'Link' }],
+      children: 'Content',
+    },
+    text: ['Rail', 'Link', 'Content'],
+  },
+  SiteHeader: {
+    text: [...HEADER_LINKS.map((link) => link.label), 'Join us'],
+  },
+  SiteFooter: {
+    text: FOOTER_COLUMNS.flatMap((column) => [
+      column.label,
+      ...column.links.map((link) => link.label),
+    ]),
+  },
+  OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
+  Button: { props: { children: 'Save' }, text: ['Save'] },
+  Chip: { props: { children: 'Draft' }, text: ['Draft'] },
+  Notice: {
+    props: { title: 'Heads up', children: 'Read this' },
+    text: ['Heads up', 'Read this'],
+  },
+  DescriptionList: {
+    props: { items: [{ label: 'Size', value: 'Large' }] },
+    text: ['Size', 'Large'],
+  },
+  DisclosureCard: {
+    props: { summary: 'More', children: 'Detail' },
+    text: ['More', 'Detail'],
+  },
+  Checklist: {
+    props: {
+      items: [
+        { label: 'Write', done: true },
+        { label: 'Ship', done: false },
+      ],
+    },
+    text: ['Write', 'Done', 'Ship', 'Not done'],
+  },
+  NotFound: {
+    props: { children: 'No such page' },
+    text: ['Page not found', 'No such page', 'Go to the home page'],
+  },
+  LoadingState: { text: ['Loading'] },
+  EmptyState: {
+    props: { title: 'Empty', children: 'Add one' },
+    text: ['Empty', 'Add one'],
+  },
+  ErrorState: {
+    props: { onRetry: () => {}, children: 'It failed' },
+    text: ['It failed', 'Try again'],
+  },
+  Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  Field: {
+    props: { error: 'Required', children: h(ui.Label, null, 'Name') },
+    text: ['Name', 'Required'],
+  },
+  Label: { props: { children: 'Name' }, text: ['Name'] },
+  Input: { props: { 'aria-label': 'Name' }, label: ['Name'] },
+  Textarea: { props: { defaultValue: 'A note' }, text: ['A note'] },
+  Select: {
+    props: { children: [h('option', { key: 'a' }, 'Apples')] },
+    text: ['Apples'],
+  },
+  Checkbox: { props: { label: 'Agree' }, text: ['Agree'] },
+  RadioGroup: {
+    props: {
+      legend: 'Size',
+      name: 'size',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'l', label: 'Large' },
+      ],
+    },
+    text: ['Size', 'Small', 'Large'],
+  },
+  FieldError: { props: { children: 'Required' }, text: ['Required'] },
+  AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  FlavorChip: {
+    props: { flavor: 'both' },
+    label: ['Engineering and Quantitative science'],
+  },
+  ContributorFlavorKey: {
+    text: ['Engineering', 'Quantitative science', 'Both'],
+  },
+}
+
+test('every static component renders its content with no JavaScript', async () => {
+  const dist = dirname(
+    createRequire(import.meta.url).resolve('@metacensus/library-ui'),
+  )
+  const components = {}
+  for (const file of readdirSync(join(dist, 'static'), { recursive: true })) {
+    if (!file.endsWith('.js')) continue
+    const module = await import(pathToFileURL(join(dist, 'static', file)).href)
+    for (const [name, value] of Object.entries(module)) {
+      if (/^[A-Z](?![A-Z0-9_]*$)/.test(name)) components[name] = value
+    }
+  }
+  assert.deepEqual(
+    Object.keys(components).filter((name) => !(name in STATIC)),
+    [],
+    'static components with no row',
+  )
+  for (const [name, { props, text: shown = [], label = [] }] of Object.entries(
+    STATIC,
+  )) {
+    const html = renderToString(h(components[name], props))
+    for (const script of html.match(/<script\b[^>]*>/g) ?? []) {
+      assert.match(script, /type="application\/ld\+json"/, name)
+    }
+    for (const content of shown) {
+      assert.ok(text(html).includes(content), `${name} shows ${content}`)
+    }
+    for (const content of label) {
+      assert.ok(
+        html.includes(`aria-label="${content}"`),
+        `${name} is labelled ${content}`,
+      )
+    }
+  }
+})
 
 test('SiteHeader and SiteFooter render with no script, the licence line inside the footer', () => {
   const header = renderToString(h(ui.SiteHeader))
@@ -145,6 +303,15 @@ test("SiteHeader's actions replace Join us, and null leaves none", () => {
   assert.doesNotMatch(
     renderToString(h(ui.SiteHeader, { actions: null })),
     /mc-header-actions/,
+  )
+})
+
+test('OrganizationJsonLd renders the JSON-LD as one script', async () => {
+  const { organizationJsonLdScript } =
+    await import('@metacensus/library-ui/organization')
+  assert.equal(
+    renderToString(h(ui.OrganizationJsonLd)),
+    `<script type="application/ld+json">${organizationJsonLdScript()}</script>`,
   )
 })
 
@@ -266,7 +433,7 @@ test('the tools render on the server', () => {
 })
 
 test('PdfPage renders a busy frame on the server, whole or cropped', async () => {
-  const { PdfPage } = await import('../dist/pdf/index.js')
+  const { PdfPage } = await import('@metacensus/library-ui/pdf')
   const source = { url: '/paper.pdf', sha256: '0'.repeat(64) }
   const whole = renderToString(h(PdfPage, { source, page: 3 }))
   assert.match(whole, /aria-busy="true"/)
@@ -729,7 +896,7 @@ test('the morph is the mark at 0 and the arrow at 1', () => {
 
 test('the geometry matches the reserved marks', () => {
   const mark = [
-    ...read('../marks/mark.svg').matchAll(
+    ...read('../packages/library-ui/marks/mark.svg').matchAll(
       /d="[Mm]\s*([\d.]+),([\d.]+)[^"]*?\bh\s*([\d.]+)/g,
     ),
   ]
@@ -741,7 +908,7 @@ test('the geometry matches the reserved marks', () => {
     assert.ok(Math.abs(bar.w - (Number(w) + ui.STROKE_WIDTH)) < 0.01)
   })
   const lines = [
-    ...read('../marks/arrow.svg').matchAll(
+    ...read('../packages/library-ui/marks/arrow.svg').matchAll(
       /<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g,
     ),
   ]
@@ -759,7 +926,7 @@ test('the lockup spacing places the mark as the lockup draws it', () => {
   const box = ui.LOCKUP_MARK_BOX
   assert.ok(Math.abs(box.width / box.height - mw / mh) < 0.01)
   const scale = box.width / mw
-  const file = read('../marks/wordmark-lockup.svg')
+  const file = read('../packages/library-ui/marks/wordmark-lockup.svg')
   const bars = [...file.matchAll(/<path d="M([\d.]+) ([\d.]+)/g)].slice(0, 6)
   assert.equal(bars.length, ui.BAR_RECTS.length)
   bars.forEach(([, x, y], i) => {
@@ -771,7 +938,7 @@ test('the lockup spacing places the mark as the lockup draws it', () => {
 
 test('the lockup draws the reserved outlines', () => {
   const html = renderToString(h(ui.MetaCensusLockup))
-  const file = read('../marks/wordmark-lockup.svg')
+  const file = read('../packages/library-ui/marks/wordmark-lockup.svg')
   const ds = [...file.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1])
   assert.equal(ds.length, 16)
   for (const d of ds) assert.ok(html.includes(`d="${d}"`))
@@ -779,7 +946,7 @@ test('the lockup draws the reserved outlines', () => {
 
 test('the wordmark draws the lockup letters without the bars', () => {
   const html = renderToString(h(ui.MetaCensusWordmark))
-  const lockup = read('../marks/wordmark-lockup.svg')
+  const lockup = read('../packages/library-ui/marks/wordmark-lockup.svg')
   const letters = [...lockup.matchAll(/<path d="([^"]+)"/g)]
     .map((m) => m[1])
     .slice(ui.BAR_RECTS.length)
@@ -787,7 +954,7 @@ test('the wordmark draws the lockup letters without the bars', () => {
   assert.equal((html.match(/<path /g) ?? []).length, letters.length)
   for (const d of letters) assert.ok(html.includes(`d="${d}"`))
   assert.ok(!html.includes('<rect'))
-  const file = read('../marks/wordmark.svg')
+  const file = read('../packages/library-ui/marks/wordmark.svg')
   const filed = [...file.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1])
   assert.deepEqual(filed, letters)
   const [x, , w, h2] = ui.WORDMARK_VIEWBOX.split(' ').map(Number)
@@ -800,7 +967,7 @@ test('the wordmark draws the lockup letters without the bars', () => {
 })
 
 test('styles.css prefixes every class and scopes nothing to a site', () => {
-  const css = read('../src/css/styles.css')
+  const css = read('../packages/library-ui/src/css/styles.css')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\{[^{}]*\}/g, '{}')
   const classes = css.match(/\.[a-z][\w-]*/g) ?? []
@@ -811,7 +978,10 @@ test('styles.css prefixes every class and scopes nothing to a site', () => {
 })
 
 test('styles.css is one `@layer mc` block', () => {
-  const css = read('../src/css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = read('../packages/library-ui/src/css/styles.css').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
   // Every top-level statement, cut at depth 0: a rule outside the layer
   // would beat any layered utility whatever its specificity.
   const top = []
@@ -831,8 +1001,8 @@ test('styles.css is one `@layer mc` block', () => {
 })
 
 test('a primary Button fills Purple and a danger Button Garnet', () => {
-  const tokens = read('../src/css/tokens.css')
-  const styles = read('../src/css/styles.css')
+  const tokens = read('../packages/library-ui/src/css/tokens.css')
+  const styles = read('../packages/library-ui/src/css/styles.css')
   // Follows `var(--x)` chains to a hex colour; both roles are constant in
   // both colour schemes, so a single value resolves each.
   const resolve = (value) => {
@@ -860,29 +1030,9 @@ test('a primary Button fills Purple and a danger Button Garnet', () => {
   assert.equal(background('danger'), '#91042A')
 })
 
-test('the tailwind3 preset builds bg-mc-card with and without a modifier', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'mc-tw3-'))
-  writeFileSync(join(dir, 'in.html'), '<i class="bg-mc-card bg-mc-card/50">')
-  writeFileSync(join(dir, 'in.css'), '@tailwind utilities;')
-  writeFileSync(
-    join(dir, 'tailwind.config.cjs'),
-    `module.exports = {
-  presets: [require('${join(import.meta.dirname, '../src/css/tailwind3.cjs')}')],
-  content: ['${join(dir, 'in.html')}'],
-}`,
-  )
-  const css = execFileSync(
-    join(import.meta.dirname, '../node_modules/.bin/tailwindcss'),
-    ['-c', join(dir, 'tailwind.config.cjs'), '-i', join(dir, 'in.css')],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
-  )
-  assert.ok(css.includes('background-color: var(--mc-card)'))
-  assert.ok(css.includes('color-mix(in srgb, var(--mc-card) 50%, transparent)'))
-})
-
 test('theme.css builds bg-mc-card under Tailwind 4, with and without a modifier', async () => {
   const tw = await compile(
-    `${read('../src/css/theme.css')}\n@tailwind utilities;`,
+    `${read('../packages/library-ui/src/css/theme.css')}\n@tailwind utilities;`,
   )
   const css = tw.build(['bg-mc-card', 'bg-mc-card/50'])
   assert.ok(css.includes('background-color: var(--mc-card)'))
@@ -899,18 +1049,15 @@ test('styles.css wraps the Header and keeps control labels on one line', () => {
   assert.ok(declares('mc-button', 'white-space: nowrap'))
 })
 
-test('every role in tokens.css has a Tailwind colour in theme.css and the tailwind3 preset', () => {
+test('every role in tokens.css has a Tailwind colour in theme.css', () => {
   const roles = [
-    ...read('../src/css/tokens.css')
+    ...read('../packages/library-ui/src/css/tokens.css')
       .split('/* Roles. */')[1]
       .split('/* Type')[0]
       .matchAll(/^ {2}--mc-([\w-]+):/gm),
   ].map((m) => m[1])
-  const theme = read('../src/css/theme.css')
-  const mc = createRequire(import.meta.url)('../src/css/tailwind3.cjs').theme
-    .extend.colors.mc
+  const theme = read('../packages/library-ui/src/css/theme.css')
   assert.ok(roles.length > 0)
-  assert.deepEqual(Object.keys(mc).sort(), [...roles].sort())
   for (const role of roles) {
     assert.ok(
       theme.includes(`--color-mc-${role}: var(--mc-${role});`),
@@ -919,8 +1066,8 @@ test('every role in tokens.css has a Tailwind colour in theme.css and the tailwi
   }
 })
 
-const tokens = read('../src/css/tokens.css')
-const styles = read('../src/css/styles.css')
+const tokens = read('../packages/library-ui/src/css/tokens.css')
+const styles = read('../packages/library-ui/src/css/styles.css')
 
 test('styles.css reads roles, never a palette variable', () => {
   const palette = new Set(
@@ -1279,7 +1426,10 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
 // unless it says `role="list"`.
 test('every list styles.css unmarks says it is a list', () => {
   const unmarked = new Set()
-  const css = read('../src/css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = read('../packages/library-ui/src/css/styles.css').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
   for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!/list-style(-type)?\s*:[^;}]*\bnone\b/i.test(body)) continue
     for (const selector of selectors.split(',')) {
@@ -1317,12 +1467,14 @@ test('every list styles.css unmarks says it is a list', () => {
 
 test('no mark and no brand token carries a gradient', () => {
   const sources = {
-    'src/marks/Marks.tsx': read('../src/marks/Marks.tsx'),
-    'src/css/tokens.css': read('../src/css/tokens.css'),
+    'src/static/marks/Marks.tsx': read(
+      '../packages/library-ui/src/static/marks/Marks.tsx',
+    ),
+    'src/css/tokens.css': read('../packages/library-ui/src/css/tokens.css'),
     ...Object.fromEntries(
-      readdirSync(join(import.meta.dirname, '../marks'))
+      readdirSync(join(import.meta.dirname, '../packages/library-ui/marks'))
         .filter((f) => f.endsWith('.svg'))
-        .map((f) => [`marks/${f}`, read(`../marks/${f}`)]),
+        .map((f) => [`marks/${f}`, read(`../packages/library-ui/marks/${f}`)]),
     ),
   }
   for (const [name, text] of Object.entries(sources)) {

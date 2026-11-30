@@ -8,7 +8,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { papers } from '../sampler/src/pdf/papers.ts'
 import { generate } from '../scripts/sampler-papers/papers.mjs'
-import schema from '../src/pdf/anchor.schema.json' with { type: 'json' }
+import schema from '@metacensus/library-ui/pdf/anchor.schema.json' with { type: 'json' }
 
 const fonts = join(
   dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json')),

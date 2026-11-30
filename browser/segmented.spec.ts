@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { SegmentedControl } from '../src/tools/SegmentedControl.js'
+import { SegmentedControl } from '@metacensus/library-ui'
 
 const span = {
   label: 'Span',
