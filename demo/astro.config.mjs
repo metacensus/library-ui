@@ -13,7 +13,7 @@ const { name, exports } = JSON.parse(
 const alias = Object.entries(exports)
   .filter(([, target]) => target.default)
   .map(([subpath, { default: built }]) => ({
-    find: new RegExp(`^${name}${subpath.slice(1)}$`),
+    find: new RegExp(`^${RegExp.escape(name + subpath.slice(1))}$`),
     replacement: join(
       root,
       built.replace('./dist/', 'src/').replace(/\.js$/, '.ts'),

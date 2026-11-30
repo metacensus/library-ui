@@ -1,0 +1,124 @@
+---
+import { Button } from '@metacensus/library-ui'
+import fonts from '@metacensus/library-ui/fonts.css?raw'
+import styles from '@metacensus/library-ui/styles.css?raw'
+import tokens from '@metacensus/library-ui/tokens.css?raw'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import Demo from '../layouts/Demo.astro'
+
+export const shows = ['tokens.css', 'fonts.css', 'styles.css']
+
+// The `:root` block of tokens.css, read as it is written: a comment on its own
+// opens a group, and a declaration takes the comment that ends its line.
+const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n}'))
+type Group = { title: string; tokens: { name: string; value: string; note?: string }[] }
+const groups: Group[] = []
+for (const [, title, name, value, note] of root.matchAll(
+  /\/\*([\s\S]*?)\*\/|(--mc-[\w-]+):\s*([^;]+);(?:[ \t]*\/\*([\s\S]*?)\*\/)?/g,
+)) {
+  if (title !== undefined)
+    groups.push({ title: title.replace(/\s+/g, ' ').trim(), tokens: [] })
+  else
+    groups.at(-1)!.tokens.push({
+      name: name!,
+      value: value!.replace(/\s+/g, ' ').trim(),
+      note: note?.trim(),
+    })
+}
+
+const weights = [...fonts.matchAll(/inter\/(\d+)\.css/g)].map((m) => m[1])
+const withoutComments = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+const layer = withoutComments.match(/^@layer [\w-]+/m)?.[0]
+const classes = [...new Set(withoutComments.match(/\.mc-[\w-]+/g))]
+---
+
+<Demo title="CSS">
+  <h1>CSS</h1>
+
+  <Example
+    id="tokens"
+    title="tokens.css"
+    props="each property applied as background-color, box-shadow, border-radius and font-family: the browser keeps the one its value fits"
+  >
+    {
+      (['light', 'dark'] as const).map((ground) => (
+        <Ground ground={ground}>
+          <h3>{ground}</h3>
+          {groups.map((group) => (
+            <>
+              <h4>{group.title}</h4>
+              <div class="tiles">
+                {group.tokens.map(({ name, value, note }) => (
+                  <div class="tile">
+                    <div
+                      class="swatch"
+                      style={`background-color: var(${name}); box-shadow: var(${name}); border-radius: var(${name}); font-family: var(${name});`}
+                    >
+                      Aa
+                    </div>
+                    <code>{name}</code>
+                    <small>{value}</small>
+                    {note && <small>{note}</small>}
+                  </div>
+                ))}
+              </div>
+            </>
+          ))}
+        </Ground>
+      ))
+    }
+  </Example>
+
+  <Example id="fonts" title="fonts.css" props="Inter, at each weight it imports">
+    {
+      weights.map((weight) => (
+        <p style={`font-family: var(--mc-font-sans); font-weight: ${weight}`}>
+          {weight}: Evidence becomes consensus.
+        </p>
+      ))
+    }
+  </Example>
+
+  <Example id="styles" title="styles.css" props={layer}>
+    <p>
+      An unlayered rule of this page beats a layered one: the second button is
+      given <code>.mine</code>, which sets a Garnet fill.
+    </p>
+    <div class="row">
+      <Button>Layered</Button>
+      <Button className="mine">Beaten by the page</Button>
+    </div>
+    <p>The classes it defines:</p>
+    <p class="classes">{classes.map((c) => <code>{c}</code>)}</p>
+  </Example>
+</Demo>
+
+<style is:global>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1rem;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tile .swatch {
+    height: 4rem;
+    margin-bottom: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid var(--mc-hairline);
+  }
+  .classes code {
+    margin-right: 0.75rem;
+    display: inline-block;
+  }
+  .mine {
+    background: var(--mc-red-bold);
+    color: var(--mc-white);
+  }
+</style>
