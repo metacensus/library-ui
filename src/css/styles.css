@@ -466,6 +466,69 @@
     color: var(--mc-ink-secondary);
   }
 
+  /* Disclosure card. */
+  .mc-disclosure {
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+  }
+  .mc-disclosure-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .mc-disclosure-summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-disclosure-summary:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-disclosure-summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  /* The marker: a chevron of two currentColor borders, so it draws in forced colours. */
+  .mc-disclosure-summary::after {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 150ms;
+  }
+  .mc-disclosure[open] > .mc-disclosure-summary::after {
+    transform: rotate(-135deg);
+  }
+  :root.still .mc-disclosure-summary::after {
+    transition: none;
+  }
+  .mc-disclosure-body {
+    padding: 1rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-disclosure-body > :first-child {
+    margin-top: 0;
+  }
+  .mc-disclosure-body > :last-child {
+    margin-bottom: 0;
+  }
+  /* Paper cannot open a card: print shows every detail. */
+  @media print {
+    .mc-disclosure::details-content {
+      content-visibility: visible;
+    }
+    .mc-disclosure-summary::after {
+      display: none;
+    }
+  }
+
   /* Dialog: the native modal; the UA centres it. */
   .mc-dialog {
     display: flex;
