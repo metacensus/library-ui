@@ -69,7 +69,7 @@ serve(
   port,
   (path) =>
     path.startsWith('/pdf-assets/')
-      ? join(import.meta.dirname, '../dist', path)
+      ? join(import.meta.dirname, '../packages/library-ui/dist', path)
       : join(import.meta.dirname, path),
   bundle,
 )

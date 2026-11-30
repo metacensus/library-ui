@@ -6,7 +6,7 @@ import {
   humansTxt,
   organizationJsonLd,
   organizationJsonLdScript,
-} from '../dist/organization/index.js'
+} from '@metacensus/library-ui/organization'
 
 const expected = (name) =>
   readFileSync(join(import.meta.dirname, 'expected', name), 'utf8')

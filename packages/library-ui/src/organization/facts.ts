@@ -14,7 +14,7 @@ export interface Organization {
 export const organization: Organization = {
   name: 'MetaCensus',
   url: 'https://www.metacensus.org',
-  logo: 'https://raw.githubusercontent.com/metacensus/library-ui/main/marks/mark.svg',
+  logo: 'https://raw.githubusercontent.com/metacensus/library-ui/main/packages/library-ui/marks/mark.svg',
   email: 'contact@metacensus.org',
   copyrightYears: '2023–2026',
   people: [

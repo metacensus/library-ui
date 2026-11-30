@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { quadFromRect, quadsFromFractions } from '../dist/pdf/index.js'
-import schema from '../src/pdf/anchor.schema.json' with { type: 'json' }
+import { quadFromRect, quadsFromFractions } from '@metacensus/library-ui/pdf'
+import schema from '@metacensus/library-ui/pdf/anchor.schema.json' with { type: 'json' }
 
 test('quadFromRect runs counter-clockwise from the start-bottom', () => {
   assert.deepEqual(

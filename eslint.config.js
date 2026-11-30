@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 export default tseslint.config(
   {
     ignores: [
-      'dist',
+      'packages/library-ui/dist',
       'node_modules',
       'browser/site/dist',
       'browser/site/.astro',

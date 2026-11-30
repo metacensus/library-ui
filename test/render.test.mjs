@@ -52,7 +52,7 @@ for (const name of [
   })
 }
 
-const ui = await import('../dist/index.js')
+const ui = await import('@metacensus/library-ui')
 const read = (path) => readFileSync(join(import.meta.dirname, path), 'utf8')
 
 const nav = h(ui.Nav, {
@@ -266,7 +266,7 @@ test('the tools render on the server', () => {
 })
 
 test('PdfPage renders a busy frame on the server, whole or cropped', async () => {
-  const { PdfPage } = await import('../dist/pdf/index.js')
+  const { PdfPage } = await import('@metacensus/library-ui/pdf')
   const source = { url: '/paper.pdf', sha256: '0'.repeat(64) }
   const whole = renderToString(h(PdfPage, { source, page: 3 }))
   assert.match(whole, /aria-busy="true"/)
@@ -729,7 +729,7 @@ test('the morph is the mark at 0 and the arrow at 1', () => {
 
 test('the geometry matches the reserved marks', () => {
   const mark = [
-    ...read('../marks/mark.svg').matchAll(
+    ...read('../packages/library-ui/marks/mark.svg').matchAll(
       /d="[Mm]\s*([\d.]+),([\d.]+)[^"]*?\bh\s*([\d.]+)/g,
     ),
   ]
@@ -741,7 +741,7 @@ test('the geometry matches the reserved marks', () => {
     assert.ok(Math.abs(bar.w - (Number(w) + ui.STROKE_WIDTH)) < 0.01)
   })
   const lines = [
-    ...read('../marks/arrow.svg').matchAll(
+    ...read('../packages/library-ui/marks/arrow.svg').matchAll(
       /<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g,
     ),
   ]
@@ -759,7 +759,7 @@ test('the lockup spacing places the mark as the lockup draws it', () => {
   const box = ui.LOCKUP_MARK_BOX
   assert.ok(Math.abs(box.width / box.height - mw / mh) < 0.01)
   const scale = box.width / mw
-  const file = read('../marks/wordmark-lockup.svg')
+  const file = read('../packages/library-ui/marks/wordmark-lockup.svg')
   const bars = [...file.matchAll(/<path d="M([\d.]+) ([\d.]+)/g)].slice(0, 6)
   assert.equal(bars.length, ui.BAR_RECTS.length)
   bars.forEach(([, x, y], i) => {
@@ -771,7 +771,7 @@ test('the lockup spacing places the mark as the lockup draws it', () => {
 
 test('the lockup draws the reserved outlines', () => {
   const html = renderToString(h(ui.MetaCensusLockup))
-  const file = read('../marks/wordmark-lockup.svg')
+  const file = read('../packages/library-ui/marks/wordmark-lockup.svg')
   const ds = [...file.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1])
   assert.equal(ds.length, 16)
   for (const d of ds) assert.ok(html.includes(`d="${d}"`))
@@ -779,7 +779,7 @@ test('the lockup draws the reserved outlines', () => {
 
 test('the wordmark draws the lockup letters without the bars', () => {
   const html = renderToString(h(ui.MetaCensusWordmark))
-  const lockup = read('../marks/wordmark-lockup.svg')
+  const lockup = read('../packages/library-ui/marks/wordmark-lockup.svg')
   const letters = [...lockup.matchAll(/<path d="([^"]+)"/g)]
     .map((m) => m[1])
     .slice(ui.BAR_RECTS.length)
@@ -787,7 +787,7 @@ test('the wordmark draws the lockup letters without the bars', () => {
   assert.equal((html.match(/<path /g) ?? []).length, letters.length)
   for (const d of letters) assert.ok(html.includes(`d="${d}"`))
   assert.ok(!html.includes('<rect'))
-  const file = read('../marks/wordmark.svg')
+  const file = read('../packages/library-ui/marks/wordmark.svg')
   const filed = [...file.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1])
   assert.deepEqual(filed, letters)
   const [x, , w, h2] = ui.WORDMARK_VIEWBOX.split(' ').map(Number)
@@ -800,7 +800,7 @@ test('the wordmark draws the lockup letters without the bars', () => {
 })
 
 test('styles.css prefixes every class and scopes nothing to a site', () => {
-  const css = read('../src/css/styles.css')
+  const css = read('../packages/library-ui/src/css/styles.css')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\{[^{}]*\}/g, '{}')
   const classes = css.match(/\.[a-z][\w-]*/g) ?? []
@@ -811,7 +811,10 @@ test('styles.css prefixes every class and scopes nothing to a site', () => {
 })
 
 test('styles.css is one `@layer mc` block', () => {
-  const css = read('../src/css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = read('../packages/library-ui/src/css/styles.css').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
   // Every top-level statement, cut at depth 0: a rule outside the layer
   // would beat any layered utility whatever its specificity.
   const top = []
@@ -831,8 +834,8 @@ test('styles.css is one `@layer mc` block', () => {
 })
 
 test('a primary Button fills Purple and a danger Button Garnet', () => {
-  const tokens = read('../src/css/tokens.css')
-  const styles = read('../src/css/styles.css')
+  const tokens = read('../packages/library-ui/src/css/tokens.css')
+  const styles = read('../packages/library-ui/src/css/styles.css')
   // Follows `var(--x)` chains to a hex colour; both roles are constant in
   // both colour schemes, so a single value resolves each.
   const resolve = (value) => {
@@ -867,7 +870,7 @@ test('the tailwind3 preset builds bg-mc-card with and without a modifier', () =>
   writeFileSync(
     join(dir, 'tailwind.config.cjs'),
     `module.exports = {
-  presets: [require('${join(import.meta.dirname, '../src/css/tailwind3.cjs')}')],
+  presets: [require('${join(import.meta.dirname, '../packages/library-ui/src/css/tailwind3.cjs')}')],
   content: ['${join(dir, 'in.html')}'],
 }`,
   )
@@ -882,7 +885,7 @@ test('the tailwind3 preset builds bg-mc-card with and without a modifier', () =>
 
 test('theme.css builds bg-mc-card under Tailwind 4, with and without a modifier', async () => {
   const tw = await compile(
-    `${read('../src/css/theme.css')}\n@tailwind utilities;`,
+    `${read('../packages/library-ui/src/css/theme.css')}\n@tailwind utilities;`,
   )
   const css = tw.build(['bg-mc-card', 'bg-mc-card/50'])
   assert.ok(css.includes('background-color: var(--mc-card)'))
@@ -901,14 +904,15 @@ test('styles.css wraps the Header and keeps control labels on one line', () => {
 
 test('every role in tokens.css has a Tailwind colour in theme.css and the tailwind3 preset', () => {
   const roles = [
-    ...read('../src/css/tokens.css')
+    ...read('../packages/library-ui/src/css/tokens.css')
       .split('/* Roles. */')[1]
       .split('/* Type')[0]
       .matchAll(/^ {2}--mc-([\w-]+):/gm),
   ].map((m) => m[1])
-  const theme = read('../src/css/theme.css')
-  const mc = createRequire(import.meta.url)('../src/css/tailwind3.cjs').theme
-    .extend.colors.mc
+  const theme = read('../packages/library-ui/src/css/theme.css')
+  const mc = createRequire(import.meta.url)(
+    '../packages/library-ui/src/css/tailwind3.cjs',
+  ).theme.extend.colors.mc
   assert.ok(roles.length > 0)
   assert.deepEqual(Object.keys(mc).sort(), [...roles].sort())
   for (const role of roles) {
@@ -919,8 +923,8 @@ test('every role in tokens.css has a Tailwind colour in theme.css and the tailwi
   }
 })
 
-const tokens = read('../src/css/tokens.css')
-const styles = read('../src/css/styles.css')
+const tokens = read('../packages/library-ui/src/css/tokens.css')
+const styles = read('../packages/library-ui/src/css/styles.css')
 
 test('styles.css reads roles, never a palette variable', () => {
   const palette = new Set(
@@ -1279,7 +1283,10 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
 // unless it says `role="list"`.
 test('every list styles.css unmarks says it is a list', () => {
   const unmarked = new Set()
-  const css = read('../src/css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = read('../packages/library-ui/src/css/styles.css').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
   for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!/list-style(-type)?\s*:[^;}]*\bnone\b/i.test(body)) continue
     for (const selector of selectors.split(',')) {
@@ -1317,12 +1324,12 @@ test('every list styles.css unmarks says it is a list', () => {
 
 test('no mark and no brand token carries a gradient', () => {
   const sources = {
-    'src/marks/Marks.tsx': read('../src/marks/Marks.tsx'),
-    'src/css/tokens.css': read('../src/css/tokens.css'),
+    'src/marks/Marks.tsx': read('../packages/library-ui/src/marks/Marks.tsx'),
+    'src/css/tokens.css': read('../packages/library-ui/src/css/tokens.css'),
     ...Object.fromEntries(
-      readdirSync(join(import.meta.dirname, '../marks'))
+      readdirSync(join(import.meta.dirname, '../packages/library-ui/marks'))
         .filter((f) => f.endsWith('.svg'))
-        .map((f) => [`marks/${f}`, read(`../marks/${f}`)]),
+        .map((f) => [`marks/${f}`, read(`../packages/library-ui/marks/${f}`)]),
     ),
   }
   for (const [name, text] of Object.entries(sources)) {

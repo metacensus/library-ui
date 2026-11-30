@@ -11,11 +11,15 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
-      "@metacensus/library-ui": ["./src/index.ts"],
-      "@metacensus/library-ui/organization": ["./src/organization/index.ts"],
-      "@metacensus/library-ui/site-links": ["./src/site/links.ts"],
-      "@metacensus/library-ui/pdf": ["./src/pdf/index.ts"]
+      "@metacensus/library-ui": ["./packages/library-ui/src/index.ts"],
+      "@metacensus/library-ui/organization": [
+        "./packages/library-ui/src/organization/index.ts"
+      ],
+      "@metacensus/library-ui/site-links": [
+        "./packages/library-ui/src/site/links.ts"
+      ],
+      "@metacensus/library-ui/pdf": ["./packages/library-ui/src/pdf/index.ts"]
     }
   },
-  "include": ["src", "browser", "sampler/src"]
+  "include": ["packages/library-ui/src", "browser", "sampler/src"]
 }

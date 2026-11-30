@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, PDFName } from 'pdf-lib'
-import type { PdfMark, PdfTarget } from '../src/pdf/index.js'
+import type { PdfMark, PdfTarget } from '@metacensus/library-ui/pdf'
 import { anchor, corpus, off, sha256, shown, targets } from './targets.js'
 
 type Shown = {

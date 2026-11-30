@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const root = join(import.meta.dirname, '..')
+const root = join(import.meta.dirname, '../packages/library-ui')
 const { name, exports } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 )

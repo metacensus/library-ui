@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { DataTable } from '../src/tools/DataTable.js'
+import { DataTable } from '@metacensus/library-ui'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
 const rows = Array.from({ length: 30 }, (_, i) => ({

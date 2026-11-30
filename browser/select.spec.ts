@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { quadsOf } from '../src/pdf/anchor.js'
-import type { PdfAnchor, PdfMark } from '../src/pdf/index.js'
+import { quadsOf } from '../packages/library-ui/src/pdf/anchor.js'
+import type { PdfAnchor, PdfMark } from '@metacensus/library-ui/pdf'
 import {
   corpus,
   quadsOff,

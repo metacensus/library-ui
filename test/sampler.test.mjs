@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import pkg from '../package.json' with { type: 'json' }
+import pkg from '../packages/library-ui/package.json' with { type: 'json' }
 
 const root = join(import.meta.dirname, '..')
+const core = join(root, 'packages/library-ui')
 
 /** Entries that are input to a consumer's toolchain: nothing a page renders. */
 const NOT_ELEMENTS = new Set([
@@ -23,12 +24,12 @@ async function published() {
     if (NOT_ELEMENTS.has(entry)) continue
     const path = entry.slice(2)
     if (target.default) {
-      const module = await import(`../${target.default}`)
+      const module = await import(join(core, target.default))
       const prefix = path && `${path}/`
       names.push(...Object.keys(module).map((binding) => prefix + binding))
     } else if (path.includes('*')) {
       const [dir, extension] = path.split('/*')
-      for (const file of readdirSync(join(root, dir))) {
+      for (const file of readdirSync(join(core, dir))) {
         if (file.endsWith(extension)) names.push(`${dir}/${file}`)
       }
     } else {

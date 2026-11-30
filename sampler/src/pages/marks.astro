@@ -65,7 +65,7 @@ const strips = [
 const progresses = [0, 0.25, 0.5, 0.75, 1, -0.5, 1.5]
 
 const files = Object.entries(
-  import.meta.glob<string>('../../../marks/*.svg', {
+  import.meta.glob<string>('../../../packages/library-ui/marks/*.svg', {
     query: '?url',
     import: 'default',
     eager: true,
