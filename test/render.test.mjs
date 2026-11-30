@@ -577,7 +577,10 @@ test('the head script puts the stored display choices on the root and never thro
     const classes = new Set()
     new Function('localStorage', 'document', 'matchMedia', ui.displayScript)(
       storage,
-      { documentElement: { classList: { add: (c) => classes.add(c) } } },
+      {
+        documentElement: { classList: { add: (c) => classes.add(c) } },
+        addEventListener: () => {},
+      },
       () => ({ matches: reduce }),
     )
     return [...classes]
