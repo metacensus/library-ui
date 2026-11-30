@@ -81,9 +81,8 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** The theme and the switch that stops animations, in flow, where the app
- *  places them. It holds the same stored choices as `DisplayControls`, and
- *  may be mounted beside it. */
+/** `DisplayControls`' choices in flow, for an app that places them; may be
+ *  mounted beside it. */
 export function DisplayChoices({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()
   const { still, setStill } = useStill()

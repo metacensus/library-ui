@@ -229,6 +229,7 @@ test('a choice made on one surface holds on the other, and across a reload', asy
 
 test('the rail works by keyboard, its arrows stay among its own radios, and its ring shows', async ({
   page,
+  browserName,
 }) => {
   await mountRail(page, true)
   const rail = page.locator('aside')
@@ -250,7 +251,11 @@ test('the rail works by keyboard, its arrows stay among its own radios, and its 
   }
   // Past the last radio, WebKit stays put where the others wrap to the first.
   await page.keyboard.press('ArrowDown')
-  await expect(rail.locator('input[type=radio]:focus')).toHaveCount(1)
+  await expect(
+    rail.getByRole('radio', {
+      name: browserName === 'webkit' ? 'Dark' : 'System',
+    }),
+  ).toBeFocused()
   const names = await page
     .locator('input[type=radio]')
     .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).name))
