@@ -105,7 +105,6 @@ export function Controlled() {
   )
 }
 
-/** Options with and without a description mix in one group. */
 export function Described() {
   return (
     <RadioGroup

@@ -71,8 +71,8 @@ test('arrows move the check across described and undescribed options, and Tab le
   }
   await page.keyboard.press('ArrowUp')
   await expect(group.getByRole('radio', { name: 'Option B' })).toBeChecked()
-  test.skip(browserName === 'webkit', 'Safari tabs to links, not controls')
-  await page.keyboard.press('Tab')
+  // WebKit tabs to controls only with Alt.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(
     plain(page).getByRole('radio', { name: 'Option A' }),
   ).toBeFocused()

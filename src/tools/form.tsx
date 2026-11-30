@@ -157,7 +157,7 @@ export function RadioGroup({
       <legend className="mc-label">{legend}</legend>
       {options.map((o, i) => {
         // The index, not the value, names the ids: a value may hold a space.
-        const ids = o.description !== undefined && {
+        const ids = o.description != null && {
           label: `${id}-${i}-label`,
           description: `${id}-${i}-description`,
         }

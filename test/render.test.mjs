@@ -777,6 +777,7 @@ test('a described radio is named by its label and described by its description, 
     }),
   )
   const [described, plain] = html.match(/<input[^>]*>/g)
+  assert.doesNotMatch(described, /aria-(labelledby|describedby)="[^"]*\s/)
   const labelledby = /aria-labelledby="([^"]+)"/.exec(described)[1]
   const describedby = /aria-describedby="([^"]+)"/.exec(described)[1]
   assert.ok(html.includes(`<span id="${labelledby}">A</span>`))
