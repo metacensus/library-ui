@@ -13,7 +13,7 @@ type RevealProps = HTMLAttributes<HTMLElement> & {
 }
 
 /** Fades its children in and lifts them 1rem the first time they scroll into
- *  view, once. It renders shown: only an element out of view when the effect
+ *  view, once. It renders shown: only an element below the view when the effect
  *  runs is hidden to be revealed, so content shows with no JS, and at once
  *  under `:root.still`. */
 export function Reveal({
@@ -28,12 +28,16 @@ export function Reveal({
 
   useEffect(() => {
     if (!element || typeof IntersectionObserver === 'undefined') return
-    // A report out of view can only be the first: the observer stops at the
-    // first one in view.
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry!.isIntersecting) return setState('armed')
-      observer.disconnect()
-      setState((state) => (state === 'armed' ? 'in' : state))
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1]!
+      if (entry.isIntersecting) {
+        observer.disconnect()
+        setState((state) => (state === 'armed' ? 'in' : state))
+      } else if (
+        entry.boundingClientRect.top >=
+        (entry.rootBounds?.bottom ?? innerHeight)
+      )
+        setState((state) => (state === 'shown' ? 'armed' : state))
     })
     observer.observe(element)
     return () => observer.disconnect()

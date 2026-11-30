@@ -109,6 +109,57 @@ test('below the fold it is hidden until scrolled to, then fades in once, after i
   expect(await look(first(page))).toEqual(shown)
 })
 
+test('a Reveal above the view at hydration stays shown as it is scrolled back to', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const { ui, h, mount } = window.harness
+    const spacer = h('div', { key: 'spacer', style: { height: '300vh' } })
+    mount(h('main', null, h('div', { key: 'above' }), spacer))
+    await new Promise(requestAnimationFrame)
+    window.scrollTo(0, document.body.scrollHeight)
+    mount(h('main', null, h(ui.Reveal, { key: 'above' }, 'Passed'), spacer))
+  })
+  await reported(first(page))
+  await expect(first(page)).toHaveAttribute('class', 'mc-reveal')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await reported(first(page))
+  await expect(first(page)).toHaveAttribute('class', 'mc-reveal')
+  expect(await look(first(page))).toEqual(shown)
+})
+
+test('a Reveal below the fold of a scrolling box reveals as the box scrolls to it', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(
+        'main',
+        null,
+        h(
+          'div',
+          {
+            tabIndex: 0,
+            role: 'region',
+            'aria-label': 'Box',
+            style: { height: '50vh', overflowY: 'auto' },
+          },
+          h('div', { style: { height: '200vh' } }),
+          h(ui.Reveal, null, 'Boxed'),
+        ),
+      ),
+    )
+  })
+  await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+  expect((await look(first(page))).opacity).toBe('0')
+  await first(page).scrollIntoViewIfNeeded()
+  await expect(first(page)).toHaveClass(/mc-reveal-in/)
+  await expect.poll(() => look(first(page))).toEqual(shown)
+})
+
 for (const [name, still, reducedMotion] of [
   ['stored', 'stored', 'no-preference'],
   ['the OS', undefined, 'reduce'],
