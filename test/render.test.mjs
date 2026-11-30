@@ -311,6 +311,20 @@ test('a DescriptionList renders div groups, a node value as given and an empty v
   assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
 })
 
+test('a DisclosureCard renders a native details with its summary first, and open as an attribute', () => {
+  const card = (props) =>
+    renderToString(
+      h(ui.DisclosureCard, { summary: 'S', ...props }, h('p', null, 'D')),
+    )
+  const closed = card({ className: 'extra' })
+  assert.equal(
+    closed,
+    '<details class="mc-disclosure extra"><summary class="mc-disclosure-summary">S</summary><div class="mc-disclosure-body"><p>D</p></div></details>',
+  )
+  assert.doesNotMatch(closed, /role=|aria-expanded|<script/)
+  assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
+})
+
 test('a Field wires its label, control and error together', () => {
   const html = renderToString(
     h(ui.Field, { error: 'Bad' }, h(ui.Label, null, 'N'), h(ui.Input)),
