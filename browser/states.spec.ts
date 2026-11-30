@@ -1,7 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { LoadingState } from '../src/tools/states.js'
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, javaScriptEnabled }) => {
+  if (!javaScriptEnabled) return
   await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
@@ -41,15 +45,69 @@ test('axe reports no violations in light or dark', async ({ page }) => {
   }
 })
 
+/** How many times `main`'s accessibility tree reads the label. */
+const labels = async (page: Page) =>
+  (await page.locator('main').ariaSnapshot()).split('Loading papers').length - 1
+
 test('the loading state announces its label once, and the error its message', async ({
   page,
 }) => {
   await expect(page.getByRole('status')).toHaveText('Loading papers')
-  const tree = await page.locator('main').ariaSnapshot()
-  expect(tree.split('Loading papers').length - 1, tree).toBe(1)
+  expect(await labels(page)).toBe(1)
   await expect(page.getByRole('alert')).toContainText(
     'The server did not answer.',
   )
+})
+
+test.describe('with JS disabled', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the server markup reads the label once, from the visible label', async ({
+    page,
+  }) => {
+    const html = renderToString(
+      createElement(LoadingState, { label: 'Loading papers' }),
+    )
+    await page.setContent(`<main>${html}</main>`)
+    await expect(page.getByRole('status')).toHaveText('')
+    expect(await labels(page)).toBe(1)
+  })
+})
+
+test('a LoadingState swapped in by a click mounts its region empty, then fills it', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (loading: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          loading
+            ? h(ui.LoadingState, { label: 'Loading papers' })
+            : h(
+                'button',
+                {
+                  onClick: () => {
+                    render(true)
+                    setTimeout(() => {
+                      const region = document.querySelector('[role="status"]')
+                      window.calls.push([region?.textContent ?? null])
+                    })
+                  },
+                },
+                'Load',
+              ),
+        ),
+      )
+    render(false)
+  })
+  await page.getByRole('button', { name: 'Load' }).click()
+  await expect.poll(() => page.evaluate(() => window.calls)).toEqual([['']])
+  await expect(page.getByRole('status')).toHaveText('Loading papers')
+  expect(await labels(page)).toBe(1)
 })
 
 test('Tab reaches the empty state’s action, then the retry, and Enter calls onRetry', async ({

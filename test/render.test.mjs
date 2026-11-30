@@ -230,7 +230,7 @@ test('the states render on the server', () => {
   const loading = renderToString(
     h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
   )
-  assert.match(loading, /<p[^>]*aria-hidden="true"[^>]*>Loading papers<\/p>/)
+  assert.match(loading, /<p class="mc-loading-label">Loading papers<\/p>/)
   assert.match(loading, /<div role="status"[^>]*><\/div>/)
   assert.doesNotMatch(loading, /aria-busy/)
   assert.equal(loading.match(/mc-loading-bar/g)?.length, 2)

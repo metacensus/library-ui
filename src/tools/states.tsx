@@ -15,8 +15,8 @@ type LoadingStateProps = HTMLAttributes<HTMLDivElement> & {
 }
 
 /** A placeholder while a view loads: its label over `lines` pulsing bars that
- *  `.still` stops. The label is drawn on the server; a hidden status region
- *  mounts empty and takes the label after, so it is announced, politely. */
+ *  `.still` stops. Once mounted, a hidden status region takes the label from
+ *  the visible one, so it is announced, politely, and read once either way. */
 export function LoadingState({
   label = 'Loading',
   lines = 3,
@@ -27,7 +27,7 @@ export function LoadingState({
   useEffect(() => setMounted(true), [])
   return (
     <div className={cn('mc-loading', className)} {...props}>
-      <p className="mc-loading-label" aria-hidden="true">
+      <p className="mc-loading-label" aria-hidden={mounted || undefined}>
         {label}
       </p>
       <div role="status" className="mc-loading-status">
