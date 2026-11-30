@@ -5,6 +5,7 @@ import {
   Checks,
   Choose,
   Controlled,
+  Described,
   Disabled,
   ErrorAlone,
   Invalid,
@@ -41,10 +42,11 @@ export const shows = [
   <Example id="Checkbox" title="Checkbox" props="label; checked, disabled">
     <Checks />
   </Example>
-  <Example id="RadioGroup" title="RadioGroup" props="legend, name, options; defaultValue, or value and onChange">
+  <Example id="RadioGroup" title="RadioGroup" props="legend, name, options (value, label, description?); defaultValue, or value and onChange">
     <div class="grid">
       <Uncontrolled />
       <Controlled client:load />
+      <Described />
     </div>
   </Example>
   <Example id="FieldError" title="FieldError"><ErrorAlone /></Example>

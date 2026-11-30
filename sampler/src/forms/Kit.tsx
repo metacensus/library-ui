@@ -105,6 +105,21 @@ export function Controlled() {
   )
 }
 
+export function Described() {
+  return (
+    <RadioGroup
+      legend="Described"
+      name="d"
+      options={[
+        { value: 'a', label: 'Option A', description: 'The first choice.' },
+        { value: 'b', label: 'Option B', description: 'The second choice.' },
+        { value: 'c', label: 'Option C' },
+      ]}
+      defaultValue="a"
+    />
+  )
+}
+
 export function ErrorAlone() {
   return <FieldError>Something went wrong.</FieldError>
 }

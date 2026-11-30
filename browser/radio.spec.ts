@@ -1,0 +1,130 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+/** Mounts a group mixing described and undescribed options, a plain group
+ *  beside it. */
+const mount = async (page: Page) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Radios'),
+        h(ui.RadioGroup, {
+          legend: 'Described',
+          name: 'described',
+          options: [
+            { value: 'a', label: 'Option A', description: 'What A means.' },
+            { value: 'b', label: 'Option B', description: 'What B means.' },
+            { value: 'c', label: 'Option C' },
+          ],
+        }),
+        h(ui.RadioGroup, {
+          legend: 'Plain',
+          name: 'plain',
+          options: [
+            { value: 'a', label: 'Option A' },
+            { value: 'b', label: 'Option B' },
+          ],
+        }),
+      ),
+    )
+  })
+}
+
+const described = (page: Page) => page.getByRole('group', { name: 'Described' })
+const plain = (page: Page) => page.getByRole('group', { name: 'Plain' })
+const ring = (page: Page) =>
+  page.evaluate(() => {
+    const s = getComputedStyle(document.activeElement!)
+    return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset]
+  })
+
+test('a radio is named by its label alone and described by its description', async ({
+  page,
+}) => {
+  await mount(page)
+  const group = described(page)
+  for (const name of ['A', 'B']) {
+    const radio = group.getByRole('radio', { name: `Option ${name}` })
+    await expect(radio).toHaveAccessibleName(`Option ${name}`)
+    await expect(radio).toHaveAccessibleDescription(`What ${name} means.`)
+  }
+  const bare = group.getByRole('radio', { name: 'Option C' })
+  await expect(bare).toHaveAccessibleName('Option C')
+  await expect(bare).toHaveAccessibleDescription('')
+})
+
+test('arrows move the check across described and undescribed options, and Tab leaves the group', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  const group = described(page)
+  await group.getByRole('radio', { name: 'Option A' }).focus()
+  for (const name of ['Option B', 'Option C']) {
+    await page.keyboard.press('ArrowDown')
+    await expect(group.getByRole('radio', { name })).toBeFocused()
+    await expect(group.getByRole('radio', { name })).toBeChecked()
+  }
+  await page.keyboard.press('ArrowUp')
+  await expect(group.getByRole('radio', { name: 'Option B' })).toBeChecked()
+  // WebKit tabs to controls only with Alt.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(
+    plain(page).getByRole('radio', { name: 'Option A' }),
+  ).toBeFocused()
+})
+
+test("a described radio's focus ring is a plain radio's", async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await plain(page).getByRole('radio', { name: 'Option A' }).focus()
+  const expected = await ring(page)
+  await described(page).getByRole('radio', { name: 'Option A' }).focus()
+  expect(await ring(page)).toEqual(expected)
+  test.skip(
+    browserName === 'webkit',
+    'WebKit drops the ring after an arrow key (#151)',
+  )
+  await page.keyboard.press('ArrowDown')
+  expect(await ring(page)).toEqual(expected)
+})
+
+test("the radio sits on its label's line, and a click on the description checks it", async ({
+  page,
+}) => {
+  await mount(page)
+  const group = described(page)
+  const radio = (await group
+    .getByRole('radio', { name: 'Option B' })
+    .boundingBox())!
+  const label = (await group
+    .getByText('Option B', { exact: true })
+    .boundingBox())!
+  const centre = radio.y + radio.height / 2
+  expect(centre).toBeGreaterThanOrEqual(label.y)
+  expect(centre).toBeLessThanOrEqual(label.y + label.height)
+
+  await group.getByText('What B means.').click()
+  await expect(group.getByRole('radio', { name: 'Option B' })).toBeChecked()
+})
+
+test('both groups pass axe on both grounds', async ({ page }) => {
+  await mount(page)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
+  }
+})

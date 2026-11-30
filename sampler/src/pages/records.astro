@@ -1,10 +1,11 @@
 ---
-import { Chip, DescriptionList, DisclosureCard } from '@metacensus/library-ui'
+import { Checklist, Chip, DescriptionList, DisclosureCard } from '@metacensus/library-ui'
 import { createElement as h } from 'react'
 import Example from '../components/Example.astro'
 import Sampler from '../layouts/Sampler.astro'
+import { STEPS, Togglable } from '../records/Checklists.tsx'
 
-export const shows = ['DescriptionList', 'DisclosureCard']
+export const shows = ['DescriptionList', 'DisclosureCard', 'Checklist']
 
 // React nodes, not Astro markup: a value is a prop, and Astro renders no JSX passed as one.
 const items = [
@@ -54,6 +55,18 @@ const items = [
       </DisclosureCard>
     </div>
     <p class="note">The second card starts open. None of them ships JS.</p>
+  </Example>
+
+  <Example
+    id="Checklist"
+    title="Checklist"
+    props="items: { label, done }[]; onToggle(index, done) makes each item a checkbox; doneLabel, notDoneLabel"
+  >
+    <div class="grid">
+      <Checklist items={STEPS} />
+      <Togglable client:load />
+    </div>
+    <p class="note">The first list ships no JS, and the second’s boxes toggle.</p>
   </Example>
 </Sampler>
 
