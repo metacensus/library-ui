@@ -1,5 +1,7 @@
 ---
 import { SiteFooter } from '@metacensus/library-ui'
+
+type Props = { origin?: string }
 ---
 
-<SiteFooter />
+<SiteFooter origin={Astro.props.origin} />

@@ -18,6 +18,11 @@ import {
   WORDMARK_VIEWBOX,
   barAt,
 } from '@metacensus/library-ui'
+import arrow from '@metacensus/library-ui/marks/arrow.svg?url'
+import favicon from '@metacensus/library-ui/marks/favicon.svg?url'
+import mark from '@metacensus/library-ui/marks/mark.svg?url'
+import lockup from '@metacensus/library-ui/marks/wordmark-lockup.svg?url'
+import wordmark from '@metacensus/library-ui/marks/wordmark.svg?url'
 import Example from '../components/Example.astro'
 import Ground from '../components/Ground.astro'
 import Sampler from '../layouts/Sampler.astro'
@@ -64,13 +69,13 @@ const strips = [
 ] as const
 const progresses = [0, 0.25, 0.5, 0.75, 1, -0.5, 1.5]
 
-const files = Object.entries(
-  import.meta.glob<string>('../../../packages/library-ui/marks/*.svg', {
-    query: '?url',
-    import: 'default',
-    eager: true,
-  }),
-).map(([path, url]) => ({ name: path.split('/').at(-1)!, url }))
+const files = [
+  { name: 'arrow.svg', url: arrow },
+  { name: 'favicon.svg', url: favicon },
+  { name: 'mark.svg', url: mark },
+  { name: 'wordmark-lockup.svg', url: lockup },
+  { name: 'wordmark.svg', url: wordmark },
+]
 
 const constants = {
   STROKE_WIDTH,
