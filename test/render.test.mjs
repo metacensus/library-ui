@@ -428,15 +428,17 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
   const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
-  mkdirSync(join(dir, 'react-aria'), { recursive: true })
-  const file = join(dir, 'react-aria', 'reads.mjs')
-  writeFileSync(
-    file,
-    'export const probe = () => typeof window\nexport const plain = () => window\n',
-  )
-  const { probe, plain } = await import(pathToFileURL(file))
-  assert.equal(probe(), 'undefined')
-  assert.throws(plain, /window read/)
+  for (const pkg of ['react-aria', '@internationalized/x']) {
+    mkdirSync(join(dir, pkg), { recursive: true })
+    const file = join(dir, pkg, 'reads.mjs')
+    writeFileSync(
+      file,
+      'export const probe = () => typeof window\nexport const plain = () => window\n',
+    )
+    const { probe, plain } = await import(pathToFileURL(file))
+    assert.equal(probe(), 'undefined', pkg)
+    assert.throws(plain, /window read/, pkg)
+  }
 })
 
 test('DisplayControls renders its button and a closed panel of theme and motion', () => {

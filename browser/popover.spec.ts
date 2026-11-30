@@ -4,13 +4,17 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Popover } from '../src/tools/Popover.js'
 
-type Mount = { label?: string; place?: Record<string, string> }
+type Mount = {
+  label?: string
+  align?: 'start' | 'end'
+  place?: Record<string, string>
+}
 
 /** Mounts a Popover holding a paragraph and two links, between two links, in
  *  a box styled `place`. */
-const mount = (page: Page, { label, place }: Mount = {}) =>
+const mount = (page: Page, { label, align, place }: Mount = {}) =>
   page.evaluate(
-    ({ label, place }) => {
+    ({ label, align, place }) => {
       const { ui, h, mount } = window.harness
       mount(
         h(
@@ -24,6 +28,7 @@ const mount = (page: Page, { label, place }: Mount = {}) =>
             h(ui.Popover, {
               trigger: 'About',
               label,
+              align,
               className: 'probe',
               children: [
                 h(
@@ -40,7 +45,7 @@ const mount = (page: Page, { label, place }: Mount = {}) =>
         ),
       )
     },
-    { label, place },
+    { label, align, place },
   )
 
 const unhydrated = (page: Page) =>
@@ -103,23 +108,57 @@ test('Escape and a press outside close it and return focus', async ({
   await expect(trigger(page)).toBeFocused()
 })
 
-test('at 320px wide it stays inside the viewport, at the end edge too', async ({
+test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
-  for (const place of [
-    { display: 'flex', justifyContent: 'flex-end' },
-    { position: 'fixed', bottom: '4px' },
-  ] as Record<string, string>[]) {
-    await mount(page, { place })
+  // Narrower than the viewport, so the end can line up.
+  await page.addStyleTag({ content: '.probe { width: 12rem }' })
+  const open = async (props: Mount) => {
+    await mount(page, props)
     await trigger(page).click()
-    const box = (await page.locator('.probe').boundingBox())!
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.y).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(320)
-    expect(box.y + box.height).toBeLessThanOrEqual(480)
-    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeVisible()
+    return {
+      panel: (await page.locator('.mc-popover').boundingBox())!,
+      opener: (await trigger(page).boundingBox())!,
+    }
   }
+  // Half a pixel for subpixel layout.
+  const clear = (panel: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }) => {
+    for (const gap of [
+      panel.x,
+      panel.y,
+      320 - panel.x - panel.width,
+      480 - panel.y - panel.height,
+    ])
+      expect(gap).toBeGreaterThanOrEqual(11.5)
+  }
+
+  const end = await open({
+    align: 'end',
+    place: { position: 'fixed', top: '40px', right: '24px' },
+  })
+  expect(
+    Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
+  ).toBeLessThanOrEqual(1)
+  clear(end.panel)
+  await page.keyboard.press('Escape')
+
+  const edge = await open({
+    align: 'end',
+    place: { position: 'fixed', top: '40px', right: '0' },
+  })
+  clear(edge.panel)
+  await page.keyboard.press('Escape')
+
+  const low = await open({ place: { position: 'fixed', bottom: '4px' } })
+  expect(low.panel.y + low.panel.height).toBeLessThanOrEqual(low.opener.y)
+  clear(low.panel)
 })
 
 /** Sets each scheme on the page and runs axe in it, less the rules `skip`. */
@@ -142,8 +181,9 @@ test('axe passes closed and open, in light and dark', async ({ page }) => {
   await axe(page)
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
-  // The open dialog is portalled to the end of the body, outside the page's
-  // landmarks, while React Aria makes the page behind it inert.
+  // `region` flags React Aria's `display: contents` portal wrapper, which
+  // holds the open dialog at the end of the body, outside the page's
+  // landmarks, while the page behind it is inert. The closed run checks it.
   await axe(page, ['region'])
 })
 

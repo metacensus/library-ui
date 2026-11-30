@@ -6,8 +6,7 @@ import {
 } from 'react-aria-components/Popover'
 import { panel, triggerButton, type TriggerProps } from './Menu.js'
 
-/** Any content in a dialog opened from a trigger, which names it unless the
- *  content carries a heading of its own. */
+/** Any content in a dialog opened from a trigger, which names it. */
 export function Popover({
   children,
   ...trigger

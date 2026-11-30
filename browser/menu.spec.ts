@@ -20,14 +20,18 @@ const actions = {
   ],
 }
 
-type Mount = { selected?: string[]; place?: Record<string, string> }
+type Mount = {
+  selected?: string[]
+  align?: 'start' | 'end'
+  place?: Record<string, string>
+}
 
 /** Mounts the Actions menu between two links, in a box styled `place`, its
  *  calls logged to `window.calls`. Given `selected`, it is controlled, and
  *  each change renders it again with the new set. */
-const mount = (page: Page, { selected, place }: Mount = {}) =>
+const mount = (page: Page, { selected, align, place }: Mount = {}) =>
   page.evaluate(
-    ({ actions, selected, place }) => {
+    ({ actions, selected, align, place }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const render = (selected?: string[]) =>
@@ -42,6 +46,7 @@ const mount = (page: Page, { selected, place }: Mount = {}) =>
               { style: place },
               h(ui.Menu, {
                 ...actions,
+                align,
                 ...(selected
                   ? {
                       selected,
@@ -58,7 +63,7 @@ const mount = (page: Page, { selected, place }: Mount = {}) =>
         )
       render(selected)
     },
-    { actions, selected, place },
+    { actions, selected, align, place },
   )
 
 const unhydrated = (page: Page) =>
@@ -183,6 +188,7 @@ test('with `selected`, items announce their state, a toggle reports the new set,
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
   expect(await calls(page)).toEqual([
     ['select', ['rename', 'duplicate']],
     ['select', ['duplicate']],
@@ -214,29 +220,55 @@ test('the panel opens at the end of the body, at the drawer’s layer', async ({
   ).toBe(true)
 })
 
-test('at 320px wide the menu stays inside the viewport, above a trigger near the bottom', async ({
+test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
-  const inside = async () => {
-    const box = (await menu(page).boundingBox())!
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.y).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(320)
-    expect(box.y + box.height).toBeLessThanOrEqual(480)
-    return box
+  const open = async (props: Mount) => {
+    await mount(page, props)
+    await trigger(page).click()
+    await expect(menu(page)).toBeVisible()
+    return {
+      panel: (await page.locator('.mc-popover').boundingBox())!,
+      opener: (await trigger(page).boundingBox())!,
+    }
   }
-  await mount(page, {
-    place: { display: 'flex', justifyContent: 'flex-end' },
+  // Half a pixel for subpixel layout.
+  const clear = (panel: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }) => {
+    for (const gap of [
+      panel.x,
+      panel.y,
+      320 - panel.x - panel.width,
+      480 - panel.y - panel.height,
+    ])
+      expect(gap).toBeGreaterThanOrEqual(11.5)
+  }
+
+  const end = await open({
+    align: 'end',
+    place: { position: 'fixed', top: '40px', right: '24px' },
   })
-  await trigger(page).click()
-  await inside()
+  expect(
+    Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
+  ).toBeLessThanOrEqual(1)
+  clear(end.panel)
   await page.keyboard.press('Escape')
-  await mount(page, { place: { position: 'fixed', bottom: '4px' } })
-  await trigger(page).click()
-  const box = await inside()
-  const opener = (await trigger(page).boundingBox())!
-  expect(box.y + box.height).toBeLessThanOrEqual(opener.y)
+
+  const edge = await open({
+    align: 'end',
+    place: { position: 'fixed', top: '40px', right: '0' },
+  })
+  clear(edge.panel)
+  await page.keyboard.press('Escape')
+
+  const low = await open({ place: { position: 'fixed', bottom: '4px' } })
+  expect(low.panel.y + low.panel.height).toBeLessThanOrEqual(low.opener.y)
+  clear(low.panel)
 })
 
 const ring = (page: Page) =>
@@ -260,21 +292,22 @@ const schemes = async (
   }
 }
 
-test('axe passes closed and open, in light and dark, with the ring on the trigger and the focused item', async ({
-  page,
-}) => {
-  await mount(page, { selected: ['rename'] })
-  await schemes(page, async (scheme) => {
-    await page.keyboard.press('Escape')
-    await trigger(page).focus()
-    expect(await ring(page), scheme).toEqual(['solid', '2px'])
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.keyboard.press('ArrowDown')
-    await expect(item(page, 'Rename')).toBeFocused()
-    expect(await ring(page), scheme).toEqual(['solid', '2px'])
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+for (const selected of [undefined, ['rename']])
+  test(`axe passes closed and open${selected ? ' with `selected`' : ''}, in light and dark, with the ring on the trigger and the focused item`, async ({
+    page,
+  }) => {
+    await mount(page, { selected })
+    await schemes(page, async (scheme) => {
+      await page.keyboard.press('Escape')
+      await trigger(page).focus()
+      expect(await ring(page), scheme).toEqual(['solid', '2px'])
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await page.keyboard.press('ArrowDown')
+      await expect(item(page, 'Rename')).toBeFocused()
+      expect(await ring(page), scheme).toEqual(['solid', '2px'])
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    })
   })
-})
 
 test('before hydration, axe passes on the collapsed trigger in light and dark', async ({
   page,
