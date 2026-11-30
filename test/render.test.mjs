@@ -187,6 +187,7 @@ test('the tools render on the server', () => {
     'mc-button-danger',
     'mc-button-inverse',
     'mc-display',
+    'mc-display-choices',
   ])
     assert.ok(html.includes(c), c)
 })
@@ -246,6 +247,14 @@ test('DisplayControls renders its button and a closed panel of theme and motion'
   assert.match(html, /class="mc-float-panel" hidden/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
   assert.match(html, /Stop animations/)
+})
+
+test('DisplayChoices renders the theme and motion in flow, with no float', () => {
+  const html = renderToString(h(ui.DisplayChoices))
+  assert.match(html, /^<div class="mc-display-choices">/)
+  assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
+  assert.match(html, /Stop animations/)
+  assert.ok(!html.includes('mc-float'))
 })
 
 test('the head script puts the stored display choices on the root and never throws', () => {

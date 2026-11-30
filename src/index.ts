@@ -45,6 +45,7 @@ export {
   type ContributorFlavor,
 } from './people/ContributorCard.js'
 export {
+  DisplayChoices,
   DisplayControls,
   displayScript,
   useStill,
