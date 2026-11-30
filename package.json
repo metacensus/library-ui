@@ -64,7 +64,8 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "test": "node --test",
-    "test:browser": "playwright test -c browser"
+    "test:browser": "playwright test -c browser",
+    "demo": "node scripts/pdf-assets.mjs demo/public/pdf-assets && cd demo && astro dev"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
