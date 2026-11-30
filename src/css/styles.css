@@ -342,6 +342,50 @@
     font-weight: 700;
   }
 
+  /* View states: loading, empty and error. */
+  .mc-loading-label {
+    margin: 0 0 0.5rem;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-loading-bar {
+    height: 0.75rem;
+    margin-top: 0.5rem;
+    border-radius: var(--mc-radius);
+    background: var(--mc-surface);
+    animation: mc-pulse 1.5s ease-in-out infinite;
+  }
+  .mc-loading-bar:last-child {
+    width: 60%;
+  }
+  :root.still .mc-loading-bar {
+    animation: none;
+  }
+  @keyframes mc-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+  .mc-empty {
+    padding: 2rem 1rem;
+    border: 1px dashed var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    color: var(--mc-ink-secondary);
+    text-align: center;
+  }
+  .mc-empty-title {
+    margin: 0 0 0.25rem;
+    color: var(--mc-ink);
+    font-weight: 700;
+  }
+  .mc-empty-action {
+    margin-top: 1rem;
+  }
+  .mc-error-retry {
+    display: flex;
+    width: fit-content;
+    margin-top: 0.75rem;
+  }
+
   /* Dialog: the native modal; the UA centres it. */
   .mc-dialog {
     display: flex;

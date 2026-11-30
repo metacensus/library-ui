@@ -168,6 +168,35 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   assert.ok(!ok.includes('mc-notice-info'))
 })
 
+test('the states render on the server', () => {
+  const loading = renderToString(
+    h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
+  )
+  assert.match(loading, /role="status"/)
+  assert.match(loading, /Loading papers/)
+  assert.doesNotMatch(loading, /aria-busy/)
+  assert.equal(loading.match(/mc-loading-bar/g)?.length, 2)
+
+  const error = renderToString(h(ui.ErrorState, { title: 'Failed' }, 'Down'))
+  assert.match(error, /role="alert"/)
+  assert.match(error, /mc-notice/)
+  assert.doesNotMatch(error, /<button/)
+  assert.match(
+    renderToString(h(ui.ErrorState, { onRetry() {} }, 'Down')),
+    /<button[^>]*>Try again<\/button>/,
+  )
+
+  const empty = renderToString(
+    h(
+      ui.EmptyState,
+      { title: 'None yet', action: h(ui.Button, { href: '/new' }, 'Add') },
+      'Nothing here.',
+    ),
+  )
+  for (const text of ['None yet', 'Nothing here.', 'href="/new"'])
+    assert.ok(empty.includes(text), text)
+})
+
 test('a Field wires its label, control and error together', () => {
   const html = renderToString(
     h(ui.Field, { error: 'Bad' }, h(ui.Label, null, 'N'), h(ui.Input)),

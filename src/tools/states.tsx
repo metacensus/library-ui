@@ -1,0 +1,84 @@
+import type { ComponentProps, HTMLAttributes, ReactNode } from 'react'
+import { Button } from './Button.js'
+import { cn } from './cn.js'
+import { Notice } from './Notice.js'
+
+type LoadingStateProps = HTMLAttributes<HTMLDivElement> & {
+  label?: ReactNode
+  lines?: number
+}
+
+/** A placeholder while a view loads: its label, announced politely, over
+ *  `lines` pulsing bars that `.still` stops. `aria-busy` belongs on the region
+ *  being filled, not here, where it would silence the label. */
+export function LoadingState({
+  label = 'Loading',
+  lines = 3,
+  className,
+  ...props
+}: LoadingStateProps) {
+  return (
+    <div role="status" className={cn('mc-loading', className)} {...props}>
+      <p className="mc-loading-label">{label}</p>
+      <div aria-hidden="true">
+        {Array.from({ length: lines }, (_, i) => (
+          <div key={i} className="mc-loading-bar" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
+  title?: ReactNode
+  /** The view's next step, usually a `Button`. */
+  action?: ReactNode
+  children: ReactNode
+}
+
+/** A view with nothing to show: read in place, so it has no role. */
+export function EmptyState({
+  title,
+  action,
+  children,
+  className,
+  ...props
+}: EmptyStateProps) {
+  return (
+    <div className={cn('mc-empty', className)} {...props}>
+      {title && <p className="mc-empty-title">{title}</p>}
+      {children}
+      {action && <div className="mc-empty-action">{action}</div>}
+    </div>
+  )
+}
+
+type ErrorStateProps = Omit<ComponentProps<typeof Notice>, 'tone' | 'role'> & {
+  onRetry?: () => void
+  retryLabel?: ReactNode
+  children: ReactNode
+}
+
+/** A view that failed to load: an alert `Notice`, with a retry when
+ *  `onRetry` is given. */
+export function ErrorState({
+  onRetry,
+  retryLabel = 'Try again',
+  children,
+  ...props
+}: ErrorStateProps) {
+  return (
+    <Notice tone="alert" role="alert" {...props}>
+      {children}
+      {onRetry && (
+        <Button
+          variant="secondary"
+          className="mc-error-retry"
+          onClick={onRetry}
+        >
+          {retryLabel}
+        </Button>
+      )}
+    </Notice>
+  )
+}
