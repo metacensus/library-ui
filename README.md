@@ -33,7 +33,7 @@ Any unlayered rule of yours now beats the package's, whatever its specificity: a
 Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices` and `ContributorCard` need one, as `client:visible`.
 
 - Marks: `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it).
-- Chrome: `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`).
+- Chrome: `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children).
 - Tools: `cn`, `Button`, `Notice`, `Chip`, `Dialog`, `CiteThisPage` with the formatters `formatRis`, `formatBibtex` and `formatCitationText`, the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`), `useTheme`, `useStill`, `DisplayControls`, `DisplayChoices`, `displayScript`.
 - Records: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash).
 - People: `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape), `ContributorFlavorKey`, and `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`. The floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper.
@@ -114,6 +114,8 @@ A React app renders the components: `currentPath` marks the link it falls under 
 <SiteHeader origin={organization.url} actions={<Button>Log in</Button>} />
 <SiteFooter origin={organization.url} />
 ```
+
+An app renders `SiteHeader`, then `SectionShell` with its `Rail`, then `SiteFooter`. It passes `current` itself, on the section in the rail and the link in the section: neither component reads the route. Under 48rem the rail folds under a Sections toggle above the section, with no JS.
 
 [`browser/site`](browser/site) is the whole layout, which the browser suite builds. Put `Header` directly under `body`: the sticky section bar depends on it.
 

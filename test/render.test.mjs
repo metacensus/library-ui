@@ -148,6 +148,56 @@ test('the nav disclosure is a checkbox its label controls', () => {
   assert.ok(html.includes(`for="${id}"`))
 })
 
+const shell = (rail = {}, section = {}) =>
+  renderToString(
+    h(
+      ui.SectionShell,
+      {
+        rail: h(ui.Rail, {
+          sections: [
+            { href: '/people/', label: 'People', current: true },
+            { href: '/studies/', label: 'Studies' },
+          ],
+          footer: h('button', null, 'Theme'),
+          ...rail,
+        }),
+        label: 'People',
+        links: [
+          { href: '/people/', label: 'Directory' },
+          { href: '/people/invites/', label: 'Invites', current: true },
+        ],
+        ...section,
+      },
+      h('h1', null, 'Invites'),
+    ),
+  )
+
+test('SectionShell renders the rail, the section nav, then one main, with no script', () => {
+  const html = shell()
+  assert.doesNotMatch(html, /<script/)
+  assert.match(
+    html,
+    /<nav[^>]*aria-label="Sections".*aria-current="true"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+  )
+  assert.equal(html.match(/aria-current="true"/g).length, 1)
+  assert.deepEqual(currentLinks(html), ['Invites'])
+  assert.equal(html.match(/<main/g).length, 1)
+})
+
+test("the rail's disclosure is a checkbox its label controls", () => {
+  const html = shell()
+  const id = /<input id="([^"]+)" type="checkbox"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.ok(html.includes(`for="${id}"`))
+})
+
+test('with no links SectionShell renders no section nav, and with no footer the rail none', () => {
+  const html = shell({ footer: undefined }, { links: undefined })
+  assert.equal(html.match(/<nav/g).length, 1)
+  assert.doesNotMatch(html, /mc-rail-footer/)
+  assert.equal(shell({}, { links: [] }).match(/<nav/g).length, 1)
+})
+
 test('the tools render on the server', () => {
   const html = renderToString(
     h(
@@ -598,6 +648,22 @@ test('the info Notice reads the blue tint pair, 4.5:1 in light and dark', () => 
 
 test('the success Notice reads the purple tint fill and the accent ink, 4.5:1 in light and dark', () => {
   const rule = /\.mc-notice-success \{([^}]*)\}/.exec(styles)[1]
+  const fill = /background:\s*([^;]+);/.exec(rule)[1]
+  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
+  assert.equal(fill, 'var(--mc-tint-purple-fill)')
+  assert.equal(ink, 'var(--mc-ink-accent)')
+  for (const dark of [false, true]) {
+    assert.ok(
+      contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
+      dark ? 'dark' : 'light',
+    )
+  }
+})
+
+test("the rail's current section reads the purple tint fill and the accent ink, 4.5:1 in light and dark", () => {
+  const rule = /\.mc-rail-links a\[aria-current='true'\] \{([^}]*)\}/.exec(
+    styles,
+  )[1]
   const fill = /background:\s*([^;]+);/.exec(rule)[1]
   const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
   assert.equal(fill, 'var(--mc-tint-purple-fill)')
