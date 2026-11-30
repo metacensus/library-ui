@@ -270,9 +270,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
           </Select>
         </Field>
         <p role="status" className="mc-pager-status">
-          {sorted.length && !loading
-            ? `Rows ${first + 1}–${first + paged.length} of ${sorted.length}`
-            : 'No rows'}
+          {loading
+            ? ''
+            : sorted.length
+              ? `Rows ${first + 1}–${first + paged.length} of ${sorted.length}`
+              : 'No rows'}
         </p>
         <Button
           variant="secondary"

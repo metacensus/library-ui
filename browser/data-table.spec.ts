@@ -184,16 +184,24 @@ test('the filter narrows the rows ignoring case and accents, reports the status,
   page,
 }) => {
   await mount(page)
-  await page.getByRole('button', { name: 'Next page' }).click()
-  await expect(status(page)).toHaveText('Rows 11–20 of 30')
   await filter(page).fill('PERU')
   await expect(shownRows(page)).toHaveText(waves(2, 7, 12, 17, 22, 27))
   await expect(status(page)).toHaveText('Rows 1–6 of 6')
   await expect(status(page)).toHaveAttribute('role', 'status')
-  expect(await calls(page)).toEqual([['filter', 'PERU']])
+  await filter(page).fill('')
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(status(page)).toHaveText('Rows 21–30 of 30')
+  await filter(page).fill('wave 1')
+  await expect(status(page)).toHaveText('Rows 1–10 of 11')
+  expect(await calls(page)).toEqual([
+    ['filter', 'PERU'],
+    ['filter', ''],
+    ['filter', 'wave 1'],
+  ])
 })
 
-test('a filter that matches nothing, or only a hidden column, shows an EmptyState whose Clear filter restores the rows and focuses the input', async ({
+test('a filter that matches only a hidden column shows an EmptyState whose Clear filter restores the rows and focuses the input', async ({
   page,
 }) => {
   await mount(page)
@@ -227,9 +235,20 @@ test('the column menu shows a hidden column in its place by keyboard, hides one 
   await item(page, 'Country').click()
   await page.keyboard.press('Escape')
   await expect(headers(page)).toHaveText(['Name', 'Year', 'Id', 'Licence'])
+  await columnsTrigger(page).click()
+  await item(page, 'Country').click()
+  await page.keyboard.press('Escape')
+  await expect(headers(page)).toHaveText([
+    'Name',
+    'Country',
+    'Year',
+    'Id',
+    'Licence',
+  ])
   expect(await calls(page)).toEqual([
     ['columns', ['name', 'country', 'year', 'id', 'licence']],
     ['columns', ['name', 'year', 'id', 'licence']],
+    ['columns', ['name', 'year', 'id', 'licence', 'country']],
   ])
 
   await mount(page, { visibleColumns: ['year'] })
@@ -326,6 +345,7 @@ test('loading shows LoadingState in a busy table, and `empty` spans every column
     'true',
   )
   await expect(grid(page).getByRole('status')).toHaveText('Loading')
+  await expect(status(page)).toHaveText('')
   await mount(page, { rows: [], empty: 'No surveys yet.' })
   const cell = grid(page).locator('tbody td')
   await expect(cell).toHaveText('No surveys yet.')
@@ -376,8 +396,9 @@ const axe = async (page: Page, scheme: string) =>
     [],
   )
 
-test('before hydration, axe passes in light and dark, at 320px with the table scrolling in its box', async ({
+test('before hydration, the table is a tab stop with the ring, and axe passes in light and dark, at 320px with the table scrolling in its box', async ({
   page,
+  browserName,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await unhydrated(page, { visibleColumns: columns.map((c) => c.key) })
@@ -386,6 +407,14 @@ test('before hydration, axe passes in light and dark, at 320px with the table sc
       .locator('.mc-data-table-scroll')
       .evaluate((el) => el.scrollWidth > el.clientWidth),
   ).toBe(true)
+  await columnsTrigger(page).focus()
+  // WebKit tabs to controls only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.keyboard.press(tab)
+  // Firefox stops first on the scrolling box itself.
+  if (browserName === 'firefox') await page.keyboard.press(tab)
+  await expect(grid(page)).toBeFocused()
+  expect(await ring(page)).toEqual(['solid', '2px'])
   await schemes(page, (scheme) => axe(page, scheme))
 })
 

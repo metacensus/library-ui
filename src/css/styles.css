@@ -1005,6 +1005,7 @@
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
   }
   .mc-table[data-focus-visible],
+  .mc-table:focus-visible,
   .mc-table [data-focus-visible] {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
