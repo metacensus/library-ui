@@ -69,8 +69,9 @@ export function SearchInput({
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => {
             onKeyDown?.(e)
-            // An Escape that ends an IME composition clears nothing.
-            if (e.nativeEvent.isComposing) return
+            // An Escape that ends an IME composition clears nothing; Safari
+            // marks its keydown after compositionend only by keyCode 229.
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return
             // Escape that clears goes no further, so a Dialog or other
             // ancestor stays as it is; in an empty input it passes on.
             if (e.key === 'Escape' && clearable && !e.defaultPrevented) {
