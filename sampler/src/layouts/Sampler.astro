@@ -1,8 +1,7 @@
 ---
 import Footer from '@metacensus/library-ui-astro/Footer.astro'
-import Header from '@metacensus/library-ui-astro/Header.astro'
 import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
-import { DisplayControls, displayScript } from '@metacensus/library-ui'
+import { DisplayControls, Header, displayScript } from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
@@ -22,18 +21,19 @@ const here = Astro.url.pathname.replace(/\/$/, '') || '/'
     <OrganizationJsonLd />
   </head>
   <body>
-    <Header origin={organization.url}>
-      <nav class="mc-section-bar" aria-label="Sampler">
-        {
-          pages.map(({ href, label }) => (
-            <a href={href} aria-current={href === here ? 'page' : undefined}>
-              {label}
-            </a>
-          ))
-        }
-        <a href="/app/">App</a>
-      </nav>
+    <Header>
+      <span slot="nav" class="sampler-title">Sample UI elements</span>
     </Header>
+    <nav class="mc-section-bar" aria-label="Sampler">
+      {
+        pages.map(({ href, label }) => (
+          <a href={href} aria-current={href === here ? 'page' : undefined}>
+            {label}
+          </a>
+        ))
+      }
+      <a href="/app/">App</a>
+    </nav>
     <main><slot /></main>
     <Footer origin={organization.url} />
     <DisplayControls client:visible />
@@ -41,6 +41,10 @@ const here = Astro.url.pathname.replace(/\/$/, '') || '/'
 </html>
 
 <style is:global>
+  .sampler-title {
+    font-weight: 600;
+    color: var(--mc-ink);
+  }
   body {
     margin: 0;
     background: var(--mc-ground);

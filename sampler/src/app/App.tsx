@@ -7,8 +7,8 @@ import {
   Popover,
   Rail,
   SectionShell,
+  Header,
   SiteFooter,
-  SiteHeader,
 } from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
 import { configurePdf } from '@metacensus/library-ui/pdf'
@@ -88,8 +88,9 @@ export default function App() {
 
   return (
     <>
-      <SiteHeader
-        origin={organization.url}
+      <Header
+        homeHref="#/surveys"
+        nav={<span className="sampler-title">Sample UI elements</span>}
         actions={
           <>
             <Popover trigger="Help" variant="text" className="app-help">
