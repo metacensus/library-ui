@@ -1,10 +1,10 @@
 ---
-import { displayScript } from '@metacensus/library-ui'
+import { DisplayChoices, displayScript } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import Display from '../display/Display.tsx'
 import Sampler from '../layouts/Sampler.astro'
 
-export const shows = ['DisplayControls', 'displayScript', 'useTheme', 'useStill']
+export const shows = ['DisplayControls', 'DisplayChoices', 'displayScript', 'useTheme', 'useStill']
 ---
 
 <Sampler title="Display">
@@ -21,6 +21,16 @@ export const shows = ['DisplayControls', 'displayScript', 'useTheme', 'useStill'
     </p>
   </Example>
 
+  <Example id="DisplayChoices" title="DisplayChoices" props="className">
+    <p>
+      The same choices in flow, here in a side rail. A choice made there moves the
+      corner button's panel and the hooks example below.
+    </p>
+    <aside class="rail">
+      <DisplayChoices client:load />
+    </aside>
+  </Example>
+
   <Example id="displayScript" title="displayScript" props="inlined in the layout's <head>">
     <pre class="sampler">{displayScript}</pre>
   </Example>
@@ -31,6 +41,11 @@ export const shows = ['DisplayControls', 'displayScript', 'useTheme', 'useStill'
 </Sampler>
 
 <style is:global>
+  .rail {
+    width: 12rem;
+    padding: 1rem;
+    border-inline-end: 1px solid var(--mc-hairline);
+  }
   .stage {
     display: flex;
     align-items: center;
