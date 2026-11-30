@@ -1,0 +1,83 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Sampler from '../layouts/Sampler.astro'
+import PdfSampler from '../pdf/PdfSampler'
+
+export const shows = [
+  'pdf/PdfReader',
+  'pdf/PdfPage',
+  'pdf/configurePdf',
+  'pdf/quadFromRect',
+  'pdf/quadsFromFractions',
+  'pdf.css',
+]
+---
+
+<Sampler title="PDF">
+  <h1>PDF</h1>
+  <PdfSampler client:only="react" />
+</Sampler>
+
+<style is:global>
+  .pdf-sampler fieldset {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .pdf-sampler .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-block: 1rem;
+  }
+  .pdf-sampler .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .pdf-sampler .reader {
+    height: 80vh;
+  }
+  .pdf-sampler .panels {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .pdf-sampler .marks {
+    padding-left: 1.25rem;
+  }
+  .pdf-sampler .marks [aria-current] {
+    font-weight: bold;
+  }
+  .pdf-sampler .snippet pre {
+    max-height: 16rem;
+    overflow: auto;
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+  }
+  .pdf-sampler .fractions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 0.5rem;
+  }
+  .pdf-sampler .fractions input {
+    width: 4.5rem;
+  }
+  .pdf-sampler .whole {
+    max-width: 32rem;
+  }
+  .pdf-sampler .crops {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .pdf-sampler .crops figure {
+    margin: 0;
+  }
+  @media (max-width: 60rem) {
+    .pdf-sampler .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

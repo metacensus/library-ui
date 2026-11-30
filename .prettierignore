@@ -6,5 +6,5 @@ marks
 browser/site/dist
 browser/site/.astro
 browser/site/ROUTES.md
-demo/public
-demo/.astro
+sampler/public
+sampler/.astro

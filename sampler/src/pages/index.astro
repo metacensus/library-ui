@@ -1,0 +1,151 @@
+---
+import { Button, Chip, MetaCensusMark } from '@metacensus/library-ui'
+import Sampler from '../layouts/Sampler.astro'
+import { pages } from '../pages'
+
+const [reader, ...rest] = pages
+const count = pages.reduce((n, page) => n + page.shows.length, 0)
+---
+
+<Sampler title="Sampler">
+  <section class="hero">
+    <MetaCensusMark className="hero-mark" />
+    <div>
+      <h1>Sampler</h1>
+      <p class="lede">
+        Every published element of <code>@metacensus/library-ui</code>, {count} in all, on {pages.length} pages. Each page renders the source in <code>src/</code>, so an
+        edit there shows here on save.
+      </p>
+      <p class="actions">
+        <Button href={reader.href}>Open the PDF reader</Button>
+        <Button variant="secondary" href="#elements">Browse the elements</Button>
+      </p>
+    </div>
+  </section>
+
+  <a class="card feature" href={reader.href}>
+    <h2>{reader.label}</h2>
+    <p>
+      Generated papers, from a clean two-column article to a scan copied past legibility, with
+      annotations in every mark style. Pick a paper, a look and a colour; select text to see the
+      anchor it makes.
+    </p>
+    <ul class="chips">{reader.shows.map((name) => <li><Chip>{name}</Chip></li>)}</ul>
+  </a>
+
+  <h2 class="section" id="elements">Elements</h2>
+  <ul class="grid">
+    {
+      rest.map((page) => (
+        <li>
+          <a class="card" href={page.href}>
+            <h3>{page.label}</h3>
+            <ul class="chips">
+              {page.shows.slice(0, 6).map((name) => (
+                <li>
+                  <Chip family="grey">{name}</Chip>
+                </li>
+              ))}
+              {page.shows.length > 6 && (
+                <li class="more">and {page.shows.length - 6} more</li>
+              )}
+            </ul>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Sampler>
+
+<style>
+  .hero {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    max-width: 60rem;
+    margin: 2rem auto 3rem;
+  }
+  .hero :global(.hero-mark) {
+    width: 8rem;
+    height: auto;
+    flex: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 2.5rem;
+  }
+  .lede {
+    color: var(--mc-ink-secondary);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    max-width: 40rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .feature,
+  .section,
+  .grid {
+    max-width: 60rem;
+    margin-inline: auto;
+  }
+  .card {
+    display: block;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: inherit;
+    text-decoration: none;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  .card:hover,
+  .card:focus-visible {
+    border-color: var(--mc-line-accent);
+  }
+  .card h2,
+  .card h3 {
+    margin: 0 0 0.5rem;
+    color: var(--mc-ink-accent);
+  }
+  .feature p {
+    color: var(--mc-ink-secondary);
+    max-width: 40rem;
+  }
+  .section {
+    margin-top: 2.5rem;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .more {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    align-self: center;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+  }
+  @media (max-width: 40rem) {
+    .hero {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .hero :global(.hero-mark) {
+      width: 5rem;
+    }
+  }
+</style>

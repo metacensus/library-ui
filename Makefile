@@ -1,4 +1,4 @@
-.PHONY: help deps browsers lint typecheck format build test test-browser check demo release
+.PHONY: help deps browsers lint typecheck format build test test-browser check sampler release
 .DEFAULT_GOAL := help
 
 help: ## — list the targets
@@ -30,8 +30,8 @@ test-browser: build ## — the browser specs, in Chromium, Firefox and WebKit
 
 check: lint typecheck format test test-browser ## — everything CI runs
 
-demo: ## — the demo site, on a local port
-	@npm run -s demo
+sampler: ## — the sampler site, on a local port
+	@npm run -s sampler
 
 release: ## — tag the next semver and push it: make release TYPE=patch|minor|major
 	@./scripts/release.sh "$(TYPE)"
