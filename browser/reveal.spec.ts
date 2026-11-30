@@ -129,11 +129,10 @@ test('a Reveal above the view at hydration stays shown as it is scrolled back to
   expect(await look(first(page))).toEqual(shown)
 })
 
-test('a Reveal below the fold of a scrolling box reveals as the box scrolls to it', async ({
-  page,
-}) => {
+/** A box 50vh tall, in view, whose Reveal sits under a `spacer`. */
+const box = async (page: Page, spacer: string) => {
   await page.goto('/')
-  await page.evaluate(() => {
+  await page.evaluate((spacer) => {
     const { ui, h, mount } = window.harness
     mount(
       h(
@@ -147,17 +146,33 @@ test('a Reveal below the fold of a scrolling box reveals as the box scrolls to i
             'aria-label': 'Box',
             style: { height: '50vh', overflowY: 'auto' },
           },
-          h('div', { style: { height: '200vh' } }),
+          h('div', { style: { height: spacer } }),
           h(ui.Reveal, null, 'Boxed'),
         ),
       ),
     )
-  })
+  }, spacer)
+}
+
+test('a Reveal below the fold of a scrolling box reveals as the box scrolls to it', async ({
+  page,
+}) => {
+  await box(page, '200vh')
   await expect(first(page)).toHaveClass(/mc-reveal-armed/)
   expect((await look(first(page))).opacity).toBe('0')
   await first(page).scrollIntoViewIfNeeded()
   await expect(first(page)).toHaveClass(/mc-reveal-in/)
   await expect.poll(() => look(first(page))).toEqual(shown)
+})
+
+test("a Reveal below a box's edge but inside the viewport shows plainly", async ({
+  page,
+}) => {
+  await box(page, '60vh')
+  await reported(first(page))
+  await expect(first(page)).toHaveAttribute('class', 'mc-reveal')
+  await first(page).scrollIntoViewIfNeeded()
+  expect(await look(first(page))).toEqual(shown)
 })
 
 for (const [name, still, reducedMotion] of [

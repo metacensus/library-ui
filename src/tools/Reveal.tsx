@@ -12,10 +12,7 @@ type RevealProps = HTMLAttributes<HTMLElement> & {
   delay?: number
 }
 
-/** Fades its children in and lifts them 1rem the first time they scroll into
- *  view, once. It renders shown: only an element below the view when the effect
- *  runs is hidden to be revealed, so content shows with no JS, and at once
- *  under `:root.still`. */
+/** Fades its children in and lifts them 1rem the first time they scroll into view. */
 export function Reveal({
   as: Tag = 'div',
   delay = 0,
