@@ -27,6 +27,8 @@ test.beforeEach(async ({ page }) => {
       ),
     )
   })
+  // React commits after `mount` returns.
+  await expect(page.getByRole('heading', { name: 'States' })).toBeVisible()
 })
 
 test('axe reports no violations in light or dark', async ({ page }) => {
