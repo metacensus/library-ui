@@ -54,3 +54,8 @@
   display: grid;
   gap: 1rem;
 }
+
+.sampler-title {
+  font-weight: 600;
+  color: var(--mc-ink);
+}
