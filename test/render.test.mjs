@@ -298,6 +298,16 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   assert.ok(!ok.includes('mc-notice-info'))
 })
 
+test('a Reveal renders shown: its element, mc-reveal alone and its delay, with no script', () => {
+  const html = renderToString(
+    h(ui.Reveal, { as: 'section', delay: 120 }, 'Body'),
+  )
+  assert.match(html, /^<section [^>]*>Body<\/section>$/)
+  assert.match(html, / class="mc-reveal"/)
+  assert.match(html, / style="--mc-reveal-delay:120ms"/)
+  assert.doesNotMatch(html, /<script/)
+})
+
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
   const html = renderToString(
     h(ui.DescriptionList, {
