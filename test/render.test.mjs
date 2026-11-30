@@ -298,6 +298,16 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   assert.ok(!ok.includes('mc-notice-info'))
 })
 
+test('a Reveal renders shown: its element, mc-reveal alone and its delay, with no script', () => {
+  const html = renderToString(
+    h(ui.Reveal, { as: 'section', delay: 120 }, 'Body'),
+  )
+  assert.match(html, /^<section [^>]*>Body<\/section>$/)
+  assert.match(html, / class="mc-reveal"/)
+  assert.match(html, / style="--mc-reveal-delay:120ms"/)
+  assert.doesNotMatch(html, /<script/)
+})
+
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
   const html = renderToString(
     h(ui.DescriptionList, {
@@ -363,6 +373,39 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.ok(!boxes[1].includes('checked'))
   assert.ok(togglable.includes('<span>Draft</span></label>'))
   assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
+})
+
+test('the states render on the server', () => {
+  const loading = renderToString(
+    h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
+  )
+  assert.match(loading, /<p class="mc-loading-label">Loading papers<\/p>/)
+  assert.match(loading, /<div role="status"[^>]*><\/div>/)
+  assert.doesNotMatch(loading, /aria-busy/)
+  assert.equal(loading.match(/mc-loading-bar/g)?.length, 2)
+
+  const error = renderToString(h(ui.ErrorState, { title: 'Failed' }, 'Down'))
+  assert.match(error, /role="alert"/)
+  assert.match(error, /mc-notice/)
+  assert.doesNotMatch(error, /<button/)
+  assert.match(
+    renderToString(h(ui.ErrorState, { onRetry() {} }, 'Down')),
+    /<button[^>]*>Try again<\/button>/,
+  )
+
+  const empty = renderToString(
+    h(
+      ui.EmptyState,
+      { title: 'None yet', action: h(ui.Button, { href: '/new' }, 'Add') },
+      'Nothing here.',
+    ),
+  )
+  for (const text of ['None yet', 'Nothing here.', 'href="/new"'])
+    assert.ok(empty.includes(text), text)
+  assert.doesNotMatch(
+    renderToString(h(ui.EmptyState, null, 'Nothing here.')),
+    /mc-empty-action/,
+  )
 })
 
 test('a Field wires its label, control and error together', () => {
@@ -447,6 +490,15 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
       assert.ok(button.includes(attribute), attribute)
     assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
   }
+})
+
+test('a Drawer renders nothing on the server, open or closed', () => {
+  for (const open of [true, false])
+    for (const naming of [{ title: 'Person' }, { label: 'Person' }])
+      assert.equal(
+        renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
+        '',
+      )
 })
 
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
