@@ -240,33 +240,41 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 ### Roles
 
-| Role                 | Light       | Dark                        |
-| -------------------- | ----------- | --------------------------- |
-| `--mc-ground`        | white       | night                       |
-| `--mc-card`          | white       | grey bold into the ground   |
-| `--mc-surface`       | grey tint   | grey bold, deeper           |
-| `--mc-hairline`      | grey tint   | grey bold, deepest          |
-| `--mc-ink`           | grey bold   | grey tint                   |
-| `--mc-ink-secondary` | grey bold   | grey mid                    |
-| `--mc-line-input`    | grey mid    | grey mid                    |
-| `--mc-series`        | blue bold   | blue mid                    |
-| `--mc-ink-accent`    | purple bold | purple tint                 |
-| `--mc-line-accent`   | purple mid  | purple mid                  |
-| `--mc-fill-solid`    | purple bold | purple bold                 |
-| `--mc-fill-emphasis` | purple tint | purple bold into the ground |
-| `--mc-action`        | purple bold | purple bold                 |
-| `--mc-action-risk`   | red bold    | red bold                    |
-| `--mc-ink-on-fill`   | white       | white                       |
-| `--mc-alert-fill`    | red tint    | red bold into the ground    |
-| `--mc-alert-ink`     | red bold    | red mid                     |
-| `--mc-alert-border`  | red bold    | red bold                    |
-| `--mc-signal`        | red mid     | red mid                     |
+| Role                      | Light        | Dark                        |
+| ------------------------- | ------------ | --------------------------- |
+| `--mc-ground`             | white        | night                       |
+| `--mc-card`               | white        | grey bold into the ground   |
+| `--mc-surface`            | grey tint    | grey bold, deeper           |
+| `--mc-hairline`           | grey tint    | grey bold, deepest          |
+| `--mc-ink`                | grey bold    | grey tint                   |
+| `--mc-ink-secondary`      | grey bold    | grey mid                    |
+| `--mc-line-input`         | grey mid     | grey mid                    |
+| `--mc-series`             | blue bold    | blue mid                    |
+| `--mc-ink-accent`         | purple bold  | purple tint                 |
+| `--mc-line-accent`        | purple mid   | purple mid                  |
+| `--mc-fill-solid`         | purple bold  | purple bold                 |
+| `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
+| `--mc-action`             | purple bold  | purple bold                 |
+| `--mc-action-risk`        | red bold     | red bold                    |
+| `--mc-ink-on-fill`        | white        | white                       |
+| `--mc-fill-inverse-hover` | purple tint  | purple tint                 |
+| `--mc-alert-fill`         | red tint     | red bold into the ground    |
+| `--mc-alert-ink`          | red bold     | red mid                     |
+| `--mc-alert-border`       | red bold     | red bold                    |
+| `--mc-signal`             | red mid      | red mid                     |
+| `--mc-scrim`              | night at 60% | night at 60%                |
+| `--mc-mark-solid`         | purple bold  | purple bold                 |
+| `--mc-mark-reversed`      | white        | white                       |
+| `--mc-arrow-reversed`     | purple mid   | purple mid                  |
+| `--mc-mark-halo`          | purple tint  | purple tint                 |
 
 `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
 
 `--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
 `--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
+
+`--mc-fill-inverse-hover` is the hover fill of an `inverse` Button, which fills with `--mc-ink-on-fill` and inks with `--mc-action`: each holds its value in light and dark, as the inverse Button does. `--mc-scrim` is the dimmed layer behind a modal, `Dialog` and `Drawer` alike. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour the marks apart from the UI roles: `--mc-mark-solid` and `--mc-mark-reversed` are the solid and reversed variants [TRADEMARKS.md](TRADEMARKS.md) fixes, `--mc-arrow-reversed` is the arrow's reversed colour, Amethyst, and `--mc-mark-halo` is the halo under an `auto` mark on dark.
 
 ### Tint fills
 

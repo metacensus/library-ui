@@ -16,10 +16,12 @@
   --color-mc-action: var(--mc-action);
   --color-mc-action-risk: var(--mc-action-risk);
   --color-mc-ink-on-fill: var(--mc-ink-on-fill);
+  --color-mc-fill-inverse-hover: var(--mc-fill-inverse-hover);
   --color-mc-alert-fill: var(--mc-alert-fill);
   --color-mc-alert-ink: var(--mc-alert-ink);
   --color-mc-alert-border: var(--mc-alert-border);
   --color-mc-signal: var(--mc-signal);
+  --color-mc-scrim: var(--mc-scrim);
   --color-mc-tint-purple-fill: var(--mc-tint-purple-fill);
   --color-mc-tint-purple-ink: var(--mc-tint-purple-ink);
   --color-mc-tint-grey-fill: var(--mc-tint-grey-fill);
@@ -28,6 +30,10 @@
   --color-mc-tint-red-ink: var(--mc-tint-red-ink);
   --color-mc-tint-blue-fill: var(--mc-tint-blue-fill);
   --color-mc-tint-blue-ink: var(--mc-tint-blue-ink);
+  --color-mc-mark-solid: var(--mc-mark-solid);
+  --color-mc-mark-reversed: var(--mc-mark-reversed);
+  --color-mc-arrow-reversed: var(--mc-arrow-reversed);
+  --color-mc-mark-halo: var(--mc-mark-halo);
   --font-sans: var(--mc-font-sans);
   --radius-mc: var(--mc-radius);
   --shadow-mc: var(--mc-shadow);

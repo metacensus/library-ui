@@ -25,10 +25,12 @@ const roles = [
   'action',
   'action-risk',
   'ink-on-fill',
+  'fill-inverse-hover',
   'alert-fill',
   'alert-ink',
   'alert-border',
   'signal',
+  'scrim',
   'tint-purple-fill',
   'tint-purple-ink',
   'tint-grey-fill',
@@ -37,6 +39,10 @@ const roles = [
   'tint-red-ink',
   'tint-blue-fill',
   'tint-blue-ink',
+  'mark-solid',
+  'mark-reversed',
+  'arrow-reversed',
+  'mark-halo',
 ]
 
 /** @type {Partial<import('tailwindcss').Config>} */
