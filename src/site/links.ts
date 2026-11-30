@@ -54,3 +54,10 @@ export const FOOTER_COLUMNS: readonly {
     ],
   },
 ]
+
+/** The licence of the sites' text, and what it does not cover. */
+export const TEXT_LICENCE: SiteLink & { except: string } = {
+  label: 'CC BY 4.0',
+  href: 'https://creativecommons.org/licenses/by/4.0/',
+  except: 'steward photos and the MetaCensus logo',
+}
