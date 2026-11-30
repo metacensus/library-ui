@@ -9,7 +9,13 @@
     "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@metacensus/library-ui": ["./src/index.ts"],
+      "@metacensus/library-ui/organization": ["./src/organization/index.ts"],
+      "@metacensus/library-ui/site-links": ["./src/site/links.ts"],
+      "@metacensus/library-ui/pdf": ["./src/pdf/index.ts"]
+    }
   },
-  "include": ["src", "browser"]
+  "include": ["src", "browser", "demo/src"]
 }

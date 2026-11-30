@@ -65,7 +65,7 @@
     "format:check": "prettier --check .",
     "test": "node --test",
     "test:browser": "playwright test -c browser",
-    "demo": "node scripts/pdf-assets.mjs demo/public/pdf-assets && cd demo && astro dev"
+    "demo": "node scripts/pdf-assets.mjs demo/public/pdf-assets && node scripts/demo-papers/main.mjs demo/public/papers && cd demo && astro dev"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
