@@ -1,8 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-/** Mounts the form kit in one form between two stops, the Email field
- *  invalid. */
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => {
@@ -71,8 +69,16 @@ test('each control is named by its label, and only the invalid one is described 
   const email = page.getByLabel('Email')
   await expect(email).toHaveAttribute('aria-invalid', 'true')
   await expect(email).toHaveAccessibleDescription('Enter an email')
-  for (const name of ['Name', 'Notes', 'Country', 'Subscribe']) {
-    const control = page.getByLabel(name)
+  for (const name of [
+    'Name',
+    'Notes',
+    'Country',
+    'Subscribe',
+    'Basic',
+    'Plus',
+    'Pro',
+  ]) {
+    const control = page.getByLabel(name, { exact: true })
     await expect(control, name).not.toHaveAttribute('aria-invalid')
     await expect(control, name).toHaveAccessibleDescription('')
   }

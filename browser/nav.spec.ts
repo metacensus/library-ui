@@ -67,7 +67,7 @@ test.describe('with JS disabled', () => {
   })
 })
 
-// axe runs in the page, so this one test runs with JS.
+// axe needs JS.
 test('at 375 px with the Menu open, the header has no accessibility violations in light and dark', async ({
   page,
 }) => {

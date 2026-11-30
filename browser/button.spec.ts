@@ -3,8 +3,6 @@ import { expect, test, type Page } from '@playwright/test'
 
 const actions = ['primary', 'secondary', 'text', 'danger'] as const
 
-/** Mounts each variant between two stops, an `inverse` on each ground the
- *  README names, every click logged to `window.calls`. */
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.evaluate((actions) => {
@@ -27,6 +25,7 @@ test.beforeEach(async ({ page }) => {
         ...actions.map((variant) => button(variant, { variant })),
         button('disabled', { disabled: true }),
         h(ui.Button, { variant: 'secondary', href: '#target' }, 'link'),
+        // The README puts inverse on these two grounds.
         ground('inverse on fill', 'var(--mc-fill-solid)'),
         ground('inverse on night', 'var(--mc-night)'),
         h('a', { href: '#' }, 'After'),
