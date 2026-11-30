@@ -246,6 +246,31 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   assert.ok(!ok.includes('mc-notice-info'))
 })
 
+test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
+  const html = renderToString(
+    h(ui.DescriptionList, {
+      className: 'extra',
+      items: [
+        { label: 'Title', value: 'A record' },
+        { label: 'Steward', value: h('a', { href: '/ada' }, 'Ada') },
+        { label: 'Funding', value: null },
+        { label: 'Source', value: '' },
+        { label: 'Issues', value: 0 },
+      ],
+    }),
+  )
+  assert.ok(
+    html.startsWith(
+      '<dl class="mc-dl extra"><div><dt>Title</dt><dd>A record</dd></div>',
+    ),
+  )
+  assert.ok(html.includes('<dd><a href="/ada">Ada</a></dd>'))
+  const dash = '<dd class="mc-dl-empty">—</dd>'
+  assert.ok(html.includes(`<dt>Funding</dt>${dash}`))
+  assert.ok(html.includes(`<dt>Source</dt>${dash}`))
+  assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
+})
+
 test('a Field wires its label, control and error together', () => {
   const html = renderToString(
     h(ui.Field, { error: 'Bad' }, h(ui.Label, null, 'N'), h(ui.Input)),
