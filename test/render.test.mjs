@@ -3,18 +3,36 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
 import { compile } from 'tailwindcss4'
-// Loaded before the guards below: ContributorCard's portal imports it, and
-// react-dom probes for `window` as it loads, not as it renders.
+// Loaded before the guards below: ContributorCard's portal imports react-dom and
+// SegmentedControl imports React Aria, and both probe for `window` as they load,
+// not as they render.
 import 'react-dom'
+import 'react-aria-components/RadioGroup'
 import { renderToString } from 'react-dom/server'
 
-// A browser global read while rendering throws.
+// A browser global read while rendering throws. React Aria alone may probe for
+// one, on a line reading `typeof <name>`, and it answers as on a server.
+const probes = (frame, name) => {
+  const at = /\(?((?:file:\/\/)?\/[^()]+):(\d+):\d+\)?$/.exec(frame)
+  if (!at) return false
+  const path = at[1].startsWith('file:') ? fileURLToPath(at[1]) : at[1]
+  if (!path.includes('/node_modules/react-aria/')) return false
+  const line = readFileSync(path, 'utf8').split('\n')[at[2] - 1]
+  return new RegExp(`typeof\\s+${name}\\b`).test(line)
+}
 for (const name of [
   'window',
   'document',
@@ -24,6 +42,7 @@ for (const name of [
 ]) {
   Object.defineProperty(globalThis, name, {
     get() {
+      if (probes(new Error().stack.split('\n')[2], name)) return undefined
       throw new Error(`${name} read during render`)
     },
   })
@@ -324,6 +343,49 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes(`for="${id}"`))
   assert.ok(html.includes(`aria-describedby="${id}-error"`))
   assert.ok(html.includes('aria-invalid="true"'))
+})
+
+test('a SegmentedControl renders a labelled group of native radios with no script', () => {
+  const html = renderToString(
+    h(ui.SegmentedControl, {
+      label: 'Span',
+      name: 'span',
+      options: [
+        { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' },
+      ],
+      defaultValue: 'week',
+    }),
+  )
+  const label = /<span class="mc-label" id="([^"]+)"/.exec(html)?.[1]
+  assert.ok(label)
+  assert.match(
+    html,
+    new RegExp(`role="radiogroup"[^>]*aria-labelledby="${label}"`),
+  )
+  const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
+  for (const attribute of [
+    'type="radio"',
+    'name="span"',
+    'value="week"',
+    'tabindex="0"',
+  ])
+    assert.ok(checked.includes(attribute), attribute)
+  assert.doesNotMatch(html, /<script/)
+})
+
+test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
+  assert.throws(() => renderToString(h(() => typeof window)), /window read/)
+  const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
+  mkdirSync(join(dir, 'react-aria'), { recursive: true })
+  const file = join(dir, 'react-aria', 'reads.mjs')
+  writeFileSync(
+    file,
+    'export const probe = () => typeof window\nexport const plain = () => window\n',
+  )
+  const { probe, plain } = await import(pathToFileURL(file))
+  assert.equal(probe(), 'undefined')
+  assert.throws(plain, /window read/)
 })
 
 test('DisplayControls renders its button and a closed panel of theme and motion', () => {
@@ -735,6 +797,19 @@ test('a described radio is named by its label and described by its description, 
       const on = resolve(`var(--mc-${ground})`, dark)
       assert.ok(contrast(resolve(ink, dark), on) >= 4.5, `${ground} ${dark}`)
     }
+  }
+})
+
+test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
+  const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(
+    /border-color:\s*([^;]+);/.exec(rule)[1],
+    'var(--mc-line-accent)',
+  )
+  for (const dark of [false, true]) {
+    const line = resolve('var(--mc-line-accent)', dark)
+    const card = resolve('var(--mc-card)', dark)
+    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
   }
 })
 

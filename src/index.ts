@@ -37,6 +37,7 @@ export {
   Textarea,
 } from './tools/form.js'
 export { Notice } from './tools/Notice.js'
+export { SegmentedControl } from './tools/SegmentedControl.js'
 export {
   AUDIENCES,
   AUDIENCE_LABELS,
