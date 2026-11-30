@@ -761,6 +761,24 @@ test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', 
   }
 })
 
+test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
+  for (const family of ['purple', 'grey', 'red', 'blue']) {
+    const rule = new RegExp(`\\.mc-chip-${family} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    const fill = /background:\s*([^;]+);/.exec(rule)[1]
+    const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
+    assert.equal(fill, `var(--mc-tint-${family}-fill)`)
+    assert.equal(ink, `var(--mc-tint-${family}-ink)`)
+    for (const dark of [false, true]) {
+      assert.ok(
+        contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
+        `${family} ${dark ? 'dark' : 'light'}`,
+      )
+    }
+  }
+})
+
 test('the info Notice reads the blue tint pair, 4.5:1 in light and dark', () => {
   const rule = /\.mc-notice-info \{([^}]*)\}/.exec(styles)[1]
   const fill = /background:\s*([^;]+);/.exec(rule)[1]
