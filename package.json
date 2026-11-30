@@ -13,9 +13,11 @@
     "format:check": "prettier --check .",
     "test": "node --test",
     "test:browser": "playwright test -c browser",
-    "sampler": "node packages/library-ui/scripts/pdf-assets.mjs sampler/public/pdf-assets && node scripts/sampler-papers/main.mjs sampler/public/papers && cd sampler && astro dev"
+    "sampler": "node packages/library-ui/scripts/pdf-assets.mjs sampler/public/pdf-assets && node scripts/sampler-papers/main.mjs sampler/public/papers && cd sampler && astro dev",
+    "packed": "node scripts/packed.mjs"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@astrojs/react": "^7.1.9",
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^9.39.0",

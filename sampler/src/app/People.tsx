@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import {
   Button,
   ContributorCard,
@@ -25,7 +25,7 @@ export default function People({ people }: { people?: Person[] }) {
     `${p.name} ${p.role}`.toLowerCase().includes(query.trim().toLowerCase()),
   )
 
-  const invite = (event: FormEvent<HTMLFormElement>) => {
+  const invite = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const email = String(new FormData(event.currentTarget).get('email'))
     if (!/^[^\s@]+@[^\s@]+$/.test(email)) {

@@ -96,6 +96,19 @@ jobs:
       - run: make browsers
       - run: make test-browser
 
+  packed:
+    name: Packed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: make deps
+      - run: make packed
+
   react18:
     name: React 18
     runs-on: ubuntu-latest
@@ -122,7 +135,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [lint, typecheck, build, test, browser, react18]
+    needs: [lint, typecheck, build, test, browser, packed, react18]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -133,4 +146,5 @@ jobs:
           [ "${{ needs.build.result }}" = success ] &&
           [ "${{ needs.test.result }}" = success ] &&
           [ "${{ needs.browser.result }}" = success ] &&
+          [ "${{ needs.packed.result }}" = success ] &&
           [ "${{ needs.react18.result }}" = success ]

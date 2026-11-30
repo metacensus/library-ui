@@ -13,7 +13,7 @@ make browsers
 make check
 ```
 
-`make help` lists the targets. A tag `vX.Y.Z` on `main` publishes both packages to npm at `X.Y.Z`; `make release TYPE=patch|minor|major` creates it.
+`make help` lists the targets. `make sampler` serves the sampler from source, so an edit shows on save; its app section is at `/app/`. `make packed` builds and type-checks each consumer listed in `CONSUMERS`, in [`scripts/packed.mjs`](scripts/packed.mjs), against both packed packages, as a consumer installs them; CI runs it on every pull request and before each release. A tag `vX.Y.Z` on `main` publishes both packages to npm at `X.Y.Z`; `make release TYPE=patch|minor|major` creates it.
 
 ## License
 
