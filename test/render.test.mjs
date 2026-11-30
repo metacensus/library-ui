@@ -230,7 +230,7 @@ test('every static component renders its content with no JavaScript', async () =
     if (!file.endsWith('.js')) continue
     const module = await import(pathToFileURL(join(dist, 'static', file)).href)
     for (const [name, value] of Object.entries(module)) {
-      if (/^[A-Z][a-z]/.test(name)) components[name] = value
+      if (/^[A-Z](?![A-Z0-9_]*$)/.test(name)) components[name] = value
     }
   }
   assert.deepEqual(
