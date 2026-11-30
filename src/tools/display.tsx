@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useId, useSyncExternalStore } from 'react'
 import { cn } from './cn.js'
 import { Float } from './Float.js'
 import { Checkbox, RadioGroup } from './form.js'
@@ -81,13 +81,35 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** A round button fixed at the viewport's bottom-left corner. Hover, focus or a
- *  tap opens a panel above it with the theme and a switch that stops
- *  animations; Escape, moving away or a tap elsewhere closes it. Render it once
- *  per page, from the layout; hydrate it alone. */
-export function DisplayControls({ className }: { className?: string }) {
+/** The theme and the switch that stops animations, in flow, where the app
+ *  places them. It holds the same stored choices as `DisplayControls`, and
+ *  may be mounted beside it. */
+export function DisplayChoices({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()
   const { still, setStill } = useStill()
+  return (
+    <div className={cn('mc-display-choices', className)}>
+      <RadioGroup
+        legend="Theme"
+        name={useId()}
+        options={THEME_OPTIONS}
+        value={theme}
+        onChange={(value) => setTheme(value as Theme)}
+      />
+      <Checkbox
+        label="Stop animations"
+        checked={still}
+        onChange={(e) => setStill(e.target.checked)}
+      />
+    </div>
+  )
+}
+
+/** A round button fixed at the viewport's bottom-left corner. Hover, focus or a
+ *  tap opens a panel above it with `DisplayChoices`; Escape, moving away or a
+ *  tap elsewhere closes it. Render it once per page, from the layout; hydrate
+ *  it alone. */
+export function DisplayControls({ className }: { className?: string }) {
   return (
     <Float
       className={cn('mc-display', className)}
@@ -109,18 +131,7 @@ export function DisplayControls({ className }: { className?: string }) {
         </svg>
       }
     >
-      <RadioGroup
-        legend="Theme"
-        name="mc-display-theme"
-        options={THEME_OPTIONS}
-        value={theme}
-        onChange={(value) => setTheme(value as Theme)}
-      />
-      <Checkbox
-        label="Stop animations"
-        checked={still}
-        onChange={(e) => setStill(e.target.checked)}
-      />
+      <DisplayChoices />
     </Float>
   )
 }

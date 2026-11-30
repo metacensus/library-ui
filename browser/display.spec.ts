@@ -171,3 +171,109 @@ test('under .still the moving halo is hidden and the still one shown', async ({
   expect(await shown('mc-halo-moving')).toBe(false)
   expect(await shown('mc-halo-still')).toBe(true)
 })
+
+const mountRail = (page: Page, corner: boolean) =>
+  page.evaluate((corner) => {
+    const { ui, h, mount } = window.harness
+    new Function(ui.displayScript)()
+    mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Display'),
+        h('aside', { style: { width: '12rem' } }, h(ui.DisplayChoices)),
+        corner && h(ui.DisplayControls),
+      ),
+    )
+  }, corner)
+
+test('DisplayChoices sits in flow, shown with nothing opened', async ({
+  page,
+}) => {
+  await mountRail(page, false)
+  const rail = page.locator('aside')
+  await expect(rail.getByRole('group', { name: 'Theme' })).toBeVisible()
+  const outer = (await rail.boundingBox())!
+  const inner = (await page.locator('.mc-display-choices').boundingBox())!
+  expect(inner.x).toBeGreaterThanOrEqual(outer.x)
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y)
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width)
+  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height)
+})
+
+test('a choice made on one surface holds on the other, and across a reload', async ({
+  page,
+}) => {
+  await mountRail(page, true)
+  const rail = page.locator('aside')
+  const panel = page.locator('.mc-float-panel')
+  await rail.getByRole('radio', { name: 'Dark' }).check()
+  expect(await classes(page)).toEqual(['dark'])
+  await page.getByRole('button', { name: 'Display' }).focus()
+  await expect(panel.getByRole('radio', { name: 'Dark' })).toBeChecked()
+  await panel.getByRole('checkbox', { name: 'Stop animations' }).check()
+  await expect(
+    rail.getByRole('checkbox', { name: 'Stop animations' }),
+  ).toBeChecked()
+
+  await page.reload()
+  await mountRail(page, true)
+  expect(await classes(page)).toEqual(['dark', 'still'])
+  await expect(rail.getByRole('radio', { name: 'Dark' })).toBeChecked()
+  await expect(
+    rail.getByRole('checkbox', { name: 'Stop animations' }),
+  ).toBeChecked()
+  await page.getByRole('button', { name: 'Display' }).focus()
+  await expect(panel.getByRole('radio', { name: 'Dark' })).toBeChecked()
+})
+
+test('the rail works by keyboard, its arrows stay among its own radios, and its ring shows', async ({
+  page,
+}) => {
+  await mountRail(page, true)
+  const rail = page.locator('aside')
+  const ring = () =>
+    page.evaluate(() => {
+      const s = getComputedStyle(document.activeElement!)
+      return [s.outlineStyle, s.outlineWidth]
+    })
+  await rail.getByRole('radio', { name: 'System' }).focus()
+  expect(await ring()).toEqual(['solid', '2px'])
+  for (const [name, theme] of [
+    ['Light', ['light']],
+    ['Dark', ['dark']],
+  ] as const) {
+    await page.keyboard.press('ArrowDown')
+    await expect(rail.getByRole('radio', { name })).toBeFocused()
+    await expect(rail.getByRole('radio', { name })).toBeChecked()
+    expect(await classes(page)).toEqual(theme)
+  }
+  // Past the last radio, WebKit stays put where the others wrap to the first.
+  await page.keyboard.press('ArrowDown')
+  await expect(rail.locator('input[type=radio]:focus')).toHaveCount(1)
+  const names = await page
+    .locator('input[type=radio]')
+    .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).name))
+  expect(new Set(names).size).toBe(2)
+  const stop = rail.getByRole('checkbox', { name: 'Stop animations' })
+  await stop.focus()
+  await page.keyboard.press('Space')
+  await expect(stop).toBeChecked()
+  expect(await ring()).toEqual(['solid', '2px'])
+})
+
+test('both surfaces pass axe on both grounds', async ({ page }) => {
+  await mountRail(page, true)
+  await page.getByRole('button', { name: 'Display' }).focus()
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
+  }
+})
