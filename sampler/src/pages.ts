@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
 
-// The sampler's pages, from their file names alone: the PDF reader first,
-// then the rest by name. The glob is lazy, so the layout can read this
-// without importing the pages that import the layout.
+// The glob is lazy, so the layout can read this without importing the pages
+// that import the layout.
 
 type Page = { name: string; label: string; href: string }
 
