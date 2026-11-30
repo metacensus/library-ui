@@ -652,7 +652,8 @@
   .mc-dialog:not([open]) {
     display: none;
   }
-  .mc-dialog::backdrop {
+  .mc-dialog::backdrop,
+  .mc-drawer-overlay {
     background: color-mix(in srgb, var(--mc-night) 60%, transparent);
   }
   .mc-dialog-header {
@@ -669,6 +670,74 @@
   .mc-dialog-body {
     min-height: 0;
     overflow: auto;
+  }
+
+  /* Drawer: React Aria's modal, full height against the start or end edge,
+     above the header bar and the floats. It reads Dialog's header, title and
+     body classes, and its backdrop. */
+  .mc-drawer-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+  }
+  .mc-drawer {
+    position: fixed;
+    inset-block: 0;
+    box-sizing: border-box;
+    width: min(24rem, calc(100vw - 3rem));
+    background: var(--mc-card);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-shadow);
+  }
+  .mc-drawer-start {
+    --mc-drawer-from: -100%;
+    inset-inline-start: 0;
+    border-inline-end: 1px solid var(--mc-hairline);
+  }
+  .mc-drawer-end {
+    --mc-drawer-from: 100%;
+    inset-inline-end: 0;
+    border-inline-start: 1px solid var(--mc-hairline);
+  }
+  .mc-drawer-start:dir(rtl) {
+    --mc-drawer-from: 100%;
+  }
+  .mc-drawer-end:dir(rtl) {
+    --mc-drawer-from: -100%;
+  }
+  .mc-drawer-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 1rem;
+  }
+  .mc-drawer[data-entering] {
+    animation: mc-drawer-in 200ms ease-out;
+  }
+  .mc-drawer[data-exiting] {
+    animation: mc-drawer-in 150ms ease-in reverse;
+  }
+  .mc-drawer-overlay[data-entering] {
+    animation: mc-fade-in 200ms ease-out;
+  }
+  .mc-drawer-overlay[data-exiting] {
+    animation: mc-fade-in 150ms ease-in reverse;
+  }
+  :root.still .mc-drawer-overlay,
+  :root.still .mc-drawer {
+    animation: none;
+  }
+  @keyframes mc-drawer-in {
+    from {
+      translate: var(--mc-drawer-from);
+    }
+  }
+  @keyframes mc-fade-in {
+    from {
+      background-color: transparent;
+    }
   }
 
   /* Chip: the tint fill, with ink and border from the bold step. */
