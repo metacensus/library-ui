@@ -1,4 +1,4 @@
-.PHONY: help deps browsers lint typecheck format build test test-browser check sampler release
+.PHONY: help deps browsers lint typecheck format build test test-browser packed check sampler release
 .DEFAULT_GOAL := help
 
 help: ## — list the targets
@@ -28,7 +28,10 @@ test: build ## — the Node tests, against the built package
 test-browser: build ## — the browser specs, in Chromium, Firefox and WebKit
 	npm run -s test:browser
 
-check: lint typecheck format test test-browser ## — everything CI runs
+packed: build ## — build and type-check each consumer against the packed packages
+	npm run -s packed
+
+check: lint typecheck format test test-browser packed ## — everything CI runs
 
 sampler: ## — the sampler site, on a local port
 	@npm run -s sampler

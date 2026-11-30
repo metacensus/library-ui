@@ -1,6 +1,6 @@
 # @metacensus/library-ui
 
-MetaCensus's brand layer and a small set of UI tools, as one ESM React package (React 18 or 19 peer).
+MetaCensus's brand layer and a small set of UI tools, as one ESM React package (React 19 peer).
 
 The first release's contents are tracked in this repository's issues. So far it ships the marks, the brand tokens, the components, the shared layout and the PDF anchor format.
 

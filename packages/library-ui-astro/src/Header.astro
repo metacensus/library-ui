@@ -1,6 +1,8 @@
 ---
 import { SiteHeader } from '@metacensus/library-ui'
+
+type Props = { origin?: string }
 ---
 
-<SiteHeader currentPath={Astro.url.pathname} />
+<SiteHeader currentPath={Astro.url.pathname} origin={Astro.props.origin} />
 <slot />

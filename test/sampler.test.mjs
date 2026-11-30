@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 const root = join(import.meta.dirname, '..')
 
@@ -123,4 +123,63 @@ test('every published element is shown by a page, and nothing else is named', as
     [],
     'names that are not published elements',
   )
+})
+
+/** Each source file under a sampler directory, as its path and its text. */
+const sources = (dir) =>
+  readdirSync(join(root, dir), { recursive: true })
+    .filter((file) => /\.(astro|tsx?)$/.test(file))
+    .map((file) => join(root, dir, file))
+    .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
+
+test('every app component is composed by the app, or the layout', async () => {
+  const core = join(root, 'packages/library-ui/dist')
+  const entries = new Set(
+    (
+      await Promise.all(
+        ['index.js', 'app/pdf/index.js'].map(
+          (entry) => import(join(core, entry)),
+        ),
+      )
+    ).flatMap(Object.keys),
+  )
+  const modules = readdirSync(join(core, 'app'), { recursive: true }).filter(
+    (file) => file.endsWith('.js'),
+  )
+  const components = new Set()
+  for (const file of modules) {
+    for (const name of Object.keys(await import(join(core, 'app', file)))) {
+      if (/^[A-Z][a-z]/.test(name) && entries.has(name)) components.add(name)
+    }
+  }
+  const imported = new Set(
+    [...sources('sampler/src/app'), ...sources('sampler/src/layouts')]
+      .flatMap(({ source }) => [
+        ...source.matchAll(
+          /import\s*\{([^}]*)\}\s*from\s*'@metacensus\/library-ui(?:\/pdf)?'/g,
+        ),
+      ])
+      .flatMap(([, names]) => names.split(',').map((name) => name.trim())),
+  )
+
+  assert.ok(components.has('DataTable'))
+  assert.deepEqual(
+    [...components].filter((name) => !imported.has(name)),
+    [],
+    'app components neither the app nor the layout imports',
+  )
+})
+
+test('only the app page imports the app, so no other page loads it', () => {
+  const app = join(root, 'sampler/src/app/')
+  const importers = sources('sampler/src')
+    .filter(({ path }) => !path.startsWith(app))
+    .filter(({ path, source }) =>
+      [...source.matchAll(/(?:from|import)\s*['"](\.[^'"]*)['"]/g)].some(
+        ([, specifier]) => join(dirname(path), specifier).startsWith(app),
+      ),
+    )
+    .map(({ path }) => relative(root, path))
+
+  assert.deepEqual(importers, ['sampler/src/pages/app/index.astro'])
 })

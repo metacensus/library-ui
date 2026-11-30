@@ -1,11 +1,9 @@
 ---
-import {
-  DisplayControls,
-  displayScript,
-  Footer,
-  Header,
-  Nav,
-} from '@metacensus/library-ui'
+import Footer from '@metacensus/library-ui-astro/Footer.astro'
+import Header from '@metacensus/library-ui-astro/Header.astro'
+import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
+import { DisplayControls, displayScript } from '@metacensus/library-ui'
+import { organization } from '@metacensus/library-ui/organization'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
@@ -13,16 +11,6 @@ import { pages } from '../pages'
 
 const { title } = Astro.props
 const here = Astro.url.pathname.replace(/\/$/, '') || '/'
-const links = pages.map(({ href, label }) => ({
-  href,
-  label,
-  current: href === here,
-}))
-const [reader, ...rest] = pages
-const columns = [
-  { label: 'Read', links: [reader] },
-  { label: 'Elements', links: rest },
-]
 ---
 
 <html lang="en">
@@ -31,24 +19,23 @@ const columns = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title === 'Sampler' ? title : `${title} · Sampler`}</title>
     <script is:inline set:html={displayScript} />
+    <OrganizationJsonLd />
   </head>
   <body>
-    <Header>
-      <Nav slot="nav" links={links} label="Sampler" />
+    <Header origin={organization.url}>
+      <nav class="mc-section-bar" aria-label="Sampler">
+        {
+          pages.map(({ href, label }) => (
+            <a href={href} aria-current={href === here ? 'page' : undefined}>
+              {label}
+            </a>
+          ))
+        }
+        <a href="/app/">App</a>
+      </nav>
     </Header>
     <main><slot /></main>
-    <Footer tagline="The sampler: every published element of @metacensus/library-ui and @metacensus/library-ui-astro, live from packages/.">
-      {
-        columns.map((column) => (
-          <nav class="mc-footer-column" aria-labelledby={`footer-${column.label}`}>
-            <h2 class="mc-footer-heading" id={`footer-${column.label}`}>{column.label}</h2>
-            {column.links.map((link) => (
-              <a href={link.href}>{link.label}</a>
-            ))}
-          </nav>
-        ))
-      }
-    </Footer>
+    <Footer origin={organization.url} />
     <DisplayControls client:visible />
   </body>
 </html>

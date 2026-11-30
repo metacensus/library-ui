@@ -29,6 +29,7 @@ const links = ['Directory', 'Invites', 'Roles'].map((label, i) => ({
     <script is:inline set:html={displayScript} />
   </head>
   <body>
+    {/* @ts-expect-error Astro passes the rail slot as the `rail` prop. */}
     <SectionShell label="People" links={links}>
       <Rail slot="rail" sections={sections}>
         <DisplayChoices slot="footer" client:load />
