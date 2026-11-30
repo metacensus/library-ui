@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Rail, SectionShell } from '@metacensus/library-ui'
+import { Button, Rail, SectionShell } from '@metacensus/library-ui'
 
 const numbered = (count: number, label: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -22,7 +22,7 @@ const serve = (page: Page, { sections = 8, links = 3 } = {}) =>
           {
             rail: h(Rail, {
               sections: numbered(sections, 'Section'),
-              footer: h('button', { type: 'button' }, 'Theme'),
+              footer: h(Button, { variant: 'secondary' }, 'Theme'),
             }),
             label: 'People',
             links: numbered(links, 'Directory page'),
