@@ -17,4 +17,4 @@ make check
 
 ## License
 
-The code is [`AGPL-3.0-only`](LICENSE). The marks in [`packages/library-ui/marks/`](packages/library-ui/marks) are not: all rights reserved, with their permitted use in [TRADEMARKS.md](packages/library-ui/TRADEMARKS.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
+The code is [`AGPL-3.0-only`](LICENSE). The marks in [`packages/library-ui/marks/`](packages/library-ui/marks), and the copy of `mark.svg` in [`marks/`](marks), are not: all rights reserved, with their permitted use in [TRADEMARKS.md](packages/library-ui/TRADEMARKS.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
