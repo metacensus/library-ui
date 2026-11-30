@@ -1,6 +1,9 @@
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 
+const layers =
+  'A static component works with no JavaScript, so it imports no app component: see the README on layers.'
+
 export default tseslint.config(
   {
     ignores: [
@@ -25,12 +28,18 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            {
-              regex: '(^|/)app(/|$)',
-              message:
-                'A static component works with no JavaScript, so it imports no app component: see the README on layers.',
-            },
+            { regex: '(^|/)app(/|$)', message: layers },
+            { regex: '(^|/)index(\\.js)?$', message: layers },
+            { regex: '^@metacensus/library-ui(/pdf)?$', message: layers },
           ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ImportExpression[source.value=/(^|\\/)(app(\\/|$)|index(\\.js)?$)|^@metacensus\\/library-ui(\\/pdf)?$/]',
+          message: layers,
         },
       ],
     },
