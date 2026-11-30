@@ -42,6 +42,11 @@ export { Reveal } from './tools/Reveal.js'
 export { EmptyState, ErrorState, LoadingState } from './tools/states.js'
 export { NotFound } from './tools/NotFound.js'
 export { SearchInput } from './tools/SearchInput.js'
+export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableSort,
+} from './tools/DataTable.js'
 export { SegmentedControl } from './tools/SegmentedControl.js'
 export { Menu } from './tools/Menu.js'
 export { Popover } from './tools/Popover.js'
