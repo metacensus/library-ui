@@ -16,6 +16,7 @@ export { Chip } from './tools/Chip.js'
 export { cn } from './tools/cn.js'
 export { Dialog } from './tools/Dialog.js'
 export { DescriptionList } from './tools/DescriptionList.js'
+export { DisclosureCard } from './tools/DisclosureCard.js'
 export {
   formatBibtex,
   formatCitationText,
