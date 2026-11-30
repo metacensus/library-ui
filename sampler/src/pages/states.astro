@@ -1,0 +1,36 @@
+---
+import { Button, EmptyState, ErrorState, LoadingState } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Sampler from '../layouts/Sampler.astro'
+import Retry from '../states/Retry.tsx'
+
+export const shows = ['LoadingState', 'EmptyState', 'ErrorState']
+---
+
+<Sampler title="States">
+  <h1>States</h1>
+
+  <Example id="LoadingState" title="LoadingState" props="label; lines">
+    <LoadingState />
+    <p></p>
+    <LoadingState lines={1} />
+    <p></p>
+    <LoadingState label="Loading papers" />
+    <p class="note">The display controls' "Stop animations" stops the pulse.</p>
+  </Example>
+
+  <Example id="EmptyState" title="EmptyState" props="title; action; children">
+    <EmptyState>Nothing matches these filters.</EmptyState>
+    <p></p>
+    <EmptyState title="No papers yet">
+      Papers you upload appear here.
+      <Button slot="action" href="#EmptyState">Upload a paper</Button>
+    </EmptyState>
+  </Example>
+
+  <Example id="ErrorState" title="ErrorState" props="title; onRetry; retryLabel; children">
+    <ErrorState>The papers did not load.</ErrorState>
+    <p></p>
+    <Retry client:load />
+  </Example>
+</Sampler>
