@@ -1,0 +1,57 @@
+---
+import {
+  DisplayChoices,
+  displayScript,
+  Rail,
+  SectionShell,
+} from '@metacensus/library-ui'
+import '@metacensus/library-ui/fonts.css'
+import '@metacensus/library-ui/tokens.css'
+import '@metacensus/library-ui/styles.css'
+
+// The shell page's iframes load this whole document: SectionShell renders the
+// page's `main`, and each frame is a viewport of its own.
+const sections = ['People', 'Studies', 'Datasets', 'Reviews', 'Settings'].map(
+  (label, i) => ({ href: `#${label.toLowerCase()}`, label, current: i === 0 }),
+)
+const links = ['Directory', 'Invites', 'Roles'].map((label, i) => ({
+  href: `#${label.toLowerCase()}`,
+  label,
+  current: i === 1,
+}))
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SectionShell · Sampler</title>
+    <script is:inline set:html={displayScript} />
+  </head>
+  <body>
+    <SectionShell label="People" links={links}>
+      <Rail slot="rail" sections={sections}>
+        <DisplayChoices slot="footer" client:load />
+      </Rail>
+      <h1>Invites</h1>
+      {
+        Array.from({ length: 12 }, (_, i) => (
+          <p>
+            Invitation {i + 1} waits for its person to accept. The rail keeps the
+            sections in view as this column scrolls, and under 48rem it folds
+            under Sections above the section's own links.
+          </p>
+        ))
+      }
+    </SectionShell>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: var(--mc-ground);
+    color: var(--mc-ink);
+    font-family: var(--mc-font-sans);
+  }
+</style>
