@@ -5,7 +5,8 @@
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/metacensus/library-ui.git"
+    "url": "git+https://github.com/metacensus/library-ui.git",
+    "directory": "packages/library-ui-astro"
   },
   "type": "module",
   "engines": {

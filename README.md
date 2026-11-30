@@ -13,7 +13,7 @@ make browsers
 make check
 ```
 
-`make help` lists the targets. A tag `vX.Y.Z` on `main` publishes to npm; `make release TYPE=patch|minor|major` creates it.
+`make help` lists the targets. A tag `vX.Y.Z` on `main` publishes both packages to npm at `X.Y.Z`; `make release TYPE=patch|minor|major` creates it.
 
 ## License
 

@@ -1,6 +1,7 @@
 name: Release
 
-# A semver tag publishes @metacensus/library-ui to npm.
+# A semver tag publishes @metacensus/library-ui and @metacensus/library-ui-astro
+# to npm, both at its version.
 
 on:
   push:
@@ -42,16 +43,24 @@ jobs:
         # --ignore-scripts: this job holds id-token: write.
         run: npm ci --ignore-scripts
 
-      - name: Set the package version from the tag
-        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      - name: Set both versions, and the adapters' peer on the core, from the tag
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          npm pkg set version="$v" --workspaces
+          npm pkg set "peerDependencies.@metacensus/library-ui=$v" -w @metacensus/library-ui-astro
 
       - run: npm run build
 
       - name: Publish
-        # Trusted publishing needs npm >= 11.5.1.
+        # Trusted publishing needs npm >= 11.5.1. A package already at this
+        # version is skipped, so a re-run after a partial failure finishes the pair.
         run: |
           npm --version
-          npm publish --provenance --access public
+          v=${GITHUB_REF_NAME#v}
+          for w in @metacensus/library-ui @metacensus/library-ui-astro; do
+            if npm view "$w@$v" version >/dev/null 2>&1; then echo "$w@$v is published"; continue; fi
+            npm publish --provenance --access public -w "$w"
+          done
 
   github-release:
     name: GitHub release
