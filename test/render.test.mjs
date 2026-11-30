@@ -360,7 +360,7 @@ test('a Checklist says each state in hidden words when read-only, and is native 
     )
   assert.equal(
     list({ className: 'extra' }),
-    '<ul class="mc-checklist extra"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span>Draft</li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span>Field</li></ul>',
+    '<ul role="list" class="mc-checklist extra"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span>Draft</li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span>Field</li></ul>',
   )
   assert.match(
     list({ doneLabel: 'Fait', notDoneLabel: 'À faire' }),
@@ -1254,8 +1254,48 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   assert.doesNotMatch(bare, /mc-contributor-bio|mc-flavor/)
   assert.match(
     renderToString(h(ui.ContributorFlavorKey)),
-    /<ul aria-label="Contributor flavors" class="mc-flavor-key">/,
+    /<ul role="list" aria-label="Contributor flavors" class="mc-flavor-key">/,
   )
+})
+
+// WebKit drops the list role of a `<ul>` or `<ol>` styled `list-style: none`
+// unless it says `role="list"`.
+test('every list styles.css unmarks says it is a list', () => {
+  const unmarked = new Set()
+  const css = read('../src/css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/list-style(-type)?\s*:[^;}]*\bnone\b/i.test(body)) continue
+    for (const selector of selectors.split(',')) {
+      const last = selector
+        .trim()
+        .split(/[\s>+~]+/)
+        .at(-1)
+        .replace(/:[\w-]+\([^)]*\)/g, '')
+      const names = [...last.matchAll(/\.([\w-]+)/g)]
+      assert.ok(
+        names.length > 0,
+        `${selector.trim()} sets list-style: none on no class a render can find`,
+      )
+      for (const [, name] of names) unmarked.add(name)
+    }
+  }
+  assert.ok(unmarked.size > 0)
+  const lists =
+    [
+      renderToString(nav),
+      shell(),
+      renderToString(h(ui.SiteHeader)),
+      renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
+      renderToString(h(ui.ContributorFlavorKey)),
+    ]
+      .join('')
+      .match(/<[uo]l\b[^>]*>/g) ?? []
+  const classes = (tag) => / class="([^"]*)"/.exec(tag)?.[1].split(' ') ?? []
+  for (const name of unmarked) {
+    const styled = lists.filter((tag) => classes(tag).includes(name))
+    assert.ok(styled.length > 0, `no rendered list carries .${name}`)
+    for (const tag of styled) assert.match(tag, / role="list"/, tag)
+  }
 })
 
 test('no mark and no brand token carries a gradient', () => {
