@@ -78,21 +78,33 @@ test('arrows move the check across described and undescribed options, and Tab le
   ).toBeFocused()
 })
 
-test("a described radio's focus ring is a plain radio's", async ({
-  page,
-  browserName,
-}) => {
+test("a described radio's focus ring is a plain radio's", async ({ page }) => {
   await mount(page)
   await plain(page).getByRole('radio', { name: 'Option A' }).focus()
   const expected = await ring(page)
   await described(page).getByRole('radio', { name: 'Option A' }).focus()
   expect(await ring(page)).toEqual(expected)
-  test.skip(
-    browserName === 'webkit',
-    'WebKit drops the ring after an arrow key (#151)',
-  )
   await page.keyboard.press('ArrowDown')
   expect(await ring(page)).toEqual(expected)
+})
+
+test('with the head script run, a clicked radio shows no ring, and an arrow key brings it back', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  const group = plain(page)
+  const clicked = group.getByRole('radio', { name: 'Option A' })
+  await group.getByText('Option A').click()
+  await expect(clicked).toBeChecked()
+  // Whether the click focused it is the engine's: Safari's does not.
+  expect(
+    await clicked.evaluate((el) => getComputedStyle(el).outlineStyle),
+  ).toBe('none')
+  await clicked.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(group.getByRole('radio', { name: 'Option B' })).toBeFocused()
+  expect((await ring(page)).slice(0, 2)).toEqual(['solid', '2px'])
 })
 
 test("the radio sits on its label's line, and a click on the description checks it", async ({

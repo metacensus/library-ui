@@ -99,7 +99,7 @@ test('Tab runs the controls in order, the checked radio the group’s one stop, 
     ['Notes', true],
     ['Country', true],
     ['Subscribe', false],
-    ['Plus', false],
+    ['Plus', true],
     ['Email', true],
   ] as const) {
     await page.keyboard.press(tab)
@@ -132,15 +132,11 @@ test('typing fills the text controls, a letter picks an option, and Space toggle
   await expect(subscribe).not.toBeChecked()
 })
 
-test('an arrow key moves the radio’s ring with its focus', async ({
-  page,
-  browserName,
-}) => {
+test('an arrow key moves the radio’s ring with its focus', async ({ page }) => {
   await page.getByLabel('Plus').focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByLabel('Pro')).toBeFocused()
-  // Safari's own arrow keys move focus between radios without :focus-visible (#151).
-  if (browserName !== 'webkit') expect((await ring(page))[0]).not.toBe('none')
+  expect(await ring(page)).toEqual(['solid', '2px'])
 })
 
 test('the form, its error shown, has no accessibility violations in light and dark', async ({

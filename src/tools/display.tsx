@@ -13,8 +13,9 @@ const REDUCE = '(prefers-reduced-motion: reduce)'
 /** Inline this in `<head>`, before first paint: it puts the stored theme on
  *  `<html>` as the `.light` or `.dark` class that tokens.css honours, and
  *  `.still` when animations are stopped, by the viewer or by the OS's
- *  `prefers-reduced-motion`. */
-export const displayScript = `var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}},t=g(${JSON.stringify(THEME_KEY)}),m=g(${JSON.stringify(MOTION_KEY)});if(t==="light"||t==="dark")r.classList.add(t);if(m==="still"||m!=="full"&&matchMedia(${JSON.stringify(REDUCE)}).matches)r.classList.add("still")`
+ *  `prefers-reduced-motion`. It also marks `<html>` with `mc-pointer` from a
+ *  pointer press until the next key, so a clicked radio shows no ring. */
+export const displayScript = `var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}},t=g(${JSON.stringify(THEME_KEY)}),m=g(${JSON.stringify(MOTION_KEY)});if(t==="light"||t==="dark")r.classList.add(t);if(m==="still"||m!=="full"&&matchMedia(${JSON.stringify(REDUCE)}).matches)r.classList.add("still");document.addEventListener("pointerdown",function(){r.classList.add("mc-pointer")},true);document.addEventListener("keydown",function(){r.classList.remove("mc-pointer")},true)`
 
 const listeners = new Set<() => void>()
 
