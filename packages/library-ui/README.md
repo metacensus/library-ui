@@ -117,18 +117,7 @@ To add one, import React Aria by component (`react-aria-components/RadioGroup`),
 
 ## Layout
 
-The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). An Astro site uses `Header.astro` and `Footer.astro`, which take no props; `Header.astro` passes its route as `currentPath`. A site's layout composes them with the display controls and passes only what is its own.
-
-```astro
----
-import Header from '@metacensus/library-ui/Header.astro'
-import Footer from '@metacensus/library-ui/Footer.astro'
----
-<Header><slot name="section-bar" /></Header>
-<Footer />
-```
-
-A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
+The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). An Astro site renders them through [`@metacensus/library-ui-astro`](../library-ui-astro). A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
 
 ```tsx
 <SiteHeader origin={organization.url} actions={<Button>Log in</Button>} />
@@ -137,49 +126,19 @@ A React app renders the components: `currentPath` marks the link it falls under 
 
 An app renders `SiteHeader`, then `SectionShell` with its `Rail`, then `SiteFooter`. It passes `current` itself, on the section in the rail and the link in the section: neither component reads the route. Under 48rem the rail folds under a Sections toggle above the section, with no JS.
 
-[`browser/site`](../../browser/site) is the whole layout, which the browser suite builds. Put `Header` directly under `body`: the sticky section bar depends on it.
-
-- `Header`'s slot renders after the main bar, outside it, so a page's `<nav slot="section-bar" class="mc-section-bar">` sticks at the viewport's top while the main bar scrolls away.
 - Site links: `HEADER_LINKS`, `SECTION_LINKS`, `FOOTER_COLUMNS`, `JOIN_PATH`, `LEGAL_PATH`, and `TEXT_LICENCE`, the licence line `SiteFooter` renders.
 - The log-in route is reached by typing `/log-in`; no component links to it.
-
-### Route inventory
-
-`@metacensus/library-ui/inventory/routes.mjs` is an Astro integration that writes `ROUTES.md` at build: every page, its audience and purpose from `src/inventory/routes.json`, and the links and forms in its built HTML. The build fails when a route has no entry or an entry has no route. `deniedLinks` takes a function from a page's hrefs to those it may not link to, and fails the build on any.
-
-```js
-// astro.config.mjs
-import routeInventory from '@metacensus/library-ui/inventory/routes.mjs'
-
-export default defineConfig({
-  integrations: [routeInventory({ deniedLinks })],
-})
-```
 
 ## Organization facts
 
 `@metacensus/library-ui/organization` holds the organization's name, URL, logo, contact address and the people credited as plain `organization` data, with no Astro or React, and the stewards (`cofounders`, `contributors` and `advisoryBoard`: each person's name, role, portrait file, link and flavor) from which the people credited are built (cofounders as `founder`, contributors as `member`; the advisory board is not credited), and what every site derives from it: `organizationJsonLd()`, `organizationJsonLdScript()` and `humansTxt()`.
 
-In an Astro layout's `<head>`:
+`OrganizationJsonLd` renders the JSON-LD as a script, for the page's `<head>`; an Astro site renders it through `@metacensus/library-ui-astro`.
 
-```astro
----
-import OrganizationJsonLd from '@metacensus/library-ui/OrganizationJsonLd.astro'
----
+```tsx
 <head>
   <OrganizationJsonLd />
 </head>
-```
-
-In React, render the same function's output:
-
-```tsx
-import { organizationJsonLdScript } from '@metacensus/library-ui/organization'
-
-;<script
-  type="application/ld+json"
-  dangerouslySetInnerHTML={{ __html: organizationJsonLdScript() }}
-/>
 ```
 
 `humans.txt` is an Astro endpoint, built to `/humans.txt`:

@@ -1,5 +1,6 @@
 ---
-import OrganizationJsonLd from '@metacensus/library-ui/OrganizationJsonLd.astro'
+import { OrganizationJsonLd } from '@metacensus/library-ui'
+import AstroOrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
 import {
   advisoryBoard,
   cofounders,
@@ -20,6 +21,7 @@ export const shows = [
   'organization/organizationJsonLd',
   'organization/organizationJsonLdScript',
   'organization/humansTxt',
+  'OrganizationJsonLd',
   'OrganizationJsonLd.astro',
 ]
 
@@ -93,11 +95,20 @@ const rosters = [
     <pre class="sampler">{humansTxt()}</pre>
   </Example>
 
-  <Example id="OrganizationJsonLd" title="OrganizationJsonLd.astro" props="no props">
+  <Example id="OrganizationJsonLd" title="OrganizationJsonLd" props="no props">
     <p>
-      Rendered here once: it is the <code>ld+json</code> script in this page's
-      DOM, which nothing paints.
+      The <code>ld+json</code> script of <code>organizationJsonLdScript</code>,
+      for a page's head. Rendered here: it is in this page's DOM, which nothing
+      paints.
     </p>
     <OrganizationJsonLd />
+  </Example>
+
+  <Example id="OrganizationJsonLd.astro" title="OrganizationJsonLd.astro" props="no props; renders OrganizationJsonLd">
+    <p>
+      Rendered here too: a second <code>ld+json</code> script in this page's
+      DOM.
+    </p>
+    <AstroOrganizationJsonLd />
   </Example>
 </Sampler>

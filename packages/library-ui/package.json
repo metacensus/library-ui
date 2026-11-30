@@ -27,10 +27,6 @@
       "types": "./dist/site/links.d.ts",
       "default": "./dist/site/links.js"
     },
-    "./Header.astro": "./src/chrome/Header.astro",
-    "./Footer.astro": "./src/chrome/Footer.astro",
-    "./inventory/routes.mjs": "./src/inventory/routes.mjs",
-    "./OrganizationJsonLd.astro": "./src/organization/OrganizationJsonLd.astro",
     "./pdf": {
       "types": "./dist/pdf/index.d.ts",
       "default": "./dist/pdf/index.js"
@@ -50,9 +46,6 @@
     "dist",
     "marks",
     "src/css",
-    "src/chrome/*.astro",
-    "src/inventory/routes.mjs",
-    "src/organization/OrganizationJsonLd.astro",
     "src/pdf/anchor.schema.json",
     "LICENSE",
     "TRADEMARKS.md",

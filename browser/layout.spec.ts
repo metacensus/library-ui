@@ -23,6 +23,15 @@ test('the main bar has the brand at the left, links centred, actions at the righ
   expect(join.x + join.width).toBeGreaterThan(1200)
 })
 
+test("the head holds the organization's JSON-LD", async ({ page }) => {
+  await page.goto('/')
+  const script = page.locator('head script[type="application/ld+json"]')
+  expect(JSON.parse((await script.textContent())!)).toMatchObject({
+    '@type': 'Organization',
+    name: 'MetaCensus',
+  })
+})
+
 test('the main bar scrolls away and the section bar sticks at the top', async ({
   page,
 }) => {

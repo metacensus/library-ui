@@ -148,6 +148,15 @@ test("SiteHeader's actions replace Join us, and null leaves none", () => {
   )
 })
 
+test('OrganizationJsonLd renders the JSON-LD as one script', async () => {
+  const { organizationJsonLdScript } =
+    await import('@metacensus/library-ui/organization')
+  assert.equal(
+    renderToString(h(ui.OrganizationJsonLd)),
+    `<script type="application/ld+json">${organizationJsonLdScript()}</script>`,
+  )
+})
+
 test('a Dialog renders closed on the server, named by its title or label', () => {
   const titled = renderToString(
     h(ui.Dialog, { open: true, onClose() {}, title: 'Note' }, 'Body'),

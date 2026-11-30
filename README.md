@@ -3,6 +3,7 @@
 MetaCensus's brand layer and UI tools, published as npm packages from one npm workspace:
 
 - [`@metacensus/library-ui`](packages/library-ui): the marks, the brand tokens, the React components, the shared layout and the PDF anchor format.
+- [`@metacensus/library-ui-astro`](packages/library-ui-astro): its Astro adapters and the route-inventory integration.
 
 ## Develop
 

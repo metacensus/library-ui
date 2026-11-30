@@ -1,6 +1,7 @@
 ---
-import Footer from '@metacensus/library-ui/Footer.astro'
-import Header from '@metacensus/library-ui/Header.astro'
+import Footer from '@metacensus/library-ui-astro/Footer.astro'
+import Header from '@metacensus/library-ui-astro/Header.astro'
+import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
 import { DisplayControls, displayScript } from '@metacensus/library-ui'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
@@ -15,6 +16,7 @@ const { title } = Astro.props
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <script is:inline set:html={displayScript} />
+    <OrganizationJsonLd />
   </head>
   <body>
     <Header><slot name="section-bar" /></Header>

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/library-ui"
+    "packages/library-ui",
+    "packages/library-ui-astro"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
