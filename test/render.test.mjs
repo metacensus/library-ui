@@ -9,12 +9,15 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createElement as h } from 'react'
 import { compile } from 'tailwindcss4'
-// Loaded before the guards below: ContributorCard's portal imports it, and
-// react-dom probes for `window` as it loads, not as it renders.
+// Loaded before the guards below: ContributorCard's portal imports react-dom and
+// SegmentedControl imports React Aria, and both probe for `window` as they load,
+// not as they render.
 import 'react-dom'
+import 'react-aria-components/RadioGroup'
 import { renderToString } from 'react-dom/server'
 
-// A browser global read while rendering throws.
+// A browser global read while rendering throws. React Aria alone reads it as a
+// server does, as `undefined`: its reads only probe for a browser.
 for (const name of [
   'window',
   'document',
@@ -24,6 +27,8 @@ for (const name of [
 ]) {
   Object.defineProperty(globalThis, name, {
     get() {
+      const caller = new Error().stack.split('\n')[2]
+      if (caller.includes('/node_modules/react-aria/')) return undefined
       throw new Error(`${name} read during render`)
     },
   })
@@ -177,6 +182,35 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes(`for="${id}"`))
   assert.ok(html.includes(`aria-describedby="${id}-error"`))
   assert.ok(html.includes('aria-invalid="true"'))
+})
+
+test('a SegmentedControl renders a labelled group of native radios with no script', () => {
+  const html = renderToString(
+    h(ui.SegmentedControl, {
+      label: 'Span',
+      name: 'span',
+      options: [
+        { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' },
+      ],
+      defaultValue: 'week',
+    }),
+  )
+  const label = /<span class="mc-label" id="([^"]+)"/.exec(html)?.[1]
+  assert.ok(label)
+  assert.match(
+    html,
+    new RegExp(`role="radiogroup"[^>]*aria-labelledby="${label}"`),
+  )
+  assert.match(
+    html,
+    /<input[^>]*tabindex="0" type="radio"[^>]*name="span" checked="" value="week"/,
+  )
+  assert.doesNotMatch(html, /<script/)
+})
+
+test('a browser global read outside React Aria still throws', () => {
+  assert.throws(() => renderToString(h(() => typeof window)), /window read/)
 })
 
 test('DisplayControls renders its button and a closed panel of theme and motion', () => {
@@ -527,6 +561,19 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
   )
   for (const dark of [false, true]) {
     const line = resolve('var(--mc-line-input)', dark)
+    const card = resolve('var(--mc-card)', dark)
+    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+  }
+})
+
+test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
+  const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(
+    /border-color:\s*([^;]+);/.exec(rule)[1],
+    'var(--mc-line-accent)',
+  )
+  for (const dark of [false, true]) {
+    const line = resolve('var(--mc-line-accent)', dark)
     const card = resolve('var(--mc-card)', dark)
     assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
   }
