@@ -9,7 +9,7 @@ import {
 import { Button } from './Button.js'
 import { cn } from './cn.js'
 
-type Naming =
+export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
 
 type DialogProps = Naming &

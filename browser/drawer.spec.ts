@@ -1,0 +1,221 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+type Opts = {
+  open: boolean
+  title?: string
+  label?: string
+  side?: 'start' | 'end'
+}
+
+/** Mounts a page with an opener and a Drawer, holding two inputs, whose
+ *  `onClose` is logged and closes it, as a parent would. */
+async function show(page: Page, opts: Opts) {
+  await page.evaluate((opts) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (open: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Page'),
+          h('button', { id: 'opener', onClick: () => render(true) }, 'Open'),
+          h(
+            ui.Drawer,
+            {
+              ...opts,
+              open,
+              onClose: () => {
+                window.calls.push(['close'])
+                render(false)
+              },
+            } as never,
+            h('input', { id: 'first', 'aria-label': 'First' }),
+            h('input', { id: 'last', 'aria-label': 'Last' }),
+          ),
+        ),
+      )
+    ;(window as unknown as { rerender: typeof render }).rerender = render
+    render(opts.open)
+  }, opts)
+}
+
+const calls = (page: Page) => page.evaluate(() => window.calls.length)
+const dialog = (page: Page) => page.getByRole('dialog')
+const panel = (page: Page) => page.locator('.mc-drawer')
+const close = (page: Page) => page.getByRole('button', { name: 'Close' })
+
+/** Opens it, and waits out its slide. */
+async function opened(page: Page, opts: Omit<Opts, 'open'>) {
+  await show(page, { open: true, ...opts })
+  await expect(dialog(page)).toBeVisible()
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished)),
+  )
+}
+
+/** The panel's edges against the viewport's, which excludes a scrollbar. */
+const edges = (page: Page) =>
+  panel(page).evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const { clientWidth, clientHeight } = document.documentElement
+    return {
+      left: Math.round(box.left),
+      right: Math.round(clientWidth - box.right),
+      top: Math.round(box.top),
+      bottom: Math.round(clientHeight - box.bottom),
+      width: box.width,
+      viewport: clientWidth,
+    }
+  })
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('it opens from the opener, and Escape closes it and returns focus', async ({
+  page,
+}) => {
+  await show(page, { open: false, title: 'Person' })
+  await expect(dialog(page)).toHaveCount(0)
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
+  await expect(close(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator('#opener')).toBeFocused()
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('focus is trapped inside it', async ({ page }) => {
+  await opened(page, { title: 'Person' })
+  // React Aria moves Tab itself while it holds focus, in WebKit too.
+  await page.locator('#last').focus()
+  await page.keyboard.press('Tab')
+  await expect(close(page)).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('#last')).toBeFocused()
+  await page.locator('#opener').focus()
+  await expect(page.locator('#opener')).not.toBeFocused()
+})
+
+test('the close control closes it once', async ({ page }) => {
+  await opened(page, { label: 'Person' })
+  await close(page).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('a press on the backdrop closes it; a drag out from inside does not', async ({
+  page,
+}) => {
+  await opened(page, { title: 'Person' })
+  const box = (await panel(page).boundingBox())!
+  await page.mouse.move(box.x + 20, box.y + box.height - 20)
+  await page.mouse.down()
+  await page.mouse.move(2, 2)
+  await page.mouse.up()
+  await expect(dialog(page)).toBeVisible()
+  await expect.poll(() => calls(page)).toBe(0)
+  await page.mouse.click(2, 2)
+  await expect(dialog(page)).toHaveCount(0)
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('parent closing it does not call onClose', async ({ page }) => {
+  await opened(page, { title: 'Person' })
+  await page.evaluate(() =>
+    (window as unknown as { rerender: (o: boolean) => void }).rerender(false),
+  )
+  await expect(dialog(page)).toHaveCount(0)
+  await expect.poll(() => calls(page)).toBe(0)
+})
+
+for (const dir of ['ltr', 'rtl'] as const)
+  for (const side of ['start', 'end'] as const)
+    test(`side ${side} in ${dir} meets its edge, full height`, async ({
+      page,
+    }) => {
+      await page.evaluate((d) => (document.documentElement.dir = d), dir)
+      await opened(page, { title: 'Person', side })
+      const right = (side === 'end') === (dir === 'ltr')
+      const at = await edges(page)
+      expect(right ? at.right : at.left).toBe(0)
+      expect(right ? at.left : at.right).toBeGreaterThan(0)
+      expect([at.top, at.bottom]).toEqual([0, 0])
+    })
+
+test('it stays inside a narrow screen, with backdrop beside it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 })
+  await opened(page, { title: 'Person' })
+  const at = await edges(page)
+  expect(at.right).toBe(0)
+  expect(at.left).toBeGreaterThan(0)
+  expect(at.width).toBeLessThan(at.viewport)
+})
+
+test('it slides in, and with `still` on the root it does not', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.calls = []
+    document.addEventListener('animationstart', (e) =>
+      window.calls.push([e.animationName]),
+    )
+  })
+  await show(page, { open: true, title: 'Person' })
+  await expect
+    .poll(() => page.evaluate(() => window.calls.flat()))
+    .toContain('mc-drawer-in')
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  await show(page, { open: true, title: 'Person' })
+  await expect(dialog(page)).toBeVisible()
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  expect((await edges(page)).right).toBe(0)
+})
+
+test('a menu opened inside it paints above it', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(
+        ui.Drawer,
+        { open: true, onClose() {}, title: 'Person' },
+        h(ui.Menu, { trigger: 'Actions', items: [{ id: 'a', label: 'A' }] }),
+      ),
+    )
+  })
+  await page.getByRole('button', { name: 'Actions' }).click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  expect(
+    await menu.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const top = document.elementFromPoint(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      )
+      return el.contains(top)
+    }),
+  ).toBe(true)
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  for (const naming of [{ title: 'Person' }, { label: 'Person' }])
+    test(`it passes axe open in ${scheme}, named by ${Object.keys(naming)[0]}`, async ({
+      page,
+    }) => {
+      await page.evaluate(
+        (s) => document.documentElement.classList.add(s),
+        scheme,
+      )
+      await opened(page, naming)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    })
