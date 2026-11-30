@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
@@ -24,6 +24,7 @@ import 'react-aria-components/Menu'
 import 'react-aria-components/RadioGroup'
 import 'react-aria-components/Table'
 import { renderToString } from 'react-dom/server'
+import { FOOTER_COLUMNS, HEADER_LINKS } from '@metacensus/library-ui/site-links'
 
 // A browser global read while rendering throws. React Aria alone, with its
 // strings package `@internationalized`, may probe for one, on a line reading
@@ -98,6 +99,164 @@ const currentLinks = (html) =>
   [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]+)</g)].map(
     (m) => m[1],
   )
+
+// Each static component's props, and the content a reader with no JavaScript
+// must get: `text` in the markup's text, `label` as an `aria-label`.
+const STATIC = {
+  MetaCensusMark: { label: ['MetaCensus'] },
+  MetaCensusLockup: { label: ['MetaCensus'] },
+  MetaCensusWordmark: { label: ['MetaCensus'] },
+  MetaCensusArrow: { props: { title: 'Onward' }, label: ['Onward'] },
+  LogoArrowMorph: {
+    props: { progress: 0.5 },
+    label: ['Evidence becomes consensus'],
+  },
+  Header: {
+    props: {
+      nav: h(ui.Nav, { links: [{ href: '/r', label: 'Research' }] }),
+      actions: h(ui.Button, { href: '/d' }, 'Donate'),
+    },
+    text: ['Research', 'Donate'],
+  },
+  Footer: {
+    props: {
+      tagline: 'A tagline',
+      children: h('a', { href: '/c' }, 'Contact'),
+    },
+    text: ['A tagline', 'Contact'],
+  },
+  Nav: {
+    props: { links: [{ href: '/r', label: 'Research' }] },
+    text: ['Research'],
+  },
+  Rail: {
+    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
+    text: ['Section', 'Help'],
+  },
+  SectionShell: {
+    props: {
+      rail: 'Rail',
+      links: [{ href: '/l', label: 'Link' }],
+      children: 'Content',
+    },
+    text: ['Rail', 'Link', 'Content'],
+  },
+  SiteHeader: {
+    text: [...HEADER_LINKS.map((link) => link.label), 'Join us'],
+  },
+  SiteFooter: {
+    text: FOOTER_COLUMNS.flatMap((column) => [
+      column.label,
+      ...column.links.map((link) => link.label),
+    ]),
+  },
+  OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
+  Button: { props: { children: 'Save' }, text: ['Save'] },
+  Chip: { props: { children: 'Draft' }, text: ['Draft'] },
+  Notice: {
+    props: { title: 'Heads up', children: 'Read this' },
+    text: ['Heads up', 'Read this'],
+  },
+  DescriptionList: {
+    props: { items: [{ label: 'Size', value: 'Large' }] },
+    text: ['Size', 'Large'],
+  },
+  DisclosureCard: {
+    props: { summary: 'More', children: 'Detail' },
+    text: ['More', 'Detail'],
+  },
+  Checklist: {
+    props: {
+      items: [
+        { label: 'Write', done: true },
+        { label: 'Ship', done: false },
+      ],
+    },
+    text: ['Write', 'Done', 'Ship', 'Not done'],
+  },
+  NotFound: {
+    props: { children: 'No such page' },
+    text: ['Page not found', 'No such page', 'Go to the home page'],
+  },
+  LoadingState: { text: ['Loading'] },
+  EmptyState: {
+    props: { title: 'Empty', children: 'Add one' },
+    text: ['Empty', 'Add one'],
+  },
+  ErrorState: {
+    props: { onRetry: () => {}, children: 'It failed' },
+    text: ['It failed', 'Try again'],
+  },
+  Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  Field: {
+    props: { error: 'Required', children: h(ui.Label, null, 'Name') },
+    text: ['Name', 'Required'],
+  },
+  Label: { props: { children: 'Name' }, text: ['Name'] },
+  Input: { props: { 'aria-label': 'Name' }, label: ['Name'] },
+  Textarea: { props: { defaultValue: 'A note' }, text: ['A note'] },
+  Select: {
+    props: { children: [h('option', { key: 'a' }, 'Apples')] },
+    text: ['Apples'],
+  },
+  Checkbox: { props: { label: 'Agree' }, text: ['Agree'] },
+  RadioGroup: {
+    props: {
+      legend: 'Size',
+      name: 'size',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'l', label: 'Large' },
+      ],
+    },
+    text: ['Size', 'Small', 'Large'],
+  },
+  FieldError: { props: { children: 'Required' }, text: ['Required'] },
+  AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  FlavorChip: {
+    props: { flavor: 'both' },
+    label: ['Engineering and Quantitative science'],
+  },
+  ContributorFlavorKey: {
+    text: ['Engineering', 'Quantitative science', 'Both'],
+  },
+}
+
+test('every static component renders its content with no JavaScript', async () => {
+  const dist = dirname(
+    createRequire(import.meta.url).resolve('@metacensus/library-ui'),
+  )
+  const components = {}
+  for (const file of readdirSync(join(dist, 'static'), { recursive: true })) {
+    if (!file.endsWith('.js')) continue
+    const module = await import(pathToFileURL(join(dist, 'static', file)).href)
+    for (const [name, value] of Object.entries(module)) {
+      if (/^[A-Z][a-z]/.test(name)) components[name] = value
+    }
+  }
+  assert.deepEqual(
+    Object.keys(components).filter((name) => !(name in STATIC)),
+    [],
+    'static components with no row',
+  )
+  for (const [name, { props, text: shown = [], label = [] }] of Object.entries(
+    STATIC,
+  )) {
+    const html = renderToString(h(components[name], props))
+    for (const script of html.match(/<script\b[^>]*>/g) ?? []) {
+      assert.match(script, /type="application\/ld\+json"/, name)
+    }
+    for (const content of shown) {
+      assert.ok(text(html).includes(content), `${name} shows ${content}`)
+    }
+    for (const content of label) {
+      assert.ok(
+        html.includes(`aria-label="${content}"`),
+        `${name} is labelled ${content}`,
+      )
+    }
+  }
+})
 
 test('SiteHeader and SiteFooter render with no script, the licence line inside the footer', () => {
   const header = renderToString(h(ui.SiteHeader))
