@@ -32,6 +32,13 @@ Any unlayered rule of yours now beats the package's, whatever its specificity: a
 
 Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices`, `ContributorCard`, `SearchInput` and `DataTable` need one, as `client:visible`, and `Reveal`, as `client:idle`.
 
+Each component is in one of two layers, a folder of its own in `src/`:
+
+- **Static** (`src/static/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
+- **App** (`src/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
+
+A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers.
+
 - Marks: `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it).
 - Chrome: `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children).
 - Tools: `cn`, `Button`, `Notice`, `Reveal`, `LoadingState`, `EmptyState`, `ErrorState`, `NotFound`, `Chip`, `Dialog`, `CiteThisPage` with the formatters `formatRis`, `formatBibtex` and `formatCitationText`, the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`), `SearchInput`, `DataTable`, `SegmentedControl`, `Menu`, `Popover`, `Drawer`, `useTheme`, `useStill`, `DisplayControls`, `DisplayChoices`, `displayScript`.

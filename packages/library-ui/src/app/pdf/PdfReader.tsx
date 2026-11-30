@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { cn } from '../tools/cn.js'
+import { cn } from '../../static/cn.js'
 import { open } from './document.js'
 import type { PdfMark, PdfTarget } from './index.js'
 import {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../tools/cn.js'
+import { cn } from '../cn.js'
 import type { NavLink } from './Nav.js'
 
 /** The `rail` beside the current section: its own `links`, then its content

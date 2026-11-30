@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, PDFNumber, PDFName } from 'pdf-lib'
-import type { Quad } from '../packages/library-ui/src/pdf/anchor.js'
+import type { Quad } from '../packages/library-ui/src/app/pdf/anchor.js'
 
 type Box = { left: number; top: number; right: number; bottom: number }
 type Target = { page: number; points: number[]; text: string; screen: Box }
@@ -88,7 +88,7 @@ export const valid = new Ajv2020().compile(
     readFileSync(
       join(
         import.meta.dirname,
-        '../packages/library-ui/src/pdf/anchor.schema.json',
+        '../packages/library-ui/src/app/pdf/anchor.schema.json',
       ),
       'utf8',
     ),

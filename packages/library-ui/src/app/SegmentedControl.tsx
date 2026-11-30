@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Label, Radio, RadioGroup } from 'react-aria-components/RadioGroup'
-import { cn } from './cn.js'
+import { cn } from '../static/cn.js'
 
 type SegmentedControlProps<V extends string> = {
   label: ReactNode

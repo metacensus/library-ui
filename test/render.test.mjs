@@ -1333,7 +1333,9 @@ test('every list styles.css unmarks says it is a list', () => {
 
 test('no mark and no brand token carries a gradient', () => {
   const sources = {
-    'src/marks/Marks.tsx': read('../packages/library-ui/src/marks/Marks.tsx'),
+    'src/static/marks/Marks.tsx': read(
+      '../packages/library-ui/src/static/marks/Marks.tsx',
+    ),
     'src/css/tokens.css': read('../packages/library-ui/src/css/tokens.css'),
     ...Object.fromEntries(
       readdirSync(join(import.meta.dirname, '../packages/library-ui/marks'))

@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type SVGProps } from 'react'
-import { cn } from '../tools/cn.js'
+import { cn } from './cn.js'
 
 /** Who a piece of work is for, in the order a page lists them. */
 export const AUDIENCES = [

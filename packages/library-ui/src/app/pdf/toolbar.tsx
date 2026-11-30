@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button } from '../tools/Button.js'
-import { Input } from '../tools/form.js'
+import { Button } from '../../static/Button.js'
+import { Input } from '../../static/form.js'
 
 /** Zoom, as a multiple of fit width. */
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]

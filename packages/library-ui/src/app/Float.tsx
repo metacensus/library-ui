@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { cn } from './cn.js'
+import { cn } from '../static/cn.js'
 
 /** A round icon button fixed to the viewport, with a panel beside it. Hover,
  *  focus or a tap opens the panel; Escape, moving away or a tap elsewhere

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { MetaCensusLockup } from '../marks/Marks.js'
-import { cn } from '../tools/cn.js'
+import { cn } from '../cn.js'
 
 /** The brand (the linked lockup unless `brand` is given, in which case the consumer owns the link) and `tagline`, then the consumer's link columns as `children`. */
 export function Footer({

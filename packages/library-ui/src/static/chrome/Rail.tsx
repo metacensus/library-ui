@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { cn } from '../tools/cn.js'
+import { cn } from '../cn.js'
 import type { NavLink } from './Nav.js'
 
 /** An app's sections down the side; the app marks the `current` one. On a

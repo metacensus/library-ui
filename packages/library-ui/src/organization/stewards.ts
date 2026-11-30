@@ -1,4 +1,4 @@
-import type { ContributorFlavor } from '../people/ContributorCard.js'
+import type { ContributorFlavor } from '../static/ContributorFlavor.js'
 
 export interface Steward {
   name: string

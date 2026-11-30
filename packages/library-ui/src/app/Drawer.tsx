@@ -5,8 +5,8 @@ import {
   Modal,
   ModalOverlay,
 } from 'react-aria-components/Modal'
-import { Button } from './Button.js'
-import { cn } from './cn.js'
+import { Button } from '../static/Button.js'
+import { cn } from '../static/cn.js'
 import type { Naming } from './Dialog.js'
 
 type DrawerProps = Naming & {

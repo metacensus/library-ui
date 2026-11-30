@@ -1,6 +1,6 @@
-import { formatCitationText, type Citation } from './cite.js'
-import { Button } from './Button.js'
-import { cn } from './cn.js'
+import { formatCitationText, type Citation } from '../static/cite.js'
+import { Button } from '../static/Button.js'
+import { cn } from '../static/cn.js'
 import { Float } from './Float.js'
 
 type CiteThisPageProps = {

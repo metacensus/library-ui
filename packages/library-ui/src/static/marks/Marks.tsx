@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { cn } from '../tools/cn.js'
+import { cn } from '../cn.js'
 import {
   ARROW_SEGMENTS,
   ARROW_VIEWBOX,

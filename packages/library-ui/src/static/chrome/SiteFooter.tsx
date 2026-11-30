@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import { organization } from '../organization/facts.js'
-import { FOOTER_COLUMNS, TEXT_LICENCE } from '../site/links.js'
+import { organization } from '../../organization/facts.js'
+import { FOOTER_COLUMNS, TEXT_LICENCE } from '../../site/links.js'
 import { Footer } from './Footer.js'
 import { onOrigin } from './origin.js'
 

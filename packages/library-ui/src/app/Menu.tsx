@@ -8,8 +8,8 @@ import {
   MenuTrigger,
   Popover,
 } from 'react-aria-components/Menu'
-import type { Button as McButton } from './Button.js'
-import { cn } from './cn.js'
+import type { Button as McButton } from '../static/Button.js'
+import { cn } from '../static/cn.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
 export type TriggerProps = {

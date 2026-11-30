@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { MetaCensusLockup } from '../marks/Marks.js'
-import { cn } from '../tools/cn.js'
+import { cn } from '../cn.js'
 
 /** The lockup, then the consumer's `nav` and `actions`. */
 export function Header({

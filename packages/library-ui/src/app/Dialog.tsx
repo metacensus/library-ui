@@ -6,8 +6,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
-import { Button } from './Button.js'
-import { cn } from './cn.js'
+import { Button } from '../static/Button.js'
+import { cn } from '../static/cn.js'
 
 export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }

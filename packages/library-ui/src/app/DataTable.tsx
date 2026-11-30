@@ -9,12 +9,12 @@ import {
   TableBody,
   TableHeader,
 } from 'react-aria-components/Table'
-import { Button } from './Button.js'
-import { cn } from './cn.js'
-import { Field, Label, Select } from './form.js'
+import { Button } from '../static/Button.js'
+import { cn } from '../static/cn.js'
+import { Field, Label, Select } from '../static/form.js'
 import { Menu } from './Menu.js'
 import { SearchInput } from './SearchInput.js'
-import { EmptyState, LoadingState } from './states.js'
+import { EmptyState, LoadingState } from '../static/states.js'
 
 type Value = string | number
 

@@ -1,7 +1,7 @@
 import { useId, useSyncExternalStore } from 'react'
-import { cn } from './cn.js'
+import { cn } from '../static/cn.js'
 import { Float } from './Float.js'
-import { Checkbox, RadioGroup } from './form.js'
+import { Checkbox, RadioGroup } from '../static/form.js'
 
 /** `system` follows the OS; `light` and `dark` are the viewer's override. */
 export type Theme = 'system' | 'light' | 'dark'

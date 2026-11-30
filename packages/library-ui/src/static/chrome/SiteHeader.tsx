@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { HEADER_LINKS, JOIN_PATH } from '../site/links.js'
-import { Button } from '../tools/Button.js'
+import { HEADER_LINKS, JOIN_PATH } from '../../site/links.js'
+import { Button } from '../Button.js'
 import { Header } from './Header.js'
 import { Nav } from './Nav.js'
 import { onOrigin } from './origin.js'

@@ -4,8 +4,8 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react'
-import { cn } from './cn.js'
-import { Field, Input, Label } from './form.js'
+import { cn } from '../static/cn.js'
+import { Field, Input, Label } from '../static/form.js'
 
 type Naming =
   | { label: ReactNode; 'aria-label'?: undefined }

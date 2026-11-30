@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { cn } from '../tools/cn.js'
+import { cn } from '../cn.js'
 
 export type NavLink = { href: string; label: string; current?: boolean }
 

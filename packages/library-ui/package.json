@@ -28,10 +28,10 @@
       "default": "./dist/site/links.js"
     },
     "./pdf": {
-      "types": "./dist/pdf/index.d.ts",
-      "default": "./dist/pdf/index.js"
+      "types": "./dist/app/pdf/index.d.ts",
+      "default": "./dist/app/pdf/index.js"
     },
-    "./pdf/anchor.schema.json": "./src/pdf/anchor.schema.json",
+    "./pdf/anchor.schema.json": "./src/app/pdf/anchor.schema.json",
     "./pdf-assets/*": "./dist/pdf-assets/*",
     "./tokens.css": "./src/css/tokens.css",
     "./fonts.css": "./src/css/fonts.css",
@@ -46,7 +46,7 @@
     "dist",
     "marks",
     "src/css",
-    "src/pdf/anchor.schema.json",
+    "src/app/pdf/anchor.schema.json",
     "LICENSE",
     "TRADEMARKS.md",
     "LICENSES"

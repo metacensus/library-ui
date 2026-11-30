@@ -1,7 +1,7 @@
 import type { PageViewport, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Button } from '../tools/Button.js'
-import { cn } from '../tools/cn.js'
+import { Button } from '../../static/Button.js'
+import { cn } from '../../static/cn.js'
 import { open } from './document.js'
 import type {
   PdfAnchor,
