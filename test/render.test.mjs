@@ -73,6 +73,63 @@ test('Footer renders a given brand in place of the default lockup', () => {
   assert.match(renderToString(h(ui.Footer)), lockup)
 })
 
+const text = (html) => html.replace(/<!-- -->|<[^>]+>/g, '')
+const hrefs = (html) =>
+  [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])
+const currentLinks = (html) =>
+  [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]+)</g)].map(
+    (m) => m[1],
+  )
+
+test('SiteHeader and SiteFooter render with no script, the licence line inside the footer', () => {
+  const header = renderToString(h(ui.SiteHeader))
+  const footer = renderToString(h(ui.SiteFooter))
+  assert.doesNotMatch(header + footer, /<script/)
+  assert.match(header, /<nav aria-label="Primary"/)
+  const inside = /<footer[^>]*>(.*)<\/footer>/s.exec(footer)[1]
+  assert.ok(
+    text(inside).includes(
+      'Text licensed CC BY 4.0, except steward photos and the MetaCensus logo.',
+    ),
+  )
+  assert.match(inside, /<a href="[^"]+" rel="license">CC BY 4.0<\/a>/)
+})
+
+test('SiteHeader marks the link the current path falls under and drops Join us on its page', () => {
+  const at = (currentPath) => renderToString(h(ui.SiteHeader, { currentPath }))
+  assert.deepEqual(currentLinks(at('/blog/')), ['Blog'])
+  assert.deepEqual(currentLinks(at('/')), ['Why'])
+  assert.doesNotMatch(at('/partner/'), /Join us/)
+  const none = at(undefined)
+  assert.deepEqual(currentLinks(none), [])
+  assert.match(none, /href="\/partner\/">Join us/)
+})
+
+test('with an origin, SiteHeader and SiteFooter link every root-relative href on it', () => {
+  const origin = 'https://www.metacensus.org'
+  const html = renderToString(
+    h('div', null, h(ui.SiteHeader, { origin }), h(ui.SiteFooter, { origin })),
+  )
+  const all = hrefs(html)
+  for (const href of all) assert.match(href, /^https:\/\//, href)
+  assert.ok(all.includes(`${origin}/`))
+  assert.ok(all.includes(`${origin}/partner/?interest=early-access`))
+  assert.ok(all.includes('https://research.metacensus.org/'))
+  assert.ok(all.includes('https://github.com/metacensus'))
+})
+
+test("SiteHeader's actions replace Join us, and null leaves none", () => {
+  const given = renderToString(
+    h(ui.SiteHeader, { actions: h(ui.Button, null, 'Log in') }),
+  )
+  assert.match(given, /<div class="mc-header-actions"><button[^>]*>Log in/)
+  assert.doesNotMatch(given, /Join us/)
+  assert.doesNotMatch(
+    renderToString(h(ui.SiteHeader, { actions: null })),
+    /mc-header-actions/,
+  )
+})
+
 test('a Dialog renders closed on the server, named by its title or label', () => {
   const titled = renderToString(
     h(ui.Dialog, { open: true, onClose() {}, title: 'Note' }, 'Body'),
