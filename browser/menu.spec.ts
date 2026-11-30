@@ -1,0 +1,287 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { Menu } from '../src/tools/Menu.js'
+
+const actions = {
+  trigger: 'Actions',
+  items: [
+    { id: 'rename', label: 'Rename' },
+    { id: 'duplicate', label: 'Duplicate' },
+    { id: 'archive', label: 'Archive', disabled: true },
+    {
+      title: 'Share',
+      items: [
+        { id: 'link', label: 'Copy link' },
+        { id: 'email', label: 'Email' },
+      ],
+    },
+  ],
+}
+
+type Mount = { selected?: string[]; place?: Record<string, string> }
+
+/** Mounts the Actions menu between two links, in a box styled `place`, its
+ *  calls logged to `window.calls`. Given `selected`, it is controlled, and
+ *  each change renders it again with the new set. */
+const mount = (page: Page, { selected, place }: Mount = {}) =>
+  page.evaluate(
+    ({ actions, selected, place }) => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      const render = (selected?: string[]) =>
+        mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Menu'),
+            h('a', { href: '#' }, 'Before'),
+            h(
+              'div',
+              { style: place },
+              h(ui.Menu, {
+                ...actions,
+                ...(selected
+                  ? {
+                      selected,
+                      onSelectionChange: (ids: string[]) => {
+                        calls.push(['select', ids])
+                        render(ids)
+                      },
+                    }
+                  : { onAction: (id: string) => calls.push(['action', id]) }),
+              }),
+            ),
+            h('a', { href: '#' }, 'After'),
+          ),
+        )
+      render(selected)
+    },
+    { actions, selected, place },
+  )
+
+const unhydrated = (page: Page) =>
+  page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML =
+        `<main><h1>Menu</h1>${html}</main>`
+    },
+    renderToString(createElement(Menu, actions)),
+  )
+
+const trigger = (page: Page) => page.getByRole('button', { name: 'Actions' })
+const menu = (page: Page) => page.getByRole('menu')
+const item = (page: Page, name: string) =>
+  page
+    .getByRole('menuitem', { name })
+    .or(page.getByRole('menuitemcheckbox', { name }))
+const calls = (page: Page) => page.evaluate(() => window.calls)
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('the trigger names a collapsed menu button, and each opening key lands on its item', async ({
+  page,
+}) => {
+  await mount(page)
+  await expect(trigger(page)).toHaveAttribute('aria-haspopup', 'true')
+  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+  for (const [key, name] of [
+    ['Enter', 'Rename'],
+    [' ', 'Rename'],
+    ['ArrowDown', 'Rename'],
+    ['ArrowUp', 'Email'],
+  ] as const) {
+    await trigger(page).focus()
+    await page.keyboard.press(key === ' ' ? 'Space' : key)
+    await expect(menu(page), key).toBeVisible()
+    await expect(trigger(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(item(page, name), key).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(menu(page)).toBeHidden()
+  }
+})
+
+test('arrows wrap and skip a disabled item, Home and End reach the ends, and a letter moves to its item', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(item(page, 'Archive')).toHaveAttribute('aria-disabled', 'true')
+  for (const [key, name] of [
+    ['ArrowDown', 'Duplicate'],
+    ['ArrowDown', 'Copy link'],
+    ['ArrowUp', 'Duplicate'],
+    ['End', 'Email'],
+    ['ArrowDown', 'Rename'],
+    ['ArrowUp', 'Email'],
+    ['Home', 'Rename'],
+    ['e', 'Email'],
+  ] as const) {
+    await page.keyboard.press(key)
+    await expect(item(page, name), key).toBeFocused()
+  }
+})
+
+test('Enter or a click runs the action once, closes the menu and returns focus', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await trigger(page).click()
+  await item(page, 'Email').click()
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  expect(await calls(page)).toEqual([
+    ['action', 'duplicate'],
+    ['action', 'email'],
+  ])
+})
+
+test('Escape and a press outside close it and return focus', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeVisible()
+  // React Aria lays an underlay over the page, so the press lands on it.
+  await page.mouse.click(600, 400)
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  expect(await calls(page)).toEqual([])
+})
+
+test('with `selected`, items announce their state, a toggle reports the new set, and a click leaves it open', async ({
+  page,
+}) => {
+  await mount(page, { selected: ['rename'] })
+  await trigger(page).click()
+  await expect(item(page, 'Rename')).toHaveAttribute('aria-checked', 'true')
+  await expect(item(page, 'Duplicate')).toHaveAttribute('aria-checked', 'false')
+  await item(page, 'Duplicate').click()
+  await expect(menu(page)).toBeVisible()
+  await expect(item(page, 'Duplicate')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Space')
+  await expect(menu(page)).toBeVisible()
+  await expect(item(page, 'Rename')).toHaveAttribute('aria-checked', 'false')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeHidden()
+  expect(await calls(page)).toEqual([
+    ['select', ['rename', 'duplicate']],
+    ['select', ['duplicate']],
+    ['select', ['duplicate', 'link']],
+  ])
+})
+
+test('a section is a group named by its title', async ({ page }) => {
+  await mount(page)
+  await trigger(page).click()
+  const share = page.getByRole('group', { name: 'Share' })
+  await expect(share.getByRole('menuitem')).toHaveCount(2)
+})
+
+test('the panel opens at the end of the body, at the drawer’s layer', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).click()
+  const panel = page.locator('.mc-popover')
+  await expect(panel).toHaveCSS('z-index', '50')
+  expect(
+    await panel.evaluate((el) =>
+      Boolean(
+        document.getElementById('root')!.compareDocumentPosition(el) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ),
+  ).toBe(true)
+})
+
+test('at 320px wide the menu stays inside the viewport, above a trigger near the bottom', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 })
+  const inside = async () => {
+    const box = (await menu(page).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(320)
+    expect(box.y + box.height).toBeLessThanOrEqual(480)
+    return box
+  }
+  await mount(page, {
+    place: { display: 'flex', justifyContent: 'flex-end' },
+  })
+  await trigger(page).click()
+  await inside()
+  await page.keyboard.press('Escape')
+  await mount(page, { place: { position: 'fixed', bottom: '4px' } })
+  await trigger(page).click()
+  const box = await inside()
+  const opener = (await trigger(page).boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(opener.y)
+})
+
+const ring = (page: Page) =>
+  page.evaluate(() => {
+    const s = getComputedStyle(document.activeElement!)
+    return [s.outlineStyle, s.outlineWidth]
+  })
+
+/** Sets each scheme on the page and runs `check` in it. */
+const schemes = async (
+  page: Page,
+  check: (scheme: string) => Promise<void>,
+) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    await check(scheme)
+  }
+}
+
+test('axe passes closed and open, in light and dark, with the ring on the trigger and the focused item', async ({
+  page,
+}) => {
+  await mount(page, { selected: ['rename'] })
+  await schemes(page, async (scheme) => {
+    await page.keyboard.press('Escape')
+    await trigger(page).focus()
+    expect(await ring(page), scheme).toEqual(['solid', '2px'])
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.keyboard.press('ArrowDown')
+    await expect(item(page, 'Rename')).toBeFocused()
+    expect(await ring(page), scheme).toEqual(['solid', '2px'])
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+})
+
+test('before hydration, axe passes on the collapsed trigger in light and dark', async ({
+  page,
+}) => {
+  await unhydrated(page)
+  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+  await schemes(page, async () => {
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+})
