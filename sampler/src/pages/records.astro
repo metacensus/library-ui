@@ -31,15 +31,15 @@ const items = [
     props="items: { label, value }[]; an empty value shows —"
   >
     <DescriptionList items={items} />
-    <div class="narrow">
+    <div class="sampler-narrow">
       <DescriptionList items={items} />
     </div>
-    <p class="note">The second list sits in a 16rem wrapper, so it holds one column.</p>
+    <p class="note">The second list sits in a narrow wrapper, so it holds one column.</p>
   </Example>
 </Sampler>
 
 <style is:global>
-  .narrow {
+  .sampler-narrow {
     max-width: 16rem;
     margin-top: 2rem;
   }

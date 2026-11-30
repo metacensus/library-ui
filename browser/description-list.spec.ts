@@ -1,14 +1,18 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-/** Mounts eight pairs, inside a wrapper of `width` when one is given. */
 const mount = async (page: Page, width?: string) => {
   await page.goto('/')
   await page.evaluate((width) => {
     const { ui, h, mount } = window.harness
     const items = Array.from({ length: 8 }, (_, i) => ({
       label: `Label ${i + 1}`,
-      value: i === 2 ? null : `Value ${i + 1}`,
+      value:
+        i === 2
+          ? null
+          : i === 7
+            ? `https://example.org/${'a'.repeat(80)}`
+            : `Value ${i + 1}`,
     }))
     const list = h(ui.DescriptionList, { items })
     mount(
@@ -20,24 +24,23 @@ const mount = async (page: Page, width?: string) => {
       ),
     )
   }, width)
+  await expect(page.locator('.mc-dl > div')).toHaveCount(8)
 }
 
-const boxes = (page: Page) =>
+const columns = (page: Page) =>
   page
     .locator('.mc-dl > div')
-    .evaluateAll((groups) =>
-      groups.map((group) => group.getBoundingClientRect()),
+    .evaluateAll(
+      (groups) =>
+        new Set(groups.map((group) => group.getBoundingClientRect().x)).size,
     )
 
-test('at 1280 px the first row holds three or more groups', async ({
+test('at 1280 px the groups lay out in three or more columns', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mount(page)
-  const all = await boxes(page)
-  const top = all[0]!.y
-  const row = all.filter((box) => box.y === top)
-  expect(new Set(row.map((box) => box.x)).size).toBeGreaterThanOrEqual(3)
+  expect(await columns(page)).toBeGreaterThanOrEqual(3)
 })
 
 test('at 320 px the groups share one column and nothing overflows', async ({
@@ -45,7 +48,7 @@ test('at 320 px the groups share one column and nothing overflows', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await mount(page)
-  expect(new Set((await boxes(page)).map((box) => box.x)).size).toBe(1)
+  expect(await columns(page)).toBe(1)
   const [scroll, client] = await page
     .locator('.mc-dl')
     .evaluate((dl) => [dl.scrollWidth, dl.clientWidth])
@@ -57,7 +60,7 @@ test('at 1280 px inside a 15rem wrapper the groups share one column', async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mount(page, '15rem')
-  expect(new Set((await boxes(page)).map((box) => box.x)).size).toBe(1)
+  expect(await columns(page)).toBe(1)
 })
 
 test('axe finds nothing in light or dark', async ({ page }) => {
