@@ -23,6 +23,7 @@
     "src"
   ],
   "peerDependencies": {
+    "@astrojs/react": "^7.1.9",
     "@metacensus/library-ui": "0.0.0",
     "astro": "^7"
   }

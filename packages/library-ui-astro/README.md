@@ -8,7 +8,7 @@ Astro adapters for [`@metacensus/library-ui`](../library-ui). Each `.astro` comp
 npm install @metacensus/library-ui @metacensus/library-ui-astro
 ```
 
-Add `@astrojs/react`: the adapters render React components at build, with no `client:` directive and no JS. `@metacensus/library-ui` is a peer at this package's own version, so a site holds one copy of it, the one it imports its components and CSS from.
+Add `@astrojs/react`, a peer: the adapters render React components at build, with no `client:` directive and no JS. `@metacensus/library-ui` is a peer at this package's own version, so a site holds one copy of it, the one it imports its components and CSS from.
 
 ## Layout
 
