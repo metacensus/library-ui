@@ -75,6 +75,20 @@ test('hover, focus or a tap opens the panel; Escape, leaving or a tap elsewhere 
   await expect(ris).toBeHidden()
 })
 
+test('Tab from the button reaches the RIS link, then the BibTeX link, the panel open', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit tabs to links only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await button(page).focus()
+  for (const name of ['Download RIS', 'Download BibTeX']) {
+    await page.keyboard.press(tab)
+    await expect(page.getByRole('link', { name })).toBeFocused()
+    await expect(page.getByRole('link', { name })).toBeVisible()
+  }
+})
+
 test('the open panel sits above the button, inside a 320 px viewport', async ({
   page,
 }) => {

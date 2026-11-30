@@ -1,0 +1,101 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const actions = ['primary', 'secondary', 'text', 'danger'] as const
+
+/** Mounts each variant between two stops, an `inverse` on each ground the
+ *  README names, every click logged to `window.calls`. */
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate((actions) => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    const button = (name: string, props: object) =>
+      h(ui.Button, { ...props, onClick: () => calls.push([name]) }, name)
+    const ground = (name: string, background: string) =>
+      h(
+        'div',
+        { style: { background, padding: '1rem' } },
+        button(name, { variant: 'inverse' }),
+      )
+    mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Buttons'),
+        h('a', { href: '#' }, 'Before'),
+        ...actions.map((variant) => button(variant, { variant })),
+        button('disabled', { disabled: true }),
+        h(ui.Button, { variant: 'secondary', href: '#target' }, 'link'),
+        ground('inverse on fill', 'var(--mc-fill-solid)'),
+        ground('inverse on night', 'var(--mc-night)'),
+        h('a', { href: '#' }, 'After'),
+      ),
+    )
+  }, actions)
+})
+
+const ring = (page: Page) =>
+  page.evaluate(() => {
+    const s = getComputedStyle(document.activeElement!)
+    return [s.outlineStyle, s.outlineWidth, s.outlineColor]
+  })
+
+test('Tab runs every enabled button and the link in order, each with its ring', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit tabs to buttons and links only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.getByRole('link', { name: 'Before' }).focus()
+  for (const name of [...actions, 'link']) {
+    await page.keyboard.press(tab)
+    await expect(
+      page.getByRole(name === 'link' ? 'link' : 'button', { name }),
+    ).toBeFocused()
+    expect((await ring(page)).slice(0, 2), name).toEqual(['solid', '2px'])
+  }
+  for (const name of ['inverse on fill', 'inverse on night']) {
+    await page.keyboard.press(tab)
+    await expect(page.getByRole('button', { name })).toBeFocused()
+    expect(await ring(page), name).toEqual([
+      'solid',
+      '2px',
+      'rgb(255, 255, 255)',
+    ])
+  }
+  await page.keyboard.press(tab)
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+})
+
+test('Enter and Space each press a focused button once, and Enter follows the link', async ({
+  page,
+}) => {
+  for (const name of actions) {
+    await page.getByRole('button', { name }).focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press(' ')
+  }
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toEqual(actions.flatMap((name) => [[name], [name]]))
+  await page.getByRole('link', { name: 'link' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#target$/)
+})
+
+test('the buttons have no accessibility violations in light and dark', async ({
+  page,
+}) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
+  }
+})
