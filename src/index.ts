@@ -43,6 +43,7 @@ export { NotFound } from './tools/NotFound.js'
 export { SegmentedControl } from './tools/SegmentedControl.js'
 export { Menu } from './tools/Menu.js'
 export { Popover } from './tools/Popover.js'
+export { Drawer } from './tools/Drawer.js'
 export {
   AUDIENCES,
   AUDIENCE_LABELS,
