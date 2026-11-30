@@ -923,9 +923,17 @@
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
   }
-  .mc-segment:has(:focus-visible) {
+  /* A radio rings on :focus, since WebKit withholds :focus-visible from one an
+     arrow key reaches. After a pointer press, `displayScript`'s `mc-pointer`
+     narrows the ring to :focus-visible, which a click does not earn. */
+  .mc-choice input[type='radio']:focus,
+  .mc-segment:has(:focus) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
+  }
+  :root.mc-pointer .mc-choice input[type='radio']:focus:not(:focus-visible),
+  :root.mc-pointer .mc-segment:has(:focus:not(:focus-visible)) {
+    outline: none;
   }
 
   /* Menu and Popover: a panel portalled to the end of the body, at the

@@ -21,8 +21,13 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear())
 })
 
+// The choices on `<html>`; `mc-pointer` marks a press, not a choice.
 const classes = (page: Page) =>
-  page.evaluate(() => Array.from(document.documentElement.classList))
+  page.evaluate(() =>
+    Array.from(document.documentElement.classList).filter(
+      (c) => c !== 'mc-pointer',
+    ),
+  )
 
 test('the button sits at the bottom-left corner, 2.75rem square, panel closed', async ({
   page,
@@ -248,6 +253,7 @@ test('the rail works by keyboard, its arrows stay among its own radios, and its 
     await expect(rail.getByRole('radio', { name })).toBeFocused()
     await expect(rail.getByRole('radio', { name })).toBeChecked()
     expect(await classes(page)).toEqual(theme)
+    expect(await ring()).toEqual(['solid', '2px'])
   }
   // Past the last radio, WebKit stays put where the others wrap to the first.
   await page.keyboard.press('ArrowDown')
@@ -256,6 +262,7 @@ test('the rail works by keyboard, its arrows stay among its own radios, and its 
       name: browserName === 'webkit' ? 'Dark' : 'System',
     }),
   ).toBeFocused()
+  expect(await ring()).toEqual(['solid', '2px'])
   const names = await page
     .locator('input[type=radio]')
     .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).name))
