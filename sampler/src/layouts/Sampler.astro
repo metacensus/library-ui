@@ -40,8 +40,8 @@ const columns = [
     <Footer tagline="The sampler: every published element of @metacensus/library-ui, live from src/.">
       {
         columns.map((column) => (
-          <nav class="mc-footer-column">
-            <h2 class="mc-footer-heading">{column.label}</h2>
+          <nav class="mc-footer-column" aria-labelledby={`footer-${column.label}`}>
+            <h2 class="mc-footer-heading" id={`footer-${column.label}`}>{column.label}</h2>
             {column.links.map((link) => (
               <a href={link.href}>{link.label}</a>
             ))}

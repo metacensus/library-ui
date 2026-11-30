@@ -3,8 +3,13 @@ import { Button, Chip, MetaCensusMark } from '@metacensus/library-ui'
 import Sampler from '../layouts/Sampler.astro'
 import { pages } from '../pages'
 
-const [reader, ...rest] = pages
-const count = pages.reduce((n, page) => n + page.shows.length, 0)
+// Only the index imports the pages, for their `shows`: the layout reads names alone.
+const shown = import.meta.glob<{ shows: string[] }>('./*.astro', { eager: true })
+const [reader, ...rest] = pages.map((page) => ({
+  ...page,
+  shows: shown[`./${page.name}.astro`]!.shows,
+}))
+const count = [reader, ...rest].reduce((n, page) => n + page.shows.length, 0)
 ---
 
 <Sampler title="Sampler">

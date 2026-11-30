@@ -1,27 +1,21 @@
 /// <reference types="vite/client" />
 
-// The sampler's pages, read from each page's `shows`: the PDF reader first,
-// then the rest by name. The layout's nav and footer and the index read it.
+// The sampler's pages, from their file names alone: the PDF reader first,
+// then the rest by name. The glob is lazy, so the layout can read this
+// without importing the pages that import the layout.
 
-type Page = { name: string; label: string; href: string; shows: string[] }
+type Page = { name: string; label: string; href: string }
 
 const LABELS: Record<string, string> = { pdf: 'PDF reader', css: 'CSS' }
 
-export const pages: Page[] = Object.entries(
-  import.meta.glob<{ shows: string[] }>('./pages/*.astro', { eager: true }),
-)
-  .map(([path, page]) => {
-    const name = path.slice('./pages/'.length, -'.astro'.length)
-    return {
-      name,
-      label: LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1),
-      href: `/${name}`,
-      shows: page.shows,
-    }
-  })
-  .filter(({ name }) => name !== 'index')
+export const pages: Page[] = Object.keys(import.meta.glob('./pages/*.astro'))
+  .map((path) => path.slice('./pages/'.length, -'.astro'.length))
+  .filter((name) => name !== 'index')
   .sort(
-    (a, b) =>
-      Number(b.name === 'pdf') - Number(a.name === 'pdf') ||
-      a.name.localeCompare(b.name),
+    (a, b) => Number(b === 'pdf') - Number(a === 'pdf') || a.localeCompare(b),
   )
+  .map((name) => ({
+    name,
+    label: LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1),
+    href: `/${name}`,
+  }))
