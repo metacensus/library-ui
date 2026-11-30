@@ -793,6 +793,42 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
   }
 })
 
+test('a described radio is named by its label and described by its description, in the secondary ink', () => {
+  const html = renderToString(
+    h(ui.RadioGroup, {
+      legend: 'Pick',
+      name: 'pick',
+      options: [
+        { value: 'a b', label: 'A', description: 'What A means.' },
+        { value: 'c', label: 'C' },
+      ],
+    }),
+  )
+  const [described, plain] = html.match(/<input[^>]*>/g)
+  assert.doesNotMatch(described, /aria-(labelledby|describedby)="[^"]*\s/)
+  const labelledby = /aria-labelledby="([^"]+)"/.exec(described)[1]
+  const describedby = /aria-describedby="([^"]+)"/.exec(described)[1]
+  assert.ok(html.includes(`<span id="${labelledby}">A</span>`))
+  assert.match(
+    html,
+    new RegExp(
+      `<span (?=[^>]*id="${describedby}")(?=[^>]*class="mc-choice-description")[^>]*>What A means\\.</span>`,
+    ),
+  )
+  assert.doesNotMatch(plain, /aria-labelledby|aria-describedby/)
+  assert.ok(html.includes('<span>C</span>'))
+
+  const rule = /\.mc-choice-description \{([^}]*)\}/.exec(styles)[1]
+  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
+  assert.equal(ink, 'var(--mc-ink-secondary)')
+  for (const dark of [false, true]) {
+    for (const ground of ['card', 'ground']) {
+      const on = resolve(`var(--mc-${ground})`, dark)
+      assert.ok(contrast(resolve(ink, dark), on) >= 4.5, `${ground} ${dark}`)
+    }
+  }
+})
+
 test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
   const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
   assert.equal(
