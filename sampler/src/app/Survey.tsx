@@ -1,0 +1,87 @@
+import { useState } from 'react'
+import {
+  Chip,
+  CiteThisPage,
+  DescriptionList,
+  SegmentedControl,
+  formatBibtex,
+  formatRis,
+  type Citation,
+} from '@metacensus/library-ui'
+import { PdfPage, PdfReader } from '@metacensus/library-ui/pdf'
+import { papers } from '../pdf/papers'
+import type { Person, Survey as SurveyData } from './sample'
+import { STATUS_FAMILY } from './Surveys'
+
+/** A citation file, written in the browser: an app with no server to serve it. */
+const asFile = (text: string) =>
+  `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`
+
+export default function Survey({
+  survey,
+  people,
+}: {
+  survey: SurveyData
+  people: Person[]
+}) {
+  const [view, setView] = useState<'summary' | 'questionnaire'>('summary')
+  const steward = people.find((p) => p.id === survey.steward)!
+  const paper = papers.find((p) => p.id === survey.paper)!
+  const source = { url: `/papers/${paper.file}`, sha256: paper.sha256 }
+  const [given, ...family] = steward.name.split(' ')
+  const citation: Citation = {
+    title: survey.name,
+    authors: [`${family.join(' ')}, ${given}`],
+    date: survey.published,
+    publisher: 'Survey desk',
+    url: location.href,
+  }
+
+  return (
+    <>
+      <div className="app-title">
+        <h1>{survey.name}</h1>
+        <Chip family={STATUS_FAMILY[survey.status]}>{survey.status}</Chip>
+      </div>
+      <SegmentedControl
+        label="View"
+        options={[
+          { value: 'summary', label: 'Summary' },
+          { value: 'questionnaire', label: 'Questionnaire' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      {view === 'summary' ? (
+        <div className="app-summary">
+          <DescriptionList
+            items={[
+              { label: 'Country', value: survey.country },
+              { label: 'Year', value: survey.year },
+              {
+                label: 'Responses',
+                value: survey.responses.toLocaleString('en'),
+              },
+              { label: 'Licence', value: survey.licence },
+              { label: 'Steward', value: steward.name },
+              { label: 'Published', value: survey.published },
+            ]}
+          />
+          <PdfPage
+            source={source}
+            page={1}
+            label="The questionnaire's first page"
+            className="app-first-page"
+          />
+        </div>
+      ) : (
+        <PdfReader source={source} className="app-reader" />
+      )}
+      <CiteThisPage
+        citation={citation}
+        risHref={asFile(formatRis(citation))}
+        bibHref={asFile(formatBibtex(citation))}
+      />
+    </>
+  )
+}

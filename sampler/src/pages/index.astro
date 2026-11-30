@@ -39,6 +39,15 @@ const [reader, ...rest] = pages
     <ul class="chips">{shown(reader.name).map((name) => <li><Chip>{name}</Chip></li>)}</ul>
   </a>
 
+  <a class="card feature" href="/app/" aria-labelledby="card-app">
+    <h2 id="card-app">App</h2>
+    <p>
+      Survey desk, a sample app composed as a MetaCensus app is: a header with its own actions,
+      a rail of sections, and screens of surveys, people and settings on generated data. It
+      renders only in the browser.
+    </p>
+  </a>
+
   <h2 class="section" id="elements">Elements</h2>
   <ul class="grid">
     {
@@ -116,6 +125,9 @@ const [reader, ...rest] = pages
   .card h3 {
     margin: 0 0 0.5rem;
     color: var(--mc-ink-accent);
+  }
+  .feature + .feature {
+    margin-top: 1rem;
   }
   .feature p {
     color: var(--mc-ink-secondary);
