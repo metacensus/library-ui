@@ -1,0 +1,196 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { Popover } from '../src/tools/Popover.js'
+
+type Mount = {
+  label?: string
+  align?: 'start' | 'end'
+  place?: Record<string, string>
+}
+
+/** Mounts a Popover holding a paragraph and two links, between two links, in
+ *  a box styled `place`. */
+const mount = (page: Page, { label, align, place }: Mount = {}) =>
+  page.evaluate(
+    ({ label, align, place }) => {
+      const { ui, h, mount } = window.harness
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Popover'),
+          h('a', { href: '#' }, 'Before'),
+          h(
+            'div',
+            { style: place },
+            h(ui.Popover, {
+              trigger: 'About',
+              label,
+              align,
+              className: 'probe',
+              children: [
+                h(
+                  'p',
+                  { key: 'p' },
+                  'Counts are drawn from the public tables.',
+                ),
+                h('a', { key: 'a', href: '#a' }, 'Method'),
+                h('a', { key: 'b', href: '#b' }, 'Sources'),
+              ],
+            }),
+          ),
+          h('a', { href: '#' }, 'After'),
+        ),
+      )
+    },
+    { label, align, place },
+  )
+
+const unhydrated = (page: Page) =>
+  page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML =
+        `<main><h1>Popover</h1>${html}</main>`
+    },
+    renderToString(
+      createElement(Popover, { trigger: 'About', children: 'Text' }),
+    ),
+  )
+
+const trigger = (page: Page) => page.locator('button.mc-button')
+const dialog = (page: Page) => page.getByRole('dialog')
+const link = (page: Page, name: string) => page.getByRole('link', { name })
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('its dialog is named by the trigger or its label, takes focus and keeps Tab inside', async ({
+  page,
+}) => {
+  await mount(page)
+  await expect(trigger(page)).toHaveAttribute('aria-haspopup', 'dialog')
+  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'About' })).toBeFocused()
+  // React Aria moves Tab itself while it holds focus, in WebKit too.
+  for (const name of ['Method', 'Sources', 'Method']) {
+    await page.keyboard.press('Tab')
+    await expect(link(page, name)).toBeFocused()
+  }
+  await page.keyboard.press('Escape')
+  await mount(page, { label: 'More about the counts' })
+  await trigger(page).click()
+  await expect(
+    page.getByRole('dialog', { name: 'More about the counts' }),
+  ).toBeVisible()
+})
+
+test('Escape and a press outside close it and return focus', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  // React Aria lays an underlay over the page, so the press lands on it.
+  await page.mouse.click(600, 400)
+  await expect(dialog(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+})
+
+test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 })
+  // Narrower than the viewport, so the end can line up.
+  await page.addStyleTag({ content: '.probe { width: 12rem }' })
+  const open = async (props: Mount) => {
+    await mount(page, props)
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    return {
+      panel: (await page.locator('.mc-popover').boundingBox())!,
+      opener: (await trigger(page).boundingBox())!,
+    }
+  }
+  // Half a pixel for subpixel layout.
+  const clear = (panel: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }) => {
+    for (const gap of [
+      panel.x,
+      panel.y,
+      320 - panel.x - panel.width,
+      480 - panel.y - panel.height,
+    ])
+      expect(gap).toBeGreaterThanOrEqual(11.5)
+  }
+
+  const end = await open({
+    align: 'end',
+    place: { position: 'fixed', top: '40px', right: '24px' },
+  })
+  expect(
+    Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
+  ).toBeLessThanOrEqual(1)
+  clear(end.panel)
+  await page.keyboard.press('Escape')
+
+  const edge = await open({
+    align: 'end',
+    place: { position: 'fixed', top: '40px', right: '0' },
+  })
+  clear(edge.panel)
+  await page.keyboard.press('Escape')
+
+  const low = await open({ place: { position: 'fixed', bottom: '4px' } })
+  expect(low.panel.y + low.panel.height).toBeLessThanOrEqual(low.opener.y)
+  clear(low.panel)
+})
+
+/** Sets each scheme on the page and runs axe in it, less the rules `skip`. */
+const axe = async (page: Page, skip: string[] = []) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    const { violations } = await new AxeBuilder({ page })
+      .disableRules(skip)
+      .analyze()
+    expect(violations, scheme).toEqual([])
+  }
+}
+
+test('axe passes closed and open, in light and dark', async ({ page }) => {
+  await mount(page)
+  await axe(page)
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  // `region` flags React Aria's `display: contents` portal wrapper, which
+  // holds the open dialog at the end of the body, outside the page's
+  // landmarks, while the page behind it is inert. The closed run checks it.
+  await axe(page, ['region'])
+})
+
+test('before hydration, axe passes on the collapsed trigger in light and dark', async ({
+  page,
+}) => {
+  await unhydrated(page)
+  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+  await axe(page)
+})

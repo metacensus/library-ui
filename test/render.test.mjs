@@ -17,19 +17,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h } from 'react'
 import { compile } from 'tailwindcss4'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
-// SegmentedControl imports React Aria, and both probe for `window` as they load,
-// not as they render.
+// the composite controls import React Aria, and both probe for `window` as they
+// load, not as they render.
 import 'react-dom'
+import 'react-aria-components/Menu'
 import 'react-aria-components/RadioGroup'
 import { renderToString } from 'react-dom/server'
 
-// A browser global read while rendering throws. React Aria alone may probe for
-// one, on a line reading `typeof <name>`, and it answers as on a server.
+// A browser global read while rendering throws. React Aria alone, with its
+// strings package `@internationalized`, may probe for one, on a line reading
+// `typeof <name>`, and it answers as on a server.
 const probes = (frame, name) => {
   const at = /\(?((?:file:\/\/)?\/[^()]+):(\d+):\d+\)?$/.exec(frame)
   if (!at) return false
   const path = at[1].startsWith('file:') ? fileURLToPath(at[1]) : at[1]
-  if (!path.includes('/node_modules/react-aria/')) return false
+  if (!/\/node_modules\/(react-aria|@internationalized)\//.test(path))
+    return false
   const line = readFileSync(path, 'utf8').split('\n')[at[2] - 1]
   return new RegExp(`typeof\\s+${name}\\b`).test(line)
 }
@@ -426,18 +429,40 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.doesNotMatch(labelled + named, /<script/)
 })
 
+test('a Menu and a Popover render their trigger alone, collapsed, with no script', () => {
+  for (const [node, popup] of [
+    [
+      h(ui.Menu, { trigger: 'Actions', items: [{ id: 'a', label: 'A' }] }),
+      'true',
+    ],
+    [h(ui.Popover, { trigger: 'i', label: 'About' }, 'Text'), 'dialog'],
+  ]) {
+    const html = renderToString(node)
+    const button = /^<button[^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [
+      'class="mc-button mc-button-secondary"',
+      `aria-haspopup="${popup}"`,
+      'aria-expanded="false"',
+    ])
+      assert.ok(button.includes(attribute), attribute)
+    assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
+  }
+})
+
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
   const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
-  mkdirSync(join(dir, 'react-aria'), { recursive: true })
-  const file = join(dir, 'react-aria', 'reads.mjs')
-  writeFileSync(
-    file,
-    'export const probe = () => typeof window\nexport const plain = () => window\n',
-  )
-  const { probe, plain } = await import(pathToFileURL(file))
-  assert.equal(probe(), 'undefined')
-  assert.throws(plain, /window read/)
+  for (const pkg of ['react-aria', '@internationalized/x']) {
+    mkdirSync(join(dir, pkg), { recursive: true })
+    const file = join(dir, pkg, 'reads.mjs')
+    writeFileSync(
+      file,
+      'export const probe = () => typeof window\nexport const plain = () => window\n',
+    )
+    const { probe, plain } = await import(pathToFileURL(file))
+    assert.equal(probe(), 'undefined', pkg)
+    assert.throws(plain, /window read/, pkg)
+  }
 })
 
 test('DisplayControls renders its button and a closed panel of theme and motion', () => {
