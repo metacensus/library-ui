@@ -100,6 +100,46 @@ test('the footer lays its labelled columns in equal tracks that fit at 375 px', 
   expect(scroll.width).toBeLessThanOrEqual(scroll.client)
 })
 
+test.describe('with JS disabled', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('at 375 px the Menu opens the links', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/')
+    const links = page.locator('header.mc-header .mc-nav-links')
+    await expect(links).toBeHidden()
+    await page.locator('.mc-nav-menu').click()
+    await expect(links).toBeVisible()
+  })
+})
+
+test('the header and footer render in no island', async ({ page }) => {
+  await page.goto('/')
+  await expect(
+    page.locator('astro-island header, astro-island footer'),
+  ).toHaveCount(0)
+})
+
+test('the licence line reads with its space inside the footer, clear of the display button at 375 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const line = page.getByRole('contentinfo').locator('.mc-footer-tagline')
+  await expect(line).toContainText(
+    'Text licensed CC BY 4.0, except steward photos and the MetaCensus logo.',
+  )
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const a = (await line.boundingBox())!
+  const b = (await page.locator('.mc-display button').first().boundingBox())!
+  const apart =
+    a.x + a.width <= b.x ||
+    b.x + b.width <= a.x ||
+    a.y + a.height <= b.y ||
+    b.y + b.height <= a.y
+  expect(apart).toBe(true)
+})
+
 test('the layout has no accessibility violations, light or dark', async ({
   page,
 }) => {

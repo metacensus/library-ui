@@ -33,7 +33,7 @@ Any unlayered rule of yours now beats the package's, whatever its specificity: a
 Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices` and `ContributorCard` need one, as `client:visible`.
 
 - Marks: `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it).
-- Chrome: `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`).
+- Chrome: `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`).
 - Tools: `cn`, `Button`, `Notice`, `Chip`, `Dialog`, `CiteThisPage` with the formatters `formatRis`, `formatBibtex` and `formatCitationText`, the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`), `useTheme`, `useStill`, `DisplayControls`, `DisplayChoices`, `displayScript`.
 - People: `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape), `ContributorFlavorKey`, and `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`. The floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper.
 
@@ -96,7 +96,7 @@ In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props
 
 ## Layout
 
-The shared layout is `Header.astro` and `Footer.astro`, Astro components that take no props: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). A site's layout composes them with the display controls and passes only what is its own. The React `Header` and `Footer` above are separate components, not these.
+The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). An Astro site uses `Header.astro` and `Footer.astro`, which take no props; `Header.astro` passes its route as `currentPath`. A site's layout composes them with the display controls and passes only what is its own.
 
 ```astro
 ---
@@ -107,10 +107,17 @@ import Footer from '@metacensus/library-ui/Footer.astro'
 <Footer />
 ```
 
+A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
+
+```tsx
+<SiteHeader origin={organization.url} actions={<Button>Log in</Button>} />
+<SiteFooter origin={organization.url} />
+```
+
 [`browser/site`](browser/site) is the whole layout, which the browser suite builds. Put `Header` directly under `body`: the sticky section bar depends on it.
 
 - `Header`'s slot renders after the main bar, outside it, so a page's `<nav slot="section-bar" class="mc-section-bar">` sticks at the viewport's top while the main bar scrolls away.
-- Site links: `HEADER_LINKS`, `SECTION_LINKS`, `FOOTER_COLUMNS`, `JOIN_PATH` and `LEGAL_PATH`.
+- Site links: `HEADER_LINKS`, `SECTION_LINKS`, `FOOTER_COLUMNS`, `JOIN_PATH`, `LEGAL_PATH`, and `TEXT_LICENCE`, the licence line `SiteFooter` renders.
 - The log-in route is reached by typing `/log-in`; no component links to it.
 
 ### Route inventory

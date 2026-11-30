@@ -104,7 +104,7 @@
     flex-wrap: nowrap;
     gap: 1rem;
   }
-  .mc-main-bar .mc-nav {
+  .mc-main-bar .mc-header-nav {
     margin-inline: auto;
   }
   .mc-main-bar .mc-header-home {
