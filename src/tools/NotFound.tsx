@@ -6,15 +6,12 @@ type NotFoundProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   homeHref?: string
   homeLabel?: ReactNode
   title?: ReactNode
-  /** Extra links after the home link, usually `Button`s. */
   actions?: ReactNode
   children?: ReactNode
 }
 
-/** A route's not-found content: an `<h1>`, a message and a link home. It draws
- *  no landmark, so it goes inside the host's layout, and the host sets the
- *  404 status. No "Go back": `history.back()` needs JS and fails on arrival
- *  from another site. */
+/** A route's not-found content. No "Go back": `history.back()` needs JS and
+ *  fails on arrival from another site. */
 export function NotFound({
   homeHref = '/',
   homeLabel = 'Go to the home page',

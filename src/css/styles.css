@@ -501,6 +501,8 @@
   .mc-not-found-title {
     margin: 0 0 0.5rem;
     color: var(--mc-ink);
+    font-size: 1.5rem;
+    font-weight: 700;
   }
   .mc-not-found-actions {
     display: flex;
