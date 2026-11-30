@@ -21,7 +21,7 @@ export function Nav({
       <label htmlFor={id} className="mc-nav-menu">
         Menu
       </label>
-      <ul className="mc-nav-links">
+      <ul role="list" className="mc-nav-links">
         {links.map((link) => (
           <li key={link.href}>
             <a

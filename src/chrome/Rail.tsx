@@ -23,7 +23,7 @@ export function Rail({
         {label}
       </label>
       <div className="mc-rail-panel">
-        <ul className="mc-rail-links">
+        <ul role="list" className="mc-rail-links">
           {sections.map((section) => (
             <li key={section.href}>
               <a
