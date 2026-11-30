@@ -930,8 +930,7 @@
     outline-offset: 1px;
   }
 
-  /* Data table: a toolbar, the table scrolling sideways in its own box, and
-     a pager. */
+  /* Data table. */
   .mc-data-table {
     display: flex;
     flex-direction: column;

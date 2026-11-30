@@ -408,7 +408,6 @@ test('before hydration, the table is a tab stop with the ring, and axe passes in
       .evaluate((el) => el.scrollWidth > el.clientWidth),
   ).toBe(true)
   await columnsTrigger(page).focus()
-  // WebKit tabs to controls only with Alt.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.keyboard.press(tab)
   // Firefox stops first on the scrolling box itself.
@@ -422,7 +421,6 @@ test('hydrated, axe passes in light and dark with the ring on a cell, a header a
   page,
   browserName,
 }) => {
-  // WebKit tabs to controls only with Alt.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await mount(page)
   await schemes(page, async (scheme) => {

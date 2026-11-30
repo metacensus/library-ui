@@ -561,7 +561,6 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
   const html = table({
     defaultSort: { column: 'year', direction: 'descending' },
   })
-  assert.match(html, /<table [^>]*>/)
   const grid = /<table [^>]*>/.exec(html)[0]
   for (const attribute of ['role="grid"', 'aria-label="Surveys"'])
     assert.ok(grid.includes(attribute), attribute)

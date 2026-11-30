@@ -64,7 +64,9 @@ export function Tracked() {
   const [sort, setSort] = useState<DataTableSort | undefined>(NEWEST)
   const [filter, setFilter] = useState('')
   const [size, setSize] = useState(25)
-  const [shown, setShown] = useState(['name', 'country', 'year', 'responses'])
+  const [shown, setShown] = useState(() =>
+    COLUMNS.filter((c) => !c.hidden).map((c) => c.key),
+  )
   return (
     <div>
       <DataTable
@@ -72,6 +74,7 @@ export function Tracked() {
         {...table}
         defaultSort={NEWEST}
         onSortChange={setSort}
+        defaultPageSize={size}
         onFilterChange={setFilter}
         onPageSizeChange={setSize}
         onVisibleColumnsChange={setShown}
@@ -84,10 +87,8 @@ export function Tracked() {
   )
 }
 
-type State = 'rows' | 'empty' | 'loading'
-
 export function States() {
-  const [state, setState] = useState<State>('empty')
+  const [state, setState] = useState<'rows' | 'empty' | 'loading'>('empty')
   return (
     <div>
       <SegmentedControl

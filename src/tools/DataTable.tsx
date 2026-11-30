@@ -53,27 +53,23 @@ type DataTableProps<R> = {
   defaultPageSize?: number
   onPageSizeChange?: (size: number) => void
   pageSizes?: number[]
-  /** The keys of the columns shown. */
   visibleColumns?: string[]
   onVisibleColumnsChange?: (keys: string[]) => void
-  /** Rows are on their way. */
   loading?: boolean
   /** What shows when `rows` is empty. */
   empty?: ReactNode
   className?: string
 }
 
-/** A state the caller holds when `controlled`, else kept here from `initial`;
- *  `onChange` hears it either way. */
 function useHeld<T>(
-  controlled: boolean,
-  value: T,
+  value: T | undefined,
   initial: T,
   onChange?: (next: T) => void,
+  controlled = value !== undefined,
 ) {
   const [own, setOwn] = useState(initial)
   return [
-    controlled ? value : own,
+    controlled ? (value as T) : own,
     (next: T) => {
       if (!controlled) setOwn(next)
       onChange?.(next)
@@ -98,26 +94,23 @@ export function DataTable<R>(props: DataTableProps<R>) {
     className,
   } = props
   const [sort, setSort] = useHeld(
-    'sort' in props,
     props.sort,
     props.defaultSort,
     props.onSortChange,
+    'sort' in props,
   )
   const [filter, setFilter] = useHeld(
-    props.filter !== undefined,
-    props.filter ?? '',
+    props.filter,
     props.defaultFilter ?? '',
     props.onFilterChange,
   )
   const [pageSize, setPageSize] = useHeld(
-    props.pageSize !== undefined,
-    props.pageSize ?? 0,
+    props.pageSize,
     props.defaultPageSize ?? 25,
     props.onPageSizeChange,
   )
   const [visible, setVisible] = useHeld(
-    props.visibleColumns !== undefined,
-    props.visibleColumns ?? [],
+    props.visibleColumns,
     columns.filter((c) => !c.hidden).map((c) => c.key),
     props.onVisibleColumnsChange,
   )
