@@ -1264,25 +1264,32 @@ test('every list styles.css unmarks says it is a list', () => {
   const unmarked = new Set()
   const css = read('../src/css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!/list-style(-type)?:\s*none/.test(body)) continue
-    for (const selector of selectors.split(','))
-      for (const [, name] of selector
+    if (!/list-style(-type)?\s*:[^;}]*\bnone\b/i.test(body)) continue
+    for (const selector of selectors.split(',')) {
+      const last = selector
         .trim()
         .split(/[\s>+~]+/)
         .at(-1)
-        .matchAll(/\.([\w-]+)/g))
-        unmarked.add(name)
+        .replace(/:[\w-]+\([^)]*\)/g, '')
+      const names = [...last.matchAll(/\.([\w-]+)/g)]
+      assert.ok(
+        names.length > 0,
+        `${selector.trim()} sets list-style: none on no class a render can find`,
+      )
+      for (const [, name] of names) unmarked.add(name)
+    }
   }
   assert.ok(unmarked.size > 0)
-  const lists = [
-    renderToString(nav),
-    shell(),
-    renderToString(h(ui.SiteHeader)),
-    renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
-    renderToString(h(ui.ContributorFlavorKey)),
-  ]
-    .join('')
-    .match(/<[uo]l\b[^>]*>/g)
+  const lists =
+    [
+      renderToString(nav),
+      shell(),
+      renderToString(h(ui.SiteHeader)),
+      renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
+      renderToString(h(ui.ContributorFlavorKey)),
+    ]
+      .join('')
+      .match(/<[uo]l\b[^>]*>/g) ?? []
   const classes = (tag) => / class="([^"]*)"/.exec(tag)?.[1].split(' ') ?? []
   for (const name of unmarked) {
     const styled = lists.filter((tag) => classes(tag).includes(name))
