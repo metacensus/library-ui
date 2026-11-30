@@ -16,79 +16,6 @@ const NOT_ELEMENTS = new Set([
   './package.json',
 ])
 
-/** Published elements no page shows yet. */
-const PENDING = new Set([
-  'ARROW',
-  'ARROW_SEGMENTS',
-  'ARROW_VIEWBOX',
-  'AUDIENCES',
-  'AUDIENCE_LABELS',
-  'AudienceIcon',
-  'BARS',
-  'BAR_RECTS',
-  'Button',
-  'CAP_RADIUS',
-  'Checkbox',
-  'Chip',
-  'CiteThisPage',
-  'ContributorCard',
-  'ContributorFlavorKey',
-  'Dialog',
-  'DisplayControls',
-  'Field',
-  'FieldError',
-  'Footer',
-  'Header',
-  'Input',
-  'LOCKUP_MARK_BOX',
-  'LOCKUP_VIEWBOX',
-  'Label',
-  'LogoArrowMorph',
-  'MARK_VIEWBOX',
-  'MetaCensusArrow',
-  'MetaCensusLockup',
-  'MetaCensusMark',
-  'MetaCensusWordmark',
-  'Nav',
-  'Notice',
-  'RadioGroup',
-  'STROKE_WIDTH',
-  'Select',
-  'Textarea',
-  'WORDMARK_VIEWBOX',
-  'barAt',
-  'cn',
-  'displayScript',
-  'formatBibtex',
-  'formatCitationText',
-  'formatRis',
-  'useStill',
-  'useTheme',
-  'organization/advisoryBoard',
-  'organization/cofounders',
-  'organization/contributors',
-  'organization/humansTxt',
-  'organization/organization',
-  'organization/organizationJsonLd',
-  'organization/organizationJsonLdScript',
-  'site-links/FOOTER_COLUMNS',
-  'site-links/HEADER_LINKS',
-  'site-links/JOIN_PATH',
-  'site-links/LEGAL_PATH',
-  'site-links/SECTION_LINKS',
-  'Header.astro',
-  'Footer.astro',
-  'OrganizationJsonLd.astro',
-  'tokens.css',
-  'fonts.css',
-  'styles.css',
-  'marks/arrow.svg',
-  'marks/favicon.svg',
-  'marks/mark.svg',
-  'marks/wordmark-lockup.svg',
-  'marks/wordmark.svg',
-])
-
 /** The names `package.json`'s `exports` publishes, as a page lists them. */
 async function published() {
   const names = []
@@ -111,24 +38,62 @@ async function published() {
   return names
 }
 
-/** The `shows` list of each page but the index, read from its source. */
+const NAME = String.raw`'[^'\\\n]+'`
+const SHOWS = new RegExp(
+  String.raw`^export const shows = \[\s*${NAME}(?:\s*,\s*${NAME})*\s*,?\s*\];?$`,
+  'm',
+)
+
+/** The names in a page's one `export const shows = ['a', 'b']`, or `null`
+ *  when the page has no list of only quoted names. */
+function listed(source) {
+  if (source.match(/export const shows\b/g)?.length !== 1) return null
+  const list = source.match(SHOWS)
+  return list && [...list[0].matchAll(/'([^']+)'/g)].map((n) => n[1])
+}
+
 function shown() {
   const pages = join(root, 'demo/src/pages')
   return readdirSync(pages)
     .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
-    .map((file) => {
-      const list = readFileSync(join(pages, file), 'utf8').match(
-        /export const shows = \[([^\]]*)\]/,
-      )
-      return { file, names: list && [...list[1].matchAll(/'([^']+)'/g)] }
-    })
+    .map((file) => ({
+      file,
+      names: listed(readFileSync(join(pages, file), 'utf8')),
+    }))
 }
 
-test('every published element is shown by a page or pending, and nothing else is named', async () => {
+test('listed reads only a list of quoted names', () => {
+  const cases = [
+    ["export const shows = ['a', 'b']", ['a', 'b']],
+    ["export const shows = ['a']\n", ['a']],
+    ["export const shows = [\n  'a',\n  'b/c.css',\n];\n", ['a', 'b/c.css']],
+    [
+      "---\nimport x from 'y'\nexport const shows = ['a']\nconst z = 1\n---",
+      ['a'],
+    ],
+    ["export const shows = ['a', ...b]", null],
+    ['export const shows = ["a"]', null],
+    ['export const shows = [`a`]', null],
+    ["export const shows = ['a' + 'b']", null],
+    ["export const shows = ['a', 'b'].concat(c)", null],
+    ["export const shows = ['a', // why\n  'b']", null],
+    ["export const shows = [/* why */ 'a']", null],
+    ['export const shows = [a]', null],
+    ["export const shows = ['a\\'b']", null],
+    ["export const shows = ['a', 'b' 'c']", null],
+    ['export const shows = []', null],
+    ["export const shows = ['a']\nexport const shows = ['b']", null],
+    ["const shows = ['a']", null],
+  ]
+  for (const [source, names] of cases) {
+    assert.deepEqual(listed(source), names, source)
+  }
+})
+
+test('every published element is shown by a page, and nothing else is named', async () => {
   const pages = shown()
-  const named = pages.flatMap(({ names }) => (names ?? []).map((n) => n[1]))
+  const named = pages.flatMap(({ names }) => names ?? [])
   const elements = await published()
-  const unknown = [...named, ...PENDING].filter((n) => !elements.includes(n))
 
   assert.deepEqual(
     pages.filter(({ names }) => !names).map(({ file }) => file),
@@ -136,14 +101,13 @@ test('every published element is shown by a page or pending, and nothing else is
     'pages with no `shows` list of string literals',
   )
   assert.deepEqual(
-    elements.filter((n) => !named.includes(n) && !PENDING.has(n)),
+    elements.filter((n) => !named.includes(n)),
     [],
-    'published elements that no page shows and the pending list does not hold',
+    'published elements that no page shows',
   )
-  assert.deepEqual(unknown, [], 'names that are not published elements')
   assert.deepEqual(
-    named.filter((n) => PENDING.has(n)),
+    named.filter((n) => !elements.includes(n)),
     [],
-    'names both shown and pending',
+    'names that are not published elements',
   )
 })

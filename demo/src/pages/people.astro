@@ -1,0 +1,85 @@
+---
+import {
+  AUDIENCES,
+  AUDIENCE_LABELS,
+  AudienceIcon,
+  ContributorCard,
+  ContributorFlavorKey,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Demo from '../layouts/Demo.astro'
+
+export const shows = [
+  'ContributorCard',
+  'ContributorFlavorKey',
+  'AudienceIcon',
+  'AUDIENCES',
+  'AUDIENCE_LABELS',
+]
+
+const portrait = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#915eda"/><circle cx="24" cy="19" r="8" fill="#fff"/><path d="M8 48c0-18 32-18 32 0z" fill="#fff"/></svg>',
+)}`
+const longBio =
+  'Invented for this page. Writes the sampling code, reviews the statistics, keeps the build green and answers the questions nobody else has the patience for. The bio is clamped to the card until it is hovered or focused, when the card floats open at full height.'
+const shortBio = 'Invented for this page, and short.'
+---
+
+<Demo title="People">
+  <h1>People</h1>
+  <p class="note">The people are invented samples.</p>
+
+  <Example
+    id="ContributorCard"
+    title="ContributorCard"
+    props="name, href, image, role, metacensusTitle, flavor, level; children are the bio"
+  >
+    <div class="cards">
+      <ContributorCard client:visible name="Ada Sample" level={2}>
+        {shortBio}
+      </ContributorCard>
+      <ContributorCard client:visible name="Ben Example" role="Web Development" image={portrait} flavor="engineering" level={2}>
+        {longBio}
+      </ContributorCard>
+      <ContributorCard client:visible name="Cy Placeholder" role="Executive Director" metacensusTitle href="https://example.org" flavor="quantitative" level={2}>
+        {longBio}
+      </ContributorCard>
+      <ContributorCard client:visible name="Di Stand-in" role="Founding Engineer" metacensusTitle image={portrait} flavor="both" level={4}>
+        {shortBio}
+      </ContributorCard>
+      <ContributorCard client:visible name="Eli Nobio" role="No bio, no flavor" level={4} />
+    </div>
+    <p class="note">
+      Variants shown: with and without image, href and bio; role plain and
+      metacensusTitle; flavor engineering, quantitative, both and none;
+      heading level 2 and 4.
+    </p>
+  </Example>
+
+  <Example id="ContributorFlavorKey" title="ContributorFlavorKey">
+    <ContributorFlavorKey />
+  </Example>
+
+  <Example id="AudienceIcon" title="AudienceIcon" props="audience: one of AUDIENCES, labelled from AUDIENCE_LABELS">
+    <table class="demo">
+      {
+        AUDIENCES.map((audience) => (
+          <tr>
+            <td><code>{audience}</code></td>
+            <td><AudienceIcon audience={audience} /></td>
+            <td style="font-size: 3rem"><AudienceIcon audience={audience} /></td>
+            <td>{AUDIENCE_LABELS[audience]}</td>
+          </tr>
+        ))
+      }
+    </table>
+  </Example>
+</Demo>
+
+<style is:global>
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+</style>

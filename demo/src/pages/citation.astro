@@ -1,0 +1,23 @@
+---
+import Cite from '../citation/Cite.tsx'
+import Example from '../components/Example.astro'
+import Demo from '../layouts/Demo.astro'
+
+export const shows = [
+  'CiteThisPage',
+  'formatRis',
+  'formatBibtex',
+  'formatCitationText',
+]
+---
+
+<Demo title="Citation">
+  <h1>Citation</h1>
+  <Example
+    id="CiteThisPage"
+    title="CiteThisPage and its formatters"
+    props="citation, risHref, bibHref"
+  >
+    <Cite client:load />
+  </Example>
+</Demo>

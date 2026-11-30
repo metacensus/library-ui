@@ -1,0 +1,24 @@
+---
+const { ground } = Astro.props
+---
+
+<div
+  class:list={['ground', ground === 'dark' ? 'dark' : 'light']}
+  data-ground={ground}
+>
+  <slot />
+</div>
+
+<style>
+  .ground {
+    padding: 2rem;
+    background: var(--mc-ground);
+    color: var(--mc-ink);
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .ground[data-ground='brand'] {
+    background: var(--mc-fill-solid);
+    color: var(--mc-ink-on-fill);
+  }
+</style>
