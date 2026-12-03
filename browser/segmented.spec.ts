@@ -174,3 +174,43 @@ test('choosing a segment changes no element width', async ({ page }) => {
   await expectSteadyWidth(everything, () => page.getByText('Month').click())
   await expectSteadyWidth(everything, () => page.getByText('Day').click())
 })
+
+const weights = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll('.mc-segment'),
+      (el) => getComputedStyle(el.querySelector('.mc-steady') ?? el).fontWeight,
+    ),
+  )
+
+test('the chosen segment is bold and the others are regular', async ({
+  page,
+}) => {
+  await mount(page)
+  expect(await weights(page)).toEqual(['500', '700', '500'])
+  await page.getByText('Month').click()
+  expect(await weights(page)).toEqual(['500', '500', '700'])
+})
+
+test('a segment whose label is not a string stays regular when chosen', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(ui.SegmentedControl, {
+        label: 'Span',
+        name: 'span',
+        defaultValue: 'day',
+        options: [
+          { value: 'day', label: h('em', null, 'Day') },
+          { value: 'week', label: h('em', null, 'Week') },
+        ],
+      }),
+    )
+  })
+  const segment = page.locator('.mc-segment').nth(1)
+  await expectSteadyWidth(page.locator('.mc-segment'), () => segment.click())
+  await expect(radio(page, 'Week')).toBeChecked()
+  await expect(segment).toHaveCSS('font-weight', '500')
+})

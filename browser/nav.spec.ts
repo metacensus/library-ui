@@ -101,4 +101,23 @@ test('moving the current link changes no element width', async ({ page }) => {
   )
   await expectSteadyWidth(everything, () => moveTo(2))
   await expectSteadyWidth(everything, () => moveTo(1))
+  const labels = header(page).locator('.mc-nav-links .mc-steady')
+  await expect(labels.nth(1)).toHaveCSS('font-weight', '700')
+  await expect(labels.nth(0)).toHaveCSS('font-weight', '500')
+  await expect(labels.nth(2)).toHaveCSS('font-weight', '500')
+})
+
+test('under 48rem a current link in the open Menu is not bold', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  await page.evaluate(() =>
+    document
+      .querySelector('.mc-nav-links a')!
+      .setAttribute('aria-current', 'page'),
+  )
+  await expect(
+    header(page).locator('.mc-nav-links .mc-steady').first(),
+  ).toHaveCSS('font-weight', '500')
 })

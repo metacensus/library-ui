@@ -133,7 +133,7 @@ To add one, import React Aria by component (`react-aria-components/RadioGroup`),
 
 ### Steady width
 
-A label's weight changes only through `SteadyText`, an internal helper that renders the string once and reserves its bold width with a hidden copy, so choosing a segment or moving the current link moves nothing beside it. `SegmentedControl`, `Nav`, `Rail` and `SectionShell` use it; a new element whose label turns bold does the same, and its spec calls `expectSteadyWidth` (`browser/rules/steady.ts`). A row or card, whose width is its container's, shows selection by colour, fill or a bar, never by weight.
+A label's weight changes only through `SteadyText`, an internal helper that renders the string once and reserves its bold width with a hidden copy, so choosing a segment or moving the current link moves nothing beside it. The weight is set on the helper's span, never on the element, so a label that is not a string stays regular. The selected `SegmentedControl` segment, `SectionShell`'s current link and `Nav`'s current link at 48rem and wider turn bold, each a label that sets its own element's width. A new element whose label turns bold does the same, and its spec calls `expectSteadyWidth` (`browser/rules/steady.ts`). A row or card, whose width is its container's, shows selection by colour, fill or a bar, never by weight: `Rail`'s current link and `Nav`'s rows under 48rem do.
 
 ## Layout
 
