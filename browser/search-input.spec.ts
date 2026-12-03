@@ -209,6 +209,34 @@ test('controlled, it reports what is typed and shows only the value it is given'
   await expect(box(page)).toHaveValue('x')
 })
 
+test('the clear button draws a 24px icon', async ({ page }) => {
+  await mount(page, { label: 'Filter', defaultValue: 'x' })
+  const box = (await clear(page).locator('.mc-icon').boundingBox())!
+  expect([box.width, box.height]).toEqual([24, 24])
+})
+
+test('an icon beside text is 1.25em, and stays on the line', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(
+        'p',
+        { id: 'line', style: { fontSize: '20px' } },
+        'Done ',
+        h(ui.CheckIcon),
+      ),
+    )
+  })
+  const icon = page.locator('#line .mc-icon')
+  const box = (await icon.boundingBox())!
+  expect([box.width, box.height]).toEqual([25, 25])
+  expect(await icon.evaluate((el) => getComputedStyle(el).display)).toBe(
+    'inline-block',
+  )
+})
+
 test('the engine draws no clear button of its own', async ({ page }) => {
   await mount(page, { label: 'Filter', defaultValue: 'ab' })
   // With the library's button hidden, the input's end half, past the text,

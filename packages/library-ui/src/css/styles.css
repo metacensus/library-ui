@@ -929,9 +929,8 @@
     outline-offset: 1px;
   }
 
-  /* Icon: sized by --mc-icon-size, 1.25em beside text; an icon-only control
-     sets 1.5rem. */
   .mc-icon {
+    display: inline-block;
     flex: none;
     inline-size: var(--mc-icon-size, 1.25em);
     block-size: var(--mc-icon-size, 1.25em);

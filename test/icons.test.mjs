@@ -65,6 +65,18 @@ for (const name of icons) {
     assert.equal(named['aria-label'], 'Close')
     assert.equal(named['aria-hidden'], undefined)
     assert.equal(named.class, 'mc-icon x')
+    assert.equal(Icon.displayName, name)
+
+    // A caller's props never override the switch.
+    for (const props of [
+      { 'aria-hidden': false },
+      { 'aria-label': 'Nope' },
+      { label: '' },
+    ]) {
+      const bare = attrs(renderToStaticMarkup(h(Icon, props)))
+      assert.equal(bare['aria-hidden'], 'true', JSON.stringify(props))
+      assert.equal(bare.role, undefined, JSON.stringify(props))
+    }
   })
 }
 

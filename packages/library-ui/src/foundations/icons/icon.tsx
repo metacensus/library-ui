@@ -6,11 +6,8 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
   label?: string
 }
 
-/** Builds an icon from its paths: a 24-unit viewBox, no fill, a 2-wide
- *  `currentColor` stroke with round caps and joins, and class `mc-icon`, sized
- *  by `--mc-icon-size`. `source` credits where the drawing came from: a Lucide
- *  name (ISC, LICENSES/ISC.txt) or `drawn here`. */
-export function icon(source: string, paths: readonly string[]) {
+/** `source` credits the drawing: a Lucide name (ISC) or `drawn here`. */
+export function icon(name: string, source: string, paths: readonly string[]) {
   function Icon({ label, className, ...props }: IconProps) {
     return (
       <svg
@@ -20,17 +17,17 @@ export function icon(source: string, paths: readonly string[]) {
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
-        {...(label === undefined
-          ? { 'aria-hidden': true }
-          : { role: 'img', 'aria-label': label })}
         {...props}
+        {...(label
+          ? { role: 'img', 'aria-label': label }
+          : { 'aria-hidden': true })}
         className={cn('mc-icon', className)}
       >
-        {paths.map((d) => (
-          <path key={d} d={d} />
+        {paths.map((d, i) => (
+          <path key={i} d={d} />
         ))}
       </svg>
     )
   }
-  return Object.assign(Icon, { source })
+  return Object.assign(Icon, { displayName: name, source })
 }
