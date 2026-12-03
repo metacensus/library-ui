@@ -32,18 +32,29 @@ for (const [i, path] of pages.entries()) {
     })
     page.on('pageerror', (error) => errors.push(error.message))
     const response = await page.goto(path)
-    // An island hydrates after the load event, a `client:visible` one once scrolled into view.
+    // An island hydrates after the load event, a `client:visible` one once
+    // scrolled into view. `astro-island` has no box (`display: contents`) and
+    // Astro observes its children, so a child is what scrolls.
     await page.evaluate(async () => {
       for (const island of document.querySelectorAll('astro-island[ssr]')) {
-        island.scrollIntoView()
+        island.firstElementChild?.scrollIntoView()
         await new Promise((resolve) => setTimeout(resolve, 50))
       }
     })
-    await page.waitForFunction(
-      () => !document.querySelector('astro-island[ssr]'),
-    )
+    await page
+      .waitForFunction(() => !document.querySelector('astro-island[ssr]'), {
+        timeout: 5_000,
+      })
+      .catch(() => {})
     await page.waitForLoadState('networkidle')
     expect(response?.status()).toBe(200)
     expect(errors).toEqual([])
+    expect(
+      await page
+        .locator('astro-island[ssr]')
+        .evaluateAll((islands) =>
+          islands.map((island) => island.getAttribute('component-url')),
+        ),
+    ).toEqual([])
   })
 }
