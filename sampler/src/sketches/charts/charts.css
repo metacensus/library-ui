@@ -1,0 +1,175 @@
+.cx-rules,
+.cx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.cx-rules {
+  max-width: 64rem;
+  margin-bottom: 1.5rem;
+}
+.cx-rules caption,
+.cx-table caption {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  text-align: start;
+}
+.cx-rules th,
+.cx-rules td,
+.cx-table th,
+.cx-table td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--mc-hairline);
+  text-align: start;
+  vertical-align: top;
+}
+.cx-split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (width < 60rem) {
+  .cx-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cx-app {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius);
+  background: var(--mc-ground);
+  color: var(--mc-ink);
+}
+.cx-app h2 {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+}
+.cx-app h2:first-child {
+  margin-top: 0;
+}
+.cx-sub {
+  margin: -0.5rem 0 0;
+  color: var(--mc-ink-secondary);
+  font-size: 0.8rem;
+}
+.cx-sim {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--mc-line-accent);
+  border-radius: var(--mc-radius);
+}
+.cx-sim h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.cx-check summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.cx-check .cx-table {
+  font-size: 0.75rem;
+}
+
+/* The chart: recessive axes, ink text, thin marks. */
+.cx-chart {
+  inline-size: 100%;
+}
+.cx-svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--mc-font-sans);
+}
+.cx-svg text {
+  fill: var(--mc-ink);
+  font-size: 12px;
+}
+.cx-axis text {
+  fill: var(--mc-ink-secondary);
+  font-size: 11px;
+}
+.cx-axis .cx-axis-label {
+  fill: var(--mc-ink-secondary);
+  font-size: 11px;
+}
+.cx-grid {
+  stroke: var(--mc-hairline);
+  stroke-width: 1;
+}
+.cx-baseline {
+  stroke: var(--mc-line-input);
+  stroke-width: 1;
+}
+.cx-ref line {
+  stroke: var(--mc-ink-secondary);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+.cx-ref text {
+  fill: var(--mc-ink-secondary);
+  font-size: 11px;
+}
+.cx-interval line {
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.cx-point {
+  stroke: var(--mc-ground);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.cx-svg .cx-strong {
+  font-weight: 700;
+}
+.cx-svg .cx-value {
+  fill: var(--mc-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.cx-divider {
+  stroke: var(--mc-line-input);
+}
+.cx-hit {
+  fill: transparent;
+}
+.cx-row,
+.cx-event {
+  cursor: default;
+  outline: none;
+}
+.cx-row:hover .cx-hit,
+.cx-row[data-active] .cx-hit {
+  fill: var(--mc-tint-blue-fill);
+}
+.cx-event:hover .cx-hit,
+.cx-event[data-active] .cx-hit {
+  fill: none;
+  stroke: var(--mc-ink-accent);
+  stroke-width: 2;
+}
+.cx-row[data-active] .cx-hit {
+  stroke: var(--mc-ink-accent);
+  stroke-width: 2;
+}
+.cx-readout {
+  min-block-size: 1.5rem;
+  margin: 0;
+  color: var(--mc-ink);
+  font-size: 0.875rem;
+}
+.cx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+.cx-legend li {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}

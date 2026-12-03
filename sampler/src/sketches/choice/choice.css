@@ -1,0 +1,392 @@
+.ch-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ch-rules {
+  width: 100%;
+  max-width: 64rem;
+  margin-bottom: 1.5rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.ch-rules caption {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  text-align: start;
+}
+.ch-rules th,
+.ch-rules td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--mc-hairline);
+  text-align: start;
+  vertical-align: top;
+}
+.ch-rules-group th {
+  padding-top: 0.9rem;
+  color: var(--mc-ink-accent);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--mc-line-accent);
+  border-radius: var(--mc-radius);
+}
+.ch-app {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius);
+  background: var(--mc-surface);
+}
+.ch-address {
+  margin: -0.5rem 0 0;
+  color: var(--mc-ink-secondary);
+  font-size: 0.8rem;
+}
+.ch-judge {
+  max-width: 52rem;
+  margin-top: 1rem;
+}
+
+/* X-ray. */
+.ch-named[data-xray] {
+  padding: 0 0.5rem 0.5rem;
+  border: 1px dashed var(--mc-line-accent);
+  border-radius: var(--mc-radius);
+}
+.ch-tag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin: 0 -0.5rem 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--mc-radius) var(--mc-radius) 0 0;
+  background: var(--mc-tint-purple-fill);
+  color: var(--mc-tint-purple-ink);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+.ch-tag span {
+  margin-inline-start: auto;
+  opacity: 0.8;
+}
+
+/* Tabs: one look for both modes. */
+.ch-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--mc-hairline);
+}
+.ch-tab {
+  margin-bottom: -1px;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-tab:hover {
+  border-bottom-color: var(--mc-hairline);
+}
+.ch-tab[aria-current='page'],
+.ch-tab[aria-selected='true'] {
+  border-bottom-color: var(--mc-ink-accent);
+  color: var(--mc-ink-accent);
+  font-weight: 700;
+}
+
+/* Steady: a label that turns bold keeps its width. A hidden bold copy,
+   silent to screen readers, holds the space either way. */
+.ch-steady {
+  justify-items: center;
+  display: inline-grid;
+}
+.ch-steady::after {
+  content: attr(data-label) / '';
+  block-size: 0;
+  overflow: hidden;
+  font-weight: 700;
+  visibility: hidden;
+  user-select: none;
+}
+.ch-tab:focus-visible,
+.ch-tabpanel:focus-visible {
+  outline: 2px solid var(--mc-ink-accent);
+  outline-offset: 2px;
+}
+.ch-tabpanel {
+  padding: 0.75rem 0;
+}
+.ch-tabpanel blockquote {
+  margin: 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--mc-line-accent);
+}
+.ch-source {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+/* Stepper: one bar, cut into chevrons. */
+.ch-stepper {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.ch-stepper li {
+  --cut: 0.75rem;
+  display: flex;
+  flex: 1;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.5rem;
+  margin-inline-start: calc(var(--cut) * -1 + 3px);
+  padding-inline: calc(var(--cut) + 0.5rem);
+  background: color-mix(in srgb, var(--mc-grey-mid) 28%, var(--mc-ground));
+  color: var(--mc-ink);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% 50%,
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    var(--cut) 50%
+  );
+}
+.ch-stepper li:first-child {
+  margin-inline-start: 0;
+  border-radius: var(--mc-radius) 0 0 var(--mc-radius);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% 50%,
+    calc(100% - var(--cut)) 100%,
+    0 100%
+  );
+}
+.ch-stepper li:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--cut) 50%);
+}
+.ch-stepper li[data-state='done'] {
+  background: var(--mc-tint-purple-fill);
+  color: var(--mc-tint-purple-ink);
+}
+.ch-stepper li[data-state='current'] {
+  background: var(--mc-fill-solid);
+  color: var(--mc-ink-on-fill);
+}
+.ch-step-mark {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Layout. */
+.ch-author {
+  display: grid;
+  gap: 1rem;
+}
+.ch-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (width < 60rem) {
+  .ch-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ch-filters {
+  display: grid;
+  gap: 0.75rem;
+}
+.ch-tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tasks li {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--mc-hairline);
+  font-size: 0.875rem;
+}
+[data-density='comfortable'] .ch-tasks li {
+  padding: 0.75rem 0.5rem;
+}
+.ch-tasks li span {
+  color: var(--mc-ink-secondary);
+}
+.ch-tasks li[aria-current] {
+  box-shadow: inset 3px 0 0 var(--mc-ink-accent);
+  background: var(--mc-tint-purple-fill);
+  color: var(--mc-ink-accent);
+}
+.ch-task {
+  display: grid;
+  gap: 1rem;
+}
+.ch-task h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.ch-plain {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+.ch-confirm-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ToggleGroup: separate pills, so it doesn't read as one joined choice. */
+.ch-toggles-wrap {
+  display: grid;
+  gap: 0.375rem;
+}
+.ch-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.ch-toggle {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--mc-line-input);
+  border-radius: 999px;
+  background: var(--mc-ground);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.ch-toggle[aria-pressed='true'] {
+  border-color: var(--mc-ink-accent);
+  background: var(--mc-tint-purple-fill);
+  color: var(--mc-ink-accent);
+  font-weight: 700;
+}
+.ch-toggle:focus-visible {
+  outline: 2px solid var(--mc-ink-accent);
+  outline-offset: 2px;
+}
+
+/* ChoiceCards. */
+.ch-cards {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ch-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+.ch-card {
+  --tone-ink: var(--mc-ink-accent);
+  --tone-fill: var(--mc-tint-purple-fill);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--mc-line-input);
+  border-inline-start: 6px solid var(--tone-ink);
+  border-radius: var(--mc-radius);
+  background: linear-gradient(to right, var(--tone-fill), var(--mc-ground) 60%);
+  cursor: pointer;
+}
+.ch-card[data-tone='purple'] {
+  --tone-ink: var(--mc-tint-purple-ink);
+  --tone-fill: var(--mc-tint-purple-fill);
+}
+.ch-card[data-tone='blue'] {
+  --tone-ink: var(--mc-tint-blue-ink);
+  --tone-fill: var(--mc-tint-blue-fill);
+}
+.ch-card[data-tone='red'] {
+  --tone-ink: var(--mc-tint-red-ink);
+  --tone-fill: var(--mc-tint-red-fill);
+}
+.ch-card[data-tone='grey'] {
+  --tone-ink: var(--mc-tint-grey-ink);
+  --tone-fill: var(--mc-tint-grey-fill);
+}
+.ch-card input {
+  grid-row: span 2;
+  margin-top: 0.2rem;
+}
+.ch-card-label {
+  color: var(--tone-ink);
+  font-weight: 700;
+}
+.ch-card-desc {
+  color: var(--mc-ink-secondary);
+  font-size: 0.8rem;
+}
+.ch-card:has(:checked) {
+  border-color: var(--tone-ink);
+  outline: 2px solid var(--tone-ink);
+  background: var(--tone-fill);
+}
+.ch-card:has(:focus-visible) {
+  outline: 2px solid var(--mc-ink-accent);
+  outline-offset: 2px;
+}
+.ch-cards:disabled .ch-card {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Checkbox and radio, before and after. */
+.ch-inputs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.ch-inputs {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius);
+}
+.ch-inputs legend {
+  padding-inline: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.ch-inputs label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.875rem;
+}

@@ -1,0 +1,261 @@
+/* StatusChip: one tone per meaning, always with words and a glyph. */
+.cd-status {
+  --tone-ink: var(--mc-tint-grey-ink);
+  --tone-fill: var(--mc-tint-grey-fill);
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding: 0.1rem 0.55rem 0.1rem 0.4rem;
+  border: 1px solid var(--tone-ink);
+  border-radius: 999px;
+  background: var(--tone-fill);
+  color: var(--tone-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.cd-status[data-tone='positive'] {
+  --tone-ink: var(--mc-tint-purple-ink);
+  --tone-fill: var(--mc-tint-purple-fill);
+}
+.cd-status[data-tone='caution'] {
+  --tone-ink: light-dark(var(--mc-gold-bold), var(--mc-gold-mid));
+  --tone-fill: light-dark(
+    var(--mc-gold-tint),
+    color-mix(in srgb, var(--mc-gold-bold) 25%, var(--mc-ground))
+  );
+}
+.cd-status[data-tone='problem'] {
+  --tone-ink: var(--mc-tint-red-ink);
+  --tone-fill: var(--mc-tint-red-fill);
+}
+.cd-status[data-tone='progress'] {
+  --tone-ink: var(--mc-tint-blue-ink);
+  --tone-fill: var(--mc-tint-blue-fill);
+}
+.cd-status-glyph {
+  display: grid;
+  place-items: center;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: var(--tone-ink);
+  color: var(--mc-ground);
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+.cd-status-dot {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--tone-ink);
+}
+
+/* Card. */
+.cd-card {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius);
+  background: var(--mc-card, var(--mc-ground));
+  color: var(--mc-ink);
+}
+.cd-card[data-link]:hover {
+  border-color: var(--mc-line-accent);
+}
+.cd-card[data-current] {
+  box-shadow: inset 4px 0 0 var(--mc-ink-accent);
+  border-color: var(--mc-line-accent);
+}
+.cd-card:has(.cd-link:focus-visible) {
+  outline: 2px solid var(--mc-ink-accent);
+  outline-offset: 2px;
+}
+.cd-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: start;
+  justify-content: space-between;
+}
+.cd-titles {
+  min-width: 0;
+}
+.cd-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.cd-meta {
+  margin: 0.15rem 0 0;
+  color: var(--mc-ink-secondary);
+  font-size: 0.8rem;
+}
+.cd-link {
+  color: inherit;
+  text-decoration: none;
+}
+.cd-link:hover {
+  color: var(--mc-ink-accent);
+  text-decoration: underline;
+}
+.cd-link:focus-visible {
+  outline: none;
+}
+/* The stretched link: the whole card is the link's target area. */
+.cd-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+/* Anything interactive in a link card sits above the stretched link. */
+.cd-card[data-link] :is(button, .cd-tags, .cd-foot) {
+  position: relative;
+  z-index: 1;
+}
+.cd-toggle {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cd-toggle::before {
+  flex: none;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(-45deg);
+  transition: transform 150ms;
+}
+.cd-toggle[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+.cd-toggle:hover {
+  color: var(--mc-ink-accent);
+}
+.cd-toggle:focus-visible {
+  outline: 2px solid var(--mc-ink-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-toggle::before {
+    transition: none;
+  }
+}
+.cd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.cd-summary {
+  margin: 0;
+  color: var(--mc-ink-secondary);
+  font-size: 0.875rem;
+}
+.cd-body {
+  display: grid;
+  gap: 0.6rem;
+}
+.cd-body[hidden] {
+  display: none;
+}
+.cd-body > * {
+  margin: 0;
+}
+.cd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--mc-hairline);
+}
+
+/* Sketch 4's page. */
+.cd-rules-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.cd-rules {
+  flex: 1 1 26rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.cd-rules caption {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  text-align: start;
+}
+.cd-rules th,
+.cd-rules td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--mc-hairline);
+  text-align: start;
+  vertical-align: top;
+}
+.cd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: end;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--mc-line-accent);
+  border-radius: var(--mc-radius);
+}
+.cd-app {
+  padding: 1.25rem;
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius);
+  background: var(--mc-surface);
+}
+.cd-app-title {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+.cd-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (width < 60rem) {
+  .cd-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cd-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cd-detail {
+  display: grid;
+  gap: 1rem;
+}
+.cd-detail-title {
+  margin: 0;
+}
+.cd-quote {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--mc-line-accent);
+}
+.cd-judge {
+  max-width: 52rem;
+  margin-top: 1rem;
+}

@@ -1,0 +1,20 @@
+---
+import '../../sketches/sketches.css'
+import '../../sketches/feedback/feedback.css'
+import Sampler from '../../layouts/Sampler.astro'
+import FeedbackSketch from '../../sketches/feedback/FeedbackSketch'
+---
+
+<Sampler title="Sketch: feedback">
+  <p class="sketch-banner">
+    Sketch: a proposal to critique, not a shipped element. Nothing saves or
+    downloads.
+  </p>
+  <h1>Notice, StatusLine and Toast</h1>
+  <p class="note">
+    Three ways an app tells you something, each for one kind of message. A
+    pretend review task on the left; on the right, buttons that make things
+    happen to it.
+  </p>
+  <FeedbackSketch client:only="react" />
+</Sampler>
