@@ -33,9 +33,12 @@ for (const [i, path] of pages.entries()) {
     page.on('pageerror', (error) => errors.push(error.message))
     const response = await page.goto(path)
     // An island hydrates after the load event, a `client:visible` one once scrolled into view.
-    for (const island of await page.locator('astro-island[ssr]').all()) {
-      await island.scrollIntoViewIfNeeded()
-    }
+    await page.evaluate(async () => {
+      for (const island of document.querySelectorAll('astro-island[ssr]')) {
+        island.scrollIntoView()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+    })
     await page.waitForFunction(
       () => !document.querySelector('astro-island[ssr]'),
     )
