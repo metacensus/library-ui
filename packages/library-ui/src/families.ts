@@ -7,12 +7,14 @@ export const FAMILIES = [
   {
     id: 'foundations',
     name: 'Foundations',
-    holds: 'The helpers and primitives every other family builds on.',
+    holds:
+      'The helpers every family may draw on: class names, reveal motion and citation formats.',
   },
   {
     id: 'brand',
     name: 'Brand',
-    holds: "The marks, the organization's facts and the site's links.",
+    holds:
+      "The marks, the organization's facts, JSON-LD and links, and its audience and contributor pictograms.",
   },
   {
     id: 'controls',
@@ -55,7 +57,7 @@ export type Family = (typeof FAMILIES)[number]['id']
  * sampler's `shows` lists it: a main-entry binding bare, any other entry's
  * binding or file under that entry's path.
  */
-export const FAMILY_OF = {
+export const FAMILY_OF: Readonly<Record<string, Family>> = {
   cn: 'foundations',
   Reveal: 'foundations',
   formatBibtex: 'foundations',
@@ -156,4 +158,4 @@ export const FAMILY_OF = {
   'pdf/quadFromRect': 'evidence',
   'pdf/quadsFromFractions': 'evidence',
   'pdf.css': 'evidence',
-} as const satisfies Record<string, Family>
+}

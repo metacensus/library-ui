@@ -7,10 +7,13 @@ const layers =
 const families =
   'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
 
-const statics = [
-  { regex: '(^|/)app(/|$)', message: layers },
-  { regex: '(^|/)index(\\.js)?$', message: layers },
-  { regex: '^@metacensus/library-ui(/pdf)?$', message: layers },
+const self =
+  'A component imports its own package by a relative path into a family, never through an entry, so the family and layer rules see it.'
+
+const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
+const entries = [
+  { regex: '^(\\.\\./)+index(\\.js)?$', message: self },
+  { regex: '^@metacensus/library-ui(/|$)', message: self },
 ]
 
 /** The rules failing an import, static or dynamic, whose source matches a pattern. */
@@ -48,9 +51,9 @@ export default tseslint.config(
       {
         files: [`${dir}/**`],
         ignores: [`${dir}/app/**`],
-        rules: restrict([...statics, ...up]),
+        rules: restrict([...statics, ...entries, ...up]),
       },
-      ...(up.length ? [{ files: [`${dir}/app/**`], rules: restrict(up) }] : []),
+      { files: [`${dir}/app/**`], rules: restrict([...entries, ...up]) },
     ]
   }),
 )

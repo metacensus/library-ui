@@ -45,6 +45,8 @@ Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES
 - **Records**: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox); app: `DataTable`, `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape; the floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper).
 - **Evidence**: app: the [PDF](#pdf) reader, at `@metacensus/library-ui/pdf`.
 
+Entries with no family directory belong to a family all the same: `tokens.css`, `fonts.css` and `styles.css` to Foundations, `pdf.css` to Evidence, and `marks/*.svg` to Brand.
+
 Within a family, each component is in one of two layers:
 
 - **Static** (`src/<family>/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
