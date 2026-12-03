@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
+import { expectFloats } from './rules/floats'
 
 type Mount = {
   label?: string
@@ -194,3 +195,13 @@ test('before hydration, axe passes on the collapsed trigger in light and dark', 
   await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
   await axe(page)
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its panel floats on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await trigger(page).click()
+    await expectFloats(page.locator('.mc-popover'), scheme)
+  })
