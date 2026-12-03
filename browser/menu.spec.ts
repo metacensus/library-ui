@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
+import { expectFloats } from './rules/floats'
 
 const actions = {
   trigger: 'Actions',
@@ -318,3 +319,13 @@ test('before hydration, axe passes on the collapsed trigger in light and dark', 
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its panel floats on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await trigger(page).click()
+    await expectFloats(page.locator('.mc-popover'), scheme)
+  })
