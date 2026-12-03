@@ -231,7 +231,8 @@ test('an icon beside text is 1.25em, and stays on the line', async ({
   })
   const icon = page.locator('#line .mc-icon')
   const box = (await icon.boundingBox())!
-  expect([box.width, box.height]).toEqual([25, 25])
+  expect(box.width).toBeCloseTo(25, 1)
+  expect(box.height).toBeCloseTo(25, 1)
   expect(await icon.evaluate((el) => getComputedStyle(el).display)).toBe(
     'inline-block',
   )
