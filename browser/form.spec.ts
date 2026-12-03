@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -137,6 +138,84 @@ test('an arrow key moves the radio’s ring with its focus', async ({ page }) =>
   await page.keyboard.press('ArrowDown')
   await expect(page.getByLabel('Pro')).toBeFocused()
   expect(await ring(page)).toEqual(['solid', '2px'])
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the checkbox and radios are drawn in ${scheme}: checked, indeterminate, invalid and not`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    const box = page.getByLabel('Subscribe')
+    await expectDrawnChoice(box, 'unchecked', scheme)
+    await box.check()
+    await expectDrawnChoice(box, 'checked', scheme)
+    await box.evaluate((el: HTMLInputElement) => {
+      el.checked = false
+      el.indeterminate = true
+    })
+    await expectDrawnChoice(box, 'indeterminate', scheme)
+    await box.evaluate((el: HTMLInputElement) => {
+      el.indeterminate = false
+      el.setAttribute('aria-invalid', 'true')
+    })
+    await expectDrawnChoice(box, 'invalid', scheme)
+    await expectDrawnChoice(page.getByLabel('Plus'), 'checked', scheme)
+    await expectDrawnChoice(
+      page.getByLabel('Basic', { exact: true }),
+      'unchecked',
+      scheme,
+    )
+  })
+}
+
+test('each input sits on its label’s first line', async ({ page }) => {
+  for (const name of ['Subscribe', 'Basic', 'Plus', 'Pro'])
+    await expectChoiceOnFirstLine(page.getByLabel(name, { exact: true }))
+})
+
+const transitions = (page: Page) =>
+  page
+    .getByLabel('Subscribe')
+    .evaluate((el) =>
+      [getComputedStyle(el), getComputedStyle(el, '::before')].map(
+        (s) => s.transitionDuration,
+      ),
+    )
+
+test('the inputs move unless motion is stopped by the OS or by `still`', async ({
+  page,
+}) => {
+  expect(await transitions(page)).not.toContain('0s')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await transitions(page)).toEqual(['0s', '0s'])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  expect(await transitions(page)).toEqual(['0s', '0s'])
+})
+
+const appearance = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('input.mc-choice-input')].map(
+      (el) => getComputedStyle(el).appearance,
+    ),
+  )
+
+test('the inputs are the platform’s on paper', async ({ page }) => {
+  expect(await appearance(page)).toEqual(Array(4).fill('none'))
+  await page.emulateMedia({ media: 'print' })
+  expect(await appearance(page)).toEqual(Array(4).fill('auto'))
+})
+
+test('the inputs are the platform’s in forced colours', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'forced colours is emulated in Chromium',
+  )
+  await page.emulateMedia({ forcedColors: 'active' })
+  expect(await appearance(page)).toEqual(Array(4).fill('auto'))
 })
 
 test('the form, its error shown, has no accessibility violations in light and dark', async ({
