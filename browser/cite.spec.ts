@@ -115,3 +115,17 @@ test('the open panel has no accessibility violations in light and dark', async (
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
 })
+
+test('the button draws its icon 24px, in the ink, hidden from a reader', async ({
+  page,
+}) => {
+  const icon = button(page).locator('.mc-icon')
+  const box = (await icon.boundingBox())!
+  expect([box.width, box.height]).toEqual([24, 24])
+  await expect(icon).toHaveAttribute('aria-hidden', 'true')
+  const [stroke, color] = await icon.evaluate((el) => [
+    getComputedStyle(el).stroke,
+    getComputedStyle(el).color,
+  ])
+  expect(stroke).toBe(color)
+})

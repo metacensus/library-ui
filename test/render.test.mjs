@@ -213,6 +213,10 @@ const STATIC = {
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
+  CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
+  SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   FlavorChip: {
     props: { flavor: 'both' },
     label: ['Engineering and Quantitative science'],

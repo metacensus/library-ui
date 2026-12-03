@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const root = join(import.meta.dirname, '..')
+const src = join(root, 'packages/library-ui/src')
+const dist = join(root, 'packages/library-ui/dist')
+const ui = await import('@metacensus/library-ui')
+
+/** The files under `dir`, as paths from it, that `keep` accepts. */
+const files = (dir, keep) =>
+  readdirSync(dir, { recursive: true }).filter((file) => keep(file))
+
+const icons = files(join(src, 'foundations/icons'), (file) =>
+  file.endsWith('Icon.tsx'),
+).map((file) => file.replace(/\.tsx$/, ''))
+
+test('the library has icons, each one file named for its export', () => {
+  assert.ok(icons.length > 0)
+  for (const name of icons) assert.equal(typeof ui[name], 'function', name)
+  assert.deepEqual(
+    Object.keys(ui)
+      .filter((name) => name.endsWith('Icon') && name !== 'AudienceIcon')
+      .sort(),
+    [...icons].sort(),
+    'exported icons beside the files in foundations/icons',
+  )
+})
+
+for (const name of icons) {
+  test(`${name} is a stroke SVG in currentColor that names its source and its label`, async () => {
+    const Icon = ui[name]
+    assert.match(Icon.source, /^(Lucide [a-z0-9-]+|drawn here)$/)
+
+    const plain = renderToStaticMarkup(h(Icon))
+    const attrs = (markup) => {
+      const open = markup.match(/^<svg([^>]*)>/)?.[1] ?? ''
+      return Object.fromEntries(
+        [...open.matchAll(/ ([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]),
+      )
+    }
+    assert.deepEqual(attrs(plain), {
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true',
+      class: 'mc-icon',
+    })
+    assert.match(plain, /<path d="[^"]+"><\/path>/)
+    assert.doesNotMatch(
+      plain,
+      /<(text|title)\b|fill="(?!none)|stroke="(?!currentColor)/,
+    )
+
+    const named = attrs(
+      renderToStaticMarkup(h(Icon, { label: 'Close', className: 'x' })),
+    )
+    assert.equal(named.role, 'img')
+    assert.equal(named['aria-label'], 'Close')
+    assert.equal(named['aria-hidden'], undefined)
+    assert.equal(named.class, 'mc-icon x')
+  })
+}
+
+test('the icon files in dist are the ones in source', () => {
+  const built = files(join(dist, 'foundations/icons'), (file) =>
+    file.endsWith('Icon.js'),
+  )
+  assert.deepEqual(built.sort(), icons.map((name) => `${name}.js`).sort())
+})
+
+/** A package's source files of `extension`, as their path and text. */
+const sources = (...extensions) =>
+  ['library-ui', 'library-ui-astro'].flatMap((pkg) => {
+    const dir = join(root, 'packages', pkg, 'src')
+    return files(dir, (file) => extensions.some((e) => file.endsWith(e))).map(
+      (file) => ({
+        file: `${pkg}/src/${file}`,
+        text: readFileSync(join(dir, file), 'utf8'),
+      }),
+    )
+  })
+
+/** Source that draws an SVG that is no icon: a page's marks, placed from the
+ *  quads of a PDF. */
+const NOT_ICONS = ['library-ui/src/evidence/app/pdf/marks.tsx']
+
+test('no inline svg in package source but the icons, the brand and a PDF overlay', () => {
+  const inline = sources('.tsx', '.ts', '.astro')
+    .filter(({ text }) => /<svg\b/.test(text))
+    .map(({ file }) => file)
+    .filter(
+      (file) =>
+        !/^library-ui\/src\/(foundations\/icons|brand)\//.test(file) &&
+        !NOT_ICONS.includes(file),
+    )
+  assert.deepEqual(inline, [])
+  assert.ok(sources('.tsx').some(({ file }) => NOT_ICONS.includes(file)))
+})
+
+/** Arrows, mathematical and misc arrows, geometric shapes, miscellaneous
+ *  symbols and dingbats (which hold every check and cross), the multiplication
+ *  sign and the n-ary times operator. */
+const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿]/u
+
+/** The text with `\2192`, `→` and `\u{2192}` spelled as the character. */
+const unescaped = (text) =>
+  text.replace(
+    /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|([0-9a-f]{1,6}) ?)/gi,
+    (all, a, b, c) => {
+      const code = parseInt(a ?? b ?? c, 16)
+      return code <= 0x10ffff ? String.fromCodePoint(code) : all
+    },
+  )
+
+/** The characters in `text` that stand in for an icon. */
+const glyphs = (text) => [...unescaped(text)].filter((c) => GLYPH.test(c))
+
+test('glyphs finds a character used as an icon, spelled or escaped, and no other', () => {
+  for (const c of ['→', '✓', '✕', '×', '◉', '⚙']) {
+    assert.deepEqual(glyphs(`a ${c} b`), [c], c)
+  }
+  assert.deepEqual(glyphs("content: '\\2192'"), ['→'])
+  assert.deepEqual(glyphs("'\\u2713'"), ['✓'])
+  assert.deepEqual(glyphs("'\\u{1F600}\\u{2715}'"), ['✕'])
+  assert.deepEqual(glyphs("an em dash —, an ellipsis …, ·, '\\27'"), [])
+})
+
+test('no arrow, dingbat, geometric shape, check or multiplication character in package source or a CSS content value', () => {
+  const found = sources('.ts', '.tsx', '.astro', '.mjs', '.css').flatMap(
+    ({ file, text }) =>
+      glyphs(file.endsWith('.css') ? text.replace(/\/\*.*?\*\//gs, '') : text)
+        .length
+        ? [file]
+        : [],
+  )
+  assert.deepEqual(found, [])
+})

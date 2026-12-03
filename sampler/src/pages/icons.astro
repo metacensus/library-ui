@@ -1,0 +1,60 @@
+---
+import { CheckIcon, CloseIcon, QuoteIcon, SlidersIcon } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Sampler from '../layouts/Sampler.astro'
+
+export const shows = ['CheckIcon', 'CloseIcon', 'QuoteIcon', 'SlidersIcon']
+
+const icons = [
+  { id: 'CheckIcon', Icon: CheckIcon },
+  { id: 'CloseIcon', Icon: CloseIcon },
+  { id: 'QuoteIcon', Icon: QuoteIcon },
+  { id: 'SlidersIcon', Icon: SlidersIcon },
+]
+---
+
+<Sampler title="Icons">
+  <h1>Icons</h1>
+  <p>
+    Stroke SVGs in <code>currentColor</code>, sized by <code>--mc-icon-size</code>: 1.25em beside
+    text, 1.5rem in an icon-only control. Unlabelled they are hidden from a screen reader; with
+    <code>label</code> they are an image it names.
+  </p>
+
+  {
+    icons.map(({ id, Icon }) => (
+      <Example id={id} title={id} props={`label; className. Source: ${Icon.source}`}>
+        <div class="row">
+          <span class="beside">
+            <Icon /> Beside text
+          </span>
+          <button type="button" class="alone" aria-label={`${id}, icon-only`}>
+            <Icon />
+          </button>
+          <Icon label={`${id}, labelled`} />
+          <span class="note">unlabelled beside text, in an icon-only control, labelled</span>
+        </div>
+      </Example>
+    ))
+  }
+</Sampler>
+
+<style is:global>
+  .beside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .alone {
+    --mc-icon-size: 1.5rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--mc-hairline);
+    border-radius: 999px;
+    background: var(--mc-card);
+    color: var(--mc-ink);
+  }
+</style>
