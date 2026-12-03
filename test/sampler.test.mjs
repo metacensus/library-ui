@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
+import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 const root = join(import.meta.dirname, '..')
 
 /** Each package's entries that are input to a consumer's toolchain: nothing
  *  a page renders. */
 const NOT_ELEMENTS = {
   'packages/library-ui': new Set([
+    './families',
     './pdf/anchor.schema.json',
     './pdf-assets/*',
     './theme.css',
@@ -125,6 +127,56 @@ test('every published element is shown by a page, and nothing else is named', as
   )
 })
 
+/** The family of each published file with no family directory behind it. */
+const UNHOUSED = [
+  [/^(tokens|fonts|styles)\.css$/, 'foundations'],
+  [/^pdf\.css$/, 'evidence'],
+  [/^marks\/.+\.svg$/, 'brand'],
+]
+
+test('every published element of library-ui has one family, the one it lives in', async () => {
+  const base = join(root, 'packages/library-ui')
+  const not = NOT_ELEMENTS['packages/library-ui']
+  const elements = await published('packages/library-ui', not)
+  const lives = {}
+  const index = readFileSync(join(base, 'src/index.ts'), 'utf8')
+  for (const [, names, family, path] of index.matchAll(
+    /^export (\*|\{[^}]*\}) from '\.\/([^/]+)\/([^']+)'/gm,
+  )) {
+    const bindings =
+      names === '*'
+        ? Object.keys(await import(join(base, 'dist', family, path)))
+        : names
+            .slice(1, -1)
+            .split(',')
+            .map((name) => name.trim())
+            .filter((name) => name && !name.startsWith('type '))
+    for (const name of bindings) lives[name] = family
+  }
+  const { exports } = JSON.parse(
+    readFileSync(join(base, 'package.json'), 'utf8'),
+  )
+  for (const [entry, target] of Object.entries(exports)) {
+    if (entry === '.' || not.has(entry) || !target.default) continue
+    const family = target.default.split('/')[2]
+    for (const name of Object.keys(await import(join(base, target.default)))) {
+      lives[`${entry.slice(2)}/${name}`] = family
+    }
+  }
+  for (const name of elements) {
+    const [, family] = UNHOUSED.find(([pattern]) => pattern.test(name)) ?? []
+    if (family) lives[name] = family
+  }
+
+  assert.deepEqual(Object.keys(FAMILY_OF).sort(), elements.sort())
+  assert.deepEqual({ ...FAMILY_OF }, lives)
+  const ids = FAMILIES.map(({ id }) => id)
+  assert.deepEqual(
+    Object.values(FAMILY_OF).filter((family) => !ids.includes(family)),
+    [],
+  )
+})
+
 /** Each source file under a sampler directory, as its path and its text. */
 const sources = (dir) =>
   readdirSync(join(root, dir), { recursive: true })
@@ -137,18 +189,18 @@ test('every app component is composed by the app, or the layout', async () => {
   const entries = new Set(
     (
       await Promise.all(
-        ['index.js', 'app/pdf/index.js'].map(
+        ['index.js', 'evidence/app/pdf/index.js'].map(
           (entry) => import(join(core, entry)),
         ),
       )
     ).flatMap(Object.keys),
   )
-  const modules = readdirSync(join(core, 'app'), { recursive: true }).filter(
-    (file) => file.endsWith('.js'),
+  const modules = readdirSync(core, { recursive: true }).filter(
+    (file) => file.endsWith('.js') && file.split('/')[1] === 'app',
   )
   const components = new Set()
   for (const file of modules) {
-    for (const name of Object.keys(await import(join(core, 'app', file)))) {
+    for (const name of Object.keys(await import(join(core, file)))) {
       if (/^[A-Z][a-z]/.test(name) && entries.has(name)) components.add(name)
     }
   }

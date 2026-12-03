@@ -1,8 +1,32 @@
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
+import { FAMILIES } from './packages/library-ui/src/families.ts'
 
 const layers =
   'A static component works with no JavaScript, so it imports no app component: see the README on layers.'
+const families =
+  'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
+
+const self =
+  'A component imports its own package by a relative path into a family, never through an entry, so the family and layer rules see it.'
+
+const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
+const entries = [
+  { regex: '^(\\.\\./)+index(\\.js)?$', message: self },
+  { regex: '^@metacensus/library-ui(/|$)', message: self },
+]
+
+/** The rules failing an import, static or dynamic, whose source matches a pattern. */
+const restrict = (patterns) => ({
+  'no-restricted-imports': ['error', { patterns }],
+  'no-restricted-syntax': [
+    'error',
+    ...patterns.map(({ regex, message }) => ({
+      selector: `ImportExpression[source.value=/${regex.replaceAll('/', '\\/')}/]`,
+      message,
+    })),
+  ],
+})
 
 export default tseslint.config(
   {
@@ -17,31 +41,19 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  {
-    files: ['packages/library-ui/src/**'],
-    ignores: [
-      'packages/library-ui/src/app/**',
-      'packages/library-ui/src/index.ts',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { regex: '(^|/)app(/|$)', message: layers },
-            { regex: '(^|/)index(\\.js)?$', message: layers },
-            { regex: '^@metacensus/library-ui(/pdf)?$', message: layers },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'ImportExpression[source.value=/(^|\\/)(app(\\/|$)|index(\\.js)?$)|^@metacensus\\/library-ui(\\/pdf)?$/]',
-          message: layers,
-        },
-      ],
-    },
-  },
+  ...FAMILIES.flatMap(({ id }, i) => {
+    const dir = `packages/library-ui/src/${id}`
+    const higher = FAMILIES.slice(i + 1).map((family) => family.id)
+    const up = higher.length
+      ? [{ regex: `(^|/)(${higher.join('|')})(/|$)`, message: families }]
+      : []
+    return [
+      {
+        files: [`${dir}/**`],
+        ignores: [`${dir}/app/**`],
+        rules: restrict([...statics, ...entries, ...up]),
+      },
+      { files: [`${dir}/app/**`], rules: restrict([...entries, ...up]) },
+    ]
+  }),
 )

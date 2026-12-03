@@ -32,18 +32,27 @@ Any unlayered rule of yours now beats the package's, whatever its specificity: a
 
 Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices`, `ContributorCard`, `SearchInput` and `DataTable` need one, as `client:visible`, and `Reveal`, as `client:idle`.
 
-Each component is in one of two layers, a folder of its own in `src/`:
+### Families
 
-- **Static** (`src/static/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
-- **App** (`src/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
+Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES` (`@metacensus/library-ui/families`) lists them in import order, and `FAMILY_OF` gives each published name's family: an element imports only from its own family or one before it, and a lint rule fails one that imports upward. Content from a higher family reaches a lower element through a slot, such as `children` or `actions`, never an import.
+
+- **Foundations**: `cn`, `Reveal`, and the formatters `formatRis`, `formatBibtex` and `formatCitationText`.
+- **Brand**: the marks, `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it); `OrganizationJsonLd`, `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`, and `ContributorFlavorKey`; and the [organization's facts](#organization-facts) and the site links.
+- **Controls**: `Button` and the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`); app: `SearchInput`, `SegmentedControl`.
+- **Surfaces and overlays**: `Chip`, `DisclosureCard` (a native `<details>` card whose summary shows its detail by pointer or keyboard with no JS; `open` sets its state and `onToggle` reports the reader's; print shows every detail); app: `Dialog`, `Drawer`, `Menu`, `Popover`.
+- **Feedback**: `Notice`, `LoadingState`, `EmptyState`, `ErrorState`, `NotFound`.
+- **Navigation and layout**: the chrome, `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children); app: `DisplayControls`, `DisplayChoices`, `useTheme`, `useStill`, `displayScript`, `CiteThisPage`.
+- **Records**: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox); app: `DataTable`, `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape; the floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper).
+- **Evidence**: app: the [PDF](#pdf) reader, at `@metacensus/library-ui/pdf`.
+
+Entries with no family directory belong to a family all the same: `tokens.css`, `fonts.css` and `styles.css` to Foundations, `pdf.css` to Evidence, and `marks/*.svg` to Brand.
+
+Within a family, each component is in one of two layers:
+
+- **Static** (`src/<family>/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
+- **App** (`src/<family>/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
 
 A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers.
-
-- Marks: `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it).
-- Chrome: `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children).
-- Tools: `cn`, `Button`, `Notice`, `Reveal`, `LoadingState`, `EmptyState`, `ErrorState`, `NotFound`, `Chip`, `Dialog`, `CiteThisPage` with the formatters `formatRis`, `formatBibtex` and `formatCitationText`, the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`), `SearchInput`, `DataTable`, `SegmentedControl`, `Menu`, `Popover`, `Drawer`, `useTheme`, `useStill`, `DisplayControls`, `DisplayChoices`, `displayScript`.
-- Records: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `DisclosureCard` (a native `<details>` card whose summary shows its detail by pointer or keyboard with no JS; `open` sets its state and `onToggle` reports the reader's; print shows every detail), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox).
-- People: `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape), `ContributorFlavorKey`, and `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`. The floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper.
 
 - Marks take `variant`: `auto` (the default: solid on every ground, over a Soft Lavender halo on dark that spills about one mark-height past its box, so its container must not clip it), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
 - `LogoArrowMorph` is a pure function of `progress`, 0 the mark and 1 the arrow; whatever places it owns the timing. Keep it horizontal.

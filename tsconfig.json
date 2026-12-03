@@ -14,13 +14,16 @@
     "paths": {
       "@metacensus/library-ui": ["./packages/library-ui/src/index.ts"],
       "@metacensus/library-ui/organization": [
-        "./packages/library-ui/src/organization/index.ts"
+        "./packages/library-ui/src/brand/organization/index.ts"
       ],
       "@metacensus/library-ui/site-links": [
-        "./packages/library-ui/src/site/links.ts"
+        "./packages/library-ui/src/brand/site/links.ts"
+      ],
+      "@metacensus/library-ui/families": [
+        "./packages/library-ui/src/families.ts"
       ],
       "@metacensus/library-ui/pdf": [
-        "./packages/library-ui/src/app/pdf/index.ts"
+        "./packages/library-ui/src/evidence/app/pdf/index.ts"
       ]
     }
   },

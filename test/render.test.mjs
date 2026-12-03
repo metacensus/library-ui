@@ -23,6 +23,7 @@ import 'react-aria-components/Menu'
 import 'react-aria-components/RadioGroup'
 import 'react-aria-components/Table'
 import { renderToString } from 'react-dom/server'
+import { FAMILIES } from '@metacensus/library-ui/families'
 import { FOOTER_COLUMNS, HEADER_LINKS } from '@metacensus/library-ui/site-links'
 
 // A browser global read while rendering throws. React Aria alone, with its
@@ -226,9 +227,14 @@ test('every static component renders its content with no JavaScript', async () =
     createRequire(import.meta.url).resolve('@metacensus/library-ui'),
   )
   const components = {}
-  for (const file of readdirSync(join(dist, 'static'), { recursive: true })) {
-    if (!file.endsWith('.js')) continue
-    const module = await import(pathToFileURL(join(dist, 'static', file)).href)
+  const statics = readdirSync(dist, { recursive: true }).filter(
+    (file) =>
+      file.endsWith('.js') &&
+      FAMILIES.some(({ id }) => file.startsWith(`${id}/`)) &&
+      !file.split('/').includes('app'),
+  )
+  for (const file of statics) {
+    const module = await import(pathToFileURL(join(dist, file)).href)
     for (const [name, value] of Object.entries(module)) {
       if (/^[A-Z](?![A-Z0-9_]*$)/.test(name)) components[name] = value
     }
@@ -1467,8 +1473,8 @@ test('every list styles.css unmarks says it is a list', () => {
 
 test('no mark and no brand token carries a gradient', () => {
   const sources = {
-    'src/static/marks/Marks.tsx': read(
-      '../packages/library-ui/src/static/marks/Marks.tsx',
+    'src/brand/marks/Marks.tsx': read(
+      '../packages/library-ui/src/brand/marks/Marks.tsx',
     ),
     'src/css/tokens.css': read('../packages/library-ui/src/css/tokens.css'),
     ...Object.fromEntries(
