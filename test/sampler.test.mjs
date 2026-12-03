@@ -82,9 +82,8 @@ const slug = (name) =>
     .replace(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g, '-')
     .toLowerCase()
 
-/** The topical pages metacensus/library-ui#190's Tasks 2 to 4 retire, each
- *  dropping its own; its Task 7 deletes the list. Every other page is an
- *  element's catalogue page. */
+/** The topical pages metacensus/library-ui#190's Tasks 2 to 4 retire; its
+ *  Task 7 deletes the list. Every other page is an element's catalogue page. */
 const TOPICAL = Object.freeze([
   'chrome.astro',
   'citation.astro',
@@ -191,12 +190,11 @@ test('slug folds a published name into its page file name', () => {
 test('every page but a topical one is named for its element, and its rule is one string', () => {
   const pages = shown()
   assert.deepEqual(
-    TOPICAL.filter(
-      (file) =>
-        !pages.some((page) => page.file === file && page.rule === undefined),
-    ),
+    pages
+      .filter(({ file, rule }) => TOPICAL.includes(file) && rule !== undefined)
+      .map(({ file }) => file),
     [],
-    'topical pages gone or given a rule, to drop from TOPICAL',
+    'topical pages given a rule, to drop from TOPICAL',
   )
   const catalogue = pages.filter(({ file }) => !TOPICAL.includes(file))
   assert.deepEqual(

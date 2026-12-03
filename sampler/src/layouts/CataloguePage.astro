@@ -9,6 +9,10 @@ interface Props {
 
 const { shows, rule, props } = Astro.props
 const [element, ...others] = shows
+const sections = [
+  ['Variants', await Astro.slots.render('variants')],
+  ['States', await Astro.slots.render('states')],
+].filter(([, html]) => html?.trim())
 ---
 
 <Sampler title={element}>
@@ -29,20 +33,12 @@ const [element, ...others] = shows
     )
   }
   {
-    Astro.slots.has('variants') && (
+    sections.map(([heading, html]) => (
       <section>
-        <h2>Variants</h2>
-        <slot name="variants" />
+        <h2>{heading}</h2>
+        <Fragment set:html={html} />
       </section>
-    )
-  }
-  {
-    Astro.slots.has('states') && (
-      <section>
-        <h2>States</h2>
-        <slot name="states" />
-      </section>
-    )
+    ))
   }
 </Sampler>
 

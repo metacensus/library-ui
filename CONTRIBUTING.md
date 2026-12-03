@@ -19,7 +19,7 @@ The page exports two constants and hands both to the `CataloguePage` layout:
 - `shows`, the element first, then each other export it owns, such as a helper or a constant, written `export const shows = ['A', 'b']`.
 - `rule`, one sentence: when to use the element, and what to use instead, written `export const rule = '…'` (or `"…"`), with no type, template literal or escape.
 
-`CataloguePage` takes `shows`, `rule` and, where the element has props, `props`, its props in one line, and renders each `Example` in its `variants` and `states` slots under those headings, leaving out a heading whose slot is empty. [`reveal.astro`](sampler/src/pages/reveal.astro) is one:
+`CataloguePage` takes `shows`, `rule` and, where the element has props, `props`, its props in one line, and renders each `Example` in its `variants` and `states` slots under those headings, leaving out a heading whose slot is missing or renders nothing. [`reveal.astro`](sampler/src/pages/reveal.astro) is one:
 
 ```astro
 ---
