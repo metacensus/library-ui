@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { SegmentedControl } from '@metacensus/library-ui'
+import { expectSteadyWidth } from './rules/steady.js'
 
 const span = {
   label: 'Span',
@@ -166,3 +167,10 @@ for (const hydrated of [true, false]) {
     }
   })
 }
+
+test('choosing a segment changes no element width', async ({ page }) => {
+  await mount(page)
+  const everything = page.locator('.mc-segments, .mc-segment, .mc-steady')
+  await expectSteadyWidth(everything, () => page.getByText('Month').click())
+  await expectSteadyWidth(everything, () => page.getByText('Day').click())
+})

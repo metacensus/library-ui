@@ -195,6 +195,9 @@
   .mc-nav-links a[aria-current='page'] {
     color: var(--mc-ink-accent);
   }
+  .mc-nav-links a[aria-current='page'] {
+    font-weight: 700;
+  }
   @media (min-width: 48rem) {
     .mc-nav-toggle,
     .mc-nav-menu {
@@ -253,6 +256,7 @@
     border-inline-start-color: var(--mc-line-accent);
     background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
+    font-weight: 700;
   }
   .mc-rail-footer {
     margin-inline: 0.5rem;
@@ -283,6 +287,7 @@
   .mc-section-links a[aria-current='page'] {
     border-bottom-color: var(--mc-line-accent);
     color: var(--mc-ink-accent);
+    font-weight: 700;
   }
   /* Both lists scroll, which would clip a ring drawn outside the link. */
   .mc-rail-links a:focus-visible,
@@ -1031,6 +1036,22 @@
     cursor: not-allowed;
   }
 
+  /* Steady width: a label that turns bold keeps its width. The hidden bold
+     copy, silent to screen readers and left out of a selection, holds the
+     bold width either way. */
+  .mc-steady {
+    display: inline-grid;
+    justify-items: center;
+  }
+  .mc-steady::after {
+    content: attr(data-label) / '';
+    block-size: 0;
+    overflow: hidden;
+    font-weight: 700;
+    visibility: hidden;
+    user-select: none;
+  }
+
   /* Segmented control. */
   .mc-segmented {
     display: flex;
@@ -1060,6 +1081,7 @@
     border-color: var(--mc-line-accent);
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
+    font-weight: 700;
   }
   /* A radio rings on :focus, since WebKit withholds :focus-visible from one an
      arrow key reaches; `displayScript` sets `mc-pointer` on a press. */
