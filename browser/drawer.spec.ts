@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFloats } from './rules/floats'
 
 type Opts = {
   open: boolean
@@ -236,4 +237,17 @@ for (const scheme of ['light', 'dark'] as const)
       )
       await opened(page, naming)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    })
+
+for (const scheme of ['light', 'dark'] as const)
+  for (const side of ['start', 'end'] as const)
+    test(`its ${side} panel floats on the float tokens in ${scheme}`, async ({
+      page,
+    }) => {
+      await page.evaluate(
+        (s) => document.documentElement.classList.add(s),
+        scheme,
+      )
+      await opened(page, { title: 'Person', side })
+      await expectFloats(panel(page))
     })

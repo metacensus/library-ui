@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFloats } from './rules/floats'
 
 const mount = (page: Page) =>
   page.evaluate(() => {
@@ -289,3 +290,15 @@ test('both surfaces pass axe on both grounds', async ({ page }) => {
     ).toEqual([])
   }
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its button and panel float on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    const button = page.getByRole('button', { name: 'Display' })
+    await expectFloats(button)
+    await button.click()
+    await expectFloats(page.locator('.mc-display .mc-float-panel'))
+  })

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFloats } from './rules/floats'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -84,3 +85,12 @@ test('the card, floating, and the audience icons pass axe', async ({
   ])
     await expect(page.getByRole('img', { name: label })).toBeVisible()
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`the floating card floats on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await point(page)
+    await expectFloats(page.locator(floating))
+  })
