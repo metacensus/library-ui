@@ -10,8 +10,8 @@ const modules = import.meta.glob<{ shows: string[]; rule?: string }>(
 )
 const page = (name: string) => modules[`./${name}.astro`]!
 const count = Object.values(modules).reduce((n, { shows }) => n + shows.length, 0)
-const reader = pages[0]!
-const rest = pages.slice(1)
+const reader = pages.find(({ name }) => name === 'pdf')
+const rest = pages.filter((page) => page !== reader)
 ---
 
 <Sampler title="Sampler">
@@ -24,21 +24,25 @@ const rest = pages.slice(1)
         edit there shows here on save.
       </p>
       <p class="actions">
-        <Button href={reader.href}>Open the PDF reader</Button>
+        {reader && <Button href={reader.href}>Open the PDF reader</Button>}
         <Button variant="secondary" href="#elements">Browse the elements</Button>
       </p>
     </div>
   </section>
 
-  <a class="card feature" href={reader.href} aria-labelledby="card-pdf">
-    <h2 id="card-pdf">{reader.label}</h2>
-    <p>
-      Generated papers, from a clean two-column article to a scan copied past legibility, with
-      annotations in every mark style. Pick a paper, a look and a colour; select text to see the
-      anchor it makes.
-    </p>
-    <ul class="chips">{page(reader.name).shows.map((name) => <li><Chip>{name}</Chip></li>)}</ul>
-  </a>
+  {
+    reader && (
+      <a class="card feature" href={reader.href} aria-labelledby="card-pdf">
+        <h2 id="card-pdf">{reader.label}</h2>
+        <p>
+          Generated papers, from a clean two-column article to a scan copied past legibility, with
+          annotations in every mark style. Pick a paper, a look and a colour; select text to see
+          the anchor it makes.
+        </p>
+        <ul class="chips">{page(reader.name).shows.map((name) => <li><Chip>{name}</Chip></li>)}</ul>
+      </a>
+    )
+  }
 
   <a class="card feature" href="/app/" aria-labelledby="card-app">
     <h2 id="card-app">App</h2>

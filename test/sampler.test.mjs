@@ -59,14 +59,14 @@ function listed(source) {
 }
 
 const RULE = new RegExp(
-  String.raw`^export const rule =\s*('[^'\\\n]*'|"[^"\\\n]*");?$`,
+  String.raw`^\s*export const rule =\s*('[^'\\\n]*'|"[^"\\\n]*");?$`,
   'm',
 )
 
 /** A page's `rule`: `undefined` when it exports none, `null` when it is not
  *  one non-empty string literal. */
 function ruled(source) {
-  const exports = source.match(/^export\b[^=\n]*\brule\b/gm)
+  const exports = source.match(/^\s*export\b[^=\n]*\brule\b/gm)
   if (!exports) return undefined
   if (exports.length > 1) return null
   const rule = source.match(RULE)?.[1].slice(1, -1)
@@ -78,9 +78,30 @@ const slug = (name) =>
   name
     .split('/')
     .at(-1)
-    .replaceAll('.', '-')
-    .replace(/(?<=[a-z0-9])(?=[A-Z])/g, '-')
+    .replace(/[._]/g, '-')
+    .replace(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g, '-')
     .toLowerCase()
+
+/** The topical pages metacensus/library-ui#190's Tasks 2 to 4 retire, each
+ *  dropping its own; its Task 7 deletes the list. Every other page is an
+ *  element's catalogue page. */
+const TOPICAL = Object.freeze([
+  'chrome.astro',
+  'citation.astro',
+  'controls.astro',
+  'css.astro',
+  'data.astro',
+  'display.astro',
+  'forms.astro',
+  'marks.astro',
+  'organization.astro',
+  'pdf.astro',
+  'people.astro',
+  'records.astro',
+  'shell.astro',
+  'states.astro',
+  'tools.astro',
+])
 
 function shown() {
   const pages = join(root, 'sampler/src/pages')
@@ -127,6 +148,8 @@ test('ruled reads only one non-empty string literal', () => {
     ["export const rule =\n  'Use it.'\n", 'Use it.'],
     ['export const rule = "It\'s used."', "It's used."],
     ["export const rule = 'Use it.';", 'Use it.'],
+    ["  export const rule = 'Use it.'", 'Use it.'],
+    ["export const rule: string = 'Use it.'", null],
     ["export const rule = ''", null],
     ["export const rule = '  '", null],
     ['export const rule = `Use it.`', null],
@@ -144,20 +167,42 @@ test('ruled reads only one non-empty string literal', () => {
 
 test('slug folds a published name into its page file name', () => {
   assert.deepEqual(
-    ['DataTable', 'pdf/PdfReader', 'tokens.css', 'Reveal'].map(slug),
-    ['data-table', 'pdf-reader', 'tokens-css', 'reveal'],
+    [
+      'DataTable',
+      'pdf/PdfReader',
+      'tokens.css',
+      'Header.astro',
+      'PDFReader',
+      'useURLState',
+      'STROKE_WIDTH',
+    ].map(slug),
+    [
+      'data-table',
+      'pdf-reader',
+      'tokens-css',
+      'header-astro',
+      'pdf-reader',
+      'use-url-state',
+      'stroke-width',
+    ],
   )
 })
 
-test('every catalogue page is named for its element, and its rule is one string', () => {
-  // A page with no rule is topical: metacensus/library-ui#190 retires them,
-  // and its Task 7 makes every page carry a rule.
-  const catalogue = shown().filter(({ rule }) => rule !== undefined)
-  assert.ok(catalogue.some(({ file }) => file === 'reveal.astro'))
+test('every page but a topical one is named for its element, and its rule is one string', () => {
+  const pages = shown()
   assert.deepEqual(
-    catalogue.filter(({ rule }) => rule === null).map(({ file }) => file),
+    TOPICAL.filter(
+      (file) =>
+        !pages.some((page) => page.file === file && page.rule === undefined),
+    ),
     [],
-    'pages whose rule is not one non-empty string literal',
+    'topical pages gone or given a rule, to drop from TOPICAL',
+  )
+  const catalogue = pages.filter(({ file }) => !TOPICAL.includes(file))
+  assert.deepEqual(
+    catalogue.filter(({ rule }) => !rule).map(({ file }) => file),
+    [],
+    'pages with no rule, or one that is not one non-empty string literal',
   )
   assert.deepEqual(
     catalogue
@@ -299,14 +344,24 @@ test('every app component is composed by the app, or the layout', async () => {
   )
 })
 
+/** The relative paths a source imports, or globs with `import.meta.glob`. */
+const specifiers = (source) => [
+  ...[...source.matchAll(/(?:from|import)\s*['"](\.[^'"]*)['"]/g)].map(
+    ([, specifier]) => specifier,
+  ),
+  ...[...source.matchAll(/import\.meta\.glob\b[^(]*\(([^)]*)\)/g)].flatMap(
+    ([, args]) => [...args.matchAll(/['"](\.[^'"]*)['"]/g)].map(([, s]) => s),
+  ),
+]
+
 /** Each sampler source outside a directory that imports a module in it. */
 function importers(dir) {
   const target = join(root, dir)
   return sources('sampler/src')
     .filter(({ path }) => !path.startsWith(target))
     .filter(({ path, source }) =>
-      [...source.matchAll(/(?:from|import)\s*['"](\.[^'"]*)['"]/g)].some(
-        ([, specifier]) => join(dirname(path), specifier).startsWith(target),
+      specifiers(source).some((specifier) =>
+        join(dirname(path), specifier).startsWith(target),
       ),
     )
     .map(({ path }) => relative(root, path))
