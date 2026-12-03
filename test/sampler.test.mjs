@@ -8,6 +8,7 @@ const root = join(import.meta.dirname, '..')
  *  a page renders. */
 const NOT_ELEMENTS = {
   'packages/library-ui': new Set([
+    './families',
     './pdf/anchor.schema.json',
     './pdf-assets/*',
     './theme.css',
@@ -137,18 +138,18 @@ test('every app component is composed by the app, or the layout', async () => {
   const entries = new Set(
     (
       await Promise.all(
-        ['index.js', 'app/pdf/index.js'].map(
+        ['index.js', 'evidence/app/pdf/index.js'].map(
           (entry) => import(join(core, entry)),
         ),
       )
     ).flatMap(Object.keys),
   )
-  const modules = readdirSync(join(core, 'app'), { recursive: true }).filter(
-    (file) => file.endsWith('.js'),
+  const modules = readdirSync(core, { recursive: true }).filter(
+    (file) => file.endsWith('.js') && file.split('/')[1] === 'app',
   )
   const components = new Set()
   for (const file of modules) {
-    for (const name of Object.keys(await import(join(core, 'app', file)))) {
+    for (const name of Object.keys(await import(join(core, file)))) {
       if (/^[A-Z][a-z]/.test(name) && entries.has(name)) components.add(name)
     }
   }

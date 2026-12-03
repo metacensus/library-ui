@@ -5,7 +5,7 @@ import {
   quadsOf,
   type Quad,
   type Quote,
-} from '../packages/library-ui/src/app/pdf/anchor.js'
+} from '../packages/library-ui/src/evidence/app/pdf/anchor.js'
 import type {
   PdfAnchor,
   PdfMark,
