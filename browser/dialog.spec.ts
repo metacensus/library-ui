@@ -132,5 +132,5 @@ for (const scheme of ['light', 'dark'] as const)
       scheme,
     )
     await show(page, { open: true, title: 'Note' })
-    await expectFloats(dialog(page))
+    await expectFloats(dialog(page), scheme)
   })

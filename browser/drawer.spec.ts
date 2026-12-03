@@ -249,5 +249,5 @@ for (const scheme of ['light', 'dark'] as const)
         scheme,
       )
       await opened(page, { title: 'Person', side })
-      await expectFloats(panel(page))
+      await expectFloats(panel(page), scheme)
     })

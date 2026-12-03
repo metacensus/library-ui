@@ -108,7 +108,6 @@
   /* Shape: provisional, from the public site. */
   --mc-radius: 6px;
   --mc-shadow: 5px 5px 0 color-mix(in srgb, var(--mc-ink) 90%, transparent);
-  /* A tight layer for the edge, a wide one for the lift; deeper in dark. */
   --mc-float-shadow:
     0 1px 3px
       light-dark(

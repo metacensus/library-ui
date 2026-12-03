@@ -122,9 +122,10 @@ for (const scheme of ['light', 'dark'] as const)
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
-    await expectFloats(button(page))
+    await expectFloats(button(page), scheme)
     await button(page).click()
     await expectFloats(
       page.locator('.mc-float-panel').filter({ hasText: 'Download RIS' }),
+      scheme,
     )
   })

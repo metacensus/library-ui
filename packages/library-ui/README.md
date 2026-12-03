@@ -247,7 +247,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 `--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
 
-`--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on: Menu, Popover, Dialog, Drawer, the DisplayControls and CiteThisPage buttons and panels, and ContributorCard's floating card. The line is `--mc-line-input`, at least 3:1 on `--mc-ground`, `--mc-card` and the fill in light and dark, and `--mc-ink` and `--mc-ink-secondary` hold 4.5:1 on the fill. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay reads them and adds no shadow of its own; the browser specs call `expectFloats(locator)` in `browser/rules/floats.ts` to check that an open overlay computes all three from the tokens.
+`--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
 
 ### Tint fills
 
@@ -263,7 +263,7 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 - `--mc-radius: 6px`
 - `--mc-shadow`: a hard `5px 5px 0` offset in `--mc-ink` at 90%
-- `--mc-float-shadow`: two layers, a tight one (`0 1px 3px`) for the edge and a wide one (`0 10px 28px -4px`) for the lift, in night at 22% and 30% in light and black at 60% and 75% in dark, so a float lifts off the night ground
+- `--mc-float-shadow`: a tight layer for the edge and a wide one for the lift, deeper in dark
 
 `--mc-radius` and `--mc-shadow` are the public site's values. The guidelines state no shape yet; the pending shape decision settles them. No element reads `--mc-shadow`: it stays for consumers, and every overlay casts `--mc-float-shadow`.
 

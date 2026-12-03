@@ -3,10 +3,11 @@ import { expect, type Locator } from '@playwright/test'
 /** A float reads the three float tokens: asserts that `locator`'s background,
  *  its border colour on every side that draws one, and its box-shadow compute
  *  to what `--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` compute
- *  to in the same colour scheme. */
-export async function expectFloats(locator: Locator) {
+ *  to in `scheme`. A probe in the other scheme must compute another fill, so a
+ *  test whose scheme did not take cannot pass. */
+export async function expectFloats(locator: Locator, scheme: 'light' | 'dark') {
   await expect(locator).toBeVisible()
-  const { got, want } = await locator.evaluate((el) => {
+  const { got, want, other } = await locator.evaluate((el, scheme) => {
     const read = (node: Element) => {
       const cs = getComputedStyle(node)
       const sides = ['top', 'right', 'bottom', 'left'] as const
@@ -18,18 +19,26 @@ export async function expectFloats(locator: Locator) {
         shadow: cs.boxShadow,
       }
     }
-    const probe = document.createElement('div')
-    probe.style.cssText =
-      'position:fixed;visibility:hidden;border:1px solid;' +
-      'background-color:var(--mc-float-fill);' +
-      'border-color:var(--mc-float-line);' +
-      'box-shadow:var(--mc-float-shadow)'
-    probe.style.colorScheme = getComputedStyle(el).colorScheme
-    document.body.append(probe)
-    const want = read(probe)
-    probe.remove()
-    return { got: read(el), want }
-  })
+    const probe = (colorScheme: string) => {
+      const node = document.createElement('div')
+      node.style.cssText =
+        'position:fixed;visibility:hidden;border:1px solid;' +
+        'background-color:var(--mc-float-fill);' +
+        'border-color:var(--mc-float-line);' +
+        'box-shadow:var(--mc-float-shadow)'
+      node.style.colorScheme = colorScheme
+      document.body.append(node)
+      const tokens = read(node)
+      node.remove()
+      return tokens
+    }
+    return {
+      got: read(el),
+      want: probe(scheme),
+      other: probe(scheme === 'dark' ? 'light' : 'dark'),
+    }
+  }, scheme)
+  expect(other.background).not.toBe(want.background)
   expect(got.background).toBe(want.background)
   expect(got.borders.length).toBeGreaterThan(0)
   for (const colour of got.borders) expect(colour).toBe(want.borders[0])
