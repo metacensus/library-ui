@@ -4,12 +4,12 @@ import Sampler from '../layouts/Sampler.astro'
 import { pages } from '../pages'
 
 const CHIPS = 6
-const shows = import.meta.glob<string[]>(['./*.astro', '!./index.astro'], {
-  eager: true,
-  import: 'shows',
-})
-const shown = (name: string) => shows[`./${name}.astro`]!
-const count = Object.values(shows).reduce((n, list) => n + list.length, 0)
+const modules = import.meta.glob<{ shows: string[]; rule?: string }>(
+  ['./*.astro', '!./index.astro'],
+  { eager: true },
+)
+const page = (name: string) => modules[`./${name}.astro`]!
+const count = Object.values(modules).reduce((n, { shows }) => n + shows.length, 0)
 const reader = pages[0]!
 const rest = pages.slice(1)
 ---
@@ -37,7 +37,7 @@ const rest = pages.slice(1)
       annotations in every mark style. Pick a paper, a look and a colour; select text to see the
       anchor it makes.
     </p>
-    <ul class="chips">{shown(reader.name).map((name) => <li><Chip>{name}</Chip></li>)}</ul>
+    <ul class="chips">{page(reader.name).shows.map((name) => <li><Chip>{name}</Chip></li>)}</ul>
   </a>
 
   <a class="card feature" href="/app/" aria-labelledby="card-app">
@@ -52,23 +52,28 @@ const rest = pages.slice(1)
   <h2 class="section" id="elements">Elements</h2>
   <ul class="grid">
     {
-      rest.map((page) => (
-        <li>
-          <a class="card" href={page.href} aria-labelledby={`card-${page.name}`}>
-            <h3 id={`card-${page.name}`}>{page.label}</h3>
-            <ul class="chips">
-              {shown(page.name).slice(0, CHIPS).map((name) => (
-                <li>
-                  <Chip family="grey">{name}</Chip>
-                </li>
-              ))}
-              {shown(page.name).length > CHIPS && (
-                <li class="more">and {shown(page.name).length - CHIPS} more</li>
+      rest.map(({ name, href, label }) => {
+        const { shows, rule } = page(name)
+        return (
+          <li>
+            <a class="card" href={href} aria-labelledby={`card-${name}`}>
+              <h3 id={`card-${name}`}>{rule ? shows[0] : label}</h3>
+              {rule ? (
+                <p>{rule}</p>
+              ) : (
+                <ul class="chips">
+                  {shows.slice(0, CHIPS).map((name) => (
+                    <li>
+                      <Chip family="grey">{name}</Chip>
+                    </li>
+                  ))}
+                  {shows.length > CHIPS && <li class="more">and {shows.length - CHIPS} more</li>}
+                </ul>
               )}
-            </ul>
-          </a>
-        </li>
-      ))
+            </a>
+          </li>
+        )
+      })
     }
   </ul>
 </Sampler>
@@ -130,7 +135,7 @@ const rest = pages.slice(1)
   .feature + .feature {
     margin-top: 1rem;
   }
-  .feature p {
+  .card p {
     color: var(--mc-ink-secondary);
     max-width: 40rem;
   }
