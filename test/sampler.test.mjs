@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
+import { FAMILY_OF } from '@metacensus/library-ui/families'
 const root = join(import.meta.dirname, '..')
 
 /** Each package's entries that are input to a consumer's toolchain: nothing
@@ -124,6 +125,14 @@ test('every published element is shown by a page, and nothing else is named', as
     [],
     'names that are not published elements',
   )
+})
+
+test('every published element of library-ui has one family', async () => {
+  const elements = await published(
+    'packages/library-ui',
+    NOT_ELEMENTS['packages/library-ui'],
+  )
+  assert.deepEqual(Object.keys(FAMILY_OF).sort(), elements.sort())
 })
 
 /** Each source file under a sampler directory, as its path and its text. */

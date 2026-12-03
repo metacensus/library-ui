@@ -34,7 +34,7 @@ Components render on the server: no router, auth or API client, and no browser g
 
 ### Families
 
-Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES` (`@metacensus/library-ui/families`) lists them in import order: an element imports only from its own family or one before it, and a lint rule fails one that imports upward. Content from a higher family reaches a lower element through a slot, such as `children` or `actions`, never an import.
+Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES` (`@metacensus/library-ui/families`) lists them in import order, and `FAMILY_OF` gives each published name's family: an element imports only from its own family or one before it, and a lint rule fails one that imports upward. Content from a higher family reaches a lower element through a slot, such as `children` or `actions`, never an import.
 
 - **Foundations**: `cn`, `Reveal`, and the formatters `formatRis`, `formatBibtex` and `formatCitationText`.
 - **Brand**: the marks, `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it); `OrganizationJsonLd`, `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`, and `ContributorFlavorKey`; and the [organization's facts](#organization-facts) and the site links.
