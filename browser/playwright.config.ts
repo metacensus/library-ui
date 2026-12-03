@@ -16,8 +16,9 @@ export default defineConfig({
       url: `http://localhost:${port}`,
     },
     {
-      // The port after that serves the built sampler, never its dev server.
-      command: `node ../packages/library-ui/scripts/pdf-assets.mjs ../sampler/public/pdf-assets && node ../scripts/sampler-papers/main.mjs ../sampler/public/papers && node ../scripts/sketch-paper.mjs ../sampler/public/sketches && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
+      // The port after that serves the built sampler, never its dev server; `--ignore-lock` keeps `astro preview` in the foreground, which backgrounds itself when it detects an agent.
+      command: `npm run -s sampler:assets --prefix .. && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
+      timeout: 180_000,
       url: `http://localhost:${port + 2}`,
     },
   ],
