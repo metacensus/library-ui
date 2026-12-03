@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFloats } from './rules/floats'
 
 const mount = (page: Page) =>
   page.evaluate(() => {
@@ -115,3 +116,16 @@ test('the open panel has no accessibility violations in light and dark', async (
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its button and panel float on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expectFloats(button(page), scheme)
+    await button(page).click()
+    await expectFloats(
+      page.locator('.mc-float-panel').filter({ hasText: 'Download RIS' }),
+      scheme,
+    )
+  })
