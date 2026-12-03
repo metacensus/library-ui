@@ -9,6 +9,7 @@
     "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    "types": ["node"],
     "noEmit": true,
     "paths": {
       "@metacensus/library-ui": ["./packages/library-ui/src/index.ts"],
