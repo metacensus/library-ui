@@ -4,8 +4,9 @@ import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 import LocatedSampler from '../pdf/LocatedSampler'
 import ReaderSampler from '../pdf/ReaderSampler'
+import { papers } from '../pdf/papers'
 
-export const shows = ['pdf/PdfReader', 'pdf/configurePdf', 'pdf.css']
+export const shows = ['pdf/PdfReader', 'pdf/configurePdf', 'pdf/findInPdf', 'pdf.css']
 export const rule =
   'PdfReader shows a paper with marks anchored to its text, and says what a reader selects as an anchor; one page or a crop of one is a PdfPage.'
 ---
@@ -22,6 +23,25 @@ export const rule =
       </p>
       <ReaderSampler client:only="react" />
     </Example>
+    <Example id="find" title="Find from code, with findInPdf">
+      <p class="note">
+        The reader's toolbar finds in the paper it shows; findInPdf runs the same find from code, each page's matches as anchors, reading a paper a reader already holds rather than opening it again.
+      </p>
+      <div class="pdf-sampler">
+        <form class="pdf-find-sampler controls">
+          <label>
+            Paper
+            <select name="paper">
+              {papers.map((paper) => <option value={paper.id}>{paper.title}</option>)}
+            </select>
+          </label>
+          <label>Query <input name="query" type="search" value="Kasba Trot" /></label>
+          <button type="submit">Find</button>
+        </form>
+        <p class="pdf-find-said" aria-live="polite"></p>
+        <ol class="pdf-find-pages"></ol>
+      </div>
+    </Example>
     <Example id="located" title="Anchors located in Node, and what was not found">
       <p class="note">
         Found by locate and OCR in Node when the papers were generated; the misses are listed, not drawn.
@@ -31,7 +51,55 @@ export const rule =
   </Fragment>
 </CataloguePage>
 
+<script>
+  import { findInPdf } from '@metacensus/library-ui/pdf'
+  import { papers } from '../pdf/papers'
+  import { sourceOf } from '../pdf/shared'
+
+  const form = document.querySelector<HTMLFormElement>('.pdf-find-sampler')!
+  const said = document.querySelector('.pdf-find-said')!
+  const list = document.querySelector('.pdf-find-pages')!
+  let search: AbortController | undefined
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    // A new query aborts the one in progress.
+    search?.abort()
+    const aborted = (search = new AbortController())
+    const fields = new FormData(form)
+    const paper = papers.find(({ id }) => id === fields.get('paper'))!
+    list.replaceChildren()
+    said.textContent = 'Finding…'
+    let count = 0
+    for await (const { page, matches } of findInPdf(
+      sourceOf(paper),
+      String(fields.get('query')),
+      { signal: aborted.signal },
+    )) {
+      count += matches.length
+      for (const { target } of matches) {
+        const quote = target.selector.find(
+          (selector) => selector.type === 'TextQuoteSelector',
+        )
+        const item = document.createElement('li')
+        item.textContent = `Page ${page}: …${quote?.prefix ?? ''}[${quote?.exact}]${quote?.suffix ?? ''}…`
+        list.append(item)
+      }
+    }
+    if (!aborted.signal.aborted)
+      said.textContent = count === 1 ? '1 match' : `${count} matches`
+  })
+</script>
+
 <style is:global>
+  /* The examples' plain buttons read the roles, not the engine's own button,
+   * which WebKit on Linux draws white on light grey in dark mode. */
+  .pdf-sampler button {
+    border: 1px solid var(--mc-line-input);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+    font: inherit;
+  }
   .pdf-sampler fieldset {
     display: grid;
     gap: 0.25rem;

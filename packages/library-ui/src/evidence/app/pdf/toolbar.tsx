@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../../controls/Button.js'
 import { IconButton } from '../../../controls/app/IconButton.js'
+import { SearchInput } from '../../../controls/app/SearchInput.js'
 import { Input } from '../../../controls/form.js'
 import { ChevronLeftIcon } from '../../../foundations/icons/ChevronLeftIcon.js'
 import { ChevronRightIcon } from '../../../foundations/icons/ChevronRightIcon.js'
@@ -18,12 +19,22 @@ export function Toolbar({
   zoom,
   onPage,
   onZoom,
+  query,
+  onQuery,
+  onStep,
+  count,
 }: {
   page: number
   pages: number
   zoom: number
   onPage: (page: number) => void
   onZoom: (zoom: number) => void
+  query: string
+  onQuery: (query: string) => void
+  /** To the next match, 1, or the previous, -1. */
+  onStep: (by: number) => void
+  /** "3 of 12", "No matches", or why nothing can match. */
+  count: string
 }) {
   const [typed, setTyped] = useState<string>()
   const go = () => {
@@ -78,6 +89,19 @@ export function Toolbar({
       <Button variant="secondary" onClick={() => onZoom(1)}>
         Fit width
       </Button>
+      <div className="mc-pdf-find">
+        <SearchInput
+          aria-label="Find in this paper"
+          value={query}
+          onChange={onQuery}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            onStep(event.shiftKey ? -1 : 1)
+          }}
+        />
+        <span aria-live="polite">{count}</span>
+      </div>
     </div>
   )
 }
