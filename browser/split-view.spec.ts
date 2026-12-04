@@ -127,8 +127,24 @@ test('a fast drag stores the share the divider ends on', async ({ page }) => {
   const y = grip.y + grip.height / 2
   await page.mouse.move(grip.x + grip.width / 2, y)
   await page.mouse.down()
-  for (const at of [0.5, 0.55, 0.6, 0.65, 0.7])
-    await page.mouse.move(box.x + box.width * at, y)
+  await divider(page).evaluate(
+    (el, { xs, y }) => {
+      const at = (type: string, x: number) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            clientY: y,
+            pointerId: 1,
+            isPrimary: true,
+            pointerType: 'mouse',
+          }),
+        )
+      for (const x of xs) at('pointermove', x)
+      at('pointerup', xs[xs.length - 1])
+    },
+    { xs: [0.5, 0.55, 0.6, 0.65, 0.7].map((a) => box.x + box.width * a), y },
+  )
   await page.mouse.up()
   const shown = await divider(page).getAttribute('aria-valuenow')
   expect(shown).toBe('70')
