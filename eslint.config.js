@@ -31,14 +31,14 @@ const nodeFiles = [
 const engine = {
   regex: '^(tesseract\\.js|@tesseract\\.js-data/)',
   message: 'Only ./pdf/ocr and its worker load the OCR engine.',
+  file: `${pdf}/ocr.ts`,
 }
 const writer = {
   regex: '^pdf-lib$',
   message: "Only ./pdf/ocr's text layer loads pdf-lib.",
+  file: `${pdf}/layer.ts`,
 }
 const peers = [engine, writer]
-// The one file each of `peers` allows, in its order.
-const peerFiles = [`${pdf}/ocr.ts`, `${pdf}/layer.ts`]
 const inBrowser = {
   '@typescript-eslint/no-restricted-imports': [
     'error',
@@ -59,7 +59,10 @@ const entries = [
 ]
 
 const restrict = (patterns) => ({
-  'no-restricted-imports': ['error', { patterns }],
+  'no-restricted-imports': [
+    'error',
+    { patterns: patterns.map(({ regex, message }) => ({ regex, message })) },
+  ],
   'no-restricted-syntax': [
     'error',
     title,
@@ -128,7 +131,7 @@ export default tseslint.config(
           ...statics,
           ...entries,
           ...up,
-          ...peers.filter((_, i) => file !== peerFiles[i]),
+          ...peers.filter((peer) => peer.file !== file),
         ]),
       })),
     ]

@@ -19,7 +19,6 @@ const { name, version } = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
 ) as { name: string; version: string }
 
-/** This package, as a tool it names: `name@version`. */
 export const library = `${name}@${version}`
 
 /** `pdf` opened by pdf.js in Node, its bytes left as given. The caller
