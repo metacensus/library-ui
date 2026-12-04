@@ -6,15 +6,10 @@ import type { PDFPageProxy } from 'pdfjs-dist'
 import type { Worker } from 'tesseract.js'
 import { round } from './geometry.js'
 import { open } from './node.js'
-import {
-  hasText,
-  pageTexts,
-  type PageText,
-  type Run,
-  type Words,
-} from './text.js'
+import { hasText, pageTexts } from './text.js'
+import type { PageText, Run, Words } from './words.js'
 
-export type { Words } from './text.js'
+export { Words } from './words.js'
 
 type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number]
 

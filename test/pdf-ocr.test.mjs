@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,7 +8,7 @@ import process from 'node:process'
 import { before, test } from 'node:test'
 import { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { locate } from '@metacensus/library-ui/pdf/locate'
-import { ocr } from '@metacensus/library-ui/pdf/ocr'
+import { ocr, Words } from '@metacensus/library-ui/pdf/ocr'
 import { off, quarterEm } from './quads.mjs'
 
 let bytes, phrase, words, scans, stamped
@@ -112,4 +113,28 @@ test('a word only in the images of stamped pages is located through their words,
   assert.deepEqual(await locate(stamped.bytes, exact, { producer }), {
     reason: 'missing',
   })
+})
+
+test('a stored Words parses, and a malformed one does not', () => {
+  const stored = JSON.parse(JSON.stringify(stamped.words))
+  assert.deepEqual(Words.parse(stored), stored)
+  const page = stored.pages[1]
+  for (const malformed of [
+    { ...stored, tool: undefined },
+    { ...stored, pages: { 0: page } },
+    {
+      ...stored,
+      pages: { 1: { ...page, runs: [{ ...page.runs[0], quad: [0] }] } },
+    },
+  ])
+    assert.equal(Words.safeParse(malformed).success, false)
+})
+
+test('ocr and locate read a Buffer, and leave its bytes as given', async () => {
+  const buffer = Buffer.from(stamped.bytes)
+  const words = await ocr(buffer, { pages: [2] })
+  assert.deepEqual(words.pages, { 2: stamped.words.pages[2] })
+  const anchor = await locate(buffer, { exact: 'FILE' }, { producer, words })
+  assert.equal(anchor.body.method, 'locate')
+  assert.ok(buffer.equals(stamped.bytes))
 })

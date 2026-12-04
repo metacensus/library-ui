@@ -174,7 +174,7 @@ test('find sorts and dedupes its pages', async () => {
   assert.equal((await found('shows. Its', [2, 1])).length, 1)
 })
 
-test('a page with text of its own reads it, a line break, then the words given for it, and a page with none reads them alone', async () => {
+test('a page with text of its own reads it, a NUL, then the words given for it, and a page with none reads them alone', async () => {
   const { document, text } = await open('values')
   const read = (page) => ({
     text: 'READ\n',
@@ -194,11 +194,17 @@ test('a page with text of its own reads it, a line break, then the words given f
   const own = await text(1)
   const start = own.text.length + 1
   assert.deepEqual(await withWords(1), {
-    text: `${own.text}\nREAD\n`,
+    text: `${own.text}\0READ\n`,
     runs: [...own.runs, { ...read(1).runs[0], start }],
   })
   assert.deepEqual(await withWords(4), read(4))
   assert.deepEqual(await withWords(2), await text(2))
+  const across = { exact: `${fold(own.text).folded.at(-1)}READ` }
+  assert.deepEqual(await find(across, [1], withWords, { measure }), [])
+  assert.equal(
+    (await find({ exact: 'READ' }, [1], withWords, { measure })).length,
+    1,
+  )
 })
 
 test('with no measure, Node throws rather than guess, even on a miss', async () => {
