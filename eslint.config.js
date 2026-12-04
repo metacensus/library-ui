@@ -8,7 +8,7 @@ const families =
   'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
 
 const self =
-  'A component imports its own package by a relative path into a family, never through an entry, so the family and layer rules see it.'
+  'Import a family by relative path, not through an entry.'
 
 const title = {
   selector:
@@ -23,11 +23,6 @@ const entries = [
   { regex: '^@metacensus/library-ui(/|$)', message: self },
 ]
 
-/**
- * The rules failing an import, static or dynamic, whose source matches a
- * pattern, and a `title` attribute. A block's `no-restricted-syntax` replaces
- * an earlier one's, so every block lists the title selector itself.
- */
 const restrict = (patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
   'no-restricted-syntax': [
@@ -65,10 +60,10 @@ export default tseslint.config(
     const up = higher.length
       ? [{ regex: `(^|/)(${higher.join('|')})(/|$)`, message: families }]
       : []
+    // The app block follows its family's, so its rules replace the static ones.
     return [
       {
         files: [`${dir}/**`],
-        ignores: [`${dir}/app/**`],
         rules: restrict([...statics, ...entries, ...up]),
       },
       { files: [`${dir}/app/**`], rules: restrict([...entries, ...up]) },
