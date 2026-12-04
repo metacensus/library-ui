@@ -291,6 +291,21 @@ test('both surfaces pass axe on both grounds', async ({ page }) => {
   }
 })
 
+test('the button draws its icon 24px, in the ink, hidden from a reader', async ({
+  page,
+}) => {
+  await mount(page)
+  const icon = page.getByRole('button', { name: 'Display' }).locator('.mc-icon')
+  const box = (await icon.boundingBox())!
+  expect([box.width, box.height]).toEqual([24, 24])
+  await expect(icon).toHaveAttribute('aria-hidden', 'true')
+  const [stroke, color] = await icon.evaluate((el) => [
+    getComputedStyle(el).stroke,
+    getComputedStyle(el).color,
+  ])
+  expect(stroke).toBe(color)
+})
+
 for (const scheme of ['light', 'dark'] as const)
   test(`its button and panel float on the float tokens in ${scheme}`, async ({
     page,
