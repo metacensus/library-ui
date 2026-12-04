@@ -2,6 +2,10 @@
 import Ground from '../components/Ground.astro'
 import { GROUNDS } from './variants'
 
+interface Props {
+  files: { name: string; url: string }[]
+}
+
 // Each file of the package's `marks/` directory, on each ground.
 const { files } = Astro.props
 ---
