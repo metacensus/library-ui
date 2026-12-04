@@ -8,7 +8,8 @@ const families =
   'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
 
 const self = 'Import a family by relative path, not through an entry.'
-const node = 'Only ./pdf/locate imports a Node builtin or fontkit.'
+const node =
+  'Only the Node entries under ./pdf import a Node builtin or fontkit.'
 
 const title = {
   selector:
@@ -19,7 +20,31 @@ const title = {
 
 const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
 const nodeOnly = [{ regex: '^(node:|@pdf-lib/fontkit$)', message: node }]
-const nodeFiles = ['packages/library-ui/src/evidence/pdf/locate.ts']
+const pdf = 'packages/library-ui/src/evidence/pdf'
+const nodeFiles = ['locate.ts', 'node.ts', 'ocr.ts', 'ocr-worker.cts'].map(
+  (file) => `${pdf}/${file}`,
+)
+const engine = [
+  {
+    regex: '^(tesseract\\.js|@tesseract\\.js-data/)',
+    message: 'Only ./pdf/ocr and its worker load the OCR engine.',
+  },
+]
+const engineFile = `${pdf}/ocr.ts`
+const inBrowser = {
+  '@typescript-eslint/no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        {
+          regex: '^@metacensus/library-ui/pdf/(locate|ocr)$',
+          allowTypeImports: true,
+          message: 'locate and ocr run only in Node: import their types only.',
+        },
+      ],
+    },
+  ],
+}
 const entries = [
   { regex: '^(\\.\\./)+index(\\.js)?$', message: self },
   { regex: '^@metacensus/library-ui(/|$)', message: self },
@@ -52,11 +77,24 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ['browser/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     files: ['packages/**', 'sampler/src/**', 'browser/**'],
     ignores: ['sampler/src/sketches/**'],
-    rules: restrict([]),
+    rules: restrict(engine),
   },
-  { files: ['packages/library-ui/src/*.ts'], rules: restrict(nodeOnly) },
+  {
+    files: ['sampler/src/**', 'browser/**'],
+    ignores: ['sampler/src/sketches/**'],
+    rules: inBrowser,
+  },
+  {
+    files: ['packages/library-ui/src/*.ts'],
+    rules: restrict([...nodeOnly, ...engine]),
+  },
   ...FAMILIES.flatMap(({ id }, i) => {
     const dir = `packages/library-ui/src/${id}`
     const higher = FAMILIES.slice(i + 1).map((family) => family.id)
@@ -68,15 +106,27 @@ export default tseslint.config(
     return [
       {
         files: [`${dir}/**`],
-        rules: restrict([...statics, ...entries, ...up, ...nodeOnly]),
+        rules: restrict([
+          ...statics,
+          ...entries,
+          ...up,
+          ...nodeOnly,
+          ...engine,
+        ]),
       },
       {
         files: [`${dir}/app/**`],
-        rules: restrict([...entries, ...up, ...nodeOnly]),
+        rules: restrict([...entries, ...up, ...nodeOnly, ...engine]),
       },
-      ...(own.length
-        ? [{ files: own, rules: restrict([...statics, ...entries, ...up]) }]
-        : []),
+      ...own.map((file) => ({
+        files: [file],
+        rules: restrict([
+          ...statics,
+          ...entries,
+          ...up,
+          ...(file === engineFile ? [] : engine),
+        ]),
+      })),
     ]
   }),
 )

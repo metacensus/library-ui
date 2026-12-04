@@ -14,13 +14,13 @@ const only = {
 }
 
 /** Mounts Only show with `props`, in a form between two stops, its `onChange`
- *  logged to `window.calls`. */
+ *  logged to `window.calls`, and resolves once React commits it. */
 const mount = (page: Page, props: object = {}) =>
   page.evaluate(
     ({ only, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
-      mount(
+      return mount(
         h(
           'main',
           null,

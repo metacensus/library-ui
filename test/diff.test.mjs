@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
+import process from 'node:process'
 import { test } from 'node:test'
 import {
   diffWords,
@@ -130,27 +131,79 @@ test('two texts from one vocabulary pass the bound inside the edit script, not b
   assert.equal(edits(tokens(shared), tokens(also)), undefined)
 })
 
-for (const [name, before, after] of [
+/** `words` and a tally of the tokens read from it, so a test can see how much
+ *  the diff compared without a clock. */
+const counted = (words) => {
+  const tally = { reads: 0 }
+  const proxy = new Proxy(words, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) tally.reads++
+      return Reflect.get(target, key, receiver)
+    },
+  })
+  return [proxy, tally]
+}
+
+const LIMIT = 1000
+// Myers runs d = 0..LIMIT and visits d + 1 diagonals on pass d, about
+// LIMIT² / 2 visits, each reading a token of each text. The bound allows twice
+// that for the runs of matches that extend a visit. It does not grow with the
+// length of the texts, which is the point: a full grid would read 40,000² tokens.
+const BOUND = 2 * (LIMIT + 1) ** 2
+// A diff that copies or interns its inputs reads none of the proxies at all.
+const FLOOR = LIMIT ** 2 / 2
+
+for (const [name, before, after, floor] of [
   [
     'with no word in common',
     twenty((_, i) => `alpha${i}`),
     twenty((_, i) => `beta${i}`),
+    // The count of unshared tokens refuses it before the edit script starts.
+    0,
   ],
-  ['drawn from one 50-word vocabulary', shared, also],
+  ['drawn from one 50-word vocabulary', shared, also, FLOOR],
 ]) {
-  test(`two 20,000-word texts ${name} diff in under 100 ms, each whole`, () => {
+  test(`two 20,000-word texts ${name} are each whole, within the work bound`, () => {
     assert.deepEqual(diffWords(before, after), [
       { kind: 'removed', text: before },
       { kind: 'added', text: after },
     ])
-    // The fastest of three, since a busy host only ever adds time.
+    const [a, x] = counted(tokens(before))
+    const [b, y] = counted(tokens(after))
+    assert.equal(edits(a, b), undefined)
+    const reads = x.reads + y.reads
+    assert.ok(reads < BOUND, `${reads} reads, past ${BOUND}`)
+    assert.ok(reads > floor, `${reads} reads, short of ${floor}`)
+  })
+}
+
+test('the LIMIT of 1,000 changed tokens is the edge of the edit script', () => {
+  // Every token is shared, so the count of unshared tokens passes and only the
+  // edit script's own cap can refuse. Swapping a neighbouring pair is two edits.
+  const base = Array.from({ length: 3000 }, (_, i) => `w${i}`)
+  const swapped = (pairs) =>
+    base.map((_, i) => (i >= 2 * pairs ? base[i] : base[i % 2 ? i - 1 : i + 1]))
+  const changed = (script) => script.filter((edit) => edit !== 'same').length
+  assert.equal(changed(edits(base, swapped(500))), 1000)
+  assert.equal(edits(base, swapped(501)), undefined)
+  // One token fewer is a 1,001st edit, still past it.
+  assert.equal(edits(base, swapped(500).slice(0, -1)), undefined)
+  assert.equal(changed(edits(base, swapped(499).slice(0, -1))), 999)
+})
+
+// A wall-clock check measures the host, so it runs only on request:
+// `PERF=1 node --test test/diff.test.mjs`.
+test(
+  'two 20,000-word texts from one 50-word vocabulary diff in under 100 ms',
+  { skip: process.env.PERF !== '1' },
+  () => {
     const took = Math.min(
       ...[1, 2, 3].map(() => {
         const start = performance.now()
-        diffWords(before, after)
+        diffWords(shared, also)
         return performance.now() - start
       }),
     )
     assert.ok(took < 100, `${took} ms`)
-  })
-}
+  },
+)

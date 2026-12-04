@@ -7,7 +7,8 @@ type Own = {
   /** A drawn icon from library-ui. */
   icon: ReactNode
   label: string
-  /** Makes it a toggle, with `aria-pressed`; the label stays. */
+  /** Makes it a toggle, with `aria-pressed`; the label stays. A link is
+   *  not a toggle: with an `href` it carries no `aria-pressed`. */
   pressed?: boolean
   variant?: 'secondary' | 'text'
 }
@@ -32,7 +33,7 @@ export function IconButton({
       <Button
         {...props}
         variant={variant}
-        aria-pressed={pressed}
+        aria-pressed={props.href === undefined ? pressed : undefined}
         className={cn('mc-icon-button', className)}
       >
         {icon}

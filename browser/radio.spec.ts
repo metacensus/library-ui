@@ -3,17 +3,23 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement, type ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
 import { RadioGroup } from '@metacensus/library-ui'
-import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
+import {
+  expectChoiceAxe,
+  expectChoiceOnFirstLine,
+  expectDrawnChoice,
+  expectNullAndUndefinedValue,
+  type ChoiceHarness,
+} from './rules/choice'
 import { expectSteadyWidth } from './rules/steady'
 import { expectSaidInWords } from './rules/words'
 
 /** Mounts a group mixing described and undescribed options, a plain group
- *  beside it. */
+ *  beside it, and resolves once React commits them. */
 const mount = async (page: Page) => {
   await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -166,7 +172,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/')
     await page.evaluate(() => {
       const { ui, h, mount } = window.harness
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -216,14 +222,15 @@ const plan = {
   ],
 }
 
-/** Mounts Plan with `props`, its `onChange` logged to `window.calls`. */
+/** Mounts Plan with `props`, its `onChange` logged to `window.calls`, and
+ *  resolves once React commits it. */
 const mountPlan = async (page: Page, props: object) => {
   await page.goto('/')
   await page.evaluate(
     ({ plan, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -290,26 +297,29 @@ test('hydrated, onChange fires once per change, arrows skip a disabled option, a
   await expectSaidInWords(option(page, 'Pro'), ['Pro', 'checked'])
 })
 
-test('with value null, nothing is checked and a click reports without checking; with value undefined, a click checks', async ({
-  page,
-}) => {
-  await mountPlan(page, { value: null })
-  await expect(page.locator('input:checked')).toHaveCount(0)
-  await page.getByText('Pro').click()
-  expect(await calls(page)).toEqual([['pro']])
-  await expect(page.locator('input:checked')).toHaveCount(0)
-  await page.evaluate((plan) => {
-    const { ui, h, mount } = window.harness
-    mount(h(ui.RadioGroup, { ...plan, value: undefined }))
-  }, plan)
-  await page.getByText('Pro').click()
-  await expect(option(page, 'Pro')).toBeChecked()
-})
+/** Plan mounted in a Field whose error is `error`. */
+const mountPlanInField = (page: Page, error: string) =>
+  page.evaluate(
+    ({ plan, error }) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Plan'),
+          h(ui.Field, { error, children: h(ui.RadioGroup, plan) }),
+        ),
+      )
+    },
+    { plan, error },
+  )
 
-test('axe passes with none, one and a disabled option chosen, and in an invalid Field, in light and dark', async ({
-  page,
-}) => {
-  for (const [state, props] of [
+const choice: ChoiceHarness = {
+  mount: mountPlan,
+  mountInField: mountPlanInField,
+  group: 'Plan',
+  option: { name: 'Pro', value: 'pro' },
+  states: [
     ['none chosen', { value: null }],
     ['one chosen', { defaultValue: 'plus' }],
     [
@@ -322,41 +332,19 @@ test('axe passes with none, one and a disabled option chosen, and in an invalid 
       },
     ],
     ['the group disabled', { disabled: true }],
-  ] as const) {
-    await mountPlan(page, props)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state}, ${scheme}`,
-      ).toEqual([])
-    }
-  }
-  await page.evaluate((plan) => {
-    const { ui, h, mount } = window.harness
-    mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Plan'),
-        h(ui.Field, { error: 'Pick a plan', children: h(ui.RadioGroup, plan) }),
-      ),
-    )
-  }, plan)
-  await expect(
-    page.getByRole('group', { name: 'Plan' }),
-  ).toHaveAccessibleDescription('Pick a plan')
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      `invalid, ${scheme}`,
-    ).toEqual([])
-  }
+  ],
+}
+
+test('with value null, nothing is checked and a click reports without checking; with value undefined, a click checks', async ({
+  page,
+}) => {
+  await expectNullAndUndefinedValue(page, choice)
+})
+
+test('axe passes with none, one and a disabled option chosen, and in an invalid Field, in light and dark', async ({
+  page,
+}) => {
+  await expectChoiceAxe(page, choice)
 })
 
 // Checked by `make typecheck`: the group is named by `label`, never `legend`,

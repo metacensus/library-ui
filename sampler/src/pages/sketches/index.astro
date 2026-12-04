@@ -1,44 +1,31 @@
 ---
 import Sampler from '../../layouts/Sampler.astro'
+import { exported } from '../../pages'
+
+const sources = import.meta.glob<string>(['./*.astro', '!./index.astro'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+const sketches = Object.entries(sources)
+  .map(([path, source]) => ({
+    title: exported(source, 'title'),
+    summary: exported(source, 'summary'),
+    href: `/sketches/${path.slice('./'.length, -'.astro'.length)}`,
+  }))
+  .sort((a, b) => a.title!.localeCompare(b.title!))
 ---
 
 <Sampler title="Sketches">
   <h1>Sketches</h1>
   <p class="note">Proposals to try and critique. None is a shipped element.</p>
   <ul>
-    <li>
-      <a href="/sketches/evidence">Evidence linking</a>: three ways to connect a
-      review's claims and values to the paper behind them.
-    </li>
-    <li>
-      <a href="/sketches/feedback">Notice, StatusLine and Toast</a>: which one
-      says a fact, a state, or an event, and why a failed save is never only a
-      toast.
-    </li>
-    <li>
-      <a href="/sketches/choice">Choosing and going</a>: tabs, stepper,
-      segmented control, radios, choice cards and toggles, split by whether
-      they change where you are or what is chosen.
-    </li>
-    <li>
-      <a href="/sketches/cards">Cards and status</a>: one Card in plain, link
-      and collapsible modes, and a StatusChip whose tone means one thing.
-    </li>
-    <li>
-      <a href="/sketches/history">A record’s history</a>: timeline, comment
-      thread and attribution, by person or by tool.
-    </li>
-    <li>
-      <a href="/sketches/compare">Compare</a>: two answers side by side, with
-      the differences marked and resolved.
-    </li>
-    <li>
-      <a href="/sketches/frame">Page frame</a>: page header, entity links,
-      tooltips and a resizable split.
-    </li>
-    <li>
-      <a href="/sketches/charts">Charts decision</a>: a forest plot and a
-      timeline from primitives, to decide where charts live.
-    </li>
+    {
+      sketches.map(({ title, summary, href }) => (
+        <li>
+          <a href={href}>{title}</a>: {summary}
+        </li>
+      ))
+    }
   </ul>
 </Sampler>

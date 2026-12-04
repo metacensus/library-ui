@@ -6,12 +6,12 @@ import { expectFloats } from './rules/floats'
 const label = 'Open the settings'
 
 /** Mounts a Tooltip round an icon-only link, between two links, in a box
- *  styled `place`. */
+ *  styled `place`, and resolves once React commits it. */
 const mount = (page: Page, place?: Record<string, string>) =>
   page.evaluate(
     ({ label, place }) => {
       const { ui, h, mount } = window.harness
-      mount(
+      return mount(
         h(
           'main',
           null,

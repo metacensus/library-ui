@@ -1,0 +1,42 @@
+---
+import { PointMark, ReferenceLine } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ReferenceLine']
+export const rule =
+  'ReferenceLine marks the value every mark is read against, such as no effect at 1 or a national rate, dashed so it never reads as data; a value of the data is a mark.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="x or y (px); label">
+  <Fragment slot="variants">
+    <Example id="sides" title="At x and at y, light and dark">
+      <p class="note">It spans the SVG viewport it sits in.</p>
+      <div class="grid">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <svg viewBox="0 0 320 120" width="320" height="120" role="img" aria-label="A line at x labelled No effect, and one at y labelled National rate">
+                <ReferenceLine x={120} label="No effect" />
+                <ReferenceLine y={80} label="National rate" />
+                <PointMark x={80} y={40} />
+                <PointMark x={200} y={100} series={2} shape="square" />
+              </svg>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  svg[role='img'] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 1.5rem 0.5rem;
+    overflow: visible;
+  }
+</style>

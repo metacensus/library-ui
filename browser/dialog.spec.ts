@@ -2,7 +2,12 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
 
-type Opts = { open: boolean; title?: string; label?: string }
+type Opts = {
+  open: boolean
+  title?: string
+  label?: string
+  closeControl?: boolean
+}
 
 /** Mounts a page with a trigger and a Dialog whose `onClose` is logged and
  *  closes it, as a parent would. */
@@ -16,7 +21,11 @@ async function show(page: Page, opts: Opts) {
           'main',
           null,
           h('h1', null, 'Page'),
-          h('button', { id: 'opener', onClick: () => render(true) }, 'Open'),
+          h(
+            'button',
+            { id: 'opener', onClick: () => void render(true) },
+            'Open',
+          ),
           h(
             ui.Dialog,
             {
@@ -24,7 +33,7 @@ async function show(page: Page, opts: Opts) {
               open,
               onClose: () => {
                 window.calls.push(['close'])
-                render(false)
+                void render(false)
               },
             } as never,
             h('p', null, 'Body'),
@@ -33,7 +42,7 @@ async function show(page: Page, opts: Opts) {
         ),
       )
     ;(window as unknown as { rerender: typeof render }).rerender = render
-    render(opts.open)
+    return render(opts.open)
   }, opts)
 }
 
@@ -75,6 +84,20 @@ test('the close control closes it once', async ({ page }) => {
   await expect.poll(() => calls(page)).toBe(1)
 })
 
+test('with closeControl false it has no close button and Escape still closes it', async ({
+  page,
+}) => {
+  await show(page, { open: false, title: 'Note', closeControl: false })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Close' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
 test('a press on the backdrop closes it; a drag out from inside does not', async ({
   page,
 }) => {
@@ -94,7 +117,9 @@ test('a press on the backdrop closes it; a drag out from inside does not', async
 test('parent closing it does not call onClose', async ({ page }) => {
   await show(page, { open: true, title: 'Note' })
   await page.evaluate(() =>
-    (window as unknown as { rerender: (o: boolean) => void }).rerender(false),
+    (window as unknown as { rerender: (o: boolean) => Promise<void> }).rerender(
+      false,
+    ),
   )
   await expect(dialog(page)).toBeHidden()
   await expect.poll(() => calls(page)).toBe(0)

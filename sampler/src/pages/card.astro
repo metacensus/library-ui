@@ -1,0 +1,95 @@
+---
+import { Button, Card, Chip, StatusChip } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Card']
+export const rule =
+  'Card holds one thing, its title a heading at the level the page gives: plain, a link stretched over the card, or collapsible; its buttons go in actions, never tags.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="title, level, meta, status, tags, actions, children, as, className; href, current, linkProps; collapsible, foldedSummary, defaultOpen, open, onOpenChange, name"
+>
+  <Fragment slot="variants">
+    <p class="note">Each card is at level 4: the example's title above it is a level 3.</p>
+    <Example id="plain" title="Plain: only its buttons are pressed">
+      <Card title="Wave 3 household survey" level={4} meta="Ada Lovelace, 2 days ago">
+        <StatusChip slot="status" tone="positive">Approved</StatusChip>
+        <Fragment slot="tags">
+          <Chip>Survey</Chip>
+          <Chip family="grey">2024</Chip>
+        </Fragment>
+        <p>Households answer the same questions each wave, so a change between waves is a change in the households.</p>
+        <Fragment slot="actions">
+          <Button variant="secondary">Download</Button>
+        </Fragment>
+      </Card>
+    </Example>
+    <Example id="link" title="A link: the whole card follows it, its buttons still work">
+      <Card title="Check the genotype table" level={4} href="#link" meta="Assigned to nobody">
+        <StatusChip slot="status" tone="caution">Needs a look</StatusChip>
+        <Fragment slot="tags">
+          <Chip family="blue">Table 2</Chip>
+        </Fragment>
+        <p>Three rows disagree with the paper.</p>
+        <Fragment slot="actions">
+          <Button variant="secondary">Assign to me</Button>
+        </Fragment>
+      </Card>
+    </Example>
+    <Example id="current" title="The current link">
+      <Card title="Severe toxicity by genotype" level={4} href="#current" current meta="Open in the pane beside">
+        <StatusChip slot="status" tone="progress">In review</StatusChip>
+      </Card>
+    </Example>
+    <Example id="collapsible" title="Collapsible: a native details, with no JS">
+      <Card
+        title="Methods"
+        level={4}
+        collapsible
+        meta="Updated in March"
+        foldedSummary="How the waves were drawn, and who answered."
+      >
+        <StatusChip slot="status" tone="neutral">Not reviewed</StatusChip>
+        <p>Each wave draws households from the same frame; a household that leaves is replaced from the next.</p>
+        <Fragment slot="actions">
+          <Button variant="secondary">Mark reviewed</Button>
+        </Fragment>
+      </Card>
+    </Example>
+    <Example id="open" title="Collapsible, starting open">
+      <Card title="Sources" level={4} collapsible defaultOpen foldedSummary="Three papers.">
+        <StatusChip slot="status" tone="problem">Blocked</StatusChip>
+        <p>One paper is behind a paywall the reviewers cannot reach.</p>
+      </Card>
+    </Example>
+    <Example id="group" title="A group sharing a name: one open at a time">
+      <div class="stack">
+        <Card title="Wave 1" level={4} collapsible name="waves"><p>2,104 households.</p></Card>
+        <Card title="Wave 2" level={4} collapsible name="waves"><p>1,987 households.</p></Card>
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Under 24rem of its own width: the status under the title">
+      <div class="narrow">
+        <Card title="Check the genotype table against the paper" level={4} href="#narrow" meta="Assigned to Ada">
+          <StatusChip slot="status" tone="progress">In progress</StatusChip>
+        </Card>
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .stack {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .narrow {
+    max-width: 20rem;
+  }
+</style>

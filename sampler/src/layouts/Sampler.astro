@@ -1,41 +1,51 @@
 ---
 import Footer from '@metacensus/library-ui-astro/Footer.astro'
 import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
-import { DisplayControls, Header, displayScript } from '@metacensus/library-ui'
+import {
+  DisplayControls,
+  Header,
+  SectionShell,
+  displayScript,
+} from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
-import { pages } from '../pages'
+import ModeBanner from '../components/ModeBanner.astro'
+import { modeOf } from '../pages'
 
 const { title } = Astro.props
 const here = Astro.url.pathname.replace(/\/$/, '') || '/'
+// The home page names itself Sampler, which the title would say twice.
+const page = title === 'Sampler' ? 'Home' : title
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title === 'Sampler' ? title : `${title} · Sampler`}</title>
+    <title>{`${page} · ${modeOf(here)} · Sampler`}</title>
     <script is:inline set:html={displayScript} />
     <OrganizationJsonLd />
   </head>
   <body>
+    <ModeBanner />
     <Header>
       <span slot="nav" class="sampler-title">Sample UI elements</span>
     </Header>
-    <nav class="mc-section-bar" aria-label="Sampler">
-      {
-        pages.map(({ href, label }) => (
-          <a href={href} aria-current={href === here ? 'page' : undefined}>
-            {label}
-          </a>
-        ))
-      }
-      <a href="/app/">App</a>
-      <a href="/sketches/" aria-current={here.startsWith("/sketches") ? "page" : undefined}>Sketches</a>
-    </nav>
-    <main><slot /></main>
+    {
+      Astro.slots.has('rail') ? (
+        // @ts-expect-error Astro passes the rail slot as the `rail` prop.
+        <SectionShell>
+          <slot name="rail" slot="rail" />
+          <slot />
+        </SectionShell>
+      ) : (
+        <main>
+          <slot />
+        </main>
+      )
+    }
     <Footer origin={organization.url} />
     <DisplayControls client:visible />
   </body>
@@ -51,6 +61,17 @@ const here = Astro.url.pathname.replace(/\/$/, '') || '/'
     background: var(--mc-ground);
     color: var(--mc-ink);
     font-family: var(--mc-font-sans);
+  }
+  /* A wide example scrolls inside its own box, never the page. */
+  main table.sampler,
+  main .ground {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  main .row > figure {
+    max-width: 100%;
+    overflow-x: auto;
   }
   main {
     padding: 1rem;

@@ -22,14 +22,15 @@ export {
   type PersonActor,
   type ToolActor,
 } from './records/actor.js'
+export { Card } from './surfaces/Card.js'
 export { Checklist } from './records/Checklist.js'
 export { Chip } from './surfaces/Chip.js'
 export { cn } from './foundations/cn.js'
+export { ConfirmDialog } from './surfaces/app/ConfirmDialog.js'
 export { Dialog } from './surfaces/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { ListDiff } from './records/ListDiff.js'
 export { TextDiff } from './records/TextDiff.js'
-export { DisclosureCard } from './surfaces/DisclosureCard.js'
 export {
   formatBibtex,
   formatCitationText,
@@ -38,6 +39,7 @@ export {
 } from './foundations/cite.js'
 export { CiteThisPage } from './navigation/app/CiteThisPage.js'
 export { SplitView } from './navigation/app/SplitView.js'
+export { Tabs } from './navigation/app/Tabs.js'
 export {
   Checkbox,
   Field,
@@ -47,15 +49,26 @@ export {
   Select,
   Textarea,
 } from './controls/form.js'
+export { ChoiceCards } from './controls/ChoiceCards.js'
 export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
 export { Stepper } from './feedback/Stepper.js'
 export { StatusChip, type Tone } from './feedback/StatusChip.js'
+export { StatusLine } from './feedback/StatusLine.js'
+export {
+  ToastProvider,
+  useToast,
+  type ToastInput,
+} from './feedback/app/Toast.js'
 export { Reveal } from './foundations/Reveal.js'
+export { AlertIcon } from './foundations/icons/AlertIcon.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
+export { ChevronLeftIcon } from './foundations/icons/ChevronLeftIcon.js'
+export { ChevronRightIcon } from './foundations/icons/ChevronRightIcon.js'
 export { CloseIcon } from './foundations/icons/CloseIcon.js'
 export { MinusIcon } from './foundations/icons/MinusIcon.js'
 export { PlusIcon } from './foundations/icons/PlusIcon.js'
+export { ProgressIcon } from './foundations/icons/ProgressIcon.js'
 export { QuoteIcon } from './foundations/icons/QuoteIcon.js'
 export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
 export { ToolIcon } from './foundations/icons/ToolIcon.js'
@@ -71,6 +84,13 @@ export {
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export {
+  Compare,
+  differingFields,
+  type CompareField,
+  type CompareResolution,
+  type CompareVersion,
+} from './records/app/Compare.js'
+export {
   scaleBand,
   scaleLinear,
   scaleLog,
@@ -78,6 +98,16 @@ export {
   type BandScale,
   type Scale,
 } from './records/charts/scales.js'
+export { Axis } from './records/charts/Axis.js'
+export { Legend } from './records/charts/Legend.js'
+export {
+  IntervalMark,
+  PointMark,
+  ReferenceLine,
+  type Series,
+  type Shape,
+} from './records/charts/marks.js'
+export { ChartFrame, ChartMark } from './records/app/charts/ChartFrame.js'
 export { SegmentedControl } from './controls/SegmentedControl.js'
 export { ToggleGroup } from './controls/app/ToggleGroup.js'
 export { Tooltip } from './controls/app/Tooltip.js'

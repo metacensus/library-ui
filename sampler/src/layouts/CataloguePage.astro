@@ -1,4 +1,6 @@
 ---
+import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
+import CatalogueNav from '../components/CatalogueNav.astro'
 import Sampler from './Sampler.astro'
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
 
 const { shows, rule, props } = Astro.props
 const [element, ...others] = shows
+const family = FAMILIES.find(({ id }) => id === FAMILY_OF[element!])
 const sections = [
   ['Variants', await Astro.slots.render('variants')],
   ['States', await Astro.slots.render('states')],
@@ -16,9 +19,17 @@ const sections = [
 ---
 
 <Sampler title={element}>
+  <CatalogueNav slot="rail" />
   <h1>{element}</h1>
+  {
+    family && (
+      <p class="family">
+        <a href={`/#${family.id}`}>{family.name}</a>
+      </p>
+    )
+  }
   <p class="rule">{rule}</p>
-  {props && <p>Props: <code>{props}</code></p>}
+  {props && <p class="props">Props: <code>{props}</code></p>}
   {
     others.length > 0 && (
       <p>
@@ -43,6 +54,19 @@ const sections = [
 </Sampler>
 
 <style>
+  h1,
+  .rule,
+  .props {
+    overflow-wrap: anywhere;
+  }
+  .family {
+    margin-top: -0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .family a {
+    color: var(--mc-ink-accent);
+  }
   .rule {
     max-width: 40rem;
     font-size: 1.125rem;

@@ -7,7 +7,7 @@ const mount = (page: Page, props: object = { label: 'Filter' }) =>
   page.evaluate((props) => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -72,13 +72,13 @@ test('Escape clears once, and does nothing in an empty input', async ({
   expect(await calls(page)).toEqual([['']])
 })
 
-test('in an open Dialog, the first Escape clears and the second closes it', async ({
+test('in an open Dialog, the clear button keeps its name, the first Escape clears and the second closes it', async ({
   page,
 }) => {
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     window.calls = []
-    mount(
+    return mount(
       h(
         ui.Dialog,
         {
@@ -90,6 +90,8 @@ test('in an open Dialog, the first Escape clears and the second closes it', asyn
       ),
     )
   })
+  // A Tooltip cannot show above the Dialog's top layer, so the name is all.
+  await expect(clear(page)).toHaveAccessibleName('Clear search')
   await box(page).focus()
   await page.keyboard.press('Escape')
   await expect(box(page)).toHaveValue('')
@@ -105,7 +107,7 @@ test('a clearing Escape stops at the input; in an empty input it reaches the anc
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
-    mount(
+    return mount(
       h(
         'div',
         {
@@ -134,7 +136,7 @@ test("a caller's onKeyDown that prevents Escape stops the clear", async ({
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
-    mount(
+    return mount(
       h(ui.SearchInput, {
         label: 'Filter',
         defaultValue: 'ab',
@@ -232,13 +234,29 @@ test('the engine draws no clear button of its own', async ({ page }) => {
   expect(await end()).toEqual(withText)
 })
 
+test('the clear button shows its name as a Tooltip on focus and hover, named by it alone', async ({
+  page,
+}) => {
+  await mount(page, { label: 'Filter', defaultValue: 'ab' })
+  const tooltip = page.locator('.mc-tooltip')
+  await clear(page).focus()
+  await expect(tooltip).toHaveText('Clear search')
+  await expect(clear(page)).toHaveAccessibleDescription('')
+  await clear(page).blur()
+  await expect(tooltip).toBeHidden()
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await clear(page).hover()
+  await expect(tooltip).toHaveText('Clear search')
+})
+
 const ring = (page: Page) =>
   page.evaluate(() => {
     const s = getComputedStyle(document.activeElement!)
     return [s.outlineStyle, s.outlineWidth]
   })
 
-test('with text, the focus ring shows on the input and the button, and axe passes in light and dark', async ({
+test('with text, the focus ring shows on the input and the button, and axe passes with its tooltip shown in light and dark', async ({
   page,
   browserName,
 }) => {
@@ -256,6 +274,7 @@ test('with text, the focus ring shows on the input and the button, and axe passe
     await page.keyboard.press(tab)
     await expect(clear(page)).toBeFocused()
     expect(await ring(page), scheme).toEqual(['solid', '2px'])
+    await expect(page.locator('.mc-tooltip')).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
 })

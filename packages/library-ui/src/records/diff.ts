@@ -10,7 +10,7 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
 export const tokens = (text: string) =>
   Array.from(segmenter.segment(text), ({ segment }) => segment)
 
-const isWord = (token: string) => /[\p{L}\p{N}]/u.test(token)
+export const isWord = (token: string) => /[\p{L}\p{N}]/u.test(token)
 
 /** Myers' O(ND) shortest edit script from `a` to `b`, one edit per token, or
  *  undefined past `LIMIT` edits. */

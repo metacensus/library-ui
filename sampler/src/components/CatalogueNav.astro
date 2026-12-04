@@ -1,0 +1,79 @@
+---
+import { byFamily, elementOf } from '../pages'
+
+// The glob is lazy, so the nav reads the pages' names without importing the
+// pages that render it.
+const files = Object.keys(import.meta.glob('../pages/*.astro')).map((path) =>
+  path.slice('../pages/'.length, -'.astro'.length),
+)
+const here = Astro.url.pathname.replace(/\/$/, '')
+const families = byFamily(
+  files.flatMap((file) => {
+    const element = elementOf(file)
+    return element ? [{ element, href: `/${file}` }] : []
+  }),
+)
+---
+
+<nav class="catalogue-nav" aria-label="Catalogue">
+  {
+    families.map(({ name, elements }) => (
+      <details open={elements.some(({ href }) => href === here)}>
+        <summary>{name}</summary>
+        <ul role="list">
+          {elements.map(({ element, href }) => (
+            <li>
+              <a href={href} aria-current={href === here ? 'page' : undefined}>
+                {element}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))
+  }
+</nav>
+
+<style>
+  .catalogue-nav {
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--mc-hairline);
+    font-size: 0.875rem;
+  }
+  summary {
+    padding: 0.375rem 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  ul {
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: block;
+    padding: 0.25rem 0.5rem 0.25rem 1.5rem;
+    border-radius: var(--mc-radius);
+    color: var(--mc-ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a:hover {
+    color: var(--mc-ink-accent);
+  }
+  a[aria-current='page'] {
+    background: var(--mc-surface);
+    color: var(--mc-ink-accent);
+    font-weight: 600;
+  }
+  @media (min-width: 48rem) {
+    .catalogue-nav {
+      position: sticky;
+      top: 0;
+      max-height: 100dvh;
+      overflow-y: auto;
+      border-bottom: 0;
+      border-inline-end: 1px solid var(--mc-hairline);
+    }
+  }
+</style>

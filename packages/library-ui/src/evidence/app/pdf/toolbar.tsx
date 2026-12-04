@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Button } from '../../../controls/Button.js'
+import { IconButton } from '../../../controls/app/IconButton.js'
 import { Input } from '../../../controls/form.js'
+import { ChevronLeftIcon } from '../../../foundations/icons/ChevronLeftIcon.js'
+import { ChevronRightIcon } from '../../../foundations/icons/ChevronRightIcon.js'
+import { MinusIcon } from '../../../foundations/icons/MinusIcon.js'
+import { PlusIcon } from '../../../foundations/icons/PlusIcon.js'
 
 /** Zoom, as a multiple of fit width. */
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
@@ -26,15 +31,18 @@ export function Toolbar({
     if (asked) onPage(asked)
     setTyped(undefined)
   }
-  const button = (label: string, text: string, onClick: () => void) => (
-    <Button variant="secondary" aria-label={label} onClick={onClick}>
-      {text}
-    </Button>
-  )
   return (
     <div className="mc-pdf-toolbar">
-      {button('Previous page', '‹', () => onPage(page - 1))}
-      {button('Next page', '›', () => onPage(page + 1))}
+      <IconButton
+        label="Previous page"
+        icon={<ChevronLeftIcon />}
+        onClick={() => onPage(page - 1)}
+      />
+      <IconButton
+        label="Next page"
+        icon={<ChevronRightIcon />}
+        onClick={() => onPage(page + 1)}
+      />
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -50,13 +58,23 @@ export function Toolbar({
         />{' '}
         of {pages}
       </form>
-      {button('Zoom out', '−', () =>
-        onZoom([...zooms].reverse().find((z) => z < zoom - 0.001) ?? zooms[0]!),
-      )}
+      <IconButton
+        label="Zoom out"
+        icon={<MinusIcon />}
+        onClick={() =>
+          onZoom(
+            [...zooms].reverse().find((z) => z < zoom - 0.001) ?? zooms[0]!,
+          )
+        }
+      />
       <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
-      {button('Zoom in', '+', () =>
-        onZoom(zooms.find((z) => z > zoom + 0.001) ?? zooms.at(-1)!),
-      )}
+      <IconButton
+        label="Zoom in"
+        icon={<PlusIcon />}
+        onClick={() =>
+          onZoom(zooms.find((z) => z > zoom + 0.001) ?? zooms.at(-1)!)
+        }
+      />
       <Button variant="secondary" onClick={() => onZoom(1)}>
         Fit width
       </Button>

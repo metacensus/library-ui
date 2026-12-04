@@ -164,6 +164,10 @@ const STATIC = {
   },
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
+  Card: {
+    props: { title: 'Wave 3', level: 3, children: 'Detail' },
+    text: ['Wave 3', 'Detail'],
+  },
   Chip: { props: { children: 'Draft' }, text: ['Draft'] },
   StatusChip: {
     props: { tone: 'caution', children: 'Look again' },
@@ -173,13 +177,13 @@ const STATIC = {
     props: { title: 'Heads up', children: 'Read this' },
     text: ['Heads up', 'Read this'],
   },
+  StatusLine: {
+    props: { state: 'busy', children: 'Saving your answer' },
+    text: ['Saving your answer'],
+  },
   DescriptionList: {
     props: { items: [{ label: 'Size', value: 'Large' }] },
     text: ['Size', 'Large'],
-  },
-  DisclosureCard: {
-    props: { summary: 'More', children: 'Detail' },
-    text: ['More', 'Detail'],
   },
   Checklist: {
     props: {
@@ -265,6 +269,21 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
+  ChoiceCards: {
+    props: {
+      label: 'Verdict',
+      options: [
+        { value: 'yes', label: 'Supports', description: 'Says what it says.' },
+        { value: 'no', label: 'Contradicts', description: 'Says no.' },
+      ],
+    },
+    text: ['Verdict', 'Supports', 'Says what it says.', 'Contradicts'],
+  },
+  TabLinks: {
+    props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
+    text: ['Link'],
+    label: ['Pages'],
+  },
   SegmentedControl: {
     props: {
       label: 'Span',
@@ -278,16 +297,20 @@ const STATIC = {
   ChoiceGroup: {
     props: {
       label: 'Size',
-      children: (radio) => radio({ value: 's', label: 'Small' }),
+      children: (radio) => radio({ value: 's', label: 'Small' }, 0),
     },
     text: ['Size'],
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
+  ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
+  ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
+  ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
   SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   ToolIcon: { props: { label: 'Tool' }, label: ['Tool'] },
@@ -297,6 +320,22 @@ const STATIC = {
   },
   ContributorFlavorKey: {
     text: ['Engineering', 'Quantitative science', 'Both'],
+  },
+  Axis: {
+    props: {
+      scale: ui.scaleLinear([0, 10], [0, 300]),
+      side: 'bottom',
+      label: 'Rate',
+    },
+    text: ['0', '10', 'Rate'],
+  },
+  PointMark: { props: { x: 0, y: 0 } },
+  IntervalMark: { props: { x0: 0, x1: 10, y: 0 } },
+  ReferenceLine: { props: { x: 5, label: 'No effect' }, text: ['No effect'] },
+  Legend: {
+    props: { items: [{ label: 'Trial A', series: 1, shape: 'circle' }] },
+    text: ['Trial A'],
+    label: ['Legend'],
   },
 }
 
@@ -417,6 +456,33 @@ test('a Dialog renders closed on the server, named by its title or label', () =>
   )
 })
 
+test('a ConfirmDialog renders closed on the server as an alertdialog named by its title and described by its body, with no close control', () => {
+  const html = renderToString(
+    h(
+      ui.ConfirmDialog,
+      {
+        open: true,
+        title: 'Send to QC?',
+        confirmLabel: 'Send',
+        onConfirm() {},
+        onCancel() {},
+      },
+      'It cannot be recalled.',
+    ),
+  )
+  const name = /aria-labelledby="([^"]+)"/.exec(html)?.[1]
+  const body = /aria-describedby="([^"]+)"/.exec(html)?.[1]
+  assert.match(html, /<dialog[^>]*role="alertdialog"/)
+  assert.ok(name && html.includes(`<h2 id="${name}"`))
+  assert.ok(body && html.includes(`<div id="${body}">It cannot be recalled.`))
+  assert.doesNotMatch(html, /<dialog[^>]* open/)
+  assert.doesNotMatch(html, />Close</)
+  assert.deepEqual(
+    [...html.matchAll(/<button[^>]*>([^<]+)</g)].map((m) => m[1]),
+    ['Cancel', 'Send'],
+  )
+})
+
 test('the nav disclosure is a checkbox its label controls', () => {
   const html = renderToString(nav)
   const id = /<input id="([^"]+)" type="checkbox"/.exec(html)?.[1]
@@ -458,6 +524,47 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.equal(html.match(/aria-current="true"/g).length, 1)
   assert.deepEqual(currentLinks(html), ['Invites'])
   assert.equal(html.match(/<main/g).length, 1)
+})
+
+test("link-mode Tabs renders SectionShell's links bar, the current link marked, with no script", () => {
+  const tabs = renderToString(
+    h(ui.Tabs, {
+      label: 'People',
+      links: [
+        { href: '/people/', label: 'Directory' },
+        { href: '/people/invites/', label: 'Invites', current: true },
+      ],
+    }),
+  )
+  assert.doesNotMatch(tabs, /<script/)
+  assert.match(tabs, /^<nav aria-label="People" class="mc-tab-links">/)
+  assert.deepEqual(currentLinks(tabs), ['Invites'])
+  assert.equal(
+    /<nav aria-label="People".*?<\/nav>/s.exec(shell())[0],
+    tabs.replace('"mc-tab-links"', '"mc-tab-links mc-section-links"'),
+  )
+})
+
+test('panel-mode Tabs renders a named tablist and one tabpanel labelled by its tab, every panel mounted', () => {
+  const html = renderToString(
+    h(ui.Tabs, {
+      label: 'Views',
+      defaultValue: 'b',
+      panels: [
+        { value: 'a', label: 'Alpha', panel: 'The first view' },
+        { value: 'b', label: 'Beta', panel: 'The second view' },
+      ],
+    }),
+  )
+  assert.match(html, /<div[^>]*aria-label="Views"[^>]*role="tablist"/)
+  assert.equal(html.match(/role="tabpanel"/g).length, 1)
+  const by = /aria-labelledby="([^"]+)"[^>]*role="tabpanel"/.exec(html)[1]
+  assert.match(
+    html,
+    new RegExp(`id="${by}"[^>]*aria-selected="true"[^>]*>(<[^>]+>)?Beta<`),
+  )
+  for (const view of ['The first view', 'The second view'])
+    assert.ok(text(html).includes(view), view)
 })
 
 test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
@@ -581,6 +688,30 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
   assert.match(cropped, /aria-expanded="false"/)
 })
 
+test('a StatusLine renders both regions with no script: idle, busy and done in the status, failed in the alert with its fix after', () => {
+  const region = (html, role) =>
+    new RegExp(`<div role="${role}"[^>]*>(.*?)</div>`, 's').exec(html)[1]
+  for (const state of ['idle', 'busy', 'done']) {
+    const html = renderToString(
+      h(ui.StatusLine, { state, fix: h('button', null, 'Retry') }, 'Words'),
+    )
+    assert.match(region(html, 'status'), /Words/, state)
+    assert.equal(region(html, 'alert'), '', state)
+    assert.doesNotMatch(html, /Retry/, state)
+  }
+  const html = renderToString(
+    h(
+      ui.StatusLine,
+      { state: 'failed', fix: h('button', null, 'Retry') },
+      'Words',
+    ),
+  )
+  assert.equal(region(html, 'status'), '')
+  assert.match(region(html, 'alert'), /Words/)
+  assert.doesNotMatch(region(html, 'alert'), /Retry/)
+  assert.match(html, /Words.*Retry/s)
+})
+
 test('a Notice takes a tone: info adds its class and tone stays off the DOM', () => {
   const plain = renderToString(h(ui.Notice, null, 'Body'))
   assert.ok(!plain.includes('mc-notice-info'))
@@ -627,18 +758,35 @@ test('a DescriptionList renders div groups, a node value as given and an empty v
   assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
 })
 
-test('a DisclosureCard renders a native details with its summary first, and open as an attribute', () => {
+test('a Card is plain, a link its title carries, or a native details whose summary holds the heading', () => {
   const card = (props) =>
     renderToString(
-      h(ui.DisclosureCard, { summary: 'S', ...props }, h('p', null, 'D')),
+      h(ui.Card, { title: 'T', level: 3, ...props }, h('p', null, 'B')),
     )
-  const closed = card({ className: 'extra' })
   assert.equal(
-    closed,
-    '<details class="mc-disclosure extra"><summary class="mc-disclosure-summary">S</summary><div class="mc-disclosure-body"><p>D</p></div></details>',
+    card({ className: 'extra', as: 'section', meta: 'M', actions: 'A' }),
+    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions">A</div></div></section>',
   )
-  assert.doesNotMatch(closed, /role=|aria-expanded|<script/)
-  assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
+  assert.match(
+    card({ href: '/t', current: true, linkProps: { rel: 'next' } }),
+    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<\/a><\/h3>/,
+  )
+  assert.doesNotMatch(card({ href: '/t' }), /aria-current/)
+  const folded = card({
+    collapsible: true,
+    name: 'g',
+    foldedSummary: 'F',
+    level: 4,
+  })
+  assert.match(
+    folded,
+    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
+  )
+  assert.doesNotMatch(folded, /role=|aria-expanded|<script| open=""/)
+  assert.match(
+    card({ collapsible: true, defaultOpen: true }),
+    /^<article class="mc-card"><details(?=[^>]* open="")[^>]*>/,
+  )
 })
 
 test('a Checklist says each state in hidden words when read-only, and is native checkboxes with onToggle', () => {
@@ -667,6 +815,50 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.ok(!boxes[1].includes('checked'))
   assert.ok(togglable.includes('<span>Draft</span></label>'))
   assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
+})
+
+test('an Axis given ticks and format labels them, reading neither from its scale', () => {
+  const unread = () => {
+    throw new Error('read the scale default')
+  }
+  const scale = Object.assign((value) => value * 100, {
+    domain: [0.8, 1.25],
+    range: [80, 125],
+    ticks: unread,
+    format: unread,
+    invert: unread,
+  })
+  const labels = (html) =>
+    [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
+  assert.deepEqual(
+    labels(
+      renderToString(
+        h(ui.Axis, {
+          scale,
+          side: 'left',
+          ticks: [0.8, 1, 1.25],
+          format: (value) => `${value}×`,
+        }),
+      ),
+    ),
+    ['0.8×', '1×', '1.25×'],
+  )
+  const years = ui.scaleTime(
+    [new Date('1990-01-01'), new Date('2000-01-01')],
+    [0, 300],
+  )
+  assert.deepEqual(
+    labels(
+      renderToString(
+        h(ui.Axis, {
+          scale: years,
+          side: 'bottom',
+          format: (date) => String(date.getUTCFullYear()),
+        }),
+      ),
+    ),
+    ['1990', '1992', '1994', '1996', '1998', '2000'],
+  )
 })
 
 test('TextDiff and ListDiff mark with del and ins, each opening with its words, and show one version alone', () => {
@@ -1262,11 +1454,13 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   assert.doesNotMatch(tag, /aria-pressed/)
   assert.match(button, /<svg[^>]* aria-hidden="true"/)
   assert.doesNotMatch(button, /role="tooltip"|<script/)
-  opens(render({ href: '/check', variant: 'text' }), 'a', [
+  const link = opens(render({ href: '/check', variant: 'text' }), 'a', [
     'href="/check"',
     'class="mc-button mc-button-text mc-icon-button"',
     'aria-label="Check"',
   ])
+  assert.doesNotMatch(link, /aria-pressed/)
+  assert.doesNotMatch(render({ href: '/check', pressed: true }), /aria-pressed/)
   for (const pressed of [false, true])
     opens(render({ pressed }), 'button', [
       `aria-pressed="${pressed}"`,
@@ -1319,6 +1513,138 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
     plain,
     /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
   )
+})
+
+const note = 'Responses are weighted to the census of that year, by region.'
+const reviewed = [
+  {
+    id: 'verdict',
+    label: 'Verdict',
+    kind: 'value',
+    values: ['Supports', 'Qualifies'],
+  },
+  { id: 'level', label: 'Level', kind: 'value', values: ['1B', '1B'] },
+  { id: 'note', label: 'Note', kind: 'text', values: [note, `${note} Late.`] },
+  {
+    id: 'aim',
+    label: 'Aim',
+    kind: 'text',
+    values: ['Count homes.', 'Map every road.'],
+  },
+  { id: 'spacing', label: 'Spacing', kind: 'text', values: ['a  b', 'a b'] },
+  {
+    id: 'tags',
+    label: 'Tags',
+    kind: 'list',
+    values: [
+      ['A', 'B'],
+      ['B', 'C'],
+    ],
+  },
+  {
+    id: 'order',
+    label: 'Order',
+    kind: 'list',
+    values: [
+      ['A', 'B'],
+      ['B', 'A'],
+    ],
+  },
+]
+const compare = (props) =>
+  renderToString(
+    h(ui.Compare, {
+      versions: [
+        { name: 'Reviewer A', pick: 'A’s' },
+        { name: 'Reviewer B', pick: 'B’s', only: 'only in B' },
+      ],
+      fields: reviewed,
+      value: {},
+      onChange: () => {},
+      level: 3,
+      ...props,
+    }),
+  ).replaceAll('<!-- -->', '')
+const groups = (html) =>
+  Object.fromEntries(
+    [...html.matchAll(/<div role="group"[^>]*>(.*?<\/fieldset>)<\/div>/gs)].map(
+      ([, group]) => [/<h3[^>]*>(.*?)<\/h3>/.exec(group)[1], group],
+    ),
+  )
+
+test('differingFields gives the ids a reader sees differ: a value at all, a text by more than spacing, a list by which keys it holds', () => {
+  assert.deepEqual(ui.differingFields(reviewed), [
+    'verdict',
+    'note',
+    'aim',
+    'tags',
+  ])
+  assert.deepEqual(ui.differingFields(reviewed.slice(1, 2)), [])
+})
+
+test('a Compare renders each differing field as a group under its heading, a value whole, a little-changed text inline, with no script', () => {
+  const html = compare({ value: { verdict: 'b' } })
+  const fields = groups(html)
+  assert.deepEqual(Object.keys(fields), ['Verdict', 'Note', 'Aim', 'Tags'])
+  for (const [label, group] of Object.entries(fields)) {
+    assert.match(group, new RegExp(`<legend[^>]*>.*Keep for ${label}<`))
+    assert.match(
+      group,
+      label === 'Verdict' ? /checked="" value="b"/ : /^(?!.*checked)/s,
+    )
+    assert.ok(
+      text(group).includes(label === 'Verdict' ? 'Resolved' : 'Differs'),
+    )
+  }
+  assert.equal(
+    text(fields.Verdict).replace(/^.*?Resolved/, ''),
+    'Reviewer ASupportsReviewer BQualifiesKeep for VerdictA’sB’s',
+  )
+  assert.doesNotMatch(fields.Verdict, /<(del|ins)\b/)
+  assert.match(
+    fields.Note,
+    /<p class="mc-compare-inline"><span>[^<]*<ins class="mc-diff-added"><span class="mc-diff-said">only in B: <\/span>Late\.?<\/ins>/,
+  )
+  assert.doesNotMatch(fields.Note, /mc-compare-version/)
+  assert.equal(fields.Aim.match(/class="mc-compare-version"/g).length, 2)
+  assert.match(fields.Aim, /only in Reviewer A: <\/span>Count homes/)
+  assert.match(html, /^<div class="mc-compare"><p class="mc-compare-legend">/)
+  assert.doesNotMatch(html, /<button|<script/)
+  assert.match(
+    html,
+    /<details class="mc-card-box mc-card-fold"><summary[^>]*><h3[^>]*>3 fields match<\/h3><span class="mc-card-folded">Level, Spacing, Order<\/span>/,
+  )
+  assert.match(
+    html,
+    /<div role="status"[^>]*><span>1 of 4 differences resolved</,
+  )
+})
+
+test('a Compare offers keepAll only for two or more differences, and says when every difference is resolved or none is', () => {
+  const keepAll = ['Keep all A', 'Keep all B']
+  assert.equal(compare({ keepAll }).match(/<button/g).length, 2)
+  assert.doesNotMatch(
+    compare({ keepAll, fields: reviewed.slice(0, 2) }),
+    /<button/,
+  )
+  const all = { verdict: 'a', note: 'b', aim: 'a', tags: 'b' }
+  assert.match(
+    compare({ value: all }),
+    /mc-status-line-done"><div role="status"[^>]*>.*<span>All 4 differences resolved</s,
+  )
+  assert.match(compare(), /mc-compare-head/)
+  assert.doesNotMatch(
+    compare({ fields: reviewed.slice(1, 3) }),
+    /mc-compare-head/,
+    'no column head when every difference is inline',
+  )
+  const none = compare({ fields: reviewed.slice(1, 2) })
+  assert.doesNotMatch(none, /role="group"|mc-compare-legend/)
+  assert.match(
+    none,
+    /<h3[^>]*>1 field matches<\/h3><span class="mc-card-folded">Level</,
+  )
+  assert.match(none, /<span>Nothing differs</)
 })
 
 const surveys = Array.from({ length: 30 }, (_, i) => ({
@@ -1435,6 +1761,83 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
+const chart = (props) =>
+  renderToString(
+    h(ui.ChartFrame, {
+      label: 'Rates',
+      height: 200,
+      marks: ['North: 1', 'South: 2'],
+      table: h(
+        'table',
+        null,
+        h('tbody', null, h('tr', null, h('td', null, 'North'))),
+      ),
+      children: ({ width, height }) =>
+        [0, 1].map((index) =>
+          h(
+            ui.ChartMark,
+            {
+              key: index,
+              index,
+              hit: { x: (index * width) / 2, y: 0, width: 4, height },
+            },
+            h(ui.PointMark, { x: (index * width) / 2 + 2, y: height / 2 }),
+          ),
+        ),
+      ...props,
+    }),
+  )
+
+test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the margin and its table in a closed details, with no script', () => {
+  const html = chart()
+  const [frame, plot] = [...html.matchAll(/<svg [^>]*>/g)].map((m) => m[0])
+  for (const attribute of [
+    'role="group"',
+    'aria-label="Rates"',
+    'width="640"',
+    'height="200"',
+    'viewBox="0 0 640 200"',
+  ])
+    assert.ok(frame.includes(attribute), attribute)
+  const hint = /aria-describedby="([^"]+)"/.exec(frame)[1]
+  assert.match(
+    html,
+    new RegExp(`<desc id="${hint}">Arrow keys move between marks</desc>`),
+  )
+  for (const attribute of [
+    'x="48"',
+    'y="24"',
+    'width="568"',
+    'height="128"',
+    'overflow="visible"',
+  ])
+    assert.ok(plot.includes(attribute), attribute)
+  assert.match(
+    html,
+    /<details class="mc-chart-table"><summary>Show the data as a table<\/summary><table>/,
+  )
+  assert.doesNotMatch(html, /<script/)
+  assert.match(chart({ initialWidth: 320 }), /viewBox="0 0 320 200"/)
+})
+
+test('a ChartMark is named by its words, the first one the tab stop, and its hit area grows to 24px about its centre', () => {
+  const marks = [...chart().matchAll(/<g [^>]*>(<rect [^>]*>)/g)]
+  assert.deepEqual(
+    marks.map(([g]) => [
+      /aria-label="([^"]*)"/.exec(g)[1],
+      /tabindex="(-?\d)"/.exec(g)[1],
+      /role="img"/.test(g),
+    ]),
+    [
+      ['North: 1', '0', true],
+      ['South: 2', '-1', true],
+    ],
+  )
+  const [, rect] = marks[1]
+  for (const attribute of ['x="274"', 'y="0"', 'width="24"', 'height="128"'])
+    assert.ok(rect.includes(attribute), attribute)
+})
+
 test('a Drawer renders nothing on the server, open or closed', () => {
   for (const open of [true, false])
     for (const naming of [{ title: 'Person' }, { label: 'Person' }])
@@ -1442,6 +1845,18 @@ test('a Drawer renders nothing on the server, open or closed', () => {
         renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
         '',
       )
+})
+
+test('a ToastProvider renders its children alone on the server, and useToast outside one throws naming it', () => {
+  assert.equal(
+    renderToString(h(ui.ToastProvider, null, h('p', null, 'The app'))),
+    '<p>The app</p>',
+  )
+  const Raise = () => {
+    ui.useToast()
+    return null
+  }
+  assert.throws(() => renderToString(h(Raise)), /ToastProvider/)
 })
 
 test('a SplitView renders two named regions at its default share, the divider between them, with no script', () => {
@@ -1986,6 +2401,139 @@ test('a described radio is named by its label and described by its description, 
   }
 })
 
+test('ChoiceCards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
+  const html = renderToString(
+    h(ui.ChoiceCards, {
+      label: 'Verdict',
+      name: 'verdict',
+      defaultValue: 'no',
+      'aria-describedby': 'status',
+      options: [
+        {
+          value: 'a b',
+          label: 'A',
+          description: 'What A says.',
+          tone: 'problem',
+        },
+        { value: 'no', label: 'B', description: 'What B says.' },
+      ],
+    }),
+  )
+  assert.match(
+    html,
+    /^<fieldset class="mc-choice-cards" aria-describedby="status"><legend class="mc-label">Verdict<\/legend>/,
+  )
+  const cards = html.match(/<label class="mc-choice-card [^"]*">/g)
+  assert.deepEqual(cards, [
+    '<label class="mc-choice-card mc-choice-card-problem">',
+    '<label class="mc-choice-card mc-choice-card-neutral">',
+  ])
+  const inputs = html.match(/<input[^>]*>/g)
+  assert.equal(inputs.length, 2)
+  for (const input of inputs) {
+    assert.match(input, /type="radio"/)
+    assert.match(input, /name="verdict"/)
+    assert.match(input, /class="mc-choice-input"/)
+    const labelledby = /aria-labelledby="([^"]+)"/.exec(input)[1]
+    const describedby = /aria-describedby="([^"]+)"/.exec(input)[1]
+    assert.doesNotMatch(labelledby + describedby, /\s/)
+    assert.match(
+      html,
+      new RegExp(`<span id="${labelledby}" class="mc-choice-card-label">`),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `<span id="${describedby}" class="mc-choice-card-description">`,
+      ),
+    )
+  }
+  assert.ok(inputs[1].includes('checked=""'))
+  assert.doesNotMatch(html, /<script|title=/)
+})
+
+test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
+  const rule = (selector) =>
+    new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+  for (const tone of [
+    'positive',
+    'progress',
+    'caution',
+    'problem',
+    'neutral',
+  ]) {
+    assert.deepEqual(
+      [
+        ...rule(`.mc-choice-card-${tone}`).matchAll(/(--[\w-]+):\s*([^;]+);/g),
+      ].map((m) => [m[1], m[2]]),
+      [
+        ['--mc-choice-card-fill', `var(--mc-tone-${tone}-fill)`],
+        ['--mc-choice-card-ink', `var(--mc-tone-${tone}-ink)`],
+      ],
+      tone,
+    )
+    const fill = `var(--mc-tone-${tone}-fill)`
+    const ink = `var(--mc-tone-${tone}-ink)`
+    for (const dark of [false, true]) {
+      const mode = `${tone} ${dark ? 'dark' : 'light'}`
+      const card = resolve('var(--mc-card)', dark)
+      // The label's ink, over the wash's whole run from fill to card.
+      assert.ok(contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5, mode)
+      assert.ok(contrast(resolve(ink, dark), card) >= 4.5, mode)
+      // The sentence, in the primary ink: the secondary holds 4.49:1 on the
+      // dark caution fill. Over the same run.
+      const secondary = resolve('var(--mc-ink)', dark)
+      assert.ok(
+        contrast(secondary, resolve(fill, dark)) >= 4.5,
+        `${mode} sentence`,
+      )
+      assert.ok(contrast(secondary, card) >= 4.5, `${mode} sentence`)
+      // The bar and the chosen outline tell the card apart from the page, and
+      // the outline tells chosen from not, which the fills alone cannot: the
+      // tone fills sit close to the card, as the Stepper's did in dark.
+      assert.ok(contrast(resolve(ink, dark), card) >= 3, `${mode} bar`)
+      assert.ok(
+        contrast(resolve(ink, dark), resolve(fill, dark)) >= 3,
+        `${mode} outline`,
+      )
+    }
+  }
+  const body = rule('.mc-choice-card')
+  assert.match(
+    body,
+    /border-inline-start:\s*[\d.]+rem solid var\(--mc-choice-card-ink\)/,
+  )
+  assert.match(
+    body,
+    /linear-gradient\(\s*to right,\s*var\(--mc-choice-card-fill\),\s*var\(--mc-card\)/,
+  )
+  const chosen = rule('.mc-choice-card:has(:checked)')
+  assert.match(chosen, /background:\s*var\(--mc-choice-card-fill\)/)
+  assert.match(chosen, /outline:\s*3px solid var\(--mc-choice-card-ink\)/)
+  // The unchosen border is 1px in --mc-line-input, which in dark is the
+  // neutral ink itself: the outline differs from it in width, in every tone.
+  const border = /border:\s*(\d+)px solid var\(--mc-line-input\)/.exec(
+    rule('.mc-choice-card'),
+  )
+  assert.ok(border, 'the unchosen border reads --mc-line-input')
+  assert.ok(Number(/outline:\s*(\d+)px/.exec(chosen)[1]) >= 3 * border[1])
+  for (const tone of ['positive', 'progress', 'caution', 'problem', 'neutral'])
+    for (const dark of [false, true])
+      if (
+        resolve(`var(--mc-tone-${tone}-ink)`, dark) ===
+        resolve('var(--mc-line-input)', dark)
+      )
+        assert.equal(tone, 'neutral', 'only neutral in dark shares the border')
+  assert.match(rule('.mc-choice-card:dir(rtl)'), /linear-gradient\(\s*to left,/)
+  // Nothing in a chosen card takes room: no border or padding changes.
+  assert.doesNotMatch(chosen, /border|padding|margin|font-weight/)
+  assert.match(rule('.mc-choice-card-description'), /color:\s*var\(--mc-ink\);/)
+  const label = rule('.mc-choice-card-label')
+  assert.match(label, /color:\s*var\(--mc-choice-card-ink\)/)
+})
+
 test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
   const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
   assert.equal(
@@ -2252,6 +2800,11 @@ test('every list styles.css unmarks says it is a list', () => {
         }),
       ),
       renderToString(h(ui.ContributorFlavorKey)),
+      renderToString(
+        h(ui.Legend, {
+          items: [{ label: 'A', series: 1, shape: 'circle' }],
+        }),
+      ),
       renderToString(
         h(ui.PageHeader, {
           title: 'T',

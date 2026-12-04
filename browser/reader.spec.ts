@@ -31,7 +31,7 @@ async function show(page: Page, props: Shown, width = 800, height = 600) {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       const calls = (window.calls ??= [])
-      mount(
+      return mount(
         h(
           'main',
           {
@@ -344,6 +344,41 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     await expect(level(page), name).toHaveText(after!)
   }
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
+
+test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({
+  page,
+}) => {
+  await show(page, thousand)
+  const tooltip = page.locator('.mc-tooltip')
+  for (const name of ['Previous page', 'Next page', 'Zoom out', 'Zoom in']) {
+    const button = page.getByRole('button', { name, exact: true })
+    await expect(button.locator('svg.mc-icon')).toHaveCount(1)
+    await expect(button).toHaveAccessibleDescription('')
+    await button.focus()
+    await expect(tooltip, name).toHaveText(name)
+    await button.blur()
+    await expect(tooltip, name).toBeHidden()
+  }
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await page.getByRole('button', { name: 'Zoom in' }).hover()
+  await expect(tooltip).toHaveText('Zoom in')
+  await page.mouse.move(1, 1)
+
+  await page.getByRole('button', { name: 'Next page' }).focus()
+  await expect(tooltip).toHaveText('Next page')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
+  }
 })
 
 test('a page is reported with its printed label', async ({ page }) => {

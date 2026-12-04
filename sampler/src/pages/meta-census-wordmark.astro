@@ -1,0 +1,37 @@
+---
+import { MetaCensusWordmark, WORDMARK_VIEWBOX } from '@metacensus/library-ui'
+import wordmark from '@metacensus/library-ui/marks/wordmark.svg?url'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Constants from '../marks/Constants.astro'
+import Files from '../marks/Files.astro'
+import MarkGrid from '../marks/MarkGrid.astro'
+import { variantProp } from '../marks/variants'
+import '../marks/marks.css'
+
+export const shows = [
+  'MetaCensusWordmark',
+  'WORDMARK_VIEWBOX',
+  'marks/wordmark.svg',
+]
+export const rule =
+  'MetaCensusWordmark is the name alone, where the symbol already appears nearby; use MetaCensusLockup to show the two together, and MetaCensusMark for the symbol.'
+---
+
+<CataloguePage shows={shows} rule={rule} props={variantProp}>
+  <Fragment slot="variants">
+    <Example id="variants" title="Each variant on each ground">
+      <MarkGrid Mark={MetaCensusWordmark} />
+    </Example>
+    <Example id="geometry" title="Geometry">
+      <Constants values={{ WORDMARK_VIEWBOX }} />
+      <figure>
+        <MetaCensusWordmark className="sampler-big sampler-outline" />
+        <figcaption class="note">WORDMARK_VIEWBOX</figcaption>
+      </figure>
+    </Example>
+    <Example id="files" title="The package's marks/ file">
+      <Files files={[{ name: 'wordmark.svg', url: wordmark }]} />
+    </Example>
+  </Fragment>
+</CataloguePage>

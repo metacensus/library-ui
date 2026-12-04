@@ -28,7 +28,7 @@ const mount = async (page: Page, width?: string) => {
         h(ui.Button, { key: 'p', href: '#approve' }, 'Approve'),
       ],
     })
-    mount(
+    return mount(
       h(
         'main',
         null,

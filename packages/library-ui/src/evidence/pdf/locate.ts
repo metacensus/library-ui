@@ -1,28 +1,27 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import fontkit from '@pdf-lib/fontkit'
 import type { PdfAnchor, Quote } from './anchor.js'
+import { open, pdfjs } from './node.js'
 import {
   around,
+  confidenceBetween,
   find,
   fold,
+  hasText,
   pageTexts,
   quadsBetween,
   type Found,
   type Measure,
   type PageText,
+  type Words,
 } from './text.js'
 
 /** Why nothing was located: no page holds it, or `pages` hold no text, so it
  *  may lie unread on one of them. */
 export type Miss =
   { reason: 'missing' } | { reason: 'no-text'; pages: number[] }
-
-const pdfjs = dirname(
-  createRequire(import.meta.url).resolve('pdfjs-dist/package.json'),
-)
 
 // The text layer sets each run in a CSS family and stretches it to its width,
 // so only relative widths matter. Liberation Sans has Arial's and Helvetica's,
@@ -37,7 +36,8 @@ const { name, version } = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
 ) as { name: string; version: string }
 
-type Located = Omit<Found, 'agreement'> & { exact: string; confidence: number }
+// `share` is one over the count of occurrences tied best.
+type Located = Omit<Found, 'agreement'> & { exact: string; share: number }
 
 type Match = (
   pages: number[],
@@ -50,10 +50,9 @@ function quoted(quote: Quote): Match {
   return async (pages, text) => {
     const [best, ...rest] = await find(quote, pages, text, { measure })
     if (!best) return
-    const { quads, prefix, suffix, agreement } = best
-    const tied = rest.filter((found) => found.agreement === agreement)
-    const confidence = 1 / (1 + tied.length)
-    return { quads, exact: quote.exact, prefix, suffix, confidence }
+    const { agreement, ...found } = best
+    const tied = rest.filter((other) => other.agreement === agreement)
+    return { ...found, exact: quote.exact, share: 1 / (1 + tied.length) }
   }
 }
 
@@ -102,59 +101,56 @@ function valued(value: string): Match {
     for (const page of pages) {
       const { text: printed, runs } = await text(page)
       for (const { value, start, end } of numbers(printed))
-        if (value === wanted)
+        if (value === wanted) {
+          const confidence = confidenceBetween(runs, start, end)
           found.push({
             quads: quadsBetween(runs, start, end, measure),
             exact: printed.slice(start, end),
             ...around(printed, start, end),
+            ...(confidence !== undefined && { confidence }),
           })
+        }
     }
-    if (found.length) return { ...found[0]!, confidence: 1 / found.length }
+    if (found.length) return { ...found[0]!, share: 1 / found.length }
   }
 }
 
 /**
- * Where `what`, a quote or a number as printed, lies in `pdf`'s text, as an
- * anchor `producer` placed by `locate`, or why it was not found. When several
- * occurrences rank best, the anchor marks the first, with a confidence of one
- * over their count.
+ * Where `what`, a quote or a number as printed, lies in `pdf`'s text, or in
+ * the `words` OCR read on its pages, as an anchor `producer` placed
+ * by `locate`, or why it was not found. When several occurrences rank best,
+ * the anchor marks the first, with a confidence of one over their count, times
+ * the least certainty of any OCR words it spans.
  */
 export async function locate(
   pdf: Uint8Array,
   what: Quote | { value: string },
-  { producer }: { producer: string },
+  { producer, words }: { producer: string; words?: Words },
 ): Promise<PdfAnchor | Miss> {
   const match = 'exact' in what ? quoted(what) : valued(what.value)
-  // Loaded on a call, since pdf.js probes for a DOM as it loads.
-  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  const loading = getDocument({
-    data: pdf.slice(),
-    standardFontDataUrl: join(pdfjs, 'standard_fonts/'),
-    cMapUrl: join(pdfjs, 'cmaps/'),
-  })
+  const loading = await open(pdf)
   try {
     const document = await loading.promise
-    const text = pageTexts(document)
+    const text = pageTexts(document, words)
     const pages = Array.from({ length: document.numPages }, (_, i) => i + 1)
     const found = await match(pages, text)
     if (!found) {
       const empty = []
-      for (const page of pages)
-        if (!fold((await text(page)).text).folded) empty.push(page)
+      for (const page of pages) if (!hasText(await text(page))) empty.push(page)
       return empty.length
         ? { reason: 'no-text', pages: empty }
         : { reason: 'missing' }
     }
-    const { quads, exact, prefix, suffix, confidence } = found
+    const { quads, exact, prefix, suffix, share, confidence } = found
     return {
       '@context': 'http://www.w3.org/ns/anno.jsonld',
       type: 'Annotation',
       body: {
         producer,
         method: 'locate',
-        tool: `${name}@${version}`,
+        tool: confidence === undefined ? `${name}@${version}` : words!.tool,
         time: new Date().toISOString(),
-        confidence,
+        confidence: share * (confidence ?? 1),
       },
       target: {
         source: { sha256: createHash('sha256').update(pdf).digest('hex') },

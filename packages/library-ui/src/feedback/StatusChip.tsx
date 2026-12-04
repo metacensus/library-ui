@@ -1,27 +1,25 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '../foundations/cn.js'
+import { AlertIcon } from '../foundations/icons/AlertIcon.js'
 import { CheckIcon } from '../foundations/icons/CheckIcon.js'
 import { CloseIcon } from '../foundations/icons/CloseIcon.js'
 import { icon } from '../foundations/icons/icon.js'
+import { MinusIcon } from '../foundations/icons/MinusIcon.js'
 import type { Tone } from '../foundations/tone.js'
 
 export type { Tone }
 
+// Private: the exported ProgressIcon is a spinner arc (StatusLine's busy), and a
+// static state chip should not look like a spinner, so no exported icon fits.
 const ClockIcon = icon('ClockIcon', 'Lucide clock', [
   'M12 6v6l4 2',
   'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
 ])
-const TriangleAlertIcon = icon('TriangleAlertIcon', 'Lucide triangle-alert', [
-  'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3',
-  'M12 9v4',
-  'M12 17h.01',
-])
-const MinusIcon = icon('MinusIcon', 'Lucide minus', ['M5 12h14'])
 
 const GLYPH = {
   positive: CheckIcon,
   progress: ClockIcon,
-  caution: TriangleAlertIcon,
+  caution: AlertIcon,
   problem: CloseIcon,
   neutral: MinusIcon,
 } as const satisfies Record<Tone, unknown>

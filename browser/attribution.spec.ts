@@ -50,7 +50,7 @@ const mount = (page: Page, props: Props = {}, width = '40rem') =>
       const { ui, h, mount } = window.harness
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
-      mount(
+      return mount(
         h(
           'main',
           null,

@@ -1,0 +1,23 @@
+---
+import { displayScript } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['DisplayControls', 'displayScript']
+export const rule =
+  "DisplayControls is the round button that lets a reader pick a theme and stop animations; render it once per page, from the layout, and use DisplayChoices where the same choices belong in the page's flow."
+---
+
+<CataloguePage shows={shows} rule={rule} props="className">
+  <Fragment slot="variants">
+    <Example id="DisplayControls" title="The corner button">
+      <p>
+        Every page of this sampler has it, at the bottom-left corner. Hover or
+        focus it for the theme and the switch that stops animations.
+      </p>
+    </Example>
+    <Example id="displayScript" title="displayScript, inlined in the layout's head">
+      <pre class="sampler">{displayScript}</pre>
+    </Example>
+  </Fragment>
+</CataloguePage>

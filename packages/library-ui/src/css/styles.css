@@ -339,33 +339,10 @@
     min-width: 0;
   }
   .mc-section-links {
-    display: flex;
-    gap: 1.5rem;
     padding-inline: 1rem;
-    border-bottom: 1px solid var(--mc-hairline);
-    white-space: nowrap;
-    overflow-x: auto;
   }
-  .mc-section-links a {
-    padding-block: 0.75rem;
-    border-bottom: 2px solid transparent;
-    color: var(--mc-ink);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .mc-section-links a:hover {
-    color: var(--mc-ink-accent);
-  }
-  .mc-section-links a[aria-current='page'] {
-    border-bottom-color: var(--mc-line-accent);
-    color: var(--mc-ink-accent);
-  }
-  .mc-section-links a[aria-current='page'] .mc-steady {
-    font-weight: 700;
-  }
-  /* Both lists scroll, which would clip a ring drawn outside the link. */
-  .mc-rail-links a:focus-visible,
-  .mc-section-links a:focus-visible {
+  /* The list scrolls, which would clip a ring drawn outside the link. */
+  .mc-rail-links a:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
@@ -388,6 +365,86 @@
       max-height: 100dvh;
       overflow-y: auto;
     }
+  }
+
+  /* Tabs. Both bars scroll themselves when they outgrow their row, so each
+     rings a focused tab inside it, and each marks the current or chosen tab
+     with the accent ink and a 3px bar. Link mode, and SectionShell's links:
+     an unframed bar, since the whole page below is what changes. */
+  .mc-tab-links {
+    display: flex;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--mc-hairline);
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .mc-tab-links a {
+    padding-block: 0.75rem;
+    border-bottom: 3px solid transparent;
+    color: var(--mc-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .mc-tab-links a:hover {
+    color: var(--mc-ink-accent);
+  }
+  .mc-tab-links a[aria-current='page'] {
+    border-bottom-color: var(--mc-line-accent);
+    color: var(--mc-ink-accent);
+  }
+  .mc-tab-links a[aria-current='page'] .mc-steady,
+  .mc-tab[data-selected] .mc-steady {
+    font-weight: 700;
+  }
+  .mc-tab-links a:focus-visible,
+  .mc-tab[data-focus-visible] {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
+     border the panel's, with no line between them. The line under the other
+     tabs runs on to the row's end. */
+  .mc-tab-list {
+    display: flex;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .mc-tab-list::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  .mc-tab {
+    padding: 0.5rem 1rem;
+    border: 1px solid transparent;
+    border-top-width: 3px;
+    border-bottom-color: var(--mc-hairline);
+    color: var(--mc-ink);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .mc-tab[data-hovered]:not([data-selected]) {
+    color: var(--mc-ink-accent);
+  }
+  .mc-tab[data-selected] {
+    border-color: var(--mc-hairline);
+    border-top-color: var(--mc-line-accent);
+    border-bottom-color: transparent;
+    background: var(--mc-card);
+    color: var(--mc-ink-accent);
+  }
+  .mc-tab-panel {
+    padding: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-top: 0;
+    background: var(--mc-card);
+  }
+  .mc-tab-panel[data-inert] {
+    display: none;
+  }
+  .mc-tab-panel[data-focus-visible] {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
   }
 
   /* Footer. */
@@ -546,6 +603,112 @@
     font-weight: 700;
   }
 
+  /* StatusLine: the state of one thing, beside its control. */
+  .mc-status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    color: var(--mc-tone-neutral-ink);
+  }
+  .mc-status-line-busy {
+    color: var(--mc-tone-progress-ink);
+  }
+  .mc-status-line-done {
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-status-line-failed {
+    position: relative;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--mc-tone-problem-ink);
+    border-radius: var(--mc-radius);
+    background: var(--mc-tone-problem-fill);
+    color: var(--mc-tone-problem-ink);
+  }
+  .mc-status-line-words {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  /* Empty and mounted, so it takes no place in the band's rows. */
+  .mc-status-line-failed > [role='status'] {
+    position: absolute;
+  }
+  .mc-status-line-spin {
+    animation: mc-spin 1s linear infinite;
+  }
+  :root.still .mc-status-line-spin {
+    animation-name: none;
+  }
+  @keyframes mc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Toast: an event, said once from one region per app at the bottom-end
+     corner, portalled to the end of the body; the full width less the gutters
+     on a phone. */
+  .mc-toasts {
+    position: fixed;
+    inset-block-end: 1rem;
+    inset-inline-end: 1rem;
+    z-index: 50;
+    inline-size: min(24rem, calc(100vw - 2rem));
+  }
+  .mc-toasts-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Each toast is a flex box, not a list item, so it draws no marker. */
+  .mc-toast-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+  }
+  .mc-toast {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: var(--mc-radius);
+    background: var(--mc-float-fill);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-float-shadow);
+    font-size: 0.875rem;
+  }
+  .mc-toast:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-toast > svg {
+    flex: none;
+    align-self: start;
+    margin-block-start: 0.125rem;
+  }
+  .mc-toast-done > svg {
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-toast-failed > svg {
+    color: var(--mc-tone-problem-ink);
+  }
+  .mc-toast-words {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .mc-toast-words p {
+    margin: 0;
+  }
+  .mc-toast-title {
+    font-weight: 700;
+  }
+
   /* Reveal. */
   .mc-reveal-armed {
     opacity: 0;
@@ -670,65 +833,165 @@
     color: var(--mc-ink-secondary);
   }
 
-  /* Disclosure card. */
-  .mc-disclosure {
+  /* Card: the root is the container, so its width is the card's; the box
+     inside draws it. */
+  .mc-card {
+    position: relative;
+    container-type: inline-size;
+  }
+  .mc-card-box {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem;
     border: 1px solid var(--mc-hairline);
     border-radius: var(--mc-radius);
     background: var(--mc-card);
     color: var(--mc-ink);
   }
-  .mc-disclosure-summary {
+  /* Each slot in the first column; the marker, and on a wide card the status,
+     beside the title. */
+  .mc-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    align-items: start;
+  }
+  .mc-card-head > * {
+    grid-column: 1;
+  }
+  .mc-card-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mc-card-meta,
+  .mc-card-folded {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+  .mc-card-status {
+    justify-self: start;
+  }
+  .mc-card-tags {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.75rem 1rem;
-    font-weight: 500;
-    cursor: pointer;
+    margin-top: 0.25rem;
   }
-  .mc-disclosure-summary::-webkit-details-marker {
-    display: none;
+  .mc-card-head > .mc-card-marker {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    transition: transform 150ms;
   }
-  .mc-disclosure-summary:hover {
+  @container (min-width: 24rem) {
+    .mc-card-head > .mc-card-status {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .mc-card-head > .mc-card-marker {
+      grid-column: 3;
+    }
+  }
+  .mc-card-body > :first-child {
+    margin-top: 0;
+  }
+  .mc-card-body > :last-child {
+    margin-bottom: 0;
+  }
+  .mc-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  /* Link: the title's link stretches over the card, and only what a reader
+     can press rises above it, so a click on a Chip follows the card. */
+  .mc-card-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .mc-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .mc-card-link:hover {
     color: var(--mc-ink-accent);
+    text-decoration: underline;
   }
-  .mc-disclosure-summary:focus-visible {
+  .mc-card-linked
+    :is(a[href], button, input, select, textarea, summary, [tabindex]):not(
+      .mc-card-link
+    ) {
+    position: relative;
+    z-index: 1;
+  }
+  .mc-card-linked:has(.mc-card-link:hover) {
+    border-color: var(--mc-line-accent);
+  }
+  /* The current card: colour and a bar inside the border, so its width holds. */
+  .mc-card-current {
+    border-color: var(--mc-line-accent);
+    box-shadow: inset 4px 0 0 var(--mc-ink-accent);
+  }
+  /* Forced colours drop the shadow and the accent: an outline inside the border marks it. */
+  @media (forced-colors: active) {
+    .mc-card-current {
+      outline: 2px solid Highlight;
+      outline-offset: -4px;
+    }
+  }
+  /* The ring goes round the card, not its title. */
+  .mc-card-link:focus-visible,
+  .mc-card-fold > .mc-card-head:focus-visible {
+    outline: none;
+  }
+  .mc-card-linked:has(.mc-card-link:focus-visible),
+  .mc-card-fold:has(> .mc-card-head:focus-visible) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  /* The marker: a chevron of two currentColor borders, so it draws in forced colours. */
-  .mc-disclosure-summary::after {
-    content: '';
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg);
-    transition: transform 150ms;
+  /* Collapsible: the summary is the head, and its marker turns. */
+  .mc-card-fold {
+    display: block;
+    padding: 0;
   }
-  .mc-disclosure[open] > .mc-disclosure-summary::after {
-    transform: rotate(-135deg);
+  /* A grid summary is no list item, so it draws no marker but WebKit's. */
+  .mc-card-fold > .mc-card-head {
+    padding: 1rem;
+    cursor: pointer;
   }
-  :root.still .mc-disclosure-summary::after {
+  .mc-card-fold > .mc-card-head::-webkit-details-marker {
+    display: none;
+  }
+  .mc-card-fold > .mc-card-head:hover > .mc-card-title {
+    color: var(--mc-ink-accent);
+  }
+  .mc-card-fold[open] > .mc-card-head > .mc-card-marker {
+    transform: rotate(180deg);
+  }
+  :root.still .mc-card-head > .mc-card-marker {
     transition: none;
   }
-  .mc-disclosure-body {
-    padding: 1rem;
-    border-top: 1px solid var(--mc-hairline);
+  .mc-card-fold[open] > .mc-card-head > .mc-card-folded {
+    display: none;
   }
-  .mc-disclosure-body > :first-child {
-    margin-top: 0;
+  .mc-card-content {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0 1rem 1rem;
   }
-  .mc-disclosure-body > :last-child {
-    margin-bottom: 0;
-  }
-  /* Paper cannot open a card: print shows every detail. */
+  /* Paper cannot open a card: print shows every body. */
   @media print {
-    .mc-disclosure::details-content {
+    .mc-card-fold::details-content {
       content-visibility: visible;
     }
-    .mc-disclosure-summary::after {
+    .mc-card-head > .mc-card-marker,
+    .mc-card-head > .mc-card-folded {
       display: none;
     }
   }
@@ -763,7 +1026,7 @@
     border-color: var(--mc-ink-accent);
     background: var(--mc-ink-accent);
   }
-  /* The check: two borders, as the disclosure's chevron is drawn, so it stays in forced colours. */
+  /* The check: two borders drawn in CSS, so it stays in forced colours. */
   .mc-checklist-done::after {
     content: '';
     position: absolute;
@@ -778,13 +1041,150 @@
   }
   .mc-checklist-status,
   .mc-diff-said,
-  .mc-entity-ref-kind {
+  .mc-entity-ref-kind,
+  .mc-compare-said {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* Chart parts. Each sets a role as its `color` and paints in `currentColor`,
+     so forced colours, which leave an SVG's colours alone, set `color` alone. */
+  .mc-chart-series-1 {
+    color: var(--mc-series-1);
+  }
+  .mc-chart-series-2 {
+    color: var(--mc-series-2);
+  }
+  .mc-chart-series-3 {
+    color: var(--mc-series-3);
+  }
+  .mc-chart-series-ink {
+    color: var(--mc-ink);
+  }
+  .mc-chart-point {
+    fill: currentColor;
+  }
+  .mc-chart-interval {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mc-chart-axis,
+  .mc-chart-reference {
+    color: var(--mc-ink-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-chart-axis line,
+  .mc-chart-reference line {
+    stroke: currentColor;
+  }
+  .mc-chart-axis line {
+    color: var(--mc-line-input);
+  }
+  .mc-chart-axis .mc-chart-grid {
+    color: var(--mc-hairline);
+  }
+  .mc-chart-reference line {
+    stroke-dasharray: 4 3;
+  }
+  .mc-chart-axis text,
+  .mc-chart-reference text {
+    fill: currentColor;
+  }
+  .mc-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .mc-chart-legend svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+  /* The frame: the SVG scales to its box until it redraws at the box's width. */
+  .mc-chart-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .mc-chart-frame > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .mc-chart-mark {
+    outline: none;
+  }
+  .mc-chart-hit {
+    color: var(--mc-ink-accent);
+    fill: transparent;
+    stroke-width: 2;
+  }
+  .mc-chart-mark:hover .mc-chart-hit {
+    fill: var(--mc-surface);
+  }
+  .mc-chart-mark:focus-visible .mc-chart-hit {
+    stroke: currentColor;
+  }
+  .mc-chart-readout {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-chart-table > summary {
+    width: fit-content;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .mc-chart-table > summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-chart-table[open] > summary {
+    margin-bottom: 0.5rem;
+  }
+  /* Paper cannot open the table: print shows it. */
+  @media print {
+    .mc-chart-table::details-content {
+      content-visibility: visible;
+    }
+  }
+  @media (forced-colors: active) {
+    .mc-chart-series-1,
+    .mc-chart-series-2,
+    .mc-chart-series-3,
+    .mc-chart-series-ink,
+    .mc-chart-axis,
+    .mc-chart-axis line,
+    .mc-chart-reference {
+      color: CanvasText;
+    }
+    .mc-chart-axis .mc-chart-grid {
+      color: GrayText;
+    }
+    .mc-chart-hit {
+      color: Highlight;
+    }
   }
 
   /* Stepper: one bar cut into chevrons. Done reads the positive tone, current
@@ -990,6 +1390,93 @@
     }
   }
 
+  /* Compare: each differing field stacked, each version under its name; from
+     40rem of its own width the versions share a row under their names, beside
+     the field's label, state and choice. */
+  .mc-compare {
+    display: grid;
+    gap: 1rem;
+    container-type: inline-size;
+    color: var(--mc-ink);
+  }
+  .mc-compare-legend {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+  .mc-compare-all {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .mc-compare-head {
+    display: none;
+  }
+  .mc-compare-field {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-compare-label {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mc-compare-status {
+    justify-self: start;
+  }
+  .mc-compare-inline,
+  .mc-compare-version {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .mc-compare-name {
+    display: block;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  @container (min-width: 40rem) {
+    .mc-compare-head,
+    .mc-compare-field {
+      grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 1.5rem;
+    }
+    .mc-compare-head {
+      display: grid;
+      padding-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    .mc-compare-head > :first-child,
+    .mc-compare-version {
+      grid-column: 2;
+    }
+    .mc-compare-field {
+      grid-template-rows: auto auto 1fr;
+      align-items: start;
+    }
+    .mc-compare-version + .mc-compare-version {
+      grid-column: 3;
+    }
+    .mc-compare-inline {
+      grid-column: 2 / -1;
+    }
+    .mc-compare-inline,
+    .mc-compare-version {
+      grid-row: 1 / -1;
+    }
+    .mc-compare-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   /* EntityRef: the kind opens the link's name, heard and not seen; its
      preview sits on the Popover's surface, the kind atop the name. */
   .mc-entity-ref-preview {
@@ -1049,6 +1536,13 @@
   .mc-dialog-body {
     min-height: 0;
     overflow: auto;
+  }
+  /* ConfirmDialog: the question's two buttons, the step last. */
+  .mc-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0.75rem;
   }
 
   /* Drawer: React Aria's modal, full height against the start or end edge,
@@ -1399,7 +1893,7 @@
     border: 0;
   }
   /* A legend sits outside its fieldset's flex box, so the gap misses it. */
-  :is(.mc-radio-group, .mc-segmented, .mc-toggles) > legend {
+  :is(.mc-radio-group, .mc-segmented, .mc-choice-cards, .mc-toggles) > legend {
     margin-block-end: 0.375rem;
     padding: 0;
   }
@@ -1421,23 +1915,16 @@
   .mc-search-input::-webkit-search-decoration {
     display: none;
   }
+  /* An IconButton, drawn in the input's end. */
   .mc-search-clear {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0.375rem;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 1.5rem;
-    height: 1.5rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
     margin-block: auto;
-    padding: 0;
     border: 0;
-    border-radius: var(--mc-radius);
-    background: transparent;
     color: var(--mc-ink-secondary);
-    cursor: pointer;
-    --mc-icon-size: 1.5rem;
   }
   .mc-search-clear:hover {
     color: var(--mc-ink);
@@ -1552,7 +2039,7 @@
     margin-inline: 0 auto;
     color: var(--mc-ink-secondary);
   }
-  .mc-pager .mc-button[aria-disabled='true'] {
+  .mc-button[aria-disabled='true'] {
     background: transparent;
     opacity: 0.5;
     cursor: not-allowed;
@@ -1638,6 +2125,99 @@
     outline: none;
   }
 
+  /* Choice cards: native radios as cards, each with its tone's bar, label ink
+     and wash, read from that tone's roles. A chosen card swaps the wash's fade
+     for its whole fill and adds an outline, which takes no room, so no card
+     changes width. Below 24rem of the group's own width the cards stack. */
+  .mc-choice-cards {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .mc-choice-cards-body {
+    container-type: inline-size;
+  }
+  .mc-choice-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+    gap: 0.5rem;
+  }
+  @container (width < 24rem) {
+    .mc-choice-cards-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .mc-choice-card-positive {
+    --mc-choice-card-fill: var(--mc-tone-positive-fill);
+    --mc-choice-card-ink: var(--mc-tone-positive-ink);
+  }
+  .mc-choice-card-progress {
+    --mc-choice-card-fill: var(--mc-tone-progress-fill);
+    --mc-choice-card-ink: var(--mc-tone-progress-ink);
+  }
+  .mc-choice-card-caution {
+    --mc-choice-card-fill: var(--mc-tone-caution-fill);
+    --mc-choice-card-ink: var(--mc-tone-caution-ink);
+  }
+  .mc-choice-card-problem {
+    --mc-choice-card-fill: var(--mc-tone-problem-fill);
+    --mc-choice-card-ink: var(--mc-tone-problem-ink);
+  }
+  .mc-choice-card-neutral {
+    --mc-choice-card-fill: var(--mc-tone-neutral-fill);
+    --mc-choice-card-ink: var(--mc-tone-neutral-ink);
+  }
+  .mc-choice-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+    row-gap: 0.125rem;
+    align-items: start;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--mc-line-input);
+    border-inline-start: 0.375rem solid var(--mc-choice-card-ink);
+    border-radius: var(--mc-radius);
+    background: linear-gradient(
+      to right,
+      var(--mc-choice-card-fill),
+      var(--mc-card) 60%
+    );
+    color: var(--mc-ink);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .mc-choice-card > .mc-choice-input {
+    grid-row: span 2;
+    margin-block-start: calc((1lh - 1.125rem) / 2);
+  }
+  .mc-choice-card-label {
+    color: var(--mc-choice-card-ink);
+    font-weight: 700;
+  }
+  /* The primary ink: the secondary ink holds 4.49:1 on the dark caution fill. */
+  .mc-choice-card-description {
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-choice-card:dir(rtl) {
+    background: linear-gradient(
+      to left,
+      var(--mc-choice-card-fill),
+      var(--mc-card) 60%
+    );
+  }
+  /* Three pixels against the border's one: the dark neutral ink is the border's
+     colour, so the width alone tells chosen from not in every tone. */
+  .mc-choice-card:has(:checked) {
+    background: var(--mc-choice-card-fill);
+    outline: 3px solid var(--mc-choice-card-ink);
+    outline-offset: -3px;
+  }
+  .mc-choice-card:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
   /* Toggle group: separate pills, each its own button with its own border. A
      pressed pill shows the check, drawn in the room every pill reserves. */
   .mc-toggles {

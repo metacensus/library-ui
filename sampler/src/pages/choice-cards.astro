@@ -1,0 +1,38 @@
+---
+import { ChoiceCards } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import { Committing, InForm, VERDICTS } from '../controls/Cards.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ChoiceCards']
+export const rule =
+  'ChoiceCards picks one of a few options that each need a sentence, each carrying its tone; an app commits on a settled choice, a click, Space, Enter or leaving the group, never per arrow movement.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, options (value, label, description, tone?, disabled?); name, disabled, aria-describedby, className; defaultValue, or value (null for none) and onChange; onCommit"
+>
+  <Fragment slot="variants">
+    <Example id="plain" title="A plain group, rendered at build with no JavaScript">
+      <ChoiceCards label="Verdict" name="plain" options={VERDICTS} defaultValue="supports" />
+    </Example>
+    <Example id="committing" title="Committing a settled choice, its state said after it">
+      <Committing client:load />
+      <p class="note">
+        <code>onChange</code> fires on every arrow key, as for any radio group; <code>onCommit</code> fires once, on a click,
+        Space or Enter, or when focus leaves the group after the choice changed. Choosing "Not about this" fails the first
+        time, to show the fix. A newer choice supersedes a save still in flight.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="form" title="In a form, one card turned off">
+      <InForm />
+    </Example>
+    <Example id="disabled" title="The whole group disabled">
+      <ChoiceCards label="Verdict" name="off" options={VERDICTS} defaultValue="contradicts" disabled />
+    </Example>
+  </Fragment>
+</CataloguePage>
