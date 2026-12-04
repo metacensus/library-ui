@@ -489,6 +489,36 @@
     text-decoration: underline;
   }
 
+  /* IconButton: a 1.5rem icon in a 2.5rem square, filled while pressed. */
+  .mc-icon-button {
+    --mc-icon-size: 1.5rem;
+    box-sizing: border-box;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0;
+  }
+  .mc-icon-button.mc-button-text:hover:not(:disabled) {
+    background: var(--mc-surface);
+  }
+  .mc-icon-button[aria-pressed='true'],
+  .mc-icon-button[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--mc-fill-solid);
+    color: var(--mc-ink-on-fill);
+  }
+
+  /* Tooltip: a name portalled to the end of the body, where React Aria sets
+     it above every layer, over its trigger or under it where there is no room. */
+  .mc-tooltip {
+    max-inline-size: 16rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: var(--mc-radius);
+    background: var(--mc-float-fill);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-float-shadow);
+    font-size: 0.875rem;
+  }
+
   /* Notice. */
   .mc-notice {
     padding: 0.75rem 1rem;
