@@ -355,7 +355,6 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 A minor bump under 0.x. It adds `Card`, one card that is plain, a link or collapsible.
 
-It removes `DisclosureCard`.
 `DisclosureCard` is gone; a collapsible `Card` replaces it. `<DisclosureCard summary={s} open={o} onToggle={f} name={n}>` becomes `<Card collapsible title={s} level={N} open={o} onOpenChange={g} name={n}>`: `level` is the heading level the page's outline needs, and `g` receives as a boolean what `f` read from `event.currentTarget.open`. A style on `.mc-disclosure*` moves to the Card's structure: `className` goes on the outer article, the `<details>` is `.mc-card-fold`, its summary `.mc-card-head` and its body `.mc-card-content`, and Card does not forward other `<details>` attributes (`id`, `aria-*`, `data-*`). Like `DisclosureCard`, a collapsible `Card` is a native `<details>`, so it opens with no JS and print shows every body.
 
 No consumer in the organization imports `DisclosureCard`.
