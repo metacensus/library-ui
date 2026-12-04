@@ -5,8 +5,8 @@ import {
   DataTable,
   Dialog,
   Menu,
-  Notice,
   ToggleGroup,
+  useToast,
   type DataTableColumn,
 } from '@metacensus/library-ui'
 import type { Sample, Survey } from './sample'
@@ -43,7 +43,7 @@ export default function Surveys({
   setPageSize: (size: number) => void
 }) {
   const [archiving, setArchiving] = useState<Survey>()
-  const [done, setDone] = useState('')
+  const toast = useToast()
   const [licences, setLicences] = useState<string[]>([])
   const rows = (sample?.surveys ?? [])
     .filter((s) => !filter || s.status === FILTERS[filter])
@@ -65,13 +65,21 @@ export default function Surveys({
         }
         return surveys.flatMap((s) => (s === survey ? [s, copy] : [s]))
       })
-      setDone(`${survey.name} is duplicated, as a draft.`)
+      toast.show({
+        title: 'Survey duplicated',
+        body: `${survey.name} (copy) is a draft.`,
+        tone: 'done',
+      })
     }
   }
   const archive = (survey: Survey) => {
     change((surveys) => surveys.filter((s) => s !== survey))
     setArchiving(undefined)
-    setDone(`${survey.name} is archived.`)
+    toast.show({
+      title: 'Survey archived',
+      body: `${survey.name} left the list.`,
+      tone: 'done',
+    })
   }
 
   const columns: DataTableColumn<Survey>[] = [
@@ -114,7 +122,6 @@ export default function Surveys({
   return (
     <>
       <h1>Surveys</h1>
-      {done && <Notice tone="success">{done}</Notice>}
       <ToggleGroup
         label="Licence"
         options={LICENCES.map((value) => ({ value, label: value }))}

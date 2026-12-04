@@ -133,6 +133,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Notice: 'feedback',
   StatusChip: 'feedback',
   StatusLine: 'feedback',
+  ToastProvider: 'feedback',
+  useToast: 'feedback',
   LoadingState: 'feedback',
   EmptyState: 'feedback',
   ErrorState: 'feedback',
