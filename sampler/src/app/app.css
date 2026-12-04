@@ -27,15 +27,7 @@
   justify-content: end;
 }
 
-.app-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1.5rem;
-  align-items: start;
-}
-.app-first-page {
-  max-width: 24rem;
-}
+.app-split,
 .app-reader {
   height: 75vh;
 }

@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
           ),
           h(ui.Checkbox, { label: 'Subscribe' }),
           h(ui.RadioGroup, {
-            legend: 'Plan',
+            label: 'Plan',
             name: 'plan',
             defaultValue: 'plus',
             options: [

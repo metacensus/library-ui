@@ -1,0 +1,29 @@
+---
+import Example from '../components/Example.astro'
+import { Beside, InForm, Tracked } from '../controls/Toggles.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ToggleGroup']
+export const rule =
+  'ToggleGroup switches any number of options on or off, each its own pill; exactly one of a few is a SegmentedControl, and one of many in a form is a RadioGroup.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, options (value, label, disabled?); name, disabled, aria-describedby, className; defaultValue, or value and onChange, as arrays of values"
+>
+  <Fragment slot="variants">
+    <Example id="beside" title="Beside a SegmentedControl: any number, and exactly one">
+      <Beside client:load />
+    </Example>
+    <Example id="controlled" title="Hydrated, showing each change">
+      <Tracked client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="form" title="Named, one disabled: a form submits each pressed value">
+      <InForm client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

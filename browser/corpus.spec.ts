@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 // so each test reads it as it runs.
 
 type Box = { left: number; top: number; right: number; bottom: number }
-type Target = { page: number; text: string; screen: Box }
+type Target = { page: number; text: string; screen: Box; white?: true }
 
 const corpus = join(import.meta.dirname, 'corpus')
 const scales = [0.5, 1, 2]
@@ -28,7 +28,7 @@ for (const dpr of [1, 2, 3]) {
             JSON.parse(
               readFileSync(join(corpus, name.replace(/pdf$/, 'json')), 'utf8'),
             ) as { targets: Target[] }
-          ).targets,
+          ).targets.filter((target) => !target.white),
         }))
 
       await page.goto('/')

@@ -12,7 +12,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, options; name; defaultValue, or value and onChange"
+  props="label, options (value, label, disabled?); name, disabled, aria-describedby, className; defaultValue, or value (null for none) and onChange"
 >
   <Fragment slot="variants">
     <Example id="uncontrolled" title="Rendered at build, with no JavaScript">
@@ -20,6 +20,15 @@ export const rule =
     </Example>
     <Example id="controlled" title="Hydrated, showing each change">
       <Tracked client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="steady-width" title="Selection never changes its width">
+      <Tracked client:load />
+      <p class="note">
+        Held by <code>expectSteadyWidth</code> in
+        <code>browser/rules/steady.ts</code>.
+      </p>
     </Example>
   </Fragment>
 </CataloguePage>

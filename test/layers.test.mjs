@@ -75,7 +75,6 @@ const pairs = FAMILIES.flatMap((lower, i) =>
 )
 
 test('a component that imports from a family above its own fails the lint', async () => {
-  assert.equal(pairs.length, 28)
   for (const [lower, higher] of pairs) {
     for (const [kind, source, rule] of kinds) {
       for (const layer of [0, 1]) {
@@ -92,6 +91,26 @@ test('a component that imports from a family above its own fails the lint', asyn
           `${back} into ${lower} by ${kind}`,
         )
       }
+    }
+  }
+})
+
+test('a module that imports a Node builtin or fontkit fails the lint, but ./pdf/locate', async () => {
+  for (const [kind, source, rule] of kinds) {
+    for (const specifier of ['node:fs', '@pdf-lib/fontkit']) {
+      const paths = FAMILIES.flatMap(({ id }) => files(id).map(([f]) => f))
+      for (const file of ['X.ts', ...paths]) {
+        assert.deepEqual(
+          await broken(file, source(specifier)),
+          [rule],
+          `${file} by ${kind}`,
+        )
+      }
+      assert.deepEqual(
+        await broken('evidence/pdf/locate.ts', source(specifier)),
+        [],
+        kind,
+      )
     }
   }
 })

@@ -21,6 +21,8 @@ export { Chip } from './surfaces/Chip.js'
 export { cn } from './foundations/cn.js'
 export { Dialog } from './surfaces/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
+export { ListDiff } from './records/ListDiff.js'
+export { TextDiff } from './records/TextDiff.js'
 export { DisclosureCard } from './surfaces/DisclosureCard.js'
 export {
   formatBibtex,
@@ -29,31 +31,38 @@ export {
   type Citation,
 } from './foundations/cite.js'
 export { CiteThisPage } from './navigation/app/CiteThisPage.js'
+export { SplitView } from './navigation/app/SplitView.js'
 export {
   Checkbox,
   Field,
   FieldError,
   Input,
   Label,
-  RadioGroup,
   Select,
   Textarea,
 } from './controls/form.js'
+export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
+export { Stepper } from './feedback/Stepper.js'
+export { StatusChip, type Tone } from './feedback/StatusChip.js'
 export { Reveal } from './foundations/Reveal.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
 export { CloseIcon } from './foundations/icons/CloseIcon.js'
+export { MinusIcon } from './foundations/icons/MinusIcon.js'
+export { PlusIcon } from './foundations/icons/PlusIcon.js'
 export { QuoteIcon } from './foundations/icons/QuoteIcon.js'
 export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
 export { type IconProps } from './foundations/icons/icon.js'
 export { EmptyState, ErrorState, LoadingState } from './feedback/states.js'
 export { NotFound } from './feedback/NotFound.js'
+export { IconButton } from './controls/app/IconButton.js'
 export { SearchInput } from './controls/app/SearchInput.js'
 export {
   DataTable,
   type DataTableColumn,
   type DataTableSort,
 } from './records/app/DataTable.js'
+export { EntityRef } from './records/app/EntityRef.js'
 export {
   scaleBand,
   scaleLinear,
@@ -62,7 +71,9 @@ export {
   type BandScale,
   type Scale,
 } from './records/charts/scales.js'
-export { SegmentedControl } from './controls/app/SegmentedControl.js'
+export { SegmentedControl } from './controls/SegmentedControl.js'
+export { ToggleGroup } from './controls/app/ToggleGroup.js'
+export { Tooltip } from './controls/app/Tooltip.js'
 export { Menu } from './surfaces/app/Menu.js'
 export { Popover } from './surfaces/app/Popover.js'
 export { Drawer } from './surfaces/app/Drawer.js'

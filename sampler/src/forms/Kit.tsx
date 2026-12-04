@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Checkbox,
   Field,
@@ -77,10 +77,38 @@ export function Checks() {
   )
 }
 
+export function Indeterminate() {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = true
+  }, [])
+  return <Checkbox ref={ref} label="Indeterminate" />
+}
+
+export function InvalidChoice() {
+  return (
+    <Field error="Accept the terms to go on.">
+      <Checkbox label="Invalid" />
+    </Field>
+  )
+}
+
+export function DescribedCheck() {
+  const note = useId()
+  return (
+    <div>
+      <Checkbox label="Described" aria-describedby={note} />
+      <p id={note} className="note">
+        Sent at most once a month.
+      </p>
+    </div>
+  )
+}
+
 export function Uncontrolled() {
   return (
     <RadioGroup
-      legend="Uncontrolled"
+      label="Uncontrolled"
       name="u"
       options={OPTIONS}
       defaultValue="b"
@@ -93,7 +121,7 @@ export function Controlled() {
   return (
     <div>
       <RadioGroup
-        legend="Controlled"
+        label="Controlled"
         name="c"
         options={OPTIONS}
         value={value}
@@ -107,7 +135,7 @@ export function Controlled() {
 export function Described() {
   return (
     <RadioGroup
-      legend="Described"
+      label="Described"
       name="d"
       options={[
         { value: 'a', label: 'Option A', description: 'The first choice.' },
@@ -116,6 +144,26 @@ export function Described() {
       ]}
       defaultValue="a"
     />
+  )
+}
+
+export function DisabledGroup() {
+  return (
+    <RadioGroup
+      label="Disabled"
+      name="x"
+      options={OPTIONS}
+      defaultValue="b"
+      disabled
+    />
+  )
+}
+
+export function InvalidGroup() {
+  return (
+    <Field error="Choose one to go on.">
+      <RadioGroup label="Invalid" name="i" options={OPTIONS} />
+    </Field>
   )
 }
 

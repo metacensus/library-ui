@@ -20,7 +20,6 @@ import { compile } from 'tailwindcss'
 // load, not as they render.
 import 'react-dom'
 import 'react-aria-components/Menu'
-import 'react-aria-components/RadioGroup'
 import 'react-aria-components/Table'
 import { renderToString } from 'react-dom/server'
 import { FAMILIES } from '@metacensus/library-ui/families'
@@ -166,6 +165,10 @@ const STATIC = {
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
   Chip: { props: { children: 'Draft' }, text: ['Draft'] },
+  StatusChip: {
+    props: { tone: 'caution', children: 'Look again' },
+    text: ['Look again'],
+  },
   Notice: {
     props: { title: 'Heads up', children: 'Read this' },
     text: ['Heads up', 'Read this'],
@@ -186,6 +189,18 @@ const STATIC = {
       ],
     },
     text: ['Write', 'Done', 'Ship', 'Not done'],
+  },
+  Stepper: {
+    props: { label: 'Progress', steps: ['Draft', 'Ship'], current: 1 },
+    text: ['Draft', 'done', 'Ship', 'current'],
+  },
+  TextDiff: {
+    props: { before: 'counts.', after: 'counts by starting dose.' },
+    text: ['counts', 'added: by starting dose'],
+  },
+  ListDiff: {
+    props: { before: ['Age', 'Sex'], after: ['Sex', 'Dose'] },
+    text: ['removed: Age', 'Sex', 'added: Dose'],
   },
   NotFound: {
     props: { children: 'No such page' },
@@ -216,7 +231,7 @@ const STATIC = {
   Checkbox: { props: { label: 'Agree' }, text: ['Agree'] },
   RadioGroup: {
     props: {
-      legend: 'Size',
+      label: 'Size',
       name: 'size',
       options: [
         { value: 's', label: 'Small' },
@@ -225,10 +240,29 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
+  SegmentedControl: {
+    props: {
+      label: 'Span',
+      options: [
+        { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' },
+      ],
+    },
+    text: ['Span', 'Day', 'Week'],
+  },
+  ChoiceGroup: {
+    props: {
+      label: 'Size',
+      children: (radio) => radio({ value: 's', label: 'Small' }),
+    },
+    text: ['Size'],
+  },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
+  PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
   SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   FlavorChip: {
@@ -464,7 +498,7 @@ test('the tools render on the server', () => {
       h(ui.Select, null, h('option', null, 'One')),
       h(ui.Checkbox, { label: 'Agree' }),
       h(ui.RadioGroup, {
-        legend: 'Pick',
+        label: 'Pick',
         name: 'pick',
         options: [{ value: 'a', label: 'A' }],
         defaultValue: 'a',
@@ -609,6 +643,71 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
 })
 
+test('TextDiff and ListDiff mark with del and ins, each opening with its words, and show one version alone', () => {
+  const html = (Diff, props) =>
+    renderToString(h(Diff, props)).replaceAll('<!-- -->', '')
+  const counts = { before: 'counts.', after: 'counts by starting dose.' }
+  assert.equal(
+    html(ui.TextDiff, { ...counts, className: 'extra' }),
+    '<span class="extra">counts <ins class="mc-diff-added"><span class="mc-diff-said">added: </span>by starting dose</ins>.</span>',
+  )
+  const swap = { before: 'Supports it.', after: 'Qualifies it.' }
+  assert.match(
+    html(ui.TextDiff, {
+      ...swap,
+      words: { removed: 'only in A', added: 'only in B' },
+    }),
+    /<del [^>]*><span class="mc-diff-said">only in A: <\/span>Supports<\/del><ins [^>]*><span class="mc-diff-said">only in B: <\/span>Qualifies<\/ins> it\./,
+  )
+  assert.equal(
+    html(ui.TextDiff, { before: 'a  b\nc', after: 'a b c' }),
+    '<span>a b c</span>',
+  )
+  assert.equal(
+    html(ui.TextDiff, { before: 'a  b', after: 'a b', show: 'before' }),
+    '<span>a  b</span>',
+  )
+  const list = {
+    before: [
+      'Age',
+      { key: 'sex', label: h('a', { href: '/sex' }, 'Sex') },
+      'Dose',
+    ],
+    after: ['Dose', { key: 'sex', label: 'Sex' }, 'Weight'],
+  }
+  const items = html(ui.ListDiff, list)
+  assert.match(items, /^<ul role="list" class="mc-list-diff">/)
+  assert.deepEqual(
+    [...items.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(([, item]) => text(item)),
+    ['removed: Age', 'Dose', 'Sex', 'added: Weight'],
+  )
+  assert.equal(
+    html(ui.ListDiff, { before: ['A', 'B'], after: ['A', 'A'] }).match(/<del /g)
+      ?.length,
+    1,
+    'a removal shows once though the item before it repeats',
+  )
+  assert.match(
+    items,
+    /<li class="mc-list-diff-marked"><svg[^>]*aria-hidden="true"[^>]*><path d="M5 12h14"><\/path><\/svg><del class="mc-diff-removed"><span class="mc-diff-said">removed: <\/span>Age<\/del><\/li>/,
+  )
+  for (const [Diff, props] of [
+    [ui.TextDiff, swap],
+    [ui.ListDiff, list],
+  ]) {
+    const before = html(Diff, { ...props, show: 'before' })
+    const after = html(Diff, { ...props, show: 'after' })
+    assert.match(before, /<del /)
+    assert.doesNotMatch(before, /<ins /)
+    assert.match(after, /<ins /)
+    assert.doesNotMatch(after, /<del /)
+  }
+  assert.match(
+    html(ui.ListDiff, { ...list, show: 'before' }),
+    /<a href="\/sex">Sex<\/a>/,
+  )
+})
+
 test('the states render on the server', () => {
   const loading = renderToString(
     h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
@@ -688,7 +787,7 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes('aria-invalid="true"'))
 })
 
-test('a SegmentedControl renders a labelled group of native radios with no script', () => {
+test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {
   const html = renderToString(
     h(ui.SegmentedControl, {
       label: 'Span',
@@ -700,21 +799,67 @@ test('a SegmentedControl renders a labelled group of native radios with no scrip
       defaultValue: 'week',
     }),
   )
-  const label = /<span class="mc-label" id="([^"]+)"/.exec(html)?.[1]
-  assert.ok(label)
   assert.match(
     html,
-    new RegExp(`role="radiogroup"[^>]*aria-labelledby="${label}"`),
+    /^<fieldset class="mc-segmented"><legend class="mc-label">Span<\/legend>/,
   )
   const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
-  for (const attribute of [
-    'type="radio"',
-    'name="span"',
-    'value="week"',
-    'tabindex="0"',
-  ])
+  for (const attribute of ['type="radio"', 'name="span"', 'value="week"'])
     assert.ok(checked.includes(attribute), attribute)
-  assert.doesNotMatch(html, /<script/)
+  assert.doesNotMatch(html, /<script|title=/)
+})
+
+test('a ToggleGroup renders a fieldset of pill buttons under its label, pressed from defaultValue, each pressed one carried by name', () => {
+  const html = renderToString(
+    h(ui.ToggleGroup, {
+      label: 'Only show',
+      name: 'only',
+      options: [
+        { value: 'mine', label: 'Mine' },
+        { value: 'flagged', label: 'Flagged' },
+        { value: 'late', label: 'Late' },
+      ],
+      defaultValue: ['mine', 'late'],
+    }),
+  )
+  assert.match(
+    html,
+    /^<fieldset class="mc-toggles"><legend class="mc-label">Only show<\/legend>/,
+  )
+  assert.equal(html.match(/aria-pressed="true"/g)?.length, 2)
+  assert.equal(html.match(/aria-pressed="false"/g)?.length, 1)
+  assert.deepEqual(
+    [...html.matchAll(/<input type="hidden" name="only" value="(\w+)"/g)].map(
+      (m) => m[1],
+    ),
+    ['mine', 'late'],
+  )
+  assert.match(html, /<svg[^>]*aria-hidden="true"/)
+})
+
+test("no react-aria-components import is reachable from SegmentedControl's module", () => {
+  const dist = dirname(
+    createRequire(import.meta.url).resolve('@metacensus/library-ui'),
+  )
+  const seen = new Set()
+  const bare = new Set()
+  const walk = (file) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    const source = readFileSync(file, 'utf8')
+    for (const [, specifier] of source.matchAll(
+      /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g,
+    )) {
+      if (specifier.startsWith('.')) walk(join(dirname(file), specifier))
+      else bare.add(specifier)
+    }
+  }
+  walk(join(dist, 'controls/SegmentedControl.js'))
+  assert.ok(seen.size > 1)
+  assert.deepEqual(
+    [...bare].filter((s) => s.startsWith('react-aria')),
+    [],
+  )
 })
 
 test('a SearchInput renders a labelled search input, its clear button only with text, and no script', () => {
@@ -741,6 +886,38 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.doesNotMatch(labelled + named, /<script/)
 })
 
+test('an IconButton renders a button, or with href a link, named by its label, its icon hidden and its tooltip closed', () => {
+  const render = (props) =>
+    renderToString(
+      h(ui.IconButton, { icon: h(ui.CheckIcon), label: 'Check', ...props }),
+    )
+  const opens = (html, element, attributes) => {
+    const tag = new RegExp(`^<${element} [^>]*>`).exec(html)?.[0] ?? ''
+    for (const attribute of attributes)
+      assert.ok(tag.includes(attribute), `${element} ${attribute}`)
+    return tag
+  }
+  const button = render()
+  const tag = opens(button, 'button', [
+    'type="button"',
+    'class="mc-button mc-button-secondary mc-icon-button"',
+    'aria-label="Check"',
+  ])
+  assert.doesNotMatch(tag, /aria-pressed/)
+  assert.match(button, /<svg[^>]* aria-hidden="true"/)
+  assert.doesNotMatch(button, /role="tooltip"|<script/)
+  opens(render({ href: '/check', variant: 'text' }), 'a', [
+    'href="/check"',
+    'class="mc-button mc-button-text mc-icon-button"',
+    'aria-label="Check"',
+  ])
+  for (const pressed of [false, true])
+    opens(render({ pressed }), 'button', [
+      `aria-pressed="${pressed}"`,
+      'aria-label="Check"',
+    ])
+})
+
 test('a Menu and a Popover render their trigger alone, collapsed, with no script', () => {
   for (const [node, popup] of [
     [
@@ -759,6 +936,33 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
       assert.ok(button.includes(attribute), attribute)
     assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
   }
+})
+
+test('an EntityRef renders a link whose text opens with its hidden kind, with no script, and a popup only with facts or a status', () => {
+  const ref = (props) =>
+    renderToString(
+      h(ui.EntityRef, { href: '/papers/1', kind: 'Paper', ...props }, 'Dosing'),
+    )
+  for (const props of [
+    { facts: ['2 pages'] },
+    { status: { tone: 'positive', label: 'Done' } },
+  ]) {
+    const html = ref(props)
+    const link = /^<a [^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [
+      'href="/papers/1"',
+      'aria-haspopup="dialog"',
+      'aria-expanded="false"',
+    ])
+      assert.ok(link.includes(attribute), attribute)
+    assert.equal(text(html), 'Paper: Dosing')
+    assert.doesNotMatch(html, /role="dialog"|<script/)
+  }
+  const plain = ref({ linkProps: { rel: 'next', 'data-probe': 'x' } })
+  assert.match(
+    plain,
+    /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
+  )
 })
 
 const surveys = Array.from({ length: 30 }, (_, i) => ({
@@ -882,6 +1086,35 @@ test('a Drawer renders nothing on the server, open or closed', () => {
         renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
         '',
       )
+})
+
+test('a SplitView renders two named regions at its default share, the divider between them, with no script', () => {
+  const html = renderToString(
+    h(ui.SplitView, {
+      start: 'Task',
+      end: 'Paper',
+      startLabel: 'The task',
+      endLabel: 'The paper',
+      storageKey: 'split',
+      defaultShare: 0.9,
+    }),
+  )
+  const id = /<section id="([^"]+)" aria-label="The task"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(html, /--mc-split-share:75%/)
+  const separator = /<div role="separator"[^>]*>/.exec(html)?.[0] ?? ''
+  for (const attribute of [
+    'aria-orientation="vertical"',
+    'aria-label="The task"',
+    `aria-controls="${id}"`,
+    'aria-valuenow="75"',
+    'aria-valuemin="30"',
+    'aria-valuemax="75"',
+    'tabindex="0"',
+  ])
+    assert.ok(separator.includes(attribute), attribute)
+  assert.match(html, /<section aria-label="The paper"[^>]*>Paper<\/section>/)
+  assert.doesNotMatch(html, /<script/)
 })
 
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
@@ -1238,6 +1471,62 @@ test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
   }
 })
 
+test('each StatusChip tone reads only its own --mc-tone roles, and its glyph is hidden from a reader', () => {
+  for (const tone of [
+    'positive',
+    'progress',
+    'caution',
+    'problem',
+    'neutral',
+  ]) {
+    const rule = new RegExp(`\\.mc-status-chip-${tone} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    assert.deepEqual(
+      [...rule.matchAll(/:\s*([^;]+);/g)].map((m) => m[1]),
+      [`var(--mc-tone-${tone}-fill)`, `var(--mc-tone-${tone}-ink)`],
+      tone,
+    )
+    const markup = renderToString(h(ui.StatusChip, { tone }, 'Said in words'))
+    assert.match(markup, /^<span class="mc-status-chip mc-status-chip-/)
+    assert.match(markup, /<svg [^>]*aria-hidden="true"/)
+    assert.equal(
+      markup.replace(/<svg.*<\/svg>/, '').replace(/<[^>]+>/g, ''),
+      'Said in words',
+    )
+  }
+})
+
+test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light and dark', () => {
+  const pairs = {
+    positive: 'purple',
+    progress: 'blue',
+    caution: 'gold',
+    problem: 'red',
+    neutral: 'grey',
+  }
+  for (const [tone, family] of Object.entries(pairs)) {
+    assert.match(
+      tokens,
+      new RegExp(
+        `--mc-tone-${tone}-fill:\\s*var\\(--mc-tint-${family}-fill\\);`,
+      ),
+    )
+    assert.match(
+      tokens,
+      new RegExp(`--mc-tone-${tone}-ink:\\s*var\\(--mc-tint-${family}-ink\\);`),
+    )
+    for (const dark of [false, true]) {
+      const fill = resolve(`var(--mc-tone-${tone}-fill)`, dark)
+      const ink = resolve(`var(--mc-tone-${tone}-ink)`, dark)
+      const card = resolve('var(--mc-card)', dark)
+      const mode = `${tone} ${dark ? 'dark' : 'light'}`
+      assert.ok(contrast(ink, fill) >= 4.5, `${mode} on fill`)
+      assert.ok(contrast(ink, card) >= 4.5, `${mode} on card`)
+    }
+  }
+})
+
 test('the info Notice reads the blue tint pair, 4.5:1 in light and dark', () => {
   const rule = /\.mc-notice-info \{([^}]*)\}/.exec(styles)[1]
   const fill = /background:\s*([^;]+);/.exec(rule)[1]
@@ -1308,7 +1597,7 @@ test("a SearchInput's clear button draws in --mc-ink-secondary, 3:1 on --mc-card
 test('a described radio is named by its label and described by its description, in the secondary ink', () => {
   const html = renderToString(
     h(ui.RadioGroup, {
-      legend: 'Pick',
+      label: 'Pick',
       name: 'pick',
       options: [
         { value: 'a b', label: 'A', description: 'What A means.' },
@@ -1354,11 +1643,20 @@ test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in li
   }
 })
 
-test('the series role holds 3:1 on the card in light and dark', () => {
+test('the series roles hold 3:1 on the card in light and dark, and --mc-series is the first', () => {
   for (const dark of [false, true]) {
-    const series = resolve('var(--mc-series)', dark)
     const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(series, card) >= 3, dark ? 'dark' : 'light')
+    for (const role of ['series', 'series-1', 'series-2', 'series-3']) {
+      const series = resolve(`var(--mc-${role})`, dark)
+      assert.ok(
+        contrast(series, card) >= 3,
+        `${role} ${dark ? 'dark' : 'light'}`,
+      )
+    }
+    assert.equal(
+      resolve('var(--mc-series)', dark),
+      resolve('var(--mc-series-1)', dark),
+    )
   }
 })
 
@@ -1488,6 +1786,74 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   )
 })
 
+test('a Stepper says each step’s state in words, marks the current one, and refuses a current out of range', () => {
+  const stepper = (props) =>
+    renderToString(
+      h(ui.Stepper, { label: 'Progress', steps: ['A', 'B', 'C'], ...props }),
+    ).replaceAll('<!-- -->', '')
+  const html = stepper({ current: 1, className: 'extra' })
+  assert.match(
+    html,
+    /^<ol role="list" aria-label="Progress" class="mc-stepper extra">/,
+  )
+  assert.deepEqual(html.match(/mc-stepper-(done|current|todo)"/g), [
+    'mc-stepper-done"',
+    'mc-stepper-current"',
+    'mc-stepper-todo"',
+  ])
+  assert.equal(html.match(/aria-current="step"/g).length, 1)
+  assert.match(html, /done: <\/span><span class="mc-stepper-label">A</)
+  assert.match(html, /current: <\/span><span class="mc-stepper-label">B</)
+  assert.match(html, /to do: <\/span><span class="mc-stepper-label">C</)
+  assert.equal(html.match(/<svg/g).length, 1)
+  assert.doesNotMatch(html, /<(a|button)\b|tabindex|title=/)
+  const all = stepper({ current: 3 })
+  assert.equal(all.match(/mc-stepper-done"/g).length, 3)
+  assert.doesNotMatch(all, /aria-current/)
+  assert.match(
+    stepper({
+      current: 0,
+      doneLabel: 'fait',
+      currentLabel: 'en cours',
+      todoLabel: 'à faire',
+    }),
+    /en cours: .*à faire: /,
+  )
+  for (const current of [-1, 4]) {
+    assert.throws(() => stepper({ current }), {
+      name: 'RangeError',
+      message: new RegExp(`current ${current}\\b`),
+    })
+  }
+})
+
+test('the Stepper’s fills hold 4.5:1 for words, 3:1 current against the rest and 1.3:1 done against to-do, in light and dark', () => {
+  const fills = {}
+  for (const state of ['done', 'current', 'todo']) {
+    const rule = new RegExp(`\\.mc-stepper-${state} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    fills[state] = [
+      /background:\s*([^;]+);/.exec(rule)[1],
+      /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1],
+    ]
+  }
+  for (const dark of [false, true]) {
+    const at = (state) => fills[state].map((role) => resolve(role, dark))
+    const mode = dark ? 'dark' : 'light'
+    for (const state of Object.keys(fills)) {
+      const [fill, ink] = at(state)
+      assert.ok(contrast(ink, fill) >= 4.5, `${state} words, ${mode}`)
+    }
+    const [done, current, todo] = ['done', 'current', 'todo'].map(
+      (state) => at(state)[0],
+    )
+    assert.ok(contrast(current, done) >= 3, `current on done, ${mode}`)
+    assert.ok(contrast(current, todo) >= 3, `current on to-do, ${mode}`)
+    assert.ok(contrast(done, todo) >= 1.3, `done on to-do, ${mode}`)
+  }
+})
+
 // WebKit drops the list role of a `<ul>` or `<ol>` styled `list-style: none`
 // unless it says `role="list"`.
 test('every list styles.css unmarks says it is a list', () => {
@@ -1519,6 +1885,8 @@ test('every list styles.css unmarks says it is a list', () => {
       shell(),
       renderToString(h(ui.SiteHeader)),
       renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
+      renderToString(h(ui.Stepper, { label: 'P', steps: ['A'], current: 0 })),
+      renderToString(h(ui.ListDiff, { before: ['A'], after: [] })),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(
         h(ui.PageHeader, {
@@ -1609,7 +1977,7 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
       null,
       h(ui.Checkbox, { label: 'Agree' }),
       h(ui.RadioGroup, {
-        legend: 'Pick',
+        label: 'Pick',
         name: 'pick',
         options: [
           { value: 'a', label: 'A' },
