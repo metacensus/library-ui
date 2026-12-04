@@ -243,7 +243,10 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-ink`                | grey bold    | grey tint                   |
 | `--mc-ink-secondary`      | grey bold    | grey mid                    |
 | `--mc-line-input`         | grey mid     | grey mid                    |
-| `--mc-series`             | blue bold    | blue mid                    |
+| `--mc-series`             | series 1     | series 1                    |
+| `--mc-series-1`           | `#125685`    | blue mid                    |
+| `--mc-series-2`           | purple mid   | purple mid                  |
+| `--mc-series-3`           | `#A87C2C`    | `#A87C2C`                   |
 | `--mc-ink-accent`         | purple bold  | purple tint                 |
 | `--mc-line-accent`        | purple mid   | purple mid                  |
 | `--mc-fill-solid`         | purple bold  | purple bold                 |
@@ -269,7 +272,13 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 `--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
-`--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
+`--mc-series-1`, `--mc-series-2` and `--mc-series-3` are the stroke or fill of a chart's first, second and third series. Series 1 in light is blue bold 85% into blue mid; series 3 is gold bold 85% into night, in both modes. Each holds 3:1 against `--mc-ground`, `--mc-card` and `--mc-surface` in light and dark. Any two differ by at least 8 (OKLab ΔE ×100) under protan and deutan simulation (Machado 2009, severity 1) and 15 unsimulated, and each stays in the mode's OKLCH lightness band (0.43 to 0.77 light, 0.48 to 0.67 dark) at 0.10 chroma or more; `test/series.test.mjs` holds all of it. `--mc-series` is `--mc-series-1`, for a chart of one series. A series is the same slot for the same entity in every chart, whatever its rank.
+
+- A series colour says identity only, never a state. A colour that means a state reads the `--mc-tone-*` roles and says the state in words. Series 3 and the caution tone are both gold, on different steps, and do not stand in for each other.
+- At most three series take colour. A fourth folds into "Other", becomes small multiples, or is told by shape alone.
+- Text in a chart, its ticks, labels, values and legend words, is never in a series colour: it is `--mc-ink` or `--mc-ink-secondary`.
+
+Release note: `--mc-series` now resolves to `--mc-series-1`, which moves its light value from `#0A4A78` to `#125685`; its dark value is unchanged.
 
 `--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 
