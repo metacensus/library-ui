@@ -741,6 +741,38 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.doesNotMatch(labelled + named, /<script/)
 })
 
+test('an IconButton renders a button, or with href a link, named by its label, its icon hidden and its tooltip closed', () => {
+  const render = (props) =>
+    renderToString(
+      h(ui.IconButton, { icon: h(ui.CheckIcon), label: 'Check', ...props }),
+    )
+  const opens = (html, element, attributes) => {
+    const tag = new RegExp(`^<${element} [^>]*>`).exec(html)?.[0] ?? ''
+    for (const attribute of attributes)
+      assert.ok(tag.includes(attribute), `${element} ${attribute}`)
+    return tag
+  }
+  const button = render()
+  const tag = opens(button, 'button', [
+    'type="button"',
+    'class="mc-button mc-button-secondary mc-icon-button"',
+    'aria-label="Check"',
+  ])
+  assert.doesNotMatch(tag, /aria-pressed/)
+  assert.match(button, /<svg[^>]* aria-hidden="true"/)
+  assert.doesNotMatch(button, /role="tooltip"|<script/)
+  opens(render({ href: '/check', variant: 'text' }), 'a', [
+    'href="/check"',
+    'class="mc-button mc-button-text mc-icon-button"',
+    'aria-label="Check"',
+  ])
+  for (const pressed of [false, true])
+    opens(render({ pressed }), 'button', [
+      `aria-pressed="${pressed}"`,
+      'aria-label="Check"',
+    ])
+})
+
 test('a Menu and a Popover render their trigger alone, collapsed, with no script', () => {
   for (const [node, popup] of [
     [
@@ -1234,6 +1266,36 @@ test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
         contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
         `${family} ${dark ? 'dark' : 'light'}`,
       )
+    }
+  }
+})
+
+test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light and dark', () => {
+  const pairs = {
+    positive: 'purple',
+    progress: 'blue',
+    caution: 'gold',
+    problem: 'red',
+    neutral: 'grey',
+  }
+  for (const [tone, family] of Object.entries(pairs)) {
+    assert.match(
+      tokens,
+      new RegExp(
+        `--mc-tone-${tone}-fill:\\s*var\\(--mc-tint-${family}-fill\\);`,
+      ),
+    )
+    assert.match(
+      tokens,
+      new RegExp(`--mc-tone-${tone}-ink:\\s*var\\(--mc-tint-${family}-ink\\);`),
+    )
+    for (const dark of [false, true]) {
+      const fill = resolve(`var(--mc-tone-${tone}-fill)`, dark)
+      const ink = resolve(`var(--mc-tone-${tone}-ink)`, dark)
+      const card = resolve('var(--mc-card)', dark)
+      const mode = `${tone} ${dark ? 'dark' : 'light'}`
+      assert.ok(contrast(ink, fill) >= 4.5, `${mode} on fill`)
+      assert.ok(contrast(ink, card) >= 4.5, `${mode} on card`)
     }
   }
 })

@@ -48,6 +48,7 @@ export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
 export { type IconProps } from './foundations/icons/icon.js'
 export { EmptyState, ErrorState, LoadingState } from './feedback/states.js'
 export { NotFound } from './feedback/NotFound.js'
+export { IconButton } from './controls/app/IconButton.js'
 export { SearchInput } from './controls/app/SearchInput.js'
 export {
   DataTable,
@@ -63,6 +64,7 @@ export {
   type Scale,
 } from './records/charts/scales.js'
 export { SegmentedControl } from './controls/app/SegmentedControl.js'
+export { Tooltip } from './controls/app/Tooltip.js'
 export { Menu } from './surfaces/app/Menu.js'
 export { Popover } from './surfaces/app/Popover.js'
 export { Drawer } from './surfaces/app/Drawer.js'
