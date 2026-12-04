@@ -15,6 +15,7 @@ import {
   quadsBetween,
   reanchor,
 } from '@metacensus/library-ui/pdf/text'
+import { off, quarterEm } from './quads.mjs'
 
 const fonts = join(
   dirname(
@@ -30,9 +31,6 @@ const liberation = fontkit.create(
   readFileSync(join(fonts, 'LiberationSans-Regular.ttf')),
 )
 const measure = (text) => liberation.layout(text).advanceWidth
-
-/** The corpus's font size over 4, in pt. */
-const quarterEm = 24 / 4
 
 let corpus
 const loadings = []
@@ -59,17 +57,6 @@ async function open(name) {
     readFileSync(join(corpus, `${name}.json`), 'utf8'),
   )
   return { document, text: pageTexts(document), targets }
-}
-
-/** How far apart, in pt, the bounds of two sets of quads lie at most. */
-function off(a, b) {
-  const bounds = (quads) => {
-    const xs = quads.flatMap(({ points }) => points.filter((_, i) => !(i % 2)))
-    const ys = quads.flatMap(({ points }) => points.filter((_, i) => i % 2))
-    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
-  }
-  const [x, y] = [bounds(a), bounds(b)]
-  return Math.max(...x.map((v, i) => Math.abs(v - y[i])))
 }
 
 test('fold folds ligatures, quotes, dashes and hyphens, and maps back', () => {
@@ -144,14 +131,14 @@ test('find returns every occurrence of a quote, the one its context agrees with 
   const pages = [said.page]
   const either = await find({ exact: said.text }, pages, text, { measure })
   assert.equal(either.length, 2)
-  const [red] = await find(
+  const [{ quads: red }] = await find(
     { exact: said.text, prefix: 'See ', suffix: ' for the' },
     pages,
     text,
     { measure },
   )
   assert.ok(off(red, [said]) <= quarterEm)
-  const [listed] = await find(
+  const [{ quads: listed }] = await find(
     { exact: said.text, prefix: 'list ', suffix: ' again.' },
     pages,
     text,
