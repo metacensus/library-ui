@@ -69,6 +69,13 @@ export {
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export {
+  Compare,
+  differingFields,
+  type CompareField,
+  type CompareResolution,
+  type CompareVersion,
+} from './records/app/Compare.js'
+export {
   scaleBand,
   scaleLinear,
   scaleLog,

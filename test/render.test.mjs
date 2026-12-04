@@ -1147,6 +1147,138 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
   )
 })
 
+const note = 'Responses are weighted to the census of that year, by region.'
+const reviewed = [
+  {
+    id: 'verdict',
+    label: 'Verdict',
+    kind: 'value',
+    values: ['Supports', 'Qualifies'],
+  },
+  { id: 'level', label: 'Level', kind: 'value', values: ['1B', '1B'] },
+  { id: 'note', label: 'Note', kind: 'text', values: [note, `${note} Late.`] },
+  {
+    id: 'aim',
+    label: 'Aim',
+    kind: 'text',
+    values: ['Count homes.', 'Map every road.'],
+  },
+  { id: 'spacing', label: 'Spacing', kind: 'text', values: ['a  b', 'a b'] },
+  {
+    id: 'tags',
+    label: 'Tags',
+    kind: 'list',
+    values: [
+      ['A', 'B'],
+      ['B', 'C'],
+    ],
+  },
+  {
+    id: 'order',
+    label: 'Order',
+    kind: 'list',
+    values: [
+      ['A', 'B'],
+      ['B', 'A'],
+    ],
+  },
+]
+const compare = (props) =>
+  renderToString(
+    h(ui.Compare, {
+      versions: [
+        { name: 'Reviewer A', pick: 'A’s' },
+        { name: 'Reviewer B', pick: 'B’s', only: 'only in B' },
+      ],
+      fields: reviewed,
+      value: {},
+      onChange: () => {},
+      level: 3,
+      ...props,
+    }),
+  ).replaceAll('<!-- -->', '')
+const groups = (html) =>
+  Object.fromEntries(
+    [...html.matchAll(/<div role="group"[^>]*>(.*?<\/fieldset>)<\/div>/gs)].map(
+      ([, group]) => [/<h3[^>]*>(.*?)<\/h3>/.exec(group)[1], group],
+    ),
+  )
+
+test('differingFields gives the ids a reader sees differ: a value at all, a text by more than spacing, a list by which keys it holds', () => {
+  assert.deepEqual(ui.differingFields(reviewed), [
+    'verdict',
+    'note',
+    'aim',
+    'tags',
+  ])
+  assert.deepEqual(ui.differingFields(reviewed.slice(1, 2)), [])
+})
+
+test('a Compare renders each differing field as a group under its heading, a value whole, a little-changed text inline, with no script', () => {
+  const html = compare({ value: { verdict: 'b' } })
+  const fields = groups(html)
+  assert.deepEqual(Object.keys(fields), ['Verdict', 'Note', 'Aim', 'Tags'])
+  for (const [label, group] of Object.entries(fields)) {
+    assert.match(group, new RegExp(`<legend[^>]*>.*Keep for ${label}<`))
+    assert.match(
+      group,
+      label === 'Verdict' ? /checked="" value="b"/ : /^(?!.*checked)/s,
+    )
+    assert.ok(
+      text(group).includes(label === 'Verdict' ? 'Resolved' : 'Differs'),
+    )
+  }
+  assert.equal(
+    text(fields.Verdict).replace(/^.*?Resolved/, ''),
+    'Reviewer ASupportsReviewer BQualifiesKeep for VerdictA’sB’s',
+  )
+  assert.doesNotMatch(fields.Verdict, /<(del|ins)\b/)
+  assert.match(
+    fields.Note,
+    /<p class="mc-compare-inline"><span>[^<]*<ins class="mc-diff-added"><span class="mc-diff-said">only in B: <\/span>Late\.?<\/ins>/,
+  )
+  assert.doesNotMatch(fields.Note, /mc-compare-version/)
+  assert.equal(fields.Aim.match(/class="mc-compare-version"/g).length, 2)
+  assert.match(fields.Aim, /only in Reviewer A: <\/span>Count homes/)
+  assert.match(html, /^<div class="mc-compare"><p class="mc-compare-legend">/)
+  assert.doesNotMatch(html, /<button|<script/)
+  assert.match(
+    html,
+    /<details class="mc-card-box mc-card-fold"><summary[^>]*><h3[^>]*>3 fields match<\/h3><span class="mc-card-folded">Level, Spacing, Order<\/span>/,
+  )
+  assert.match(
+    html,
+    /<div role="status"[^>]*><span>1 of 4 differences resolved</,
+  )
+})
+
+test('a Compare offers keepAll only for two or more differences, and says when every difference is resolved or none is', () => {
+  const keepAll = ['Keep all A', 'Keep all B']
+  assert.equal(compare({ keepAll }).match(/<button/g).length, 2)
+  assert.doesNotMatch(
+    compare({ keepAll, fields: reviewed.slice(0, 2) }),
+    /<button/,
+  )
+  const all = { verdict: 'a', note: 'b', aim: 'a', tags: 'b' }
+  assert.match(
+    compare({ value: all }),
+    /mc-status-line-done"><div role="status"[^>]*>.*<span>All 4 differences resolved</s,
+  )
+  assert.match(compare(), /mc-compare-head/)
+  assert.doesNotMatch(
+    compare({ fields: reviewed.slice(1, 3) }),
+    /mc-compare-head/,
+    'no column head when every difference is inline',
+  )
+  const none = compare({ fields: reviewed.slice(1, 2) })
+  assert.doesNotMatch(none, /role="group"|mc-compare-legend/)
+  assert.match(
+    none,
+    /<h3[^>]*>1 field matches<\/h3><span class="mc-card-folded">Level</,
+  )
+  assert.match(none, /<span>Nothing differs</)
+})
+
 const surveys = Array.from({ length: 30 }, (_, i) => ({
   id: i,
   name: `Wave ${i + 1}`,

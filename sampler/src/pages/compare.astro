@@ -1,0 +1,93 @@
+---
+import { Button, Compare, StatusLine, type CompareField } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { Reviewed, REVIEW, REVIEWERS } from '../records/Compares.tsx'
+
+export const shows = ['Compare', 'differingFields']
+export const rule =
+  'Compare lays two versions of one record field by field and keeps one version of each field that differs; one text against another alone is a TextDiff.'
+
+const refused: CompareField[] = [
+  { id: 'name', label: 'Name', kind: 'value', values: ['Housing wave 3', 'Housing wave 3'] },
+  { id: 'licence', label: 'Licence', kind: 'value', values: ['CC BY 4.0', 'CC0 1.0'] },
+  {
+    id: 'note',
+    label: 'Note',
+    kind: 'text',
+    values: [
+      'Every household in Chile was asked the same questions. Responses are weighted to the 2019 census.',
+      'Every household in Chile was asked the same questions. Responses are weighted to the 2017 census.',
+    ],
+  },
+]
+const versions = [
+  { name: 'Yours, not saved', pick: 'Mine', only: 'only in yours' },
+  { name: 'Blair Sample 2’s, saved at 10:41', pick: 'Theirs', only: 'only in theirs' },
+] as const
+const none = () => {}
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="versions: [{ name, pick, only? }, { name, pick, only? }]; fields: { id, label, kind: value | text | list, values, render? (value) }[]; value and onChange, by field id 'a' | 'b'; level; keepAll: [words, words]; className. differingFields(fields) is the ids that differ."
+>
+  <Fragment slot="variants">
+    <Example id="reviewers" title="Two reviewers, hydrated">
+      <p class="note">
+        The answers are invented. A verdict is shown whole in each version; the note is rewritten,
+        so its versions sit side by side; the passages differ by an item.
+      </p>
+      <Reviewed client:load />
+    </Example>
+    <Example id="refused" title="A refused save">
+      <StatusLine state="failed">
+        Not saved: Blair Sample 2 saved this survey at 10:41. Your edits are still here.
+        <Button slot="fix" variant="secondary">Compare with theirs</Button>
+      </StatusLine>
+      <p class="note">
+        Its fix puts Compare where the form was, yours first, under a heading that takes focus:
+      </p>
+      <h4>Your save was refused</h4>
+      <Compare
+        versions={versions}
+        fields={refused}
+        value={{ licence: 'b' }}
+        onChange={none}
+        level={5}
+        keepAll={['Keep all mine', 'Take all theirs']}
+      />
+      <p class="note">
+        Rendered at build, so its controls do nothing here. It resolves and saves in
+        <a href="/apps/survey-desk/#/surveys/s-1">Survey desk</a>: open Edit details and save.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="stacked" title="Below 40rem of its own width, stacked">
+      <p class="note">Each state is rendered at build, so its controls do nothing.</p>
+      <div class="narrow">
+        <Compare versions={REVIEWERS} fields={REVIEW} value={{ verdict: 'b' }} onChange={none} level={4} />
+      </div>
+    </Example>
+    <Example id="resolved" title="Every difference resolved">
+      <Compare
+        versions={versions}
+        fields={refused}
+        value={{ licence: 'b', note: 'a' }}
+        onChange={none}
+        level={4}
+      />
+    </Example>
+    <Example id="nothing" title="Nothing differs">
+      <Compare versions={REVIEWERS} fields={REVIEW.slice(1, 3)} value={{}} onChange={none} level={4} />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .narrow {
+    max-width: 24rem;
+  }
+</style>
