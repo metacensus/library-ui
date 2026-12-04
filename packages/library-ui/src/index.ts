@@ -62,6 +62,7 @@ export {
   type DataTableColumn,
   type DataTableSort,
 } from './records/app/DataTable.js'
+export { EntityRef } from './records/app/EntityRef.js'
 export {
   scaleBand,
   scaleLinear,
