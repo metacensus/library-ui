@@ -14,16 +14,13 @@ export type TimelineEvent = {
   id: string
   at: Instant
   actor: Actor
-  /** Said after the actor's name: 'answered the task'. */
   act: ReactNode
-  /** A second line: the answer, a change in words, a link to its thread. */
   detail?: ReactNode
 }
 
 type TimelineProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> &
   ActorProps & {
     events: TimelineEvent[]
-    /** Names the list. */
     label: string
     order?: 'oldest' | 'newest'
   }

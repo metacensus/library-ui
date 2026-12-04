@@ -1,0 +1,59 @@
+---
+import { CommentThread } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { DOSE, Replying, SAMPLE } from '../records/CommentThreads.tsx'
+
+export const shows = ['CommentThread']
+export const rule =
+  'CommentThread holds what people said about one thing, beside or under it, open until someone resolves it; what happened to the record is a Timeline.'
+
+const resolved = { by: SAMPLE, at: '2026-12-02T14:05:00Z' }
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="about; level; comments: { id, author: PersonActor, at, body }[]; resolved: { by: PersonActor, at }; onReply (text) with me: PersonActor; onResolve; onReopen; id; now; timeZone; …Label: open, resolved, reply, resolve, replyAndResolve, reopen, yourReply, emptyReply, retry, sending, sent, notSent, resolving, notResolved"
+>
+  <Fragment slot="variants">
+    <Example id="open" title="Open, hydrated">
+      <p class="note">
+        Reply sends, and Resolve folds it. The first reply fails, as a dropped connection would.
+      </p>
+      <Replying client:load />
+    </Example>
+    <Example id="resolved" title="Resolved, hydrated">
+      <Replying client:load thread={{ ...DOSE, id: 'dose-resolved', resolved }} />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="failed" title="Failed">
+      <p class="note">
+        Every reply fails: type one and press Reply. Its text stays, and Try again sends it again.
+      </p>
+      <Replying client:load offline thread={{ ...DOSE, id: 'dose-failed' }} />
+    </Example>
+    <Example id="read-only" title="Read-only, with no callbacks">
+      <CommentThread
+        id="dose-read-only"
+        about={DOSE.about}
+        level={3}
+        comments={DOSE.comments}
+      />
+    </Example>
+    <Example id="resolved-static" title="Resolved, with no script">
+      <CommentThread
+        id="dose-static"
+        about={DOSE.about}
+        level={3}
+        comments={DOSE.comments}
+        resolved={resolved}
+      />
+      <p class="note">
+        Opens by click or keyboard with no JavaScript. <a href="#dose-static">A link to its id</a> outlines
+        it.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>

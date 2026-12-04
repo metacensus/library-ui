@@ -1,4 +1,5 @@
-import type { ContributorFlavor } from '@metacensus/library-ui'
+import type { ContributorFlavor, PersonActor } from '@metacensus/library-ui'
+import type { Thread } from '../records/CommentThreads'
 import { papers } from '../pdf/papers'
 
 // Generated from a seeded word list: no real records, and every name is a
@@ -91,6 +92,54 @@ export const savedFirst = (survey: Survey) => ({
     note: `${survey.note} Two regions were fielded a month late.`,
   },
 })
+
+/** A survey's threads between the sample's first two people: its note's,
+ *  open, and its licence's, resolved. */
+export function threadsOf(survey: Survey): Thread[] {
+  const [a, b] = people.map((p): PersonActor => ({
+    kind: 'person',
+    name: p.name,
+  }))
+  return [
+    {
+      id: `${survey.id}-note`,
+      about: 'The note',
+      comments: [
+        {
+          id: '1',
+          author: a!,
+          at: '2026-12-01T10:40:00Z',
+          body: `Is the ${survey.year} census the right weight for this wave?`,
+        },
+        {
+          id: '2',
+          author: b!,
+          at: '2026-12-02T09:05:00Z',
+          body: 'The questionnaire says so, but two regions were fielded a month late.',
+        },
+      ],
+    },
+    {
+      id: `${survey.id}-licence`,
+      about: 'The licence',
+      comments: [
+        {
+          id: '1',
+          author: b!,
+          at: '2026-11-28T16:20:00Z',
+          body: `Can we publish under ${survey.licence}?`,
+        },
+        {
+          id: '2',
+          author: a!,
+          at: '2026-11-29T08:02:00Z',
+          body: 'Yes: every respondent agreed to it.',
+        },
+      ],
+      resolved: { by: a!, at: '2026-11-29T08:10:00Z' },
+    },
+  ]
+}
 
 export type RegionRate = {
   region: string
