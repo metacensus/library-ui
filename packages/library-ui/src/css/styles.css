@@ -776,7 +776,8 @@
     transform: rotate(45deg);
   }
   .mc-checklist-status,
-  .mc-diff-said {
+  .mc-diff-said,
+  .mc-entity-ref-kind {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -821,14 +822,6 @@
 
   /* EntityRef: the kind opens the link's name, heard and not seen; its
      preview sits on the Popover's surface, the kind atop the name. */
-  .mc-entity-ref-kind {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .mc-entity-ref-preview {
     display: flex;
     flex-direction: column;

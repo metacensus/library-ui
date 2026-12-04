@@ -64,7 +64,8 @@ const opensAfter = (page: Page, start: 'pointerenter' | 'focus') =>
     start,
   )
 
-/** Sets each scheme on the page and runs axe's WCAG 2.2 A and AA rules in it. */
+/** Sets each scheme on the page and runs axe in it. The preview is a
+ *  dialog with no name, so that its text describes the link. */
 const axe = async (page: Page) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
@@ -73,7 +74,7 @@ const axe = async (page: Page) => {
       document.body.style.color = 'var(--mc-ink)'
     })
     const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .disableRules(['aria-dialog-name'])
       .analyze()
     expect(violations, scheme).toEqual([])
   }
