@@ -1,0 +1,131 @@
+---
+import {
+  scaleBand,
+  scaleLinear,
+  scaleLog,
+  scaleTime,
+  type Scale,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['scaleLinear', 'scaleLog', 'scaleTime', 'scaleBand']
+export const rule =
+  'A scale turns a value into a pixel: scaleLinear for a quantity, scaleLog for a ratio such as odds or hazard, scaleTime for dates in UTC and scaleBand for named rows or columns, each with ticks a reader can tell apart.'
+
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`)
+const W = 360
+const range: [number, number] = [16, W - 16]
+
+/** A scale's ticks, each at its pixel with its words. */
+const axis = <D,>(scale: Scale<D>, count?: number) =>
+  scale.ticks(count).map((tick) => ({ x: scale(tick), label: scale.format(tick) }))
+
+const axes = {
+  linear: axis(scaleLinear([0, 100], range)),
+  nice: axis(scaleLinear([0.13, 9.4], range, { nice: true })),
+  log: axis(scaleLog([0.5, 8], range)),
+  decades: axis(scaleLog([1, 100000], range)),
+  weeks: axis(scaleTime([day('2026-01-01'), day('2026-01-29')], range)),
+  quarters: axis(scaleTime([day('2026-01-01'), day('2026-12-31')], range)),
+  years: axis(scaleTime([day('2000-01-01'), day('2026-12-31')], range), 4),
+  flat: axis(scaleLinear([3, 3], range)),
+}
+const german = scaleLinear([0, 1234567.891], range, { locale: 'de-DE' })
+const band = scaleBand(['North', 'Centre', 'South', 'Islands'], [0, 240])
+---
+
+<CataloguePage shows={shows} rule={rule}>
+  <Fragment slot="variants">
+    <Example id="linear" title="scaleLinear" props="domain, range, { nice, locale }">
+      <p class="note">Ticks fall on 1, 2 or 5 × 10<sup>k</sup>. <code>nice</code> widens a domain of 0.13 to 9.4 to the ticks' ends.</p>
+      {[axes.linear, axes.nice].map((ticks) => (
+        <svg viewBox={`0 0 ${W} 44`} role="img" aria-label={`Ticks ${ticks.map((t) => t.label).join(', ')}`}>
+          <line x1={range[0]} x2={range[1]} y1="8" y2="8" />
+          {ticks.map(({ x, label }) => (
+            <>
+              <line x1={x} x2={x} y1="8" y2="14" />
+              <text x={x} y="30" text-anchor="middle">{label}</text>
+            </>
+          ))}
+        </svg>
+      ))}
+    </Example>
+    <Example id="log" title="scaleLog" props="domain above 0, range, { locale }">
+      <p class="note">Ticks run 1, 2, 5 per decade across up to three decades, and powers of ten beyond. A domain holding 0 or a negative throws a <code>RangeError</code>.</p>
+      {[axes.log, axes.decades].map((ticks) => (
+        <svg viewBox={`0 0 ${W} 44`} role="img" aria-label={`Ticks ${ticks.map((t) => t.label).join(', ')}`}>
+          <line x1={range[0]} x2={range[1]} y1="8" y2="8" />
+          {ticks.map(({ x, label }) => (
+            <>
+              <line x1={x} x2={x} y1="8" y2="14" />
+              <text x={x} y="30" text-anchor="middle">{label}</text>
+            </>
+          ))}
+        </svg>
+      ))}
+    </Example>
+    <Example id="time" title="scaleTime" props="domain [Date, Date], range, { locale }">
+      <p class="note">Ticks fall on UTC starts of a day, a Monday, a month, a quarter or a year, whichever suits the spacing; the words are the day, month and year as the locale writes them.</p>
+      {[axes.weeks, axes.quarters, axes.years].map((ticks) => (
+        <svg viewBox={`0 0 ${W} 44`} role="img" aria-label={`Ticks ${ticks.map((t) => t.label).join(', ')}`}>
+          <line x1={range[0]} x2={range[1]} y1="8" y2="8" />
+          {ticks.map(({ x, label }) => (
+            <>
+              <line x1={x} x2={x} y1="8" y2="14" />
+              <text x={x} y="30" text-anchor="middle" font-size="9">{label}</text>
+            </>
+          ))}
+        </svg>
+      ))}
+    </Example>
+    <Example id="band" title="scaleBand" props="keys, range, { padding }">
+      <p class="note">Each key's band starts at its pixel and is <code>bandwidth</code> wide: {band.bandwidth.toFixed(1)}px here.</p>
+      <svg viewBox="0 0 360 250" role="img" aria-label="Four bands, North, Centre, South and Islands">
+        {band.keys.map((key) => (
+          <>
+            <rect x="80" y={band(key)} width="260" height={band.bandwidth} />
+            <text x="72" y={band(key) + band.bandwidth / 2 + 4} text-anchor="end">{key}</text>
+          </>
+        ))}
+      </svg>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="locale" title="A locale">
+      <p class="note"><code>format</code> writes numbers and dates as <code>locale</code> does, <code>en-GB</code> by default, the same on the server and in the browser: 1234567.891 reads <code>{scaleLinear([0, 1], [0, 1]).format(1234567.891)}</code>, and in <code>de-DE</code> <code>{german.format(1234567.891)}</code>.</p>
+    </Example>
+    <Example id="zero-width" title="A zero-width domain">
+      <p class="note">A domain of 3 to 3 maps to the middle of the range, never NaN, and has one tick.</p>
+      <svg viewBox={`0 0 ${W} 44`} role="img" aria-label={`One tick, ${axes.flat[0]?.label}`}>
+        <line x1={range[0]} x2={range[1]} y1="8" y2="8" />
+        {axes.flat.map(({ x, label }) => (
+          <>
+            <line x1={x} x2={x} y1="8" y2="14" />
+            <text x={x} y="30" text-anchor="middle">{label}</text>
+          </>
+        ))}
+      </svg>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 22.5rem;
+    margin-block: 0.5rem;
+    overflow: visible;
+  }
+  svg line {
+    stroke: var(--mc-ink-secondary);
+  }
+  svg rect {
+    fill: var(--mc-series);
+  }
+  svg text {
+    fill: var(--mc-ink);
+    font-size: 11px;
+  }
+</style>
