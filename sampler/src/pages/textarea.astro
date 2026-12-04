@@ -1,0 +1,17 @@
+---
+import Example from '../components/Example.astro'
+import { Area } from '../forms/Kit.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Textarea']
+export const rule =
+  'Textarea takes text of more than a line, inside a Field; a single line is an Input.'
+---
+
+<CataloguePage shows={shows} rule={rule}>
+  <Fragment slot="variants">
+    <Example id="field" title="In a Field">
+      <Area />
+    </Example>
+  </Fragment>
+</CataloguePage>

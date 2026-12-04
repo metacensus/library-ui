@@ -1,0 +1,35 @@
+---
+import { Notice } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Notice']
+export const rule =
+  'Notice states a fact about the page, in a tone that says how much it matters; a label on a thing is a Chip.'
+
+const tones = ['alert', 'info', 'success'] as const
+const quoted = tones.map((tone) => `'${tone}'`).join(' | ')
+---
+
+<CataloguePage shows={shows} rule={rule} props={`tone: ${quoted}; title; role`}>
+  <Fragment slot="variants">
+    {
+      tones.map((tone) => (
+        <Example id={tone} title={`Tone: ${tone}`}>
+          <Notice tone={tone} title={`Tone: ${tone}`}>
+            With a title and a body.
+          </Notice>
+          <p></p>
+          <Notice tone={tone}>The {tone} tone without a title.</Notice>
+        </Example>
+      ))
+    }
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="role-alert" title="An error a screen reader announces">
+      <Notice tone="alert" role="alert" title={'role="alert"'}>
+        An error a screen reader announces.
+      </Notice>
+    </Example>
+  </Fragment>
+</CataloguePage>

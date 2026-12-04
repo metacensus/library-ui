@@ -1,0 +1,27 @@
+---
+import Example from '../components/Example.astro'
+import { Controlled, Described, Uncontrolled } from '../forms/Kit.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['RadioGroup']
+export const rule =
+  'RadioGroup chooses exactly one of a few options, each with a description if it needs one; many options are a Select, and independent ones are Checkboxes.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="legend, name, options (value, label, description?); defaultValue, or value and onChange"
+>
+  <Fragment slot="variants">
+    <Example id="uncontrolled" title="Uncontrolled">
+      <Uncontrolled />
+    </Example>
+    <Example id="controlled" title="Controlled">
+      <Controlled client:load />
+    </Example>
+    <Example id="described" title="With descriptions">
+      <Described />
+    </Example>
+  </Fragment>
+</CataloguePage>

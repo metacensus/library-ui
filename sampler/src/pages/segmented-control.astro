@@ -1,0 +1,25 @@
+---
+import { SegmentedControl } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import { SPAN, Tracked } from '../controls/Segmented.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SegmentedControl']
+export const rule =
+  'SegmentedControl picks one of a few options that are all visible at once; a longer list is a Select, and a list of actions is a Menu.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, options; name; defaultValue, or value and onChange"
+>
+  <Fragment slot="variants">
+    <Example id="uncontrolled" title="Rendered at build, with no JavaScript">
+      <SegmentedControl label="Span" name="span" options={SPAN} defaultValue="week" />
+    </Example>
+    <Example id="controlled" title="Hydrated, showing each change">
+      <Tracked client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

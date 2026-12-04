@@ -1,0 +1,24 @@
+---
+import Example from '../components/Example.astro'
+import { Filter, Named } from '../forms/Search.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SearchInput']
+export const rule =
+  'SearchInput filters or finds what is on the page, with a button that clears it; a field in a form is an Input.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label or aria-label; defaultValue, or value and onChange; clearLabel"
+>
+  <Fragment slot="variants">
+    <Example id="labelled" title="With a label">
+      <Filter client:load />
+    </Example>
+    <Example id="named" title="With an aria-label">
+      <Named client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
