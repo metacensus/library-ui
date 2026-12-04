@@ -22,6 +22,7 @@ export {
   type PersonActor,
   type ToolActor,
 } from './records/actor.js'
+export { Timeline, type TimelineEvent } from './records/Timeline.js'
 export { Card } from './surfaces/Card.js'
 export { Checklist } from './records/Checklist.js'
 export { Chip } from './surfaces/Chip.js'

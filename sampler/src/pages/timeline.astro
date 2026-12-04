@@ -1,0 +1,75 @@
+---
+import { createElement } from 'react'
+import {
+  Timeline,
+  type PersonActor,
+  type TimelineEvent,
+  type ToolActor,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Timeline']
+export const rule =
+  'Timeline lists everything that happened to one record, in time order and read-only; where one value came from is an Attribution.'
+
+const extractor: ToolActor = { kind: 'tool', name: 'extractor v3' }
+const example: PersonActor = { kind: 'person', name: 'A. Example' }
+const sample: PersonActor = { kind: 'person', name: 'B. Sample' }
+
+const events: TimelineEvent[] = [
+  {
+    id: 'extracted',
+    at: '2026-11-30T08:12:00Z',
+    actor: extractor,
+    act: 'extracted 6 values from the paper',
+  },
+  {
+    id: 'answered',
+    at: '2026-12-01T10:40:00Z',
+    actor: example,
+    act: 'answered the task',
+    detail: 'Dose: 46%, from 42%',
+  },
+  {
+    id: 'commented',
+    at: '2026-12-02T09:05:00Z',
+    actor: sample,
+    act: 'commented on the dose',
+    detail: createElement('a', { href: '#dose-thread' }, 'Read the thread'),
+  },
+]
+const now = new Date('2026-12-02T15:00:00Z')
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="events: { id, at, actor: Actor, act, detail }[]; label; order ('oldest' | 'newest'); now; timeZone; toolLabel"
+>
+  <Fragment slot="variants">
+    <Example id="people-and-tools" title="People's and tools' events">
+      <Timeline label="History of this record" events={events} />
+      <p id="dose-thread">The dose's thread, which the last event links to.</p>
+    </Example>
+    <Example id="newest" title="Newest first">
+      <Timeline label="History, newest first" events={events} order="newest" />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="relative" title="Relative to now, 2 Dec 2026, 15:00 UTC">
+      <Timeline label="History, relative" events={events} now={now} />
+    </Example>
+    <Example id="narrow" title="In a narrow box">
+      <div class="narrow">
+        <Timeline label="History, narrow" events={events} />
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .narrow {
+    max-width: 15rem;
+  }
+</style>

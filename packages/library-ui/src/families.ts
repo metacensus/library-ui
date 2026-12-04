@@ -163,6 +163,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Tabs: 'navigation',
 
   Attribution: 'records',
+  Timeline: 'records',
   DescriptionList: 'records',
   Checklist: 'records',
   TextDiff: 'records',
