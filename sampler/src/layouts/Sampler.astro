@@ -54,7 +54,19 @@ const page = title === 'Sampler' ? 'Home' : title
     color: var(--mc-ink);
     font-family: var(--mc-font-sans);
   }
+  /* A wide example scrolls inside its own box, never the page. */
+  main table.sampler,
+  main .ground {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  main .row > figure {
+    max-width: 100%;
+    overflow-x: auto;
+  }
   main {
+    overflow-wrap: anywhere;
     padding: 1rem;
     min-height: 60vh;
   }

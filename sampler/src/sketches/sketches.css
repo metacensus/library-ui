@@ -1,8 +1,11 @@
-/* A wide table scrolls inside its sketch, never the page. */
-main table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
+/* Under 48rem a sketch scrolls inside its own box, never the page. A wider
+   page keeps the sketch's sticky panels sticking. */
+@media (width < 48rem) {
+  main > astro-island {
+    display: block;
+    position: relative;
+    overflow-x: auto;
+  }
 }
 
 /* Proposed checkbox and radio: drawn, not the browser's. A firm border,
