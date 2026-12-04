@@ -559,7 +559,7 @@
     color: var(--mc-tone-positive-ink);
   }
   .mc-status-line-failed {
-    gap: 0.5rem 0.75rem;
+    row-gap: 0.5rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--mc-tone-problem-ink);
     border-radius: var(--mc-radius);
@@ -570,6 +570,9 @@
     display: flex;
     gap: 0.5rem;
     align-items: baseline;
+  }
+  .mc-status-line-fix {
+    margin-inline-start: 0.75rem;
   }
   .mc-status-line-spin {
     animation: mc-spin 1s linear infinite;
