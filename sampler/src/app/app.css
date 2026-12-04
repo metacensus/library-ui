@@ -51,3 +51,22 @@
   font-weight: 600;
   color: var(--mc-ink);
 }
+
+.app-rates {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+}
+.app-rates h2 {
+  margin: 0;
+}
+.app-rate-value {
+  fill: var(--mc-ink-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: active) {
+  .app-rate-value {
+    fill: CanvasText;
+  }
+}
