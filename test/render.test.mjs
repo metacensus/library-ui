@@ -224,6 +224,11 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
+  TabLinks: {
+    props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
+    text: ['Link'],
+    label: ['Pages'],
+  },
   SegmentedControl: {
     props: {
       label: 'Span',
@@ -414,6 +419,47 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.equal(html.match(/aria-current="true"/g).length, 1)
   assert.deepEqual(currentLinks(html), ['Invites'])
   assert.equal(html.match(/<main/g).length, 1)
+})
+
+test("link-mode Tabs renders SectionShell's links bar, the current link marked, with no script", () => {
+  const tabs = renderToString(
+    h(ui.Tabs, {
+      label: 'People',
+      links: [
+        { href: '/people/', label: 'Directory' },
+        { href: '/people/invites/', label: 'Invites', current: true },
+      ],
+    }),
+  )
+  assert.doesNotMatch(tabs, /<script/)
+  assert.match(tabs, /^<nav aria-label="People" class="mc-tab-links">/)
+  assert.deepEqual(currentLinks(tabs), ['Invites'])
+  assert.equal(
+    /<nav aria-label="People".*?<\/nav>/s.exec(shell())[0],
+    tabs.replace('"mc-tab-links"', '"mc-tab-links mc-section-links"'),
+  )
+})
+
+test('panel-mode Tabs renders a named tablist and one tabpanel labelled by its tab, every panel mounted', () => {
+  const html = renderToString(
+    h(ui.Tabs, {
+      label: 'Views',
+      defaultValue: 'b',
+      panels: [
+        { value: 'a', label: 'Alpha', panel: 'The first view' },
+        { value: 'b', label: 'Beta', panel: 'The second view' },
+      ],
+    }),
+  )
+  assert.match(html, /<div[^>]*aria-label="Views"[^>]*role="tablist"/)
+  assert.equal(html.match(/role="tabpanel"/g).length, 1)
+  const by = /aria-labelledby="([^"]+)"[^>]*role="tabpanel"/.exec(html)[1]
+  assert.match(
+    html,
+    new RegExp(`id="${by}"[^>]*aria-selected="true"[^>]*>(<[^>]+>)?Beta<`),
+  )
+  for (const view of ['The first view', 'The second view'])
+    assert.ok(text(html).includes(view), view)
 })
 
 test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
