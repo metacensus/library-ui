@@ -1,6 +1,7 @@
-import type { PdfAnchor } from './anchor.js'
+import type { PdfAnchor } from '../../pdf/anchor.js'
 
-export { quadFromRect, quadsFromFractions, type PdfAnchor } from './anchor.js'
+export type { PdfAnchor } from '../../pdf/anchor.js'
+export { quadFromRect, quadsFromFractions } from './geometry.js'
 export { configurePdf } from './assets.js'
 export { PdfPage } from './PdfPage.js'
 export { PdfReader } from './PdfReader.js'
@@ -38,7 +39,8 @@ export type PdfTarget = { page: number } | { mark: string }
 /** A point in PDF user space. */
 export type PdfPoint = { page: number; x: number; y: number }
 
-/** `anchor` is present when `reanchored`, for the caller to store. */
+/** `anchor` is present when `reanchored`, for the caller to store: the mark's
+ *  body, on the target found in this file. */
 export type PdfResolution = {
   id: string
   status: 'exact' | 'reanchored' | 'orphan'

@@ -52,7 +52,7 @@ Within a family, each component is in one of two layers:
 - **Static** (`src/<family>/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
 - **App** (`src/<family>/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
 
-A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers.
+A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers. A module that renders nothing, such as the PDF anchor, sits in the static layer.
 
 - Marks take `variant`: `auto` (the default: solid on every ground, over a Soft Lavender halo on dark that spills about one mark-height past its box, so its container must not clip it), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
 - `LogoArrowMorph` is a pure function of `progress`, 0 the mark and 1 the arrow; whatever places it owns the timing. Keep it horizontal.
@@ -197,7 +197,7 @@ export const GET = () =>
 - `<PdfPage source={…} page={12} crop={anchor} label="…" marks={[…]} />` draws one page, cropped to an anchor's quads plus 30 pt or whole, with marks that stay on their glyphs at every width and DPR. Import `@metacensus/library-ui/pdf.css` beside `tokens.css`.
 - `<PdfReader source={…} marks={[…]} target={{ mark: id }} jump={n} className="h-full" />` scrolls the whole document inside its frame, which sets its height: a toolbar, zoom from 50% to 400% of fit width, and the reader's place kept through zoom and resize. `target` scrolls on load, when it changes, and when `jump` does.
 - Print shows only the pages drawn as it starts, those near the view; the rest print as empty frames.
-- A stored mark is a `PdfAnchor`, whose JSON Schema is `@metacensus/library-ui/pdf/anchor.schema.json`, and `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
+- A stored mark is a `PdfAnchor`, a W3C Web Annotation: its `target` says where the mark lies, and its optional `body` who placed it and how. Its Zod schema is `PdfAnchor` from `@metacensus/library-ui/pdf/anchor`, and the JSON Schema generated from it is `@metacensus/library-ui/pdf/anchor.schema.json`. Importing the Zod schema, or type-checking against `./pdf`, needs `zod` ^4.6.7, an optional peer; `./pdf` loads none at run time. `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
 - Serve `dist/pdf-assets/` (the worker, wasm, cmaps, standard fonts and the ICC profiles for CMYK pages) from your own origin, copied again on each upgrade since pdf.js refuses a worker of another version, and name its URL once per page with `configurePdf({ assets: '/pdfjs/' })`. The page's CSP needs `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'`, and no `unsafe-eval`.
 
 ## Brand tokens
