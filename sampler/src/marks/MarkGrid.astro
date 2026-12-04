@@ -1,0 +1,20 @@
+---
+import Ground from '../components/Ground.astro'
+import { GROUNDS, VARIANTS } from './variants'
+import './marks.css'
+
+const { Mark } = Astro.props
+---
+
+<div class="grid3">
+  {
+    VARIANTS.map((variant) =>
+      GROUNDS.map((ground) => (
+        <Ground ground={ground}>
+          <Mark variant={variant} className="sampler-big" />
+          <p class="note">{variant}</p>
+        </Ground>
+      )),
+    )
+  }
+</div>

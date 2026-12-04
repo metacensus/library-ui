@@ -1,0 +1,89 @@
+---
+import tokens from '@metacensus/library-ui/tokens.css?raw'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['tokens.css']
+export const rule =
+  'tokens.css defines the --mc- custom properties every element reads, for light and dark; take a colour, shadow, radius or font from it, and treat a literal value as a token missing from it.'
+
+// The `:root` block of tokens.css, read as it is written: a comment on its own
+// opens a group, and a declaration takes the comment that ends its line. A
+// declaration before any comment sits in a group with no title.
+const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n}'))
+type Group = { title: string; tokens: { name: string; value: string; note?: string }[] }
+const groups: Group[] = []
+for (const [, title, name, value, note] of root.matchAll(
+  /\/\*([\s\S]*?)\*\/|(--mc-[\w-]+):\s*([^;]+);(?:[ \t]*\/\*([\s\S]*?)\*\/)?/g,
+)) {
+  if (title !== undefined) {
+    groups.push({ title: title.replace(/\s+/g, ' ').trim(), tokens: [] })
+    continue
+  }
+  if (groups.length === 0) groups.push({ title: '', tokens: [] })
+  groups.at(-1)!.tokens.push({
+    name: name!,
+    value: value!.replace(/\s+/g, ' ').trim(),
+    note: note?.trim(),
+  })
+}
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="each property applied as background-color, box-shadow, border-radius and font-family: the browser keeps the one its value fits"
+>
+  <Fragment slot="variants">
+    {
+      (['light', 'dark'] as const).map((ground) => (
+        <Example id={ground} title={`On the ${ground} ground`}>
+          <Ground ground={ground}>
+            {groups.map((group) => (
+              <>
+                {group.title && <h4>{group.title}</h4>}
+                <div class="tiles">
+                  {group.tokens.map(({ name, value, note }) => (
+                    <div class="tile">
+                      <div
+                        class="swatch"
+                        style={`background-color: var(${name}); box-shadow: var(${name}); border-radius: var(${name}); font-family: var(${name});`}
+                      >
+                        Aa
+                      </div>
+                      <code>{name}</code>
+                      <small>{value}</small>
+                      {note && <small>{note}</small>}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ))}
+          </Ground>
+        </Example>
+      ))
+    }
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1rem;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tile .swatch {
+    height: 4rem;
+    margin-bottom: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid var(--mc-hairline);
+  }
+</style>

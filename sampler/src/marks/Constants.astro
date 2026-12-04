@@ -1,0 +1,17 @@
+---
+// A table of the geometry constants a mark page shows.
+const { values } = Astro.props
+---
+
+<table class="sampler">
+  {
+    Object.entries(values).map(([name, value]) => (
+      <tr>
+        <th>
+          <code>{name}</code>
+        </th>
+        <td>{value}</td>
+      </tr>
+    ))
+  }
+</table>

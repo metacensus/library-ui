@@ -1,0 +1,60 @@
+---
+import {
+  ARROW,
+  ARROW_SEGMENTS,
+  ARROW_VIEWBOX,
+  MetaCensusArrow,
+} from '@metacensus/library-ui'
+import arrow from '@metacensus/library-ui/marks/arrow.svg?url'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Constants from '../marks/Constants.astro'
+import Files from '../marks/Files.astro'
+import MarkGrid from '../marks/MarkGrid.astro'
+import Plot from '../marks/Plot.astro'
+import { variantProp } from '../marks/variants'
+import '../marks/marks.css'
+
+export const shows = [
+  'MetaCensusArrow',
+  'ARROW_VIEWBOX',
+  'ARROW',
+  'ARROW_SEGMENTS',
+  'marks/arrow.svg',
+]
+export const rule =
+  'MetaCensusArrow is the arrow alone, sized in em to sit in a line of text beside a link or a button; use MetaCensusMark for the logo.'
+---
+
+<CataloguePage shows={shows} rule={rule} props={`${variantProp}; title; 1em tall`}>
+  <Fragment slot="variants">
+    <Example id="variants" title="Each variant on each ground">
+      <MarkGrid Mark={MetaCensusArrow} />
+    </Example>
+    <Example id="in-text" title="In text">
+      <p class="note">Decorative without a title; with one, role="img".</p>
+      <div class="row">
+        <span style="font-size: 1rem">
+          <MetaCensusArrow /> decorative, 1rem
+        </span>
+        <span style="font-size: 3rem">
+          <MetaCensusArrow title="Next" /> titled, 3rem
+        </span>
+      </div>
+    </Example>
+    <Example id="geometry" title="Geometry">
+      <Constants values={{ ARROW_VIEWBOX }} />
+      <div class="row">
+        <figure>
+          <MetaCensusArrow className="sampler-big sampler-outline" />
+          <figcaption class="note">ARROW_VIEWBOX</figcaption>
+        </figure>
+        <Plot viewBox={ARROW_VIEWBOX} lines={Object.values(ARROW)} caption="ARROW" />
+        <Plot viewBox={ARROW_VIEWBOX} lines={ARROW_SEGMENTS} caption="ARROW_SEGMENTS" />
+      </div>
+    </Example>
+    <Example id="files" title="The package's marks/ file">
+      <Files files={[{ name: 'arrow.svg', url: arrow }]} />
+    </Example>
+  </Fragment>
+</CataloguePage>

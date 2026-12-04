@@ -1,0 +1,43 @@
+---
+import { Button } from '@metacensus/library-ui'
+import styles from '@metacensus/library-ui/styles.css?raw'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['styles.css']
+export const rule =
+  "styles.css carries the elements' classes inside one CSS layer, so a rule of the site's own beats it at any specificity; import it once, and style an element with your own rule, not an override."
+
+const withoutComments = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+const layer = withoutComments.match(/^@layer [\w-]+/m)?.[0]
+const classes = [...new Set(withoutComments.match(/\.mc-[\w-]+/g))]
+---
+
+<CataloguePage shows={shows} rule={rule} props={layer}>
+  <Fragment slot="variants">
+    <Example id="layer" title="Beaten by an unlayered rule">
+      <p>
+        An unlayered rule of this page beats a layered one: the second button is
+        given <code>.mine</code>, which sets a Garnet fill.
+      </p>
+      <div class="row">
+        <Button>Layered</Button>
+        <Button className="mine">Beaten by the page</Button>
+      </div>
+    </Example>
+    <Example id="classes" title="The classes it defines">
+      <p class="classes">{classes.map((c) => <code>{c}</code>)}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .classes code {
+    margin-right: 0.75rem;
+    display: inline-block;
+  }
+  .mine {
+    background: var(--mc-red-bold);
+    color: var(--mc-white);
+  }
+</style>

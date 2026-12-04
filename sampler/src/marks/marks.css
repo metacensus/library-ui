@@ -1,0 +1,6 @@
+.sampler-big {
+  height: 3rem;
+}
+.sampler-outline {
+  outline: 1px dashed var(--mc-signal);
+}

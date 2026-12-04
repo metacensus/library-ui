@@ -1,0 +1,25 @@
+---
+import fonts from '@metacensus/library-ui/fonts.css?raw'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['fonts.css']
+export const rule =
+  'fonts.css loads Inter at each weight the elements use; import it when the site has no Inter of its own, and skip it when one is already loaded.'
+
+const weights = [...fonts.matchAll(/inter\/(\d+)\.css/g)].map((m) => m[1])
+---
+
+<CataloguePage shows={shows} rule={rule} props="Inter, at each weight it imports">
+  <Fragment slot="variants">
+    <Example id="weights" title="Each weight">
+      {
+        weights.map((weight) => (
+          <p style={`font-family: var(--mc-font-sans); font-weight: ${weight}`}>
+            {weight}: Evidence becomes consensus.
+          </p>
+        ))
+      }
+    </Example>
+  </Fragment>
+</CataloguePage>
