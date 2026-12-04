@@ -36,13 +36,13 @@ Components render on the server: no router, auth or API client, and no browser g
 
 Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES` (`@metacensus/library-ui/families`) lists them in import order, and `FAMILY_OF` gives each published name's family: an element imports only from its own family or one before it, and a lint rule fails one that imports upward. Content from a higher family reaches a lower element through a slot, such as `children` or `actions`, never an import.
 
-- **Foundations**: `cn`, `Reveal`, and the formatters `formatRis`, `formatBibtex` and `formatCitationText`.
+- **Foundations**: `cn`, `Reveal`, the formatters `formatRis`, `formatBibtex` and `formatCitationText`, and the [icons](#icons) `CheckIcon`, `CloseIcon`, `QuoteIcon` and `SlidersIcon`.
 - **Brand**: the marks, `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it); `OrganizationJsonLd`, `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`, and `ContributorFlavorKey`; and the [organization's facts](#organization-facts) and the site links.
 - **Controls**: `Button` and the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`); app: `SearchInput`, `SegmentedControl`.
 - **Surfaces and overlays**: `Chip`, `DisclosureCard` (a native `<details>` card whose summary shows its detail by pointer or keyboard with no JS; `open` sets its state and `onToggle` reports the reader's; print shows every detail); app: `Dialog`, `Drawer`, `Menu`, `Popover`.
 - **Feedback**: `Notice`, `LoadingState`, `EmptyState`, `ErrorState`, `NotFound`.
-- **Navigation and layout**: the chrome, `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children); app: `DisplayControls`, `DisplayChoices`, `useTheme`, `useStill`, `displayScript`, `CiteThisPage`.
-- **Records**: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox); app: `DataTable`, `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape; the floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper).
+- **Navigation and layout**: the chrome, `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `PageHeader` (`title`, `level`, `breadcrumb`, `breadcrumbLabel`, `status`, `description`, `actions`, `className`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children); app: `DisplayControls`, `DisplayChoices`, `useTheme`, `useStill`, `displayScript`, `CiteThisPage`.
+- **Records**: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox); `scaleLinear`, `scaleLog`, `scaleTime` and `scaleBand` (functions that map data to pixels: `scale(value)`, with `domain`, `range`, `ticks(count)`, `format(value)` and `invert(px)`; the band scale has `keys` and `bandwidth` in place of the last three, and its `scale(key)` is the band's start). `scaleLinear`'s ticks fall on 1, 2 or 5 × 10^k, and its `nice` option widens the domain to them. `scaleLog`, over a domain above 0 (else a `RangeError`), ticks 1, 2, 5 per decade across up to three decades, and on powers of ten beyond; `count` does not change them, and a domain inside one decade has few; pass your own `ticks` there. `scaleTime`, over UTC, ticks on the starts of a day, a week (Monday), a month, a quarter or a year, whichever is nearest the spacing `count` asks for; its `format` always writes the full date, so pass your own `format` for coarser labels. `format` writes numbers and dates as `locale` does (`en-GB` by default), the same on the server and in the browser. A zero-width domain maps to the middle of the range and has its one value as a tick. A scale is frozen); app: `DataTable`, `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape; the floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper).
 - **Evidence**: app: the [PDF](#pdf) reader, at `@metacensus/library-ui/pdf`.
 
 Entries with no family directory belong to a family all the same: `tokens.css`, `fonts.css` and `styles.css` to Foundations, `pdf.css` to Evidence, and `marks/*.svg` to Brand.
@@ -52,11 +52,12 @@ Within a family, each component is in one of two layers:
 - **Static** (`src/<family>/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
 - **App** (`src/<family>/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
 
-A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers.
+A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers. A module that renders nothing, such as the PDF anchor, sits in the static layer.
 
 - Marks take `variant`: `auto` (the default: solid on every ground, over a Soft Lavender halo on dark that spills about one mark-height past its box, so its container must not clip it), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
 - `LogoArrowMorph` is a pure function of `progress`, 0 the mark and 1 the arrow; whatever places it owns the timing. Keep it horizontal.
 - `Nav`'s mobile menu is a checkbox and CSS, so it works without JS.
+- `PageHeader` opens a task page and renders inside `main`, so its `<header>` is not the page's banner; it sets no outer margin or width. `title` is the page's one heading, an `h1` unless `level={2}` where the `h1` is elsewhere. `breadcrumb` lists the ancestors only, outermost first, each a plain link: the heading below it is the page, and one ancestor is the way back. `breadcrumbLabel` names the nav ("Breadcrumb"). `status` is one status chip beside the title, `description` a sentence on what to do here, and `actions` the page's buttons and menu, the primary last. It takes the inline size its parent gives it (in a flex row, `flex: 1`), since as a size container it collapses in a content-sized parent. Below 36rem of its own width the actions wrap under the description and the status under the title.
 - `Button` takes `variant`: `primary` (the default; one per view), `secondary`, `text`, `danger` or `inverse`. A solid Garnet fill marks only a risky action: one that destroys, discards, revokes or cannot be undone. A vote, a filter or a choice between options is not risky. `inverse` is a white fill for the call to action on a `--mc-fill-solid` or `--mc-night` ground, where `primary` is the ground's own colour or nearly so. Use it on those grounds only: it reads the same in light and dark, and `secondary` inside `.dark` is its quieter sibling.
 - `Notice` takes `tone`: `alert` (the default, which reads the `--mc-alert-*` roles), `info` (the blue tint) or `success` (the purple tint fill with the accent ink, since the palette has no green). It renders `role="note"`; pass `role="alert"` for an error.
 - `Reveal` (`as`, `delay` in ms) fades its children in and lifts them the first time they scroll into view; a row staggers by giving each a larger `delay`. Its content shows with no JS, at once under `still`, when focused and in print; under `client:visible` it would hydrate in view and show plainly.
@@ -121,15 +122,35 @@ export const GET = () =>
 
 In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props there fail the build.
 
+### Icons
+
+A picture that stands for a thing or an action is an icon, and an icon is an SVG, never a text character: an arrow, dingbat, geometric shape, check or multiplication sign in source or a CSS `content` value fails `test/icons.test.mjs`, since a font draws it differently on each platform. The library's icons, `CheckIcon`, `CloseIcon`, `QuoteIcon` and `SlidersIcon`, each take `label`, `className` and the rest of an `<svg>`'s props:
+
+```tsx
+<Button><CheckIcon /> Done</Button>
+<button type="button" aria-label="Close"><CloseIcon /></button>
+<CloseIcon label="Closed" />
+```
+
+Unlabelled, an icon is `aria-hidden`, so the control or the words beside it name it; with `label`, it is `role="img"` named by it. It draws in `currentColor`, so it follows the ink around it, forced colours included, and `--mc-icon-size` sizes it: 1.25em beside text, which is the default, and `1.5rem` in a control that holds nothing else.
+
+An app's own icons follow the same convention, so they sit with the library's: a 24-unit `viewBox`, `fill="none"`, `stroke="currentColor"` at `strokeWidth` 2 with round caps and joins, class `mc-icon`, the `aria-hidden` and `label` rule above, and a comment crediting the drawing's source, a [Lucide](https://lucide.dev) name (ISC) or "drawn here". A glyph inside a control may stay a CSS drawing in `currentColor`, as the menu's check, the checklist's mark and the disclosure chevron are, since those hold in forced colours; `AudienceIcon` is a filled brand pictogram, not an icon in this sense.
+
 ### Composite controls
 
-A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
+A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. `Checkbox` and `RadioGroup` draw their native inputs with the class `mc-choice-input`, alike in every browser; an input a consumer places itself takes the class, as a child of an `.mc-choice` row, and its spec calls `expectDrawnChoice` from `browser/rules/choice.ts`. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
 
 React Aria is ES modules free of side effects, so a bundler ships it only to a page that imports a composite control. A wrapped control renders on the server like the rest: `test/render.test.mjs` lets React Aria, and its strings package `@internationalized`, read a browser global while rendering only on a line that probes for it (`typeof window`), and throws on any other read, so each wrapped control must render under it.
+
+`title=` is not used: its text shows only to a pointer that rests on the element and is out of reach of a keyboard, a touch screen and most screen readers. A `Tooltip` names an icon-only control, an `EntityRef` previews a thing a sentence names, and a `Popover` holds anything longer. Two checks fail one, both run by `make check`: the lint in `eslint.config.js`, and the sampler's page sweep in `browser/sampler.spec.ts`, which also catches an `.astro` file and what a library sets at runtime. A React Aria field takes `validationBehavior="aria"` where it validates nothing, because native validation sets `title=""` on its input.
 
 A control whose panel renders only when open, `Menu` and `Popover`, renders its trigger alone on the server, and the trigger does nothing until it hydrates. Content a reader without JS must reach belongs in `DisclosureCard`, which opens with none. Their panel sits at `z-index: 50`, appended after a drawer opened before it, so it paints above one; a native `Dialog` holds its content in the browser's top layer, above any z-index, so a `Menu` or `Popover` inside a `Dialog` is not supported.
 
 To add one, import React Aria by component (`react-aria-components/RadioGroup`), so that the server loads only that control's part of React Aria. Style its states from the native element's pseudo-classes where it renders one, since those hold before hydration; otherwise style them from React Aria's `data-*` attributes (`[data-focus-visible]`, `[data-selected]`).
+
+### Steady width
+
+A label's weight changes only through `SteadyText`, an internal helper that renders the string once and reserves its bold width with a hidden copy, so choosing a segment or moving the current link moves nothing beside it. The weight is set on the helper's span, never on the element, so a label that is not a string stays regular. The selected `SegmentedControl` segment, `SectionShell`'s current link and `Nav`'s current link at 48rem and wider turn bold, each a label that sets its own element's width. A new element whose label turns bold does the same, and its spec calls `expectSteadyWidth` (`browser/rules/steady.ts`). A row or card, whose width is its container's, shows selection by colour, fill or a bar, never by weight: `Rail`'s current link and `Nav`'s rows under 48rem do.
 
 ## Layout
 
@@ -176,7 +197,7 @@ export const GET = () =>
 - `<PdfPage source={…} page={12} crop={anchor} label="…" marks={[…]} />` draws one page, cropped to an anchor's quads plus 30 pt or whole, with marks that stay on their glyphs at every width and DPR. Import `@metacensus/library-ui/pdf.css` beside `tokens.css`.
 - `<PdfReader source={…} marks={[…]} target={{ mark: id }} jump={n} className="h-full" />` scrolls the whole document inside its frame, which sets its height: a toolbar, zoom from 50% to 400% of fit width, and the reader's place kept through zoom and resize. `target` scrolls on load, when it changes, and when `jump` does.
 - Print shows only the pages drawn as it starts, those near the view; the rest print as empty frames.
-- A stored mark is a `PdfAnchor`, whose JSON Schema is `@metacensus/library-ui/pdf/anchor.schema.json`, and `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
+- A stored mark is a `PdfAnchor`, a W3C Web Annotation: its `target` says where the mark lies, and its optional `body` who placed it and how. Its Zod schema is `PdfAnchor` from `@metacensus/library-ui/pdf/anchor`, and the JSON Schema generated from it is `@metacensus/library-ui/pdf/anchor.schema.json`. Importing the Zod schema, or type-checking against `./pdf`, needs `zod` ^4.6.7, an optional peer; `./pdf` loads none at run time. `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
 - Serve `dist/pdf-assets/` (the worker, wasm, cmaps, standard fonts and the ICC profiles for CMYK pages) from your own origin, copied again on each upgrade since pdf.js refuses a worker of another version, and name its URL once per page with `configurePdf({ assets: '/pdfjs/' })`. The page's CSP needs `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'`, and no `unsafe-eval`.
 
 ## Brand tokens
@@ -223,6 +244,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-line-accent`        | purple mid   | purple mid                  |
 | `--mc-fill-solid`         | purple bold  | purple bold                 |
 | `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
+| `--mc-fill-check`         | purple bold  | purple mid                  |
 | `--mc-action`             | purple bold  | purple bold                 |
 | `--mc-action-risk`        | red bold     | red bold                    |
 | `--mc-ink-on-fill`        | white        | white                       |
@@ -244,6 +266,8 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 `--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
 `--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
+
+`--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 
 `--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
 

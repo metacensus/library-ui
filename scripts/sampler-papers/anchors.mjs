@@ -100,17 +100,21 @@ export function anchorsOf(layout, specs, sha256, map = (point) => point) {
     specs.map(([key, kind, id, first, count]) => [
       key,
       {
-        source: { sha256 },
-        selector:
-          kind === 'phrase'
-            ? phrase(id, first, count)
-            : [
-                {
-                  type: 'PdfQuadSelector',
-                  quads:
-                    kind === 'block' ? block(id) : region(layout.regions[id]),
-                },
-              ],
+        '@context': 'http://www.w3.org/ns/anno.jsonld',
+        type: 'Annotation',
+        target: {
+          source: { sha256 },
+          selector:
+            kind === 'phrase'
+              ? phrase(id, first, count)
+              : [
+                  {
+                    type: 'PdfQuadSelector',
+                    quads:
+                      kind === 'block' ? block(id) : region(layout.regions[id]),
+                  },
+                ],
+        },
       },
     ]),
   )

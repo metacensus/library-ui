@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Button, Rail, SectionShell } from '@metacensus/library-ui'
+import { expectSteadyWidth } from './rules/steady.js'
 
 const numbered = (count: number, label: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -162,4 +163,42 @@ test('it has no accessibility violations wide in light and dark, and narrow with
   await page.setViewportSize({ width: 375, height: 800 })
   await page.getByText('Sections', { exact: true }).click()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
+
+test('moving the current link in the rail and the section links changes no element width', async ({
+  page,
+}) => {
+  await open(page)
+  const moveTo = (index: number) =>
+    page.evaluate((index) => {
+      for (const list of ['.mc-rail-links', '.mc-section-links'])
+        document.querySelectorAll(`${list} a`).forEach((a, i) => {
+          if (i === index)
+            a.setAttribute(
+              'aria-current',
+              list === '.mc-rail-links' ? 'true' : 'page',
+            )
+          else a.removeAttribute('aria-current')
+        })
+    }, index)
+  await moveTo(0)
+  const everything = page.locator(
+    '.mc-rail, .mc-rail-links a, .mc-section-links, .mc-section-links a, .mc-section-links .mc-steady',
+  )
+  await expectSteadyWidth(everything, () => moveTo(2))
+  await expectSteadyWidth(everything, () => moveTo(0))
+  await moveTo(2)
+  await expect(page.locator('.mc-section-links .mc-steady').nth(2)).toHaveCSS(
+    'font-weight',
+    '700',
+  )
+  await expect(page.locator('.mc-section-links .mc-steady').nth(0)).toHaveCSS(
+    'font-weight',
+    '500',
+  )
+  // A row shows its current link by a bar and a fill, not by weight.
+  await expect(page.locator('.mc-rail-links a').nth(2)).toHaveCSS(
+    'font-weight',
+    '500',
+  )
 })

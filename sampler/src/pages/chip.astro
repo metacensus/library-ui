@@ -1,0 +1,22 @@
+---
+import { Chip } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Chip']
+export const rule =
+  'Chip labels a thing with a short word in a family colour, such as a tag or a kind; a fact about the page is a Notice.'
+
+const families = ['purple', 'grey', 'red', 'blue'] as const
+const quoted = families.map((family) => `'${family}'`).join(' | ')
+---
+
+<CataloguePage shows={shows} rule={rule} props={`family: ${quoted}`}>
+  <Fragment slot="variants">
+    <Example id="families" title="Each family">
+      <div class="row">
+        {families.map((family) => <Chip family={family}>{family}</Chip>)}
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>

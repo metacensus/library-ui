@@ -12,6 +12,7 @@ import {
 } from '@metacensus/library-ui/pdf'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { useMemo, useState } from 'react'
+import type { PdfQuadSelector } from '@metacensus/library-ui/pdf/anchor'
 import schema from '@metacensus/library-ui/pdf/anchor.schema.json'
 import { papers, type Paper } from './papers'
 
@@ -23,7 +24,9 @@ const LOOKS = ['fill', 'outline', 'dashed', 'underline'] as const
 const COLORS = ['crimson', 'darkgreen', 'royalblue', 'darkorange']
 
 const firstPage = (anchor: PdfAnchor) =>
-  anchor.selector.find((s) => s.type === 'PdfQuadSelector')?.quads[0]?.page ?? 1
+  anchor.target.selector.find(
+    (s): s is PdfQuadSelector => s.type === 'PdfQuadSelector',
+  )?.quads[0]?.page ?? 1
 
 const sourceOf = (paper: Paper) => ({
   url: `/papers/${paper.file}`,
@@ -171,8 +174,12 @@ function Region({ paper }: { paper: Paper }) {
   })
   const make = (quads: { page: number; points: number[] }[]) =>
     setAnchor({
-      source: { sha256: paper.sha256 },
-      selector: [{ type: 'PdfQuadSelector', quads }],
+      '@context': 'http://www.w3.org/ns/anno.jsonld',
+      type: 'Annotation',
+      target: {
+        source: { sha256: paper.sha256 },
+        selector: [{ type: 'PdfQuadSelector', quads }],
+      },
     })
   const mark: PdfMark[] = anchor
     ? [{ id: 'region', label: 'The region', look: 'outline', anchor }]

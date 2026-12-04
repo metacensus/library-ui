@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../foundations/cn.js'
+import { SteadyText } from '../../foundations/SteadyText.js'
 import type { NavLink } from './Nav.js'
 
 /** The `rail` beside the current section: its own `links`, then its content
@@ -29,7 +30,7 @@ export function SectionShell({
                 href={link.href}
                 aria-current={link.current ? 'page' : undefined}
               >
-                {link.label}
+                <SteadyText>{link.label}</SteadyText>
               </a>
             ))}
           </nav>

@@ -1,0 +1,21 @@
+---
+import { ErrorState } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Retry from '../states/Retry.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ErrorState']
+export const rule =
+  'ErrorState says a block failed to load, and offers a retry where trying again can help; an address that leads nowhere is a NotFound.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="title; onRetry; retryLabel; children">
+  <Fragment slot="variants">
+    <Example id="plain" title="A message alone">
+      <ErrorState>The papers did not load.</ErrorState>
+    </Example>
+    <Example id="retry" title="With a retry">
+      <Retry client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

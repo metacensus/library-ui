@@ -50,6 +50,7 @@
     var(--mc-purple-tint),
     color-mix(in srgb, var(--mc-purple-bold) 60%, var(--mc-ground))
   );
+  --mc-fill-check: light-dark(var(--mc-purple-bold), var(--mc-purple-mid));
   --mc-action: var(--mc-purple-bold);
   --mc-action-risk: var(--mc-red-bold);
   --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */

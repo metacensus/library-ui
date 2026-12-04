@@ -523,7 +523,7 @@ test('a scroll drops a mark jump still waiting for its page', async ({
 // Pages 100 and 1000 give their right half first, against reading order.
 const crossMarks = async () =>
   (await thousandMarks()).flatMap((mark) => {
-    const { quads } = mark.anchor.selector[0]!
+    const { quads } = mark.anchor.target.selector[0]!
     const { page, points } = quads[0]!
     if (page === 1) quads.push({ page: 2, points })
     if (page === 200) quads[0]!.points = points.map((n, i) => n - (i % 2) * 115)
@@ -545,7 +545,7 @@ const crossMarks = async () =>
     ).map(([half, from, to]) => ({
       id: mark.id + half,
       label: mark.label + half,
-      anchor: anchor(mark.anchor.source.sha256, page, [
+      anchor: anchor(mark.anchor.target.source.sha256, page, [
         from,
         b,
         to,
@@ -614,6 +614,7 @@ test('a scroll drops an arrow move still waiting for its page', async ({
 }) => {
   await delayPage(page, 100, 1500)
   await show(page, { ...thousand, marks: await crossMarks() })
+  await expect(page.locator('[data-mark="1"]')).toHaveCount(2)
   const view = page.locator('.mc-pdf-scroll')
   await view.focus()
   await page.keyboard.press('Tab')
