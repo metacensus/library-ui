@@ -1,14 +1,3 @@
-/* Shared by every sketch page. */
-.sketch-banner {
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed var(--mc-line-accent);
-  border-radius: var(--mc-radius);
-  background: var(--mc-tint-purple-fill);
-  color: var(--mc-tint-purple-ink);
-  font-size: 0.875rem;
-}
-
 /* Proposed checkbox and radio: drawn, not the browser's. A firm border,
    the brand fill when on, a white tick or dot, the same size everywhere. */
 :where(.mc-choice, .ch-card, .sk-proposed)

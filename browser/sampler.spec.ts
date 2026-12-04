@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -7,6 +8,18 @@ test.use({
 })
 
 const dist = join(import.meta.dirname, '../sampler/dist')
+
+/**
+ * The mode `modeOf` in `sampler/src/pages.ts` gives a path. That module reads
+ * Vite's glob, which Node cannot load, so this says the rule again from the
+ * criteria, and a disagreement fails the page's test.
+ */
+const modeOf = (path: string) =>
+  /^\/apps(\/|$)/.test(path)
+    ? 'Pretend app'
+    : /^\/sketches(\/|$)/.test(path)
+      ? 'Sketch'
+      : 'Catalogue'
 
 /** The path of each page the sampler builds, `/` among them. */
 const pages: string[] = []
@@ -19,13 +32,17 @@ test('the sampler builds pages', () => {
   expect(pages).not.toHaveLength(0)
 })
 
+// A page fails when an island never hydrates. That includes a `client:media`
+// island whose query the viewport does not match, and a `client:visible`
+// island in a closed or hidden container, which nothing scrolls into view:
+// such an island wants `client:load`, or a deliberate exemption here.
 for (const [i, path] of pages.entries()) {
-  test(`${path} answers 200 without a console error, after another page`, async ({
+  test(`${path} answers 200, hydrates every island, logs no error and names its mode, after another page`, async ({
     page,
   }) => {
     await page.goto(pages[(i + 1) % pages.length]!)
     // Leaving a page mid-request aborts it, which the browser logs as an error.
-    await page.waitForLoadState('networkidle')
+    await idle(page)
     const errors: string[] = []
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text())
@@ -34,19 +51,25 @@ for (const [i, path] of pages.entries()) {
     const response = await page.goto(path)
     // An island hydrates after the load event, a `client:visible` one once
     // scrolled into view. `astro-island` has no box (`display: contents`) and
-    // Astro observes its children, so a child is what scrolls.
-    await page.evaluate(async () => {
-      for (const island of document.querySelectorAll('astro-island[ssr]')) {
-        island.firstElementChild?.scrollIntoView()
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
-    })
+    // Astro observes its children, so the first child with a box is what
+    // scrolls. Each poll scrolls again, so an island whose child has no box
+    // yet, or is recreated after the first pass, still hydrates.
     await page
-      .waitForFunction(() => !document.querySelector('astro-island[ssr]'), {
-        timeout: 5_000,
-      })
+      .waitForFunction(
+        () => {
+          const islands = document.querySelectorAll('astro-island[ssr]')
+          for (const island of islands) {
+            ;[...island.children]
+              .find((child) => child.getClientRects().length)
+              ?.scrollIntoView()
+          }
+          return islands.length === 0
+        },
+        undefined,
+        { polling: 100, timeout: 5_000 },
+      )
       .catch(() => {})
-    await page.waitForLoadState('networkidle')
+    await idle(page)
     expect(response?.status()).toBe(200)
     expect(errors).toEqual([])
     expect(
@@ -66,5 +89,61 @@ for (const [i, path] of pages.entries()) {
           ),
       ).toEqual([])
     }
+
+    const mode = modeOf(path)
+    expect(await page.title()).toMatch(new RegExp(`^.+ · ${mode} · Sampler$`))
+    const banner = page.getByRole('region', { name: 'Sampler mode' })
+    await expect(banner).toHaveCount(1)
+    expect(
+      await banner.evaluate(
+        (element) =>
+          element ===
+          [...document.body.children].find(
+            (child) => !['SCRIPT', 'STYLE'].includes(child.tagName),
+          ),
+      ),
+      'the banner is the first content',
+    ).toBe(true)
+    await expect(banner.locator('strong')).toHaveText(mode)
+    const switcher = banner.getByRole('navigation', { name: 'Sampler modes' })
+    await expect(switcher.getByRole('link')).toHaveText([
+      'Catalogue',
+      'Pretend app',
+      'Sketch',
+    ])
+    await expect(switcher.locator('[aria-current]')).toHaveText(mode)
+    await expect(switcher.locator('[aria-current]')).toHaveCount(1)
+
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+      'the page scrolls sideways at 375px',
+    ).toBeLessThanOrEqual(0)
   })
+}
+
+// One page of each mode: the banner's own words meet WCAG in both schemes.
+for (const path of ['/button', '/apps/survey-desk/', '/sketches/cards']) {
+  test(`${path}'s banner has no axe violation in light and dark`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      const { violations } = await new AxeBuilder({ page })
+        .include('[aria-label="Sampler mode"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect(violations, colorScheme).toEqual([])
+    }
+  })
+}
+
+/** Waits for the network to settle, but never past what an assertion needs. */
+async function idle(page: Page) {
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 }
