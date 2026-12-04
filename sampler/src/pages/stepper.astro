@@ -1,0 +1,42 @@
+---
+import { Stepper } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Stepper']
+export const rule =
+  'Stepper shows where a record is in an ordered process and is never clicked; a step that acts is a Button.'
+
+const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, steps: string[], current: 0 to steps.length; doneLabel, currentLabel, todoLabel"
+>
+  <Fragment slot="variants">
+    <Example id="first" title="The first step current">
+      <Stepper label="Task 1’s progress" steps={steps} current={0} />
+    </Example>
+    <Example id="middle" title="A middle step current">
+      <Stepper label="Task 2’s progress" steps={steps} current={2} />
+    </Example>
+    <Example id="done" title="Every step done, current at the step count">
+      <Stepper label="Task 3’s progress" steps={steps} current={steps.length} />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Below 30rem only the current label shows">
+      <div class="narrow">
+        <Stepper label="Task 4’s progress" steps={steps} current={1} />
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .narrow {
+    max-width: 24rem;
+  }
+</style>
