@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 
 const steps = [
   { label: 'Draft the codebook', done: true },
@@ -85,6 +86,18 @@ test('togglable, Tab reaches each checkbox, Space and a click on its label toggl
     [0, false],
     [1, true],
   ])
+})
+
+test('the togglable checkboxes are drawn, on their label’s line, checked or not', async ({
+  page,
+}) => {
+  await mount(page, true)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expectDrawnChoice(box(page, 'Draft the codebook'), 'checked', scheme)
+    await expectDrawnChoice(box(page, 'Field the survey'), 'unchecked', scheme)
+  }
+  await expectChoiceOnFirstLine(box(page, 'Draft the codebook'))
 })
 
 test('axe finds nothing in light or dark, in either mode', async ({ page }) => {

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 import { expectFloats } from './rules/floats'
 
 const mount = (page: Page) =>
@@ -205,6 +206,32 @@ test('DisplayChoices sits in flow, shown with nothing opened', async ({
   expect(inner.y).toBeGreaterThanOrEqual(outer.y)
   expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width)
   expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height)
+})
+
+test('the in-flow choices are drawn, the picked theme and the stopped animations', async ({
+  page,
+}) => {
+  await mountRail(page, false)
+  const rail = page.locator('aside')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expectDrawnChoice(
+      rail.getByRole('radio', { name: 'System' }),
+      'checked',
+      scheme,
+    )
+    await expectDrawnChoice(
+      rail.getByRole('radio', { name: 'Dark' }),
+      'unchecked',
+      scheme,
+    )
+    const stop = rail.getByRole('checkbox', { name: 'Stop animations' })
+    for (const state of ['unchecked', 'checked'] as const) {
+      await stop.setChecked(state === 'checked')
+      await expectDrawnChoice(stop, state, scheme)
+    }
+  }
+  await expectChoiceOnFirstLine(rail.getByRole('radio', { name: 'Light' }))
 })
 
 test('a choice made on one surface holds on the other, and across a reload', async ({

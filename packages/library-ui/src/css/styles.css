@@ -869,15 +869,106 @@
   }
   .mc-choice {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
     color: var(--mc-ink);
+    line-height: 1.5;
   }
-  .mc-choice input {
-    accent-color: var(--mc-fill-solid);
+  .mc-choice-input {
+    display: inline-grid;
+    flex: none;
+    place-content: center;
+    box-sizing: border-box;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    border: 1.5px solid var(--mc-line-input);
+    border-radius: 0.25rem;
+    background: var(--mc-ground);
+    font: inherit;
+    cursor: pointer;
+    appearance: none;
+    transition:
+      background-color 120ms,
+      border-color 120ms;
   }
-  .mc-choice:has(.mc-choice-description) {
-    align-items: baseline;
+  .mc-choice > .mc-choice-input {
+    margin-block-start: calc((1lh - 1.125rem) / 2);
+  }
+  .mc-choice-input[type='radio'] {
+    border-radius: 50%;
+  }
+  .mc-choice-input:where(:hover:not(:disabled)) {
+    border-color: var(--mc-ink-accent);
+  }
+  .mc-choice-input::before {
+    content: '';
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    background: var(--mc-ink-on-fill);
+    clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
+    transform: scale(0);
+    transition: transform 120ms;
+  }
+  .mc-choice-input[type='radio']::before {
+    display: none;
+  }
+  .mc-choice-input:checked,
+  .mc-choice-input[type='checkbox']:indeterminate {
+    border-color: var(--mc-fill-check);
+    background: var(--mc-fill-check);
+  }
+  .mc-choice-input[type='checkbox']:checked::before {
+    transform: scale(1);
+  }
+  .mc-choice-input[type='checkbox']:indeterminate::before {
+    block-size: 0.1875rem;
+    clip-path: none;
+    transform: scale(1);
+  }
+  .mc-choice-input[type='radio']:checked {
+    box-shadow: inset 0 0 0 0.2rem var(--mc-ground);
+  }
+  .mc-choice-input[aria-invalid='true'] {
+    border-color: var(--mc-alert-ink);
+  }
+  .mc-choice-input[type='checkbox']:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-choice-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-choice-input,
+    .mc-choice-input::before {
+      transition: none;
+    }
+  }
+  :root.still .mc-choice-input,
+  :root.still .mc-choice-input::before {
+    transition: none;
+  }
+  /* A drawn fill is a background, which forced colours and paper drop. The
+     selector outranks every state rule above. */
+  @media (forced-colors: active), print {
+    .mc-choice-input:is(
+      *,
+      :checked,
+      :indeterminate,
+      [aria-invalid],
+      [type='radio']:checked
+    ) {
+      border: revert;
+      border-radius: revert;
+      background: revert;
+      box-shadow: none;
+      appearance: auto;
+    }
+    .mc-choice-input::before {
+      display: none;
+    }
   }
   .mc-choice-description {
     display: block;
@@ -1101,12 +1192,12 @@
   }
   /* A radio rings on :focus, since WebKit withholds :focus-visible from one an
      arrow key reaches; `displayScript` sets `mc-pointer` on a press. */
-  .mc-choice input[type='radio']:focus,
+  .mc-choice-input[type='radio']:focus,
   .mc-segment:has(:focus) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  :root.mc-pointer .mc-choice input[type='radio']:focus:not(:focus-visible),
+  :root.mc-pointer .mc-choice-input[type='radio']:focus:not(:focus-visible),
   :root.mc-pointer .mc-segment:has(:focus:not(:focus-visible)) {
     outline: none;
   }

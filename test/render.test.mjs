@@ -433,6 +433,7 @@ test('the tools render on the server', () => {
     'mc-field',
     'mc-control',
     'mc-choice',
+    'mc-choice-input',
     'mc-radio-group',
     'mc-notice',
     'mc-chip-blue',
@@ -1527,6 +1528,47 @@ test('the float line holds 3:1 on the ground, the card and the float fill, and t
   )
 })
 
+test('the check fill holds 3:1 on the ground and the card, and the tick 3:1 on it, in light and dark', () => {
+  for (const dark of [false, true]) {
+    const mode = dark ? 'dark' : 'light'
+    const check = resolve('var(--mc-fill-check)', dark)
+    for (const under of ['ground', 'card'])
+      assert.ok(
+        contrast(check, resolve(`var(--mc-${under})`, dark)) >= 3,
+        `check on ${under} ${mode}`,
+      )
+    assert.ok(
+      contrast(resolve('var(--mc-ink-on-fill)', dark), check) >= 3,
+      `tick on check ${mode}`,
+    )
+  }
+})
+
+test('the form kit renders every checkbox and radio with mc-choice-input', () => {
+  const html = renderToString(
+    h(
+      'form',
+      null,
+      h(ui.Checkbox, { label: 'Agree' }),
+      h(ui.RadioGroup, {
+        legend: 'Pick',
+        name: 'pick',
+        options: [
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ],
+      }),
+      h(ui.Checklist, {
+        items: [{ label: 'One', done: true }],
+        onToggle() {},
+      }),
+      h(ui.DisplayChoices),
+    ),
+  )
+  const inputs = html.match(/<input [^>]*>/g)
+  for (const input of inputs) assert.match(input, /class="mc-choice-input"/)
+})
+
 test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-float', async () => {
   const tw = await compile(
     `${read('../packages/library-ui/src/css/theme.css')}\n@tailwind utilities;`,
@@ -1541,7 +1583,7 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   assert.ok(css.includes('var(--mc-float-shadow)'))
 })
 
-test('styles.css casts no shadow but --mc-float-shadow, besides inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-float-shadow, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
@@ -1550,9 +1592,10 @@ test('styles.css casts no shadow but --mc-float-shadow, besides inset and ring s
   for (const value of shadows) {
     assert.ok(
       value === 'var(--mc-float-shadow)' ||
+        value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),
-      `${value} is neither the float shadow, inset nor a ring`,
+      `${value} is neither the float shadow, none, inset nor a ring`,
     )
   }
   assert.doesNotMatch(css, /var\(--mc-shadow\)/)

@@ -137,7 +137,7 @@ An app's own icons follow the same convention, so they sit with the library's: a
 
 ### Composite controls
 
-A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
+A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. `Checkbox` and `RadioGroup` draw their native inputs with the class `mc-choice-input`, alike in every browser; an input a consumer places itself takes the class, as a child of an `.mc-choice` row, and its spec calls `expectDrawnChoice` from `browser/rules/choice.ts`. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
 
 React Aria is ES modules free of side effects, so a bundler ships it only to a page that imports a composite control. A wrapped control renders on the server like the rest: `test/render.test.mjs` lets React Aria, and its strings package `@internationalized`, read a browser global while rendering only on a line that probes for it (`typeof window`), and throws on any other read, so each wrapped control must render under it.
 
@@ -243,6 +243,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-line-accent`        | purple mid   | purple mid                  |
 | `--mc-fill-solid`         | purple bold  | purple bold                 |
 | `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
+| `--mc-fill-check`         | purple bold  | purple mid                  |
 | `--mc-action`             | purple bold  | purple bold                 |
 | `--mc-action-risk`        | red bold     | red bold                    |
 | `--mc-ink-on-fill`        | white        | white                       |
@@ -264,6 +265,8 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 `--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
 `--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
+
+`--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 
 `--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
 
