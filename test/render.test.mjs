@@ -1499,3 +1499,57 @@ test('no mark and no brand token carries a gradient', () => {
     }
   }
 })
+
+test('the float line holds 3:1 on the ground, the card and the float fill, and the ink 4.5:1 on the float fill, in light and dark', () => {
+  for (const dark of [false, true]) {
+    const mode = dark ? 'dark' : 'light'
+    const line = resolve('var(--mc-float-line)', dark)
+    const fill = resolve('var(--mc-float-fill)', dark)
+    for (const under of ['ground', 'card']) {
+      const on = resolve(`var(--mc-${under})`, dark)
+      assert.ok(contrast(line, on) >= 3, `line on ${under} ${mode}`)
+    }
+    assert.ok(contrast(line, fill) >= 3, `line on fill ${mode}`)
+    for (const ink of ['ink', 'ink-secondary']) {
+      const c = contrast(resolve(`var(--mc-${ink})`, dark), fill)
+      assert.ok(c >= 4.5, `${ink} on fill ${mode}`)
+    }
+  }
+  assert.equal(resolve('var(--mc-float-fill)'), '#fff')
+  assert.ok(
+    luminance(resolve('var(--mc-float-fill)', true)) >
+      luminance(resolve('var(--mc-card)', true)),
+    'one step lighter than the card in dark',
+  )
+})
+
+test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-float', async () => {
+  const tw = await compile(
+    `${read('../packages/library-ui/src/css/theme.css')}\n@tailwind utilities;`,
+  )
+  const css = tw.build([
+    'bg-mc-float-fill',
+    'border-mc-float-line',
+    'shadow-mc-float',
+  ])
+  assert.ok(css.includes('background-color: var(--mc-float-fill)'))
+  assert.ok(css.includes('border-color: var(--mc-float-line)'))
+  assert.ok(css.includes('var(--mc-float-shadow)'))
+})
+
+test('styles.css casts no shadow but --mc-float-shadow, besides inset and ring shadows, and reads no --mc-shadow', () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
+    (m) => m[1].replace(/\s+/g, ' ').trim(),
+  )
+  assert.ok(shadows.includes('var(--mc-float-shadow)'))
+  for (const value of shadows) {
+    assert.ok(
+      value === 'var(--mc-float-shadow)' ||
+        value.startsWith('inset ') ||
+        /^0 0 0 [\d.]+(px|rem) /.test(value),
+      `${value} is neither the float shadow, inset nor a ring`,
+    )
+  }
+  assert.doesNotMatch(css, /var\(--mc-shadow\)/)
+})

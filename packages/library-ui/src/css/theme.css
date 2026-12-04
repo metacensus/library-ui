@@ -22,6 +22,8 @@
   --color-mc-alert-border: var(--mc-alert-border);
   --color-mc-signal: var(--mc-signal);
   --color-mc-scrim: var(--mc-scrim);
+  --color-mc-float-fill: var(--mc-float-fill);
+  --color-mc-float-line: var(--mc-float-line);
   --color-mc-tint-purple-fill: var(--mc-tint-purple-fill);
   --color-mc-tint-purple-ink: var(--mc-tint-purple-ink);
   --color-mc-tint-grey-fill: var(--mc-tint-grey-fill);
@@ -37,4 +39,5 @@
   --font-sans: var(--mc-font-sans);
   --radius-mc: var(--mc-radius);
   --shadow-mc: var(--mc-shadow);
+  --shadow-mc-float: var(--mc-float-shadow);
 }

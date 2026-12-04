@@ -1,0 +1,68 @@
+---
+import { MetaCensusMark, Reveal } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Reveal']
+export const rule =
+  'Reveal fades a section in the first time it scrolls into view, on a page read top to bottom; what a reader acts on, or sees first, renders plainly.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="as, delay (ms), children">
+  <Fragment slot="variants">
+    <Example id="scrolled" title="Scrolled into view">
+      <div class="box" tabindex="0" role="region" aria-label="Scrolled into view">
+        <p>Scroll down. A reload replays it.</p>
+        <div class="spacer"></div>
+        <Reveal client:idle>
+          <p>A paragraph fades in and rises as it enters the box.</p>
+        </Reveal>
+      </div>
+    </Example>
+    <Example id="staggered" title="A row, staggered by delay">
+      <div class="box" tabindex="0" role="region" aria-label="A row, staggered by delay">
+        <div class="spacer"></div>
+        <div class="grid3">
+          <Reveal client:idle><div class="card">delay 0</div></Reveal>
+          <Reveal client:idle delay={120}><div class="card">delay 120</div></Reveal>
+          <Reveal client:idle delay={240}><div class="card">delay 240</div></Reveal>
+        </div>
+      </div>
+    </Example>
+    <Example id="figure" title="As a figure">
+      <div class="box" tabindex="0" role="region" aria-label="As a figure">
+        <div class="spacer"></div>
+        <Reveal as="figure" client:idle>
+          <MetaCensusMark />
+          <figcaption class="note">The mark, revealed as a figure.</figcaption>
+        </Reveal>
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-js" title="Without JavaScript">
+      <Reveal>
+        <p>With no directive it renders plainly and ships no JS.</p>
+      </Reveal>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .box {
+    height: 16rem;
+    overflow-y: auto;
+    padding: 1rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .spacer {
+    height: 100%;
+  }
+  .card {
+    padding: 1.5rem 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-surface);
+  }
+</style>

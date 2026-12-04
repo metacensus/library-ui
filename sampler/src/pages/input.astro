@@ -1,0 +1,22 @@
+---
+import Example from '../components/Example.astro'
+import { Disabled, Plain } from '../forms/Kit.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Input']
+export const rule =
+  'Input takes one line of text, inside a Field; text of more than a line is a Textarea, and a search is a SearchInput.'
+---
+
+<CataloguePage shows={shows} rule={rule}>
+  <Fragment slot="variants">
+    <Example id="field" title="In a Field">
+      <Plain />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="disabled" title="Disabled">
+      <Disabled />
+    </Example>
+  </Fragment>
+</CataloguePage>

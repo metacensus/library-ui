@@ -692,11 +692,11 @@
     max-width: calc(100vw - 2rem);
     max-height: calc(100dvh - 2rem);
     padding: 1rem;
-    border: 1px solid var(--mc-hairline);
+    border: 1px solid var(--mc-float-line);
     border-radius: var(--mc-radius);
-    background: var(--mc-card);
+    background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-shadow);
+    box-shadow: var(--mc-float-shadow);
   }
   /* A layered `display` beats the UA's hiding of a closed dialog. */
   .mc-dialog:not([open]) {
@@ -735,19 +735,19 @@
     inset-block: 0;
     box-sizing: border-box;
     width: min(24rem, calc(100vw - 3rem));
-    background: var(--mc-card);
+    background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-shadow);
+    box-shadow: var(--mc-float-shadow);
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
     inset-inline-start: 0;
-    border-inline-end: 1px solid var(--mc-hairline);
+    border-inline-end: 1px solid var(--mc-float-line);
   }
   .mc-drawer-end {
     --mc-drawer-from: 100%;
     inset-inline-end: 0;
-    border-inline-start: 1px solid var(--mc-hairline);
+    border-inline-start: 1px solid var(--mc-float-line);
   }
   .mc-drawer-start:dir(rtl) {
     --mc-drawer-from: 100%;
@@ -1109,11 +1109,11 @@
     z-index: 50;
     box-sizing: border-box;
     overflow: auto;
-    border: 1px solid var(--mc-hairline);
+    border: 1px solid var(--mc-float-line);
     border-radius: var(--mc-radius);
-    background: var(--mc-card);
+    background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--mc-ink) 20%, transparent);
+    box-shadow: var(--mc-float-shadow);
   }
   .mc-popover > [role='dialog'] {
     padding: 0.75rem 1rem;
@@ -1183,11 +1183,11 @@
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid var(--mc-hairline);
+    border: 1px solid var(--mc-float-line);
     border-radius: 999px;
-    background: var(--mc-card);
+    background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--mc-ink) 20%, transparent);
+    box-shadow: var(--mc-float-shadow);
     cursor: pointer;
   }
   .mc-float-button svg {
@@ -1201,11 +1201,11 @@
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--mc-hairline);
+    border: 1px solid var(--mc-float-line);
     border-radius: var(--mc-radius);
-    background: var(--mc-card);
+    background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--mc-ink) 20%, transparent);
+    box-shadow: var(--mc-float-shadow);
   }
   /* Bridges the gap to the button so the pointer crosses it without leaving. */
   .mc-float-panel::before {
@@ -1260,7 +1260,6 @@
     height: 12rem;
   }
   .mc-contributor {
-    --mc-contributor-shade: color-mix(in srgb, black 10%, transparent);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1269,7 +1268,6 @@
     border: 1px solid color-mix(in oklab, var(--mc-hairline) 70%, transparent);
     border-radius: 0.75rem;
     background: var(--mc-card);
-    box-shadow: 0 1px 2px 0 color-mix(in srgb, black 5%, transparent);
     color: var(--mc-ink);
   }
   .mc-contributor-with-bio {
@@ -1286,10 +1284,9 @@
   .mc-contributor-floating {
     position: fixed;
     min-height: 12rem;
-    border-color: color-mix(in oklab, var(--mc-ink) 40%, transparent);
-    box-shadow:
-      0 20px 25px -5px var(--mc-contributor-shade),
-      0 8px 10px -6px var(--mc-contributor-shade);
+    border-color: var(--mc-float-line);
+    background: var(--mc-float-fill);
+    box-shadow: var(--mc-float-shadow);
   }
   .mc-contributor-flavor {
     position: absolute;

@@ -1,0 +1,51 @@
+---
+import Sampler from './Sampler.astro'
+
+interface Props {
+  shows: string[]
+  rule: string
+  props?: string
+}
+
+const { shows, rule, props } = Astro.props
+const [element, ...others] = shows
+const sections = [
+  ['Variants', await Astro.slots.render('variants')],
+  ['States', await Astro.slots.render('states')],
+].filter(([, html]) => html?.trim())
+---
+
+<Sampler title={element}>
+  <h1>{element}</h1>
+  <p class="rule">{rule}</p>
+  {props && <p>Props: <code>{props}</code></p>}
+  {
+    others.length > 0 && (
+      <p>
+        Also here:{' '}
+        {others.map((name, i) => (
+          <>
+            {i > 0 && ', '}
+            <code>{name}</code>
+          </>
+        ))}
+      </p>
+    )
+  }
+  {
+    sections.map(([heading, html]) => (
+      <section>
+        <h2>{heading}</h2>
+        <Fragment set:html={html} />
+      </section>
+    ))
+  }
+</Sampler>
+
+<style>
+  .rule {
+    max-width: 40rem;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+</style>
