@@ -7,8 +7,7 @@ const layers =
 const families =
   'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
 
-const self =
-  'Import a family by relative path, not through an entry.'
+const self = 'Import a family by relative path, not through an entry.'
 
 const title = {
   selector:
