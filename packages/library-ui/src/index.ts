@@ -24,7 +24,6 @@ export { Dialog } from './surfaces/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { ListDiff } from './records/ListDiff.js'
 export { TextDiff } from './records/TextDiff.js'
-export { DisclosureCard } from './surfaces/DisclosureCard.js'
 export {
   formatBibtex,
   formatCitationText,

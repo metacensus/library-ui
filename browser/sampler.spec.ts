@@ -127,7 +127,7 @@ for (const [i, path] of pages.entries()) {
 }
 
 // One page of each mode: the banner's own words meet WCAG in both schemes.
-for (const path of ['/button', '/apps/survey-desk/', '/sketches/cards']) {
+for (const path of ['/button', '/apps/survey-desk/', '/sketches/charts']) {
   test(`${path}'s banner has no axe violation in light and dark`, async ({
     page,
   }) => {
@@ -146,7 +146,7 @@ for (const path of ['/button', '/apps/survey-desk/', '/sketches/cards']) {
 // The three modes differ in fill and in edge, so none is mistaken for another.
 test('each mode’s banner differs in fill and in edge', async ({ page }) => {
   const looks: { fill: string; edge: string }[] = []
-  for (const path of ['/button', '/apps/survey-desk/', '/sketches/cards']) {
+  for (const path of ['/button', '/apps/survey-desk/', '/sketches/charts']) {
     await page.goto(path)
     looks.push(
       await page

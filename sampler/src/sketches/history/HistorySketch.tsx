@@ -1,8 +1,13 @@
 // Sketch 5: a record's history. Who made a value, what happened to the record,
 // and what people said about it: Attribution, Timeline and CommentThread.
-import { Button, Checkbox, SegmentedControl } from '@metacensus/library-ui'
+import {
+  Button,
+  Card,
+  Checkbox,
+  SegmentedControl,
+  StatusChip,
+} from '@metacensus/library-ui'
 import { useState } from 'react'
-import { Card, StatusChip } from '../cards/parts'
 import { Named, XrayContext } from '../choice/parts'
 import {
   Attribution,

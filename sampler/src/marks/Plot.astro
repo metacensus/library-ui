@@ -1,0 +1,24 @@
+---
+import './marks.css'
+
+// A set of segments drawn in a viewBox, round-capped, with the name of what it plots.
+interface Segment {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+interface Props {
+  viewBox: string
+  lines: Segment[]
+  caption: string
+}
+const { viewBox, lines, caption } = Astro.props
+---
+
+<figure>
+  <svg viewBox={viewBox} class="plot" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+    {lines.map(({ x1, y1, x2, y2 }) => <line x1={x1} y1={y1} x2={x2} y2={y2} />)}
+  </svg>
+  <figcaption class="note">{caption}</figcaption>
+</figure>

@@ -1,0 +1,73 @@
+---
+import {
+  BARS,
+  LogoArrowMorph,
+  MARK_VIEWBOX,
+  barAt,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Morph from '../marks/Morph.tsx'
+import Plot from '../marks/Plot.astro'
+import { variantProp } from '../marks/variants'
+import '../marks/marks.css'
+
+export const shows = ['LogoArrowMorph', 'barAt']
+export const rule =
+  'LogoArrowMorph draws the mark partway to the arrow at a progress you set, for a control that turns from one into the other; use MetaCensusMark or MetaCensusArrow where it does not move.'
+
+const strips = [
+  ['auto', 'light'],
+  ['auto', 'dark'],
+  ['solid', 'light'],
+  ['reversed', 'brand'],
+] as const
+const progresses = [0, 0.25, 0.5, 0.75, 1, -0.5, 1.5]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props={`progress: number (clamped to 0 to 1); ${variantProp}`}
+>
+  <Fragment slot="variants">
+    <Example id="progress" title="Each progress, in each variant">
+      {
+        strips.map(([variant, ground]) => (
+          <Ground ground={ground}>
+            <div class="row">
+              {progresses.map((progress) => (
+                <figure>
+                  <LogoArrowMorph
+                    progress={progress}
+                    variant={variant}
+                    className="sampler-big"
+                  />
+                  <figcaption class="note">{progress}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <p class="note">{variant}</p>
+          </Ground>
+        ))
+      }
+    </Example>
+    <Example id="slider" title="Driven by a slider">
+      <Morph client:load />
+    </Example>
+    <Example id="barAt" title="barAt(i, progress)">
+      <div class="row">
+        {
+          [0, 0.5, 1].map((progress) => (
+            <Plot
+              viewBox={MARK_VIEWBOX}
+              lines={BARS.map((_, i) => barAt(i, progress))}
+              caption={`barAt(i, ${progress})`}
+            />
+          ))
+        }
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
