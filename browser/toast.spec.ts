@@ -22,7 +22,7 @@ const mount = (page: Page, props: Record<string, string> = {}) =>
     document.body.style.color = 'var(--mc-ink)'
     const Before = () => {
       window.toast = ui.useToast()
-      return h('button', { type: 'button' }, 'Before')
+      return h(ui.Button, { variant: 'secondary' }, 'Before')
     }
     return mount(
       h(
