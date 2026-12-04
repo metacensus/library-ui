@@ -47,19 +47,21 @@ export async function targets() {
   ).flat()
 }
 
-export const anchor = (sha256: string, page: number, ...quads: number[][]) => ({
+/** A W3C Web Annotation of the file `sha256` names, with no body. */
+export const annotation = <S extends { type: string }[]>(
+  sha256: string,
+  ...selector: S
+) => ({
   '@context': 'http://www.w3.org/ns/anno.jsonld' as const,
   type: 'Annotation' as const,
-  target: {
-    source: { sha256 },
-    selector: [
-      {
-        type: 'PdfQuadSelector' as const,
-        quads: quads.map((points) => ({ page, points })),
-      },
-    ],
-  },
+  target: { source: { sha256 }, selector },
 })
+
+export const anchor = (sha256: string, page: number, ...quads: number[][]) =>
+  annotation(sha256, {
+    type: 'PdfQuadSelector' as const,
+    quads: quads.map((points) => ({ page, points })),
+  })
 
 /** The corpus's font size over 4, in pt. */
 export const quarterEm = 24 / 4

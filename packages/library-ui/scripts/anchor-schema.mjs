@@ -1,5 +1,4 @@
-// Writes the PDF anchor's JSON Schema from its Zod schema in dist/, after tsc.
-// The file is committed, so CI's clean-tree check holds the two equal.
+// The file is committed, so CI's clean-tree check holds it equal to the Zod schema.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'

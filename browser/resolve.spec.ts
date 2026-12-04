@@ -14,7 +14,14 @@ import type {
   PdfMark,
   PdfResolution,
 } from '@metacensus/library-ui/pdf'
-import { corpus, quadsOff, quarterEm, sha256, valid } from './targets.js'
+import {
+  annotation,
+  corpus,
+  quadsOff,
+  quarterEm,
+  sha256,
+  valid,
+} from './targets.js'
 
 type Target = Quad & { text: string }
 
@@ -35,17 +42,12 @@ function file(name: string) {
   }
 }
 
-const anchor = (sha256: string, quads: Quad[], quote: Quote): PdfAnchor => ({
-  '@context': 'http://www.w3.org/ns/anno.jsonld',
-  type: 'Annotation',
-  target: {
-    source: { sha256 },
-    selector: [
-      { type: 'PdfQuadSelector', quads },
-      { type: 'TextQuoteSelector', ...quote },
-    ],
-  },
-})
+const anchor = (sha256: string, quads: Quad[], quote: Quote): PdfAnchor =>
+  annotation(
+    sha256,
+    { type: 'PdfQuadSelector' as const, quads },
+    { type: 'TextQuoteSelector' as const, ...quote },
+  )
 
 const quoted = (sha256: string, { text, ...at }: Target, context = {}) =>
   anchor(sha256, [at], { exact: text, ...context })
@@ -123,15 +125,13 @@ test('a reanchored anchor is valid, keeps its body and quote, drops a selector t
     method: 'select' as const,
     time: '2026-12-03T12:00:00Z',
   }
-  const stored = first.targets.map((t): PdfAnchor => {
-    const { target } = quoted(first.sha256, t)
-    const fragment = { type: 'FragmentSelector', value: `page=${t.page}` }
-    return {
-      ...quoted(first.sha256, t),
-      body,
-      target: { ...target, selector: [...target.selector, fragment] },
-    }
-  })
+  const stored = first.targets.map((t): PdfAnchor => ({
+    ...annotation(first.sha256, ...quoted(first.sha256, t).target.selector, {
+      type: 'FragmentSelector',
+      value: `page=${t.page}`,
+    }),
+    body,
+  }))
   const resolved = await resolveOn(page, marks(...stored))
   for (const [i, { anchor }] of resolved.entries()) {
     expect(valid(anchor), JSON.stringify(valid.errors)).toBe(true)

@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { PDFDocument, degrees } from 'pdf-lib'
@@ -105,6 +108,7 @@ test('the schema rejects a malformed anchor', () => {
   const edits = {
     'a body with a sixth key': (a) => (a.body.status = 'open'),
     'a body with no producer': (a) => delete a.body.producer,
+    'an empty producer': (a) => (a.body.producer = ''),
     'a body with no method': (a) => delete a.body.method,
     'a body with no time': (a) => delete a.body.time,
     'a time with no offset': (a) => (a.body.time = '2026-12-03T12:00:00'),
@@ -137,4 +141,34 @@ test('a selector the reader does not know passes and survives a parse', () => {
   withFragment.target.selector.push(fragment)
   assert.ok(valid(withFragment))
   assert.deepEqual(PdfAnchor.parse(withFragment).target.selector[2], fragment)
+})
+
+test('a parse keeps the members it does not name', () => {
+  const full = anchor()
+  full.id = 'urn:uuid:7e8f2a10-0000-4000-8000-000000000000'
+  full.motivation = 'highlighting'
+  full.target.selector[0].refinedBy = { type: 'FragmentSelector', value: 'a' }
+  assert.ok(valid(full))
+  assert.deepEqual(PdfAnchor.parse(full), full)
+})
+
+test('./pdf reaches no zod at run time', () => {
+  const queue = [
+    createRequire(import.meta.url).resolve('@metacensus/library-ui/pdf'),
+  ]
+  const seen = new Set()
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (seen.has(file)) continue
+    seen.add(file)
+    const source = readFileSync(file, 'utf8')
+    for (const [, specifier] of source.matchAll(
+      /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g,
+    )) {
+      if (specifier.startsWith('.')) queue.push(join(dirname(file), specifier))
+      else
+        assert.notEqual(specifier.split('/')[0], 'zod', `${file} imports zod`)
+    }
+  }
+  assert.ok(seen.size > 1)
 })

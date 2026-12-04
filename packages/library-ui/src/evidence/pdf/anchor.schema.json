@@ -15,6 +15,7 @@
       "properties": {
         "producer": {
           "type": "string",
+          "minLength": 1,
           "description": "The person or agent behind the anchor, as the store names them."
         },
         "method": {
@@ -61,7 +62,8 @@
           },
           "required": [
             "sha256"
-          ]
+          ],
+          "additionalProperties": {}
         },
         "selector": {
           "minItems": 1,
@@ -99,14 +101,16 @@
                       "required": [
                         "page",
                         "points"
-                      ]
+                      ],
+                      "additionalProperties": {}
                     }
                   }
                 },
                 "required": [
                   "type",
                   "quads"
-                ]
+                ],
+                "additionalProperties": {}
               },
               {
                 "type": "object",
@@ -131,7 +135,8 @@
                 "required": [
                   "type",
                   "exact"
-                ]
+                ],
+                "additionalProperties": {}
               },
               {
                 "type": "object",
@@ -153,7 +158,8 @@
       "required": [
         "source",
         "selector"
-      ]
+      ],
+      "additionalProperties": {}
     }
   },
   "required": [
@@ -161,6 +167,7 @@
     "type",
     "target"
   ],
+  "additionalProperties": {},
   "title": "PdfAnchor",
   "description": "Where a mark lies on one PDF, and who placed it: a W3C Web Annotation whose body is its provenance. Readers skip selector types they do not know."
 }

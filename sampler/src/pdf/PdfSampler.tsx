@@ -12,6 +12,7 @@ import {
 } from '@metacensus/library-ui/pdf'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { useMemo, useState } from 'react'
+import type { PdfQuadSelector } from '@metacensus/library-ui/pdf/anchor'
 import schema from '@metacensus/library-ui/pdf/anchor.schema.json'
 import { papers, type Paper } from './papers'
 
@@ -22,12 +23,10 @@ const valid = new Ajv2020().compile(schema)
 const LOOKS = ['fill', 'outline', 'dashed', 'underline'] as const
 const COLORS = ['crimson', 'darkgreen', 'royalblue', 'darkorange']
 
-type Selector = PdfAnchor['target']['selector'][number]
-type Quads = Extract<Selector, { type: 'PdfQuadSelector' }>
-
 const firstPage = (anchor: PdfAnchor) =>
-  anchor.target.selector.find((s): s is Quads => s.type === 'PdfQuadSelector')
-    ?.quads[0]?.page ?? 1
+  anchor.target.selector.find(
+    (s): s is PdfQuadSelector => s.type === 'PdfQuadSelector',
+  )?.quads[0]?.page ?? 1
 
 const sourceOf = (paper: Paper) => ({
   url: `/papers/${paper.file}`,

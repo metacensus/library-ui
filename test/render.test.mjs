@@ -243,8 +243,7 @@ test('every static component renders its content with no JavaScript', async () =
   for (const file of statics) {
     const module = await import(pathToFileURL(join(dist, file)).href)
     for (const [name, value] of Object.entries(module)) {
-      // A component is a function or a React element type; a schema is neither.
-      const renders = typeof value === 'function' || !!value.$$typeof
+      const renders = typeof value === 'function' || !!value?.$$typeof
       if (/^[A-Z](?![A-Z0-9_]*$)/.test(name) && renders)
         components[name] = value
     }

@@ -1,5 +1,3 @@
-// A consumer's path: an annotation stored as JSON, parsed by the published Zod
-// schema, and given to the reader as a mark's anchor with nothing beside it.
 import { expect, test } from '@playwright/test'
 import { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { off, shown, targets } from './targets.js'
@@ -10,7 +8,7 @@ test('a stored annotation, parsed, is drawn over its quote by PdfPage and PdfRea
   const t = (await targets()).find(
     ({ url, page }) => url.endsWith('mixed-sizes.pdf') && page === 3,
   )!
-  const stored = JSON.stringify({
+  const stored = {
     '@context': 'http://www.w3.org/ns/anno.jsonld',
     type: 'Annotation',
     body: {
@@ -29,11 +27,11 @@ test('a stored annotation, parsed, is drawn over its quote by PdfPage and PdfRea
         { type: 'TextQuoteSelector', exact: t.text },
       ],
     },
-  })
+  }
   const mark = {
     id: 'm',
     label: t.text,
-    anchor: PdfAnchor.parse(JSON.parse(stored)),
+    anchor: PdfAnchor.parse(stored),
   }
 
   await page.goto('/')

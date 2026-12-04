@@ -2,10 +2,9 @@ import type {
   PdfAnchor,
   PdfQuadSelector,
   Quad,
+  Selector,
   TextQuoteSelector,
 } from '../../pdf/anchor.js'
-
-type Selector = PdfAnchor['target']['selector'][number]
 
 export const isQuads = (s: Selector): s is PdfQuadSelector =>
   s.type === 'PdfQuadSelector'

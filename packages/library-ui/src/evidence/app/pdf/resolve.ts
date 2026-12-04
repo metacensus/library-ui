@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import type { PdfAnchor, Quad, Quote } from '../../pdf/anchor.js'
+import type { PdfAnchor, Quad, Quote, Selector } from '../../pdf/anchor.js'
 import { isQuads, isQuote, quadsOf } from './geometry.js'
 import type { PdfMark, PdfResolution } from './index.js'
 import {
@@ -27,10 +27,8 @@ export async function resolve(
       if (anchor.target.source.sha256 === sha256) return { id, status: 'exact' }
       const quads = await reanchor(anchor, document.numPages, text)
       if (!quads) return { id, status: 'orphan' }
-      // A selector the reader does not know cannot be vouched for here.
-      const selector = anchor.target.selector.flatMap(
-        (s): PdfAnchor['target']['selector'] =>
-          isQuads(s) ? [{ ...s, quads }] : isQuote(s) ? [s] : [],
+      const selector = anchor.target.selector.flatMap((s): Selector[] =>
+        isQuads(s) ? [{ ...s, quads }] : isQuote(s) ? [s] : [],
       )
       return {
         id,

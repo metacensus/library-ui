@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const Quad = z.object({
+const Quad = z.looseObject({
   page: z.int().min(1),
   points: z
     .array(z.number())
@@ -10,12 +10,12 @@ const Quad = z.object({
     ),
 })
 
-const PdfQuadSelector = z.object({
+const PdfQuadSelector = z.looseObject({
   type: z.literal('PdfQuadSelector'),
   quads: z.array(Quad).min(1),
 })
 
-const TextQuoteSelector = z.object({
+const TextQuoteSelector = z.looseObject({
   type: z.literal('TextQuoteSelector'),
   exact: z.string().min(1),
   prefix: z.string().max(32).optional(),
@@ -30,6 +30,7 @@ const OtherSelector = z.looseObject({
 const Provenance = z.strictObject({
   producer: z
     .string()
+    .min(1)
     .describe(
       'The person or agent behind the anchor, as the store names them.',
     ),
@@ -52,12 +53,12 @@ const Provenance = z.strictObject({
 })
 
 export const PdfAnchor = z
-  .object({
+  .looseObject({
     '@context': z.literal('http://www.w3.org/ns/anno.jsonld'),
     type: z.literal('Annotation'),
     body: Provenance.optional(),
-    target: z.object({
-      source: z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+    target: z.looseObject({
+      source: z.looseObject({ sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
       selector: z
         .array(z.union([PdfQuadSelector, TextQuoteSelector, OtherSelector]))
         .min(1),
@@ -70,7 +71,8 @@ export const PdfAnchor = z
   })
 
 export type PdfAnchor = z.infer<typeof PdfAnchor>
+export type Selector = PdfAnchor['target']['selector'][number]
 export type PdfQuadSelector = z.infer<typeof PdfQuadSelector>
 export type TextQuoteSelector = z.infer<typeof TextQuoteSelector>
 export type Quad = z.infer<typeof Quad>
-export type Quote = Omit<TextQuoteSelector, 'type'>
+export type Quote = Pick<TextQuoteSelector, 'exact' | 'prefix' | 'suffix'>
