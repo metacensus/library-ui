@@ -367,19 +367,28 @@ const files = {
       ['We [re]\u00ad[anchor] it.'],
     ].map((lines) => prose(doc, font, lines))
   },
-  // Numbers as printed, in the embedded font for its minus and no-break space:
-  // one red on each page, among white ones it must not be read with, and one
-  // printed twice. The last page is a scan.
+  // Numbers as printed, in the embedded font for its minus and no-break space,
+  // with others they must not be read with, and one printed twice. Its only
+  // target is the scan on its last page: thin strokes such as a comma's ink
+  // too faintly at small scales to bound a value.
   'values.pdf': async (doc) => {
     const font = await doc.embedFont(trueType, { subset: true })
-    return [
-      ...[
-        ['[−1,234.5]', '3–5'],
-        ['[0·05]', 'CYP2D6 42', '42'],
-        ['[12\u00a0345]', '678'],
-      ].map((lines) => prose(doc, font, lines)),
-      scan(doc, 'TILE', [300, 200], 30, 100, 60),
-    ]
+    for (const lines of [
+      ['−1,234.5', '3–5'],
+      ['0·05', 'CYP2D6 42', '42'],
+      ['12\u00a0345', '678'],
+    ]) {
+      const page = blackPage(doc, [400, 300])
+      for (const [i, text] of lines.entries())
+        page.drawText(text, {
+          x: 30,
+          y: 240 - i * 30,
+          font,
+          size,
+          color: rgb(1, 1, 1),
+        })
+    }
+    return [scan(doc, 'TILE', [300, 200], 30, 100, 60)]
   },
   'script.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)

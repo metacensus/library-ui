@@ -111,19 +111,19 @@ test('a quote said twice marks the first at a confidence of one half, unless its
   assert.match(quoteOf(listed).prefix, /list $/)
 })
 
-test('a value is located on its printed form, and never inside another word or number', async () => {
-  const { bytes, targets } = open('values')
+test('a value is located on its printed form, as that quote is, and never inside another word or number', async () => {
+  const { bytes } = open('values')
   // pdf.js reads the no-break space as a space.
-  for (const [i, [value, printed]] of [
+  for (const [value, printed] of [
     ['-1234.5', '−1,234.5'],
     ['0.05', '0·05'],
     ['12345', '12 345'],
-  ].entries()) {
+  ]) {
     const anchor = await at(bytes, { value })
-    const target = targets[i]
     assert.equal(quoteOf(anchor).exact, printed, value)
     assert.equal(anchor.body.confidence, 1, value)
-    assert.ok(off(quadsOf(anchor), [target]) <= quarterEm, value)
+    const quoted = await at(bytes, { exact: printed })
+    assert.deepEqual(quadsOf(anchor), quadsOf(quoted), value)
   }
   for (const value of ['2', '6', '-5'])
     assert.deepEqual(
