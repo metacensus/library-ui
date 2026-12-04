@@ -20,6 +20,7 @@ export { Card } from './surfaces/Card.js'
 export { Checklist } from './records/Checklist.js'
 export { Chip } from './surfaces/Chip.js'
 export { cn } from './foundations/cn.js'
+export { ConfirmDialog } from './surfaces/app/ConfirmDialog.js'
 export { Dialog } from './surfaces/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { ListDiff } from './records/ListDiff.js'
@@ -47,6 +48,11 @@ export { Notice } from './feedback/Notice.js'
 export { Stepper } from './feedback/Stepper.js'
 export { StatusChip, type Tone } from './feedback/StatusChip.js'
 export { StatusLine } from './feedback/StatusLine.js'
+export {
+  ToastProvider,
+  useToast,
+  type ToastInput,
+} from './feedback/app/Toast.js'
 export { Reveal } from './foundations/Reveal.js'
 export { AlertIcon } from './foundations/icons/AlertIcon.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
@@ -67,6 +73,13 @@ export {
   type DataTableSort,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
+export {
+  Compare,
+  differingFields,
+  type CompareField,
+  type CompareResolution,
+  type CompareVersion,
+} from './records/app/Compare.js'
 export {
   scaleBand,
   scaleLinear,

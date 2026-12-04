@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 import { FAMILY_OF } from '@metacensus/library-ui/families'
+import { exported, slug } from '../sampler/src/pages.ts'
 const root = join(import.meta.dirname, '..')
 
 /** Each package's entries that are input to a consumer's toolchain: nothing
@@ -77,35 +78,6 @@ function ruled(source) {
   return rule?.trim() ? rule : null
 }
 
-/** The page file name an element's published name gives. */
-const slug = (name) =>
-  name
-    .split('/')
-    .at(-1)
-    .replace(/[._]/g, '-')
-    .replace(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g, '-')
-    .toLowerCase()
-
-/** The topical pages metacensus/library-ui#190's Tasks 2 to 4 retire; its
- *  Task 7 deletes the list. Every other page is an element's catalogue page. */
-const TOPICAL = Object.freeze([
-  'chrome.astro',
-  'citation.astro',
-  'controls.astro',
-  'css.astro',
-  'data.astro',
-  'display.astro',
-  'forms.astro',
-  'marks.astro',
-  'organization.astro',
-  'pdf.astro',
-  'people.astro',
-  'records.astro',
-  'shell.astro',
-  'states.astro',
-  'tools.astro',
-])
-
 function shown() {
   const pages = join(root, 'sampler/src/pages')
   return readdirSync(pages)
@@ -178,6 +150,7 @@ test('slug folds a published name into its page file name', () => {
       'PDFReader',
       'useURLState',
       'STROKE_WIDTH',
+      'organization/organizationJsonLd',
     ].map(slug),
     [
       'data-table',
@@ -187,27 +160,28 @@ test('slug folds a published name into its page file name', () => {
       'pdf-reader',
       'use-url-state',
       'stroke-width',
+      'organization-organization-json-ld',
     ],
   )
 })
 
-test('every page but a topical one is named for its element, and its rule is one string', () => {
+test('no two names with a family fold to one slug', () => {
+  const slugs = Object.keys(FAMILY_OF).map(slug)
+  assert.deepEqual(
+    Object.keys(FAMILY_OF).filter((name, i) => slugs.indexOf(slug(name)) !== i),
+    [],
+  )
+})
+
+test('every page is named for its element, and its rule is one string', () => {
   const pages = shown()
   assert.deepEqual(
-    pages
-      .filter(({ file, rule }) => TOPICAL.includes(file) && rule !== undefined)
-      .map(({ file }) => file),
-    [],
-    'topical pages given a rule, to drop from TOPICAL',
-  )
-  const catalogue = pages.filter(({ file }) => !TOPICAL.includes(file))
-  assert.deepEqual(
-    catalogue.filter(({ rule }) => !rule).map(({ file }) => file),
+    pages.filter(({ rule }) => !rule).map(({ file }) => file),
     [],
     'pages with no rule, or one that is not one non-empty string literal',
   )
   assert.deepEqual(
-    catalogue
+    pages
       .filter(({ file, names }) => file !== `${slug(names?.[0] ?? '')}.astro`)
       .map(({ file }) => file),
     [],
@@ -248,6 +222,21 @@ test('every published element is shown by a page, and nothing else is named', as
     named.filter((n) => !elements.includes(n)),
     [],
     'names that are not published elements',
+  )
+})
+
+test('every page’s element has a family, and every name with one is on a page', () => {
+  const pages = shown()
+  const named = pages.flatMap(({ names }) => names ?? [])
+  assert.deepEqual(
+    pages.filter(({ names }) => !FAMILY_OF[names?.[0]]).map(({ file }) => file),
+    [],
+    'pages whose element has no family in FAMILY_OF',
+  )
+  assert.deepEqual(
+    Object.keys(FAMILY_OF).filter((name) => !named.includes(name)),
+    [],
+    'names with a family that no page shows',
   )
 })
 
@@ -373,12 +362,16 @@ function appFolders() {
     .filter((entry) => entry.isDirectory())
     .flatMap(({ name }) => {
       const page = join(apps, name, 'index.astro')
-      return specifiers(readFileSync(page, 'utf8'))
-        .map((specifier) => relative(root, join(dirname(page), specifier)))
-        .filter((path) => path.startsWith('sampler/src/'))
-        .map((path) => path.split('/').slice(0, 3).join('/'))
-        .filter((dir) => !shared.has(dir.split('/')[2]))
-        .map((dir) => ({ dir, page: relative(root, page) }))
+      return (
+        specifiers(readFileSync(page, 'utf8'))
+          .map((specifier) => relative(root, join(dirname(page), specifier)))
+          .map((path) => path.split('/'))
+          // A module directly under sampler/src, such as pages.ts, is no folder.
+          .filter((parts) => parts[1] === 'src' && parts.length > 3)
+          .map((parts) => parts.slice(0, 3).join('/'))
+          .filter((dir) => !shared.has(dir.split('/')[2]))
+          .map((dir) => ({ dir, page: relative(root, page) }))
+      )
     })
 }
 
@@ -401,15 +394,12 @@ test('every sketch and app page exports a non-empty title and summary', () => {
       .map(({ name }) => join('apps', name, 'index.astro')),
   ]
   assert.notEqual(files.length, 0)
-  const exported = (source, name) =>
-    new RegExp(
-      String.raw`^export const ${name} =\s*(?:'[^'\n]*\S[^'\n]*'|"[^"\n]*\S[^"\n]*")`,
-      'm',
-    ).test(source)
   assert.deepEqual(
     files.filter((file) => {
       const source = readFileSync(join(pages, file), 'utf8')
-      return !exported(source, 'title') || !exported(source, 'summary')
+      return ['title', 'summary'].some(
+        (name) => !exported(source, name)?.trim(),
+      )
     }),
     [],
     'pages with no title or summary string',

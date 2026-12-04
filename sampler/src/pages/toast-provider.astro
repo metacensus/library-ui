@@ -1,0 +1,21 @@
+---
+import Example from '../components/Example.astro'
+import Toasts from '../states/Toasts.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ToastProvider', 'useToast']
+export const rule =
+  'A Toast says an event once, from one region per app, and goes away; a fact about the page is a Notice, and the state of one thing a StatusLine.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="ToastProvider: label, dismissLabel; useToast().show({ id, title, body, tone: 'info' | 'done' | 'failed', action: { label, onAction } }), useToast().dismiss(id)"
+>
+  <Fragment slot="variants">
+    <Example id="tones" title="Each tone, one with an action, and one replaced in place">
+      <Toasts client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

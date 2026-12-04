@@ -19,6 +19,7 @@ export type Survey = {
   paper: string
   /** ISO date, for its citation. */
   published: string
+  note: string
 }
 
 export type Person = {
@@ -33,7 +34,7 @@ export type Sample = { surveys: Survey[]; people: Person[] }
 
 const TOPICS = ['Housing', 'Health', 'Transit', 'Water', 'Schools', 'Work']
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana', 'Norway']
-const LICENCES = ['CC BY 4.0', 'CC0 1.0', 'ODbL 1.0']
+export const LICENCES = ['CC BY 4.0', 'CC0 1.0', 'ODbL 1.0']
 const STATUSES = ['Draft', 'Fielding', 'Closed'] as const
 const GIVEN = ['Alex', 'Blair', 'Casey', 'Drew', 'Emery', 'Finley', 'Gray']
 const ROLES = ['Survey steward', 'Analyst', 'Field lead', 'Engineer']
@@ -60,7 +61,7 @@ const people: Person[] = Array.from({ length: 9 }, (_, i) => {
 
 const surveys: Survey[] = Array.from({ length: 48 }, (_, i) => {
   const year = 2012 + next(14)
-  return {
+  const survey = {
     id: `s-${i + 1}`,
     name: `${pick(TOPICS)} wave ${i + 1}`,
     country: pick(COUNTRIES),
@@ -72,6 +73,23 @@ const surveys: Survey[] = Array.from({ length: 48 }, (_, i) => {
     paper: pick(papers).id,
     published: `${year}-${two(1 + next(12))}-${two(1 + next(28))}`,
   }
+  return {
+    ...survey,
+    note: `Every household in ${survey.country} was asked the same questions. Responses are weighted to the ${year} census, and the questionnaire was piloted with ten households.`,
+  }
+})
+
+/** A survey's details as the sample's other steward saved them, first, at
+ *  10:41: another licence, and a sentence added to the note. */
+export const savedFirst = (survey: Survey) => ({
+  by: people[1]!,
+  at: '10:41',
+  survey: {
+    ...survey,
+    licence:
+      LICENCES[(LICENCES.indexOf(survey.licence) + 1) % LICENCES.length]!,
+    note: `${survey.note} Two regions were fielded a month late.`,
+  },
 })
 
 /** The sample, after a short wait, as an app's first fetch. */
