@@ -181,6 +181,15 @@ test('after the marks shrink below the hovered one, Tab enters on the last mark'
   await expect(mark(page, 1)).toBeFocused()
 })
 
+test('after the marks shrink to none, the readout shows the hint', async ({
+  page,
+}) => {
+  await mountChart(page)
+  await mark(page, 3).hover()
+  await mountChart(page, [])
+  await expect(readout(page)).toHaveText('Arrow keys move between marks')
+})
+
 test('an arrow with Alt, Ctrl or Meta is left to the browser', async ({
   page,
 }) => {

@@ -96,7 +96,9 @@ export function ChartFrame({
 
   // The active mark, held among the marks when they shrink.
   const current =
-    active === undefined ? undefined : Math.min(active, marks.length - 1)
+    active === undefined || marks.length === 0
+      ? undefined
+      : Math.min(active, marks.length - 1)
   const at = { ...MARGIN, ...margin }
   const plot = {
     width: Math.max(0, width - at.left - at.right),
