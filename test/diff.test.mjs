@@ -1,0 +1,156 @@
+// The word diff, run against the built package. `node --test --test-update-snapshots`
+// rewrites test/expected/diff.json; read its diff before committing it.
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { performance } from 'node:perf_hooks'
+import { test } from 'node:test'
+import {
+  diffWords,
+  edits,
+  tokens,
+} from '../packages/library-ui/dist/records/diff.js'
+
+/** The text of the parts that are `kind` and hold more than space. */
+const marked = (parts, kind) =>
+  parts
+    .filter((part) => part.kind === kind && part.text.trim())
+    .map((part) => part.text.trim())
+
+const GOLDEN = {
+  'an addition before a full stop': ['counts.', 'counts by starting dose.'],
+  'spacing alone': ['a  b\nc', 'a b c'],
+  'one word between two changes': [
+    'The result is consistent with the guideline.',
+    'The result is but the cohort was not randomised.',
+  ],
+  'two words between two changes': ['red big fat dog', 'blue big fat cat'],
+  'a removal at the start': ['Not reviewed, final.', 'Final.'],
+  'Japanese, a word changed': [
+    '調査票の回答を確認しました。',
+    '調査票の回答を修正しました。',
+  ],
+  'nothing changed': ['Same.', 'Same.'],
+  'empty before': ['', 'New text.'],
+  'empty after': ['Old text.', ''],
+}
+
+test('the golden table is the golden fixture', (t) => {
+  const golden = Object.fromEntries(
+    Object.entries(GOLDEN).map(([name, [a, b]]) => [name, diffWords(a, b)]),
+  )
+  t.assert.fileSnapshot(
+    `${JSON.stringify(golden, null, 2)}\n`,
+    join(import.meta.dirname, 'expected/diff.json'),
+    { serializers: [(value) => value] },
+  )
+})
+
+test('an addition before a full stop marks only what was added', () => {
+  const parts = diffWords(...GOLDEN['an addition before a full stop'])
+  assert.deepEqual(marked(parts, 'added'), ['by starting dose'])
+  assert.deepEqual(marked(parts, 'removed'), [])
+})
+
+test('a difference in spacing alone marks nothing', () => {
+  const parts = diffWords(...GOLDEN['spacing alone'])
+  assert.deepEqual([...marked(parts, 'removed'), ...marked(parts, 'added')], [])
+})
+
+test('one word of common ground between two changes joins them', () => {
+  const parts = diffWords(...GOLDEN['one word between two changes'])
+  assert.deepEqual(marked(parts, 'removed'), ['consistent with the guideline'])
+  assert.deepEqual(marked(parts, 'added'), [
+    'but the cohort was not randomised',
+  ])
+  const kept = diffWords(...GOLDEN['two words between two changes'])
+  assert.deepEqual(marked(kept, 'removed'), ['red', 'dog'])
+})
+
+test('Japanese splits into words', () => {
+  assert.deepEqual(tokens('調査票の回答'), ['調査', '票', 'の', '回答'])
+  const parts = diffWords(...GOLDEN['Japanese, a word changed'])
+  assert.deepEqual(marked(parts, 'removed'), ['確認'])
+  assert.deepEqual(marked(parts, 'added'), ['修正'])
+})
+
+/** A seeded generator, so a failing pair is the same on every run. */
+const random = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
+/** The fewest edits from `a` to `b`: those outside a longest common
+ *  subsequence. */
+const reference = (a, b) => {
+  let row = new Array(b.length + 1).fill(0)
+  for (const x of a) {
+    const next = [0]
+    for (let j = 0; j < b.length; j++) {
+      next.push(x === b[j] ? row[j] + 1 : Math.max(row[j + 1], next[j]))
+    }
+    row = next
+  }
+  return a.length + b.length - 2 * row[b.length]
+}
+
+test('over 500 seeded pairs the edits are fewest, and the parts rebuild both texts', () => {
+  const next = random(230)
+  const VOCABULARY = ['dose', 'the', 'counts', 'a', ',', '.', 'by', '回答']
+  const text = () =>
+    Array.from(
+      { length: Math.floor(next() * 30) },
+      () => VOCABULARY[Math.floor(next() * VOCABULARY.length)],
+    ).join(next() < 0.2 ? '  ' : ' ')
+  for (let n = 0; n < 500; n++) {
+    const [before, after] = [text(), text()]
+    const [a, b] = [tokens(before), tokens(after)]
+    const script = edits(a, b)
+    const changed = script.filter((edit) => edit !== 'same').length
+    assert.ok(changed <= reference(a, b), `${before} | ${after}`)
+    const parts = diffWords(before, after)
+    const rebuilt = (kind) =>
+      parts
+        .filter((part) => part.kind !== kind)
+        .map((part) => part.text)
+        .join('')
+    assert.equal(rebuilt('added'), before)
+    assert.equal(rebuilt('removed'), after)
+  }
+})
+
+const twenty = (word) => Array.from({ length: 20_000 }, word).join(' ')
+const pick = random(186)
+const vocabulary = () => twenty(() => `w${Math.floor(pick() * 50)}`)
+const [shared, also] = [vocabulary(), vocabulary()]
+
+test('two texts from one vocabulary pass the bound inside the edit script, not before it', () => {
+  assert.deepEqual(new Set(tokens(shared)), new Set(tokens(also)))
+  assert.equal(edits(tokens(shared), tokens(also)), undefined)
+})
+
+for (const [name, before, after] of [
+  [
+    'with no word in common',
+    twenty((_, i) => `alpha${i}`),
+    twenty((_, i) => `beta${i}`),
+  ],
+  ['drawn from one 50-word vocabulary', shared, also],
+]) {
+  test(`two 20,000-word texts ${name} diff in under 100 ms, each whole`, () => {
+    assert.deepEqual(diffWords(before, after), [
+      { kind: 'removed', text: before },
+      { kind: 'added', text: after },
+    ])
+    // The fastest of three, since a busy host only ever adds time.
+    const took = Math.min(
+      ...[1, 2, 3].map(() => {
+        const start = performance.now()
+        diffWords(before, after)
+        return performance.now() - start
+      }),
+    )
+    assert.ok(took < 100, `${took} ms`)
+  })
+}

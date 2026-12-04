@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
 
-/** A state said three ways, and one said by colour alone. */
+/** States said in words, and states said by colour alone or not said. */
 const mount = (page: Page) =>
   page.evaluate(() => {
     document.getElementById('root')!.innerHTML = `<main><h1>Words</h1>

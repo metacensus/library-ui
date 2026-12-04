@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { createElement, type ComponentProps } from 'react'
+import { renderToString } from 'react-dom/server'
+import { RadioGroup } from '@metacensus/library-ui'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
+import { expectSteadyWidth } from './rules/steady'
+import { expectSaidInWords } from './rules/words'
 
 /** Mounts a group mixing described and undescribed options, a plain group
  *  beside it. */
@@ -14,7 +19,7 @@ const mount = async (page: Page) => {
         null,
         h('h1', null, 'Radios'),
         h(ui.RadioGroup, {
-          legend: 'Described',
+          label: 'Described',
           name: 'described',
           options: [
             { value: 'a', label: 'Option A', description: 'What A means.' },
@@ -23,7 +28,7 @@ const mount = async (page: Page) => {
           ],
         }),
         h(ui.RadioGroup, {
-          legend: 'Plain',
+          label: 'Plain',
           name: 'plain',
           options: [
             { value: 'a', label: 'Option A' },
@@ -166,3 +171,177 @@ test('both groups pass axe on both grounds', async ({ page }) => {
     ).toEqual([])
   }
 })
+
+const plan = {
+  label: 'Plan',
+  name: 'plan',
+  options: [
+    { value: 'basic', label: 'Basic' },
+    { value: 'plus', label: 'Plus' },
+    { value: 'pro', label: 'Pro' },
+  ],
+}
+
+/** Mounts Plan with `props`, its `onChange` logged to `window.calls`. */
+const mountPlan = async (page: Page, props: object) => {
+  await page.goto('/')
+  await page.evaluate(
+    ({ plan, props }) => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Plan'),
+          h(ui.RadioGroup, {
+            ...plan,
+            ...props,
+            onChange: (v: string) => calls.push([v]),
+          }),
+        ),
+      )
+    },
+    { plan, props },
+  )
+}
+
+const option = (page: Page, name: string) => page.getByRole('radio', { name })
+const calls = (page: Page) => page.evaluate(() => window.calls)
+
+test('before hydration, a click and an arrow key check an option, Tab leaves, and the form submits it', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/')
+  await page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML =
+        `<main><h1>Plan</h1><form>${html}</form><a href="#">After</a></main>`
+    },
+    renderToString(createElement(RadioGroup, plan)),
+  )
+  await expect(page.getByRole('group', { name: 'Plan' })).toBeAttached()
+  await page.getByText('Basic').click()
+  await expect(option(page, 'Basic')).toBeChecked()
+  await option(page, 'Basic').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(option(page, 'Plus')).toBeChecked()
+  expect(
+    await page.evaluate(() => [
+      ...new FormData(document.querySelector('form')!),
+    ]),
+  ).toEqual([['plan', 'plus']])
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+})
+
+test('hydrated, onChange fires once per change, arrows skip a disabled option, and choosing moves no width', async ({
+  page,
+}) => {
+  await mountPlan(page, {
+    defaultValue: 'basic',
+    options: [
+      { value: 'basic', label: 'Basic' },
+      { value: 'plus', label: 'Plus', disabled: true },
+      { value: 'pro', label: 'Pro' },
+    ],
+  })
+  await option(page, 'Basic').focus()
+  await expectSteadyWidth(page.locator('fieldset, label'), () =>
+    page.keyboard.press('ArrowDown'),
+  )
+  await expect(option(page, 'Pro')).toBeChecked()
+  expect(await calls(page)).toEqual([['pro']])
+  await expectSaidInWords(option(page, 'Pro'), ['Pro', 'checked'])
+})
+
+test('with value null, nothing is checked and a click reports without checking; with value undefined, a click checks', async ({
+  page,
+}) => {
+  await mountPlan(page, { value: null })
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await page.getByText('Pro').click()
+  expect(await calls(page)).toEqual([['pro']])
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await page.evaluate((plan) => {
+    const { ui, h, mount } = window.harness
+    mount(h(ui.RadioGroup, { ...plan, value: undefined }))
+  }, plan)
+  await page.getByText('Pro').click()
+  await expect(option(page, 'Pro')).toBeChecked()
+})
+
+test('axe passes with none, one and a disabled option chosen, and in an invalid Field, in light and dark', async ({
+  page,
+}) => {
+  for (const [state, props] of [
+    ['none chosen', { value: null }],
+    ['one chosen', { defaultValue: 'plus' }],
+    [
+      'one disabled',
+      {
+        options: [
+          { value: 'basic', label: 'Basic' },
+          { value: 'plus', label: 'Plus', disabled: true },
+        ],
+      },
+    ],
+    ['the group disabled', { disabled: true }],
+  ] as const) {
+    await mountPlan(page, props)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        `${state}, ${scheme}`,
+      ).toEqual([])
+    }
+  }
+  await page.evaluate((plan) => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Plan'),
+        h(ui.Field, { error: 'Pick a plan', children: h(ui.RadioGroup, plan) }),
+      ),
+    )
+  }, plan)
+  await expect(
+    page.getByRole('group', { name: 'Plan' }),
+  ).toHaveAccessibleDescription('Pick a plan')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      `invalid, ${scheme}`,
+    ).toEqual([])
+  }
+})
+
+// Checked by `make typecheck`: the group is named by `label`, never `legend`,
+// and an option's label is a string.
+export const typeChecks: ComponentProps<typeof RadioGroup>[] = [
+  {
+    label: 'Plan',
+    // @ts-expect-error `legend` is not a prop.
+    legend: 'Plan',
+    options: [],
+  },
+  {
+    label: 'Plan',
+    options: [
+      {
+        value: 'basic',
+        // @ts-expect-error a label that is not a string.
+        label: createElement('em', null, 'Basic'),
+      },
+    ],
+  },
+]
