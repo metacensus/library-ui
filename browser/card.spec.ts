@@ -213,26 +213,17 @@ test.describe('a collapsible card', () => {
     expect(await duration()).toBe('0s')
   })
 
-  test('Chromium exposes the title as a heading inside the summary', async ({
+  test('the summary holds the title as a heading at its level', async ({
     page,
-    browserName,
   }) => {
-    test.skip(
-      browserName !== 'chromium',
-      'only Chromium hands its accessibility tree to the spec',
-    )
     await mount(page, 'collapsible')
-    const cdp = await page.context().newCDPSession(page)
-    const { nodes } = (await cdp.send('Accessibility.getFullAXTree')) as {
-      nodes: { role?: { value: string }; name?: { value: string } }[]
-    }
-    expect(
-      nodes.some(
-        (node) =>
-          node.role?.value === 'heading' &&
-          node.name?.value === 'Wave 3 household survey',
-      ),
-    ).toBe(true)
+    await expect(
+      page.locator('summary').getByRole('heading', { level: 2 }),
+    ).toHaveAccessibleName('Wave 3 household survey')
+    await expect(page.locator('details')).toMatchAriaSnapshot(`
+      - group:
+        - heading "Wave 3 household survey" [level=2]
+    `)
   })
 })
 
