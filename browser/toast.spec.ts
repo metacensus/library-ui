@@ -81,6 +81,14 @@ async function show(
   return id
 }
 
+/** Loads the harness with its clock stopped, so only `runFor` moves it: a
+ *  slow runner's own time would otherwise count against a toast. */
+async function stopClock(page: Page) {
+  await page.clock.install({ time: 0 })
+  await page.goto('/')
+  await page.clock.pauseAt(1_000)
+}
+
 const region = (page: Page, name = 'Notifications') =>
   page.getByRole('region', { name })
 const toasts = (page: Page) => page.locator('.mc-toast-title')
@@ -131,8 +139,7 @@ test('label names the region and dismissLabel the IconButton that dismisses, dra
 
 test.describe('under the clock', () => {
   test.beforeEach(async ({ page }) => {
-    await page.clock.install()
-    await page.goto('/')
+    await stopClock(page)
     await mount(page)
   })
 
@@ -299,8 +306,7 @@ test('an action that moves focus elsewhere keeps it there', async ({
 test('replacing a toast whose focused control goes focuses that toast, and its timer runs once focus leaves', async ({
   page,
 }) => {
-  await page.clock.install()
-  await page.goto('/')
+  await stopClock(page)
   await mount(page)
   const id = await show(page, { title: 'Export started', action: true })
   await page.getByRole('button', { name: 'Undo' }).focus()
