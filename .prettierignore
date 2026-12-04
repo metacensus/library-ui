@@ -2,6 +2,7 @@ dist
 node_modules
 package-lock.json
 marks
+packages/library-ui/src/evidence/pdf/anchor.schema.json
 .github/ISSUE_TEMPLATE
 browser/site/dist
 browser/site/.astro

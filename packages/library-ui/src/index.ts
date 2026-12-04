@@ -9,6 +9,7 @@ export * from './brand/marks/geometry.js'
 export { Footer } from './navigation/chrome/Footer.js'
 export { Header } from './navigation/chrome/Header.js'
 export { Nav, type NavLink } from './navigation/chrome/Nav.js'
+export { PageHeader, type PageHeaderProps } from './navigation/PageHeader.js'
 export { Rail } from './navigation/chrome/Rail.js'
 export { SectionShell } from './navigation/chrome/SectionShell.js'
 export { SiteFooter } from './navigation/chrome/SiteFooter.js'
@@ -40,6 +41,11 @@ export {
 } from './controls/form.js'
 export { Notice } from './feedback/Notice.js'
 export { Reveal } from './foundations/Reveal.js'
+export { CheckIcon } from './foundations/icons/CheckIcon.js'
+export { CloseIcon } from './foundations/icons/CloseIcon.js'
+export { QuoteIcon } from './foundations/icons/QuoteIcon.js'
+export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
+export { type IconProps } from './foundations/icons/icon.js'
 export { EmptyState, ErrorState, LoadingState } from './feedback/states.js'
 export { NotFound } from './feedback/NotFound.js'
 export { SearchInput } from './controls/app/SearchInput.js'
@@ -48,6 +54,14 @@ export {
   type DataTableColumn,
   type DataTableSort,
 } from './records/app/DataTable.js'
+export {
+  scaleBand,
+  scaleLinear,
+  scaleLog,
+  scaleTime,
+  type BandScale,
+  type Scale,
+} from './records/charts/scales.js'
 export { SegmentedControl } from './controls/app/SegmentedControl.js'
 export { Menu } from './surfaces/app/Menu.js'
 export { Popover } from './surfaces/app/Popover.js'

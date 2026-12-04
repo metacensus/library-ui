@@ -1,6 +1,7 @@
 import { formatCitationText, type Citation } from '../../foundations/cite.js'
 import { Button } from '../../controls/Button.js'
 import { cn } from '../../foundations/cn.js'
+import { QuoteIcon } from '../../foundations/icons/QuoteIcon.js'
 import { Float } from '../../surfaces/app/Float.js'
 
 type CiteThisPageProps = {
@@ -28,21 +29,7 @@ export function CiteThisPage({
     <Float
       className={cn('mc-cite', className)}
       label="Cite this page"
-      icon={
-        /* Lucide's `quote`, under the ISC license in LICENSES/ISC.txt. */
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
-          <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
-        </svg>
-      }
+      icon={<QuoteIcon />}
     >
       <p className="mc-cite-text">{formatCitationText(citation)}</p>
       <p className="mc-cite-downloads">

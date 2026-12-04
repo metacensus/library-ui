@@ -96,9 +96,11 @@ const text = (html) => html.replace(/<!-- -->|<[^>]+>/g, '')
 const hrefs = (html) =>
   [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])
 const currentLinks = (html) =>
-  [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]+)</g)].map(
-    (m) => m[1],
-  )
+  [
+    ...html.matchAll(
+      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)?([^<]+)</g,
+    ),
+  ].map((m) => m[1])
 
 // Each static component's props, and the content a reader with no JavaScript
 // must get: `text` in the markup's text, `label` as an `aria-label`.
@@ -128,6 +130,17 @@ const STATIC = {
   Nav: {
     props: { links: [{ href: '/r', label: 'Research' }] },
     text: ['Research'],
+  },
+  PageHeader: {
+    props: {
+      title: 'Task 4',
+      breadcrumb: [{ href: '/t', label: 'Tasks' }],
+      status: h(ui.Chip, null, 'Open'),
+      description: 'Check the data',
+      actions: h(ui.Button, null, 'Save'),
+    },
+    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
+    label: ['Breadcrumb'],
   },
   Rail: {
     props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
@@ -188,6 +201,7 @@ const STATIC = {
     text: ['It failed', 'Try again'],
   },
   Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  SteadyText: { props: { children: 'Week' }, text: ['Week'] },
   Field: {
     props: { error: 'Required', children: h(ui.Label, null, 'Name') },
     text: ['Name', 'Required'],
@@ -213,6 +227,10 @@ const STATIC = {
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
+  CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
+  SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   FlavorChip: {
     props: { flavor: 'both' },
     label: ['Engineering and Quantitative science'],
@@ -236,7 +254,9 @@ test('every static component renders its content with no JavaScript', async () =
   for (const file of statics) {
     const module = await import(pathToFileURL(join(dist, file)).href)
     for (const [name, value] of Object.entries(module)) {
-      if (/^[A-Z](?![A-Z0-9_]*$)/.test(name)) components[name] = value
+      const renders = typeof value === 'function' || !!value?.$$typeof
+      if (/^[A-Z](?![A-Z0-9_]*$)/.test(name) && renders)
+        components[name] = value
     }
   }
   assert.deepEqual(
@@ -380,6 +400,41 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.equal(html.match(/<main/g).length, 1)
 })
 
+test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
+  const bare = renderToString(h(ui.PageHeader, { title: 'Task 4' }))
+  assert.match(bare, /<h1>Task 4<\/h1>/)
+  assert.doesNotMatch(bare, /<nav|<p|mc-page-header-actions|<script/)
+
+  const html = renderToString(
+    h(ui.PageHeader, {
+      title: 'Task 4',
+      level: 2,
+      breadcrumb: [
+        { href: '/', label: 'Home' },
+        { href: '/t', label: 'Tasks' },
+      ],
+      breadcrumbLabel: 'You are here',
+    }),
+  )
+  assert.match(html, /<nav aria-label="You are here"/)
+  assert.deepEqual(
+    [...html.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) =>
+      m.slice(1),
+    ),
+    [
+      ['/', 'Home'],
+      ['/t', 'Tasks'],
+    ],
+  )
+  assert.equal(html.match(/<h[1-6]/g).length, 1)
+  assert.match(html, /<h2>Task 4<\/h2>/)
+  assert.equal(text(html).split('Task 4').length, 2)
+  assert.doesNotMatch(
+    renderToString(h(ui.PageHeader, { title: 'T', breadcrumb: [] })),
+    /<nav/,
+  )
+})
+
 test("the rail's disclosure is a checkbox its label controls", () => {
   const html = shell()
   const id = /<input id="([^"]+)" type="checkbox"/.exec(html)?.[1]
@@ -426,6 +481,7 @@ test('the tools render on the server', () => {
     'mc-field',
     'mc-control',
     'mc-choice',
+    'mc-choice-input',
     'mc-radio-group',
     'mc-notice',
     'mc-chip-blue',
@@ -445,13 +501,17 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
   assert.match(whole, /aria-busy="true"/)
   assert.match(whole, /role="group" aria-label="Page 3"/)
   const crop = {
-    source: { sha256: '0'.repeat(64) },
-    selector: [
-      {
-        type: 'PdfQuadSelector',
-        quads: [{ page: 3, points: [0, 0, 1, 0, 1, 1, 0, 1] }],
-      },
-    ],
+    '@context': 'http://www.w3.org/ns/anno.jsonld',
+    type: 'Annotation',
+    target: {
+      source: { sha256: '0'.repeat(64) },
+      selector: [
+        {
+          type: 'PdfQuadSelector',
+          quads: [{ page: 3, points: [0, 0, 1, 0, 1, 1, 0, 1] }],
+        },
+      ],
+    },
   }
   const cropped = renderToString(
     h(PdfPage, { source, page: 3, crop, label: 'the passage' }),
@@ -1460,6 +1520,12 @@ test('every list styles.css unmarks says it is a list', () => {
       renderToString(h(ui.SiteHeader)),
       renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
       renderToString(h(ui.ContributorFlavorKey)),
+      renderToString(
+        h(ui.PageHeader, {
+          title: 'T',
+          breadcrumb: [{ href: '/', label: 'A' }],
+        }),
+      ),
     ]
       .join('')
       .match(/<[uo]l\b[^>]*>/g) ?? []
@@ -1520,6 +1586,47 @@ test('the float line holds 3:1 on the ground, the card and the float fill, and t
   )
 })
 
+test('the check fill holds 3:1 on the ground and the card, and the tick 3:1 on it, in light and dark', () => {
+  for (const dark of [false, true]) {
+    const mode = dark ? 'dark' : 'light'
+    const check = resolve('var(--mc-fill-check)', dark)
+    for (const under of ['ground', 'card'])
+      assert.ok(
+        contrast(check, resolve(`var(--mc-${under})`, dark)) >= 3,
+        `check on ${under} ${mode}`,
+      )
+    assert.ok(
+      contrast(resolve('var(--mc-ink-on-fill)', dark), check) >= 3,
+      `tick on check ${mode}`,
+    )
+  }
+})
+
+test('the form kit renders every checkbox and radio with mc-choice-input', () => {
+  const html = renderToString(
+    h(
+      'form',
+      null,
+      h(ui.Checkbox, { label: 'Agree' }),
+      h(ui.RadioGroup, {
+        legend: 'Pick',
+        name: 'pick',
+        options: [
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ],
+      }),
+      h(ui.Checklist, {
+        items: [{ label: 'One', done: true }],
+        onToggle() {},
+      }),
+      h(ui.DisplayChoices),
+    ),
+  )
+  const inputs = html.match(/<input [^>]*>/g)
+  for (const input of inputs) assert.match(input, /class="mc-choice-input"/)
+})
+
 test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-float', async () => {
   const tw = await compile(
     `${read('../packages/library-ui/src/css/theme.css')}\n@tailwind utilities;`,
@@ -1534,7 +1641,7 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   assert.ok(css.includes('var(--mc-float-shadow)'))
 })
 
-test('styles.css casts no shadow but --mc-float-shadow, besides inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-float-shadow, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
@@ -1543,9 +1650,10 @@ test('styles.css casts no shadow but --mc-float-shadow, besides inset and ring s
   for (const value of shadows) {
     assert.ok(
       value === 'var(--mc-float-shadow)' ||
+        value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),
-      `${value} is neither the float shadow, inset nor a ring`,
+      `${value} is neither the float shadow, none, inset nor a ring`,
     )
   }
   assert.doesNotMatch(css, /var\(--mc-shadow\)/)

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectSteadyWidth } from './rules/steady.js'
 const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
 
 // The site renders Nav through Header.astro.
@@ -82,4 +83,41 @@ test('at 375 px with the Menu open, the header has no accessibility violations i
       colorScheme,
     ).toEqual([])
   }
+})
+
+test('moving the current link changes no element width', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const moveTo = (index: number) =>
+    page.evaluate((index) => {
+      document.querySelectorAll('.mc-nav-links a').forEach((a, i) => {
+        if (i === index) a.setAttribute('aria-current', 'page')
+        else a.removeAttribute('aria-current')
+      })
+    }, index)
+  await moveTo(0)
+  const everything = header(page).locator(
+    '.mc-nav-links, .mc-nav-links li, .mc-nav-links a, .mc-nav-links .mc-steady',
+  )
+  await expectSteadyWidth(everything, () => moveTo(2))
+  await expectSteadyWidth(everything, () => moveTo(1))
+  const labels = header(page).locator('.mc-nav-links .mc-steady')
+  await expect(labels.nth(1)).toHaveCSS('font-weight', '700')
+  await expect(labels.nth(0)).toHaveCSS('font-weight', '500')
+  await expect(labels.nth(2)).toHaveCSS('font-weight', '500')
+})
+
+test('under 48rem a current link in the open Menu is not bold', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  await page.evaluate(() =>
+    document
+      .querySelector('.mc-nav-links a')!
+      .setAttribute('aria-current', 'page'),
+  )
+  await expect(
+    header(page).locator('.mc-nav-links .mc-steady').first(),
+  ).toHaveCSS('font-weight', '500')
 })

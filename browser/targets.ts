@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, PDFNumber, PDFName } from 'pdf-lib'
-import type { Quad } from '../packages/library-ui/src/evidence/app/pdf/anchor.js'
+import type { Quad } from '../packages/library-ui/src/evidence/pdf/anchor.js'
 
 type Box = { left: number; top: number; right: number; bottom: number }
 type Target = { page: number; points: number[]; text: string; screen: Box }
@@ -47,15 +47,21 @@ export async function targets() {
   ).flat()
 }
 
-export const anchor = (sha256: string, page: number, ...quads: number[][]) => ({
-  source: { sha256 },
-  selector: [
-    {
-      type: 'PdfQuadSelector' as const,
-      quads: quads.map((points) => ({ page, points })),
-    },
-  ],
+/** A W3C Web Annotation of the file `sha256` names, with no body. */
+export const annotation = <S extends { type: string }[]>(
+  sha256: string,
+  ...selector: S
+) => ({
+  '@context': 'http://www.w3.org/ns/anno.jsonld' as const,
+  type: 'Annotation' as const,
+  target: { source: { sha256 }, selector },
 })
+
+export const anchor = (sha256: string, page: number, ...quads: number[][]) =>
+  annotation(sha256, {
+    type: 'PdfQuadSelector' as const,
+    quads: quads.map((points) => ({ page, points })),
+  })
 
 /** The corpus's font size over 4, in pt. */
 export const quarterEm = 24 / 4
@@ -88,7 +94,7 @@ export const valid = new Ajv2020().compile(
     readFileSync(
       join(
         import.meta.dirname,
-        '../packages/library-ui/src/evidence/app/pdf/anchor.schema.json',
+        '../packages/library-ui/src/evidence/pdf/anchor.schema.json',
       ),
       'utf8',
     ),

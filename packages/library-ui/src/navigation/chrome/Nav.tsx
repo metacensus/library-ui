@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { cn } from '../../foundations/cn.js'
+import { SteadyText } from '../../foundations/SteadyText.js'
 
 export type NavLink = { href: string; label: string; current?: boolean }
 
@@ -28,7 +29,7 @@ export function Nav({
               href={link.href}
               aria-current={link.current ? 'page' : undefined}
             >
-              {link.label}
+              <SteadyText>{link.label}</SteadyText>
             </a>
           </li>
         ))}

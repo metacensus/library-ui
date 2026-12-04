@@ -3,6 +3,7 @@ import {
   Chip,
   CiteThisPage,
   DescriptionList,
+  PageHeader,
   SegmentedControl,
   formatBibtex,
   formatRis,
@@ -39,10 +40,14 @@ export default function Survey({
 
   return (
     <>
-      <div className="app-title">
-        <h1>{survey.name}</h1>
-        <Chip family={STATUS_FAMILY[survey.status]}>{survey.status}</Chip>
-      </div>
+      <PageHeader
+        title={survey.name}
+        breadcrumb={[{ href: '#/surveys', label: 'Surveys' }]}
+        status={
+          <Chip family={STATUS_FAMILY[survey.status]}>{survey.status}</Chip>
+        }
+        description="Check the summary, then read the questionnaire before you cite it."
+      />
       <SegmentedControl
         label="View"
         options={[
