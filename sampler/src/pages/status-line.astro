@@ -1,0 +1,52 @@
+---
+import { Button, StatusLine } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['StatusLine']
+export const rule =
+  'StatusLine says the state of one thing beside its control, for as long as it holds; a fact about the page is a Notice, and an event is a Toast.'
+
+const states = [
+  ['idle', 'Nothing to save yet.'],
+  ['busy', 'Saving your answer.'],
+  ['done', 'Saved. Your answer is up to date.'],
+] as const
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="state: 'idle' | 'busy' | 'done' | 'failed'; children; fix"
+>
+  <Fragment slot="variants">
+    {
+      states.map(([state, words]) => (
+        <Example id={state} title={`The ${state} state`}>
+          <div class="beside">
+            <Button variant="secondary">Save</Button>
+            <StatusLine state={state}>{words}</StatusLine>
+          </div>
+        </Example>
+      ))
+    }
+    <Example id="failed" title="The failed state, with its fix">
+      <div class="beside">
+        <Button variant="secondary">Save</Button>
+        <StatusLine state="failed">
+          Not saved: the connection dropped. Your answer is still here.
+          <Button slot="fix" variant="secondary">Try again</Button>
+        </StatusLine>
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .beside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+</style>
