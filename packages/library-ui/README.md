@@ -125,7 +125,7 @@ In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props
 
 ### Icons
 
-A picture that stands for a thing or an action is an icon, and an icon is an SVG, never a text character: an arrow, dingbat, geometric shape, check or multiplication sign in source or a CSS `content` value fails `test/icons.test.mjs`, since a font draws it differently on each platform. The library's icons, `CheckIcon`, `CloseIcon`, `QuoteIcon` and `SlidersIcon`, each take `label`, `className` and the rest of an `<svg>`'s props:
+A picture that stands for a thing or an action is an icon, and an icon is an SVG, never a text character: an arrow, dingbat, geometric shape, check or multiplication sign in source or a CSS `content` value fails `test/icons.test.mjs`, since a font draws it differently on each platform. The library's icons (named under Foundations) each take `label`, `className` and the rest of an `<svg>`'s props:
 
 ```tsx
 <Button><CheckIcon /> Done</Button>
@@ -135,7 +135,7 @@ A picture that stands for a thing or an action is an icon, and an icon is an SVG
 
 Unlabelled, an icon is `aria-hidden`, so the control or the words beside it name it; with `label`, it is `role="img"` named by it. It draws in `currentColor`, so it follows the ink around it, forced colours included, and `--mc-icon-size` sizes it: 1.25em beside text, which is the default, and `1.5rem` in a control that holds nothing else.
 
-An app's own icons follow the same convention, so they sit with the library's: a 24-unit `viewBox`, `fill="none"`, `stroke="currentColor"` at `strokeWidth` 2 with round caps and joins, class `mc-icon`, the `aria-hidden` and `label` rule above, and a comment crediting the drawing's source, a [Lucide](https://lucide.dev) name (ISC) or "drawn here". A glyph inside a control may stay a CSS drawing in `currentColor`, as the menu's check, the checklist's mark and the disclosure chevron are, since those hold in forced colours; `AudienceIcon` is a filled brand pictogram, not an icon in this sense.
+An app's own icons follow the same convention, so they sit with the library's: a 24-unit `viewBox`, `fill="none"`, `stroke="currentColor"` at `strokeWidth` 2 with round caps and joins, class `mc-icon`, the `aria-hidden` and `label` rule above, and a credit for the drawing's source, as the library's icons carry in `source`: `Lucide <name>` for a [Lucide](https://lucide.dev) drawing, whose ISC licence `LICENSES/ISC.txt` carries, or `drawn here`. A glyph inside a control may stay a CSS drawing in `currentColor`, as the menu's check, the checklist's mark and the disclosure chevron are, since those hold in forced colours; `AudienceIcon` is a filled brand pictogram, not an icon in this sense.
 
 ### Composite controls
 
