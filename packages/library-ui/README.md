@@ -155,7 +155,7 @@ A label's weight changes only through `SteadyText`, an internal helper that rend
 
 ### State in words
 
-A state is said in words, never by colour alone. An element that shows done, loading, sorted, chosen, selected or current by a colour, a fill, a bar or a weight also says it to a person who cannot see that: in its text, in visually hidden text, in its accessible name or description, or in the state its role announces (`checked`, `selected`, `aria-current`, `aria-sort`). `Checklist` says "Done" or "Not done", `LoadingState` its label, `DataTable`'s sorted column its `aria-sort`, `SegmentedControl`'s chosen option and `Menu`'s selected items `checked`, and the current link in `Nav`, `Rail` and `SectionShell` its `aria-current`. A new element that carries a state does the same, and its spec calls `expectSaidInWords` (`browser/rules/words.ts`), which passes when the words are there and fails on a state that is a colour alone.
+A state is said in words, never by colour alone. An element that shows done, loading, sorted, chosen, selected or current by a colour, a fill, a bar or a weight also says it to a person who cannot see that: in its text, in visually hidden text, in its accessible name or description, or in the state its role announces (`checked`, `selected`, `aria-current`, `aria-sort`). A new element that carries a state does the same, and its spec calls `expectSaidInWords` (`browser/rules/words.ts`), which fails on a state that is a colour alone.
 
 ## Layout
 
