@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import process from 'node:process'
+import { after, before, test } from 'node:test'
+import fontkit from '@pdf-lib/fontkit'
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import {
+  find,
+  fold,
+  pageTexts,
+  quadsBetween,
+  reanchor,
+} from '@metacensus/library-ui/pdf/text'
+
+const fonts = join(
+  dirname(
+    createRequire(import.meta.url).resolve(
+      'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf',
+    ),
+  ),
+  '/',
+)
+// Exact for the corpus: pdf.js draws Helvetica with Liberation Sans, and the
+// embedded files carry it.
+const liberation = fontkit.create(
+  readFileSync(join(fonts, 'LiberationSans-Regular.ttf')),
+)
+const measure = (text) => liberation.layout(text).advanceWidth
+
+/** The corpus's font size over 4, in pt. */
+const quarterEm = 24 / 4
+
+let corpus
+const loadings = []
+before(() => {
+  corpus = mkdtempSync(join(tmpdir(), 'pdf-text-'))
+  execFileSync(process.execPath, [
+    join(import.meta.dirname, '../scripts/pdf-corpus.mjs'),
+    corpus,
+  ])
+})
+after(async () => {
+  await Promise.all(loadings.map((loading) => loading.destroy()))
+  rmSync(corpus, { recursive: true })
+})
+
+/** `name`'s document, its page texts and its targets. */
+async function open(name) {
+  const loading = getDocument({
+    data: new Uint8Array(readFileSync(join(corpus, `${name}.pdf`))),
+    standardFontDataUrl: fonts,
+  })
+  loadings.push(loading)
+  const document = await loading.promise
+  const { targets } = JSON.parse(
+    readFileSync(join(corpus, `${name}.json`), 'utf8'),
+  )
+  return { document, text: pageTexts(document), targets }
+}
+
+/** How far apart, in pt, the bounds of two sets of quads lie at most. */
+function off(a, b) {
+  const bounds = (quads) => {
+    const xs = quads.flatMap(({ points }) => points.filter((_, i) => !(i % 2)))
+    const ys = quads.flatMap(({ points }) => points.filter((_, i) => i % 2))
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+  }
+  const [x, y] = [bounds(a), bounds(b)]
+  return Math.max(...x.map((v, i) => Math.abs(v - y[i])))
+}
+
+const quad = ({ page, points }) => ({ page, points })
+
+test('fold folds ligatures, quotes, dashes and hyphens, and maps back', () => {
+  const folds = {
+    ﬁnd: 'find',
+    '“held” ‘it’': `"held"'it'`,
+    '3–5 −1': '3-5-1',
+    're­anchor': 'reanchor',
+    'high-\nlighted': 'highlighted',
+    'high-': 'high',
+    'well-known': 'well-known',
+  }
+  for (const [text, folded] of Object.entries(folds))
+    assert.equal(fold(text).folded, folded, JSON.stringify(text))
+  const { folded, spans } = fold('a ﬁ-\nb')
+  assert.equal(folded, 'afib')
+  assert.deepEqual(spans, [
+    [0, 1],
+    [2, 3],
+    [2, 3],
+    [5, 6],
+  ])
+})
+
+for (const copy of ['edition-1-copy', 'edition-2'])
+  test(`each target of edition 1 reanchors on ${copy}, within a quarter em of its truth`, async () => {
+    const first = await open('edition-1')
+    const second = await open(copy)
+    assert.notDeepEqual(
+      readFileSync(join(corpus, `${copy}.pdf`)),
+      readFileSync(join(corpus, 'edition-1.pdf')),
+    )
+    for (const [i, target] of first.targets.entries()) {
+      const truth = second.targets[i]
+      const quads = await reanchor(
+        { exact: target.text },
+        [quad(target)],
+        second.document.numPages,
+        second.text,
+        measure,
+      )
+      assert.ok(quads, target.text)
+      assert.deepEqual(new Set(quads.map((q) => q.page)), new Set([truth.page]))
+      assert.ok(off(quads, [truth]) <= quarterEm, target.text)
+    }
+  })
+
+test('a word broken by a soft hyphen is found on its target', async () => {
+  const { document, text, targets } = await open('hyphens')
+  const [broken, inside] = targets
+  for (const [exact, target] of [
+    ['highlighted', broken],
+    ['high­lighted', broken],
+    ['reanchor', inside],
+    ['re­anchor', inside],
+  ]) {
+    const quads = await reanchor(
+      { exact },
+      [quad(target)],
+      document.numPages,
+      text,
+      measure,
+    )
+    assert.ok(quads, exact)
+    assert.ok(off(quads, [target]) <= quarterEm, exact)
+  }
+})
+
+test('find returns every occurrence of a quote, the one its context agrees with first', async () => {
+  const { text, targets } = await open('edition-2')
+  const said = targets[2]
+  const pages = [said.page]
+  const either = await find({ exact: said.text }, pages, text, { measure })
+  assert.equal(either.length, 2)
+  const [red] = await find(
+    { exact: said.text, prefix: 'See ', suffix: ' for the' },
+    pages,
+    text,
+    { measure },
+  )
+  assert.ok(off(red, [said]) <= quarterEm)
+  const [listed] = await find(
+    { exact: said.text, prefix: 'list ', suffix: ' again.' },
+    pages,
+    text,
+    { measure },
+  )
+  assert.ok(off(listed, [said]) > 4 * quarterEm)
+})
+
+test('quadsBetween places a slice by the widths its measure gives', () => {
+  const run = {
+    page: 1,
+    start: 0,
+    str: 'abcd',
+    quad: [0, 0, 100, 0, 100, 10, 0, 10],
+    font: 'any',
+  }
+  // `a` is as wide as the other three together.
+  const [{ points }] = quadsBetween([run], 0, 1, (s) =>
+    [...s].reduce((w, c) => w + (c === 'a' ? 3 : 1), 0),
+  )
+  assert.deepEqual(points, [0, 0, 50, 0, 50, 10, 0, 10])
+})
+
+test('quadsBetween with no measure throws in Node, rather than guess', () => {
+  const run = { page: 1, start: 0, str: 'ab', quad: [], font: 'any' }
+  assert.throws(() => quadsBetween([run], 0, 1), ReferenceError)
+})
