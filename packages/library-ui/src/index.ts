@@ -85,6 +85,10 @@ export {
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export {
+  CommentThread,
+  type ThreadComment,
+} from './records/app/CommentThread.js'
+export {
   Compare,
   differingFields,
   type CompareField,

@@ -1283,6 +1283,60 @@ test('an Excerpt falls back from the quote to what a region shows, to the page a
   )
 })
 
+test('a CommentThread renders its subject as a heading and its comments in time order; read-only it has no form, open with onReply a labelled box, resolved a native fold', () => {
+  const sample = { kind: 'person', name: 'B. Sample' }
+  const comments = [
+    { id: 'b', author: sample, at: '2026-12-02T09:05:00Z', body: 'Agreed.' },
+    {
+      id: 'a',
+      author: person,
+      at: '2026-12-01T10:40:00Z',
+      body: 'Is 46% right?',
+    },
+  ]
+  // The marks' initials are decoration: the names beside them are read.
+  const said = (html) =>
+    text(html.replace(/<span class="mc-actor-mark".*?<\/span>/g, ''))
+  const thread = (props) =>
+    renderToString(
+      h(ui.CommentThread, { about: 'The dose', level: 3, comments, ...props }),
+    )
+  const read = thread({ id: 'dose' })
+  assert.match(read, /^<div id="dose" class="mc-comment-thread">/)
+  assert.match(read, /<h3 class="mc-card-title">The dose<\/h3>/)
+  assert.match(
+    said(read),
+    /Open.*A\. Example 1 Dec 2026, 10:40 UTCIs 46% right\?B\. Sample 2 Dec 2026, 09:05 UTCAgreed\./,
+  )
+  assert.doesNotMatch(read, /<form|<button|<textarea|<details|<script/)
+
+  const open = thread({ onReply: () => {}, me: person, onResolve: () => {} })
+  assert.match(open, /<form noValidate=""/)
+  const box = /<textarea[^>]* id="([^"]+)"/.exec(open)?.[1]
+  assert.match(
+    open,
+    new RegExp(`<label class="mc-label" for="${box}">Your reply</label>`),
+  )
+  assert.match(text(open), /You reply as A\. Example/)
+  assert.match(text(open), /Reply.*Resolve$/)
+
+  const resolved = thread({
+    resolved: { by: sample, at: '2026-12-02T14:05:00Z' },
+    onReopen: () => {},
+  })
+  assert.match(resolved, /<details class="mc-card-box mc-card-fold">/)
+  const summary = text(/<summary[^>]*>(.*?)<\/summary>/.exec(resolved)[1])
+  assert.equal(
+    summary,
+    'The doseResolved by B. Sample, 2 Dec 2026, 14:05 UTCResolved',
+  )
+  assert.match(
+    said(/<\/summary>(.*)<\/details>/.exec(resolved)[1]),
+    /Is 46% right\?.*Agreed\..*Reopen/,
+  )
+  assert.doesNotMatch(resolved, /<form|<textarea/)
+})
+
 test('a time reads date, time and zone in its zone, or relative to now, its datetime the instant either way', () => {
   const at = '2026-12-02T14:05:00Z'
   const later = (seconds) => new Date(Date.parse(at) + seconds * 1000)
@@ -2894,6 +2948,13 @@ test('every list styles.css unmarks says it is a list', () => {
         h(ui.Timeline, {
           label: 'H',
           events: [{ id: 'a', at: '2026-12-01', actor: tool, act: 'did' }],
+        }),
+      ),
+      renderToString(
+        h(ui.CommentThread, {
+          about: 'A',
+          level: 2,
+          comments: [{ id: 'a', author: person, at: '2026-12-01', body: 'B' }],
         }),
       ),
       renderToString(h(ui.ContributorFlavorKey)),
