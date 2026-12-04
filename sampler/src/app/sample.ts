@@ -1,8 +1,8 @@
 import type {
-  Actor,
   AttributionStep,
   ContributorFlavor,
   PersonActor,
+  TimelineEvent,
   ToolActor,
 } from '@metacensus/library-ui'
 import type { Thread } from '../records/CommentThreads'
@@ -151,12 +151,7 @@ export function threadsOf(survey: Survey): Thread[] {
 export type Answer = { id: string; label: string; steps: AttributionStep[] }
 
 /** Something that happened to a survey; one about a thread names it. */
-export type HistoryEvent = {
-  id: string
-  at: string
-  actor: Actor
-  act: string
-  detail?: string
+export type HistoryEvent = TimelineEvent & {
   /** A thread's id, which the event links to. */
   thread?: string
 }

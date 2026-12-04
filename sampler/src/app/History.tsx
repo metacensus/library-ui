@@ -48,7 +48,9 @@ export function History({ survey, me }: { survey: Survey; me: Person }) {
         events={events.map(({ thread, ...event }) => ({
           ...event,
           detail: thread ? (
-            <a href={`#${thread}`}>Read the thread on {about(thread)}</a>
+            <a href={`#${thread}`}>
+              Read the thread on {about(thread).toLowerCase()}
+            </a>
           ) : (
             event.detail
           ),
@@ -84,7 +86,7 @@ export function History({ survey, me }: { survey: Survey; me: Person }) {
             </Button>
             <p id="survey-signoff-why" className="app-signoff-why">
               {holding.length > 0
-                ? `Held: the thread on ${holding.map((t) => t.about.toLowerCase()).join(' and ')} is still open. Resolve ${holding.length === 1 ? 'it' : 'them'} to sign off.`
+                ? `Held: ${holding.length === 1 ? 'the thread' : 'the threads'} on ${holding.map((t) => t.about.toLowerCase()).join(' and ')} ${holding.length === 1 ? 'is' : 'are'} still open. Resolve ${holding.length === 1 ? 'it' : 'them'} to sign off.`
                 : 'Every thread is resolved, so the survey can be signed off.'}
             </p>
           </>

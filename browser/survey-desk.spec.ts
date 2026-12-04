@@ -64,13 +64,26 @@ test.describe('Survey desk’s history', () => {
       await expect(target).not.toHaveCSS('outline-style', 'solid')
       await history(page)
         .getByRole('list', { name: /^What happened to / })
-        .getByRole('link', { name: /^Read the thread on / })
+        .getByRole('link', { name: /^Read the thread on the / })
         .and(page.locator(`[href="#${id}"]`))
         .first()
         .click()
       await expect(page).toHaveURL(new RegExp(`#${id}$`))
       await expect(target).toHaveCSS('outline-style', 'solid')
       await expect(target).toHaveCSS('outline-width', '2px')
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'History', exact: true }),
+      ).toBeVisible()
+      // The cited page is the survey, not the thread's anchor.
+      await page.getByRole('button', { name: 'Cite this page' }).click()
+      const ris = decodeURIComponent(
+        (await page
+          .getByRole('link', { name: 'Download RIS' })
+          .getAttribute('href'))!,
+      )
+      const cited = /^UR {2}- (.+)$/m.exec(ris)![1]!
+      expect(cited).toMatch(/#\/surveys\/s-1$/)
+      await page.goto(cited)
       await expect(
         page.getByRole('heading', { level: 2, name: 'History', exact: true }),
       ).toBeVisible()
@@ -102,6 +115,7 @@ test.describe('Survey desk’s history', () => {
   test('axe finds no violation in light and dark', async ({ page }) => {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
+      await thread(page, 's-1-licence').locator('summary').click()
       const { violations } = await new AxeBuilder({ page })
         .include('#survey-history')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
