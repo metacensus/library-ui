@@ -33,10 +33,12 @@ async function show(page: Page, opts: { open: boolean; danger?: boolean }) {
             'Open',
           ),
           h(ui.ConfirmDialog, {
+            // A focusable link first, so focus on Cancel is the component's own.
             children: h(
               'p',
               null,
-              'It stops collecting responses, and cannot reopen.',
+              h('a', { href: '#terms' }, 'Terms'),
+              ' It stops collecting responses, and cannot reopen.',
             ),
             open,
             danger: opts.danger,
@@ -81,7 +83,7 @@ test('open, it is an alertdialog named by its title and described by its body, w
     page.getByRole('alertdialog', { name: 'Close this survey?' }),
   ).toBeVisible()
   await expect(dialog(page)).toHaveAccessibleDescription(
-    'It stops collecting responses, and cannot reopen.',
+    'Terms It stops collecting responses, and cannot reopen.',
   )
   await expect(cancel(page)).toBeFocused()
 })
@@ -102,7 +104,7 @@ test('Cancel calls onCancel once and returns focus to the opener', async ({
   await cancel(page).click()
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  expect(await calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['cancel'])
 })
 
 test('Escape calls onCancel once and returns focus to the opener', async ({
@@ -114,7 +116,7 @@ test('Escape calls onCancel once and returns focus to the opener', async ({
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  expect(await calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['cancel'])
 })
 
 test('a press on the backdrop calls onCancel once and returns focus to the opener', async ({
@@ -126,7 +128,7 @@ test('a press on the backdrop calls onCancel once and returns focus to the opene
   await page.mouse.click(2, 2)
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  expect(await calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['cancel'])
 })
 
 test('the confirm calls onConfirm once, and onCancel not at all', async ({
@@ -135,7 +137,7 @@ test('the confirm calls onConfirm once, and onCancel not at all', async ({
   await show(page, { open: true })
   await page.getByRole('button', { name: 'Close survey' }).click()
   await expect(dialog(page)).toBeHidden()
-  expect(await calls(page)).toEqual(['confirm'])
+  await expect.poll(() => calls(page)).toEqual(['confirm'])
 })
 
 test('the confirm is Button’s danger variant only when danger is set', async ({
@@ -161,3 +163,54 @@ for (const scheme of ['light', 'dark'] as const)
       await expect(dialog(page)).toBeVisible()
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     })
+
+const notBody = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.activeElement?.tagName))
+    .not.toBe('BODY')
+
+test.describe('in the sampler', () => {
+  test.use({
+    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+  })
+
+  test('the catalogue’s step leaves focus on its Button after the confirm', async ({
+    page,
+  }) => {
+    await page.goto('/confirm-dialog/')
+    const step = page.getByRole('button', { name: 'Close survey' }).first()
+    // Until the island hydrates the press does nothing, so press again.
+    await expect(async () => {
+      await step.focus()
+      await page.keyboard.press('Enter')
+      await expect(dialog(page)).toBeVisible({ timeout: 500 })
+    }).toPass()
+    await dialog(page).getByRole('button', { name: 'Close survey' }).click()
+    await expect(dialog(page)).toBeHidden()
+    await expect(step).toBeFocused()
+  })
+
+  for (const [route, listed] of [
+    ['fielding', false],
+    ['', true],
+  ] as const)
+    test(`Survey desk’s step leaves focus off the body after the confirm, listing ${route || 'all'}`, async ({
+      page,
+    }) => {
+      await page.goto(`/apps/survey-desk/#/surveys/${route}`)
+      const close = page.getByRole('button', { name: /^Close /i }).first()
+      // Until the island hydrates the press does nothing, so press again.
+      await expect(async () => {
+        await close.focus()
+        await page.keyboard.press('Enter')
+        await expect(dialog(page)).toBeVisible({ timeout: 500 })
+      }).toPass()
+      await dialog(page).getByRole('button', { name: 'Close survey' }).click()
+      await expect(dialog(page)).toBeHidden()
+      await notBody(page)
+      if (listed)
+        await expect(page.locator('[id^="closed-"]:focus')).toContainText(
+          'Closed.',
+        )
+    })
+})

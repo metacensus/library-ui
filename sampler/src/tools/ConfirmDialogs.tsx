@@ -20,8 +20,8 @@ export function Step({ danger }: { danger?: boolean }) {
       <div className="row">
         <Button
           variant="secondary"
-          disabled={closed}
-          onClick={() => setAsking(true)}
+          aria-disabled={closed}
+          onClick={() => !closed && setAsking(true)}
         >
           Close survey
         </Button>

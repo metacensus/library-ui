@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   Button,
   Chip,
@@ -48,6 +48,20 @@ export default function Surveys({
   const [closing, setClosing] = useState<Survey>()
   const [closedId, setClosedId] = useState('')
   const [done, setDone] = useState('')
+  // The Close button leaves with the step, so focus moves to its StatusLine.
+  useEffect(() => {
+    if (!closedId) return
+    // The table takes focus back to its row once the button is gone, and the
+    // StatusLine renders after it, so this waits a frame. A filter that no
+    // longer lists the row leaves the heading.
+    const frame = requestAnimationFrame(() => {
+      const line = document.getElementById(`closed-${closedId}`)
+      ;(
+        line ?? document.querySelector<HTMLElement>('#surveys-heading')
+      )?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [closedId])
   const [licences, setLicences] = useState<string[]>([])
   const rows = (sample?.surveys ?? [])
     .filter((s) => !filter || s.status === FILTERS[filter])
@@ -123,8 +137,16 @@ export default function Surveys({
               Close
             </Button>
           )}
-          {s.id === closedId && (
-            <StatusLine state="done">Closed. It collects no more.</StatusLine>
+          {(s.status === 'Fielding' || s.id === closedId) && (
+            <StatusLine
+              id={`closed-${s.id}`}
+              tabIndex={-1}
+              state={s.id === closedId ? 'done' : 'idle'}
+            >
+              {s.id === closedId
+                ? 'Closed. It collects no more.'
+                : 'Fielding. It collects responses.'}
+            </StatusLine>
           )}
           <Menu
             trigger="Actions"
@@ -140,7 +162,9 @@ export default function Surveys({
 
   return (
     <>
-      <h1>Surveys</h1>
+      <h1 id="surveys-heading" tabIndex={-1}>
+        Surveys
+      </h1>
       {done && <Notice tone="success">{done}</Notice>}
       <ToggleGroup
         label="Licence"
