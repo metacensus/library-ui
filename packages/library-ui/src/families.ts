@@ -132,6 +132,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Popover: 'surfaces',
 
   Notice: 'feedback',
+  StatusChip: 'feedback',
   LoadingState: 'feedback',
   EmptyState: 'feedback',
   ErrorState: 'feedback',

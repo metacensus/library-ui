@@ -166,6 +166,10 @@ const STATIC = {
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
   Chip: { props: { children: 'Draft' }, text: ['Draft'] },
+  StatusChip: {
+    props: { tone: 'caution', children: 'Look again' },
+    text: ['Look again'],
+  },
   Notice: {
     props: { title: 'Heads up', children: 'Read this' },
     text: ['Heads up', 'Read this'],
@@ -1235,6 +1239,32 @@ test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
         `${family} ${dark ? 'dark' : 'light'}`,
       )
     }
+  }
+})
+
+test('each StatusChip tone reads only its own --mc-tone roles, and its glyph is hidden from a reader', () => {
+  for (const tone of [
+    'positive',
+    'progress',
+    'caution',
+    'problem',
+    'neutral',
+  ]) {
+    const rule = new RegExp(`\\.mc-status-chip-${tone} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    assert.deepEqual(
+      [...rule.matchAll(/:\s*([^;]+);/g)].map((m) => m[1]),
+      [`var(--mc-tone-${tone}-fill)`, `var(--mc-tone-${tone}-ink)`],
+      tone,
+    )
+    const markup = renderToString(h(ui.StatusChip, { tone }, 'Said in words'))
+    assert.match(markup, /^<span class="mc-status-chip mc-status-chip-/)
+    assert.match(markup, /<svg [^>]*aria-hidden="true"/)
+    assert.equal(
+      markup.replace(/<svg.*<\/svg>/, '').replace(/<[^>]+>/g, ''),
+      'Said in words',
+    )
   }
 })
 

@@ -888,6 +888,40 @@
     color: var(--mc-tint-blue-ink);
   }
 
+  /* StatusChip: a state in words with its tone's glyph, in the tone's roles. */
+  .mc-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: var(--mc-radius);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+    --mc-icon-size: 1em;
+  }
+  .mc-status-chip-positive {
+    background: var(--mc-tone-positive-fill);
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-status-chip-progress {
+    background: var(--mc-tone-progress-fill);
+    color: var(--mc-tone-progress-ink);
+  }
+  .mc-status-chip-caution {
+    background: var(--mc-tone-caution-fill);
+    color: var(--mc-tone-caution-ink);
+  }
+  .mc-status-chip-problem {
+    background: var(--mc-tone-problem-fill);
+    color: var(--mc-tone-problem-ink);
+  }
+  .mc-status-chip-neutral {
+    background: var(--mc-tone-neutral-fill);
+    color: var(--mc-tone-neutral-ink);
+  }
+
   /* CiteThisPage: a floating button at the bottom-right corner, mirroring the
      display controls, with its panel above and growing leftward. */
   .mc-cite {
