@@ -741,6 +741,38 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.doesNotMatch(labelled + named, /<script/)
 })
 
+test('an IconButton renders a button, or with href a link, named by its label, its icon hidden and its tooltip closed', () => {
+  const render = (props) =>
+    renderToString(
+      h(ui.IconButton, { icon: h(ui.CheckIcon), label: 'Check', ...props }),
+    )
+  const opens = (html, element, attributes) => {
+    const tag = new RegExp(`^<${element} [^>]*>`).exec(html)?.[0] ?? ''
+    for (const attribute of attributes)
+      assert.ok(tag.includes(attribute), `${element} ${attribute}`)
+    return tag
+  }
+  const button = render()
+  const tag = opens(button, 'button', [
+    'type="button"',
+    'class="mc-button mc-button-secondary mc-icon-button"',
+    'aria-label="Check"',
+  ])
+  assert.doesNotMatch(tag, /aria-pressed/)
+  assert.match(button, /<svg[^>]* aria-hidden="true"/)
+  assert.doesNotMatch(button, /role="tooltip"|<script/)
+  opens(render({ href: '/check', variant: 'text' }), 'a', [
+    'href="/check"',
+    'class="mc-button mc-button-text mc-icon-button"',
+    'aria-label="Check"',
+  ])
+  for (const pressed of [false, true])
+    opens(render({ pressed }), 'button', [
+      `aria-pressed="${pressed}"`,
+      'aria-label="Check"',
+    ])
+})
+
 test('a Menu and a Popover render their trigger alone, collapsed, with no script', () => {
   for (const [node, popup] of [
     [
