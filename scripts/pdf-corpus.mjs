@@ -1,6 +1,8 @@
 // Writes the PDFs that gate pdf.js upgrades to browser/corpus/, or to the
 // directory given, each beside its truth: page, quad and text for every target
-// word. Targets are pure red on a black page, so their ink can be found.
+// word. Targets are pure red on a black page, so their ink can be found, but
+// for those marked white: numbers, whose thin strokes ink too faintly at small
+// scales to bound them.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -51,7 +53,7 @@ const target = (page, text, boxes) => ({
 // A target's truth: its quad, counter-clockwise from start-bottom as the
 // anchor's, and `screen`, its box as the page shows it at scale 1 in CSS px from
 // the top left, worked out here rather than by pdf.js.
-const truth = ({ page, text, rect: [x0, y0, x1, y1] }) => {
+const truth = ({ page, text, rect: [x0, y0, x1, y1], white }) => {
   const crop = page.getCropBox()
   const unit = page.node.get(PDFName.of('UserUnit'))?.asNumber() ?? 1
   const [w, h] = [crop.width * unit, crop.height * unit]
@@ -68,6 +70,7 @@ const truth = ({ page, text, rect: [x0, y0, x1, y1] }) => {
     points: [x0, y0, x1, y0, x1, y1, x0, y1].map(round),
     text,
     screen: { left: l, top: t, right: r, bottom: b },
+    ...(white && { white }),
   }
 }
 
@@ -374,8 +377,7 @@ const files = {
   },
   // Numbers as printed, in the embedded font for its minus and no-break space,
   // among words and numbers they must not be read with, two printed twice.
-  // Its only target is the scan on its last page: thin strokes such as a
-  // comma's ink too faintly at small scales to bound a value.
+  // Its only target is the scan on its last page.
   'values.pdf': async (doc) => {
     const font = await doc.embedFont(trueType, { subset: true })
     for (const lines of [
@@ -395,16 +397,19 @@ const files = {
     }
     return [scan(doc, 'TILE', [300, 200], 30, 100, 60)]
   },
-  // A long line in one text object, so pdf.js reads it as one run, white but
-  // for the part in [brackets]: a word, then a number, far from its start.
+  // Long lines, each in one text object so pdf.js reads it as one run, with a
+  // target in [brackets] far from its start: a red word, then a white number.
   'long-lines.pdf': async (doc) => {
     const font = await doc.embedFont(trueType, { subset: true })
     return [
-      'Each count in the ledger was held twice before the [tally] closed.',
-      'Each count in the ledger was held twice, and the balance [−1 200] stood.',
-    ].map((line) => {
+      ['Each count in the ledger was held twice before the [tally] closed.'],
+      [
+        'Each count in the ledger was held twice, and the balance [−1 200] stood.',
+        true,
+      ],
+    ].map(([line, white = false]) => {
       const page = blackPage(doc, [1000, 120])
-      const [before, red, after] = line.split(/[[\]]/)
+      const [before, part, after] = line.split(/[[\]]/)
       const y = 50
       const colored = (r, g, b, text) => [
         setFillingRgbColor(r, g, b),
@@ -416,12 +421,13 @@ const files = {
         setFontAndSize(page.node.newFontDictionary(font.name, font.ref), size),
         moveText(30, y),
         ...colored(1, 1, 1, before),
-        ...colored(1, 0, 0, red),
+        ...colored(1, +white, +white, part),
         ...colored(1, 1, 1, after),
         endText(),
         popGraphicsState(),
       )
-      return inked(page, red, 30 + font.widthOfTextAtSize(before, size), y)
+      const x = 30 + font.widthOfTextAtSize(before, size)
+      return { ...inked(page, part, x, y), white }
     })
   },
   'script.pdf': async (doc) => {
