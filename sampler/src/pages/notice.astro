@@ -15,12 +15,13 @@ const quoted = tones.map((tone) => `'${tone}'`).join(' | ')
   <Fragment slot="variants">
     {
       tones.map((tone) => (
-        <Example id={tone} title={`Tone: ${tone}`}>
-          <Notice tone={tone} title={`Tone: ${tone}`}>
-            With a title and a body.
-          </Notice>
-          <p></p>
-          <Notice tone={tone}>The {tone} tone without a title.</Notice>
+        <Example id={tone} title={`The ${tone} tone`}>
+          <div class="stack">
+            <Notice tone={tone} title={`Tone: ${tone}`}>
+              With a title and a body.
+            </Notice>
+            <Notice tone={tone}>The {tone} tone without a title.</Notice>
+          </div>
         </Example>
       ))
     }
@@ -33,3 +34,10 @@ const quoted = tones.map((tone) => `'${tone}'`).join(' | ')
     </Example>
   </Fragment>
 </CataloguePage>
+
+<style>
+  .stack {
+    display: grid;
+    gap: 1rem;
+  }
+</style>
