@@ -51,8 +51,12 @@ const harness = {
    *  resolves it on its fallback, and of several mounts not awaited, only the
    *  latest settles. */
   mount: (node: ReactNode) =>
-    new Promise<void>((committed, reject) => {
+    new Promise<void>((resolve, reject) => {
       failed = reject
+      const committed = () => {
+        if (failed === reject) failed = undefined
+        resolve()
+      }
       root.render(createElement(Committed, { committed, children: node }))
     }),
   violations,
