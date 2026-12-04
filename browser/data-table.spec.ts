@@ -30,7 +30,7 @@ const mount = (page: Page, props: object = {}) =>
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const log = (name: string) => (v: unknown) => calls.push([name, v])
-      mount(
+      return mount(
         h(
           'main',
           null,

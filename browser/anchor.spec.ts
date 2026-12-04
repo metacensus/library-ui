@@ -41,7 +41,7 @@ test('a stored annotation, parsed, is drawn over its quote by PdfPage and PdfRea
         const { pdf, h, mount } = window.harness
         pdf.configurePdf({ assets: '/pdf-assets/' })
         const source = { url, sha256 }
-        mount(
+        return mount(
           h(
             'main',
             {

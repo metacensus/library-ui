@@ -33,7 +33,7 @@ const mount = (
           onOpenChange: (open: boolean) => window.calls.push([open]),
         },
       } as const
-      mount(
+      return mount(
         h(
           'main',
           { style: { width } },
@@ -205,7 +205,7 @@ test.describe('a collapsible card', () => {
           { title, level: 2, collapsible: true, name: 'group' },
           h('p', null, `${title} body`),
         )
-      mount(h('main', null, card('First'), card('Second')))
+      return mount(h('main', null, card('First'), card('Second')))
     })
     const [first, second] = [details(page).first(), details(page).last()]
     await first.locator('summary').click()

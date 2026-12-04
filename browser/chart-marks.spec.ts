@@ -19,7 +19,7 @@ const mountChart = async (page: Page) => {
     ([shapes, series]) => {
       const { ui, h, mount } = window.harness
       const plot = { width: 300, height: 200 }
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -172,7 +172,7 @@ test('a point is never under 8px, whatever its size', async ({ page }) => {
   await page.goto('/')
   await page.evaluate((shapes) => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'svg',
         { width: 200, height: 40 },
@@ -208,7 +208,7 @@ test('an interval has a cap at each closed end and an arrowhead at an open one, 
   await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'svg',
         { width: 300, height: 300 },
@@ -279,7 +279,7 @@ const axisLabels = async (page: Page, width: number) => {
         ui.scaleLinear([0, 1234567], [width, 0]),
         ui.scaleLog([0.5, 8], [width, 0]),
       ]
-      mount(
+      return mount(
         h(
           'div',
           null,

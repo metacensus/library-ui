@@ -8,7 +8,7 @@ const mount = async (page: Page, open = false) => {
     const { ui, h, mount } = window.harness
     const card = (summary: string, open: boolean) =>
       h(ui.DisclosureCard, { summary, open }, h('p', null, `${summary} detail`))
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -75,21 +75,21 @@ test('a parent that copies onToggle back into open controls the card', async ({
             open,
             onToggle: (event) => {
               window.calls.push([event.currentTarget.open])
-              render(event.currentTarget.open)
+              void render(event.currentTarget.open)
             },
           },
           h('p', null, 'Methods detail'),
         ),
       )
     ;(window as unknown as { rerender: typeof render }).rerender = render
-    render(false)
+    return render(false)
   })
   const rerender = (open: boolean) =>
     page.evaluate(
       (open) =>
-        (window as unknown as { rerender: (o: boolean) => void }).rerender(
-          open,
-        ),
+        (
+          window as unknown as { rerender: (o: boolean) => Promise<void> }
+        ).rerender(open),
       open,
     )
   const calls = () => page.evaluate(() => window.calls)

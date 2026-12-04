@@ -13,7 +13,7 @@ const mount = (page: Page) =>
       before: 'Counts. The result is consistent with the guideline.',
       after: 'Counts by dose. The result is but the cohort was not randomised.',
     }
-    mount(
+    return mount(
       h(
         'main',
         null,

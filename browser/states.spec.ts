@@ -13,7 +13,7 @@ test.beforeEach(async ({ page, javaScriptEnabled }) => {
     window.calls = []
     document.body.style.background = 'var(--mc-ground)'
     document.body.style.color = 'var(--mc-ink)'
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -32,7 +32,6 @@ test.beforeEach(async ({ page, javaScriptEnabled }) => {
       ),
     )
   })
-  // React commits after `mount` returns.
   await expect(page.getByRole('heading', { name: 'States' })).toBeVisible()
 })
 
@@ -92,7 +91,7 @@ test('a LoadingState swapped in by a click mounts its region empty, then fills i
                 'button',
                 {
                   onClick: () => {
-                    render(true)
+                    void render(true)
                     setTimeout(() => {
                       const region = document.querySelector('[role="status"]')
                       window.calls.push([region?.textContent ?? null])
@@ -103,7 +102,7 @@ test('a LoadingState swapped in by a click mounts its region empty, then fills i
               ),
         ),
       )
-    render(false)
+    return render(false)
   })
   await page.getByRole('button', { name: 'Load' }).click()
   await expect.poll(() => page.evaluate(() => window.calls)).toEqual([['']])
