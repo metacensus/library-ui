@@ -7,10 +7,10 @@ import {
   Notice,
   SegmentedControl,
   StatusChip,
+  StatusLine,
 } from '@metacensus/library-ui'
 import { useState, type ReactNode } from 'react'
 import { Named, XrayContext } from '../choice/parts'
-import { StatusLine } from '../feedback/parts'
 import { DiffLegend, ListDiff, TextDiff } from './parts'
 
 type Layout = 'side' | 'inline' | 'stacked'
@@ -392,7 +392,7 @@ function Resolver({
         <Button disabled={!done} onClick={() => setSaved(new Date())}>
           {caseId === 'qc' ? 'Save the agreed answer' : 'Save the result'}
         </Button>
-        <StatusLine tone={saved ? 'done' : 'quiet'}>
+        <StatusLine state={saved ? 'done' : 'idle'}>
           {saved
             ? `Saved, confirmed ${time(saved)}`
             : `${resolved} of ${differing.length} differences resolved`}

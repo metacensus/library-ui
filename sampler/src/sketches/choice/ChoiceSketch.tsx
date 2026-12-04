@@ -7,9 +7,9 @@ import {
   Notice,
   RadioGroup,
   SegmentedControl,
+  StatusLine,
 } from '@metacensus/library-ui'
 import { useEffect, useState } from 'react'
-import { StatusLine } from '../feedback/parts'
 import {
   ChoiceCards,
   ConfirmDialog,
@@ -284,8 +284,8 @@ function Author({ commitOnClick }: { commitOnClick: boolean }) {
           </Named>
           {commitOnClick && (
             <StatusLine
-              tone={
-                save === 'saving' ? 'busy' : save === 'saved' ? 'done' : 'quiet'
+              state={
+                save === 'saving' ? 'busy' : save === 'saved' ? 'done' : 'idle'
               }
             >
               {save === 'saving'
