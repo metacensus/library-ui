@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import fontkit from '@pdf-lib/fontkit'
-import type { PdfAnchor, Quad, Quote } from './anchor.js'
+import type { PdfAnchor, Quote } from './anchor.js'
 import {
   around,
   find,
   fold,
   pageTexts,
   quadsBetween,
+  type Found,
   type Measure,
   type PageText,
 } from './text.js'
@@ -36,14 +37,7 @@ const { name, version } = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
 ) as { name: string; version: string }
 
-/** The first of the occurrences that rank best, and one over their count. */
-type Located = {
-  quads: Quad[]
-  exact: string
-  prefix: string
-  suffix: string
-  confidence: number
-}
+type Located = Omit<Found, 'agreement'> & { exact: string; confidence: number }
 
 type Match = (
   pages: number[],
@@ -63,46 +57,38 @@ function quoted(quote: Quote): Match {
   }
 }
 
-/** A number in canonical form: no grouping, a point for its decimal mark. */
 const canonical = (folded: string) =>
   folded.replace(/,(?=\d{3}(?!\d))/g, '').replace('·', '.')
 
-const number = /-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:[.·]\d+)?/g
+// A space groups digits only into threes after a number's first one to three.
+const number =
+  /(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u2009\u202f]\d{3})+|\d+)(?:[.·]\d+)?(?!\d)/g
 
 /** Each number printed in `text`, from its start to its end there. */
 function numbers(
   text: string,
 ): { value: string; start: number; end: number }[] {
-  const { folded, spans } = fold(text)
-  const digit = (k: number) => /\d/.test(folded[k] ?? '')
-  // Text fold removed, such as whitespace, lies before folded[k].
-  const gap = (k: number) => k > 0 && spans[k - 1]![1] < spans[k]![0]
-  // A gap may only group digits: it comes before exactly three of them, on
-  // the same line.
-  const grouping = (k: number) => {
-    let j = k
-    while (digit(j) && (j === k || !gap(j))) j++
-    const between = text.slice(spans[k - 1]![1], spans[k]![0])
-    return digit(k - 1) && j - k === 3 && !between.includes('\n')
-  }
-  const breaks = [0]
-  for (let k = 1; k < folded.length; k++)
-    if (gap(k) && !grouping(k)) breaks.push(k)
-  breaks.push(folded.length)
-
   const found = []
-  for (const [i, from] of breaks.slice(0, -1).entries()) {
-    for (const m of folded.slice(from, breaks[i + 1]).matchAll(number)) {
-      let s = from + m.index
-      const e = s + m[0].length
-      // A minus after a digit or letter is a dash, as in `3–5`.
-      const before = text.slice(0, spans[s]![0]).trimEnd().at(-1) ?? ''
-      if (folded[s] === '-' && /[\p{L}\p{N}]/u.test(before)) s++
-      const [start, end] = [spans[s]![0], spans[e - 1]![1]]
-      if (/[\p{L}\p{N}.·]/u.test(text[start - 1] ?? '')) continue
-      if (/\p{N}/u.test(text[end] ?? '')) continue
-      found.push({ value: canonical(folded.slice(s, e)), start, end })
+  for (const { 0: digits, index: at } of text.matchAll(number)) {
+    const [sign = '', before = '', far = ''] = [1, 2, 3].map(
+      (n) => text[at - n],
+    )
+    if (/[\p{L}\p{N}.·]/u.test(sign)) continue
+    let minus = false
+    if (sign === '\u2212') minus = !/\d/.test(before)
+    else if (/[-\u2010-\u2015]/.test(sign)) {
+      // A dash after a letter joins a name, as in `COVID-19`; after a number,
+      // even across a space, it joins a range, as in `3 – 5`.
+      if (/\p{L}/u.test(before)) continue
+      minus = !/\d/.test(before) && !(before === ' ' && /\d/.test(far))
     }
+    const start = minus ? at - 1 : at
+    const value = canonical(fold(digits).folded)
+    found.push({
+      value: minus ? `-${value}` : value,
+      start,
+      end: at + digits.length,
+    })
   }
   return found
 }
@@ -126,9 +112,6 @@ function valued(value: string): Match {
     if (found.length) return { ...found[0]!, confidence: 1 / found.length }
   }
 }
-
-/** A page whose text folds to nothing: a scan, until something reads it. */
-const blank = ({ text }: PageText) => !fold(text).folded
 
 /**
  * Where `what`, a quote or a number as printed, lies in `pdf`'s text, as an
@@ -156,7 +139,8 @@ export async function locate(
     const found = await match(pages, text)
     if (!found) {
       const empty = []
-      for (const page of pages) if (blank(await text(page))) empty.push(page)
+      for (const page of pages)
+        if (!fold((await text(page)).text).folded) empty.push(page)
       return empty.length
         ? { reason: 'no-text', pages: empty }
         : { reason: 'missing' }

@@ -9,9 +9,7 @@ import { after, before, test } from 'node:test'
 import { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { locate } from '@metacensus/library-ui/pdf/locate'
 import manifest from '@metacensus/library-ui/package.json' with { type: 'json' }
-
-/** The corpus's font size over 4, in pt. */
-const quarterEm = 24 / 4
+import { off, quarterEm } from './quads.mjs'
 
 let corpus
 before(() => {
@@ -36,17 +34,6 @@ const at = (bytes, what) => locate(bytes, what, { producer })
 
 const quadsOf = (anchor) => anchor.target.selector[0].quads
 const quoteOf = (anchor) => anchor.target.selector[1]
-
-/** How far apart, in pt, the bounds of two sets of quads lie at most. */
-function off(a, b) {
-  const bounds = (quads) => {
-    const xs = quads.flatMap(({ points }) => points.filter((_, i) => !(i % 2)))
-    const ys = quads.flatMap(({ points }) => points.filter((_, i) => i % 2))
-    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
-  }
-  const [x, y] = [bounds(a), bounds(b)]
-  return Math.max(...x.map((v, i) => Math.abs(v - y[i])))
-}
 
 test('each target of edition 1 is located within a quarter em, as a valid anchor of the file with its context', async () => {
   const { bytes, targets } = open('edition-1')
@@ -111,27 +98,44 @@ test('a quote said twice marks the first at a confidence of one half, unless its
   assert.match(quoteOf(listed).prefix, /list $/)
 })
 
-test('a value is located on its printed form, as that quote is, and never inside another word or number', async () => {
+test('a value is located on its printed form, never inside a word, a name, a range or another number', async () => {
   const { bytes } = open('values')
-  // pdf.js reads the no-break space as a space.
-  for (const [value, printed] of [
-    ['-1234.5', '−1,234.5'],
-    ['0.05', '0·05'],
-    ['12345', '12 345'],
+  // Each value, as printed, and how often. pdf.js reads the no-break space as
+  // a space.
+  for (const [value, printed, times] of [
+    ['-1234.5', '−1,234.5', 1],
+    ['7', '7', 1],
+    ['-5', '−5', 1],
+    ['5', '5', 2],
+    ['-0.3', '-0.3', 1],
+    ['0.05', '0·05', 1],
+    ['0.5', '0.5', 1],
+    ['123', '123', 2],
+    ['2019', '2019', 1],
+    ['12345', '12 345', 1],
+    ['42', '42', 2],
   ]) {
     const anchor = await at(bytes, { value })
     assert.equal(quoteOf(anchor).exact, printed, value)
-    assert.equal(anchor.body.confidence, 1, value)
-    const quoted = await at(bytes, { exact: printed })
-    assert.deepEqual(quadsOf(anchor), quadsOf(quoted), value)
+    assert.equal(anchor.body.confidence, 1 / times, value)
   }
-  for (const value of ['2', '6', '-5'])
+  for (const value of ['2', '6', '19', '-3', '2019123', '0.5123'])
     assert.deepEqual(
       await at(bytes, { value }),
       { reason: 'no-text', pages: [4] },
       value,
     )
-  assert.equal((await at(bytes, { value: '42' })).body.confidence, 0.5)
+})
+
+test('a word and a number far into a long run are located within a quarter em', async () => {
+  const {
+    bytes,
+    targets: [word, number],
+  } = open('long-lines')
+  const quote = await at(bytes, { exact: word.text })
+  assert.ok(off(quadsOf(quote), [word]) <= quarterEm)
+  const value = await at(bytes, { value: '-1200' })
+  assert.ok(off(quadsOf(value), [number]) <= quarterEm)
 })
 
 test('a miss on a document with a page of no text names that page', async () => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Quad } from '../packages/library-ui/src/evidence/pdf/anchor.js'
@@ -13,20 +13,22 @@ declare global {
   }
 }
 
+type Target = Quad & { text: string }
+
 const read = (name: string, ext: string) =>
   readFileSync(join(corpus, `${name}.${ext}`))
 
-test("Node's locate and each engine's reanchor place edition 1's targets on edition 2 within a quarter em", async ({
-  page,
-}, { project }) => {
-  const second = read('edition-2', 'pdf')
-  const { targets } = JSON.parse(String(read('edition-1', 'json'))) as {
-    targets: (Quad & { text: string })[]
-  }
+const targetsOf = (name: string) =>
+  (JSON.parse(String(read(name, 'json'))) as { targets: Target[] }).targets
+
+/** How far, in pt, Node's `locate` and the engine's reanchor place each
+ *  target's text in `name` apart. */
+async function gaps(page: Page, name: string, targets: Target[]) {
+  const bytes = read(name, 'pdf')
   const located = await Promise.all(
     targets.map(async ({ text }) => {
       const anchor = await locate(
-        new Uint8Array(second),
+        new Uint8Array(bytes),
         { exact: text },
         { producer: 'a test' },
       )
@@ -35,14 +37,15 @@ test("Node's locate and each engine's reanchor place edition 1's targets on edit
     }),
   )
 
-  await page.goto('/')
   await page.evaluate(
-    ({ sha256, marks }) => {
+    ({ url, sha256, marks }) => {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
+      window.resolved = undefined
       mount(
         h(pdf.PdfPage, {
-          source: { url: '/corpus/edition-2.pdf', sha256 },
+          key: url,
+          source: { url, sha256 },
           page: 1,
           marks,
           onResolve: (resolutions) => (window.resolved = resolutions),
@@ -50,7 +53,9 @@ test("Node's locate and each engine's reanchor place edition 1's targets on edit
       )
     },
     {
-      sha256: sha256(second),
+      url: `/corpus/${name}.pdf`,
+      sha256: sha256(bytes),
+      // Marks of another file, so each is reanchored.
       marks: targets.map(({ text, ...quad }, i) => ({
         id: `m${i}`,
         label: text,
@@ -65,15 +70,28 @@ test("Node's locate and each engine's reanchor place edition 1's targets on edit
   const resolved = (await (
     await page.waitForFunction(() => window.resolved)
   ).jsonValue()) as PdfResolution[]
-
-  const gaps = resolved.map((r, i) => {
+  return resolved.map((r, i) => {
     expect(r.status, targets[i]!.text).toBe('reanchored')
     return quadsOff(quadsOf(r.anchor!), located[i]!)
   })
-  test.info().annotations.push({
-    type: 'largest gap',
-    description: `${Math.max(...gaps)} pt in ${project.name}`,
-  })
-  for (const [i, gap] of gaps.entries())
-    expect.soft(gap, targets[i]!.text).toBeLessThanOrEqual(quarterEm)
+}
+
+test("Node's locate and each engine's reanchor place a quote within a quarter em", async ({
+  page,
+}, { project }) => {
+  await page.goto('/')
+  const placed = [
+    // Edition 1's spelling, on edition 2.
+    { name: 'edition-2', targets: targetsOf('edition-1') },
+    // A word far into one run.
+    { name: 'long-lines', targets: targetsOf('long-lines').slice(0, 1) },
+  ]
+  const all = []
+  for (const { name, targets } of placed) {
+    for (const [i, gap] of (await gaps(page, name, targets)).entries()) {
+      all.push(gap)
+      expect.soft(gap, targets[i]!.text).toBeLessThanOrEqual(quarterEm)
+    }
+  }
+  console.log(`largest gap in ${project.name}: ${Math.max(...all)} pt`)
 })

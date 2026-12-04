@@ -83,6 +83,11 @@ const blackPage = (doc, size) => {
 // Draws `text` in red from (x, y) on its baseline.
 const word = (page, text, x, y, font) => {
   page.drawText(text, { x, y, font, size, color: rgb(1, 0, 0) })
+  return inked(page, text, x, y)
+}
+
+// The target `text` makes, set from (x, y) on its baseline.
+const inked = (page, text, x, y) => {
   const unit = size / liberation.unitsPerEm
   let pen = x
   const boxes = liberation.layout(text).glyphs.map(({ bbox, advanceWidth }) => {
@@ -368,15 +373,15 @@ const files = {
     ].map((lines) => prose(doc, font, lines))
   },
   // Numbers as printed, in the embedded font for its minus and no-break space,
-  // with others they must not be read with, and one printed twice. Its only
-  // target is the scan on its last page: thin strokes such as a comma's ink
-  // too faintly at small scales to bound a value.
+  // among words and numbers they must not be read with, two printed twice.
+  // Its only target is the scan on its last page: thin strokes such as a
+  // comma's ink too faintly at small scales to bound a value.
   'values.pdf': async (doc) => {
     const font = await doc.embedFont(trueType, { subset: true })
     for (const lines of [
-      ['−1,234.5', '3–5'],
-      ['0·05', 'CYP2D6 42', '42'],
-      ['12\u00a0345', '678'],
+      ['from −1,234.5 to 7', 'fell to −5 and', '3–5 or 3 – 5'],
+      ['0·05 and 0.5 123', 'CYP2D6 42, IL-6 rose', '42 was -0.3'],
+      ['in 2019 123 patients', '12\u00a0345', '678 COVID-19'],
     ]) {
       const page = blackPage(doc, [400, 300])
       for (const [i, text] of lines.entries())
@@ -389,6 +394,35 @@ const files = {
         })
     }
     return [scan(doc, 'TILE', [300, 200], 30, 100, 60)]
+  },
+  // A long line in one text object, so pdf.js reads it as one run, white but
+  // for the part in [brackets]: a word, then a number, far from its start.
+  'long-lines.pdf': async (doc) => {
+    const font = await doc.embedFont(trueType, { subset: true })
+    return [
+      'Each count in the ledger was held twice before the [tally] closed.',
+      'Each count in the ledger was held twice, and the balance [−1 200] stood.',
+    ].map((line) => {
+      const page = blackPage(doc, [1000, 120])
+      const [before, red, after] = line.split(/[[\]]/)
+      const y = 50
+      const colored = (r, g, b, text) => [
+        setFillingRgbColor(r, g, b),
+        showText(font.encodeText(text)),
+      ]
+      page.pushOperators(
+        pushGraphicsState(),
+        beginText(),
+        setFontAndSize(page.node.newFontDictionary(font.name, font.ref), size),
+        moveText(30, y),
+        ...colored(1, 1, 1, before),
+        ...colored(1, 0, 0, red),
+        ...colored(1, 1, 1, after),
+        endText(),
+        popGraphicsState(),
+      )
+      return inked(page, red, 30 + font.widthOfTextAtSize(before, size), y)
+    })
   },
   'script.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)

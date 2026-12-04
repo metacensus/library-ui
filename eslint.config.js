@@ -56,6 +56,7 @@ export default tseslint.config(
     ignores: ['sampler/src/sketches/**'],
     rules: restrict([]),
   },
+  { files: ['packages/library-ui/src/*.ts'], rules: restrict(nodeOnly) },
   ...FAMILIES.flatMap(({ id }, i) => {
     const dir = `packages/library-ui/src/${id}`
     const higher = FAMILIES.slice(i + 1).map((family) => family.id)
