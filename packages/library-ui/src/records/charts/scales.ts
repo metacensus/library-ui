@@ -78,7 +78,8 @@ const numbers = (locale: string) => {
   const { format } = new Intl.NumberFormat(locale, {
     maximumSignificantDigits: 12,
   })
-  return format
+  // `+ 0` makes -0 a 0, which would otherwise write "-0".
+  return (value: number) => format(value + 0)
 }
 
 /**
@@ -94,8 +95,9 @@ export function scaleLinear(
   if (nice && lo < hi) {
     const step = niceStep((hi - lo) / COUNT)
     const [a, b] = [
-      times(Math.floor(lo / times(1, step)), step),
-      times(Math.ceil(hi / times(1, step)), step),
+      // A tolerance, so 0.3 / 0.1 = 2.999... is on its tick.
+      times(Math.floor(lo / times(1, step) + 1e-9), step),
+      times(Math.ceil(hi / times(1, step) - 1e-9), step),
     ]
     domain = domain[0] <= domain[1] ? [a, b] : [b, a]
   }
@@ -231,13 +233,14 @@ export function scaleTime(
     month: '2-digit',
     year: 'numeric',
   })
+  const copy: [Date, Date] = [new Date(domain[0]), new Date(domain[1])]
   return continuous(
-    [new Date(domain[0]), new Date(domain[1])],
+    copy,
     range,
     (d) => d.getTime(),
     (t) => new Date(t),
     (count) => {
-      const [lo, hi] = ends([domain[0].getTime(), domain[1].getTime()])
+      const [lo, hi] = ends([copy[0].getTime(), copy[1].getTime()])
       return timeTicks(lo, hi, count).map((t) => new Date(t))
     },
     format,

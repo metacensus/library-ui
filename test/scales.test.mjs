@@ -64,6 +64,13 @@ test('nice widens the domain to ticks, keeping its direction', () => {
   assert.deepEqual(scaleLinear([0.13, 9.4], [0, 1], nice).domain, [0, 10])
   assert.deepEqual(scaleLinear([9.4, 0.13], [0, 1], nice).domain, [10, 0])
   assert.deepEqual(scaleLinear([0.13, 9.4], [0, 1]).domain, [0.13, 9.4])
+  // Already on their ticks: float division must not widen them.
+  assert.deepEqual(scaleLinear([0.3, 0.8], [0, 1], nice).domain, [0.3, 0.8])
+  assert.deepEqual(scaleLinear([0.7, 1.4], [0, 1], nice).domain, [0.7, 1.4])
+})
+
+test('format writes -0 as 0', () => {
+  assert.equal(scaleLinear([0, 1], [0, 1]).format(-0), '0')
 })
 
 test('scaleLog throws a RangeError naming a domain that holds 0 or a negative', () => {
@@ -233,6 +240,14 @@ test('ticks sit inside the domain, ascending, on the steps stated', () => {
       'a UTC day start',
     )
   }
+})
+
+test("ticks read the copied domain, not the caller's Dates", () => {
+  const from = day('2026-01-01')
+  const scale = scaleTime([from, day('2026-12-31')], [0, 1])
+  const before = scale.ticks()
+  from.setUTCFullYear(1990)
+  assert.deepEqual(scale.ticks(), before)
 })
 
 test('the default locale is en-GB', () => {
