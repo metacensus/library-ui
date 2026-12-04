@@ -43,6 +43,7 @@ import {
   type Person,
   type Survey as SurveyData,
 } from './sample'
+import { History } from './History'
 import { RegionRates } from './RegionRates'
 import { STATUS_FAMILY } from './Surveys'
 
@@ -217,6 +218,7 @@ export default function Survey({
           }
         </StatusLine>
       </div>
+      <History survey={survey} me={people[0]!} />
       <CiteThisPage
         citation={citation}
         risHref={asFile(formatRis(citation))}

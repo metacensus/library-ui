@@ -164,6 +164,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   Attribution: 'records',
   Timeline: 'records',
+  CommentThread: 'records',
   DescriptionList: 'records',
   Checklist: 'records',
   TextDiff: 'records',

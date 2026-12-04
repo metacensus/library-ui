@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import {
@@ -7,6 +7,7 @@ import {
   type Actor,
   type TimelineEvent,
 } from '@metacensus/library-ui'
+import { contrast, drawn } from './rules/contrast'
 import { expectSaidInWords } from './rules/words'
 
 const extractor: Actor = { kind: 'tool', name: 'extractor v3' }
@@ -35,6 +36,9 @@ const events: TimelineEvent[] = [
     detail: 'Read the thread',
   },
 ]
+
+const byAt = (a: TimelineEvent, b: TimelineEvent) =>
+  +new Date(a.at) - +new Date(b.at)
 
 type Props = Partial<Parameters<typeof Timeline>[0]>
 
@@ -91,8 +95,7 @@ test("each event says its actor, act, detail and time in words, a tool's alone s
   await mount(page)
   const items = list(page).getByRole('listitem')
   await expect(items).toHaveCount(events.length)
-  const ordered = [...events].sort((a, b) => +new Date(a.at) - +new Date(b.at))
-  for (const [i, event] of ordered.entries()) {
+  for (const [i, event] of [...events].sort(byAt).entries()) {
     const item = items.nth(i)
     const isTool = event.actor.kind === 'tool'
     await expectSaidInWords(item, [
@@ -133,43 +136,6 @@ test('the same props give the same text on the server and in the browser', async
   }
 })
 
-/** A sentence's colour and its card's, each painted to a pixel so that any
- *  colour syntax the engine returns reads as sRGB. */
-const ratio = (sentence: Locator) =>
-  sentence.evaluate((el) => {
-    const pixel = (css: string) => {
-      const ctx = document.createElement('canvas').getContext('2d', {
-        willReadFrequently: true,
-      })!
-      ctx.fillStyle = css
-      ctx.fillRect(0, 0, 1, 1)
-      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => {
-        const c = v / 255
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-      }) as [number, number, number]
-    }
-    const luminance = ([r, g, b]: [number, number, number]) =>
-      0.2126 * r + 0.7152 * g + 0.0722 * b
-    const probe = (property: 'color' | 'backgroundColor', token: string) => {
-      const span = document.createElement('span')
-      span.style[property] = `var(${token})`
-      document.body.append(span)
-      const value = getComputedStyle(span)[property]
-      span.remove()
-      return value
-    }
-    const colour = getComputedStyle(el).color
-    const [text, card] = [colour, probe('backgroundColor', '--mc-card')].map(
-      (css) => luminance(pixel(css)),
-    )
-    return {
-      colour,
-      ink: probe('color', '--mc-ink'),
-      secondary: probe('color', '--mc-ink-secondary'),
-      ratio: (Math.max(text!, card!) + 0.05) / (Math.min(text!, card!) + 0.05),
-    }
-  })
-
 test("a tool's sentence computes --mc-ink-secondary and a person's --mc-ink, each 4.5:1 or more on --mc-card, in light and dark", async ({
   page,
 }) => {
@@ -177,17 +143,16 @@ test("a tool's sentence computes --mc-ink-secondary and a person's --mc-ink, eac
     await page.emulateMedia({ colorScheme: scheme })
     await mount(page)
     const items = list(page).getByRole('listitem')
-    for (const [i, kind] of (['tool', 'person', 'person'] as const).entries()) {
-      const {
-        colour,
-        ink,
-        secondary,
-        ratio: contrast,
-      } = await ratio(items.nth(i))
-      expect(colour, `${scheme} ${kind}`).toBe(
-        kind === 'tool' ? secondary : ink,
-      )
-      expect(contrast, `${scheme} ${kind}`).toBeGreaterThanOrEqual(4.5)
+    for (const [i, { actor }] of [...events].sort(byAt).entries()) {
+      const [colour, card, ink, secondary] = await drawn(items.nth(i), [
+        'color',
+        'var(--mc-card)',
+        'var(--mc-ink)',
+        'var(--mc-ink-secondary)',
+      ])
+      const said = `${scheme} ${actor.kind}`
+      expect(colour, said).toEqual(actor.kind === 'tool' ? secondary : ink)
+      expect(contrast(colour!, card!), said).toBeGreaterThanOrEqual(4.5)
     }
   }
 })

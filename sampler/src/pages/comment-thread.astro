@@ -1,0 +1,54 @@
+---
+import { CommentThread } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { DOSE, Replying, SAMPLE } from '../records/CommentThreads.tsx'
+
+export const shows = ['CommentThread']
+export const rule =
+  'CommentThread holds what people said about one thing, beside or under it, open until someone resolves it; what happened to the record is a Timeline.'
+
+const resolved = { by: SAMPLE, at: '2026-12-02T14:05:00Z' }
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="about; level; comments: { id, author: PersonActor, at, body }[]; resolved: { by: PersonActor, at }; onReply (text) with me: PersonActor; onResolve; onReopen; id; now; timeZone; openLabel; resolvedLabel; sendingLabel; sentLabel; notSentLabel"
+>
+  <Fragment slot="variants">
+    <Example id="open" title="Open, its first reply failing, hydrated">
+      <p class="note">
+        Reply sends, and Resolve folds it. The first reply fails, as a dropped connection would, to
+        show the failed state: its text stays, and Try again sends it.
+      </p>
+      <Replying client:load />
+    </Example>
+    <Example id="resolved" title="Resolved, hydrated">
+      <Replying client:load thread={{ ...DOSE, id: 'dose-resolved', resolved }} />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="read-only" title="Read-only, with no callbacks">
+      <CommentThread
+        id="dose-read-only"
+        about={DOSE.about}
+        level={3}
+        comments={DOSE.comments}
+      />
+    </Example>
+    <Example id="resolved-static" title="Resolved, with no script">
+      <CommentThread
+        id="dose-static"
+        about={DOSE.about}
+        level={3}
+        comments={DOSE.comments}
+        resolved={resolved}
+      />
+      <p class="note">
+        Opens by click or keyboard with no JavaScript. <a href="#dose-static">A link to its id</a> outlines
+        it.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>

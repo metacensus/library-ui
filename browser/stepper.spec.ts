@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { contrast, drawn } from './rules/contrast'
 import { expectSaidInWords } from './rules/words'
 
 const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
@@ -84,35 +85,10 @@ test('a done step draws the tick, the others their number', async ({
   }
 })
 
-const luminance = (rgb: number[]) => {
-  const [r, g, b] = rgb.map((v) => {
-    const c = v / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+const colours = async (page: Page, i: number) => {
+  const [fill, ink] = await drawn(item(page, i), ['background-color', 'color'])
+  return { fill: fill!, ink: ink! }
 }
-const contrast = (a: number[], b: number[]) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi! + 0.05) / (lo! + 0.05)
-}
-
-/** An element's background and ink as drawn, as 0 to 255 channels, however
- *  the engine writes the computed colour. */
-const colours = (page: Page, i: number) =>
-  item(page, i).evaluate((el) => {
-    const context = document.createElement('canvas').getContext('2d', {
-      willReadFrequently: true,
-    })!
-    const rgb = (value: string) => {
-      context.clearRect(0, 0, 1, 1)
-      context.fillStyle = '#000'
-      context.fillStyle = value
-      context.fillRect(0, 0, 1, 1)
-      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
-    }
-    const style = getComputedStyle(el)
-    return { fill: rgb(style.backgroundColor), ink: rgb(style.color) }
-  })
 
 test('in light and dark, words hold 4.5:1 on each fill, current 3:1 against the others, and done 1.3:1 against to-do', async ({
   page,
