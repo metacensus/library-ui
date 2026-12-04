@@ -860,7 +860,6 @@
   .mc-control[aria-invalid='true'] {
     border-color: var(--mc-alert-ink);
   }
-  /* A choice sits on its label's first line, whatever follows it. */
   .mc-choice {
     display: flex;
     align-items: flex-start;
@@ -868,8 +867,6 @@
     color: var(--mc-ink);
     line-height: 1.5;
   }
-  /* A native checkbox or radio the library draws, the same in every engine:
-     a firm border, the brand fill when on, a white tick or ringed dot. */
   .mc-choice-input {
     display: inline-grid;
     flex: none;
@@ -878,7 +875,6 @@
     inline-size: 1.125rem;
     block-size: 1.125rem;
     margin: 0;
-    margin-block-start: calc((1lh - 1.125rem) / 2);
     border: 1.5px solid var(--mc-line-input);
     border-radius: 0.25rem;
     background: var(--mc-ground);
@@ -888,6 +884,9 @@
     transition:
       background-color 120ms,
       border-color 120ms;
+  }
+  .mc-choice > .mc-choice-input {
+    margin-block-start: calc((1lh - 1.125rem) / 2);
   }
   .mc-choice-input[type='radio'] {
     border-radius: 50%;
@@ -915,20 +914,18 @@
   .mc-choice-input[type='checkbox']:checked::before {
     transform: scale(1);
   }
-  /* Indeterminate: a bar in place of the tick. */
   .mc-choice-input[type='checkbox']:indeterminate::before {
     block-size: 0.1875rem;
     clip-path: none;
     transform: scale(1);
   }
-  /* A picked radio: the fill rings a dot of the ground. */
   .mc-choice-input[type='radio']:checked {
     box-shadow: inset 0 0 0 0.2rem var(--mc-ground);
   }
   .mc-choice-input[aria-invalid='true'] {
     border-color: var(--mc-alert-ink);
   }
-  .mc-choice-input:focus-visible {
+  .mc-choice-input[type='checkbox']:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
@@ -946,9 +943,16 @@
   :root.still .mc-choice-input::before {
     transition: none;
   }
-  /* A drawn fill is a background, which forced colours and paper drop. */
+  /* A drawn fill is a background, which forced colours and paper drop. The
+     selector outranks every state rule above. */
   @media (forced-colors: active), print {
-    .mc-choice-input {
+    .mc-choice-input:is(
+      *,
+      :checked,
+      :indeterminate,
+      [aria-invalid],
+      [type='radio']:checked
+    ) {
       border: revert;
       border-radius: revert;
       background: revert;
@@ -1150,12 +1154,12 @@
   }
   /* A radio rings on :focus, since WebKit withholds :focus-visible from one an
      arrow key reaches; `displayScript` sets `mc-pointer` on a press. */
-  .mc-choice input[type='radio']:focus,
+  .mc-choice-input[type='radio']:focus,
   .mc-segment:has(:focus) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  :root.mc-pointer .mc-choice input[type='radio']:focus:not(:focus-visible),
+  :root.mc-pointer .mc-choice-input[type='radio']:focus:not(:focus-visible),
   :root.mc-pointer .mc-segment:has(:focus:not(:focus-visible)) {
     outline: none;
   }

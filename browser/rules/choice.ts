@@ -2,29 +2,21 @@ import { expect, type Locator } from '@playwright/test'
 
 type Rgb = readonly [number, number, number]
 
-/** What a native checkbox or radio is drawn as. */
 export type ChoiceState = 'unchecked' | 'checked' | 'indeterminate' | 'invalid'
 
 /** The tolerance, per channel, of a pixel against a token: the edge of a
  *  curve or a half-pixel border blends with its neighbour. */
 const TOLERANCE = 16
 
-/** A drawn choice, as the library draws it in every engine: asserts that the
- *  native input `locator` is 1.125rem square with `appearance: none`, and that
- *  its pixels, read back from a screenshot, are the tokens' in `scheme`. A
- *  checked box has `--mc-ink-on-fill` at its centre and `--mc-fill-check` at
- *  its edge; a picked radio has a `--mc-fill-check` dot ringed by
- *  `--mc-ground`; an indeterminate box shows a bar across its centre; an
- *  invalid one borders in `--mc-alert-ink`. `unchecked` is the ground, edged
- *  by `--mc-line-input`. The spec sets the input's state and `scheme`, which a
- *  probe in the other scheme must disagree with, so one that did not take
- *  cannot pass. */
+/** Asserts that the native input `locator` is drawn by the library in `scheme`,
+ *  its screenshot's pixels against the tokens. The pixels catch a scheme that
+ *  did not take; the other-scheme probe only shows the token differs. */
 export async function expectDrawnChoice(
   locator: Locator,
   state: ChoiceState,
   scheme: 'light' | 'dark',
 ) {
-  await locator.scrollIntoViewIfNeeded()
+  await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   // Neither the pointer's hover, a focus ring nor a transition under way is
   // the state.
   await locator.page().mouse.move(0, 0)
@@ -76,7 +68,7 @@ export async function expectDrawnChoice(
     string,
     string,
   ]
-  expect(tokens.other[1], 'the scheme took').not.toBe(check)
+  expect(tokens.other[1]).not.toBe(check)
   expect(tokens.appearance).toBe('none')
   expect(tokens.width).toBeCloseTo(1.125 * tokens.rem, 1)
   expect(tokens.height).toBeCloseTo(1.125 * tokens.rem, 1)
@@ -136,7 +128,8 @@ export async function expectDrawnChoice(
   // is either; the ring, a row or two inside the border, as engines round it.
   const top = column.findIndex((px, y) => y >= pad - 1 && differs(px, page[y]!))
   expect(top, 'the input is drawn').toBeGreaterThanOrEqual(0)
-  const middle = Math.floor(column.length / 2)
+  const scale = column.length / (box.height + 2 * pad)
+  const middle = top + Math.round((box.height * scale) / 2)
   const centre = column.slice(middle - 1, middle + 2)
   const nearAny = (rows: Rgb[], want: string, what: string) => {
     const w = rgb(want)
@@ -166,9 +159,6 @@ export async function expectDrawnChoice(
   }
 }
 
-/** A choice sits on its label's first line: asserts that the centre of the
- *  native input `locator` is within 1px of the centre of the first line of its
- *  label's text. */
 export async function expectChoiceOnFirstLine(locator: Locator) {
   const { input, line } = await locator.evaluate((el) => {
     const box = el.getBoundingClientRect()

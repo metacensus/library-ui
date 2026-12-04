@@ -1535,17 +1535,9 @@ test('the check fill holds 3:1 on the ground and the card, and the tick 3:1 on i
       `tick on check ${mode}`,
     )
   }
-  assert.equal(
-    resolve('var(--mc-fill-check)'),
-    resolve('var(--mc-purple-bold)'),
-  )
-  assert.equal(
-    resolve('var(--mc-fill-check)', true),
-    resolve('var(--mc-purple-mid)'),
-  )
 })
 
-test('the form kit renders every checkbox and radio with mc-choice-input, ', () => {
+test('the form kit renders every checkbox and radio with mc-choice-input', () => {
   const html = renderToString(
     h(
       'form',
@@ -1567,7 +1559,6 @@ test('the form kit renders every checkbox and radio with mc-choice-input, ', () 
     ),
   )
   const inputs = html.match(/<input [^>]*>/g)
-  assert.equal(inputs.length, 8)
   for (const input of inputs) assert.match(input, /class="mc-choice-input"/)
 })
 

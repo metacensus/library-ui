@@ -99,7 +99,7 @@ test('Tab runs the controls in order, the checked radio the group’s one stop, 
     ['Name', true],
     ['Notes', true],
     ['Country', true],
-    ['Subscribe', false],
+    ['Subscribe', true],
     ['Plus', true],
     ['Email', true],
   ] as const) {
@@ -204,6 +204,10 @@ test('the inputs are the platform’s on paper', async ({ page }) => {
   expect(await appearance(page)).toEqual(Array(4).fill('none'))
   await page.emulateMedia({ media: 'print' })
   expect(await appearance(page)).toEqual(Array(4).fill('auto'))
+  const picked = page.getByLabel('Plus')
+  expect(await picked.evaluate((el) => getComputedStyle(el).boxShadow)).toBe(
+    'none',
+  )
 })
 
 test('the inputs are the platform’s in forced colours', async ({
