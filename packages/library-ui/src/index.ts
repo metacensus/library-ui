@@ -32,6 +32,7 @@ export {
 } from './foundations/cite.js'
 export { CiteThisPage } from './navigation/app/CiteThisPage.js'
 export { SplitView } from './navigation/app/SplitView.js'
+export { Tabs } from './navigation/app/Tabs.js'
 export {
   Checkbox,
   Field,

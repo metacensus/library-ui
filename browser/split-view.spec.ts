@@ -120,6 +120,57 @@ test('a drag follows the pointer, stops at 30 and 75, focuses the divider and se
   )
 })
 
+test('a fast drag stores the share the divider ends on', async ({ page }) => {
+  await mount(page)
+  const box = (await page.locator('.mc-split-panes').boundingBox())!
+  const grip = (await divider(page).boundingBox())!
+  const y = grip.y + grip.height / 2
+  await page.mouse.move(grip.x + grip.width / 2, y)
+  await page.mouse.down()
+  await divider(page).evaluate(
+    (el, { xs, y }) => {
+      const at = (type: string, x: number) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            clientY: y,
+            pointerId: 1,
+            isPrimary: true,
+            pointerType: 'mouse',
+          }),
+        )
+      for (const x of xs) at('pointermove', x)
+      at('pointerup', xs.at(-1)!)
+    },
+    { xs: [0.5, 0.55, 0.6, 0.65, 0.7].map((a) => box.x + box.width * a), y },
+  )
+  await page.mouse.up()
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '70')
+  expect(await page.evaluate(() => localStorage.getItem('split'))).toBe('0.7')
+})
+
+test('a cancelled drag restores the split from before it and stores nothing', async ({
+  page,
+}) => {
+  await mount(page)
+  await divider(page).focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '55')
+  const box = (await page.locator('.mc-split-panes').boundingBox())!
+  const grip = (await divider(page).boundingBox())!
+  const y = grip.y + grip.height / 2
+  await page.mouse.move(grip.x + grip.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.35, y, { steps: 5 })
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '35')
+  await divider(page).dispatchEvent('pointercancel')
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '55')
+  await page.mouse.up()
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '55')
+  expect(await page.evaluate(() => localStorage.getItem('split'))).toBe('0.55')
+})
+
 test('a click without moving steps to the next of 30, the default and 75, wrapping', async ({
   page,
 }) => {

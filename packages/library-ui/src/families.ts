@@ -153,6 +153,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   useTheme: 'navigation',
   CiteThisPage: 'navigation',
   SplitView: 'navigation',
+  Tabs: 'navigation',
 
   DescriptionList: 'records',
   Checklist: 'records',
