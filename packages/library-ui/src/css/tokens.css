@@ -42,7 +42,13 @@
   --mc-ink: light-dark(var(--mc-grey-bold), var(--mc-grey-tint));
   --mc-ink-secondary: light-dark(var(--mc-grey-bold), var(--mc-grey-mid));
   --mc-line-input: var(--mc-grey-mid);
-  --mc-series: light-dark(var(--mc-blue-bold), var(--mc-blue-mid));
+  --mc-series: var(--mc-series-1);
+  --mc-series-1: light-dark(
+    color-mix(in srgb, var(--mc-blue-bold) 85%, var(--mc-blue-mid)),
+    var(--mc-blue-mid)
+  );
+  --mc-series-2: var(--mc-purple-mid);
+  --mc-series-3: color-mix(in srgb, var(--mc-gold-bold) 85%, var(--mc-night));
   --mc-ink-accent: light-dark(var(--mc-purple-bold), var(--mc-purple-tint));
   --mc-line-accent: var(--mc-purple-mid);
   --mc-fill-solid: var(--mc-purple-bold);

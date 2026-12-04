@@ -10,7 +10,6 @@ const src = join(root, 'packages/library-ui/src')
 const dist = join(root, 'packages/library-ui/dist')
 const ui = await import('@metacensus/library-ui')
 
-/** The files under `dir`, as paths from it, that `keep` accepts. */
 const files = (dir, keep) =>
   readdirSync(dir, { recursive: true }).filter((file) => keep(file))
 
@@ -87,7 +86,6 @@ test('the icon files in dist are the ones in source', () => {
   assert.deepEqual(built.sort(), icons.map((name) => `${name}.js`).sort())
 })
 
-/** A package's source files of `extension`, as their path and text. */
 const sources = (...extensions) =>
   ['library-ui', 'library-ui-astro'].flatMap((pkg) => {
     const dir = join(root, 'packages', pkg, 'src')
@@ -121,7 +119,6 @@ test('no inline svg in package source but the icons, the brand and a PDF overlay
  *  sign and the n-ary times operator. */
 const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿]/u
 
-/** The text with `\2192`, `→` and `\u{2192}` spelled as the character. */
 const unescaped = (text) =>
   text.replace(
     /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|([0-9a-f]{1,6}) ?)/gi,
@@ -131,7 +128,6 @@ const unescaped = (text) =>
     },
   )
 
-/** The characters in `text` that stand in for an icon. */
 const glyphs = (text) => [...unescaped(text)].filter((c) => GLYPH.test(c))
 
 test('glyphs finds a character used as an icon, spelled or escaped, and no other', () => {

@@ -1,15 +1,31 @@
 ---
-import { CheckIcon, CloseIcon, QuoteIcon, SlidersIcon } from '@metacensus/library-ui'
+import {
+  CheckIcon,
+  CloseIcon,
+  MinusIcon,
+  PlusIcon,
+  QuoteIcon,
+  SlidersIcon,
+} from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['CheckIcon', 'CloseIcon', 'QuoteIcon', 'SlidersIcon']
+export const shows = [
+  'CheckIcon',
+  'CloseIcon',
+  'MinusIcon',
+  'PlusIcon',
+  'QuoteIcon',
+  'SlidersIcon',
+]
 export const rule =
   'An icon is a stroke SVG in currentColor for a picture that stands for a thing or an action; a text character is never one, and a brand pictogram is an AudienceIcon.'
 
 const icons = [
   { id: 'CheckIcon', Icon: CheckIcon },
   { id: 'CloseIcon', Icon: CloseIcon },
+  { id: 'MinusIcon', Icon: MinusIcon },
+  { id: 'PlusIcon', Icon: PlusIcon },
   { id: 'QuoteIcon', Icon: QuoteIcon },
   { id: 'SlidersIcon', Icon: SlidersIcon },
 ]

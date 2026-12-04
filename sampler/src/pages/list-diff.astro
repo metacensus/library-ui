@@ -1,0 +1,43 @@
+---
+import { ListDiff } from '@metacensus/library-ui'
+import { createElement as h } from 'react'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ListDiff']
+export const rule =
+  'ListDiff marks which items only one of two versions of a list holds, whatever their order; two versions of a text are a TextDiff.'
+
+// A label is a prop, so a linked one is a React node, not Astro markup.
+const passage = { key: 'p4', label: h('a', { href: '#inline' }, 'Page 4, Table 2') }
+const before = ['Age', 'Sex', 'Starting dose', passage]
+const after = ['Starting dose', 'Sex', 'Renal function', passage]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="before, after: (string | { key, label })[]; show: inline | before | after; words: { removed, added }; className"
+>
+  <Fragment slot="variants">
+    <Example id="inline" title="Inline, the default">
+      <p class="note">The covariates are invented; Sex and Starting dose moved, and are not marked.</p>
+      <ListDiff before={before} after={after} />
+    </Example>
+    <Example id="before" title="show before: the first version, its removals struck">
+      <ListDiff before={before} after={after} show="before" />
+    </Example>
+    <Example id="after" title="show after: the second version, its additions underlined">
+      <ListDiff before={before} after={after} show="after" />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="words" title="Words that name the versions">
+      <ListDiff
+        before={before}
+        after={after}
+        words={{ removed: 'only in Reviewer A', added: 'only in Reviewer B' }}
+      />
+    </Example>
+  </Fragment>
+</CataloguePage>
