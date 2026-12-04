@@ -2,7 +2,7 @@
 // candidate primitives, so the options can be judged on something real.
 import { Checkbox, SegmentedControl } from '@metacensus/library-ui'
 import { useState } from 'react'
-import { Named, XrayContext } from '../choice/parts'
+import { Named, XrayContext } from '../xray'
 import {
   AxisBottom,
   Chart,
