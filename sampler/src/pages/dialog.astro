@@ -1,0 +1,23 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Dialogs from '../tools/Dialogs.tsx'
+
+export const shows = ['Dialog']
+export const rule =
+  'Dialog interrupts the page for a decision or a short task that must finish first; a panel the reader can leave open beside the page is a Drawer.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, closeLabel, className">
+  <Fragment slot="variants">
+    <Example id="cases" title="Titled, labelled, closed by another label, sized by className">
+      <Dialogs client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .sampler-narrow {
+    max-width: 16rem;
+  }
+</style>

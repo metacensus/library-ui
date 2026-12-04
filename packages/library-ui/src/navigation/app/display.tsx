@@ -1,5 +1,6 @@
 import { useId, useSyncExternalStore } from 'react'
 import { cn } from '../../foundations/cn.js'
+import { SlidersIcon } from '../../foundations/icons/SlidersIcon.js'
 import { Float } from '../../surfaces/app/Float.js'
 import { Checkbox, RadioGroup } from '../../controls/form.js'
 
@@ -114,22 +115,7 @@ export function DisplayControls({ className }: { className?: string }) {
     <Float
       className={cn('mc-display', className)}
       label="Display"
-      icon={
-        /* Lucide's `sliders-horizontal`, under the ISC license in
-           LICENSES/ISC.txt. */
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3" />
-          <path d="M14 2v4M8 10v4M16 18v4" />
-        </svg>
-      }
+      icon={<SlidersIcon />}
     >
       <DisplayChoices />
     </Float>

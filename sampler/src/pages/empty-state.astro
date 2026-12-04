@@ -1,0 +1,23 @@
+---
+import { Button, EmptyState } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['EmptyState']
+export const rule =
+  'EmptyState says a block loaded and has nothing to show, and offers the action that fills it; content still loading is a LoadingState, and a failure is an ErrorState.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="title; action; children">
+  <Fragment slot="variants">
+    <Example id="plain" title="A message alone">
+      <EmptyState>Nothing matches these filters.</EmptyState>
+    </Example>
+    <Example id="action" title="With a title and an action">
+      <EmptyState title="No papers yet">
+        Papers you upload appear here.
+        <Button slot="action" href="#action">Upload a paper</Button>
+      </EmptyState>
+    </Example>
+  </Fragment>
+</CataloguePage>
