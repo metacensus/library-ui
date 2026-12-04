@@ -53,8 +53,12 @@ export const rule =
   }
   .pdf-sampler .panels {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     min-width: 0;
+  }
+  .pdf-sampler .scroll {
+    overflow-x: auto;
   }
   .pdf-sampler .marks {
     padding-left: 1.25rem;
