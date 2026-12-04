@@ -10,16 +10,9 @@ const whole = (word: string) =>
     'iu',
   )
 
-/** A state is said in words, never by colour alone: asserts that every one of
- *  `words` is in what `locator` tells a person who cannot see its colour. That
- *  is the accessibility tree's line for it, with its role, accessible name,
- *  text (visually hidden text counting, `aria-hidden` and `display: none`
- *  text not) and the state its role announces, such as `checked` or
- *  `selected`; its accessible description; and the two states a screen reader
- *  speaks from an attribute the line leaves out, `aria-current`, which counts
- *  as "current" and its value, and `aria-sort`, as "sorted" and its value. A
- *  string matches as a whole word or phrase, case apart; a RegExp is tested as
- *  it is. The same in Chromium, Firefox and WebKit. */
+/** Two states a screen reader speaks from an attribute the accessibility
+ *  tree's line leaves out: `aria-current` counts as "current" and its value,
+ *  `aria-sort` as "sorted" and its value. */
 export async function expectSaidInWords(
   locator: Locator,
   words: string | RegExp | (string | RegExp)[],
