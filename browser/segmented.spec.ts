@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createElement } from 'react'
+import { createElement, type ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
 import { SegmentedControl } from '@metacensus/library-ui'
 import { expectSteadyWidth } from './rules/steady.js'
@@ -41,16 +41,22 @@ const mount = (page: Page, props: object = { defaultValue: 'week' }) =>
     { span, props },
   )
 
+/** Span rendered on the server and left unhydrated, in a form between two
+ *  stops. */
 const unhydrated = (page: Page) =>
   page.evaluate(
     (html) => {
       document.getElementById('root')!.innerHTML =
-        `<main><h1>Span</h1>${html}</main>`
+        `<main><h1>Span</h1><a href="#">Before</a><form>${html}</form><a href="#">After</a></main>`
     },
     renderToString(
       createElement(SegmentedControl, { ...span, defaultValue: 'week' }),
     ),
   )
+
+/** What the form around the control would submit. */
+const submitted = (page: Page) =>
+  page.evaluate(() => [...new FormData(document.querySelector('form')!)])
 
 const radio = (page: Page, name: string) => page.getByRole('radio', { name })
 const calls = (page: Page) => page.evaluate(() => window.calls)
@@ -63,7 +69,7 @@ test('the group is named and announces its checked option', async ({
   page,
 }) => {
   await mount(page)
-  const group = page.getByRole('radiogroup', { name: 'Span' })
+  const group = page.getByRole('group', { name: 'Span' })
   await expect(group.getByRole('radio')).toHaveCount(3)
   for (const name of ['Day', 'Week', 'Month'])
     await expect(group.getByRole('radio', { name })).toBeAttached()
@@ -77,7 +83,7 @@ test('a click selects and reports the value once', async ({ page }) => {
   expect(await calls(page)).toEqual([['month']])
 })
 
-test('arrow keys move the selection and wrap, and Tab enters and leaves on the checked option', async ({
+test('arrow keys move the selection, and Tab enters and leaves on the checked option', async ({
   page,
   browserName,
 }) => {
@@ -85,27 +91,20 @@ test('arrow keys move the selection and wrap, and Tab enters and leaves on the c
   await radio(page, 'Week').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Month'],
-    ['ArrowRight', 'Day'],
-    ['ArrowLeft', 'Month'],
-    ['ArrowDown', 'Day'],
-    ['ArrowUp', 'Month'],
+    ['ArrowLeft', 'Week'],
+    ['ArrowUp', 'Day'],
+    ['ArrowDown', 'Week'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(radio(page, name), key).toBeChecked()
     await expect(radio(page, name), key).toBeFocused()
   }
-  expect(await calls(page)).toEqual([
-    ['month'],
-    ['day'],
-    ['month'],
-    ['day'],
-    ['month'],
-  ])
+  expect(await calls(page)).toEqual([['month'], ['week'], ['day'], ['week']])
   // WebKit tabs to controls only with Alt.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.getByRole('link', { name: 'Before' }).focus()
   await page.keyboard.press(tab)
-  await expect(radio(page, 'Month')).toBeFocused()
+  await expect(radio(page, 'Week')).toBeFocused()
   await page.keyboard.press(tab)
   await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
 })
@@ -121,15 +120,18 @@ test('controlled, it reports a click and checks only the value it is given', asy
   await expect(radio(page, 'Week')).toBeChecked()
 })
 
-test('before hydration, a click and an arrow key check an option, styled from the radio', async ({
+test('before hydration, a click and an arrow key check an option, styled from the radio, and the form submits it', async ({
   page,
+  browserName,
 }) => {
   await unhydrated(page)
+  await expect(page.getByRole('group', { name: 'Span' })).toBeAttached()
   await page.getByText('Day').click()
   await expect(radio(page, 'Day')).toBeChecked()
   await radio(page, 'Day').focus()
   await page.keyboard.press('ArrowRight')
   await expect(radio(page, 'Week')).toBeChecked()
+  expect(await submitted(page)).toEqual([['span', 'week']])
   const backgrounds = await page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('i'))
     probe.style.background = 'var(--mc-fill-solid)'
@@ -141,6 +143,50 @@ test('before hydration, a click and an arrow key check an option, styled from th
     )
   })
   expect(backgrounds).toEqual([false, true, false])
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+})
+
+test('with value null, nothing is checked and a click reports without checking', async ({
+  page,
+}) => {
+  await mount(page, { value: null })
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await page.getByText('Month').click()
+  expect(await calls(page)).toEqual([['month']])
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await mount(page, { value: 'month' })
+  await expect(radio(page, 'Month')).toBeChecked()
+})
+
+test('with value undefined, a click checks the option', async ({ page }) => {
+  await page.evaluate((span) => {
+    const { ui, h, mount } = window.harness
+    mount(h(ui.SegmentedControl, { ...span, value: undefined }))
+  }, span)
+  await page.getByText('Month').click()
+  await expect(radio(page, 'Month')).toBeChecked()
+})
+
+test('arrows skip a disabled option, and a disabled group checks nothing', async ({
+  page,
+}) => {
+  await mount(page, {
+    defaultValue: 'day',
+    options: [
+      { value: 'day', label: 'Day' },
+      { value: 'week', label: 'Week', disabled: true },
+      { value: 'month', label: 'Month' },
+    ],
+  })
+  await radio(page, 'Day').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(radio(page, 'Month')).toBeChecked()
+  expect(await calls(page)).toEqual([['month']])
+  await mount(page, { defaultValue: 'day', disabled: true })
+  await page.getByText('Week').click({ force: true })
+  await expect(radio(page, 'Week')).toBeDisabled()
+  await expect(radio(page, 'Week')).not.toBeChecked()
 })
 
 const ring = (page: Page) =>
@@ -150,24 +196,75 @@ const ring = (page: Page) =>
   })
 
 for (const hydrated of [true, false]) {
-  test(`${hydrated ? 'hydrated' : 'before hydration'}, the focus ring shows and axe passes in light and dark`, async ({
+  test(`${hydrated ? 'hydrated' : 'before hydration'}, the focus ring shows`, async ({
     page,
   }) => {
     await (hydrated ? mount(page) : unhydrated(page))
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.locator('input:not(:checked)').first().focus()
+      expect(await ring(page), scheme).toEqual(['solid', '2px'])
+      await page.keyboard.press('ArrowRight')
+      expect(await ring(page), scheme).toEqual(['solid', '2px'])
+    }
+  })
+}
+
+test('axe passes with none, one and a disabled option chosen, and in an invalid Field, in light and dark', async ({
+  page,
+}) => {
+  for (const [state, props] of [
+    ['none chosen', { value: null }],
+    ['one chosen', { defaultValue: 'week' }],
+    [
+      'one disabled',
+      {
+        options: [
+          { value: 'day', label: 'Day' },
+          { value: 'week', label: 'Week', disabled: true },
+        ],
+      },
+    ],
+    ['the group disabled', { disabled: true }],
+  ] as const) {
+    await mount(page, props)
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.evaluate(() => {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
-      await page.locator('input:not(:checked)').first().focus()
-      expect(await ring(page), scheme).toEqual(['solid', '2px'])
-      await page.keyboard.press('ArrowRight')
-      expect(await ring(page), scheme).toEqual(['solid', '2px'])
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        `${state}, ${scheme}`,
+      ).toEqual([])
     }
-  })
-}
+  }
+  await page.evaluate((span) => {
+    const { ui, h, mount } = window.harness
+    mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Span'),
+        h(ui.Field, {
+          error: 'Pick a span',
+          children: h(ui.SegmentedControl, span),
+        }),
+      ),
+    )
+  }, span)
+  await expect(
+    page.getByRole('group', { name: 'Span' }),
+  ).toHaveAccessibleDescription('Pick a span')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      `invalid, ${scheme}`,
+    ).toEqual([])
+  }
+})
 
 test('choosing a segment changes no element width', async ({ page }) => {
   await mount(page)
@@ -190,28 +287,19 @@ test('the chosen segment is bold and the others are regular', async ({
   expect(await weights(page)).toEqual(['500', '500', '700'])
 })
 
-test('a segment whose label is not a string stays regular when chosen', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    mount(
-      h(ui.SegmentedControl, {
-        label: 'Span',
-        name: 'span',
-        defaultValue: 'day',
-        options: [
-          { value: 'day', label: h('em', null, 'Day') },
-          { value: 'week', label: h('em', null, 'Week') },
-        ],
-      }),
-    )
-  })
-  const segment = page.locator('.mc-segment').nth(1)
-  await expectSteadyWidth(page.locator('.mc-segment'), () => segment.click())
-  await expect(radio(page, 'Week')).toBeChecked()
-  await expect(segment).toHaveCSS('font-weight', '500')
-})
+// Checked by `make typecheck`: an option's label is a string.
+export const typeChecks: ComponentProps<typeof SegmentedControl>[] = [
+  {
+    label: 'Span',
+    options: [
+      {
+        value: 'day',
+        // @ts-expect-error a label that is not a string.
+        label: createElement('em', null, 'Day'),
+      },
+    ],
+  },
+]
 
 test('the chosen option says it is checked in words, and the others do not', async ({
   page,

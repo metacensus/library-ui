@@ -1,8 +1,9 @@
-import { useId, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { cn } from '../../foundations/cn.js'
 import { SlidersIcon } from '../../foundations/icons/SlidersIcon.js'
 import { Float } from '../../surfaces/app/Float.js'
-import { Checkbox, RadioGroup } from '../../controls/form.js'
+import { Checkbox } from '../../controls/form.js'
+import { RadioGroup } from '../../controls/RadioGroup.js'
 
 /** `system` follows the OS; `light` and `dark` are the viewer's override. */
 export type Theme = 'system' | 'light' | 'dark'
@@ -91,11 +92,10 @@ export function DisplayChoices({ className }: { className?: string }) {
   return (
     <div className={cn('mc-display-choices', className)}>
       <RadioGroup
-        legend="Theme"
-        name={useId()}
+        label="Theme"
         options={THEME_OPTIONS}
         value={theme}
-        onChange={(value) => setTheme(value as Theme)}
+        onChange={setTheme}
       />
       <Checkbox
         label="Stop animations"
