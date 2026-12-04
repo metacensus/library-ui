@@ -1,0 +1,7 @@
+name: 851 test actions-audit
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  actions-audit:
+    uses: metacensus/skills/.github/workflows/actions-audit.yml@2cf610b3a989bafe7fd6d3700fa42c9302906617 # claude/851-374-actions-audit
