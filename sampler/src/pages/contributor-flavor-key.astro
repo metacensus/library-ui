@@ -1,0 +1,17 @@
+---
+import { ContributorFlavorKey } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ContributorFlavorKey']
+export const rule =
+  'ContributorFlavorKey explains the flavor chips once for a page of ContributorCards; render it above the cards, not on each one.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="className">
+  <Fragment slot="variants">
+    <Example id="key" title="The key">
+      <ContributorFlavorKey />
+    </Example>
+  </Fragment>
+</CataloguePage>
