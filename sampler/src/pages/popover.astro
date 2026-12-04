@@ -17,10 +17,68 @@ export const rule =
       <Help client:load />
     </Example>
   </Fragment>
+  <Fragment slot="states">
+    <Example id="one-float" title="One floating surface, at every size">
+      {
+        ['ground', 'card'].map((on) => (
+          <div class={`floats on-${on}`}>
+            <div class="float float-tooltip">Tooltip</div>
+            <div class="float float-menu">Menu</div>
+            <div class="float float-popover">Popover</div>
+            <div class="float float-dialog">Dialog</div>
+          </div>
+        ))
+      }
+      <p class="note">
+        A tooltip, a Menu, a Popover and a Dialog share one fill, line and shadow, once on the ground and
+        once on a card; the live Popover opens beside them. Held by <code>expectFloats</code> in
+        <code>browser/rules/floats.ts</code>.
+      </p>
+      <About client:load />
+    </Example>
+  </Fragment>
 </CataloguePage>
 
 <style is:global>
   .sampler-popover {
     max-width: 20rem;
+  }
+</style>
+
+<style>
+  .floats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem;
+    margin-block-end: 1rem;
+  }
+  .floats.on-card {
+    background: var(--mc-card);
+    border-radius: var(--mc-radius);
+  }
+  .float {
+    background: var(--mc-float-fill);
+    border: 1px solid var(--mc-float-line);
+    box-shadow: var(--mc-float-shadow);
+    border-radius: var(--mc-radius);
+    padding: 0.5rem 0.75rem;
+  }
+  .float-tooltip {
+    font-size: 0.8125rem;
+  }
+  .float-menu {
+    min-width: 9rem;
+    min-height: 5rem;
+  }
+  .float-popover {
+    width: 16rem;
+    min-height: 6rem;
+  }
+  .float-dialog {
+    width: 24rem;
+    max-width: 100%;
+    min-height: 9rem;
   }
 </style>

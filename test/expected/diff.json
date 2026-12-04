@@ -1,0 +1,136 @@
+{
+  "an addition before a full stop": [
+    {
+      "kind": "same",
+      "text": "counts"
+    },
+    {
+      "kind": "added",
+      "text": " by starting dose"
+    },
+    {
+      "kind": "same",
+      "text": "."
+    }
+  ],
+  "spacing alone": [
+    {
+      "kind": "same",
+      "text": "a"
+    },
+    {
+      "kind": "removed",
+      "text": "  "
+    },
+    {
+      "kind": "added",
+      "text": " "
+    },
+    {
+      "kind": "same",
+      "text": "b"
+    },
+    {
+      "kind": "removed",
+      "text": "\n"
+    },
+    {
+      "kind": "added",
+      "text": " "
+    },
+    {
+      "kind": "same",
+      "text": "c"
+    }
+  ],
+  "one word between two changes": [
+    {
+      "kind": "same",
+      "text": "The result is "
+    },
+    {
+      "kind": "removed",
+      "text": "consistent with the guideline"
+    },
+    {
+      "kind": "added",
+      "text": "but the cohort was not randomised"
+    },
+    {
+      "kind": "same",
+      "text": "."
+    }
+  ],
+  "two words between two changes": [
+    {
+      "kind": "removed",
+      "text": "red"
+    },
+    {
+      "kind": "added",
+      "text": "blue"
+    },
+    {
+      "kind": "same",
+      "text": " big fat "
+    },
+    {
+      "kind": "removed",
+      "text": "dog"
+    },
+    {
+      "kind": "added",
+      "text": "cat"
+    }
+  ],
+  "a removal at the start": [
+    {
+      "kind": "removed",
+      "text": "Not reviewed, final"
+    },
+    {
+      "kind": "added",
+      "text": "Final"
+    },
+    {
+      "kind": "same",
+      "text": "."
+    }
+  ],
+  "Japanese, a word changed": [
+    {
+      "kind": "same",
+      "text": "調査票の回答を"
+    },
+    {
+      "kind": "removed",
+      "text": "確認"
+    },
+    {
+      "kind": "added",
+      "text": "修正"
+    },
+    {
+      "kind": "same",
+      "text": "しました。"
+    }
+  ],
+  "nothing changed": [
+    {
+      "kind": "same",
+      "text": "Same."
+    }
+  ],
+  "empty before": [
+    {
+      "kind": "added",
+      "text": "New text."
+    }
+  ],
+  "empty after": [
+    {
+      "kind": "removed",
+      "text": "Old text."
+    }
+  ]
+}
