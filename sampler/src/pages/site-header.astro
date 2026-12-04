@@ -1,0 +1,51 @@
+---
+import { Button, SiteHeader } from '@metacensus/library-ui'
+import { HEADER_LINKS, JOIN_PATH } from '@metacensus/library-ui/site-links'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SiteHeader', 'site-links/HEADER_LINKS', 'site-links/JOIN_PATH']
+export const rule =
+  'SiteHeader is the MetaCensus site bar, its links and a Join us button, with the current page marked; a bar of your own links is a Header.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="currentPath, origin, actions">
+  <Fragment slot="variants">
+    <Example id="current" title="With a current page">
+      <p class="note"><code>currentPath="/blog/"</code></p>
+      <div class="frame"><SiteHeader currentPath="/blog/" /></div>
+    </Example>
+    <Example id="app" title="An app, with its own actions">
+      <p class="note"><code>origin="https://www.metacensus.org"</code></p>
+      <div class="frame">
+        <SiteHeader origin="https://www.metacensus.org">
+          <Button slot="actions" variant="secondary">Log in</Button>
+        </SiteHeader>
+      </div>
+    </Example>
+    <Example id="links" title="HEADER_LINKS and JOIN_PATH, read by SiteHeader">
+      <table class="sampler">
+        {HEADER_LINKS.map((link) => <tr><td>{link.label}</td><td><code>{link.href}</code></td></tr>)}
+      </table>
+      <p><code>JOIN_PATH</code> <code>{JOIN_PATH}</code></p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="join" title="On the Join us page, without Join us">
+      <p class="note"><code>currentPath="{JOIN_PATH}"</code></p>
+      <div class="frame"><SiteHeader currentPath={JOIN_PATH} /></div>
+    </Example>
+    <Example id="no-actions" title="No actions">
+      <p class="note"><code>actions=&#123;null&#125;</code></p>
+      <div class="frame"><SiteHeader actions={null} /></div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+</style>

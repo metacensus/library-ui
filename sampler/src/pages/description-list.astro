@@ -1,0 +1,33 @@
+---
+import { DescriptionList } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { ITEMS } from '../records/record.ts'
+
+export const shows = ['DescriptionList']
+export const rule =
+  'DescriptionList shows one record as labelled values; many records compared by field are a DataTable.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="items: { label, value }[]; an empty value shows —">
+  <Fragment slot="variants">
+    <Example id="record" title="A record">
+      <p class="note">The record is invented.</p>
+      <DescriptionList items={ITEMS} />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="In a narrow wrapper">
+      <div class="narrow">
+        <DescriptionList items={ITEMS} />
+      </div>
+      <p class="note">The list holds one column.</p>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .narrow {
+    max-width: 16rem;
+  }
+</style>

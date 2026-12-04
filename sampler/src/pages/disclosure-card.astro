@@ -1,0 +1,37 @@
+---
+import { DescriptionList, DisclosureCard } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { ITEMS } from '../records/record.ts'
+
+export const shows = ['DisclosureCard']
+export const rule =
+  'DisclosureCard folds a record’s detail behind its summary until a reader asks for it; detail every reader needs is shown, not folded.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="summary; children (the detail); open; onToggle; name"
+>
+  <Fragment slot="variants">
+    <Example id="closed" title="Closed, with a record inside">
+      <DisclosureCard summary="Household survey, wave 3">
+        <DescriptionList items={ITEMS} />
+      </DisclosureCard>
+      <p class="note">It ships no JS.</p>
+    </Example>
+    <Example id="open" title="Starting open">
+      <DisclosureCard summary="Methods" open>
+        <p>Households answer the same questions each wave, so a change between waves is a change in the households.</p>
+      </DisclosureCard>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="long-summary" title="A long summary">
+      <DisclosureCard summary="A long summary, such as the full title of a catalogued release, wraps beside the marker and never runs under it">
+        <p>The detail follows the summary.</p>
+      </DisclosureCard>
+    </Example>
+  </Fragment>
+</CataloguePage>

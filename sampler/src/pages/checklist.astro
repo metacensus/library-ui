@@ -1,0 +1,26 @@
+---
+import { Checklist } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { STEPS, Togglable } from '../records/Checklists.tsx'
+
+export const shows = ['Checklist']
+export const rule =
+  'Checklist shows which steps of a process are done, and lets a reader tick them off; options a reader chooses among are Checkboxes.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="items: { label, done }[]; onToggle(index, done) makes each item a checkbox; doneLabel, notDoneLabel"
+>
+  <Fragment slot="variants">
+    <Example id="read-only" title="Read only">
+      <Checklist items={STEPS} />
+      <p class="note">It ships no JS.</p>
+    </Example>
+    <Example id="toggle" title="With onToggle, each item a checkbox">
+      <Togglable client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
