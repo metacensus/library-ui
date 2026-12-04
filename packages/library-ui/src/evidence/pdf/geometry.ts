@@ -4,7 +4,7 @@ import type {
   Quad,
   Selector,
   TextQuoteSelector,
-} from '../../pdf/anchor.js'
+} from './anchor.js'
 
 export const isQuads = (s: Selector): s is PdfQuadSelector =>
   s.type === 'PdfQuadSelector'
