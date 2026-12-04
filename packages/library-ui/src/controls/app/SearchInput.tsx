@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../foundations/cn.js'
+import { CloseIcon } from '../../foundations/icons/CloseIcon.js'
 import { Field, Input, Label } from '../form.js'
 
 type Naming =
@@ -88,16 +89,7 @@ export function SearchInput({
             aria-label={clearLabel}
             onClick={clear}
           >
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
+            <CloseIcon />
           </button>
         )}
       </div>

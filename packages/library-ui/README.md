@@ -36,7 +36,7 @@ Components render on the server: no router, auth or API client, and no browser g
 
 Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES` (`@metacensus/library-ui/families`) lists them in import order, and `FAMILY_OF` gives each published name's family: an element imports only from its own family or one before it, and a lint rule fails one that imports upward. Content from a higher family reaches a lower element through a slot, such as `children` or `actions`, never an import.
 
-- **Foundations**: `cn`, `Reveal`, and the formatters `formatRis`, `formatBibtex` and `formatCitationText`.
+- **Foundations**: `cn`, `Reveal`, the formatters `formatRis`, `formatBibtex` and `formatCitationText`, and the [icons](#icons) `CheckIcon`, `CloseIcon`, `QuoteIcon` and `SlidersIcon`.
 - **Brand**: the marks, `MetaCensusMark`, `MetaCensusLockup`, `MetaCensusWordmark` (the lockup's letters alone, in `WORDMARK_VIEWBOX`), `MetaCensusArrow`, `LogoArrowMorph`, and the shared geometry, including the lockup's spacing (`LOCKUP_VIEWBOX`, and `LOCKUP_MARK_BOX` for the mark's box within it); `OrganizationJsonLd`, `AudienceIcon` for each of `AUDIENCES`, labelled from `AUDIENCE_LABELS`, and `ContributorFlavorKey`; and the [organization's facts](#organization-facts) and the site links.
 - **Controls**: `Button` and the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`); app: `SearchInput`, `SegmentedControl`.
 - **Surfaces and overlays**: `Chip`, `DisclosureCard` (a native `<details>` card whose summary shows its detail by pointer or keyboard with no JS; `open` sets its state and `onToggle` reports the reader's; print shows every detail); app: `Dialog`, `Drawer`, `Menu`, `Popover`.
@@ -121,6 +121,20 @@ export const GET = () =>
 ```
 
 In `.astro` files, pass `Header`'s `nav` and `actions` as named slots; JSX props there fail the build.
+
+### Icons
+
+A picture that stands for a thing or an action is an icon, and an icon is an SVG, never a text character: an arrow, dingbat, geometric shape, check or multiplication sign in source or a CSS `content` value fails `test/icons.test.mjs`, since a font draws it differently on each platform. The library's icons, `CheckIcon`, `CloseIcon`, `QuoteIcon` and `SlidersIcon`, each take `label`, `className` and the rest of an `<svg>`'s props:
+
+```tsx
+<Button><CheckIcon /> Done</Button>
+<button type="button" aria-label="Close"><CloseIcon /></button>
+<CloseIcon label="Closed" />
+```
+
+Unlabelled, an icon is `aria-hidden`, so the control or the words beside it name it; with `label`, it is `role="img"` named by it. It draws in `currentColor`, so it follows the ink around it, forced colours included, and `--mc-icon-size` sizes it: 1.25em beside text, which is the default, and `1.5rem` in a control that holds nothing else.
+
+An app's own icons follow the same convention, so they sit with the library's: a 24-unit `viewBox`, `fill="none"`, `stroke="currentColor"` at `strokeWidth` 2 with round caps and joins, class `mc-icon`, the `aria-hidden` and `label` rule above, and a comment crediting the drawing's source, a [Lucide](https://lucide.dev) name (ISC) or "drawn here". A glyph inside a control may stay a CSS drawing in `currentColor`, as the menu's check, the checklist's mark and the disclosure chevron are, since those hold in forced colours; `AudienceIcon` is a filled brand pictogram, not an icon in this sense.
 
 ### Composite controls
 
