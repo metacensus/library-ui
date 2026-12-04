@@ -25,8 +25,13 @@ export type OneChoiceProps<V extends string> = {
   onChange?: (value: NoInfer<V>) => void
 }
 
+/** The ids that tie an option's label and description to its radio. */
+type OptionPart = 'label' | 'description'
+
 /** A fieldset of native radios under `label`, sharing one name. `children`
- *  lays the options out, placing the input `radio` makes for each. Internal. */
+ *  lays the options out, placing the input `radio` makes for each; an option
+ *  with a `description` has its radio named by the element given `id(i,
+ *  'label')` and described by the one given `id(i, 'description')`. Internal. */
 export function ChoiceGroup<V extends string>({
   label,
   name,
@@ -41,12 +46,17 @@ export function ChoiceGroup<V extends string>({
   OneChoiceProps<V> & {
     children: (
       radio: (
-        option: ChoiceOption<V>,
+        option: ChoiceOption<V> & { description?: ReactNode },
+        index: number,
         input?: InputHTMLAttributes<HTMLInputElement>,
       ) => ReactNode,
+      id: (index: number, part: OptionPart) => string,
     ) => ReactNode
   }) {
   const generated = useId()
+  // The index, not the value, names the ids: a value may hold a space.
+  const id = (index: number, part: OptionPart) =>
+    `${generated}-${index}-${part}`
   const control = useControl(props)
   return (
     <fieldset
@@ -55,23 +65,32 @@ export function ChoiceGroup<V extends string>({
       aria-describedby={control['aria-describedby']}
     >
       <legend className="mc-label">{label}</legend>
-      {children((option, input) => (
-        <input
-          {...input}
-          aria-invalid={control['aria-invalid']}
-          type="radio"
-          name={name ?? generated}
-          value={option.value}
-          disabled={option.disabled}
-          checked={value === undefined ? undefined : value === option.value}
-          defaultChecked={
-            defaultValue === undefined
-              ? undefined
-              : defaultValue === option.value
-          }
-          onChange={() => onChange?.(option.value)}
-        />
-      ))}
+      {children(
+        (option, index, input) => (
+          <input
+            {...input}
+            aria-labelledby={
+              option.description != null ? id(index, 'label') : undefined
+            }
+            aria-describedby={
+              option.description != null ? id(index, 'description') : undefined
+            }
+            aria-invalid={control['aria-invalid']}
+            type="radio"
+            name={name ?? generated}
+            value={option.value}
+            disabled={option.disabled}
+            checked={value === undefined ? undefined : value === option.value}
+            defaultChecked={
+              defaultValue === undefined
+                ? undefined
+                : defaultValue === option.value
+            }
+            onChange={() => onChange?.(option.value)}
+          />
+        ),
+        id,
+      )}
     </fieldset>
   )
 }
