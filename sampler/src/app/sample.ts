@@ -1,4 +1,10 @@
-import type { ContributorFlavor, PersonActor } from '@metacensus/library-ui'
+import type {
+  Actor,
+  AttributionStep,
+  ContributorFlavor,
+  PersonActor,
+  ToolActor,
+} from '@metacensus/library-ui'
 import type { Thread } from '../records/CommentThreads'
 import { papers } from '../pdf/papers'
 
@@ -139,6 +145,163 @@ export function threadsOf(survey: Survey): Thread[] {
       resolved: { by: a!, at: '2026-11-29T08:10:00Z' },
     },
   ]
+}
+
+/** One of a survey's answers, with where it came from. */
+export type Answer = { id: string; label: string; steps: AttributionStep[] }
+
+/** Something that happened to a survey; one about a thread names it. */
+export type HistoryEvent = {
+  id: string
+  at: string
+  actor: Actor
+  act: string
+  detail?: string
+  /** A thread's id, which the event links to. */
+  thread?: string
+}
+
+const EXTRACTOR: ToolActor = { kind: 'tool', name: 'extractor v3' }
+const REEXTRACTOR: ToolActor = { kind: 'tool', name: 'extractor v4' }
+
+/** A survey's answers and what happened to it, between the sample's first two
+ *  people and two tools: the responses a person corrected, the response rate
+ *  a tool re-read after it was checked, and the licence a person entered. */
+export function historyOf(survey: Survey): {
+  answers: Answer[]
+  events: HistoryEvent[]
+} {
+  const [a, b] = people.map((p): PersonActor => ({
+    kind: 'person',
+    name: p.name,
+  }))
+  const count = (n: number) => n.toLocaleString('en')
+  const rate = regionRates(survey).national.rate
+  const read = survey.responses - 12
+  return {
+    answers: [
+      {
+        id: 'responses',
+        label: 'Responses',
+        steps: [
+          {
+            kind: 'made',
+            actor: EXTRACTOR,
+            at: '2026-11-26T08:12:00Z',
+            verb: 'Extracted',
+            value: count(read),
+          },
+          {
+            kind: 'changed',
+            actor: a!,
+            at: '2026-11-27T10:40:00Z',
+            value: count(survey.responses),
+          },
+          {
+            kind: 'checked',
+            actor: b!,
+            at: '2026-11-28T09:05:00Z',
+            value: count(survey.responses),
+          },
+        ],
+      },
+      {
+        id: 'rate',
+        label: 'National response rate',
+        steps: [
+          {
+            kind: 'made',
+            actor: EXTRACTOR,
+            at: '2026-11-26T08:12:00Z',
+            verb: 'Extracted',
+            value: `${percent(rate)}%`,
+          },
+          {
+            kind: 'checked',
+            actor: b!,
+            at: '2026-11-28T09:10:00Z',
+            value: `${percent(rate)}%`,
+          },
+          {
+            kind: 'changed',
+            actor: REEXTRACTOR,
+            at: '2026-11-30T07:30:00Z',
+            verb: 'Re-extracted',
+            value: `${percent(rate + 0.4)}%`,
+          },
+        ],
+      },
+      {
+        id: 'licence',
+        label: 'Licence',
+        steps: [
+          {
+            kind: 'made',
+            actor: b!,
+            at: '2026-11-27T10:50:00Z',
+            verb: 'Entered',
+            value: survey.licence,
+          },
+          {
+            kind: 'checked',
+            actor: a!,
+            at: '2026-11-28T09:20:00Z',
+            value: survey.licence,
+          },
+        ],
+      },
+    ],
+    events: [
+      {
+        id: 'extracted',
+        at: '2026-11-26T08:12:00Z',
+        actor: EXTRACTOR,
+        act: 'extracted 2 answers from the questionnaire',
+      },
+      {
+        id: 'responses',
+        at: '2026-11-27T10:40:00Z',
+        actor: a!,
+        act: 'changed Responses',
+        detail: `From ${count(read)} to ${count(survey.responses)}.`,
+      },
+      {
+        id: 'licence-asked',
+        at: '2026-11-28T16:20:00Z',
+        actor: b!,
+        act: 'commented on the licence',
+        thread: `${survey.id}-licence`,
+      },
+      {
+        id: 'licence-resolved',
+        at: '2026-11-29T08:10:00Z',
+        actor: a!,
+        act: 'resolved the thread on the licence',
+        thread: `${survey.id}-licence`,
+      },
+      {
+        id: 'rate',
+        at: '2026-11-30T07:30:00Z',
+        actor: REEXTRACTOR,
+        act: 're-extracted the national response rate',
+        detail: `From ${percent(rate)}% to ${percent(rate + 0.4)}%.`,
+      },
+      {
+        id: 'note-asked',
+        at: '2026-12-01T10:40:00Z',
+        actor: a!,
+        act: 'commented on the note',
+        thread: `${survey.id}-note`,
+      },
+      {
+        id: 'note-answered',
+        at: '2026-12-02T09:05:00Z',
+        actor: b!,
+        act: 'replied about the note',
+        thread: `${survey.id}-note`,
+      },
+    ],
+  }
 }
 
 export type RegionRate = {
