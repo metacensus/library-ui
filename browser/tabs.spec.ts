@@ -1,0 +1,325 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Tabs } from '@metacensus/library-ui'
+import { expectSteadyWidth } from './rules/steady.js'
+import { expectSaidInWords } from './rules/words'
+
+// @ts-expect-error: a Tabs takes links or panels, never both.
+h(Tabs, { label: 'Both', links: [], panels: [] })
+
+const pages = (count: number, current: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    href: `#page-${i + 1}`,
+    label: `Page ${i + 1}`,
+    current: i === current,
+  }))
+
+const views = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    value: `view-${i + 1}`,
+    label: `View ${i + 1}`,
+  }))
+
+/** Mounts Tabs with `props` between two stops, its panels' text inputs named
+ *  after their view, its `onChange` logged to `window.calls`. */
+const mount = (page: Page, props: object) =>
+  page.evaluate((props) => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    const given = props as {
+      panels?: { value: string; label: string }[]
+    }
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Tabs'),
+        h('a', { href: '#' }, 'Before'),
+        h(ui.Tabs, {
+          label: 'Views',
+          ...props,
+          ...(given.panels && {
+            panels: given.panels.map((p) => ({
+              ...p,
+              panel: h('input', { 'aria-label': `${p.label} note` }),
+            })),
+            onChange: (v: string) => calls.push([v]),
+          }),
+        } as Parameters<typeof ui.Tabs>[0]),
+        h('section', null, h('p', null, 'The content below.')),
+        h('a', { href: '#' }, 'After'),
+      ),
+    )
+  }, props)
+
+const tab = (page: Page, name: string) =>
+  page.getByRole('tab', { name, exact: true })
+const calls = (page: Page) => page.evaluate(() => window.calls)
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test.describe('link mode', () => {
+  test('a nav named by its label, the current link marked and said in words', async ({
+    page,
+  }) => {
+    await mount(page, { links: pages(3, 1) })
+    const nav = page.getByRole('navigation', { name: 'Views' })
+    await expect(nav.getByRole('link')).toHaveCount(3)
+    await expect(page.getByRole('tablist')).toHaveCount(0)
+    const links = nav.getByRole('link')
+    await expect(links.nth(1)).toHaveAttribute('aria-current', 'page')
+    await expectSaidInWords(links.nth(1), ['Page 2', 'current page'])
+    await expect(expectSaidInWords(links.nth(0), 'current')).rejects.toThrow(
+      /said in words/,
+    )
+  })
+
+  test.describe('with JS disabled', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('the server’s markup follows a link', async ({ page }) => {
+      await page.route('/tabs', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tabs</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+            h(Tabs, { label: 'Pages', links: pages(3, 0) }),
+          )}</body></html>`,
+        }),
+      )
+      await page.goto('/tabs')
+      await page.getByRole('link', { name: 'Page 3' }).click()
+      await expect(page).toHaveURL(/#page-3$/)
+    })
+  })
+
+  test('moving the current link changes no tab’s width', async ({ page }) => {
+    await mount(page, { links: pages(3, 0) })
+    const everything = page.locator('.mc-tab-links, .mc-tab-links a')
+    await expectSteadyWidth(everything, () =>
+      mount(page, { links: pages(3, 2) }),
+    )
+    await expect(
+      page.locator('.mc-tab-links a[aria-current="page"] .mc-steady'),
+    ).toHaveCSS('font-weight', '700')
+  })
+})
+
+test.describe('panel mode', () => {
+  test('a named tablist and one tabpanel, labelled by the chosen tab', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(3), defaultValue: 'view-2' })
+    const list = page.getByRole('tablist', { name: 'Views' })
+    await expect(list.getByRole('tab')).toHaveCount(3)
+    await expect(page.getByRole('tabpanel')).toHaveCount(1)
+    await expect(page.getByRole('tabpanel', { name: 'View 2' })).toBeVisible()
+    await expectSaidInWords(tab(page, 'View 2'), ['View 2', 'selected'])
+    await expect(
+      expectSaidInWords(tab(page, 'View 1'), 'selected'),
+    ).rejects.toThrow(/said in words/)
+  })
+
+  test('arrows, Home and End move and choose, and Tab moves into the panel', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { panels: views(3) })
+    await page.getByRole('link', { name: 'Before' }).focus()
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(tab(page, 'View 1')).toBeFocused()
+    for (const [key, name] of [
+      ['ArrowRight', 'View 2'],
+      ['End', 'View 3'],
+      ['ArrowRight', 'View 1'],
+      ['Home', 'View 1'],
+      ['ArrowLeft', 'View 3'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(tab(page, name), key).toBeFocused()
+      await expect(tab(page, name), key).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    }
+    expect(await calls(page)).toEqual([
+      ['view-2'],
+      ['view-3'],
+      ['view-1'],
+      ['view-3'],
+    ])
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(
+      page.getByRole('textbox', { name: 'View 3 note' }),
+    ).toBeFocused()
+  })
+
+  test('a value typed in one panel survives switching away and back', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(2) })
+    await page.getByRole('textbox', { name: 'View 1 note' }).fill('Kept')
+    await tab(page, 'View 2').click()
+    await expect(
+      page.getByRole('textbox', { name: 'View 1 note' }),
+    ).toBeHidden()
+    await tab(page, 'View 1').click()
+    await expect(
+      page.getByRole('textbox', { name: 'View 1 note' }),
+    ).toHaveValue('Kept')
+  })
+
+  test('controlled, it reports a choice and shows only the value it is given', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(2), value: 'view-1' })
+    await tab(page, 'View 2').click()
+    expect(await calls(page)).toEqual([['view-2']])
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('choosing a tab changes no tab’s width', async ({ page }) => {
+    await mount(page, { panels: views(3) })
+    const everything = page.locator('.mc-tab-list, .mc-tab')
+    await expectSteadyWidth(everything, () => tab(page, 'View 3').click())
+    await expectSteadyWidth(everything, () => tab(page, 'View 1').click())
+  })
+
+  test('the focus ring shows on the focused tab, in light and dark', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { panels: views(2) })
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.getByRole('link', { name: 'Before' }).focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      const ring = await page.evaluate(() => {
+        const s = getComputedStyle(document.activeElement!)
+        return [s.outlineStyle, s.outlineWidth]
+      })
+      expect(ring, scheme).toEqual(['solid', '2px'])
+    }
+  })
+})
+
+test('panel mode joins the chosen tab to its panel, and link mode frames nothing below, in light and dark', async ({
+  page,
+}) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page, { panels: views(3), defaultValue: 'view-2' })
+    const join = await page.evaluate(() => {
+      const chosen = document.querySelector('.mc-tab[aria-selected="true"]')!
+      const panel = document.querySelector('[role="tabpanel"]')!
+      const t = getComputedStyle(chosen)
+      const p = getComputedStyle(panel)
+      return {
+        fills: [t.backgroundColor, p.backgroundColor],
+        between: [t.borderBottomColor, p.borderTopWidth],
+        sides: [t.borderLeftWidth, p.borderLeftWidth],
+        edges: [
+          chosen.getBoundingClientRect().bottom,
+          panel.getBoundingClientRect().top,
+        ],
+      }
+    })
+    expect(join.fills[0], scheme).toBe(join.fills[1])
+    expect(join.fills[0], scheme).not.toBe('rgba(0, 0, 0, 0)')
+    expect(join.between, scheme).toEqual(['rgba(0, 0, 0, 0)', '0px'])
+    expect(join.sides, scheme).toEqual(['1px', '1px'])
+    expect(join.edges[0], scheme).toBeCloseTo(join.edges[1]!, 1)
+
+    await mount(page, { links: pages(3, 1) })
+    const frame = await page.evaluate(() => {
+      const nav = document.querySelector('.mc-tab-links')!
+      const below = nav.nextElementSibling!
+      const widths = (el: Element) => {
+        const s = getComputedStyle(el)
+        return [
+          s.borderTopWidth,
+          s.borderRightWidth,
+          s.borderBottomWidth,
+          s.borderLeftWidth,
+        ]
+      }
+      return { nav: widths(nav), below: widths(below) }
+    })
+    expect(frame.nav, scheme).toEqual(['0px', '0px', '1px', '0px'])
+    expect(frame.below, scheme).toEqual(['0px', '0px', '0px', '0px'])
+  }
+})
+
+test('at 375px a bar wider than its row scrolls itself, the page does not, and the current or chosen tab is in view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  for (const [mode, props, current] of [
+    ['links', { links: pages(9, 7) }, '.mc-tab-links [aria-current="page"]'],
+    [
+      'panels',
+      { panels: views(9), defaultValue: 'view-8' },
+      '.mc-tab[aria-selected="true"]',
+    ],
+  ] as const) {
+    await mount(page, props)
+    const seen = () =>
+      page.evaluate((current) => {
+        const tab = document.querySelector(current)!
+        const bar = tab.parentElement!
+        const outer = bar.getBoundingClientRect()
+        const inner = tab.getBoundingClientRect()
+        return {
+          bar: bar.scrollWidth > bar.clientWidth,
+          page:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
+          inView:
+            inner.left >= outer.left - 1 && inner.right <= outer.right + 1,
+        }
+      }, current)
+    await expect
+      .poll(seen, { message: mode })
+      .toEqual({ bar: true, page: false, inView: true })
+  }
+})
+
+test('re-rendering a link bar with the same links leaves a scrolled bar where the reader put it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mount(page, { links: pages(9, 7) })
+  const bar = page.locator('.mc-tab-links')
+  await expect
+    .poll(() => bar.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0)
+  await bar.evaluate((el) => (el.scrollLeft = 0))
+  await mount(page, { links: pages(9, 7) })
+  await page.waitForTimeout(200)
+  expect(await bar.evaluate((el) => el.scrollLeft)).toBe(0)
+})
+
+test('axe passes in link and panel mode, in light and dark', async ({
+  page,
+}) => {
+  for (const [mode, props] of [
+    ['links', { links: pages(3, 1) }],
+    ['panels', { panels: views(3), defaultValue: 'view-2' }],
+  ] as const) {
+    await mount(page, props)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        `${mode}, ${scheme}`,
+      ).toEqual([])
+    }
+  }
+})
