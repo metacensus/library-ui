@@ -2,12 +2,13 @@
 // resolved field by field.
 import {
   Button,
+  Card,
   Checkbox,
   Notice,
   SegmentedControl,
+  StatusChip,
 } from '@metacensus/library-ui'
 import { useState, type ReactNode } from 'react'
-import { Card, StatusChip } from '../cards/parts'
 import { Named, XrayContext } from '../choice/parts'
 import { StatusLine } from '../feedback/parts'
 import { DiffLegend, ListDiff, TextDiff } from './parts'
@@ -372,8 +373,9 @@ function Resolver({
         >
           <Card
             title={`${matching.length} fields match`}
+            level={3}
             collapsible
-            summary={matching.map((f) => f.label).join(', ')}
+            foldedSummary={matching.map((f) => f.label).join(', ')}
           >
             <dl className="cp-same">
               {matching.map((f) => (
