@@ -791,6 +791,7 @@
   .mc-stepper {
     --mc-stepper-point: 0.75rem;
     container-type: inline-size;
+    inline-size: 100%;
     display: flex;
     margin: 0;
     padding: 0;

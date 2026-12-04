@@ -204,3 +204,37 @@ test('axe finds nothing with the first, a middle and every step done, in light a
     }
   }
 })
+
+test('it fills a shrink-to-fit parent, a flex row and a PageHeader status, and shows every label', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.evaluate((steps) => {
+    const { ui, h, mount } = window.harness
+    const stepper = (label: string) =>
+      h(ui.Stepper, { label, steps, current: 1 })
+    mount(
+      h(
+        'main',
+        null,
+        h('div', { style: { display: 'flex' } }, stepper('In a row')),
+        h(ui.PageHeader, {
+          title: 'Task',
+          status: stepper('In a header'),
+        }),
+      ),
+    )
+  }, steps)
+  for (const name of ['In a row', 'In a header']) {
+    const bar = page.getByRole('list', { name })
+    const rem = await bar.evaluate((el) =>
+      parseFloat(getComputedStyle(document.documentElement).fontSize),
+    )
+    expect((await bar.boundingBox())!.width, name).toBeGreaterThan(30 * rem)
+    for (const step of steps)
+      expect(
+        (await bar.getByText(step, { exact: true }).boundingBox())!.width,
+        `${name}: ${step}`,
+      ).toBeGreaterThan(20)
+  }
+})
