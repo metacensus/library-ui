@@ -24,7 +24,7 @@ const mountChart = async (page: Page, width = '100%') => {
           'main',
           null,
           h('h1', null, 'Chart'),
-          h('button', { type: 'button' }, 'Before'),
+          h(ui.Button, { variant: 'secondary' }, 'Before'),
           h(
             'div',
             { id: 'box', style: { width } },
