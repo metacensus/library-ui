@@ -166,9 +166,11 @@ test.describe('a collapsible card', () => {
     await page.locator('summary').focus()
     await page.keyboard.press('Enter')
     await expect(details(page)).toHaveJSProperty('open', true)
+    await expect.poll(() => page.evaluate(() => window.calls.length)).toBe(1)
     expect(await ring(page, 'details')).not.toBe('none')
     await page.keyboard.press('Space')
     await expect(details(page)).toHaveJSProperty('open', false)
+    await expect.poll(() => page.evaluate(() => window.calls.length)).toBe(2)
     await page.locator('summary').click()
     await expect(details(page)).toHaveJSProperty('open', true)
     // Toggle fires on a later task; the poll waits for the last.
