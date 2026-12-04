@@ -803,8 +803,11 @@ test('a page remounted while its last load is destroyed raises no unhandled reje
     page: 500,
   }
   const held: (() => Promise<void>)[] = []
+  // The first two ranges are the document's: its head and its xref. Later ones
+  // are page 500's, and wait.
+  let ranges = 0
   await page.route(`**${url}`, (route) =>
-    route.request().headers().range === 'bytes=0-65535'
+    ++ranges <= 2
       ? route.continue()
       : held.push(() => route.continue().catch(() => {})),
   )

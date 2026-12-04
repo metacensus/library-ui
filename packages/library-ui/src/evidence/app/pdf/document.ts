@@ -41,7 +41,7 @@ type Entry = {
 
 const registry = new Map<string, Entry>()
 
-// A destroyed loading task never settles, so a lost range settles the document.
+// pdf.js gives a range no way to fail, so a lost range settles the document.
 function load(key: string, source: PdfSource): Entry {
   let lose!: (error: PdfError) => void
   const lost = new Promise<never>((_, reject) => (lose = reject))
@@ -67,10 +67,16 @@ function load(key: string, source: PdfSource): Entry {
 }
 
 // A release and a re-open within one tick, as a re-render makes, keep it open.
+// A load in progress finishes first: pdf.js's worker throws, unhandled, when a
+// destroy reaches it mid-load.
 function release(entry: Entry) {
   entry.holds--
   setTimeout(() => {
-    if (!entry.holds) close(entry)
+    if (!entry.holds)
+      void entry.document.then(
+        () => entry.holds || close(entry),
+        () => {},
+      )
   })
 }
 
