@@ -48,9 +48,12 @@ export const triggerButton = (
   </Button>
 )
 
-/** The panel's place and class, shared with Popover. React Aria sets a
- *  z-index inline; dropping it leaves `.mc-popover`'s layer. */
-export const panel = ({ align = 'start', className }: TriggerProps) => ({
+/** The panel's place and class, shared with Popover and EntityRef's preview.
+ *  React Aria sets a z-index inline; dropping it leaves `.mc-popover`'s layer. */
+export const panel = ({
+  align = 'start',
+  className,
+}: Pick<TriggerProps, 'align' | 'className'>) => ({
   placement: `bottom ${align}` as const,
   className: cn('mc-popover', className),
   style: { zIndex: undefined },

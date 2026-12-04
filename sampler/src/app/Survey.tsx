@@ -4,6 +4,7 @@ import {
   Chip,
   CiteThisPage,
   DescriptionList,
+  EntityRef,
   IconButton,
   PageHeader,
   SegmentedControl,
@@ -94,7 +95,18 @@ export default function Survey({
                   value: survey.responses.toLocaleString('en'),
                 },
                 { label: 'Licence', value: survey.licence },
-                { label: 'Steward', value: steward.name },
+                {
+                  label: 'Steward',
+                  value: (
+                    <EntityRef
+                      href="#/people"
+                      kind="Person"
+                      facts={[steward.role]}
+                    >
+                      {steward.name}
+                    </EntityRef>
+                  ),
+                },
                 { label: 'Published', value: survey.published },
               ]}
             />

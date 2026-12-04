@@ -934,6 +934,33 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
   }
 })
 
+test('an EntityRef renders a link whose text opens with its hidden kind, with no script, and a popup only with facts or a status', () => {
+  const ref = (props) =>
+    renderToString(
+      h(ui.EntityRef, { href: '/papers/1', kind: 'Paper', ...props }, 'Dosing'),
+    )
+  for (const props of [
+    { facts: ['2 pages'] },
+    { status: { tone: 'positive', label: 'Done' } },
+  ]) {
+    const html = ref(props)
+    const link = /^<a [^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [
+      'href="/papers/1"',
+      'aria-haspopup="dialog"',
+      'aria-expanded="false"',
+    ])
+      assert.ok(link.includes(attribute), attribute)
+    assert.equal(text(html), 'Paper: Dosing')
+    assert.doesNotMatch(html, /role="dialog"|<script/)
+  }
+  const plain = ref({ linkProps: { rel: 'next', 'data-probe': 'x' } })
+  assert.match(
+    plain,
+    /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
+  )
+})
+
 const surveys = Array.from({ length: 30 }, (_, i) => ({
   id: i,
   name: `Wave ${i + 1}`,
