@@ -2,40 +2,12 @@
 import { Button, Compare, StatusLine, type CompareField } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import { Reviewed, REVIEW, REVIEWERS } from '../records/Compares.tsx'
 
 export const shows = ['Compare', 'differingFields']
 export const rule =
   'Compare lays two versions of one record field by field and keeps one version of each field that differs; one text against another alone is a TextDiff.'
 
-const note =
-  'Severe toxicity was 46% in carriers against 22% in non-carriers, consistent with the guideline. Table 1 gives the counts.'
-const reviewers = [
-  { name: 'Reviewer A', pick: 'A’s' },
-  { name: 'Reviewer B', pick: 'B’s' },
-] as const
-const review: CompareField[] = [
-  { id: 'verdict', label: 'Verdict', kind: 'value', values: ['Supports', 'Qualifies'] },
-  { id: 'level', label: 'Level of evidence', kind: 'value', values: ['1B', '1B'] },
-  { id: 'cohort', label: 'Cohort size', kind: 'value', values: ['1,284', '1,284'] },
-  {
-    id: 'note',
-    label: 'Note',
-    kind: 'text',
-    values: [
-      note,
-      'Severe toxicity was 46% in carriers against 22% in non-carriers, but the cohort was not randomised. Table 1 gives the counts by starting dose.',
-    ],
-  },
-  {
-    id: 'passages',
-    label: 'Linked passages',
-    kind: 'list',
-    values: [
-      ['Abstract, p. 1', 'Table 1, p. 2', 'Results, p. 2'],
-      ['Abstract, p. 1', 'Table 1, p. 2', 'Discussion, p. 2'],
-    ],
-  },
-]
 const refused: CompareField[] = [
   { id: 'name', label: 'Name', kind: 'value', values: ['Housing wave 3', 'Housing wave 3'] },
   { id: 'licence', label: 'Licence', kind: 'value', values: ['CC BY 4.0', 'CC0 1.0'] },
@@ -62,12 +34,12 @@ const none = () => {}
   props="versions: [{ name, pick, only? }, { name, pick, only? }]; fields: { id, label, kind: value | text | list, values, render? (value) }[]; value and onChange, by field id 'a' | 'b'; level; keepAll: [words, words]; className. differingFields(fields) is the ids that differ."
 >
   <Fragment slot="variants">
-    <Example id="reviewers" title="Two reviewers">
+    <Example id="reviewers" title="Two reviewers, hydrated">
       <p class="note">
-        The answers are invented. A verdict is shown whole in each version; the note keeps most of
-        its words, so one line shows its change; the passages differ by an item.
+        The answers are invented. A verdict is shown whole in each version; the note is rewritten,
+        so its versions sit side by side; the passages differ by an item.
       </p>
-      <Compare versions={reviewers} fields={review} value={{}} onChange={none} level={4} />
+      <Reviewed client:load />
     </Example>
     <Example id="refused" title="A refused save">
       <StatusLine state="failed">
@@ -95,7 +67,7 @@ const none = () => {}
   <Fragment slot="states">
     <Example id="stacked" title="Below 40rem of its own width, stacked">
       <div class="narrow">
-        <Compare versions={reviewers} fields={review} value={{ verdict: 'b' }} onChange={none} level={4} />
+        <Compare versions={REVIEWERS} fields={REVIEW} value={{ verdict: 'b' }} onChange={none} level={4} />
       </div>
     </Example>
     <Example id="resolved" title="Every difference resolved">
@@ -108,7 +80,7 @@ const none = () => {}
       />
     </Example>
     <Example id="nothing" title="Nothing differs">
-      <Compare versions={reviewers} fields={review.slice(1, 3)} value={{}} onChange={none} level={4} />
+      <Compare versions={REVIEWERS} fields={REVIEW.slice(1, 3)} value={{}} onChange={none} level={4} />
     </Example>
   </Fragment>
 </CataloguePage>

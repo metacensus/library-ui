@@ -1143,6 +1143,15 @@ const reviewed = [
     kind: 'list',
     values: [
       ['A', 'B'],
+      ['B', 'C'],
+    ],
+  },
+  {
+    id: 'order',
+    label: 'Order',
+    kind: 'list',
+    values: [
+      ['A', 'B'],
       ['B', 'A'],
     ],
   },
@@ -1168,7 +1177,7 @@ const groups = (html) =>
     ),
   )
 
-test('differingFields gives the ids a reader sees differ: a value at all, a text by more than spacing, a list by its keys or their order', () => {
+test('differingFields gives the ids a reader sees differ: a value at all, a text by more than spacing, a list by which keys it holds', () => {
   assert.deepEqual(ui.differingFields(reviewed), [
     'verdict',
     'note',
@@ -1208,7 +1217,7 @@ test('a Compare renders each differing field as a group under its heading, a val
   assert.doesNotMatch(html, /<button|<script/)
   assert.match(
     html,
-    /<details class="mc-card-box mc-card-fold"><summary[^>]*><h3[^>]*>2 fields match<\/h3><span class="mc-card-folded">Level, Spacing<\/span>/,
+    /<details class="mc-card-box mc-card-fold"><summary[^>]*><h3[^>]*>3 fields match<\/h3><span class="mc-card-folded">Level, Spacing, Order<\/span>/,
   )
   assert.match(
     html,
@@ -1227,6 +1236,12 @@ test('a Compare offers keepAll only for two or more differences, and says when e
   assert.match(
     compare({ value: all }),
     /mc-status-line-done"><div role="status"[^>]*>.*<span>All 4 differences resolved</s,
+  )
+  assert.match(compare(), /mc-compare-head/)
+  assert.doesNotMatch(
+    compare({ fields: reviewed.slice(1, 3) }),
+    /mc-compare-head/,
+    'no column head when every difference is inline',
   )
   const none = compare({ fields: reviewed.slice(1, 2) })
   assert.doesNotMatch(none, /role="group"|mc-compare-legend/)

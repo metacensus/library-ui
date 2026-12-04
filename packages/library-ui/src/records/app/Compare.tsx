@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useId, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { Button } from '../../controls/Button.js'
 import { SegmentedControl } from '../../controls/SegmentedControl.js'
 import { StatusChip } from '../../feedback/StatusChip.js'
@@ -55,35 +55,33 @@ type CompareProps = {
 const keyOf = (item: ListItem) => (typeof item === 'string' ? item : item.key)
 const words = (text: string) => tokens(text).filter(isWord).length
 
-/** Whether a reader would see the field's versions differ: a value at all, a
- *  text by more than spacing, a list by its keys or their order. */
-function differs({ kind, values }: CompareField) {
-  if (kind === 'list') {
-    const [a, b] = values
-    return (
-      a.length !== b.length || a.some((item, i) => keyOf(item) !== keyOf(b[i]!))
-    )
+/** How a field shows: not at all among the differences, as one inline line
+ *  of a text whose versions keep two thirds of their words, or in two
+ *  columns. A value differs at all, a text by more than spacing, a list by
+ *  which keys it holds. */
+function layout(field: CompareField): 'same' | 'inline' | 'columns' {
+  if (field.kind === 'value')
+    return field.values[0] === field.values[1] ? 'same' : 'columns'
+  if (field.kind === 'list') {
+    const [a, b] = field.values.map((items) => new Set(items.map(keyOf)))
+    return a!.size === b!.size && [...a!].every((key) => b!.has(key))
+      ? 'same'
+      : 'columns'
   }
-  const [a, b] = values
-  if (kind === 'value') return a !== b
-  return diffWords(a, b).some(
-    (part) => part.kind !== 'same' && /\S/.test(part.text),
-  )
+  const [a, b] = field.values
+  const parts = diffWords(a, b)
+  if (!parts.some((part) => part.kind !== 'same' && /\S/.test(part.text)))
+    return 'same'
+  const kept = parts
+    .filter((part) => part.kind === 'same')
+    .reduce((n, part) => n + words(part.text), 0)
+  return 3 * kept >= 2 * Math.max(words(a), words(b)) ? 'inline' : 'columns'
 }
 
 /** The ids of the fields whose versions differ: with none, there is nothing to
  *  compare. */
 export const differingFields = (fields: readonly CompareField[]) =>
-  fields.filter(differs).map(({ id }) => id)
-
-/** Whether both versions of a text keep two thirds of their words, so one line
- *  shows the change. */
-function inline([a, b]: readonly [string, string]) {
-  const kept = diffWords(a, b)
-    .filter((part) => part.kind === 'same')
-    .reduce((n, part) => n + words(part.text), 0)
-  return 3 * kept >= 2 * Math.max(words(a), words(b))
-}
+  fields.filter((field) => layout(field) !== 'same').map(({ id }) => id)
 
 /** One version of `field`: the first with its removals, or the second with its
  *  additions. */
@@ -126,8 +124,12 @@ export function Compare({
     removed: a.only ?? `only in ${a.name}`,
     added: b.only ?? `only in ${b.name}`,
   }
-  const differing = fields.filter(differs)
-  const matching = fields.filter((field) => !differing.includes(field))
+  const layouts = useMemo(
+    () => new Map(fields.map((f) => [f, layout(f)])),
+    [fields],
+  )
+  const differing = fields.filter((field) => layouts.get(field) !== 'same')
+  const matching = fields.filter((field) => layouts.get(field) === 'same')
   const resolved = differing.filter((field) => value[field.id]).length
   const keep = (pick: Pick) =>
     onChange(Object.fromEntries(differing.map((field) => [field.id, pick])))
@@ -154,10 +156,12 @@ export function Compare({
       )}
       {differing.length > 0 && (
         <div className="mc-compare-fields">
-          <div className="mc-compare-head" aria-hidden="true">
-            <span>{a.name}</span>
-            <span>{b.name}</span>
-          </div>
+          {differing.some((field) => layouts.get(field) === 'columns') && (
+            <div className="mc-compare-head" aria-hidden="true">
+              <span>{a.name}</span>
+              <span>{b.name}</span>
+            </div>
+          )}
           {differing.map((field, i) => {
             const kept = value[field.id]
             return (
@@ -176,7 +180,7 @@ export function Compare({
                 >
                   {kept ? 'Resolved' : 'Differs'}
                 </StatusChip>
-                {field.kind === 'text' && inline(field.values) ? (
+                {field.kind === 'text' && layouts.get(field) === 'inline' ? (
                   <p className="mc-compare-inline">
                     <TextDiff
                       before={field.values[0]}

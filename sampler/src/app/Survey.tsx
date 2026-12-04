@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -147,7 +148,7 @@ export default function Survey({
           {
             value: 'details',
             label: 'Edit details',
-            panel: <Details survey={survey} />,
+            panel: <EditDetails survey={survey} />,
           },
         ]}
       />
@@ -180,15 +181,19 @@ const compared = (mine: Details, theirs: Details): CompareField[] => [
 
 /** The survey's details, edited and saved. The sample's other steward saved
  *  them first, so the first save is refused, and Compare resolves the two. */
-function Details({ survey }: { survey: SurveyData }) {
+function EditDetails({ survey }: { survey: SurveyData }) {
   const first = savedFirst(survey)
   const [saved, setSaved] = useState<Details>(first.survey)
   const [read, setRead] = useState<Details>(survey)
   const [mine, setMine] = useState(read)
-  const [line, setLine] = useState<'idle' | 'failed' | 'done'>('idle')
+  const [line, setLine] = useState<'idle' | 'refused' | 'unresolved' | 'done'>(
+    'idle',
+  )
   const [resolution, setResolution] = useState<CompareResolution>()
   const refused = useRef<HTMLHeadingElement>(null)
   const comparing = resolution !== undefined
+  const fields = useMemo(() => compared(mine, saved), [mine, saved])
+  const left = differingFields(fields).filter((id) => !resolution?.[id]).length
   useEffect(() => refused.current?.focus(), [comparing])
 
   const store = (details: Details) => {
@@ -201,6 +206,7 @@ function Details({ survey }: { survey: SurveyData }) {
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (resolution) {
+      if (left > 0) return setLine('unresolved')
       const kept = (key: keyof Details) =>
         (resolution[key] === 'a' ? mine : saved)[key]
       return store({
@@ -209,9 +215,9 @@ function Details({ survey }: { survey: SurveyData }) {
         note: kept('note'),
       })
     }
-    if (read === saved || differingFields(compared(mine, saved)).length === 0)
+    if (read === saved || differingFields(fields).length === 0)
       return store(mine)
-    setLine('failed')
+    setLine('refused')
   }
   const edit =
     (key: keyof Details) =>
@@ -236,9 +242,12 @@ function Details({ survey }: { survey: SurveyData }) {
                 only: 'only in theirs',
               },
             ]}
-            fields={compared(mine, saved)}
+            fields={fields}
             value={resolution}
-            onChange={setResolution}
+            onChange={(next) => {
+              setResolution(next)
+              setLine('idle')
+            }}
             level={3}
             keepAll={['Keep all mine', 'Take all theirs']}
           />
@@ -266,24 +275,28 @@ function Details({ survey }: { survey: SurveyData }) {
       <div className="app-save">
         <Button type="submit">Save</Button>
         <StatusLine
-          state={line}
+          state={line === 'refused' || line === 'unresolved' ? 'failed' : line}
           fix={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setResolution({})
-                setLine('idle')
-              }}
-            >
-              Compare with theirs
-            </Button>
+            line === 'refused' && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setResolution({})
+                  setLine('idle')
+                }}
+              >
+                Compare with theirs
+              </Button>
+            )
           }
         >
-          {line === 'failed'
+          {line === 'refused'
             ? `Not saved: ${first.by.name} saved this survey at ${first.at}. Your edits are still here.`
-            : line === 'done'
-              ? 'Saved.'
-              : 'Not saved yet.'}
+            : line === 'unresolved'
+              ? `Not saved: keep a version of each field first. ${left} still ${left === 1 ? 'differs' : 'differ'}.`
+              : line === 'done'
+                ? 'Saved.'
+                : 'Not saved yet.'}
         </StatusLine>
       </div>
     </form>
