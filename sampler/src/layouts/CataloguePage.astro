@@ -18,7 +18,7 @@ const sections = [
 <Sampler title={element}>
   <h1>{element}</h1>
   <p class="rule">{rule}</p>
-  {props && <p>Props: <code>{props}</code></p>}
+  {props && <p class="props">Props: <code>{props}</code></p>}
   {
     others.length > 0 && (
       <p>
@@ -43,6 +43,11 @@ const sections = [
 </Sampler>
 
 <style>
+  h1,
+  .rule,
+  .props {
+    overflow-wrap: anywhere;
+  }
   .rule {
     max-width: 40rem;
     font-size: 1.125rem;

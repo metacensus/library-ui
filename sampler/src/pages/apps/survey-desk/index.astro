@@ -5,6 +5,7 @@ import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
 import '@metacensus/library-ui/pdf.css'
 import App from '../../../app/App'
+import ModeBanner from '../../../components/ModeBanner.astro'
 
 export const title = 'Survey desk'
 export const summary =
@@ -18,10 +19,11 @@ export const summary =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} · Sampler</title>
+    <title>{title} · Pretend app · Sampler</title>
     <script is:inline set:html={displayScript} />
   </head>
   <body>
+    <ModeBanner />
     <App client:only="react">
       <LoadingState slot="fallback" label="Loading Survey desk" />
     </App>
