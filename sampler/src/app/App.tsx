@@ -90,7 +90,7 @@ export default function App() {
     <>
       <Header
         homeHref="#/surveys"
-        nav={<span className="sampler-title">Sample UI elements</span>}
+        nav={<span className="sampler-title">Survey desk</span>}
         actions={
           <>
             <Popover trigger="Help" variant="text" className="app-help">
