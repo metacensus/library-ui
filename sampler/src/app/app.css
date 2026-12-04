@@ -13,7 +13,8 @@
   max-width: 20rem;
 }
 .app-toolbar,
-.app-actions {
+.app-actions,
+.app-save {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
