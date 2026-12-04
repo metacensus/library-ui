@@ -1,13 +1,18 @@
 ---
 import Footer from '@metacensus/library-ui-astro/Footer.astro'
 import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
-import { DisplayControls, Header, displayScript } from '@metacensus/library-ui'
+import {
+  DisplayControls,
+  Header,
+  SectionShell,
+  displayScript,
+} from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
 import ModeBanner from '../components/ModeBanner.astro'
-import { modeOf, pages } from '../pages'
+import { modeOf } from '../pages'
 
 const { title } = Astro.props
 const here = Astro.url.pathname.replace(/\/$/, '') || '/'
@@ -28,16 +33,19 @@ const page = title === 'Sampler' ? 'Home' : title
     <Header>
       <span slot="nav" class="sampler-title">Sample UI elements</span>
     </Header>
-    <nav class="mc-section-bar" aria-label="Sampler">
-      {
-        pages.map(({ href, label }) => (
-          <a href={href} aria-current={href === here ? 'page' : undefined}>
-            {label}
-          </a>
-        ))
-      }
-    </nav>
-    <main><slot /></main>
+    {
+      Astro.slots.has('rail') ? (
+        // @ts-expect-error Astro passes the rail slot as the `rail` prop.
+        <SectionShell>
+          <slot name="rail" slot="rail" />
+          <slot />
+        </SectionShell>
+      ) : (
+        <main>
+          <slot />
+        </main>
+      )
+    }
     <Footer origin={organization.url} />
     <DisplayControls client:visible />
   </body>

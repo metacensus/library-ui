@@ -1,17 +1,24 @@
 ---
-import { Button, Chip, MetaCensusMark } from '@metacensus/library-ui'
+import { Button, MetaCensusMark } from '@metacensus/library-ui'
 import Sampler from '../layouts/Sampler.astro'
-import { pages } from '../pages'
+import { byFamily, exported, listed, slug } from '../pages'
 
-const CHIPS = 6
-const modules = import.meta.glob<{ shows: string[]; rule?: string }>(
-  ['./*.astro', '!./index.astro'],
-  { eager: true },
+// Read as text, so the home page carries no page's styles.
+const sources = Object.values(
+  import.meta.glob<string>(['./*.astro', '!./index.astro'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
 )
-const page = (name: string) => modules[`./${name}.astro`]!
-const count = Object.values(modules).reduce((n, { shows }) => n + shows.length, 0)
-const reader = pages.find(({ name }) => name === 'pdf')
-const rest = pages.filter((page) => page !== reader)
+const modules = sources.map((source) => ({
+  shows: listed(source),
+  rule: exported(source, 'rule')!,
+}))
+const count = modules.reduce((n, { shows }) => n + shows.length, 0)
+const families = byFamily(
+  modules.map(({ shows, rule }) => ({ element: shows[0]!, rule })),
+)
 ---
 
 <Sampler title="Sampler">
@@ -20,29 +27,14 @@ const rest = pages.filter((page) => page !== reader)
     <div>
       <h1>Sampler</h1>
       <p class="lede">
-        Every published element of <code>@metacensus/library-ui</code> and <code>@metacensus/library-ui-astro</code>, {count} in all, on {pages.length} pages. Each page renders the source in <code>packages/</code>, so an
+        Every published element of <code>@metacensus/library-ui</code> and <code>@metacensus/library-ui-astro</code>, {count} in all, on {modules.length} pages. Each page renders the source in <code>packages/</code>, so an
         edit there shows here on save.
       </p>
       <p class="actions">
-        {reader && <Button href={reader.href}>Open the PDF reader</Button>}
-        <Button variant="secondary" href="#elements">Browse the elements</Button>
+        <Button href="#elements">Browse the elements</Button>
       </p>
     </div>
   </section>
-
-  {
-    reader && (
-      <a class="card feature" href={reader.href} aria-labelledby="card-pdf">
-        <h2 id="card-pdf">{reader.label}</h2>
-        <p>
-          Generated papers, from a clean two-column article to a scan copied past legibility, with
-          annotations in every mark style. Pick a paper, a look and a colour; select text to see
-          the anchor it makes.
-        </p>
-        <ul class="chips">{page(reader.name).shows.map((name) => <li><Chip>{name}</Chip></li>)}</ul>
-      </a>
-    )
-  }
 
   <a class="card feature" href="/apps/" aria-labelledby="card-apps">
     <h2 id="card-apps">Pretend apps</h2>
@@ -52,33 +44,26 @@ const rest = pages.filter((page) => page !== reader)
     </p>
   </a>
 
-  <h2 class="section" id="elements">Elements</h2>
-  <ul class="grid">
+  <div id="elements">
     {
-      rest.map(({ name, href, label }) => {
-        const { shows, rule } = page(name)
-        return (
-          <li>
-            <a class="card" href={href} aria-labelledby={`card-${name}`}>
-              <h3 id={`card-${name}`}>{rule ? shows[0] : label}</h3>
-              {rule ? (
-                <p>{rule}</p>
-              ) : (
-                <ul class="chips">
-                  {shows.slice(0, CHIPS).map((name) => (
-                    <li>
-                      <Chip family="grey">{name}</Chip>
-                    </li>
-                  ))}
-                  {shows.length > CHIPS && <li class="more">and {shows.length - CHIPS} more</li>}
-                </ul>
-              )}
-            </a>
-          </li>
-        )
-      })
+      families.map(({ id, name, holds, elements }) => (
+        <section class="family" aria-labelledby={id}>
+          <h2 id={id}>{name}</h2>
+          <p class="holds">{holds}</p>
+          <ul class="grid">
+            {elements.map(({ element, rule }) => (
+              <li>
+                <a class="card" href={`/${slug(element)}`} aria-labelledby={`card-${slug(element)}`}>
+                  <h3 id={`card-${slug(element)}`}>{element}</h3>
+                  <p>{rule}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
     }
-  </ul>
+  </div>
 </Sampler>
 
 <style>
@@ -110,8 +95,7 @@ const rest = pages.filter((page) => page !== reader)
   }
   .hero,
   .feature,
-  .section,
-  .grid {
+  .family {
     max-width: 60rem;
     margin-inline: auto;
   }
@@ -135,15 +119,15 @@ const rest = pages.filter((page) => page !== reader)
     margin: 0 0 0.5rem;
     color: var(--mc-ink-accent);
   }
-  .feature + .feature {
-    margin-top: 1rem;
-  }
   .card p {
     color: var(--mc-ink-secondary);
     max-width: 40rem;
   }
-  .section {
+  .family {
     margin-top: 2.5rem;
+  }
+  .holds {
+    color: var(--mc-ink-secondary);
   }
   ul {
     list-style: none;
@@ -153,17 +137,6 @@ const rest = pages.filter((page) => page !== reader)
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
     gap: 1rem;
-  }
-  .more {
-    color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
-    align-self: center;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin: 0;
   }
   @media (max-width: 40rem) {
     .hero {

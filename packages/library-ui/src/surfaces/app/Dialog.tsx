@@ -22,6 +22,9 @@ type DialogProps = Naming &
      *  on the backdrop; not when `open` goes false. */
     onClose: () => void
     closeLabel?: ReactNode
+    /** Whether the header shows a close button; `false` leaves Escape and the
+     *  backdrop as the ways out. */
+    closeControl?: boolean
   }
 
 /** A modal on the native `<dialog>`: the browser gives the inert background,
@@ -34,6 +37,7 @@ export function Dialog({
   title,
   label,
   closeLabel = 'Close',
+  closeControl = true,
   className,
   children,
   ...props
@@ -91,16 +95,20 @@ export function Dialog({
         pressedOutside.current = false
       }}
     >
-      <div className="mc-dialog-header">
-        {title !== undefined && (
-          <h2 id={headingId} className="mc-dialog-title">
-            {title}
-          </h2>
-        )}
-        <Button variant="secondary" onClick={() => ref.current!.close()}>
-          {closeLabel}
-        </Button>
-      </div>
+      {(title !== undefined || closeControl) && (
+        <div className="mc-dialog-header">
+          {title !== undefined && (
+            <h2 id={headingId} className="mc-dialog-title">
+              {title}
+            </h2>
+          )}
+          {closeControl && (
+            <Button variant="secondary" onClick={() => ref.current!.close()}>
+              {closeLabel}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="mc-dialog-body">{children}</div>
     </dialog>
   )

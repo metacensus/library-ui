@@ -2,7 +2,12 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
 
-type Opts = { open: boolean; title?: string; label?: string }
+type Opts = {
+  open: boolean
+  title?: string
+  label?: string
+  closeControl?: boolean
+}
 
 /** Mounts a page with a trigger and a Dialog whose `onClose` is logged and
  *  closes it, as a parent would. */
@@ -76,6 +81,20 @@ test('the close control closes it once', async ({ page }) => {
   await show(page, { open: true, label: 'Source' })
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(dialog(page)).toBeHidden()
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('with closeControl false it has no close button and Escape still closes it', async ({
+  page,
+}) => {
+  await show(page, { open: false, title: 'Note', closeControl: false })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Close' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
   await expect.poll(() => calls(page)).toBe(1)
 })
 
