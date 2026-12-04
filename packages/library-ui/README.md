@@ -370,12 +370,32 @@ A minor bump under 0.x. It adds `Card`, one card that is plain, a link or collap
 
 No consumer in the organization imports `DisclosureCard`.
 
+It adds `Tabs`, `ConfirmDialog` and `ChoiceCards`.
+
+- `Tabs` names its views under a `label`. With `links` it is a bar of links to other addresses, which renders on the server with no `client:` directive; `SectionShell`'s links bar is this bar. With `panels` it swaps a view in place and never changes the address; it needs `client:load` or `client:visible`.
+- `ConfirmDialog` asks before a step that cannot be taken back here: an `alertdialog` with `title`, its body as `children`, `confirmLabel`, `onConfirm` and `onCancel`, and `danger` for a step that destroys or discards.
+- `ChoiceCards` picks one of a few options that each need a sentence. Each option takes a `description` and a `tone`, and the group takes `onCommit`. `description` is required and `tone` is optional, `neutral` when absent. It takes the Choice family's shared props, and like `SegmentedControl` it renders native radios, so it renders with no `client:` directive; hydrate it (`client:visible`) where the page reacts to `onChange` or `onCommit`.
+
+`Dialog` gains `closeControl`, which is `true` by default. A `Dialog` that does not pass it renders the same header and close button as before; `closeControl={false}` removes the close button and leaves Escape and the backdrop as the ways out.
+
 ### 0.24.0
 
 - `StatusChip`, one state said in words with a drawn glyph for its tone.
 - `Tone`, the type of the five tones: `positive`, `progress`, `caution`, `problem` and `neutral`.
 - The `--mc-tone-*` roles, a `-fill` and an `-ink` for each tone, so every toned element reads one map.
 - The gold tint pair, `--mc-tint-gold-fill` and `--mc-tint-gold-ink`, which the caution tone uses.
+- `Stepper`, one bar cut into chevrons that shows where a record is in an ordered process. It is never clicked.
+- `ToggleGroup`, any number of options switched on or off, each its own pill. It is an app component and needs `client:load` or `client:visible`.
+- The Choice family's shared props. `SegmentedControl`, `RadioGroup` and `ToggleGroup` each take `label`, `options`, `name`, `disabled`, `aria-describedby` and `className`, and a value typed by the options' values.
+- `SegmentedControl` works with no `client:` directive: it renders native radios on the server, and a click or an arrow key checks an option with no JS.
+
+`SegmentedControl` and `RadioGroup` change in ways that can break a consumer.
+
+- `RadioGroup`'s `legend={x}` becomes `label={x}`. Its `name` is now optional: one is generated when it is absent.
+- An option's `label` must be a string, in both. It is the option's accessible name, so its width and its words hold. An option whose `label` was a node moves that node out of the label, or into `description` on `RadioGroup`.
+- `SegmentedControl` renders a `fieldset` of native radios under a `legend`, where it rendered React Aria's radio group. The native radio is a hidden `.mc-segment-input` inside the `.mc-segment` label, so a style on React Aria's `data-*` attributes moves to the native states on that label: `.mc-segment[data-selected]` becomes `.mc-segment:has(:checked)`, `[data-disabled]` becomes `:has(:disabled)` and `[data-focus-visible]` becomes `:has(:focus-visible)`. The library itself rings the segment on `:has(:focus)`, because WebKit does not give a radio `:focus-visible` after a click or an arrow key. The classes `mc-segmented`, `mc-segments` and `mc-segment` remain.
+
+No consumer in the organization imported `SegmentedControl` or `RadioGroup` when they shipped.
 
 ## License
 
