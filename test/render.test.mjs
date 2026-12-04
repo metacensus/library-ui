@@ -164,6 +164,10 @@ const STATIC = {
   },
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
+  Card: {
+    props: { title: 'Wave 3', level: 3, children: 'Detail' },
+    text: ['Wave 3', 'Detail'],
+  },
   Chip: { props: { children: 'Draft' }, text: ['Draft'] },
   StatusChip: {
     props: { tone: 'caution', children: 'Look again' },
@@ -172,6 +176,10 @@ const STATIC = {
   Notice: {
     props: { title: 'Heads up', children: 'Read this' },
     text: ['Heads up', 'Read this'],
+  },
+  StatusLine: {
+    props: { state: 'busy', children: 'Saving your answer' },
+    text: ['Saving your answer'],
   },
   DescriptionList: {
     props: { items: [{ label: 'Size', value: 'Large' }] },
@@ -259,10 +267,12 @@ const STATIC = {
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
+  ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
   SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   FlavorChip: {
@@ -571,6 +581,30 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
   assert.match(cropped, /aria-expanded="false"/)
 })
 
+test('a StatusLine renders both regions with no script: idle, busy and done in the status, failed in the alert with its fix after', () => {
+  const region = (html, role) =>
+    new RegExp(`<div role="${role}"[^>]*>(.*?)</div>`, 's').exec(html)[1]
+  for (const state of ['idle', 'busy', 'done']) {
+    const html = renderToString(
+      h(ui.StatusLine, { state, fix: h('button', null, 'Retry') }, 'Words'),
+    )
+    assert.match(region(html, 'status'), /Words/, state)
+    assert.equal(region(html, 'alert'), '', state)
+    assert.doesNotMatch(html, /Retry/, state)
+  }
+  const html = renderToString(
+    h(
+      ui.StatusLine,
+      { state: 'failed', fix: h('button', null, 'Retry') },
+      'Words',
+    ),
+  )
+  assert.equal(region(html, 'status'), '')
+  assert.match(region(html, 'alert'), /Words/)
+  assert.doesNotMatch(region(html, 'alert'), /Retry/)
+  assert.match(html, /Words.*Retry/s)
+})
+
 test('a Notice takes a tone: info adds its class and tone stays off the DOM', () => {
   const plain = renderToString(h(ui.Notice, null, 'Body'))
   assert.ok(!plain.includes('mc-notice-info'))
@@ -629,6 +663,37 @@ test('a DisclosureCard renders a native details with its summary first, and open
   )
   assert.doesNotMatch(closed, /role=|aria-expanded|<script/)
   assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
+})
+
+test('a Card is plain, a link its title carries, or a native details whose summary holds the heading', () => {
+  const card = (props) =>
+    renderToString(
+      h(ui.Card, { title: 'T', level: 3, ...props }, h('p', null, 'B')),
+    )
+  assert.equal(
+    card({ className: 'extra', as: 'section', meta: 'M', actions: 'A' }),
+    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions">A</div></div></section>',
+  )
+  assert.match(
+    card({ href: '/t', current: true, linkProps: { rel: 'next' } }),
+    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<\/a><\/h3>/,
+  )
+  assert.doesNotMatch(card({ href: '/t' }), /aria-current/)
+  const folded = card({
+    collapsible: true,
+    name: 'g',
+    foldedSummary: 'F',
+    level: 4,
+  })
+  assert.match(
+    folded,
+    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
+  )
+  assert.doesNotMatch(folded, /role=|aria-expanded|<script| open=""/)
+  assert.match(
+    card({ collapsible: true, defaultOpen: true }),
+    /^<article class="mc-card"><details(?=[^>]* open="")[^>]*>/,
+  )
 })
 
 test('a Checklist says each state in hidden words when read-only, and is native checkboxes with onToggle', () => {

@@ -11,7 +11,7 @@ const mount = (page: Page, storageKey = 'split', width = '50rem') =>
         Array.from({ length: 40 }, (_, i) =>
           h('p', { key: i }, `${name}, line ${i + 1}`),
         )
-      mount(
+      return mount(
         h(
           'main',
           null,
