@@ -8,12 +8,12 @@ import { expectSteadyWidth } from './rules/steady'
 import { expectSaidInWords } from './rules/words'
 
 /** Mounts a group mixing described and undescribed options, a plain group
- *  beside it. */
+ *  beside it, and resolves once React commits them. */
 const mount = async (page: Page) => {
   await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -216,14 +216,15 @@ const plan = {
   ],
 }
 
-/** Mounts Plan with `props`, its `onChange` logged to `window.calls`. */
+/** Mounts Plan with `props`, its `onChange` logged to `window.calls`, and
+ *  resolves once React commits it. */
 const mountPlan = async (page: Page, props: object) => {
   await page.goto('/')
   await page.evaluate(
     ({ plan, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -300,7 +301,7 @@ test('with value null, nothing is checked and a click reports without checking; 
   await expect(page.locator('input:checked')).toHaveCount(0)
   await page.evaluate((plan) => {
     const { ui, h, mount } = window.harness
-    mount(h(ui.RadioGroup, { ...plan, value: undefined }))
+    return mount(h(ui.RadioGroup, { ...plan, value: undefined }))
   }, plan)
   await page.getByText('Pro').click()
   await expect(option(page, 'Pro')).toBeChecked()

@@ -163,6 +163,11 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   scaleLinear: 'records',
   scaleLog: 'records',
   scaleTime: 'records',
+  Axis: 'records',
+  PointMark: 'records',
+  IntervalMark: 'records',
+  ReferenceLine: 'records',
+  Legend: 'records',
 
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',
