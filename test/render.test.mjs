@@ -185,10 +185,6 @@ const STATIC = {
     props: { items: [{ label: 'Size', value: 'Large' }] },
     text: ['Size', 'Large'],
   },
-  DisclosureCard: {
-    props: { summary: 'More', children: 'Detail' },
-    text: ['More', 'Detail'],
-  },
   Checklist: {
     props: {
       items: [
@@ -651,20 +647,6 @@ test('a DescriptionList renders div groups, a node value as given and an empty v
   assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
 })
 
-test('a DisclosureCard renders a native details with its summary first, and open as an attribute', () => {
-  const card = (props) =>
-    renderToString(
-      h(ui.DisclosureCard, { summary: 'S', ...props }, h('p', null, 'D')),
-    )
-  const closed = card({ className: 'extra' })
-  assert.equal(
-    closed,
-    '<details class="mc-disclosure extra"><summary class="mc-disclosure-summary">S</summary><div class="mc-disclosure-body"><p>D</p></div></details>',
-  )
-  assert.doesNotMatch(closed, /role=|aria-expanded|<script/)
-  assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
-})
-
 test('a Card is plain, a link its title carries, or a native details whose summary holds the heading', () => {
   const card = (props) =>
     renderToString(
@@ -1031,11 +1013,13 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   assert.doesNotMatch(tag, /aria-pressed/)
   assert.match(button, /<svg[^>]* aria-hidden="true"/)
   assert.doesNotMatch(button, /role="tooltip"|<script/)
-  opens(render({ href: '/check', variant: 'text' }), 'a', [
+  const link = opens(render({ href: '/check', variant: 'text' }), 'a', [
     'href="/check"',
     'class="mc-button mc-button-text mc-icon-button"',
     'aria-label="Check"',
   ])
+  assert.doesNotMatch(link, /aria-pressed/)
+  assert.doesNotMatch(render({ href: '/check', pressed: true }), /aria-pressed/)
   for (const pressed of [false, true])
     opens(render({ pressed }), 'button', [
       `aria-pressed="${pressed}"`,
