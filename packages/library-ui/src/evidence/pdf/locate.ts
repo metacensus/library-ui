@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import fontkit from '@pdf-lib/fontkit'
 import type { PdfAnchor, Quote } from './anchor.js'
-import { open, pdfjs } from './node.js'
+import { liberationSans, library, open } from './node.js'
 import {
   around,
   confidenceBetween,
@@ -26,15 +25,9 @@ export type Miss =
 // The text layer sets each run in a CSS family and stretches it to its width,
 // so only relative widths matter. Liberation Sans has Arial's and Helvetica's,
 // which `sans-serif` resolves to, and stands in for `serif` too.
-const sans = fontkit.create(
-  readFileSync(join(pdfjs, 'standard_fonts/LiberationSans-Regular.ttf')),
-)
+const sans = fontkit.create(readFileSync(liberationSans))
 const measure: Measure = (text, font) =>
   font === 'monospace' ? text.length : sans.layout(text).advanceWidth
-
-const { name, version } = JSON.parse(
-  readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
-) as { name: string; version: string }
 
 // `share` is one over the count of occurrences tied best.
 type Located = Omit<Found, 'agreement'> & { exact: string; share: number }
@@ -148,7 +141,7 @@ export async function locate(
       body: {
         producer,
         method: 'locate',
-        tool: confidence === undefined ? `${name}@${version}` : words!.tool,
+        tool: confidence === undefined ? library : words!.tool,
         time: new Date().toISOString(),
         confidence: share * (confidence ?? 1),
       },

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
@@ -6,6 +7,19 @@ import { dirname, join } from 'node:path'
 export const pdfjs = dirname(
   createRequire(import.meta.url).resolve('pdfjs-dist/package.json'),
 )
+
+/** The Liberation Sans `pdfjs` ships, in which its text layer and `locate`
+ *  measure a `sans-serif` run. */
+export const liberationSans = join(
+  pdfjs,
+  'standard_fonts/LiberationSans-Regular.ttf',
+)
+
+const { name, version } = JSON.parse(
+  readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
+) as { name: string; version: string }
+
+export const library = `${name}@${version}`
 
 /** `pdf` opened by pdf.js in Node, its bytes left as given. The caller
  *  destroys it. */
