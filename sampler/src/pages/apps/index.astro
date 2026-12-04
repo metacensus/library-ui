@@ -1,0 +1,31 @@
+---
+import Sampler from '../../layouts/Sampler.astro'
+
+const modules = import.meta.glob<{ title: string; summary: string }>(
+  './*/index.astro',
+  { eager: true },
+)
+const apps = Object.entries(modules)
+  .map(([path, { title, summary }]) => ({
+    title,
+    summary,
+    href: `/apps/${path.split('/')[1]}/`,
+  }))
+  .sort((a, b) => a.title.localeCompare(b.title))
+---
+
+<Sampler title="Pretend apps">
+  <h1>Pretend apps</h1>
+  <p class="note">
+    Apps composed from the library as a MetaCensus app is, on generated data.
+  </p>
+  <ul>
+    {
+      apps.map(({ title, summary, href }) => (
+        <li>
+          <a href={href}>{title}</a>: {summary}
+        </li>
+      ))
+    }
+  </ul>
+</Sampler>
