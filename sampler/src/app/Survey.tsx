@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import {
+  CheckIcon,
   Chip,
   CiteThisPage,
   DescriptionList,
+  IconButton,
   PageHeader,
   SegmentedControl,
+  SlidersIcon,
   SplitView,
+  Tooltip,
   formatBibtex,
   formatRis,
   type Citation,
@@ -27,6 +31,7 @@ export default function Survey({
   people: Person[]
 }) {
   const [view, setView] = useState<'summary' | 'questionnaire'>('summary')
+  const [checked, setChecked] = useState(false)
   const steward = people.find((p) => p.id === survey.steward)!
   const paper = papers.find((p) => p.id === survey.paper)!
   const source = { url: `/papers/${paper.file}`, sha256: paper.sha256 }
@@ -48,6 +53,21 @@ export default function Survey({
           <Chip family={STATUS_FAMILY[survey.status]}>{survey.status}</Chip>
         }
         description="Check the summary, then read the questionnaire before you cite it."
+        actions={
+          <>
+            <Tooltip label="Settings">
+              <a href="#/settings">
+                <SlidersIcon />
+              </a>
+            </Tooltip>
+            <IconButton
+              icon={<CheckIcon />}
+              label="Mark as checked"
+              pressed={checked}
+              onClick={() => setChecked(!checked)}
+            />
+          </>
+        }
       />
       <SegmentedControl
         label="View"
