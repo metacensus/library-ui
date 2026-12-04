@@ -95,6 +95,7 @@ test('a drag follows the pointer, stops at 30 and 75, focuses the divider and se
   const y = grip.y + grip.height / 2
   await page.mouse.move(grip.x + grip.width / 2, y)
   await page.mouse.down()
+  const stored = () => page.evaluate(() => localStorage.getItem('split'))
   for (const [at, share] of [
     [0.6, 60],
     [0.1, 30],
@@ -107,7 +108,9 @@ test('a drag follows the pointer, stops at 30 and 75, focuses the divider and se
       String(share),
     )
   }
+  expect(await stored()).toBeNull()
   await page.mouse.up()
+  expect(await stored()).toBe('0.4')
   await expect(divider(page)).toHaveAttribute('aria-valuenow', '40')
   await expect(divider(page)).toBeFocused()
   expect(await page.evaluate(() => String(getSelection()))).toBe('')

@@ -902,11 +902,13 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   assert.doesNotMatch(tag, /aria-pressed/)
   assert.match(button, /<svg[^>]* aria-hidden="true"/)
   assert.doesNotMatch(button, /role="tooltip"|<script/)
-  opens(render({ href: '/check', variant: 'text' }), 'a', [
+  const link = opens(render({ href: '/check', variant: 'text' }), 'a', [
     'href="/check"',
     'class="mc-button mc-button-text mc-icon-button"',
     'aria-label="Check"',
   ])
+  assert.doesNotMatch(link, /aria-pressed/)
+  assert.doesNotMatch(render({ href: '/check', pressed: true }), /aria-pressed/)
   for (const pressed of [false, true])
     opens(render({ pressed }), 'button', [
       `aria-pressed="${pressed}"`,
