@@ -1,22 +1,28 @@
 ---
 import '@metacensus/library-ui/pdf.css'
-import Sampler from '../layouts/Sampler.astro'
-import PdfSampler from '../pdf/PdfSampler'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import ReaderSampler from '../pdf/ReaderSampler'
 
-export const shows = [
-  'pdf/PdfReader',
-  'pdf/PdfPage',
-  'pdf/configurePdf',
-  'pdf/quadFromRect',
-  'pdf/quadsFromFractions',
-  'pdf.css',
-]
+export const shows = ['pdf/PdfReader', 'pdf/configurePdf', 'pdf.css']
+export const rule =
+  'PdfReader shows a paper with marks anchored to its text, and says what a reader selects as an anchor; one page or a crop of one is a PdfPage.'
 ---
 
-<Sampler title="PDF">
-  <h1>PDF</h1>
-  <PdfSampler client:only="react" />
-</Sampler>
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="source, marks, current, target, jump, onMarkActivate, onResolve, onSelect, onError, className"
+>
+  <Fragment slot="variants">
+    <Example id="reader" title="A paper, its marks and its selection">
+      <p class="note">
+        Pick a paper, a look and a colour; select text to see the anchor it makes.
+      </p>
+      <ReaderSampler client:only="react" />
+    </Example>
+  </Fragment>
+</CataloguePage>
 
 <style is:global>
   .pdf-sampler fieldset {
@@ -54,26 +60,6 @@ export const shows = [
     overflow: auto;
     margin: 0 0 0.25rem;
     font-size: 0.75rem;
-  }
-  .pdf-sampler .fractions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-block: 0.5rem;
-  }
-  .pdf-sampler .fractions input {
-    width: 4.5rem;
-  }
-  .pdf-sampler .whole {
-    max-width: 32rem;
-  }
-  .pdf-sampler .crops {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: 1rem;
-  }
-  .pdf-sampler .crops figure {
-    margin: 0;
   }
   @media (max-width: 60rem) {
     .pdf-sampler .columns {

@@ -1,0 +1,55 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import PageSampler from '../pdf/PageSampler'
+
+export const shows = ['pdf/PdfPage', 'pdf/quadFromRect', 'pdf/quadsFromFractions']
+export const rule =
+  'PdfPage shows one page of a paper, or a crop of it to an anchor, and reports where it is clicked; a paper read through with its marks is a PdfReader.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="source, page, crop, marks, label, onPageClick, className"
+>
+  <Fragment slot="variants">
+    <Example id="page" title="A crop to a mark, a whole page, and a marked region">
+      <PageSampler client:only="react" />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .pdf-sampler fieldset {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .pdf-sampler .snippet pre {
+    max-height: 16rem;
+    overflow: auto;
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+  }
+  .pdf-sampler .fractions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 0.5rem;
+  }
+  .pdf-sampler .fractions input {
+    width: 4.5rem;
+  }
+  .pdf-sampler .whole {
+    max-width: 32rem;
+  }
+  .pdf-sampler .crops {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .pdf-sampler .crops figure {
+    margin: 0;
+  }
+</style>

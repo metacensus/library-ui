@@ -1,0 +1,48 @@
+---
+import { Nav } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Nav']
+export const rule =
+  'Nav is a row of links to the pages of a site, one of them current; the sections of one page beside it are a Rail.'
+
+const links = [
+  { href: '/research', label: 'Research' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/about', label: 'About' },
+]
+const many = Array.from({ length: 12 }, (_, i) => ({
+  href: `/page-${i + 1}`,
+  label: `A page called ${i + 1}`,
+}))
+---
+
+<CataloguePage shows={shows} rule={rule} props="links, label, className; link current">
+  <Fragment slot="variants">
+    <Example id="current" title="With a current link">
+      <div class="frame">
+        <Nav links={links.map((l, i) => ({ ...l, current: i === 1 }))} />
+      </div>
+    </Example>
+    <Example id="label" title='A label of "Section"'>
+      <div class="frame"><Nav links={links} label="Section" /></div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-current" title="No current link">
+      <div class="frame"><Nav links={links} /></div>
+    </Example>
+    <Example id="many" title="Twelve links">
+      <div class="frame"><Nav links={many} /></div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+</style>
