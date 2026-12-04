@@ -133,7 +133,7 @@ test('a disabled option or group cannot be pressed', async ({ page }) => {
 
 test('pressing changes no element width', async ({ page }) => {
   await mount(page)
-  const everything = page.locator('.mc-toggle-row, .mc-toggle, .mc-steady')
+  const everything = page.locator('.mc-toggle-row, .mc-toggle')
   await expectSteadyWidth(everything, () => pill(page, 'Flagged').click())
   await expectSteadyWidth(everything, () => pill(page, 'Flagged').click())
 })
@@ -158,6 +158,15 @@ test('pills stand apart, each with its own border and a gap between them', async
   expect(borders).toEqual(['1px', '1px', '1px'])
   expect(pressed[0]).not.toEqual(pressed[1])
   expect(pressed[1]).toEqual(pressed[2])
+})
+
+test('a hovered pressed pill keeps its tint fill', async ({ page }) => {
+  await mount(page, { defaultValue: ['mine'] })
+  const fill = () =>
+    pill(page, 'Mine').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const before = await fill()
+  await pill(page, 'Mine').hover()
+  expect(await fill()).toBe(before)
 })
 
 test('a pressed option says so in words, and an unpressed one does not', async ({

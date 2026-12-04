@@ -1,7 +1,6 @@
 import { Fragment, useState } from 'react'
 import { cn } from '../../foundations/cn.js'
 import { CheckIcon } from '../../foundations/icons/CheckIcon.js'
-import { SteadyText } from '../../foundations/SteadyText.js'
 import type { ChoiceProps } from '../choice.js'
 import { useControl } from '../form.js'
 
@@ -55,7 +54,7 @@ export function ToggleGroup<V extends string>({
                 onClick={() => toggle(o.value)}
               >
                 <CheckIcon className="mc-toggle-check" />
-                <SteadyText>{o.label}</SteadyText>
+                {o.label}
               </button>
               {name !== undefined && on && (
                 <input
