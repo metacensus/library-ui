@@ -9,7 +9,7 @@ import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
 
-// The shell page's iframes load this whole document: SectionShell renders the
+// The SectionShell page's iframes load this whole document: SectionShell renders the
 // page's `main`, and each frame is a viewport of its own.
 const sections = ['People', 'Studies', 'Datasets', 'Reviews', 'Settings'].map(
   (label, i) => ({ href: `#${label.toLowerCase()}`, label, current: i === 0 }),
