@@ -92,6 +92,49 @@ export const savedFirst = (survey: Survey) => ({
   },
 })
 
+export type RegionRate = {
+  region: string
+  /** The households asked. */
+  invited: number
+  /** Percent who responded, with its 95% confidence interval. */
+  rate: number
+  low: number
+  high: number
+}
+
+const REGIONS = ['Northern', 'Southern', 'Eastern', 'Western', 'Central']
+/** A percentage to one decimal, as every screen writes it. */
+export const percent = (n: number) => n.toFixed(1)
+const tenth = (n: number) => Math.round(n * 10) / 10
+
+/** A rate of `invited` households, with its 95% interval (the normal approximation). */
+const interval = (region: string, invited: number, rate: number) => {
+  const half = 1.96 * Math.sqrt((rate * (100 - rate)) / invited)
+  return {
+    region,
+    invited,
+    rate: tenth(rate),
+    low: tenth(Math.max(0, rate - half)),
+    high: tenth(Math.min(100, rate + half)),
+  }
+}
+
+/** A survey's response rate in each region and nationally, from its own seed
+ *  so that the shared sample's draws, and the pages that read them, stay put. */
+export function regionRates(survey: Survey) {
+  let state = Number(survey.id.slice(2)) * 7919
+  const draw = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const regions = REGIONS.map((region) => {
+    const invited = Math.round(
+      (survey.responses / REGIONS.length) * (0.7 + 0.6 * draw()),
+    )
+    return interval(region, invited, 45 + 40 * draw())
+  })
+  const invited = regions.reduce((sum, r) => sum + r.invited, 0)
+  const rate = regions.reduce((sum, r) => sum + r.invited * r.rate, 0) / invited
+  return { regions, national: interval('National', invited, rate) }
+}
+
 /** The sample, after a short wait, as an app's first fetch. */
 export const fetchSample = () =>
   new Promise<Sample>((resolve) =>

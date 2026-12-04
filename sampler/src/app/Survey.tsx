@@ -43,6 +43,7 @@ import {
   type Person,
   type Survey as SurveyData,
 } from './sample'
+import { RegionRates } from './RegionRates'
 import { STATUS_FAMILY } from './Surveys'
 
 const VERDICTS = [
@@ -127,45 +128,51 @@ export default function Survey({
             value: 'summary',
             label: 'Summary',
             panel: (
-              <SplitView
-                className="app-split"
-                startLabel="The survey"
-                endLabel="The questionnaire's first page"
-                storageKey="survey-desk-summary"
-                start={
-                  <DescriptionList
-                    items={[
-                      { label: 'Country', value: survey.country },
-                      { label: 'Year', value: survey.year },
-                      {
-                        label: 'Responses',
-                        value: survey.responses.toLocaleString('en'),
-                      },
-                      { label: 'Licence', value: survey.licence },
-                      {
-                        label: 'Steward',
-                        value: (
-                          <EntityRef
-                            href="#/people"
-                            kind="Person"
-                            facts={[steward.role]}
-                          >
-                            {steward.name}
-                          </EntityRef>
-                        ),
-                      },
-                      { label: 'Published', value: survey.published },
-                    ]}
-                  />
-                }
-                end={
-                  <PdfPage
-                    source={source}
-                    page={1}
-                    label="The questionnaire's first page"
-                  />
-                }
-              />
+              <>
+                <SplitView
+                  className="app-split"
+                  startLabel="The survey"
+                  endLabel="The questionnaire's first page"
+                  storageKey="survey-desk-summary"
+                  start={
+                    <DescriptionList
+                      items={[
+                        { label: 'Country', value: survey.country },
+                        { label: 'Year', value: survey.year },
+                        {
+                          label: 'Responses',
+                          value: survey.responses.toLocaleString('en'),
+                        },
+                        { label: 'Licence', value: survey.licence },
+                        {
+                          label: 'Steward',
+                          value: (
+                            <EntityRef
+                              href="#/people"
+                              kind="Person"
+                              facts={[steward.role]}
+                            >
+                              {steward.name}
+                            </EntityRef>
+                          ),
+                        },
+                        { label: 'Published', value: survey.published },
+                      ]}
+                    />
+                  }
+                  end={
+                    <PdfPage
+                      source={source}
+                      page={1}
+                      label="The questionnaire's first page"
+                    />
+                  }
+                />
+                <section className="app-rates">
+                  <h2>Response rate by region, with 95% confidence interval</h2>
+                  <RegionRates survey={survey} />
+                </section>
+              </>
             ),
           },
           {
