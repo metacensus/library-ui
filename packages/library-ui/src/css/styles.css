@@ -1309,8 +1309,7 @@
     margin-inline: -1.75em 0.5em;
   }
 
-  /* Actors and times, as the records that name them share: a person's
-     initials in a disc, a tool's icon in a smaller square. */
+  /* Shared by the records that name actors and times. */
   .mc-actor-mark {
     display: inline-grid;
     flex: none;
@@ -1337,7 +1336,6 @@
   .mc-actor-name {
     font-weight: 600;
   }
-  /* What a tool did reads quieter than what a person did. */
   .mc-actor-said[data-kind='tool'] {
     color: var(--mc-ink-secondary);
   }
@@ -1345,8 +1343,8 @@
     white-space: nowrap;
   }
 
-  /* Attribution: its steps stacked, and in a row from 30rem of its own width,
-     a chevron drawn between them, so a wrapped line never starts with one. */
+  /* Attribution: from 30rem of its own width the steps share a row, a chevron
+     drawn between them so no wrapped line starts with one. */
   .mc-attribution {
     container-type: inline-size;
     display: grid;
@@ -1388,6 +1386,45 @@
       border-right: 1.5px solid var(--mc-ink-secondary);
       transform: rotate(45deg);
     }
+  }
+
+  /* Timeline: a rule joins each mark to the next. */
+  .mc-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    color: var(--mc-ink);
+  }
+  .mc-timeline > li {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  .mc-timeline > li > .mc-actor-mark {
+    margin-block-start: 0.125rem;
+  }
+  .mc-timeline > li > .mc-actor-mark[data-kind='tool'] {
+    margin-inline: 0.125rem;
+  }
+  .mc-timeline > li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-block: 1.5rem -0.75rem;
+    inset-inline-start: calc(0.625rem - 0.75px);
+    width: 1.5px;
+    background: var(--mc-line-input);
+  }
+  .mc-timeline > li > div {
+    min-width: 0;
+  }
+  .mc-timeline-detail {
+    margin-block-start: 0.125rem;
+    overflow-wrap: anywhere;
   }
 
   /* Compare: each differing field stacked, each version under its name; from

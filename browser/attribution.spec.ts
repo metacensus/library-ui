@@ -33,17 +33,14 @@ const steps: AttributionStep[] = [
   },
 ]
 
-/** Each step's words, beside the kind of its actor. */
 const said = [
-  ['tool', ['Extracted', 'extractor v3', 'tool', '42%', '30 Nov 2026']],
-  ['person', ['Checked', 'B. Sample', '42%', '1 Dec 2026, 09:00 UTC']],
-  ['person', ['Changed', 'A. Example', '46%', '1 Dec 2026, 10:40 UTC']],
-] as const
+  ['Extracted', 'extractor v3', '42%', '30 Nov 2026'],
+  ['Checked', 'B. Sample', '42%', '1 Dec 2026, 09:00 UTC'],
+  ['Changed', 'A. Example', '46%', '1 Dec 2026, 10:40 UTC'],
+]
 
 type Props = Partial<Parameters<typeof Attribution>[0]>
 
-/** Mounts an Attribution of `steps` in a box `width` wide, through React in
- *  the browser. */
 const mount = (page: Page, props: Props = {}, width = '40rem') =>
   page.evaluate(
     ({ steps, props, width }) => {
@@ -79,11 +76,12 @@ test("each step says its verb, value, actor and time in words, a tool's alone sa
   await mount(page)
   const items = chain(page).getByRole('listitem')
   await expect(items).toHaveCount(said.length)
-  for (const [i, [kind, words]] of said.entries()) {
+  for (const [i, words] of said.entries()) {
     const item = items.nth(i)
-    await expectSaidInWords(item, [...words])
+    const isTool = steps[i]!.actor.kind === 'tool'
+    await expectSaidInWords(item, isTool ? [...words, 'tool'] : words)
     const spoken = await item.ariaSnapshot()
-    expect(/\btool\b/.test(spoken), spoken).toBe(kind === 'tool')
+    expect(/\btool\b/.test(spoken), spoken).toBe(isTool)
     expect(spoken).not.toMatch(/\p{S}/u)
     await expect(item.locator('time')).toHaveAttribute(
       'datetime',

@@ -231,6 +231,25 @@ const STATIC = {
     props: { at: '2026-12-02T14:05:00Z' },
     text: ['2 Dec 2026, 14:05 UTC'],
   },
+  Timeline: {
+    props: {
+      label: 'History',
+      events: [
+        {
+          id: 'a',
+          at: '2026-12-02T14:05:00Z',
+          actor: { kind: 'tool', name: 'extractor v3' },
+          act: 'extracted',
+          detail: 'Six values',
+        },
+      ],
+    },
+    text: [
+      'extractor v3 (tool) extracted, 2 Dec 2026, 14:05 UTC',
+      'Six values',
+    ],
+    label: ['History'],
+  },
   NotFound: {
     props: { children: 'No such page' },
     text: ['Page not found', 'No such page', 'Go to the home page'],
@@ -929,13 +948,13 @@ test('TextDiff and ListDiff mark with del and ins, each opening with its words, 
 const tool = { kind: 'tool', name: 'extractor v3' }
 const person = { kind: 'person', name: 'A. Example' }
 
-/** Each flag StatusChip in an Attribution's markup, as its tone and words. */
+/** Each flag StatusChip in an Attribution's markup, as `tone: words`. */
 const flagsIn = (html) =>
   [
     ...html.matchAll(
       /<span class="mc-status-chip mc-status-chip-(\w+)">.*?<\/svg>(.*?)<\/span>/g,
     ),
-  ].map(([, tone, words]) => [tone, words.replaceAll('&#x27;', "'")])
+  ].map(([, tone, words]) => `${tone}: ${words.replaceAll('&#x27;', "'")}`)
 
 test('an Attribution lists its steps in time order, each with its verb, value, actor and time', () => {
   const html = renderToString(
@@ -1015,168 +1034,64 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
   assert.match(tied(['Second', 'First']), /Second.*First/)
 })
 
-test("an Attribution flags a person changing a tool's value, a tool replacing a person's, and a check before the last change, by kind and value alone", () => {
-  const T = tool
-  const P = person
-  const changedTool = ['neutral', "A person changed a tool's value"]
-  const replacedPerson = ['caution', "A tool replaced a person's value"]
-  const stale = ['caution', 'Checked before the last change']
-  // Each row: its steps, oldest first, as kind, actor and value; then its flags.
-  const rows = [
-    [[['made', T, '42%']], []],
-    [
-      [
-        ['made', T, '42%'],
-        ['changed', P, '46%'],
-      ],
-      [changedTool],
-    ],
-    [
-      [
-        ['made', T],
-        ['made', P],
-      ],
-      [],
-    ],
-    [
-      [
-        ['made', P],
-        ['changed', P],
-      ],
-      [],
-    ],
-    [
-      [
-        ['made', T],
-        ['changed', P],
-        ['changed', P],
-      ],
-      [changedTool],
-    ],
-    [
-      [
-        ['made', T],
-        ['checked', P],
-        ['changed', P],
-      ],
-      [changedTool, stale],
-    ],
-    [
-      [
-        ['made', P, '1'],
-        ['changed', T, '2'],
-      ],
-      [replacedPerson],
-    ],
-    [
-      [
-        ['made', P],
-        ['made', T],
-      ],
-      [replacedPerson],
-    ],
-    [
-      [
-        ['changed', T],
-        ['changed', P],
-        ['changed', T],
-      ],
-      [changedTool, replacedPerson],
-    ],
-    [
-      [
-        ['made', T, '42%'],
-        ['checked', P, '42%'],
-      ],
-      [],
-    ],
-    [
-      [
-        ['made', T, '42%'],
-        ['checked', P, '42%'],
-        ['made', T, '42%'],
-      ],
-      [],
-    ],
-    [
-      [
-        ['made', T, '42%'],
-        ['checked', P, '42%'],
-        ['made', T, '44%'],
-      ],
-      [stale],
-    ],
-    [
-      [
-        ['made', T, '42%'],
-        ['checked', P],
-        ['made', T, '42%'],
-      ],
-      [stale],
-    ],
-    [
-      [
-        ['made', T, '42%'],
-        ['checked', P, '42%'],
-        ['made', T],
-      ],
-      [stale],
-    ],
-    [
-      [
-        ['made', T],
-        ['checked', P],
-        ['checked', P],
-      ],
-      [],
-    ],
-    [
-      [
-        ['checked', P],
-        ['made', T],
-        ['checked', T],
-      ],
-      [],
-    ],
-    [
-      [
-        ['made', T, '1'],
-        ['checked', P, '1'],
-        ['changed', P, '2'],
-        ['changed', P, '1'],
-      ],
-      [changedTool, stale],
-    ],
-  ]
-  for (const [row, flags] of rows) {
-    const steps = row.map(([kind, actor, value], i) => ({
-      kind,
-      actor,
-      at: new Date(Date.UTC(2026, 11, 1, i)),
-      verb: `Did ${kind}`,
-      value,
-    }))
-    const raised = (steps) =>
-      flagsIn(renderToString(h(ui.Attribution, { steps })))
-    const name = row
-      .map(([kind, actor, value]) => `${actor.kind} ${kind} ${value ?? ''}`)
-      .join(', ')
-    assert.deepEqual(raised(steps), flags, name)
-    assert.deepEqual(
-      raised(steps.toReversed()),
-      flags,
-      `${name}, given newest first`,
-    )
-  }
+const FLAGS = {
+  changed: "neutral: A person changed a tool's value",
+  replaced: "caution: A tool replaced a person's value",
+  stale: 'caution: Checked before the last change',
+}
+
+// Each row: its steps, oldest first, each `T` (the tool) or `P` (the person),
+// a kind and an optional value; then `=>` and the flags it raises.
+const rows = [
+  'T made 42%',
+  'T made 42%, P changed 46% => changed',
+  'T made, P made',
+  'P made, P changed',
+  'T made, P changed, P changed => changed',
+  'T made, P checked, P changed => changed stale',
+  'P made 1, T changed 2 => replaced',
+  'P made, T made => replaced',
+  'T changed, P changed, T changed => changed replaced',
+  'T made 42%, P checked 42%',
+  'T made 42%, P checked 42%, T made 42%',
+  'T made 42%, P checked 42%, T made 44% => stale',
+  'T made 42%, P checked, T made 42% => stale',
+  'T made 42%, P checked 42%, T made => stale',
+  'T made, P checked, P checked',
+  'P checked, T made, T checked',
+  'T made 1, P checked 1, P changed 2, P changed 1 => changed stale',
+]
+
+for (const row of rows)
+  test(`an Attribution flags by kind and value alone: ${row}`, () => {
+    const [chain, flags = ''] = row.split(' => ')
+    const steps = chain.split(', ').map((step, i) => {
+      const [who, kind, value] = step.split(' ')
+      return {
+        kind,
+        actor: who === 'T' ? tool : person,
+        at: new Date(Date.UTC(2026, 11, 1, i)),
+        verb: `Did ${kind}`,
+        value,
+      }
+    })
+    const raised = (given) =>
+      flagsIn(renderToString(h(ui.Attribution, { steps: given })))
+    const expected = flags ? flags.split(' ').map((key) => FLAGS[key]) : []
+    assert.deepEqual(raised(steps), expected)
+    assert.deepEqual(raised(steps.toReversed()), expected, 'given newest first')
+  })
+
+test('an Attribution says its flags in the labels it is given', () => {
   assert.deepEqual(
     flagsIn(
       renderToString(
         h(ui.Attribution, {
           steps: [
-            { kind: 'made', actor: T, at: '2026-12-01' },
-            { kind: 'checked', actor: P, at: '2026-12-02' },
-            { kind: 'changed', actor: P, at: '2026-12-03' },
-            { kind: 'changed', actor: T, at: '2026-12-04' },
+            { kind: 'made', actor: tool, at: '2026-12-01' },
+            { kind: 'checked', actor: person, at: '2026-12-02' },
+            { kind: 'changed', actor: person, at: '2026-12-03' },
+            { kind: 'changed', actor: tool, at: '2026-12-04' },
           ],
           personChangedLabel: 'Person',
           toolReplacedLabel: 'Tool',
@@ -1184,12 +1099,54 @@ test("an Attribution flags a person changing a tool's value, a tool replacing a 
         }),
       ),
     ),
-    [
-      ['neutral', 'Person'],
-      ['caution', 'Tool'],
-      ['caution', 'Stale'],
-    ],
+    ['neutral: Person', 'caution: Tool', 'caution: Stale'],
   )
+})
+
+test('a Timeline lists its events in time order, each with its actor, act, detail and time', () => {
+  const event = (id, at, extra = {}) => ({
+    id,
+    at,
+    actor: person,
+    act: `did ${id}`,
+    ...extra,
+  })
+  const events = [
+    event('b', '2026-12-02T08:00:00Z', { actor: tool, detail: 'Six values' }),
+    event('a', '2026-12-01T08:00:00Z'),
+    event('c', '2026-12-03T08:00:00Z', {
+      act: h('a', { href: '#thread' }, 'commented'),
+    }),
+  ]
+  const html = renderToString(
+    h(ui.Timeline, { events, label: 'History', className: 'extra' }),
+  )
+  assert.match(
+    html,
+    /^<ol role="list" aria-label="History" class="mc-timeline extra">/,
+  )
+  const items = [
+    ...html.matchAll(
+      /<li class="mc-actor-said" data-kind="(\w+)">(.*?)<\/li>/g,
+    ),
+  ].map(([, kind, item]) => [
+    kind,
+    text(item.replace(/<span class="mc-actor-mark".*?<\/span>/, '')),
+  ])
+  assert.deepEqual(items, [
+    ['person', 'A. Example did a, 1 Dec 2026, 08:00 UTC'],
+    ['tool', 'extractor v3 (tool) did b, 2 Dec 2026, 08:00 UTCSix values'],
+    ['person', 'A. Example commented, 3 Dec 2026, 08:00 UTC'],
+  ])
+  assert.match(html, /<a href="#thread">commented<\/a>/)
+  assert.doesNotMatch(html, /<button|<input|<script/)
+  const reads = (order, given) =>
+    text(renderToString(h(ui.Timeline, { events: given, label: 'H', order })))
+  assert.match(reads('newest', events), /commented.*did b.*did a/)
+  const tied = ['x', 'y'].map((id) => event(id, '2026-12-01T08:00:00Z'))
+  assert.match(reads('oldest', tied), /did x.*did y/)
+  assert.match(reads('newest', tied), /did x.*did y/)
+  assert.match(reads('oldest', tied.toReversed()), /did y.*did x/)
 })
 
 test('a time reads date, time and zone in its zone, or relative to now, its datetime the instant either way', () => {
@@ -1224,7 +1181,7 @@ test('a time reads date, time and zone in its zone, or relative to now, its date
       JSON.stringify(props),
     )
   }
-  assert.equal(
+  assert.match(
     text(
       renderToString(
         h(ui.Attribution, {
@@ -1232,8 +1189,8 @@ test('a time reads date, time and zone in its zone, or relative to now, its date
           toolLabel: 'outil',
         }),
       ),
-    ).includes('extractor v3 (outil)'),
-    true,
+    ),
+    /extractor v3 \(outil\)/,
   )
   for (const step of [
     { kind: 'made', actor: tool, at: '' },
@@ -2797,6 +2754,12 @@ test('every list styles.css unmarks says it is a list', () => {
             { kind: 'made', actor: tool, at: '2026-12-01' },
             { kind: 'changed', actor: person, at: '2026-12-02' },
           ],
+        }),
+      ),
+      renderToString(
+        h(ui.Timeline, {
+          label: 'H',
+          events: [{ id: 'a', at: '2026-12-01', actor: tool, act: 'did' }],
         }),
       ),
       renderToString(h(ui.ContributorFlavorKey)),
