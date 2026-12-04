@@ -1,0 +1,17 @@
+---
+import Example from '../components/Example.astro'
+import { Checks } from '../forms/Kit.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Checkbox']
+export const rule =
+  'Checkbox sets one option on or off, each on its own; a choice of exactly one among several is a RadioGroup.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="label; checked, disabled">
+  <Fragment slot="variants">
+    <Example id="unchecked-checked" title="Unchecked, checked and disabled">
+      <Checks />
+    </Example>
+  </Fragment>
+</CataloguePage>
