@@ -366,10 +366,56 @@ function importers(dir) {
     .map(({ path }) => relative(root, path))
 }
 
-test('only the app page imports the app, so no other page loads it', () => {
-  assert.deepEqual(importers('sampler/src/app/'), [
-    'sampler/src/pages/app/index.astro',
-  ])
+/** Each pretend app's page, with the sampler folders it imports besides the
+ *  layouts and components every page uses. */
+function appFolders() {
+  const apps = join(root, 'sampler/src/pages/apps')
+  const shared = new Set(['components', 'layouts'])
+  return readdirSync(apps, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name }) => {
+      const page = join(apps, name, 'index.astro')
+      return specifiers(readFileSync(page, 'utf8'))
+        .map((specifier) => relative(root, join(dirname(page), specifier)))
+        .filter((path) => path.startsWith('sampler/src/'))
+        .map((path) => path.split('/').slice(0, 3).join('/'))
+        .filter((dir) => !shared.has(dir.split('/')[2]))
+        .map((dir) => ({ dir, page: relative(root, page) }))
+    })
+}
+
+test('only an app’s own page imports the app’s folder, so no other page loads it', () => {
+  const folders = appFolders()
+  assert.ok(folders.some(({ dir }) => dir === 'sampler/src/app'))
+  for (const { dir, page } of folders) {
+    assert.deepEqual(importers(`${dir}/`), [page], dir)
+  }
+})
+
+test('every sketch and app page exports a non-empty title and summary', () => {
+  const pages = join(root, 'sampler/src/pages')
+  const files = [
+    ...readdirSync(join(pages, 'sketches'))
+      .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
+      .map((file) => join('sketches', file)),
+    ...readdirSync(join(pages, 'apps'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => join('apps', name, 'index.astro')),
+  ]
+  assert.notEqual(files.length, 0)
+  const exported = (source, name) =>
+    new RegExp(
+      String.raw`^export const ${name} =\s*(?:'[^'\n]*\S[^'\n]*'|"[^"\n]*\S[^"\n]*")`,
+      'm',
+    ).test(source)
+  assert.deepEqual(
+    files.filter((file) => {
+      const source = readFileSync(join(pages, file), 'utf8')
+      return !exported(source, 'title') || !exported(source, 'summary')
+    }),
+    [],
+    'pages with no title or summary string',
+  )
 })
 
 test('no layout imports a page, so each page hands the layout its own names', () => {
