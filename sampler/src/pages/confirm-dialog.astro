@@ -1,0 +1,24 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { Step } from '../tools/ConfirmDialogs.tsx'
+
+export const shows = ['ConfirmDialog']
+export const rule =
+  'ConfirmDialog asks before a workflow step, saying what will happen; a step is a Button that opens it, never a click on the Stepper, which only shows where the record is.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="open, title, children, confirmLabel, cancelLabel, danger, onConfirm, onCancel, className"
+>
+  <Fragment slot="variants">
+    <Example id="step" title="A step beside a Stepper, its result in a StatusLine">
+      <Step client:load />
+    </Example>
+    <Example id="danger" title="A step that cannot be undone, the confirm in danger">
+      <Step danger client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

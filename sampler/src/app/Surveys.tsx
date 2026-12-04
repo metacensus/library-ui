@@ -1,11 +1,13 @@
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   Button,
   Chip,
+  ConfirmDialog,
   DataTable,
   Dialog,
   Menu,
   Notice,
+  StatusLine,
   ToggleGroup,
   type DataTableColumn,
 } from '@metacensus/library-ui'
@@ -43,11 +45,20 @@ export default function Surveys({
   setPageSize: (size: number) => void
 }) {
   const [archiving, setArchiving] = useState<Survey>()
+  const [closing, setClosing] = useState<Survey>()
+  const [closedId, setClosedId] = useState('')
   const [done, setDone] = useState('')
   const [licences, setLicences] = useState<string[]>([])
   const rows = (sample?.surveys ?? [])
     .filter((s) => !filter || s.status === FILTERS[filter])
     .filter((s) => licences.length === 0 || licences.includes(s.licence))
+  // Set when the step takes its row out of the list, so its focus has nowhere.
+  const [orphaned, setOrphaned] = useState(false)
+  useEffect(() => {
+    if (!orphaned) return
+    document.querySelector<HTMLElement>('#surveys-heading')?.focus()
+    setOrphaned(false)
+  }, [orphaned])
   const change = (to: (surveys: Survey[]) => Survey[]) =>
     setSample((s) => s && { ...s, surveys: to(s.surveys) })
 
@@ -72,6 +83,19 @@ export default function Surveys({
     change((surveys) => surveys.filter((s) => s !== survey))
     setArchiving(undefined)
     setDone(`${survey.name} is archived.`)
+  }
+
+  const close = (survey: Survey) => {
+    change((surveys) =>
+      surveys.map((s) => (s === survey ? { ...s, status: 'Closed' } : s)),
+    )
+    setClosing(undefined)
+    setClosedId(survey.id)
+    setOrphaned(
+      (filter !== '' && FILTERS[filter] !== 'Closed') ||
+        (licences.length > 0 && !licences.includes(survey.licence)),
+    )
+    setDone(`${survey.name} is closed.`)
   }
 
   const columns: DataTableColumn<Survey>[] = [
@@ -100,20 +124,45 @@ export default function Surveys({
       key: 'actions',
       header: 'Actions',
       render: (s) => (
-        <Menu
-          trigger="Actions"
-          label={`Actions for ${s.name}`}
-          variant="text"
-          items={[...ACTIONS]}
-          onAction={(action) => act(s, action)}
-        />
+        <div className="app-actions">
+          {(s.status === 'Fielding' || s.id === closedId) && (
+            <Button
+              variant="secondary"
+              aria-label={`Close ${s.name}`}
+              aria-disabled={s.status === 'Closed'}
+              onClick={() => s.status !== 'Closed' && setClosing(s)}
+            >
+              Close
+            </Button>
+          )}
+          {(s.status === 'Fielding' || s.id === closedId) && (
+            <StatusLine
+              id={`closed-${s.id}`}
+              tabIndex={-1}
+              state={s.id === closedId ? 'done' : 'idle'}
+            >
+              {s.id === closedId
+                ? 'Closed. It collects no more.'
+                : 'Fielding. It collects responses.'}
+            </StatusLine>
+          )}
+          <Menu
+            trigger="Actions"
+            label={`Actions for ${s.name}`}
+            variant="text"
+            items={[...ACTIONS]}
+            onAction={(action) => act(s, action)}
+          />
+        </div>
       ),
     },
   ]
 
   return (
     <>
-      <h1>Surveys</h1>
+      <h1 id="surveys-heading" tabIndex={-1}>
+        Surveys
+      </h1>
       {done && <Notice tone="success">{done}</Notice>}
       <ToggleGroup
         label="Licence"
@@ -131,6 +180,19 @@ export default function Surveys({
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
       />
+      <ConfirmDialog
+        open={closing !== undefined}
+        title="Close this survey?"
+        confirmLabel="Close survey"
+        danger
+        onConfirm={() => close(closing!)}
+        onCancel={() => setClosing(undefined)}
+      >
+        <p>
+          {closing?.name} stops collecting responses and cannot be reopened.
+          This is a sample, so a reload brings it back.
+        </p>
+      </ConfirmDialog>
       <Dialog
         title="Archive this survey?"
         open={archiving !== undefined}
