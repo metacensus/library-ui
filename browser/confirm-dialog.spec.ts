@@ -215,4 +215,24 @@ test.describe('in the sampler', () => {
       if (listed) await expect(close).toBeFocused()
       else await expect(page.locator('#surveys-heading')).toBeFocused()
     })
+
+  test('Survey desk leaves focus on the filter a reader changes after a step', async ({
+    page,
+  }) => {
+    await page.goto('/apps/survey-desk/#/surveys/')
+    const close = page.getByRole('button', { name: /^Close /i }).first()
+    await expect(async () => {
+      await close.focus()
+      await page.keyboard.press('Enter')
+      await expect(dialog(page)).toBeVisible({ timeout: 500 })
+    }).toPass()
+    await dialog(page).getByRole('button', { name: 'Close survey' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog(page)).toBeHidden()
+    const fielding = page.getByRole('link', { name: 'Fielding', exact: true })
+    await fielding.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/#\/surveys\/fielding$/)
+    await expect(fielding).toBeFocused()
+  })
 })

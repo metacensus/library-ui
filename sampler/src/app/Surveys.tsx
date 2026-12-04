@@ -52,11 +52,13 @@ export default function Surveys({
   const rows = (sample?.surveys ?? [])
     .filter((s) => !filter || s.status === FILTERS[filter])
     .filter((s) => licences.length === 0 || licences.includes(s.licence))
-  // A filter that no longer lists the closed row leaves its focus nowhere.
-  const gone = closedId !== '' && !rows.some((s) => s.id === closedId)
+  // Set when the step takes its row out of the list, so its focus has nowhere.
+  const [orphaned, setOrphaned] = useState(false)
   useEffect(() => {
-    if (gone) document.querySelector<HTMLElement>('#surveys-heading')?.focus()
-  }, [gone])
+    if (!orphaned) return
+    document.querySelector<HTMLElement>('#surveys-heading')?.focus()
+    setOrphaned(false)
+  }, [orphaned])
   const change = (to: (surveys: Survey[]) => Survey[]) =>
     setSample((s) => s && { ...s, surveys: to(s.surveys) })
 
@@ -89,6 +91,10 @@ export default function Surveys({
     )
     setClosing(undefined)
     setClosedId(survey.id)
+    setOrphaned(
+      (filter !== '' && FILTERS[filter] !== 'Closed') ||
+        (licences.length > 0 && !licences.includes(survey.licence)),
+    )
     setDone(`${survey.name} is closed.`)
   }
 
