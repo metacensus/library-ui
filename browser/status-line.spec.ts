@@ -112,19 +112,32 @@ for (const scheme of ['light', 'dark'] as const)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     })
 
-test("a failed StatusLine's alert glyph starts at the band's padding", async ({
-  page,
-}) => {
-  await page.goto('/')
-  await show(page, 'failed', FAILED)
-  await expect(page.locator('#save-status [role="alert"] svg')).toBeAttached()
-  const inset = await page.evaluate(() => {
-    const line = document.getElementById('save-status')!
-    const glyph = line.querySelector('[role="alert"] svg')!
-    return Math.round(
-      glyph.getBoundingClientRect().left - line.getBoundingClientRect().left,
-    )
+for (const width of [800, 320])
+  test(`a failed StatusLine's words and fix start at the band's padding at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await show(page, 'failed', FAILED)
+    await expect(page.locator('#save-status [role="alert"] svg')).toBeAttached()
+    const at = await page.evaluate(() => {
+      const root = document.getElementById('save-status')!
+      const box = (selector: string) =>
+        root.querySelector(selector)!.getBoundingClientRect()
+      const line = root.getBoundingClientRect()
+      return {
+        glyph: Math.round(box('[role="alert"] svg').left - line.left),
+        fix: Math.round(box('.mc-status-line-fix').left - line.left),
+        top: Math.round(box('[role="alert"]').top - line.top),
+      }
+    })
+    // One border and 0.75rem of padding, and the empty status region takes
+    // no row, so nothing is pushed in or down.
+    expect(at.glyph).toBe(13)
+    // Beside the fix the words sit on its baseline, so only the wrapped band
+    // fixes their top and the fix's start.
+    if (width === 320) {
+      expect(at.top).toBe(9)
+      expect(at.fix).toBe(13)
+    }
   })
-  // One border and 0.75rem of padding, not the empty status region's gap too.
-  expect(inset).toBe(13)
-})
