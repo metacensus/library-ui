@@ -29,7 +29,7 @@ async function show(page: Page, opts: Opts) {
               open,
               onClose: () => {
                 window.calls.push(['close'])
-                render(false)
+                void render(false)
               },
             } as never,
             h('input', { id: 'first', 'aria-label': 'First' }),
@@ -38,7 +38,7 @@ async function show(page: Page, opts: Opts) {
         ),
       )
     ;(window as unknown as { rerender: typeof render }).rerender = render
-    render(opts.open)
+    return render(opts.open)
   }, opts)
 }
 
@@ -134,7 +134,9 @@ test('a press on the backdrop closes it; a drag out from inside does not', async
 test('parent closing it does not call onClose', async ({ page }) => {
   await opened(page, { title: 'Person' })
   await page.evaluate(() =>
-    (window as unknown as { rerender: (o: boolean) => void }).rerender(false),
+    (window as unknown as { rerender: (o: boolean) => Promise<void> }).rerender(
+      false,
+    ),
   )
   await expect(dialog(page)).toHaveCount(0)
   await expect.poll(() => calls(page)).toBe(0)
@@ -200,7 +202,7 @@ test('a menu opened inside it paints above it, and Escape closes the menu first'
 }) => {
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         ui.Drawer,
         { open: true, onClose() {}, title: 'Person' },

@@ -31,7 +31,7 @@ async function show(page: Page, props: Shown, width = 800, height = 600) {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       const calls = (window.calls ??= [])
-      mount(
+      return mount(
         h(
           'main',
           {

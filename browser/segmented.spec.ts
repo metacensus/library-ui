@@ -161,7 +161,7 @@ test('with value null, nothing is checked and a click reports without checking',
 test('with value undefined, a click checks the option', async ({ page }) => {
   await page.evaluate((span) => {
     const { ui, h, mount } = window.harness
-    mount(h(ui.SegmentedControl, { ...span, value: undefined }))
+    return mount(h(ui.SegmentedControl, { ...span, value: undefined }))
   }, span)
   await page.getByText('Month').click()
   await expect(radio(page, 'Month')).toBeChecked()
@@ -241,7 +241,7 @@ test('axe passes with none, one and a disabled option chosen, and in an invalid 
   }
   await page.evaluate((span) => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,

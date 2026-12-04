@@ -29,7 +29,7 @@ async function mount(page: Page, cards: Card[], width: number) {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       const calls: unknown[][] = (window.calls = [])
-      mount(
+      return mount(
         h(
           'main',
           { 'data-mount': id, style: { width: `${width}px` } },
@@ -774,10 +774,10 @@ test('a source changed mid-render shows the new page, with no Notice and no onEr
           task.cancel()
           setTimeout(() => abort.call(this))
         }
-        show(to)
+        void show(to)
         return task
       }
-      show(from)
+      void show(from)
     },
     { from: from!, to: to! },
   )

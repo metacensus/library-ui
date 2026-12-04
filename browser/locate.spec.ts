@@ -42,7 +42,7 @@ async function gaps(page: Page, name: string, targets: Target[]) {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       window.resolved = undefined
-      mount(
+      return mount(
         h(pdf.PdfPage, {
           key: url,
           source: { url, sha256 },

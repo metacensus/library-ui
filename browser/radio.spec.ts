@@ -166,7 +166,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/')
     await page.evaluate(() => {
       const { ui, h, mount } = window.harness
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -339,7 +339,7 @@ test('axe passes with none, one and a disabled option chosen, and in an invalid 
   }
   await page.evaluate((plan) => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,
