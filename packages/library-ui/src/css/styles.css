@@ -906,7 +906,7 @@
     border-color: var(--mc-ink-accent);
     background: var(--mc-ink-accent);
   }
-  /* The check: two borders, as the disclosure's chevron is drawn, so it stays in forced colours. */
+  /* The check: two borders drawn in CSS, so it stays in forced colours. */
   .mc-checklist-done::after {
     content: '';
     position: absolute;
