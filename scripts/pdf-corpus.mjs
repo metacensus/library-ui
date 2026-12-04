@@ -1,6 +1,8 @@
 // Writes the PDFs that gate pdf.js upgrades to browser/corpus/, or to the
 // directory given, each beside its truth: page, quad and text for every target
-// word. Targets are pure red on a black page, so their ink can be found.
+// word. Targets are pure red on a black page, so their ink can be found, but
+// for those marked white: numbers, whose thin strokes ink too faintly at small
+// scales to bound them.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -51,7 +53,7 @@ const target = (page, text, boxes) => ({
 // A target's truth: its quad, counter-clockwise from start-bottom as the
 // anchor's, and `screen`, its box as the page shows it at scale 1 in CSS px from
 // the top left, worked out here rather than by pdf.js.
-const truth = ({ page, text, rect: [x0, y0, x1, y1] }) => {
+const truth = ({ page, text, rect: [x0, y0, x1, y1], white }) => {
   const crop = page.getCropBox()
   const unit = page.node.get(PDFName.of('UserUnit'))?.asNumber() ?? 1
   const [w, h] = [crop.width * unit, crop.height * unit]
@@ -68,6 +70,7 @@ const truth = ({ page, text, rect: [x0, y0, x1, y1] }) => {
     points: [x0, y0, x1, y0, x1, y1, x0, y1].map(round),
     text,
     screen: { left: l, top: t, right: r, bottom: b },
+    ...(white && { white }),
   }
 }
 
@@ -83,6 +86,11 @@ const blackPage = (doc, size) => {
 // Draws `text` in red from (x, y) on its baseline.
 const word = (page, text, x, y, font) => {
   page.drawText(text, { x, y, font, size, color: rgb(1, 0, 0) })
+  return inked(page, text, x, y)
+}
+
+// The target `text` makes, set from (x, y) on its baseline.
+const inked = (page, text, x, y) => {
   const unit = size / liberation.unitsPerEm
   let pen = x
   const boxes = liberation.layout(text).glyphs.map(({ bbox, advanceWidth }) => {
@@ -326,6 +334,17 @@ const files = {
       ['Every [highlighted] word', 'keeps its place.'],
     ].map((lines) => prose(doc, font, lines))
   },
+  // Edition 1's pages copied into a new file: other bytes, the same text.
+  'edition-1-copy.pdf': async (doc) => {
+    const edition = await PDFDocument.create({ updateMetadata: false })
+    const targets = await files['edition-1.pdf'](edition)
+    const source = await PDFDocument.load(await edition.save(), {
+      updateMetadata: false,
+    })
+    for (const page of await doc.copyPages(source, source.getPageIndices()))
+      doc.addPage(page)
+    return targets
+  },
   // Edition 1 reset: each target a page later and lower, in the embedded font
   // with a ligature, curly quotes, an en dash and a word broken at a line end.
   // Page 4 says its target twice.
@@ -345,6 +364,70 @@ const files = {
     ].map((lines) => {
       const found = prose(doc, font, lines)
       return { ...found, text: found.text.normalize('NFKC') }
+    })
+  },
+  // Soft hyphens in an embedded font: one ending a line, one inside a word.
+  // pdf-lib draws U+00AD as an inkless space glyph, so each target skips it.
+  'hyphens.pdf': async (doc) => {
+    const font = await doc.embedFont(trueType, { subset: true })
+    return [
+      ['Every [high]\u00ad', '[lighted] word keeps', 'its place.'],
+      ['We [re]\u00ad[anchor] it.'],
+    ].map((lines) => prose(doc, font, lines))
+  },
+  // Numbers as printed, in the embedded font for its minus and no-break space,
+  // among words and numbers they must not be read with, two printed twice.
+  // Its only target is the scan on its last page.
+  'values.pdf': async (doc) => {
+    const font = await doc.embedFont(trueType, { subset: true })
+    for (const lines of [
+      ['from −1,234.5 to 7', 'fell to −5 and', '3–5 or 3 – 5'],
+      ['0·05 and 0.5 123', 'CYP2D6 42, IL-6 rose', '42 was -0.3'],
+      ['in 2019 123 patients', '12\u00a0345', '678 COVID-19'],
+    ]) {
+      const page = blackPage(doc, [400, 300])
+      for (const [i, text] of lines.entries())
+        page.drawText(text, {
+          x: 30,
+          y: 240 - i * 30,
+          font,
+          size,
+          color: rgb(1, 1, 1),
+        })
+    }
+    return [scan(doc, 'TILE', [300, 200], 30, 100, 60)]
+  },
+  // Long lines, each in one text object so pdf.js reads it as one run, with a
+  // target in [brackets] far from its start: a red word, then a white number.
+  'long-lines.pdf': async (doc) => {
+    const font = await doc.embedFont(trueType, { subset: true })
+    return [
+      ['Each count in the ledger was held twice before the [tally] closed.'],
+      [
+        'Each count in the ledger was held twice, and the balance [−1 200] stood.',
+        true,
+      ],
+    ].map(([line, white = false]) => {
+      const page = blackPage(doc, [1000, 120])
+      const [before, part, after] = line.split(/[[\]]/)
+      const y = 50
+      const colored = (r, g, b, text) => [
+        setFillingRgbColor(r, g, b),
+        showText(font.encodeText(text)),
+      ]
+      page.pushOperators(
+        pushGraphicsState(),
+        beginText(),
+        setFontAndSize(page.node.newFontDictionary(font.name, font.ref), size),
+        moveText(30, y),
+        ...colored(1, 1, 1, before),
+        ...colored(1, +white, +white, part),
+        ...colored(1, 1, 1, after),
+        endText(),
+        popGraphicsState(),
+      )
+      const x = 30 + font.widthOfTextAtSize(before, size)
+      return { ...inked(page, part, x, y), white }
     })
   },
   'script.pdf': async (doc) => {

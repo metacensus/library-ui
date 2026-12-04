@@ -1,0 +1,48 @@
+---
+import { TextDiff } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['TextDiff']
+export const rule =
+  'TextDiff marks, word by word, what only one of two versions of a text holds; two versions of a list are a ListDiff.'
+
+const before = 'Outcomes are reported as counts. The result is consistent with the guideline.'
+const after =
+  'Outcomes are reported as counts by starting dose. The result is in doubt, as the cohort was not randomised.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="before; after; show: inline | before | after; words: { removed, added }; className"
+>
+  <Fragment slot="variants">
+    <Example id="inline" title="Inline, the default">
+      <p class="note">The notes are invented.</p>
+      <p><TextDiff before={before} after={after} /></p>
+    </Example>
+    <Example id="before" title="show before: the first version, its removals struck">
+      <p><TextDiff before={before} after={after} show="before" /></p>
+    </Example>
+    <Example id="after" title="show after: the second version, its additions underlined">
+      <p><TextDiff before={before} after={after} show="after" /></p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="words" title="Words that name the versions">
+      <p>
+        <TextDiff
+          before={before}
+          after={after}
+          words={{ removed: 'only in Reviewer A', added: 'only in Reviewer B' }}
+        />
+      </p>
+      <p class="note">A screen reader hears the words before each mark.</p>
+    </Example>
+    <Example id="spacing" title="A change in spacing alone">
+      <p><TextDiff before="Counts by  dose." after="Counts by dose." /></p>
+      <p class="note">Nothing is marked.</p>
+    </Example>
+  </Fragment>
+</CataloguePage>

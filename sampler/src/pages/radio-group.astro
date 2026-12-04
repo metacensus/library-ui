@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Controlled, Described, Uncontrolled } from '../forms/Kit.tsx'
+import { Controlled, Described, DisabledGroup, InvalidGroup, Uncontrolled } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['RadioGroup']
@@ -11,7 +11,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="legend, name, options (value, label, description?); defaultValue, or value and onChange"
+  props="label, options (value, label, description?, disabled?); name, disabled, aria-describedby, className; defaultValue, or value (null for none) and onChange"
 >
   <Fragment slot="variants">
     <Example id="uncontrolled" title="Uncontrolled">
@@ -22,6 +22,19 @@ export const rule =
     </Example>
     <Example id="described" title="With descriptions">
       <Described />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="drawn" title="A drawn radio, disabled and invalid">
+      <div class="row">
+        <DisabledGroup />
+        <InvalidGroup />
+      </div>
+      <p class="note">
+        The variants above show it picked, unpicked and described. Held by <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>.
+        An error on its Field
+        marks the radios invalid.
+      </p>
     </Example>
   </Fragment>
 </CataloguePage>

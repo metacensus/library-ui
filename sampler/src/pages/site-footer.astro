@@ -1,0 +1,58 @@
+---
+import { SiteFooter } from '@metacensus/library-ui'
+import { FOOTER_COLUMNS, LEGAL_PATH, TEXT_LICENCE } from '@metacensus/library-ui/site-links'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = [
+  'SiteFooter',
+  'site-links/FOOTER_COLUMNS',
+  'site-links/LEGAL_PATH',
+  'site-links/TEXT_LICENCE',
+]
+export const rule =
+  'SiteFooter is the MetaCensus site footer, its columns and licence; a footer of your own columns is a Footer.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="origin">
+  <Fragment slot="variants">
+    <Example id="site" title="On the site">
+      <div class="frame"><SiteFooter /></div>
+    </Example>
+    <Example id="app" title="An app">
+      <p class="note"><code>origin="https://www.metacensus.org"</code></p>
+      <div class="frame"><SiteFooter origin="https://www.metacensus.org" /></div>
+    </Example>
+    <Example id="columns" title="FOOTER_COLUMNS and LEGAL_PATH, read by SiteFooter">
+      <table class="sampler">
+        {
+          FOOTER_COLUMNS.map((column) => (
+            <tr>
+              <th>{column.label}</th>
+              <td>
+                {column.links.map((link) => (
+                  <div>{link.label} <code>{link.href}</code></div>
+                ))}
+              </td>
+            </tr>
+          ))
+        }
+      </table>
+      <p><code>LEGAL_PATH</code> <code>{LEGAL_PATH}</code>, the legal pages' section, which the Legal link opens.</p>
+    </Example>
+    <Example id="licence" title="TEXT_LICENCE, read by SiteFooter">
+      <table class="sampler">
+        <tr><td>{TEXT_LICENCE.label}</td><td><code>{TEXT_LICENCE.href}</code></td></tr>
+        <tr><td>except</td><td>{TEXT_LICENCE.except}</td></tr>
+      </table>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+</style>

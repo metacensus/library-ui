@@ -1,0 +1,38 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SectionShell']
+export const rule =
+  'SectionShell lays a section of a site out as a Rail beside its content, with the section’s own links above it; a page with no sections of its own needs neither.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="rail, links, label, children, className">
+  <Fragment slot="variants">
+    <Example id="frames" title="At the page's width and at 375px">
+      <p class="note">
+        The whole shell, in two frames of one page: each frame is its own viewport,
+        so the wide one keeps the rail beside the section and the 375px one folds it
+        under Sections. The toggle works with no JS. A theme chosen in one frame
+        reaches the other on reload.
+      </p>
+      <iframe class="frame" src="/frames/section-shell" title="SectionShell at the page's width"></iframe>
+      <iframe class="frame narrow" src="/frames/section-shell" title="SectionShell at 375px"></iframe>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    display: block;
+    width: 100%;
+    height: 36rem;
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .narrow {
+    width: 375px;
+    max-width: 100%;
+  }
+</style>

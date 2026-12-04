@@ -39,7 +39,7 @@ function Sketch() {
   const [failureAs, setFailureAs] = useState<FailureAs>('line')
   const [changed, setChanged] = useState(true)
   const [archived, setArchived] = useState(false)
-  const [answer, setAnswer] = useState('')
+  const [answer, setAnswer] = useState<'yes' | 'partly' | 'no' | null>(null)
   const [note, setNote] = useState('')
   const [save, setSave] = useState<Save>({ phase: 'clean' })
   const exporting = useRef(false)
@@ -143,7 +143,7 @@ function Sketch() {
           )}
           <fieldset className="fb-form" disabled={archived}>
             <RadioGroup
-              legend="Does the paper report severe toxicity by genotype?"
+              label="Does the paper report severe toxicity by genotype?"
               name="answer"
               value={answer}
               onChange={(v) => {
