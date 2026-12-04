@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef } from 'react'
-import type { PdfAnchor } from './anchor.js'
+import type { PdfAnchor } from '../../pdf/anchor.js'
 import { pageTexts, quadsBetween, type PageText } from './text.js'
 
 const context = 32
@@ -136,16 +136,20 @@ async function anchorOf(
   const prefix = pages[0]!.text.slice(Math.max(0, start - context), start)
   const suffix = pages.at(-1)!.text.slice(end, end + context)
   return {
-    source: { sha256 },
-    selector: [
-      { type: 'PdfQuadSelector', quads },
-      {
-        type: 'TextQuoteSelector',
-        exact: parts.map((part) => part.exact).join('\n'),
-        ...(prefix && { prefix }),
-        ...(suffix && { suffix }),
-      },
-    ],
+    '@context': 'http://www.w3.org/ns/anno.jsonld',
+    type: 'Annotation',
+    target: {
+      source: { sha256 },
+      selector: [
+        { type: 'PdfQuadSelector', quads },
+        {
+          type: 'TextQuoteSelector',
+          exact: parts.map((part) => part.exact).join('\n'),
+          ...(prefix && { prefix }),
+          ...(suffix && { suffix }),
+        },
+      ],
+    },
   }
 }
 

@@ -12,7 +12,6 @@
 .app-help {
   max-width: 20rem;
 }
-.app-title,
 .app-toolbar,
 .app-actions {
   display: flex;

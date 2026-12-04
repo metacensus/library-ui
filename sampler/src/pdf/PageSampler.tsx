@@ -30,8 +30,12 @@ function Region({ paper }: { paper: Paper }) {
   })
   const make = (quads: { page: number; points: number[] }[]) =>
     setAnchor({
-      source: { sha256: paper.sha256 },
-      selector: [{ type: 'PdfQuadSelector', quads }],
+      '@context': 'http://www.w3.org/ns/anno.jsonld',
+      type: 'Annotation',
+      target: {
+        source: { sha256: paper.sha256 },
+        selector: [{ type: 'PdfQuadSelector', quads }],
+      },
     })
   const mark = anchor
     ? [{ id: 'region', label: 'The region', look: 'outline' as const, anchor }]

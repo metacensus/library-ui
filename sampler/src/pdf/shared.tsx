@@ -1,11 +1,14 @@
 import { configurePdf, type PdfAnchor } from '@metacensus/library-ui/pdf'
+import type { PdfQuadSelector } from '@metacensus/library-ui/pdf/anchor'
 import { useState } from 'react'
 import { papers, type Paper } from './papers'
 
 configurePdf({ assets: '/pdf-assets/' })
 
 export const firstPage = (anchor: PdfAnchor) =>
-  anchor.selector.find((s) => s.type === 'PdfQuadSelector')?.quads[0]?.page ?? 1
+  anchor.target.selector.find(
+    (s): s is PdfQuadSelector => s.type === 'PdfQuadSelector',
+  )?.quads[0]?.page ?? 1
 
 export const sourceOf = (paper: Paper) => ({
   url: `/papers/${paper.file}`,

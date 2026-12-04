@@ -58,16 +58,20 @@ export async function loadEvidence(): Promise<Evidence> {
   const places: Record<string, Place> = {}
   for (const [id, a] of Object.entries(paper.anchors)) {
     const anchor: PdfAnchor = {
-      source: { sha256: paper.sha256 },
-      selector: [
-        {
-          type: 'PdfQuadSelector',
-          quads: a.quads.map((points) => ({ page: a.page, points })),
-        },
-        ...(a.quote
-          ? [{ type: 'TextQuoteSelector' as const, exact: a.quote }]
-          : []),
-      ],
+      '@context': 'http://www.w3.org/ns/anno.jsonld',
+      type: 'Annotation',
+      target: {
+        source: { sha256: paper.sha256 },
+        selector: [
+          {
+            type: 'PdfQuadSelector',
+            quads: a.quads.map((points) => ({ page: a.page, points })),
+          },
+          ...(a.quote
+            ? [{ type: 'TextQuoteSelector' as const, exact: a.quote }]
+            : []),
+        ],
+      },
     }
     places[id] = {
       id,

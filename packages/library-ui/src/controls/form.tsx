@@ -120,7 +120,13 @@ export const Checkbox = forwardRef<
   const control = useControl(props)
   return (
     <label className={cn('mc-choice', className)}>
-      <input ref={ref} type="checkbox" {...props} {...control} />
+      <input
+        ref={ref}
+        type="checkbox"
+        className="mc-choice-input"
+        {...props}
+        {...control}
+      />
       <span>{label}</span>
     </label>
   )
@@ -165,6 +171,7 @@ export function RadioGroup({
           <label key={o.value} className="mc-choice">
             <input
               type="radio"
+              className="mc-choice-input"
               name={name}
               value={o.value}
               checked={value === undefined ? undefined : value === o.value}
