@@ -42,7 +42,11 @@ export function Excerpt({
   ...props
 }: ExcerptProps) {
   const page = pageOf(place)
-  const at = (label: string) => label.replace('{page}', String(page))
+  const at = (label: string) =>
+    label.replace(
+      page === undefined ? / ?\{page\}/ : '{page}',
+      String(page ?? ''),
+    )
   const quote = quoteOf(place)
   return (
     <figure className={cn('mc-excerpt', className)} {...props}>
@@ -59,11 +63,12 @@ export function Excerpt({
       ) : place.describes ? (
         <p className="mc-excerpt-words">{place.describes}</p>
       ) : (
-        <p className="mc-excerpt-words mc-excerpt-said">
-          {page !== undefined && resolution !== 'missing'
-            ? at(pageOnlyLabel)
-            : missingLabel}
-        </p>
+        resolution !== 'exact' &&
+        resolution !== 'approximate' && (
+          <p className="mc-excerpt-words mc-excerpt-said">
+            {resolution === 'page' ? at(pageOnlyLabel) : missingLabel}
+          </p>
+        )
       )}
       <figcaption className="mc-excerpt-caption">
         <MatchBadge resolution={resolution} page={page} />

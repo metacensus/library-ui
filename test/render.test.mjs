@@ -1269,6 +1269,20 @@ test('an Excerpt falls back from the quote to what a region shows, to the page a
   })
   assert.doesNotMatch(both, /Figure 1/)
   assert.deepEqual(badgesIn(both), ['caution: Approximate'])
+  // Said by the resolution and never by the page: no sentence can contradict the badge.
+  const said = (place) => text(excerpt(place).replace(/<figcaption.*$/, ''))
+  const bare = quoted([quad])
+  assert.equal(said(bare), '', 'a region anchor with no description')
+  assert.equal(said({ ...page, resolution: 'exact' }), '')
+  assert.equal(said({ ...page, resolution: 'approximate' }), '')
+  assert.equal(
+    said({ id: 'n', source: sha, resolution: 'page' }),
+    'Only page was found, not the words',
+  )
+  assert.equal(
+    said({ ...bare, resolution: 'page' }),
+    'Only page 2 was found, not the words',
+  )
   // A page the app lowered to missing is not said to be found.
   assert.match(
     excerpt(page, { resolution: 'missing' }),
