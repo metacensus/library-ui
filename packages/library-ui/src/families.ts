@@ -156,6 +156,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   TextDiff: 'records',
   ListDiff: 'records',
   DataTable: 'records',
+  EntityRef: 'records',
   ContributorCard: 'records',
   scaleBand: 'records',
   scaleLinear: 'records',
