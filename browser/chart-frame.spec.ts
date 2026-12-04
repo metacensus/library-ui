@@ -214,8 +214,11 @@ test('a hidden box keeps the chart at its last width', async ({ page }) => {
       .locator('#box svg')
       .first()
       .evaluate((svg) => (svg as SVGSVGElement).viewBox.baseVal.width)
-  const shown = await viewBox()
-  expect(shown).toBeGreaterThan(0)
+  // The chart first redraws from the server's width to the box's.
+  const shown = await page
+    .locator('#box')
+    .evaluate((box) => box.getBoundingClientRect().width)
+  await expect.poll(viewBox).toBe(shown)
   await page.locator('#box').evaluate((box) => (box.style.display = 'none'))
   await page.evaluate(
     () =>
