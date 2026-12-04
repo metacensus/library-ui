@@ -775,7 +775,8 @@
     border-bottom: 2px solid var(--mc-ground);
     transform: rotate(45deg);
   }
-  .mc-checklist-status {
+  .mc-checklist-status,
+  .mc-diff-said {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -803,14 +804,6 @@
   }
   .mc-diff-removed + .mc-diff-added {
     margin-inline-start: 0.25em;
-  }
-  .mc-diff-said {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
   .mc-list-diff {
     display: flex;

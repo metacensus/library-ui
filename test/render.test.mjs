@@ -625,7 +625,7 @@ test('TextDiff and ListDiff mark with del and ins, each opening with its words, 
   const counts = { before: 'counts.', after: 'counts by starting dose.' }
   assert.equal(
     html(ui.TextDiff, { ...counts, className: 'extra' }),
-    '<span class="mc-text-diff extra">counts <ins class="mc-diff-added"><span class="mc-diff-said">added: </span>by starting dose</ins>.</span>',
+    '<span class="extra">counts <ins class="mc-diff-added"><span class="mc-diff-said">added: </span>by starting dose</ins>.</span>',
   )
   const swap = { before: 'Supports it.', after: 'Qualifies it.' }
   assert.match(
@@ -636,8 +636,12 @@ test('TextDiff and ListDiff mark with del and ins, each opening with its words, 
     /<del [^>]*><span class="mc-diff-said">only in A: <\/span>Supports<\/del><ins [^>]*><span class="mc-diff-said">only in B: <\/span>Qualifies<\/ins> it\./,
   )
   assert.equal(
-    html(ui.TextDiff, { before: 'a  b', after: 'a b' }),
-    '<span class="mc-text-diff">a   b</span>',
+    html(ui.TextDiff, { before: 'a  b\nc', after: 'a b c' }),
+    '<span>a b c</span>',
+  )
+  assert.equal(
+    html(ui.TextDiff, { before: 'a  b', after: 'a b', show: 'before' }),
+    '<span>a  b</span>',
   )
   const list = {
     before: [
@@ -652,6 +656,12 @@ test('TextDiff and ListDiff mark with del and ins, each opening with its words, 
   assert.deepEqual(
     [...items.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(([, item]) => text(item)),
     ['removed: Age', 'Dose', 'Sex', 'added: Weight'],
+  )
+  assert.equal(
+    html(ui.ListDiff, { before: ['A', 'B'], after: ['A', 'A'] }).match(/<del /g)
+      ?.length,
+    1,
+    'a removal shows once though the item before it repeats',
   )
   assert.match(
     items,

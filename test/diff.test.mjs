@@ -120,21 +120,37 @@ test('over 500 seeded pairs the edits are fewest, and the parts rebuild both tex
   }
 })
 
-test('two 20,000-word texts with no word in common diff in under 100 ms, each whole', () => {
-  const words = (prefix) =>
-    Array.from({ length: 20_000 }, (_, i) => `${prefix}${i}`).join(' ')
-  const [before, after] = [words('alpha'), words('beta')]
-  assert.deepEqual(diffWords(before, after), [
-    { kind: 'removed', text: before },
-    { kind: 'added', text: after },
-  ])
-  // The fastest of three, since a busy host only ever adds time.
-  const took = Math.min(
-    ...[1, 2, 3].map(() => {
-      const start = performance.now()
-      diffWords(before, after)
-      return performance.now() - start
-    }),
-  )
-  assert.ok(took < 100, `${took} ms`)
+const twenty = (word) => Array.from({ length: 20_000 }, word).join(' ')
+const pick = random(186)
+const vocabulary = () => twenty(() => `w${Math.floor(pick() * 50)}`)
+const [shared, also] = [vocabulary(), vocabulary()]
+
+test('two texts from one vocabulary pass the bound inside the edit script, not before it', () => {
+  assert.deepEqual(new Set(tokens(shared)), new Set(tokens(also)))
+  assert.equal(edits(tokens(shared), tokens(also)), undefined)
 })
+
+for (const [name, before, after] of [
+  [
+    'with no word in common',
+    twenty((_, i) => `alpha${i}`),
+    twenty((_, i) => `beta${i}`),
+  ],
+  ['drawn from one 50-word vocabulary', shared, also],
+]) {
+  test(`two 20,000-word texts ${name} diff in under 100 ms, each whole`, () => {
+    assert.deepEqual(diffWords(before, after), [
+      { kind: 'removed', text: before },
+      { kind: 'added', text: after },
+    ])
+    // The fastest of three, since a busy host only ever adds time.
+    const took = Math.min(
+      ...[1, 2, 3].map(() => {
+        const start = performance.now()
+        diffWords(before, after)
+        return performance.now() - start
+      }),
+    )
+    assert.ok(took < 100, `${took} ms`)
+  })
+}

@@ -43,8 +43,10 @@ test('every mark says in words what only one version holds', async ({
     await expectSaidInWords(mark, 'removed')
   for (const mark of await page.locator('#text ins, ul ins').all())
     await expectSaidInWords(mark, 'added')
-  await expectSaidInWords(page.locator('#words del'), words.removed)
-  await expectSaidInWords(page.locator('#words ins').first(), words.added)
+  for (const mark of await page.locator('#words del').all())
+    await expectSaidInWords(mark, words.removed)
+  for (const mark of await page.locator('#words ins').all())
+    await expectSaidInWords(mark, words.added)
   await expect(page.locator('#text ins').first()).toHaveText('added: by dose')
 })
 

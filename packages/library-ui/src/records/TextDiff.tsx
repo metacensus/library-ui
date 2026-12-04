@@ -1,6 +1,5 @@
 import { Fragment, type HTMLAttributes, type ReactNode } from 'react'
-import { cn } from '../foundations/cn.js'
-import { diffWords, type Edit } from './diff.js'
+import { diffWords, type Edit, type Part } from './diff.js'
 
 /** `before` shows the first version and its removals, `after` the second and
  *  its additions, `inline` both. */
@@ -10,11 +9,13 @@ export type DiffWords = { removed: string; added: string }
 
 export const WORDS: DiffWords = { removed: 'removed', added: 'added' }
 
-/** Whether `show` holds what is `kind`. */
-const shown = (kind: Edit, show: DiffShow) =>
+/** Whether `show` holds `part`; inline, a change in spacing shows only its
+ *  new spacing. */
+const shown = ({ kind, text }: Part, show: DiffShow) =>
   kind === 'same' ||
-  show === 'inline' ||
-  (kind === 'removed') === (show === 'before')
+  (show === 'inline'
+    ? kind === 'added' || /\S/.test(text)
+    : (kind === 'removed') === (show === 'before'))
 
 /** A removal struck or an addition underlined, opening with its hidden words. */
 export const mark = (
@@ -50,9 +51,9 @@ export function TextDiff({
   ...props
 }: TextDiffProps) {
   return (
-    <span className={cn('mc-text-diff', className)} {...props}>
+    <span className={className} {...props}>
       {diffWords(before, after)
-        .filter(({ kind }) => shown(kind, show))
+        .filter((part) => shown(part, show))
         .map(({ kind, text }, i) => {
           const [, lead, core, trail] = /^(\s*)(.*?)(\s*)$/su.exec(text)!
           return kind === 'same' || !core ? (

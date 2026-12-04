@@ -40,11 +40,17 @@ function rows(
     if (kind === 'same') anchor = keyOf(item)
     else following.set(anchor, [...(following.get(anchor) ?? []), [kind, item]])
   }
+  /** The removals after `key`, once. */
+  const take = (key?: string) => {
+    const removed = following.get(key) ?? []
+    following.delete(key)
+    return removed
+  }
   return [
-    ...(following.get(undefined) ?? []),
+    ...take(),
     ...kept.flatMap((row) => [
       row,
-      ...((row[0] === 'same' && following.get(keyOf(row[1]))) || []),
+      ...(row[0] === 'same' ? take(keyOf(row[1])) : []),
     ]),
   ]
 }
