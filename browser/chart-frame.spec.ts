@@ -334,7 +334,7 @@ test.describe('the catalogue page', () => {
       const cell = page.getByRole('rowheader', { name: 'Colorectal' })
       await expect(page.locator('.mc-chart-mark').first()).toBeVisible()
       await expect(cell).toBeHidden()
-      await page.locator('summary').first().focus()
+      await page.locator('.mc-chart-table > summary').first().focus()
       await page.keyboard.press('Enter')
       await expect(cell).toBeVisible()
     })
