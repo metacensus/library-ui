@@ -15,15 +15,14 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="drawn" title="Drawn by the library, in each state and scheme">
+    <Example id="drawn" title="A drawn checkbox, indeterminate, invalid and described">
       <div class="row">
-        <Checks />
         <Indeterminate client:load />
         <InvalidChoice />
         <DescribedCheck />
       </div>
       <p class="note">
-        A drawn checkbox: unchecked, checked, disabled, indeterminate, invalid and described. Held by
+        The variants above show it unchecked, checked and disabled. Held by
         <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>. Indeterminate is a DOM
         property, so it needs JavaScript; invalid is a Field's error.
       </p>

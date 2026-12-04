@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Checkbox,
   Field,
@@ -94,10 +94,11 @@ export function InvalidChoice() {
 }
 
 export function DescribedCheck() {
+  const note = useId()
   return (
     <div>
-      <Checkbox label="Described" aria-describedby="check-note" />
-      <p id="check-note" className="note">
+      <Checkbox label="Described" aria-describedby={note} />
+      <p id={note} className="note">
         Sent at most once a month.
       </p>
     </div>

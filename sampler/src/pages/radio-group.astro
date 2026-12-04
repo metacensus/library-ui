@@ -25,15 +25,13 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="drawn" title="Drawn by the library, picked or not, disabled, invalid and described">
+    <Example id="drawn" title="A drawn radio, disabled and invalid">
       <div class="row">
-        <Uncontrolled />
         <DisabledGroup />
         <InvalidGroup />
-        <Described />
       </div>
       <p class="note">
-        A drawn radio. Held by <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>.
+        The variants above show it picked, unpicked and described. Held by <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>.
         RadioGroup has no <code>disabled</code> prop: a disabled fieldset disables it. An error on its Field
         marks the radios invalid.
       </p>
