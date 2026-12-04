@@ -17,13 +17,13 @@ const span = {
 }
 
 /** Mounts Span with `props`, between two stops, its `onChange` logged to
- *  `window.calls`. */
+ *  `window.calls`, and resolves once React commits it. */
 const mount = (page: Page, props: object = { defaultValue: 'week' }) =>
   page.evaluate(
     ({ span, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
-      mount(
+      return mount(
         h(
           'main',
           null,

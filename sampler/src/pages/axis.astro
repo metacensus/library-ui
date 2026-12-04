@@ -1,0 +1,105 @@
+---
+import {
+  Axis,
+  IntervalMark,
+  PointMark,
+  ReferenceLine,
+  scaleBand,
+  scaleLinear,
+  scaleLog,
+  scaleTime,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Axis']
+export const rule =
+  "Axis labels a chart's bottom or left edge from its scale, thinning ticks until no two labels collide; pass your own ticks where the scale gives too few, as on a log scale inside one decade, and your own format matched to a time axis's step."
+
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`)
+const plot = { width: 300, height: 120 }
+const across: [number, number] = [0, plot.width]
+const linear = scaleLinear([0, 100], across)
+const rows = scaleBand(['North', 'Centre', 'South'], [0, plot.height])
+const narrow = scaleLinear([0, 100], [0, 120])
+const hazard = scaleLog([0.8, 1.25], across)
+const years = scaleTime([day('1990-01-01'), day('2020-01-01')], across)
+const trials = [
+  ['North', 0.92, 0.84, 1.01],
+  ['Centre', 1.06, 0.95, 1.18],
+  ['South', 0.97, 0.86, 1.1],
+] as const
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="scale; side: bottom or left; ticks; format; label; grid; plot { width, height }, else the SVG viewport"
+>
+  <Fragment slot="variants">
+    <Example id="sides" title="Bottom on a linear scale, left on a band scale, light and dark">
+      <p class="note">A band scale's axis labels every key at its band's middle; <code>grid</code> draws a line across the plot at each tick.</p>
+      <div class="grid">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <svg viewBox="0 0 380 200" width="380" height="200" role="img" aria-label="Response rate in per cent, 0 to 100, for North, Centre and South">
+                <g transform="translate(64, 16)">
+                  <Axis scale={linear} side="bottom" label="Response rate (%)" grid plot={plot} />
+                  <Axis scale={rows} side="left" plot={plot} />
+                </g>
+              </svg>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="log" title="A log scale inside one decade, with its own ticks">
+      <p class="note"><code>scaleLog</code> gives one tick on 0.8 to 1.25, so the axis passes <code>ticks</code>.</p>
+      <svg viewBox="0 0 380 200" width="380" height="200" role="img" aria-label="Hazard ratios with 95% intervals for North, Centre and South, on a log axis from 0.8 to 1.25">
+        <g transform="translate(64, 32)">
+          <Axis scale={hazard} side="bottom" ticks={[0.8, 0.9, 1, 1.1, 1.25]} label="Hazard ratio" plot={plot} />
+          <Axis scale={rows} side="left" plot={plot} />
+          <svg width={plot.width} height={plot.height} overflow="visible">
+            <ReferenceLine x={hazard(1)} label="No effect" />
+          </svg>
+          {trials.map(([row, ratio, low, high]) => (
+            <>
+              <IntervalMark x0={hazard(low)} x1={hazard(high)} y={rows(row) + rows.bandwidth / 2} />
+              <PointMark x={hazard(ratio)} y={rows(row) + rows.bandwidth / 2} shape="square" />
+            </>
+          ))}
+        </g>
+      </svg>
+    </Example>
+    <Example id="time" title="A time axis, its format matched to its step">
+      <p class="note">The ticks step by ten years, so <code>format</code> writes the year alone: <code>1990</code>, not <code>{years.format(day('1990-01-01'))}</code>.</p>
+      <svg viewBox="0 0 380 60" width="380" height="60" role="img" aria-label="Years 1990 to 2020">
+        <g transform="translate(40, 0)">
+          <Axis scale={years} side="bottom" format={(date: Date) => String(date.getUTCFullYear())} plot={{ width: plot.width, height: 0 }} />
+        </g>
+      </svg>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="At 120px, thinned">
+      <p class="note">Bottom ticks sit at least 48px apart, and further where labels are wider.</p>
+      <svg viewBox="0 0 200 40" width="200" height="40" role="img" aria-label="An axis 0 to 100 at 120px">
+        <g transform="translate(40, 0)">
+          <Axis scale={narrow} side="bottom" plot={{ width: 120, height: 0 }} />
+        </g>
+      </svg>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  svg[role='img'] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 0.5rem;
+    overflow: visible;
+  }
+</style>
