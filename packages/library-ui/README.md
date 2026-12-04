@@ -351,17 +351,21 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 ## Upgrading
 
+### 0.25.0
+
+A minor bump under 0.x. It adds `Card`, one card that is plain, a link or collapsible.
+
+It removes `DisclosureCard`.
 `DisclosureCard` is gone; a collapsible `Card` replaces it. `<DisclosureCard summary={s} open={o} onToggle={f} name={n}>` becomes `<Card collapsible title={s} level={N} open={o} onOpenChange={g} name={n}>`: `level` is the heading level the page's outline needs, and `g` receives as a boolean what `f` read from `event.currentTarget.open`. A style on `.mc-disclosure*` moves to the Card's structure: `className` goes on the outer article, the `<details>` is `.mc-card-fold`, its summary `.mc-card-head` and its body `.mc-card-content`, and Card does not forward other `<details>` attributes (`id`, `aria-*`, `data-*`). Like `DisclosureCard`, a collapsible `Card` is a native `<details>`, so it opens with no JS and print shows every body.
 
-This release is a minor bump under 0.x, and it adds:
+No consumer in the organization imports `DisclosureCard`.
 
-- `Card`, one card that is plain, a link or collapsible.
+### 0.24.0
+
 - `StatusChip`, one state said in words with a drawn glyph for its tone.
 - `Tone`, the type of the five tones: `positive`, `progress`, `caution`, `problem` and `neutral`.
 - The `--mc-tone-*` roles, a `-fill` and an `-ink` for each tone, so every toned element reads one map.
 - The gold tint pair, `--mc-tint-gold-fill` and `--mc-tint-gold-ink`, which the caution tone uses.
-
-No consumer in the organization imported `DisclosureCard` when it was removed.
 
 ## License
 
