@@ -7,7 +7,7 @@ const mount = (page: Page, props: object = { label: 'Filter' }) =>
   page.evaluate((props) => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -78,7 +78,7 @@ test('in an open Dialog, the first Escape clears and the second closes it', asyn
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     window.calls = []
-    mount(
+    return mount(
       h(
         ui.Dialog,
         {
@@ -105,7 +105,7 @@ test('a clearing Escape stops at the input; in an empty input it reaches the anc
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
-    mount(
+    return mount(
       h(
         'div',
         {
@@ -134,7 +134,7 @@ test("a caller's onKeyDown that prevents Escape stops the clear", async ({
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
-    mount(
+    return mount(
       h(ui.SearchInput, {
         label: 'Filter',
         defaultValue: 'ab',

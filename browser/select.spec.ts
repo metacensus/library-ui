@@ -47,7 +47,7 @@ async function mount(
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       const calls: unknown[][] = (window.calls = [])
-      mount(
+      return mount(
         h(
           'main',
           {

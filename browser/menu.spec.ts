@@ -54,7 +54,7 @@ const mount = (page: Page, { selected, align, place }: Mount = {}) =>
                       selected,
                       onSelectionChange: (ids: string[]) => {
                         calls.push(['select', ids])
-                        render(ids)
+                        void render(ids)
                       },
                     }
                   : { onAction: (id: string) => calls.push(['action', id]) }),
@@ -63,7 +63,7 @@ const mount = (page: Page, { selected, align, place }: Mount = {}) =>
             h('a', { href: '#' }, 'After'),
           ),
         )
-      render(selected)
+      return render(selected)
     },
     { actions, selected, align, place },
   )

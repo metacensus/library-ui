@@ -1,14 +1,18 @@
 ---
-const { id, title, props } = Astro.props
+// `wide` scrolls an example wider than the page inside itself.
+const { id, title, props, wide } = Astro.props
 ---
 
 <section id={id}>
   <h3><a href={`#${id}`}>{title}</a></h3>
   {props && <p><code>{props}</code></p>}
-  <slot />
+  {wide ? <div class="wide"><slot /></div> : <slot />}
 </section>
 
 <style is:global>
+  main .wide {
+    overflow-x: auto;
+  }
   main section {
     margin-block: 2.5rem;
   }

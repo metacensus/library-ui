@@ -33,7 +33,7 @@ packed: build ## — build and type-check each consumer against the packed packa
 
 check: lint typecheck format test test-browser packed ## — everything CI runs
 
-sampler: ## — the sampler site, on a local port
+sampler: build ## — the sampler site, on a local port
 	@npm run -s sampler
 
 release: ## — tag the next semver and push it: make release TYPE=patch|minor|major
