@@ -1,0 +1,229 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+/** Mounts a SplitView `width` wide and 20rem tall, under `storageKey`, at a
+ *  default share of 0.45, each pane holding more lines than it shows. */
+const mount = (page: Page, storageKey = 'split', width = '50rem') =>
+  page.evaluate(
+    ({ storageKey, width }) => {
+      const { ui, h, mount } = window.harness
+      const lines = (name: string) =>
+        Array.from({ length: 40 }, (_, i) =>
+          h('p', { key: i }, `${name}, line ${i + 1}`),
+        )
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Task'),
+          h(
+            'div',
+            { id: 'parent', style: { width, height: '20rem' } },
+            h(ui.SplitView, {
+              start: lines('Task'),
+              end: lines('Paper'),
+              startLabel: 'The task',
+              endLabel: 'The paper',
+              storageKey,
+              defaultShare: 0.45,
+            }),
+          ),
+        ),
+      )
+    },
+    { storageKey, width },
+  )
+
+const divider = (page: Page) =>
+  page.getByRole('separator', { name: 'The task' })
+const region = (page: Page, name: string) => page.getByRole('region', { name })
+const resize = (page: Page, width: string) =>
+  page.evaluate((width) => {
+    document.getElementById('parent')!.style.width = width
+  }, width)
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+})
+
+test('the divider is a vertical separator controlling the start pane, at the default share', async ({
+  page,
+}) => {
+  await mount(page)
+  const start = region(page, 'The task')
+  await expect(divider(page)).toHaveAttribute('aria-orientation', 'vertical')
+  await expect(divider(page)).toHaveAttribute(
+    'aria-controls',
+    (await start.getAttribute('id'))!,
+  )
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '45')
+  await expect(divider(page)).toHaveAttribute('aria-valuemin', '30')
+  await expect(divider(page)).toHaveAttribute('aria-valuemax', '75')
+})
+
+test('arrows move it 2, with Shift 10, Home and End go to the clamp, and Enter to the default', async ({
+  page,
+}) => {
+  await mount(page)
+  await divider(page).focus()
+  for (const [key, share] of [
+    ['ArrowRight', 47],
+    ['Shift+ArrowRight', 57],
+    ['ArrowLeft', 55],
+    ['Shift+ArrowLeft', 45],
+    ['Home', 30],
+    ['ArrowLeft', 30],
+    ['End', 75],
+    ['Shift+ArrowRight', 75],
+    ['Enter', 45],
+  ] as const) {
+    await page.keyboard.press(key)
+    await expect(divider(page), key).toHaveAttribute(
+      'aria-valuenow',
+      String(share),
+    )
+  }
+})
+
+test('a drag follows the pointer and stops at 30 and 75', async ({ page }) => {
+  await mount(page)
+  const box = (await page.locator('.mc-split-panes').boundingBox())!
+  const grip = (await divider(page).boundingBox())!
+  const y = grip.y + grip.height / 2
+  await page.mouse.move(grip.x + grip.width / 2, y)
+  await page.mouse.down()
+  for (const [at, share] of [
+    [0.6, 60],
+    [0.1, 30],
+    [0.95, 75],
+    [0.4, 40],
+  ] as const) {
+    await page.mouse.move(box.x + box.width * at, y, { steps: 5 })
+    await expect(divider(page), String(at)).toHaveAttribute(
+      'aria-valuenow',
+      String(share),
+    )
+  }
+  await page.mouse.up()
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '40')
+  const start = (await region(page, 'The task').boundingBox())!
+  expect(Math.abs(start.width + grip.width / 2 - box.width * 0.4)).toBeLessThan(
+    2,
+  )
+})
+
+test('a click without moving steps to the next of 30, the default and 75, wrapping', async ({
+  page,
+}) => {
+  await mount(page)
+  for (const share of [75, 30, 45, 75]) {
+    await divider(page).click()
+    await expect(divider(page)).toHaveAttribute('aria-valuenow', String(share))
+  }
+})
+
+test('the share is remembered under its key, a new key starts at the default, and a stored value is clamped or ignored', async ({
+  page,
+}) => {
+  await mount(page)
+  await divider(page).focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.reload()
+  await mount(page)
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '55')
+  await mount(page, 'other')
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '45')
+  for (const [stored, share] of [
+    ['0.9', 75],
+    ['0.1', 30],
+    ['0.62', 62],
+    ['wide', 45],
+    ['', 45],
+  ] as const) {
+    await page.evaluate((v) => localStorage.setItem('stored', v), stored)
+    await page.reload()
+    await mount(page, 'stored')
+    await expect(divider(page), stored).toHaveAttribute(
+      'aria-valuenow',
+      String(share),
+    )
+  }
+})
+
+for (const [blocked, block] of [
+  [
+    'localStorage a throwing getter',
+    () => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('blocked')
+        },
+      })
+    },
+  ],
+  [
+    'getItem and setItem throwing',
+    () => {
+      Storage.prototype.getItem = Storage.prototype.setItem = () => {
+        throw new Error('blocked')
+      }
+    },
+  ],
+] as const) {
+  test(`with ${blocked}, it renders at the default and the divider still works`, async ({
+    page,
+  }) => {
+    await page.evaluate(block)
+    await mount(page)
+    await expect(divider(page)).toHaveAttribute('aria-valuenow', '45')
+    await divider(page).focus()
+    await page.keyboard.press('End')
+    await expect(divider(page)).toHaveAttribute('aria-valuenow', '75')
+    await divider(page).click()
+    await expect(divider(page)).toHaveAttribute('aria-valuenow', '30')
+  })
+}
+
+test('below 40rem the panes stack in DOM order with no divider, and widened the share returns', async ({
+  page,
+}) => {
+  await mount(page)
+  await divider(page).focus()
+  await page.keyboard.press('Home')
+  await resize(page, '39rem')
+  await expect(divider(page)).toBeHidden()
+  const start = (await region(page, 'The task').boundingBox())!
+  const end = (await region(page, 'The paper').boundingBox())!
+  expect(start.y + start.height).toBeLessThanOrEqual(end.y)
+  expect(start.x).toBe(end.x)
+  expect(start.width).toBe(end.width)
+  await resize(page, '40rem')
+  await expect(divider(page)).toBeVisible()
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '30')
+})
+
+for (const width of ['50rem', '30rem']) {
+  test(`at ${width}, each pane is a named region that scrolls on its own, by keyboard too, and axe passes in light and dark`, async ({
+    page,
+  }) => {
+    await mount(page, 'split', width)
+    for (const name of ['The task', 'The paper']) {
+      const pane = region(page, name)
+      await pane.focus()
+      await page.keyboard.press('PageDown')
+      await expect
+        .poll(() => pane.evaluate((el) => el.scrollTop), name)
+        .toBeGreaterThan(0)
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  })
+}

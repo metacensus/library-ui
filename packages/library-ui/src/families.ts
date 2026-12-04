@@ -146,6 +146,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   useStill: 'navigation',
   useTheme: 'navigation',
   CiteThisPage: 'navigation',
+  SplitView: 'navigation',
 
   DescriptionList: 'records',
   Checklist: 'records',
