@@ -227,7 +227,7 @@ test('it fills a shrink-to-fit parent, a flex row and a PageHeader status, and s
   }, steps)
   for (const name of ['In a row', 'In a header']) {
     const bar = page.getByRole('list', { name })
-    const rem = await bar.evaluate((el) =>
+    const rem = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).fontSize),
     )
     expect((await bar.boundingBox())!.width, name).toBeGreaterThan(30 * rem)
