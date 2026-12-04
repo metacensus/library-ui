@@ -53,6 +53,14 @@ export {
   type DataTableColumn,
   type DataTableSort,
 } from './records/app/DataTable.js'
+export {
+  scaleBand,
+  scaleLinear,
+  scaleLog,
+  scaleTime,
+  type BandScale,
+  type Scale,
+} from './records/charts/scales.js'
 export { SegmentedControl } from './controls/app/SegmentedControl.js'
 export { Menu } from './surfaces/app/Menu.js'
 export { Popover } from './surfaces/app/Popover.js'
