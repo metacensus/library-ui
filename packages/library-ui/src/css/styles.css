@@ -646,6 +646,69 @@
     }
   }
 
+  /* Toast: an event, said once from one region per app at the bottom-end
+     corner, portalled to the end of the body; the full width less the gutters
+     on a phone. */
+  .mc-toasts {
+    position: fixed;
+    inset-block-end: 1rem;
+    inset-inline-end: 1rem;
+    z-index: 50;
+    inline-size: min(24rem, calc(100vw - 2rem));
+  }
+  .mc-toasts-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Each toast is a flex box, not a list item, so it draws no marker. */
+  .mc-toast-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+  }
+  .mc-toast {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: var(--mc-radius);
+    background: var(--mc-float-fill);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-float-shadow);
+    font-size: 0.875rem;
+  }
+  .mc-toast:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-toast > svg {
+    flex: none;
+    align-self: start;
+    margin-block-start: 0.125rem;
+  }
+  .mc-toast-done > svg {
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-toast-failed > svg {
+    color: var(--mc-tone-problem-ink);
+  }
+  .mc-toast-words {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .mc-toast-words p {
+    margin: 0;
+  }
+  .mc-toast-title {
+    font-weight: 700;
+  }
+
   /* Reveal. */
   .mc-reveal-armed {
     opacity: 0;

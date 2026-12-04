@@ -48,6 +48,11 @@ export { Notice } from './feedback/Notice.js'
 export { Stepper } from './feedback/Stepper.js'
 export { StatusChip, type Tone } from './feedback/StatusChip.js'
 export { StatusLine } from './feedback/StatusLine.js'
+export {
+  ToastProvider,
+  useToast,
+  type ToastInput,
+} from './feedback/app/Toast.js'
 export { Reveal } from './foundations/Reveal.js'
 export { AlertIcon } from './foundations/icons/AlertIcon.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'

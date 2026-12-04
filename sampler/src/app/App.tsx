@@ -9,6 +9,7 @@ import {
   SectionShell,
   Header,
   SiteFooter,
+  ToastProvider,
 } from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
 import { configurePdf } from '@metacensus/library-ui/pdf'
@@ -87,7 +88,7 @@ export default function App() {
   }
 
   return (
-    <>
+    <ToastProvider>
       <Header
         homeHref="#/surveys"
         nav={<span className="sampler-title">Survey desk</span>}
@@ -141,6 +142,6 @@ export default function App() {
         {screen()}
       </SectionShell>
       <SiteFooter origin={organization.url} />
-    </>
+    </ToastProvider>
   )
 }

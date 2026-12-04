@@ -9,6 +9,7 @@ import {
   Notice,
   StatusLine,
   ToggleGroup,
+  useToast,
   type DataTableColumn,
 } from '@metacensus/library-ui'
 import type { Sample, Survey } from './sample'
@@ -45,6 +46,7 @@ export default function Surveys({
   setPageSize: (size: number) => void
 }) {
   const [archiving, setArchiving] = useState<Survey>()
+  const toast = useToast()
   const [closing, setClosing] = useState<Survey>()
   const [closedId, setClosedId] = useState('')
   const [done, setDone] = useState('')
@@ -76,13 +78,21 @@ export default function Surveys({
         }
         return surveys.flatMap((s) => (s === survey ? [s, copy] : [s]))
       })
-      setDone(`${survey.name} is duplicated, as a draft.`)
+      toast.show({
+        title: 'Survey duplicated',
+        body: `${survey.name} (copy) is a draft.`,
+        tone: 'done',
+      })
     }
   }
   const archive = (survey: Survey) => {
     change((surveys) => surveys.filter((s) => s !== survey))
     setArchiving(undefined)
-    setDone(`${survey.name} is archived.`)
+    toast.show({
+      title: 'Survey archived',
+      body: `${survey.name} left the list.`,
+      tone: 'done',
+    })
   }
 
   const close = (survey: Survey) => {

@@ -1402,6 +1402,18 @@ test('a Drawer renders nothing on the server, open or closed', () => {
       )
 })
 
+test('a ToastProvider renders its children alone on the server, and useToast outside one throws naming it', () => {
+  assert.equal(
+    renderToString(h(ui.ToastProvider, null, h('p', null, 'The app'))),
+    '<p>The app</p>',
+  )
+  const Raise = () => {
+    ui.useToast()
+    return null
+  }
+  assert.throws(() => renderToString(h(Raise)), /ToastProvider/)
+})
+
 test('a SplitView renders two named regions at its default share, the divider between them, with no script', () => {
   const html = renderToString(
     h(ui.SplitView, {
