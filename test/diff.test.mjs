@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
+import process from 'node:process'
 import { test } from 'node:test'
 import {
   diffWords,
@@ -130,6 +131,24 @@ test('two texts from one vocabulary pass the bound inside the edit script, not b
   assert.equal(edits(tokens(shared), tokens(also)), undefined)
 })
 
+/** `words` and a tally of the tokens read from it, so a test can see how much
+ *  the diff compared without a clock. */
+const counted = (words) => {
+  const tally = { reads: 0 }
+  const proxy = new Proxy(words, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) tally.reads++
+      return Reflect.get(target, key, receiver)
+    },
+  })
+  return [proxy, tally]
+}
+
+const LIMIT = 1000
+// Myers visits at most 2 * LIMIT + 1 diagonals, and each moves along `a` once.
+// Two reads a step, so the work is linear in the text, not its product.
+const BOUND = 2 * (2 * LIMIT + 1) * 20_000
+
 for (const [name, before, after] of [
   [
     'with no word in common',
@@ -138,19 +157,41 @@ for (const [name, before, after] of [
   ],
   ['drawn from one 50-word vocabulary', shared, also],
 ]) {
-  test(`two 20,000-word texts ${name} diff in under 100 ms, each whole`, () => {
+  test(`two 20,000-word texts ${name} are each whole, within the work bound`, () => {
     assert.deepEqual(diffWords(before, after), [
       { kind: 'removed', text: before },
       { kind: 'added', text: after },
     ])
-    // The fastest of three, since a busy host only ever adds time.
+    const [a, x] = counted(tokens(before))
+    const [b, y] = counted(tokens(after))
+    assert.equal(edits(a, b), undefined)
+    assert.ok(x.reads + y.reads < BOUND, `${x.reads + y.reads} reads`)
+    assert.ok(x.reads + y.reads < a.length * b.length, 'beyond a full grid')
+  })
+}
+
+test('the LIMIT of 1,000 changed tokens is the edge of the edit script', () => {
+  const base = Array.from({ length: 3000 }, (_, i) => `w${i}`)
+  const rewritten = (n) => base.map((w, i) => (i < n ? `x${i}` : w))
+  // Each swapped token is one removal and one addition, so 500 swaps are
+  // 1,000 edits, and 501 are past it.
+  assert.equal(edits(base, rewritten(500))?.length, 3000 + 500)
+  assert.equal(edits(base, rewritten(501)), undefined)
+})
+
+// A wall-clock check measures the host, so it runs only on request:
+// `PERF=1 node --test test/diff.test.mjs`.
+test(
+  'two 20,000-word texts diff in under 100 ms',
+  { skip: !process.env.PERF },
+  () => {
     const took = Math.min(
       ...[1, 2, 3].map(() => {
         const start = performance.now()
-        diffWords(before, after)
+        diffWords(shared, also)
         return performance.now() - start
       }),
     )
     assert.ok(took < 100, `${took} ms`)
-  })
-}
+  },
+)
