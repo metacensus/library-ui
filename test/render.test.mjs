@@ -1393,6 +1393,83 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
+const chart = (props) =>
+  renderToString(
+    h(ui.ChartFrame, {
+      label: 'Rates',
+      height: 200,
+      marks: ['North: 1', 'South: 2'],
+      table: h(
+        'table',
+        null,
+        h('tbody', null, h('tr', null, h('td', null, 'North'))),
+      ),
+      children: ({ width, height }) =>
+        [0, 1].map((index) =>
+          h(
+            ui.ChartMark,
+            {
+              key: index,
+              index,
+              hit: { x: (index * width) / 2, y: 0, width: 4, height },
+            },
+            h(ui.PointMark, { x: (index * width) / 2 + 2, y: height / 2 }),
+          ),
+        ),
+      ...props,
+    }),
+  )
+
+test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the margin and its table in a closed details, with no script', () => {
+  const html = chart()
+  const [frame, plot] = [...html.matchAll(/<svg [^>]*>/g)].map((m) => m[0])
+  for (const attribute of [
+    'role="group"',
+    'aria-label="Rates"',
+    'width="640"',
+    'height="200"',
+    'viewBox="0 0 640 200"',
+  ])
+    assert.ok(frame.includes(attribute), attribute)
+  const hint = /aria-describedby="([^"]+)"/.exec(frame)[1]
+  assert.match(
+    html,
+    new RegExp(`<desc id="${hint}">Arrow keys move between marks</desc>`),
+  )
+  for (const attribute of [
+    'x="48"',
+    'y="24"',
+    'width="568"',
+    'height="128"',
+    'overflow="visible"',
+  ])
+    assert.ok(plot.includes(attribute), attribute)
+  assert.match(
+    html,
+    /<details class="mc-chart-table"><summary>Show the data as a table<\/summary><table>/,
+  )
+  assert.doesNotMatch(html, /<script/)
+  assert.match(chart({ initialWidth: 320 }), /viewBox="0 0 320 200"/)
+})
+
+test('a ChartMark is named by its words, the first one the tab stop, and its hit area grows to 24px about its centre', () => {
+  const marks = [...chart().matchAll(/<g [^>]*>(<rect [^>]*>)/g)]
+  assert.deepEqual(
+    marks.map(([g]) => [
+      /aria-label="([^"]*)"/.exec(g)[1],
+      /tabindex="(-?\d)"/.exec(g)[1],
+      /role="img"/.test(g),
+    ]),
+    [
+      ['North: 1', '0', true],
+      ['South: 2', '-1', true],
+    ],
+  )
+  const [, rect] = marks[1]
+  for (const attribute of ['x="274"', 'y="0"', 'width="24"', 'height="128"'])
+    assert.ok(rect.includes(attribute), attribute)
+})
+
 test('a Drawer renders nothing on the server, open or closed', () => {
   for (const open of [true, false])
     for (const naming of [{ title: 'Person' }, { label: 'Person' }])

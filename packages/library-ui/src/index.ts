@@ -97,6 +97,7 @@ export {
   type Series,
   type Shape,
 } from './records/charts/marks.js'
+export { ChartFrame, ChartMark } from './records/app/charts/ChartFrame.js'
 export { SegmentedControl } from './controls/SegmentedControl.js'
 export { ToggleGroup } from './controls/app/ToggleGroup.js'
 export { Tooltip } from './controls/app/Tooltip.js'
