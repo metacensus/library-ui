@@ -94,7 +94,7 @@ export default function Survey({
     authors: [`${family.join(' ')}, ${given}`],
     date: survey.published,
     publisher: 'Survey desk',
-    url: location.href,
+    url: `${location.origin}${location.pathname}#/surveys/${survey.id}`,
   }
 
   return (

@@ -1,0 +1,326 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PDFDocument, StandardFonts } from 'pdf-lib'
+import type { PdfMark } from '@metacensus/library-ui/pdf'
+import { annotation, corpus, sha256 } from './targets.js'
+
+// Edition 2's pages: "Second edition"; "Revised: the ﬁnal count held, as the
+// ledger shows."; "Its “held” ratio rose."; "See pages 3–5 for the notes on
+// each, and list pages 3–5 again."; "Every high-⏎lighted word keeps its place."
+const edition = {
+  url: '/corpus/edition-2.pdf',
+  sha256: sha256(readFileSync(join(corpus, 'edition-2.pdf'))),
+}
+
+/** A PDF of one page per entry, each line of it set in Helvetica. */
+async function lettered(pages: string[][]) {
+  const file = await PDFDocument.create()
+  const font = await file.embedFont(StandardFonts.Helvetica)
+  for (const lines of pages) {
+    const page = file.addPage([300, 200])
+    for (const [i, line] of lines.entries())
+      page.drawText(line, { x: 20, y: 160 - i * 20, size: 12, font })
+  }
+  return { bytes: [...(await file.save())] }
+}
+
+type Source = { url: string; sha256: string } | { bytes: number[] }
+
+/** Shows a PdfReader of `source` in a frame `width` by `height` px, with
+ *  `marks`, and waits for its toolbar. */
+async function show(
+  page: Page,
+  source: Source,
+  { marks = [], width = 800, height = 600 } = {} as {
+    marks?: PdfMark[]
+    width?: number
+    height?: number
+  },
+) {
+  await page.evaluate(
+    ({ source, marks, width, height }) => {
+      const { pdf, h, mount } = window.harness
+      pdf.configurePdf({ assets: '/pdf-assets/' })
+      return mount(
+        h(
+          'main',
+          {
+            style: {
+              display: 'grid',
+              gridTemplateRows: 'auto minmax(0, 1fr)',
+              maxWidth: `${width}px`,
+              height: `${height}px`,
+            },
+          },
+          h('h1', null, 'PdfReader'),
+          h(pdf.PdfReader, {
+            source:
+              'bytes' in source
+                ? { data: new Uint8Array(source.bytes) }
+                : source,
+            marks,
+          }),
+        ),
+      )
+    },
+    { source, marks, width, height },
+  )
+  await field(page).waitFor()
+}
+
+const field = (page: Page) =>
+  page.getByRole('searchbox', { name: 'Find in this paper' })
+const count = (page: Page) => page.locator('.mc-pdf-find [aria-live]')
+const drawn = (page: Page) => page.locator('.mc-pdf-match')
+
+/** Types `query` in the reader's find, waiting for its count to read `said`. */
+async function find(page: Page, query: string, said: string) {
+  await field(page).fill(query)
+  await expect(count(page)).toHaveText(said)
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test("the reader's toolbar holds the find field and a polite count beside it, and PdfPage none", async ({
+  page,
+}) => {
+  await show(page, edition)
+  await expect(field(page)).toBeVisible()
+  await expect(count(page)).toHaveAttribute('aria-live', 'polite')
+  await expect(count(page)).toHaveText('')
+  await page.evaluate((source) => {
+    const { pdf, h, mount } = window.harness
+    return mount(h(pdf.PdfPage, { source, page: 2 }))
+  }, edition)
+  await page.locator('.mc-pdf-page canvas').waitFor()
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+})
+
+test('a query matches across case, accents, whitespace, a line break and a hyphen ending a line', async ({
+  page,
+}) => {
+  await show(page, edition)
+  for (const [query, said] of [
+    ['HIGHLIGHTED', '1 of 1'],
+    ['every  high lighted WORD', '1 of 1'],
+    ['final', '1 of 1'],
+    ['pages 3-5', '1 of 2'],
+    ['"held"', '1 of 1'],
+    ['nowhere in it', 'No matches'],
+  ])
+    await find(page, query!, said!)
+  await show(page, await lettered([['Le café crème', 'est NAÏF.']]))
+  await find(page, 'CAFE CREME', '1 of 1')
+  await find(page, 'creme est naif', '1 of 1')
+})
+
+test('a PDF with no text says so', async ({ page }) => {
+  await show(page, await lettered([[], []]))
+  await find(page, 'anything', 'This PDF has no searchable text')
+  await expect(drawn(page)).toHaveCount(0)
+})
+
+test('Enter and Shift+Enter step through the matches, wrapping, and the reader scrolls to the current one', async ({
+  page,
+}) => {
+  await show(page, edition, { height: 320 })
+  await find(page, 'held', '1 of 2')
+  const current = page.locator('.mc-pdf-match.mc-pdf-current')
+  await expect(current).toHaveCount(1)
+  await expect(current).toBeInViewport()
+  for (const [key, said, at] of [
+    ['Enter', '2 of 2', 3],
+    ['Enter', '1 of 2', 2],
+    ['Shift+Enter', '2 of 2', 3],
+  ] as const) {
+    await field(page).press(key)
+    await expect(count(page)).toHaveText(said)
+    await expect(
+      page
+        .locator('.mc-pdf-slot')
+        .nth(at - 1)
+        .locator('.mc-pdf-current'),
+    ).toHaveCount(1)
+    await expect(current).toBeInViewport()
+  }
+  await find(page, 'lighted', '1 of 1')
+  await expect(
+    page.locator('.mc-pdf-slot').nth(4).locator(current),
+  ).toHaveCount(1)
+  await expect(current).toBeInViewport()
+  await expect(field(page)).toBeFocused()
+})
+
+test("every match is drawn apart from the app's marks, which stay as they were, and Escape clears the field and the matches", async ({
+  page,
+}) => {
+  const mark: PdfMark = {
+    id: 'whole',
+    label: 'The whole of page 1',
+    anchor: annotation(edition.sha256, {
+      type: 'PdfQuadSelector' as const,
+      quads: [{ page: 1, points: [20, 20, 380, 20, 380, 280, 20, 280] }],
+    }),
+  }
+  await show(page, edition, { marks: [mark] })
+  const marked = page.locator('[data-mark="whole"]')
+  await expect(marked).toHaveCount(1)
+  const before = await marked.evaluate((g) => g.outerHTML)
+  await find(page, 'pages 3-5', '1 of 2')
+  await expect(drawn(page)).toHaveCount(2)
+  await expect(page.locator('.mc-pdf-current')).toHaveCount(1)
+  await expect(page.locator('.mc-pdf-matches')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  )
+  expect(await marked.evaluate((g) => g.outerHTML)).toBe(before)
+  await field(page).press('Escape')
+  await expect(field(page)).toHaveValue('')
+  await expect(drawn(page)).toHaveCount(0)
+  await expect(count(page)).toHaveText('')
+  expect(await marked.evaluate((g) => g.outerHTML)).toBe(before)
+})
+
+test('Ctrl or Cmd+F focuses the field from anywhere in the reader, its query selected', async ({
+  page,
+}) => {
+  await show(page, edition)
+  await find(page, 'held', '1 of 2')
+  for (const from of [
+    page.getByRole('region', { name: 'Document' }),
+    page.getByRole('button', { name: 'Fit width' }),
+  ]) {
+    await from.focus()
+    await page.keyboard.press('ControlOrMeta+f')
+    await expect(field(page)).toBeFocused()
+    expect(
+      await field(page).evaluate(
+        (input: HTMLInputElement) =>
+          input.selectionEnd! - input.selectionStart!,
+      ),
+    ).toBe(4)
+  }
+})
+
+test('a new query replaces the one in progress', async ({ page }) => {
+  await show(page, edition)
+  await field(page).pressSequentially('held')
+  await field(page).fill('notes')
+  await expect(count(page)).toHaveText('1 of 1')
+  await expect(drawn(page)).toHaveCount(1)
+})
+
+test('findInPdf reads the document the reader holds, opening it once, and yields each page that matches', async ({
+  page,
+}) => {
+  const opened: string[] = []
+  page.on('request', (request) => {
+    if (
+      request.url().endsWith('/corpus/edition-2.pdf') &&
+      request.headers().range?.startsWith('bytes=0-')
+    )
+      opened.push(request.url())
+  })
+  await show(page, edition)
+  await page.locator('.mc-pdf-slot canvas').first().waitFor()
+  expect(opened).toHaveLength(1)
+  const found = await page.evaluate(async (source) => {
+    const pages = []
+    for await (const { page, matches } of window.harness.pdf.findInPdf(
+      source,
+      'PAGES 3–5',
+    ))
+      pages.push({ page, matches })
+    return pages
+  }, edition)
+  expect(opened).toHaveLength(1)
+  expect(found.map(({ page }) => page)).toEqual([4])
+  const [first, second] = found[0]!.matches
+  expect(first!.target.source.sha256).toBe(edition.sha256)
+  const [quads, quote] = first!.target.selector as [
+    { type: string; quads: { page: number }[] },
+    { type: string; exact: string },
+  ]
+  expect(quads.type).toBe('PdfQuadSelector')
+  expect(new Set(quads.quads.map(({ page }) => page))).toEqual(new Set([4]))
+  expect(quote).toMatchObject({ type: 'TextQuoteSelector', exact: 'pages 3–5' })
+  expect(second!.target.selector[1]).toMatchObject({ exact: 'pages 3–5' })
+})
+
+test('an aborted findInPdf yields nothing more', async ({ page }) => {
+  await page.evaluate(() =>
+    window.harness.pdf.configurePdf({ assets: '/pdf-assets/' }),
+  )
+  const pages = await page.evaluate(async (source) => {
+    const run = async (abort: boolean) => {
+      const aborted = new AbortController()
+      const seen = []
+      for await (const { page } of window.harness.pdf.findInPdf(source, 'the', {
+        signal: aborted.signal,
+      })) {
+        seen.push(page)
+        if (abort) aborted.abort()
+      }
+      return seen
+    }
+    return { whole: await run(false), aborted: await run(true) }
+  }, edition)
+  expect(pages).toEqual({ whole: [2, 4], aborted: [2] })
+})
+
+test('at 375px the reader with its find does not scroll sideways, and axe finds nothing in light or dark', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await show(page, edition, { width: 375 })
+  await find(page, 'held', '1 of 2')
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }))
+  expect(scroll).toBeLessThanOrEqual(client)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(violations, scheme).toEqual([])
+  }
+})
+
+test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code, and axe finds nothing in light or dark", async ({
+  page,
+}) => {
+  const port = Number(process.env.HARNESS_PORT ?? 5919) + 2
+  await page.goto(`http://localhost:${port}/pdf-reader/`)
+  const reader = page.locator('#reader')
+  await reader.scrollIntoViewIfNeeded()
+  await reader
+    .getByRole('searchbox', { name: 'Find in this paper' })
+    .fill('Kasba Trot')
+  await expect(reader.locator('.mc-pdf-find [aria-live]')).toHaveText('1 of 1')
+  // One match over a line break, drawn as one shape.
+  await expect(reader.locator('.mc-pdf-match')).toHaveCount(1)
+
+  const example = page.locator('#find')
+  await example.getByRole('button', { name: 'Find' }).click()
+  await expect(example.locator('[aria-live]')).toHaveText('1 match')
+  await expect(example.getByRole('listitem')).toHaveText([
+    /^Page 1: ….*\[kasba\strot\].*…$/s,
+  ])
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(violations, colorScheme).toEqual([])
+  }
+})

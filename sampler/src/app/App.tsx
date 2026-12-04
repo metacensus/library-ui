@@ -24,12 +24,15 @@ configurePdf({ assets: '/pdf-assets/' })
 
 const SECTIONS = ['Surveys', 'People', 'Settings']
 
-/** The screen's path, from the hash: `#/surveys/s-12` is surveys, s-12. */
+/** The screen's path, from the hash: `#/surveys/s-12` is surveys, s-12. A hash
+ *  that is no path, `#s-12-note`, is a link within the screen: it keeps it. */
 function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '').split('/')
   const [route, setRoute] = useState(read)
   useEffect(() => {
-    const changed = () => setRoute(read())
+    const changed = () => {
+      if (!/^#[^/]/.test(location.hash)) setRoute(read())
+    }
     addEventListener('hashchange', changed)
     return () => removeEventListener('hashchange', changed)
   }, [])
