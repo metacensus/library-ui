@@ -1241,7 +1241,7 @@ test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the
     assert.ok(plot.includes(attribute), attribute)
   assert.match(
     html,
-    /<details class="mc-disclosure"><summary class="mc-disclosure-summary">Show the data as a table<\/summary><div class="mc-disclosure-body"><table>/,
+    /<details class="mc-chart-table"><summary>Show the data as a table<\/summary><table>/,
   )
   assert.doesNotMatch(html, /<script/)
   assert.match(chart({ initialWidth: 320 }), /viewBox="0 0 320 200"/)

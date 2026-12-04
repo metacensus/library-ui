@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../../foundations/cn.js'
-import { DisclosureCard } from '../../../surfaces/DisclosureCard.js'
 
 type Plot = { width: number; height: number }
 
@@ -41,7 +40,7 @@ const Frame = createContext<Marks | null>(null)
 /**
  * A chart sized to its container, one tab stop whose arrow keys move between
  * its `ChartMark`s, with each mark's words in a readout under it and `table`,
- * the same data, in a disclosure. On the server it draws at `initialWidth`,
+ * the same data, in a `<details>` that opens with no JS and prints open. On the server it draws at `initialWidth`,
  * scaled to its box; hydrated, it redraws at its container's width. `children`
  * draws the plot, inside `margin`, in an SVG the plot's size that its parts
  * may draw outside.
@@ -138,7 +137,10 @@ export function ChartFrame({
       <p className="mc-chart-readout" aria-hidden="true">
         {active === undefined ? hint : marks[active]}
       </p>
-      <DisclosureCard summary={tableLabel}>{table}</DisclosureCard>
+      <details className="mc-chart-table">
+        <summary>{tableLabel}</summary>
+        {table}
+      </details>
     </figure>
   )
 }

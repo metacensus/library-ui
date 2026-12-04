@@ -1029,6 +1029,25 @@
     color: var(--mc-ink);
     font-size: 0.875rem;
   }
+  .mc-chart-table > summary {
+    width: fit-content;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .mc-chart-table > summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-chart-table[open] > summary {
+    margin-bottom: 0.5rem;
+  }
+  /* Paper cannot open the table: print shows it. */
+  @media print {
+    .mc-chart-table::details-content {
+      content-visibility: visible;
+    }
+  }
   @media (forced-colors: active) {
     .mc-chart-series-1,
     .mc-chart-series-2,
