@@ -32,7 +32,7 @@ const here = Astro.url.pathname.replace(/\/$/, '') || '/'
           </a>
         ))
       }
-      <a href="/app/">App</a>
+      <a href="/apps/" aria-current={here.startsWith("/apps") ? "page" : undefined}>Apps</a>
       <a href="/sketches/" aria-current={here.startsWith("/sketches") ? "page" : undefined}>Sketches</a>
     </nav>
     <main><slot /></main>

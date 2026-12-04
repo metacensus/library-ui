@@ -365,10 +365,30 @@ function importers(dir) {
     .map(({ path }) => relative(root, path))
 }
 
-test('only the app page imports the app, so no other page loads it', () => {
-  assert.deepEqual(importers('sampler/src/app/'), [
-    'sampler/src/pages/app/index.astro',
-  ])
+/** Each pretend app's page, with the sampler folders it imports besides the
+ *  layouts and components every page uses. */
+function appFolders() {
+  const apps = join(root, 'sampler/src/pages/apps')
+  const shared = new Set(['components', 'layouts'])
+  return readdirSync(apps, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name }) => {
+      const page = join(apps, name, 'index.astro')
+      return specifiers(readFileSync(page, 'utf8'))
+        .map((specifier) => relative(root, join(dirname(page), specifier)))
+        .filter((path) => path.startsWith('sampler/src/'))
+        .map((path) => path.split('/').slice(0, 3).join('/'))
+        .filter((dir) => !shared.has(dir.split('/')[2]))
+        .map((dir) => ({ dir, page: relative(root, page) }))
+    })
+}
+
+test('only an app’s own page imports the app’s folder, so no other page loads it', () => {
+  const folders = appFolders()
+  assert.ok(folders.some(({ dir }) => dir === 'sampler/src/app'))
+  for (const { dir, page } of folders) {
+    assert.deepEqual(importers(`${dir}/`), [page], dir)
+  }
 })
 
 test('no layout imports a page, so each page hands the layout its own names', () => {
