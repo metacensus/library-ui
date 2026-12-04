@@ -8,8 +8,12 @@ export type Actor = PersonActor | ToolActor
 /** An instant, as a Date or an ISO 8601 string. */
 export type Instant = Date | string
 
+/** Orders by instant, oldest first; with `sort`, ties keep their given order. */
+export const byTime = (a: { at: Instant }, b: { at: Instant }) =>
+  new Date(a.at).getTime() - new Date(b.at).getTime()
+
 /** The props every element naming actors and times takes. */
-export type ActorWords = {
+export type ActorProps = {
   /** Times read relative to it; without it they read date, time and zone. */
   now?: Date
   /** The IANA zone absolute times read in: 'UTC' by default. */
@@ -61,9 +65,10 @@ const UNITS = [
   ['year', Infinity],
 ] as const
 
+const words = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
 const relative = (at: Date, now: Date) => {
   let span = (at.getTime() - now.getTime()) / 1000
-  const words = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
   for (const [unit, size] of UNITS) {
     if (Math.abs(Math.round(span)) < size)
       return words.format(Math.round(span), unit)
@@ -71,9 +76,13 @@ const relative = (at: Date, now: Date) => {
   }
 }
 
-const absolute = (at: Date, timeZone: string) => {
-  const part = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
+const formats = new Map<string, Intl.DateTimeFormat>()
+
+/** Throws a RangeError on a zone Intl does not know. */
+const format = (timeZone: string) => {
+  let zoned = formats.get(timeZone)
+  if (!zoned) {
+    zoned = new Intl.DateTimeFormat('en-US', {
       timeZone,
       day: 'numeric',
       month: 'short',
@@ -83,19 +92,28 @@ const absolute = (at: Date, timeZone: string) => {
       hourCycle: 'h23',
       timeZoneName: 'short',
     })
+    formats.set(timeZone, zoned)
+  }
+  return zoned
+}
+
+const absolute = (at: Date, timeZone: string) => {
+  const part = Object.fromEntries(
+    format(timeZone)
       .formatToParts(at)
       .map(({ type, value }) => [type, value]),
   )
   return `${part.day} ${part.month} ${part.year}, ${part.hour}:${part.minute} ${part.timeZoneName}`
 }
 
-/** A time: date, time and zone, or relative to `now`. Its text depends only
- *  on its props, so the server and the browser write the same. */
+/** A time: date, time and zone, or relative to `now`. Its text reads no
+ *  clock and no reader's zone, so the server and the browser write the same.
+ *  An `at` that is no instant, or an unknown `timeZone`, throws a RangeError. */
 export function When({
   at,
   now,
   timeZone = 'UTC',
-}: { at: Instant } & Omit<ActorWords, 'toolLabel'>) {
+}: { at: Instant } & Omit<ActorProps, 'toolLabel'>) {
   const instant = new Date(at)
   return (
     <time className="mc-when" dateTime={instant.toISOString()}>

@@ -2,13 +2,19 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Attribution, type AttributionStep } from '@metacensus/library-ui'
+import {
+  Attribution,
+  type Actor,
+  type AttributionStep,
+} from '@metacensus/library-ui'
 import { expectSaidInWords } from './rules/words'
+
+const extractor: Actor = { kind: 'tool', name: 'extractor v3' }
 
 const steps: AttributionStep[] = [
   {
     kind: 'made',
-    actor: { kind: 'tool', name: 'extractor v3' },
+    actor: extractor,
     at: '2026-11-30T08:12:00Z',
     verb: 'Extracted',
     value: '42%',
@@ -97,6 +103,7 @@ test('the same props give the same text on the server and in the browser', async
   for (const props of [
     {},
     { timeZone: 'Asia/Tokyo' },
+    { timeZone: 'America/New_York' },
     { now: new Date('2026-12-02T15:00:00Z') },
   ]) {
     await page.evaluate(

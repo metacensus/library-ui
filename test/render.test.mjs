@@ -769,15 +769,17 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
   )
   const steps = /<ol[^>]*>(.*?)<\/ol>/.exec(html)[1]
   assert.deepEqual(
-    [...steps.matchAll(/<li data-kind="(\w+)">(.*?)<\/li>/g)].map(
-      ([, kind, step]) => [
-        kind,
-        /<span class="mc-actor-mark" data-kind="\w+" aria-hidden="true">/.test(
-          step,
-        ),
-        text(step.replace(/<span class="mc-actor-mark".*?<\/span>/, '')),
-      ],
-    ),
+    [
+      ...steps.matchAll(
+        /<li class="mc-actor-said" data-kind="(\w+)">(.*?)<\/li>/g,
+      ),
+    ].map(([, kind, step]) => [
+      kind,
+      /<span class="mc-actor-mark" data-kind="\w+" aria-hidden="true">/.test(
+        step,
+      ),
+      text(step.replace(/<span class="mc-actor-mark".*?<\/span>/, '')),
+    ]),
     [
       [
         'tool',
@@ -800,6 +802,21 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
   )
   assert.match(steps, /<svg[^>]*aria-hidden="true"/)
   assert.doesNotMatch(html, /<script/)
+  const tied = (verbs) =>
+    text(
+      renderToString(
+        h(ui.Attribution, {
+          steps: verbs.map((verb) => ({
+            kind: 'made',
+            actor: tool,
+            at: '2026-12-01T08:00:00Z',
+            verb,
+          })),
+        }),
+      ),
+    )
+  assert.match(tied(['First', 'Second']), /First.*Second/)
+  assert.match(tied(['Second', 'First']), /Second.*First/)
 })
 
 test("an Attribution flags a person changing a tool's value, a tool replacing a person's, and a check before the last change, by kind and value alone", () => {
@@ -1021,6 +1038,25 @@ test('a time reads date, time and zone in its zone, or relative to now, its date
       ),
     ).includes('extractor v3 (outil)'),
     true,
+  )
+  for (const step of [
+    { kind: 'made', actor: tool, at: '' },
+    { kind: 'made', actor: tool, at: '2026-13-40' },
+  ])
+    assert.throws(
+      () => renderToString(h(ui.Attribution, { steps: [step] })),
+      RangeError,
+      step.at,
+    )
+  assert.throws(
+    () =>
+      renderToString(
+        h(ui.Attribution, {
+          steps: [{ kind: 'made', actor: tool, at }],
+          timeZone: 'Mars/Olympus',
+        }),
+      ),
+    RangeError,
   )
 })
 

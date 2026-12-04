@@ -5,8 +5,9 @@ import {
   ActorMark,
   ActorName,
   When,
+  byTime,
   type Actor,
-  type ActorWords,
+  type ActorProps,
   type Instant,
 } from './actor.js'
 
@@ -21,7 +22,7 @@ export type AttributionStep = {
 }
 
 type AttributionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
-  ActorWords & {
+  ActorProps & {
     steps: AttributionStep[]
     /** Names the chain. */
     label?: string
@@ -77,9 +78,7 @@ export function Attribution({
   className,
   ...props
 }: AttributionProps) {
-  const sorted = [...steps].sort(
-    (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
-  )
+  const sorted = [...steps].sort(byTime)
   const { personChanged, toolReplaced, staleCheck } = flags(sorted)
   const raised = (
     [
@@ -92,7 +91,7 @@ export function Attribution({
     <div className={cn('mc-attribution', className)} {...props}>
       <ol role="list" className="mc-attribution-steps" aria-label={label}>
         {sorted.map((step, i) => (
-          <li key={i} data-kind={step.actor.kind}>
+          <li key={i} className="mc-actor-said" data-kind={step.actor.kind}>
             <ActorMark actor={step.actor} />
             <span>
               {step.verb ?? VERB[step.kind]} by{' '}
