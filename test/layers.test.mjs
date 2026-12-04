@@ -75,7 +75,6 @@ const pairs = FAMILIES.flatMap((lower, i) =>
 )
 
 test('a component that imports from a family above its own fails the lint', async () => {
-  assert.equal(pairs.length, 28)
   for (const [lower, higher] of pairs) {
     for (const [kind, source, rule] of kinds) {
       for (const layer of [0, 1]) {

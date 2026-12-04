@@ -8,6 +8,7 @@ import {
   PageHeader,
   SegmentedControl,
   SlidersIcon,
+  SplitView,
   Tooltip,
   formatBibtex,
   formatRis,
@@ -78,27 +79,34 @@ export default function Survey({
         onChange={setView}
       />
       {view === 'summary' ? (
-        <div className="app-summary">
-          <DescriptionList
-            items={[
-              { label: 'Country', value: survey.country },
-              { label: 'Year', value: survey.year },
-              {
-                label: 'Responses',
-                value: survey.responses.toLocaleString('en'),
-              },
-              { label: 'Licence', value: survey.licence },
-              { label: 'Steward', value: steward.name },
-              { label: 'Published', value: survey.published },
-            ]}
-          />
-          <PdfPage
-            source={source}
-            page={1}
-            label="The questionnaire's first page"
-            className="app-first-page"
-          />
-        </div>
+        <SplitView
+          className="app-split"
+          startLabel="The survey"
+          endLabel="The questionnaire's first page"
+          storageKey="survey-desk-summary"
+          start={
+            <DescriptionList
+              items={[
+                { label: 'Country', value: survey.country },
+                { label: 'Year', value: survey.year },
+                {
+                  label: 'Responses',
+                  value: survey.responses.toLocaleString('en'),
+                },
+                { label: 'Licence', value: survey.licence },
+                { label: 'Steward', value: steward.name },
+                { label: 'Published', value: survey.published },
+              ]}
+            />
+          }
+          end={
+            <PdfPage
+              source={source}
+              page={1}
+              label="The questionnaire's first page"
+            />
+          }
+        />
       ) : (
         <PdfReader source={source} className="app-reader" />
       )}

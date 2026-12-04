@@ -950,6 +950,35 @@ test('a Drawer renders nothing on the server, open or closed', () => {
       )
 })
 
+test('a SplitView renders two named regions at its default share, the divider between them, with no script', () => {
+  const html = renderToString(
+    h(ui.SplitView, {
+      start: 'Task',
+      end: 'Paper',
+      startLabel: 'The task',
+      endLabel: 'The paper',
+      storageKey: 'split',
+      defaultShare: 0.9,
+    }),
+  )
+  const id = /<section id="([^"]+)" aria-label="The task"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(html, /--mc-split-share:75%/)
+  const separator = /<div role="separator"[^>]*>/.exec(html)?.[0] ?? ''
+  for (const attribute of [
+    'aria-orientation="vertical"',
+    'aria-label="The task"',
+    `aria-controls="${id}"`,
+    'aria-valuenow="75"',
+    'aria-valuemin="30"',
+    'aria-valuemax="75"',
+    'tabindex="0"',
+  ])
+    assert.ok(separator.includes(attribute), attribute)
+  assert.match(html, /<section aria-label="The paper"[^>]*>Paper<\/section>/)
+  assert.doesNotMatch(html, /<script/)
+})
+
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
   const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')
@@ -1450,11 +1479,20 @@ test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in li
   }
 })
 
-test('the series role holds 3:1 on the card in light and dark', () => {
+test('the series roles hold 3:1 on the card in light and dark, and --mc-series is the first', () => {
   for (const dark of [false, true]) {
-    const series = resolve('var(--mc-series)', dark)
     const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(series, card) >= 3, dark ? 'dark' : 'light')
+    for (const role of ['series', 'series-1', 'series-2', 'series-3']) {
+      const series = resolve(`var(--mc-${role})`, dark)
+      assert.ok(
+        contrast(series, card) >= 3,
+        `${role} ${dark ? 'dark' : 'light'}`,
+      )
+    }
+    assert.equal(
+      resolve('var(--mc-series)', dark),
+      resolve('var(--mc-series-1)', dark),
+    )
   }
 })
 
