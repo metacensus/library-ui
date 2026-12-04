@@ -43,6 +43,7 @@ export {
 } from './controls/form.js'
 export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
+export { Stepper } from './feedback/Stepper.js'
 export { StatusChip, type Tone } from './feedback/StatusChip.js'
 export { StatusLine } from './feedback/StatusLine.js'
 export { Reveal } from './foundations/Reveal.js'

@@ -47,16 +47,18 @@ export function ChoiceGroup<V extends string>({
     ) => ReactNode
   }) {
   const generated = useId()
+  const control = useControl(props)
   return (
     <fieldset
       className={className}
       disabled={disabled}
-      aria-describedby={useControl(props)['aria-describedby']}
+      aria-describedby={control['aria-describedby']}
     >
       <legend className="mc-label">{label}</legend>
       {children((option, input) => (
         <input
           {...input}
+          aria-invalid={control['aria-invalid']}
           type="radio"
           name={name ?? generated}
           value={option.value}
