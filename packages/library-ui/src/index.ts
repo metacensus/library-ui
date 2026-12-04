@@ -64,6 +64,7 @@ export {
   type Scale,
 } from './records/charts/scales.js'
 export { SegmentedControl } from './controls/SegmentedControl.js'
+export { ToggleGroup } from './controls/app/ToggleGroup.js'
 export { Tooltip } from './controls/app/Tooltip.js'
 export { Menu } from './surfaces/app/Menu.js'
 export { Popover } from './surfaces/app/Popover.js'

@@ -726,6 +726,34 @@ test('a SegmentedControl renders a fieldset of native radios under its label, wi
   assert.doesNotMatch(html, /<script|title=/)
 })
 
+test('a ToggleGroup renders a fieldset of pill buttons under its label, pressed from defaultValue, each pressed one carried by name', () => {
+  const html = renderToString(
+    h(ui.ToggleGroup, {
+      label: 'Only show',
+      name: 'only',
+      options: [
+        { value: 'mine', label: 'Mine' },
+        { value: 'flagged', label: 'Flagged' },
+        { value: 'late', label: 'Late' },
+      ],
+      defaultValue: ['mine', 'late'],
+    }),
+  )
+  assert.match(
+    html,
+    /^<fieldset class="mc-toggles"><legend class="mc-label">Only show<\/legend>/,
+  )
+  assert.equal(html.match(/aria-pressed="true"/g)?.length, 2)
+  assert.equal(html.match(/aria-pressed="false"/g)?.length, 1)
+  assert.deepEqual(
+    [...html.matchAll(/<input type="hidden" name="only" value="(\w+)"/g)].map(
+      (m) => m[1],
+    ),
+    ['mine', 'late'],
+  )
+  assert.match(html, /<svg[^>]*aria-hidden="true"/)
+})
+
 test("no react-aria-components import is reachable from SegmentedControl's module", () => {
   const dist = dirname(
     createRequire(import.meta.url).resolve('@metacensus/library-ui'),
