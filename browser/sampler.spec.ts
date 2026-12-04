@@ -4,7 +4,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fetchSample, percent, regionRates } from '../sampler/src/app/sample'
 import { exported, listed, modeOf } from '../sampler/src/pages'
+import { expectSaidInWords } from './rules/words'
 
 test.use({
   baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
@@ -131,7 +133,7 @@ for (const [i, path] of pages.entries()) {
 }
 
 // One page of each mode: the banner's own words meet WCAG in both schemes.
-for (const path of ['/button', '/apps/survey-desk/', '/sketches/charts']) {
+for (const path of ['/button', '/apps/survey-desk/', '/sketches/choice']) {
   test(`${path}'s banner has no axe violation in light and dark`, async ({
     page,
   }) => {
@@ -150,7 +152,7 @@ for (const path of ['/button', '/apps/survey-desk/', '/sketches/charts']) {
 // The three modes differ in fill and in edge, so none is mistaken for another.
 test('each mode’s banner differs in fill and in edge', async ({ page }) => {
   const looks: { fill: string; edge: string }[] = []
-  for (const path of ['/button', '/apps/survey-desk/', '/sketches/charts']) {
+  for (const path of ['/button', '/apps/survey-desk/', '/sketches/choice']) {
     await page.goto(path)
     looks.push(
       await page
@@ -237,6 +239,67 @@ test('/ lists every catalogue page under its family, in FAMILIES order, by name'
       await expect(cards.nth(j).locator('p')).toHaveText(rule)
     }
   }
+})
+
+test.describe('Survey desk’s forest plot', () => {
+  const heading = 'Response rate by region, with 95% confidence interval'
+  const plot = (page: Page) => page.getByRole('group', { name: heading })
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/apps/survey-desk/#/surveys/s-1')
+    await expect(plot(page)).toBeVisible()
+  })
+
+  test('lists every region’s rate and interval in its table, and says the same in each mark', async ({
+    page,
+  }) => {
+    const { regions, national } = regionRates((await fetchSample()).surveys[0]!)
+    const rows = [...regions, national]
+    await page.getByText('Show the data as a table').click()
+    const table = page.locator('.mc-chart-table table')
+    await expect(table.locator('tbody th')).toHaveText(
+      rows.map((r) => r.region),
+    )
+    await expect(table.locator('tbody tr')).toHaveCount(rows.length)
+    const marks = plot(page).locator('.mc-chart-mark')
+    await expect(marks).toHaveCount(rows.length)
+    for (const [i, r] of rows.entries()) {
+      await expect(table.locator('tbody tr').nth(i)).toContainText(
+        `${percent(r.rate)}%${percent(r.low)}% to ${percent(r.high)}%`,
+      )
+      await expectSaidInWords(marks.nth(i), [
+        r.region,
+        `${percent(r.rate)}%`,
+        `${percent(r.low)}% to ${percent(r.high)}%`,
+      ])
+    }
+    await expect(page.locator('.app-rate-value')).toHaveCount(rows.length)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect(violations, colorScheme).toEqual([])
+    }
+  })
+
+  test('drops the value column at 375px, keeps the plot 160px wide and the page from scrolling sideways', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await expect(page.locator('.app-rate-value')).toHaveCount(0)
+    const width = await plot(page)
+      .locator('svg')
+      .evaluate((svg) => svg.getBoundingClientRect().width)
+    expect(width).toBeGreaterThanOrEqual(160)
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
+  })
 })
 
 /** Waits for the network to settle, but never past what an assertion needs. */
