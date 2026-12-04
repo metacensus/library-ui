@@ -64,7 +64,8 @@ const shortBio = 'Invented for this page, and short.'
     </Example>
     {
       rosters.map(([name, list, credited]) => (
-        <Example id={name} title={name} props={credited ? undefined : 'not credited in organization.people'}>
+        <Example id={name} title={name}>
+          {!credited && <p class="note">Not credited in organization.people.</p>}
           <table class="sampler">
             <tr><th>name</th><th>role</th><th>flavor</th><th>link</th><th>portrait</th><th>metacensusTitle</th></tr>
             {

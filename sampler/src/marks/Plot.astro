@@ -8,11 +8,12 @@ interface Segment {
   x2: number
   y2: number
 }
-const { viewBox, lines, caption } = Astro.props as {
+interface Props {
   viewBox: string
   lines: Segment[]
   caption: string
 }
+const { viewBox, lines, caption } = Astro.props
 ---
 
 <figure>
@@ -21,10 +22,3 @@ const { viewBox, lines, caption } = Astro.props as {
   </svg>
   <figcaption class="note">{caption}</figcaption>
 </figure>
-
-<style is:global>
-  .plot {
-    width: 9rem;
-    outline: 1px solid var(--mc-hairline);
-  }
-</style>

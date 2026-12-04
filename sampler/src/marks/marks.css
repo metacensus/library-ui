@@ -4,3 +4,7 @@
 .sampler-outline {
   outline: 1px dashed var(--mc-signal);
 }
+.plot {
+  width: 9rem;
+  outline: 1px solid var(--mc-hairline);
+}

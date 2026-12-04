@@ -30,15 +30,16 @@ for (const [, title, name, value, note] of root.matchAll(
 }
 ---
 
-<CataloguePage
-  shows={shows}
-  rule={rule}
-  props="each property applied as background-color, box-shadow, border-radius and font-family: the browser keeps the one its value fits"
->
+<CataloguePage shows={shows} rule={rule}>
   <Fragment slot="variants">
     {
       (['light', 'dark'] as const).map((ground) => (
         <Example id={ground} title={`On the ${ground} ground`}>
+          <p class="note">
+            Each property is applied as background-color, box-shadow,
+            border-radius and font-family: the browser keeps the one its value
+            fits.
+          </p>
           <Ground ground={ground}>
             {groups.map((group) => (
               <>

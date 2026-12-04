@@ -24,9 +24,10 @@ export const rule =
 const { people, ...facts } = organization
 ---
 
-<CataloguePage shows={shows} rule={rule} props="no props; the .astro adapter renders OrganizationJsonLd">
+<CataloguePage shows={shows} rule={rule}>
   <Fragment slot="variants">
     <Example id="OrganizationJsonLd" title="OrganizationJsonLd and its .astro adapter">
+      <p class="note">No props; the .astro adapter renders OrganizationJsonLd.</p>
       <p>
         Both render the <code>ld+json</code> script of
         <code>organizationJsonLdScript</code>, here and in this page's DOM,
@@ -62,11 +63,8 @@ const { people, ...facts } = organization
     <Example id="organizationJsonLd" title="organizationJsonLd">
       <pre class="sampler">{JSON.stringify(organizationJsonLd(), null, 2)}</pre>
     </Example>
-    <Example
-      id="organizationJsonLdScript"
-      title="organizationJsonLdScript"
-      props="the body of a <script>, with < escaped"
-    >
+    <Example id="organizationJsonLdScript" title="organizationJsonLdScript">
+      <p class="note">The body of a &lt;script&gt;, with &lt; escaped.</p>
       <pre class="sampler">{organizationJsonLdScript()}</pre>
     </Example>
     <Example id="humansTxt" title="humansTxt">
