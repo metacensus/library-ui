@@ -131,6 +131,17 @@ const STATIC = {
     props: { links: [{ href: '/r', label: 'Research' }] },
     text: ['Research'],
   },
+  PageHeader: {
+    props: {
+      title: 'Task 4',
+      breadcrumb: [{ href: '/t', label: 'Tasks' }],
+      status: h(ui.Chip, null, 'Open'),
+      description: 'Check the data',
+      actions: h(ui.Button, null, 'Save'),
+    },
+    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
+    label: ['Breadcrumb'],
+  },
   Rail: {
     props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
     text: ['Section', 'Help'],
@@ -385,6 +396,41 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.equal(html.match(/aria-current="true"/g).length, 1)
   assert.deepEqual(currentLinks(html), ['Invites'])
   assert.equal(html.match(/<main/g).length, 1)
+})
+
+test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
+  const bare = renderToString(h(ui.PageHeader, { title: 'Task 4' }))
+  assert.match(bare, /<h1>Task 4<\/h1>/)
+  assert.doesNotMatch(bare, /<nav|<p|mc-page-header-actions|<script/)
+
+  const html = renderToString(
+    h(ui.PageHeader, {
+      title: 'Task 4',
+      level: 2,
+      breadcrumb: [
+        { href: '/', label: 'Home' },
+        { href: '/t', label: 'Tasks' },
+      ],
+      breadcrumbLabel: 'You are here',
+    }),
+  )
+  assert.match(html, /<nav aria-label="You are here"/)
+  assert.deepEqual(
+    [...html.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) =>
+      m.slice(1),
+    ),
+    [
+      ['/', 'Home'],
+      ['/t', 'Tasks'],
+    ],
+  )
+  assert.equal(html.match(/<h[1-6]/g).length, 1)
+  assert.match(html, /<h2>Task 4<\/h2>/)
+  assert.equal(text(html).split('Task 4').length, 2)
+  assert.doesNotMatch(
+    renderToString(h(ui.PageHeader, { title: 'T', breadcrumb: [] })),
+    /<nav/,
+  )
 })
 
 test("the rail's disclosure is a checkbox its label controls", () => {
@@ -1468,6 +1514,12 @@ test('every list styles.css unmarks says it is a list', () => {
       renderToString(h(ui.SiteHeader)),
       renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
       renderToString(h(ui.ContributorFlavorKey)),
+      renderToString(
+        h(ui.PageHeader, {
+          title: 'T',
+          breadcrumb: [{ href: '/', label: 'A' }],
+        }),
+      ),
     ]
       .join('')
       .match(/<[uo]l\b[^>]*>/g) ?? []

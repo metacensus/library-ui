@@ -217,6 +217,77 @@
     }
   }
 
+  /* PageHeader: a task page's crumbs, heading, status, description and
+     actions. Below 36rem of its own width the actions drop under the
+     description and the status under the title. */
+  .mc-page-header {
+    container-type: inline-size;
+  }
+  .mc-page-header-crumbs-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+  }
+  .mc-page-header-crumbs-list li:not(:last-child)::after {
+    margin-inline-start: 0.25rem;
+    color: var(--mc-ink-secondary);
+    content: '/' / '';
+  }
+  .mc-page-header-crumbs a {
+    color: var(--mc-ink-accent);
+  }
+  .mc-page-header-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .mc-page-header-titles {
+    min-width: 0;
+  }
+  .mc-page-header-title {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: start;
+  }
+  .mc-page-header-title :is(h1, h2) {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+  .mc-page-header-description {
+    max-width: 42rem;
+    margin: 0.5rem 0 0;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  @container (min-width: 36rem) {
+    .mc-page-header-row {
+      flex-direction: row;
+      gap: 0.75rem 1.5rem;
+      align-items: end;
+      justify-content: space-between;
+    }
+    .mc-page-header-title {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      align-items: center;
+    }
+    .mc-page-header-actions {
+      flex-shrink: 0;
+    }
+  }
+
   /* App shell: the rail beside the section. Under 48rem the rail is a bar
      whose toggle shows its panel in flow, a checkbox as in Nav. */
   .mc-shell {
