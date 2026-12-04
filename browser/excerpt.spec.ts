@@ -1,0 +1,175 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import type { Place } from '@metacensus/library-ui'
+import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
+import { expectSaidInWords } from './rules/words'
+
+const sha = 'd'.repeat(64)
+const source = { sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }
+const anchor: PdfAnchor = {
+  '@context': 'http://www.w3.org/ns/anno.jsonld',
+  type: 'Annotation',
+  target: {
+    source: { sha256: sha },
+    selector: [
+      {
+        type: 'PdfQuadSelector',
+        quads: [{ page: 2, points: [0, 0, 1, 0, 1, 1, 0, 1] }],
+      },
+      {
+        type: 'TextQuoteSelector',
+        exact: 'odds of severe toxicity',
+        prefix: 'about three times the ',
+        suffix: ' in carriers',
+      },
+    ],
+  },
+}
+
+// Each place the Excerpt shows, and what it says.
+const places: { id: string; place: Place; said: string[] }[] = [
+  {
+    id: 'quote',
+    place: { id: 'q', source: sha, anchor },
+    said: [
+      'about three times the',
+      'odds of severe toxicity',
+      'in carriers',
+      'Exact',
+      'Example et al. 2026',
+      'p. 2',
+    ],
+  },
+  {
+    id: 'region',
+    place: {
+      id: 'r',
+      source: sha,
+      page: 3,
+      describes: 'Figure 1, the forest plot',
+    },
+    said: ['Figure 1, the forest plot', 'p. 3'],
+  },
+  {
+    id: 'page',
+    place: { id: 'p', source: sha, page: 2 },
+    said: ['Only page 2 was found, not the words', 'Page 2 only', 'p. 2'],
+  },
+  {
+    id: 'missing',
+    place: { id: 'm', source: sha },
+    said: ['Nothing in this paper matches', 'Not found', 'no page'],
+  },
+]
+
+const mount = (page: Page, width = '40rem') =>
+  page.evaluate(
+    ({ places, source, width }) => {
+      const { ui, h, mount } = window.harness
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+      return mount(
+        h(
+          'main',
+          { style: { width } },
+          h('h1', null, 'Excerpt'),
+          ...places.map(({ id, place }) =>
+            h(
+              ui.Excerpt,
+              { key: id, id, place, source },
+              id === 'quote'
+                ? h(ui.Attribution, {
+                    steps: [
+                      {
+                        kind: 'made',
+                        actor: { kind: 'tool', name: 'extractor v3' },
+                        at: '2026-11-30T08:12:00Z',
+                        verb: 'Found',
+                      },
+                    ],
+                  })
+                : undefined,
+            ),
+          ),
+        ),
+      )
+    },
+    { places, source, width },
+  )
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('each place says its words, how it landed and where it is, in words', async ({
+  page,
+}) => {
+  await mount(page)
+  for (const { id, said } of places) {
+    const figure = page.locator(`figure#${id}`)
+    await expectSaidInWords(figure, said)
+    await expect(figure.locator('figcaption')).toBeVisible()
+  }
+})
+
+test('the quote reads in the primary ink and its context in the secondary', async ({
+  page,
+}) => {
+  await mount(page)
+  const ink = (selector: string) =>
+    page
+      .locator(`figure#quote ${selector}`)
+      .first()
+      .evaluate((el) => getComputedStyle(el).color)
+  const [quote, context, primary, secondary] = [
+    await ink('.mc-excerpt-quote'),
+    await ink('.mc-excerpt-context'),
+    await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--mc-ink)'
+      document.body.append(probe)
+      return getComputedStyle(probe).color
+    }),
+    await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--mc-ink-secondary)'
+      document.body.append(probe)
+      return getComputedStyle(probe).color
+    }),
+  ]
+  expect(quote).toBe(primary)
+  expect(context).toBe(secondary)
+})
+
+test('the children follow the caption', async ({ page }) => {
+  await mount(page)
+  const figure = page.locator('figure#quote')
+  const order = await figure.evaluate((el) =>
+    [...el.children].map((child) => child.tagName.toLowerCase()),
+  )
+  expect(order).toEqual(['blockquote', 'figcaption', 'div'])
+  await expectSaidInWords(figure.locator('.mc-attribution'), [
+    'Found by',
+    'extractor v3',
+  ])
+})
+
+test('at 375px the page does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await mount(page, 'auto')
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }))
+  expect(scroll).toBeLessThanOrEqual(client)
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`axe finds nothing in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(violations).toEqual([])
+  })

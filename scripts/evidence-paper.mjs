@@ -1,5 +1,5 @@
-// Writes the evidence sketch's fictional paper, and the anchors of the phrases
-// its sketch links to, into the directory given (sampler/public/sketches).
+// Writes the evidence sample's fictional paper, and the anchors of the phrases
+// it links to, into the directory given (sampler/public/evidence).
 // The layout places every phrase itself, so it knows each one's quads.
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { argv, stdout } from 'node:process'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 
-const out = argv[2] ?? join(import.meta.dirname, '../sampler/public/sketches')
+const out = argv[2] ?? join(import.meta.dirname, '../sampler/public/evidence')
 const W = 612
 const H = 792
 const M = 72
@@ -72,6 +72,15 @@ function paragraph(parts, { font = regular, size = SIZE } = {}) {
           .map((text) => ({ text }))
       : [{ text: part.text, id: part.id }],
   )
+  // The up to 32 characters of the paragraph each side of a phrase, as a
+  // TextQuoteSelector holds them.
+  for (const [at, token] of tokens.entries()) {
+    if (!token.id) continue
+    const before = tokens.slice(0, at).map((t) => t.text)
+    const after = tokens.slice(at + 1).map((t) => t.text)
+    token.prefix = before.length ? `${before.join(' ')} `.slice(-32) : undefined
+    token.suffix = after.length ? ` ${after.join(' ')}`.slice(0, 32) : undefined
+  }
   const width = W - 2 * M
   const space = font.widthOfTextAtSize(' ', size)
   const lines = [[]]
@@ -97,6 +106,8 @@ function paragraph(parts, { font = regular, size = SIZE } = {}) {
         anchors[token.id] = {
           page: pageNo,
           quote: token.text,
+          prefix: token.prefix,
+          suffix: token.suffix,
           quads: [quad(x, y - 0.22 * size, x + w, y + 0.78 * size)],
         }
       x += w
@@ -337,7 +348,7 @@ writeFileSync(
   join(out, 'evidence-paper.json'),
   JSON.stringify(
     {
-      file: '/sketches/evidence-paper.pdf',
+      file: '/evidence/evidence-paper.pdf',
       sha256,
       title:
         'Genotype-guided fluoropyrimidine dosing and severe toxicity in DPYD variant carriers: a retrospective cohort',
@@ -351,6 +362,6 @@ writeFileSync(
   ),
 )
 stdout.write(
-  `sketch paper: ${pageNo} pages, ${Object.keys(anchors).length} anchors` +
+  `evidence paper: ${pageNo} pages, ${Object.keys(anchors).length} anchors` +
     '\n',
 )

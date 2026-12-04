@@ -250,6 +250,14 @@ const STATIC = {
     ],
     label: ['History'],
   },
+  MatchBadge: {
+    props: { resolution: 'page', page: 2 },
+    text: ['Page 2 only'],
+  },
+  Excerpt: {
+    props: { place: { id: 'p', source: 'a'.repeat(64), page: 2 } },
+    text: ['Only page 2 was found, not the words', 'p. 2'],
+  },
   NotFound: {
     props: { children: 'No such page' },
     text: ['Page not found', 'No such page', 'Go to the home page'],
@@ -1147,6 +1155,132 @@ test('a Timeline lists its events in time order, each with its actor, act, detai
   assert.match(reads('oldest', tied), /did x.*did y/)
   assert.match(reads('newest', tied), /did x.*did y/)
   assert.match(reads('oldest', tied.toReversed()), /did y.*did x/)
+})
+
+/** Each MatchBadge in the markup, as `tone: words`. */
+const badgesIn = (html) =>
+  [
+    ...html.matchAll(
+      /<span class="mc-status-chip mc-status-chip-(\w+)">.*?<\/svg>(.*?)<\/span>/g,
+    ),
+  ].map(([, tone, words]) => `${tone}: ${words}`)
+
+test('a MatchBadge says how a place lands in the words and tone of its StatusChip', () => {
+  const badge = (props) => renderToString(h(ui.MatchBadge, props))
+  assert.deepEqual(
+    [
+      badge({ resolution: 'exact' }),
+      badge({ resolution: 'approximate' }),
+      badge({ resolution: 'page', page: 2 }),
+      badge({ resolution: 'missing' }),
+    ].map(badgesIn),
+    [
+      ['positive: Exact'],
+      ['caution: Approximate'],
+      ['caution: Page 2 only'],
+      ['problem: Not found'],
+    ],
+  )
+  assert.deepEqual(badgesIn(badge({ resolution: 'page' })), [
+    'caution: Page only',
+  ])
+  const given = badge({
+    resolution: 'page',
+    page: 7,
+    pageLabel: 'Solo la página {page}',
+    className: 'mine',
+  })
+  assert.match(given, /mc-status-chip-caution mine/)
+  assert.match(given, />Solo la página 7<\/span>/)
+  assert.match(
+    badge({ resolution: 'exact', exactLabel: 'Exacto' }),
+    />Exacto<\/span>/,
+  )
+})
+
+const sha = 'c'.repeat(64)
+const quoted = (selectors, rest) => ({
+  id: 'q',
+  source: sha,
+  anchor: {
+    '@context': 'http://www.w3.org/ns/anno.jsonld',
+    type: 'Annotation',
+    target: { source: { sha256: sha }, selector: selectors },
+  },
+  ...rest,
+})
+const quad = {
+  type: 'PdfQuadSelector',
+  quads: [{ page: 2, points: [0, 0, 1, 0, 1, 1, 0, 1] }],
+}
+const words = {
+  type: 'TextQuoteSelector',
+  exact: 'odds of severe toxicity',
+  prefix: 'about three times the ',
+  suffix: ' in carriers',
+}
+const cite = { sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }
+
+test('an Excerpt is a figure: the anchor quote framed by its context, then a caption with the badge, cite and page, then its children', () => {
+  const html = renderToString(
+    h(
+      ui.Excerpt,
+      { place: quoted([quad, words]), source: cite, className: 'extra' },
+      h('p', { id: 'after' }, 'Found by a tool'),
+    ),
+  )
+  assert.match(html, /^<figure class="mc-excerpt extra">/)
+  assert.match(
+    html,
+    /<blockquote class="mc-excerpt-words"><span class="mc-excerpt-context">about three times the <\/span><q class="mc-excerpt-quote">odds of severe toxicity<\/q><span class="mc-excerpt-context"> in carriers<\/span><\/blockquote>/,
+  )
+  const caption = /<figcaption[^>]*>(.*?)<\/figcaption>/.exec(html)[1]
+  assert.deepEqual(badgesIn(caption), ['positive: Exact'])
+  assert.equal(
+    text(caption.replace(/<svg.*?<\/svg>/, '')),
+    'ExactExample et al. 2026p. 2',
+  )
+  assert.match(
+    html,
+    /<\/figcaption><p id="after">Found by a tool<\/p><\/figure>$/,
+  )
+})
+
+test('an Excerpt falls back from the quote to what a region shows, to the page alone, to nothing', () => {
+  const excerpt = (place, props) =>
+    renderToString(h(ui.Excerpt, { place, ...props }))
+  const region = quoted([quad], { describes: 'Figure 1, the forest plot' })
+  assert.match(
+    excerpt(region),
+    /<p class="mc-excerpt-words">Figure 1, the forest plot<\/p>/,
+  )
+  const page = { id: 'p', source: sha, page: 2 }
+  const onPage = excerpt(page)
+  assert.match(onPage, /Only page 2 was found, not the words/)
+  assert.deepEqual(badgesIn(onPage), ['caution: Page 2 only'])
+  const nothing = excerpt({ id: 'n', source: sha })
+  assert.match(nothing, /Nothing in this paper matches/)
+  assert.deepEqual(badgesIn(nothing), ['problem: Not found'])
+  assert.match(text(nothing), /no page/)
+  assert.doesNotMatch(nothing, /Example et al/)
+  // The quote wins over a description, and a given resolution over the derived one.
+  const both = excerpt(quoted([quad, words], { describes: 'Figure 1' }), {
+    resolution: 'approximate',
+  })
+  assert.doesNotMatch(both, /Figure 1/)
+  assert.deepEqual(badgesIn(both), ['caution: Approximate'])
+  // A page the app lowered to missing is not said to be found.
+  assert.match(
+    excerpt(page, { resolution: 'missing' }),
+    /Nothing in this paper/,
+  )
+  assert.match(
+    excerpt(page, {
+      pageOnlyLabel: 'Solo la página {page}',
+      pageLabel: 'pág. {page}',
+    }),
+    /Solo la página 2.*pág\. 2/,
+  )
 })
 
 test('a time reads date, time and zone in its zone, or relative to now, its datetime the instant either way', () => {

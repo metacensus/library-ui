@@ -1,0 +1,81 @@
+---
+import {
+  MatchBadge,
+  resolutionOf,
+  type Place,
+  type Resolution,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import paper from '../../public/evidence/evidence-paper.json'
+import { sampleEvidence } from '../evidence/sample'
+
+export const shows = ['MatchBadge', 'resolutionOf']
+export const rule =
+  'MatchBadge says how well one place lands on the paper in hand, beside its excerpt; a record state of its own is a StatusChip.'
+
+const { places } = sampleEvidence(paper)
+const at = (id: string) => places.find((place) => place.id === id)!
+const exact = at('or')
+const elsewhere: Place = { ...exact, source: 'f'.repeat(64) }
+
+// Each row is what is known of a place, and what the reader found when it opened the file.
+const rows: [string, Place, 'exact' | 'reanchored' | 'orphan' | undefined][] = [
+  ['An anchor on its source, no confidence', exact, undefined],
+  ['An anchor with confidence 0.8', at('tox-rates'), undefined],
+  ['An anchor on another file', elsewhere, undefined],
+  ['An anchor the reader reanchored', exact, 'reanchored'],
+  ['An anchor the reader could not place, on page 1', exact, 'orphan'],
+  ['A page and no anchor', at('followup-page'), undefined],
+  ['Nothing known', at('deaths-missing'), undefined],
+  ['The app says approximate', { ...exact, resolution: 'approximate' }, undefined],
+  ['The app says exact, the reader orphaned it', { ...exact, resolution: 'exact' }, 'orphan'],
+  ['The app says page, the reader found it exactly', { ...at('followup-page'), resolution: 'page' }, 'exact'],
+]
+const resolutions: Resolution[] = ['exact', 'approximate', 'page', 'missing']
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="resolution: 'exact' | 'approximate' | 'page' | 'missing'; page; exactLabel, approximateLabel, pageLabel, missingLabel"
+>
+  <Fragment slot="variants">
+    <Example id="resolutions" title="Each way a place lands">
+      <div class="row">
+        {resolutions.map((resolution) => (
+          <MatchBadge resolution={resolution} page={2} />
+        ))}
+      </div>
+    </Example>
+    <Example id="resolution-of" title="resolutionOf over what is known of a place" wide>
+      <table class="sampler">
+        <caption class="note">The place, what the reader found, and what resolutionOf gives.</caption>
+        <thead>
+          <tr><th scope="col">Place</th><th scope="col">Reader found</th><th scope="col">Lands</th></tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, place, landed]) => (
+            <tr>
+              <th scope="row">{name}</th>
+              <td>{landed ?? 'nothing yet'}</td>
+              <td><MatchBadge resolution={resolutionOf(place, landed)} page={2} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-page" title="A page-only place whose page is not known">
+      <MatchBadge resolution="page" />
+    </Example>
+    <Example id="words" title="In other words">
+      <div class="row">
+        <MatchBadge resolution="exact" exactLabel="Exacto" />
+        <MatchBadge resolution="page" page={2} pageLabel="Solo la página {page}" />
+        <MatchBadge resolution="missing" missingLabel="No encontrado" />
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
