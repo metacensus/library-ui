@@ -982,6 +982,58 @@
     margin: 0;
   }
 
+  /* SplitView: two panes filling the block size its parent gives, the
+     divider's centre at the start's share; under 40rem of its own width they
+     stack in two rows and the divider goes. */
+  .mc-split {
+    container: mc-split / inline-size;
+    block-size: 100%;
+  }
+  .mc-split-panes {
+    display: grid;
+    grid-template-columns:
+      minmax(0, calc(var(--mc-split-share) - 0.375rem))
+      0.75rem
+      minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    block-size: 100%;
+  }
+  .mc-split-pane {
+    overflow: auto;
+  }
+  .mc-split-pane:focus-visible,
+  .mc-split-divider:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  .mc-split-divider {
+    display: grid;
+    place-items: center;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .mc-split-divider::before {
+    content: '';
+    inline-size: 3px;
+    block-size: 100%;
+    border-radius: 2px;
+    background: var(--mc-line-input);
+  }
+  .mc-split-divider:hover::before,
+  .mc-split-divider:focus-visible::before {
+    background: var(--mc-ink-accent);
+  }
+  @container mc-split (width < 40rem) {
+    .mc-split-panes {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+    .mc-split-divider {
+      display: none;
+    }
+  }
+
   /* Form kit. */
   .mc-field {
     display: flex;
