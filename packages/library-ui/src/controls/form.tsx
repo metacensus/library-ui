@@ -18,7 +18,7 @@ const FieldContext = createContext<FieldState | null>(null)
 
 /** A control's id, `aria-describedby` and `aria-invalid`, from the Field around
  *  it unless set. */
-function useControl(props: {
+export function useControl(props: {
   id?: string
   'aria-describedby'?: string
   'aria-invalid'?: InputHTMLAttributes<HTMLInputElement>['aria-invalid']
@@ -131,78 +131,6 @@ export const Checkbox = forwardRef<
     </label>
   )
 })
-
-type RadioGroupProps = {
-  legend: ReactNode
-  name: string
-  /** A description is phrasing content: it sits in the option's label. */
-  options: { value: string; label: ReactNode; description?: ReactNode }[]
-  value?: string
-  defaultValue?: string
-  onChange?: (value: string) => void
-  className?: string
-}
-
-/** A set of radios under a legend; controlled with `value`, else not. */
-export function RadioGroup({
-  legend,
-  name,
-  options,
-  value,
-  defaultValue,
-  onChange,
-  className,
-}: RadioGroupProps) {
-  const field = useContext(FieldContext)
-  const id = useId()
-  return (
-    <fieldset
-      className={cn('mc-radio-group', className)}
-      aria-describedby={field?.invalid ? field.errorId : undefined}
-    >
-      <legend className="mc-label">{legend}</legend>
-      {options.map((o, i) => {
-        // The index, not the value, names the ids: a value may hold a space.
-        const ids = o.description != null && {
-          label: `${id}-${i}-label`,
-          description: `${id}-${i}-description`,
-        }
-        return (
-          <label key={o.value} className="mc-choice">
-            <input
-              type="radio"
-              className="mc-choice-input"
-              name={name}
-              value={o.value}
-              checked={value === undefined ? undefined : value === o.value}
-              defaultChecked={
-                defaultValue === undefined
-                  ? undefined
-                  : defaultValue === o.value
-              }
-              onChange={() => onChange?.(o.value)}
-              aria-labelledby={ids ? ids.label : undefined}
-              aria-describedby={ids ? ids.description : undefined}
-              aria-invalid={field?.invalid || undefined}
-            />
-            <span>
-              {ids ? (
-                <>
-                  <span id={ids.label}>{o.label}</span>
-                  <span id={ids.description} className="mc-choice-description">
-                    {o.description}
-                  </span>
-                </>
-              ) : (
-                o.label
-              )}
-            </span>
-          </label>
-        )
-      })}
-    </fieldset>
-  )
-}
 
 /** A field's error text, in the alert ink. */
 export function FieldError({

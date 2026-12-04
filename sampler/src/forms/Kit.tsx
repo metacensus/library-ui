@@ -108,7 +108,7 @@ export function DescribedCheck() {
 export function Uncontrolled() {
   return (
     <RadioGroup
-      legend="Uncontrolled"
+      label="Uncontrolled"
       name="u"
       options={OPTIONS}
       defaultValue="b"
@@ -121,7 +121,7 @@ export function Controlled() {
   return (
     <div>
       <RadioGroup
-        legend="Controlled"
+        label="Controlled"
         name="c"
         options={OPTIONS}
         value={value}
@@ -135,7 +135,7 @@ export function Controlled() {
 export function Described() {
   return (
     <RadioGroup
-      legend="Described"
+      label="Described"
       name="d"
       options={[
         { value: 'a', label: 'Option A', description: 'The first choice.' },
@@ -149,24 +149,20 @@ export function Described() {
 
 export function DisabledGroup() {
   return (
-    <fieldset
+    <RadioGroup
+      label="Disabled"
+      name="x"
+      options={OPTIONS}
+      defaultValue="b"
       disabled
-      style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
-    >
-      <RadioGroup
-        legend="Disabled"
-        name="x"
-        options={OPTIONS}
-        defaultValue="b"
-      />
-    </fieldset>
+    />
   )
 }
 
 export function InvalidGroup() {
   return (
     <Field error="Choose one to go on.">
-      <RadioGroup legend="Invalid" name="i" options={OPTIONS} />
+      <RadioGroup label="Invalid" name="i" options={OPTIONS} />
     </Field>
   )
 }

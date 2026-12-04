@@ -35,10 +35,10 @@ export {
   FieldError,
   Input,
   Label,
-  RadioGroup,
   Select,
   Textarea,
 } from './controls/form.js'
+export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
 export { Reveal } from './foundations/Reveal.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
@@ -63,7 +63,7 @@ export {
   type BandScale,
   type Scale,
 } from './records/charts/scales.js'
-export { SegmentedControl } from './controls/app/SegmentedControl.js'
+export { SegmentedControl } from './controls/SegmentedControl.js'
 export { Tooltip } from './controls/app/Tooltip.js'
 export { Menu } from './surfaces/app/Menu.js'
 export { Popover } from './surfaces/app/Popover.js'

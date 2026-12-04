@@ -134,7 +134,9 @@ function Author({ commitOnClick }: { commitOnClick: boolean }) {
   const [only, setOnly] = useState<Filter[]>([])
   const [view, setView] = useState<'excerpt' | 'text'>('excerpt')
   const [verdict, setVerdict] = useState<Verdict>()
-  const [level, setLevel] = useState('')
+  const [level, setLevel] = useState<
+    '1a' | '1b' | '2a' | '2b' | '3' | '4' | null
+  >(null)
   const [save, setSave] = useState<'clean' | 'dirty' | 'saving' | 'saved'>(
     'clean',
   )
@@ -300,7 +302,7 @@ function Author({ commitOnClick }: { commitOnClick: boolean }) {
           >
             <fieldset className="ch-plain" disabled={sent}>
               <RadioGroup
-                legend="Level of evidence"
+                label="Level of evidence"
                 name="level"
                 value={level}
                 onChange={(v) => {

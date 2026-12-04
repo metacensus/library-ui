@@ -11,7 +11,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="legend, name, options (value, label, description?); defaultValue, or value and onChange"
+  props="label, options (value, label, description?, disabled?); name, disabled, aria-describedby, className; defaultValue, or value (null for none) and onChange"
 >
   <Fragment slot="variants">
     <Example id="uncontrolled" title="Uncontrolled">
