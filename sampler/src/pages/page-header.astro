@@ -60,7 +60,7 @@ const items = [
         >
           <Chip slot="status" family="blue">In review</Chip>
           <Fragment slot="actions">
-            <!-- The IconButton joins the Button and the Menu here once it is on main. -->
+            <!-- #240 adds the IconButton here. -->
             <Button variant="secondary" href="#share">Share</Button>
             <Menu client:load trigger="More" items={items} />
             <Button href="#approve">Approve</Button>

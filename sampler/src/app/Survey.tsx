@@ -46,7 +46,7 @@ export default function Survey({
         status={
           <Chip family={STATUS_FAMILY[survey.status]}>{survey.status}</Chip>
         }
-        description={`${survey.responses.toLocaleString('en')} responses from ${survey.country}, ${survey.year}.`}
+        description="Check the summary, then read the questionnaire before you cite it."
       />
       <SegmentedControl
         label="View"
