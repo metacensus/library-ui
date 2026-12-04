@@ -1,17 +1,27 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type {
+  Quad,
+  Quote,
+} from '../packages/library-ui/src/evidence/pdf/anchor.js'
 import {
+  isQuote,
   quadsOf,
-  type Quad,
-  type Quote,
-} from '../packages/library-ui/src/evidence/app/pdf/anchor.js'
+} from '../packages/library-ui/src/evidence/app/pdf/geometry.js'
 import type {
   PdfAnchor,
   PdfMark,
   PdfResolution,
 } from '@metacensus/library-ui/pdf'
-import { corpus, quadsOff, quarterEm, sha256, valid } from './targets.js'
+import {
+  annotation,
+  corpus,
+  quadsOff,
+  quarterEm,
+  sha256,
+  valid,
+} from './targets.js'
 
 type Target = Quad & { text: string }
 
@@ -32,13 +42,12 @@ function file(name: string) {
   }
 }
 
-const anchor = (sha256: string, quads: Quad[], quote: Quote): PdfAnchor => ({
-  source: { sha256 },
-  selector: [
-    { type: 'PdfQuadSelector', quads },
-    { type: 'TextQuoteSelector', ...quote },
-  ],
-})
+const anchor = (sha256: string, quads: Quad[], quote: Quote): PdfAnchor =>
+  annotation(
+    sha256,
+    { type: 'PdfQuadSelector' as const, quads },
+    { type: 'TextQuoteSelector' as const, ...quote },
+  )
 
 const quoted = (sha256: string, { text, ...at }: Target, context = {}) =>
   anchor(sha256, [at], { exact: text, ...context })
@@ -107,17 +116,34 @@ test('each target of edition 1 is reanchored on edition 2, within a quarter em o
   await expect(page.locator('[data-mark="m0"]')).toHaveCount(1)
 })
 
-test('a reanchored anchor is valid, names the new file, and resolves exact there', async ({
+test('a reanchored anchor is valid, keeps its body and quote, drops a selector the reader does not know, names the new file, and resolves exact there', async ({
   page,
 }) => {
   const [first, second] = [edition(1), edition(2)]
-  const resolved = await resolveOn(
-    page,
-    marks(...first.targets.map((t) => quoted(first.sha256, t))),
-  )
-  for (const { anchor } of resolved) {
+  const body = {
+    producer: 'a reader',
+    method: 'select' as const,
+    time: '2026-12-03T12:00:00Z',
+  }
+  const stored = first.targets.map((t): PdfAnchor => ({
+    ...annotation(first.sha256, ...quoted(first.sha256, t).target.selector, {
+      type: 'FragmentSelector',
+      value: `page=${t.page}`,
+    }),
+    body,
+  }))
+  const resolved = await resolveOn(page, marks(...stored))
+  for (const [i, { anchor }] of resolved.entries()) {
     expect(valid(anchor), JSON.stringify(valid.errors)).toBe(true)
-    expect(anchor!.source.sha256).toBe(second.sha256)
+    expect(anchor!.body).toEqual(body)
+    expect(anchor!.target.selector.find(isQuote)).toEqual(
+      stored[i]!.target.selector.find(isQuote),
+    )
+    expect(anchor!.target.selector.map((s) => s.type)).toEqual([
+      'PdfQuadSelector',
+      'TextQuoteSelector',
+    ])
+    expect(anchor!.target.source.sha256).toBe(second.sha256)
   }
 
   const again = await resolveOn(page, marks(...resolved.map((r) => r.anchor!)))

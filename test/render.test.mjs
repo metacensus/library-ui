@@ -254,7 +254,9 @@ test('every static component renders its content with no JavaScript', async () =
   for (const file of statics) {
     const module = await import(pathToFileURL(join(dist, file)).href)
     for (const [name, value] of Object.entries(module)) {
-      if (/^[A-Z](?![A-Z0-9_]*$)/.test(name)) components[name] = value
+      const renders = typeof value === 'function' || !!value?.$$typeof
+      if (/^[A-Z](?![A-Z0-9_]*$)/.test(name) && renders)
+        components[name] = value
     }
   }
   assert.deepEqual(
@@ -499,13 +501,17 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
   assert.match(whole, /aria-busy="true"/)
   assert.match(whole, /role="group" aria-label="Page 3"/)
   const crop = {
-    source: { sha256: '0'.repeat(64) },
-    selector: [
-      {
-        type: 'PdfQuadSelector',
-        quads: [{ page: 3, points: [0, 0, 1, 0, 1, 1, 0, 1] }],
-      },
-    ],
+    '@context': 'http://www.w3.org/ns/anno.jsonld',
+    type: 'Annotation',
+    target: {
+      source: { sha256: '0'.repeat(64) },
+      selector: [
+        {
+          type: 'PdfQuadSelector',
+          quads: [{ page: 3, points: [0, 0, 1, 0, 1, 1, 0, 1] }],
+        },
+      ],
+    },
   }
   const cropped = renderToString(
     h(PdfPage, { source, page: 3, crop, label: 'the passage' }),
