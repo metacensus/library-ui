@@ -872,6 +872,8 @@
       height: 1px;
       clip-path: inset(50%);
     }
+  }
+
   /* Text and list diffs: a removal struck through, an addition underlined, the
      colour on top of the line, which forced colours keep. */
   .mc-diff-removed,
