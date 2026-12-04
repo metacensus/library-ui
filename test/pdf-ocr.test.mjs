@@ -126,6 +126,8 @@ test('a stored Words parses, and a malformed one does not', () => {
       ...stored,
       pages: { 1: { ...page, runs: [{ ...page.runs[0], quad: [0] }] } },
     },
+    { ...stored, pages: { '01': page } },
+    { ...stored, pages: { 2: page } },
   ])
     assert.equal(Words.safeParse(malformed).success, false)
 })

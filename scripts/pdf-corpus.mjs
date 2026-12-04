@@ -375,8 +375,8 @@ const files = {
       target(shown, 'TILE', rects),
     ]
   },
-  // A scan with a line of white text up the margin of every page, as a
-  // download notice is stamped: each page has text, but not its words.
+  // Every page has a text stamp of its own and no words, so OCR is not run by
+  // default.
   'stamped.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)
     return ['TILE', 'FILE', 'LIFT'].map((text) => {
