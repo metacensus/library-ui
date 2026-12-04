@@ -67,8 +67,7 @@ function load(key: string, source: PdfSource): Entry {
 }
 
 // A release and a re-open within one tick, as a re-render makes, keep it open.
-// A load in progress finishes first: pdf.js's worker throws, unhandled, when a
-// destroy reaches it mid-load.
+// A destroy mid-load makes pdf.js's worker throw, unhandled, so the load settles first.
 function release(entry: Entry) {
   entry.holds--
   setTimeout(() => {

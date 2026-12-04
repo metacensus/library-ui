@@ -238,7 +238,6 @@ test('a lease released while its document loads settles quietly', async ({
   for (const answer of held) await answer()
   const destroyed = await page.evaluate(async () => {
     const file = await (window as unknown as Held).lease.document
-    await file.loadingTask.destroy()
     await new Promise((settled) => setTimeout(settled, 100))
     return file.loadingTask.destroyed
   })
