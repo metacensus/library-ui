@@ -68,7 +68,7 @@ const mount = (page: Page, props: object = {}, width = '48rem') =>
               value,
               onChange: (next) => {
                 calls.push([next])
-                render(next)
+                void render(next)
               },
               level: 2,
               keepAll: ['Keep all A’s', 'Take all B’s'],
