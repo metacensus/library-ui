@@ -12,6 +12,8 @@ export type Run = {
   quad: number[]
   /** The CSS family pdf.js names for its text layer, to measure in. */
   font: string
+  /** OCR's certainty of the word, 0 to 1. Absent on a page's own text. */
+  confidence?: number
 }
 
 /** A page's text, a line break after each line, and the runs it is made of. */
@@ -36,13 +38,26 @@ async function pageText(page: PDFPageProxy): Promise<PageText> {
   return { text, runs }
 }
 
-/** `document`'s page texts, each read once. */
+/** Words OCR read on pages with no text, by page, and the engine that read
+ *  them. Serializable as is. */
+export type Words = { tool: string; pages: Record<number, PageText> }
+
+/** `document`'s page texts, each read once. A page whose own text folds to
+ *  nothing reads its `words`, where given. */
 export function pageTexts(
   document: PDFDocumentProxy,
+  words?: Words,
 ): (page: number) => Promise<PageText> {
   const texts = new Map<number, Promise<PageText>>()
   return (page) => {
-    if (!texts.has(page)) texts.set(page, document.getPage(page).then(pageText))
+    if (!texts.has(page))
+      texts.set(
+        page,
+        document
+          .getPage(page)
+          .then(pageText)
+          .then((own) => (hasText(own) ? own : (words?.pages[page] ?? own))),
+      )
     return texts.get(page)!
   }
 }
@@ -134,6 +149,9 @@ export function fold(text: string): {
   return { folded, spans }
 }
 
+/** Whether `page` holds any text once folded. */
+export const hasText = (page: PageText) => !!fold(page.text).folded
+
 async function join(
   pages: number[],
   text: (page: number) => Promise<PageText>,
@@ -152,6 +170,21 @@ async function join(
   return { text: joined, runs }
 }
 
+/** The least confidence of the runs from `start` to `end`, where OCR read
+ *  any of them. */
+export function confidenceBetween(
+  runs: Run[],
+  start: number,
+  end: number,
+): number | undefined {
+  const read = runs.flatMap(({ start: at, str, confidence }) =>
+    confidence !== undefined && at < end && start < at + str.length
+      ? [confidence]
+      : [],
+  )
+  return read.length ? Math.min(...read) : undefined
+}
+
 /** Up to 32 characters of `text` either side of `start` to `end`, the most a
  *  quote's `prefix` and `suffix` hold, stopping at a NUL. */
 export function around(text: string, start: number, end: number) {
@@ -163,13 +196,15 @@ export function around(text: string, start: number, end: number) {
   }
 }
 
-/** One occurrence of a quote: where it lies, the text either side of it, and
- *  how many characters of the quote's own context agree with that text. */
+/** One occurrence of a quote: where it lies, the text either side of it, how
+ *  many characters of the quote's own context agree with that text, and, where
+ *  OCR read it, the least certainty of its words. */
 export type Found = {
   quads: Quad[]
   prefix: string
   suffix: string
   agreement: number
+  confidence?: number
 }
 
 type Nearness = { pages: number; distance: number }
@@ -242,10 +277,12 @@ export async function find(
     .sort((a, b) => b.agreement - a.agreement || nearer(a, b))
     .map(({ i, agreement }) => {
       const [start, end] = [spans[i]![0], spans[i + exact.length - 1]![1]]
+      const confidence = confidenceBetween(joined.runs, start, end)
       return {
         quads: quadsBetween(joined.runs, start, end, measure),
         ...around(joined.text, start, end),
         agreement,
+        ...(confidence !== undefined && { confidence }),
       }
     })
 }
