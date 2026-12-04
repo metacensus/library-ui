@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import {
+  Button,
+  ConfirmDialog,
+  StatusLine,
+  Stepper,
+} from '@metacensus/library-ui'
+
+const STEPS = ['Draft', 'Fielding', 'Closed']
+
+/** A workflow step: a Button opens a ConfirmDialog, its result said by a
+ *  StatusLine after the Button, and the Stepper only shows where the survey is. */
+export function Step({ danger }: { danger?: boolean }) {
+  const [asking, setAsking] = useState(false)
+  const [current, setCurrent] = useState(1)
+  const closed = current === STEPS.length - 1
+  return (
+    <div style={{ display: 'grid', gap: '1rem' }}>
+      <Stepper label="Survey’s progress" steps={STEPS} current={current} />
+      <div className="row">
+        <Button
+          variant="secondary"
+          disabled={closed}
+          onClick={() => setAsking(true)}
+        >
+          Close survey
+        </Button>
+        <StatusLine state={closed ? 'done' : 'idle'}>
+          {closed
+            ? 'Closed. It no longer collects responses.'
+            : 'Fielding. It collects responses.'}
+        </StatusLine>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        title="Close this survey?"
+        confirmLabel="Close survey"
+        danger={danger}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false)
+          setCurrent(STEPS.length - 1)
+        }}
+      >
+        <p>It stops collecting responses, and cannot be reopened.</p>
+      </ConfirmDialog>
+    </div>
+  )
+}

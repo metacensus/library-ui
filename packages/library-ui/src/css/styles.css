@@ -1251,6 +1251,13 @@
     min-height: 0;
     overflow: auto;
   }
+  /* ConfirmDialog: the question's two buttons, the step last. */
+  .mc-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0.75rem;
+  }
 
   /* Drawer: React Aria's modal, full height against the start or end edge,
      above the header bar and the floats. It reads Dialog's header, title and

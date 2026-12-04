@@ -2,10 +2,12 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
   Button,
   Chip,
+  ConfirmDialog,
   DataTable,
   Dialog,
   Menu,
   Notice,
+  StatusLine,
   ToggleGroup,
   type DataTableColumn,
 } from '@metacensus/library-ui'
@@ -43,6 +45,8 @@ export default function Surveys({
   setPageSize: (size: number) => void
 }) {
   const [archiving, setArchiving] = useState<Survey>()
+  const [closing, setClosing] = useState<Survey>()
+  const [closedId, setClosedId] = useState('')
   const [done, setDone] = useState('')
   const [licences, setLicences] = useState<string[]>([])
   const rows = (sample?.surveys ?? [])
@@ -74,6 +78,15 @@ export default function Surveys({
     setDone(`${survey.name} is archived.`)
   }
 
+  const close = (survey: Survey) => {
+    change((surveys) =>
+      surveys.map((s) => (s === survey ? { ...s, status: 'Closed' } : s)),
+    )
+    setClosing(undefined)
+    setClosedId(survey.id)
+    setDone(`${survey.name} is closed.`)
+  }
+
   const columns: DataTableColumn<Survey>[] = [
     {
       key: 'name',
@@ -100,13 +113,27 @@ export default function Surveys({
       key: 'actions',
       header: 'Actions',
       render: (s) => (
-        <Menu
-          trigger="Actions"
-          label={`Actions for ${s.name}`}
-          variant="text"
-          items={[...ACTIONS]}
-          onAction={(action) => act(s, action)}
-        />
+        <div className="app-actions">
+          {s.status === 'Fielding' && (
+            <Button
+              variant="secondary"
+              aria-label={`Close ${s.name}`}
+              onClick={() => setClosing(s)}
+            >
+              Close
+            </Button>
+          )}
+          {s.id === closedId && (
+            <StatusLine state="done">Closed. It collects no more.</StatusLine>
+          )}
+          <Menu
+            trigger="Actions"
+            label={`Actions for ${s.name}`}
+            variant="text"
+            items={[...ACTIONS]}
+            onAction={(action) => act(s, action)}
+          />
+        </div>
       ),
     },
   ]
@@ -131,6 +158,19 @@ export default function Surveys({
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
       />
+      <ConfirmDialog
+        open={closing !== undefined}
+        title="Close this survey?"
+        confirmLabel="Close survey"
+        danger
+        onConfirm={() => close(closing!)}
+        onCancel={() => setClosing(undefined)}
+      >
+        <p>
+          {closing?.name} stops collecting responses and cannot be reopened.
+          This is a sample, so a reload brings it back.
+        </p>
+      </ConfirmDialog>
       <Dialog
         title="Archive this survey?"
         open={archiving !== undefined}
