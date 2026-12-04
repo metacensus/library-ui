@@ -13,7 +13,18 @@ document.addEventListener('securitypolicyviolation', (e) =>
   violations.push(`${e.effectiveDirective} ${e.blockedURI}`),
 )
 
-const root = createRoot(document.getElementById('root')!)
+/** Rejects the latest mount's promise. */
+let failed: ((error: unknown) => void) | undefined
+
+const root = createRoot(document.getElementById('root')!, {
+  // React unmounts the root on an uncaught render error, so the mount never
+  // commits: it rejects instead, and the error is still reported as React's
+  // default does.
+  onUncaughtError: (error) => {
+    reportError(error)
+    failed?.(error)
+  },
+})
 
 /** Renders `children`, calling `committed` once React commits them. */
 function Committed({
@@ -35,11 +46,15 @@ const harness = {
   pdfjs: () => import('pdfjs-dist'),
   h: createElement,
   /** Renders `node`, resolving once React commits it: `root.render` only
-   *  schedules the render, and WebKit can run the next evaluate first. */
+   *  schedules the render, and WebKit can run the next evaluate first. It
+   *  rejects on an uncaught render error. A Suspense boundary inside `node`
+   *  resolves it on its fallback, and of several mounts not awaited, only the
+   *  latest settles. */
   mount: (node: ReactNode) =>
-    new Promise<void>((committed) =>
-      root.render(createElement(Committed, { committed, children: node })),
-    ),
+    new Promise<void>((committed, reject) => {
+      failed = reject
+      root.render(createElement(Committed, { committed, children: node }))
+    }),
   violations,
 }
 
