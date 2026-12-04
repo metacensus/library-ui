@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
         error,
         children: [h(ui.Label, { key: 'label' }, label), control],
       })
-    mount(
+    return mount(
       h(
         'main',
         null,
