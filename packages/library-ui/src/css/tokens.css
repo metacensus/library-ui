@@ -18,7 +18,7 @@
   --mc-blue-bold: #0a4a78; /* Deep Ocean */
   --mc-blue-mid: #3d9bd1; /* Azure */
   --mc-blue-tint: #dcedf7; /* Azure Wash */
-  /* Print only: named, and no role uses them. */
+  /* Gold: the caution tint pair only; Chip has no gold. */
   --mc-gold-bold: #c28e2f; /* Ochre Gold */
   --mc-gold-mid: #e0d3a8; /* Champagne Sand */
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
@@ -94,6 +94,26 @@
     color-mix(in srgb, var(--mc-blue-bold) 18%, var(--mc-ground))
   );
   --mc-tint-blue-ink: light-dark(var(--mc-blue-bold), var(--mc-blue-mid));
+  --mc-tint-gold-fill: light-dark(
+    var(--mc-gold-mid),
+    color-mix(in srgb, var(--mc-gold-bold) 18%, var(--mc-ground))
+  );
+  --mc-tint-gold-ink: light-dark(
+    color-mix(in srgb, var(--mc-gold-bold) 45%, var(--mc-night)),
+    var(--mc-gold-mid)
+  );
+
+  /* Tone roles: what a toned element says, over the tint pair that draws it. */
+  --mc-tone-positive-fill: var(--mc-tint-purple-fill);
+  --mc-tone-positive-ink: var(--mc-tint-purple-ink);
+  --mc-tone-progress-fill: var(--mc-tint-blue-fill);
+  --mc-tone-progress-ink: var(--mc-tint-blue-ink);
+  --mc-tone-caution-fill: var(--mc-tint-gold-fill);
+  --mc-tone-caution-ink: var(--mc-tint-gold-ink);
+  --mc-tone-problem-fill: var(--mc-tint-red-fill);
+  --mc-tone-problem-ink: var(--mc-tint-red-ink);
+  --mc-tone-neutral-fill: var(--mc-tint-grey-fill);
+  --mc-tone-neutral-ink: var(--mc-tint-grey-ink);
 
   /* Marks. */
   --mc-mark-solid: var(--mc-purple-bold);

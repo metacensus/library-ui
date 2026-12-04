@@ -220,7 +220,7 @@ Roles resolve light or dark by the OS setting. `.dark` or `.light` on any elemen
 
 ### Palette
 
-Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Golds are named for print and no role uses them.
+Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Gold carries the caution tint.
 
 | Family   | Bold      | Mid       | Tint      |
 | -------- | --------- | --------- | --------- |
@@ -281,7 +281,19 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts: bold at 18% over the ground is the fill, mid is the ink and border. Purple's ink is its tint instead, since its mid falls under 4.5:1 on that fill.
 
-`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red` and `blue`. The border takes the ink. Gold has no pair; it is print only.
+`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red`, `blue` and `gold`. The border takes the ink. Gold's light fill is its mid, since its tint is 1.07:1 on white, and its light ink is bold 45% into night.
+
+### Tone roles
+
+`--mc-tone-<tone>-fill` and `--mc-tone-<tone>-ink` say what a toned element means, each a tint pair, 4.5:1 in light and dark. An element that takes a tone reads these, not a tint pair.
+
+| Tone       | Meaning                            | Pair   |
+| ---------- | ---------------------------------- | ------ |
+| `positive` | done as expected                   | purple |
+| `progress` | under way                          | blue   |
+| `caution`  | usable, but look again             | gold   |
+| `problem`  | blocked or wrong; someone must act | red    |
+| `neutral`  | no judgement yet                   | grey   |
 
 ### Slate Mist
 

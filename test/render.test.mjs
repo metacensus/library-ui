@@ -1238,6 +1238,36 @@ test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
   }
 })
 
+test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light and dark', () => {
+  const pairs = {
+    positive: 'purple',
+    progress: 'blue',
+    caution: 'gold',
+    problem: 'red',
+    neutral: 'grey',
+  }
+  for (const [tone, family] of Object.entries(pairs)) {
+    assert.match(
+      tokens,
+      new RegExp(
+        `--mc-tone-${tone}-fill:\\s*var\\(--mc-tint-${family}-fill\\);`,
+      ),
+    )
+    assert.match(
+      tokens,
+      new RegExp(`--mc-tone-${tone}-ink:\\s*var\\(--mc-tint-${family}-ink\\);`),
+    )
+    for (const dark of [false, true]) {
+      const fill = resolve(`var(--mc-tone-${tone}-fill)`, dark)
+      const ink = resolve(`var(--mc-tone-${tone}-ink)`, dark)
+      const card = resolve('var(--mc-card)', dark)
+      const mode = `${tone} ${dark ? 'dark' : 'light'}`
+      assert.ok(contrast(ink, fill) >= 4.5, `${mode} on fill`)
+      assert.ok(contrast(ink, card) >= 4.5, `${mode} on card`)
+    }
+  }
+})
+
 test('the info Notice reads the blue tint pair, 4.5:1 in light and dark', () => {
   const rule = /\.mc-notice-info \{([^}]*)\}/.exec(styles)[1]
   const fill = /background:\s*([^;]+);/.exec(rule)[1]
