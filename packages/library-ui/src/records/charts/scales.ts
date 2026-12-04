@@ -38,7 +38,7 @@ function niceStep(raw: number) {
   }
 }
 
-/** `k` steps, an integer over a power of ten where the power is negative, so 3 × 0.1 is 0.3. */
+/** `k` steps, an integer over a power of ten where the power is negative, so 3 times 0.1 is 0.3. */
 const times = (k: number, { m, e }: { m: number; e: number }) =>
   e >= 0 ? k * m * 10 ** e : (k * m) / 10 ** -e
 
@@ -83,7 +83,7 @@ const numbers = (locale: string) => {
 }
 
 /**
- * A linear scale. Ticks fall on 1, 2 or 5 × 10^k; `nice` widens the domain to
+ * A linear scale. Ticks fall on 1, 2 or 5 times 10^k; `nice` widens the domain to
  * the ticks' ends, in the domain's own direction.
  */
 export function scaleLinear(
