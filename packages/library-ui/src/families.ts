@@ -109,6 +109,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   Button: 'controls',
   Checkbox: 'controls',
+  ChoiceCards: 'controls',
   Field: 'controls',
   FieldError: 'controls',
   Input: 'controls',
@@ -176,6 +177,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   IntervalMark: 'records',
   ReferenceLine: 'records',
   Legend: 'records',
+  ChartFrame: 'records',
+  ChartMark: 'records',
 
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',

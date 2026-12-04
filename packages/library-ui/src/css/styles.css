@@ -1118,6 +1118,57 @@
     width: 1rem;
     height: 1rem;
   }
+  /* The frame: the SVG scales to its box until it redraws at the box's width. */
+  .mc-chart-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .mc-chart-frame > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .mc-chart-mark {
+    outline: none;
+  }
+  .mc-chart-hit {
+    color: var(--mc-ink-accent);
+    fill: transparent;
+    stroke-width: 2;
+  }
+  .mc-chart-mark:hover .mc-chart-hit {
+    fill: var(--mc-surface);
+  }
+  .mc-chart-mark:focus-visible .mc-chart-hit {
+    stroke: currentColor;
+  }
+  .mc-chart-readout {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-chart-table > summary {
+    width: fit-content;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .mc-chart-table > summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-chart-table[open] > summary {
+    margin-bottom: 0.5rem;
+  }
+  /* Paper cannot open the table: print shows it. */
+  @media print {
+    .mc-chart-table::details-content {
+      content-visibility: visible;
+    }
+  }
   @media (forced-colors: active) {
     .mc-chart-series-1,
     .mc-chart-series-2,
@@ -1130,6 +1181,9 @@
     }
     .mc-chart-axis .mc-chart-grid {
       color: GrayText;
+    }
+    .mc-chart-hit {
+      color: Highlight;
     }
   }
 
@@ -1758,7 +1812,7 @@
     border: 0;
   }
   /* A legend sits outside its fieldset's flex box, so the gap misses it. */
-  :is(.mc-radio-group, .mc-segmented, .mc-toggles) > legend {
+  :is(.mc-radio-group, .mc-segmented, .mc-choice-cards, .mc-toggles) > legend {
     margin-block-end: 0.375rem;
     padding: 0;
   }
@@ -1997,6 +2051,99 @@
     outline: none;
   }
 
+  /* Choice cards: native radios as cards, each with its tone's bar, label ink
+     and wash, read from that tone's roles. A chosen card swaps the wash's fade
+     for its whole fill and adds an outline, which takes no room, so no card
+     changes width. Below 24rem of the group's own width the cards stack. */
+  .mc-choice-cards {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .mc-choice-cards-body {
+    container-type: inline-size;
+  }
+  .mc-choice-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+    gap: 0.5rem;
+  }
+  @container (width < 24rem) {
+    .mc-choice-cards-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .mc-choice-card-positive {
+    --mc-choice-card-fill: var(--mc-tone-positive-fill);
+    --mc-choice-card-ink: var(--mc-tone-positive-ink);
+  }
+  .mc-choice-card-progress {
+    --mc-choice-card-fill: var(--mc-tone-progress-fill);
+    --mc-choice-card-ink: var(--mc-tone-progress-ink);
+  }
+  .mc-choice-card-caution {
+    --mc-choice-card-fill: var(--mc-tone-caution-fill);
+    --mc-choice-card-ink: var(--mc-tone-caution-ink);
+  }
+  .mc-choice-card-problem {
+    --mc-choice-card-fill: var(--mc-tone-problem-fill);
+    --mc-choice-card-ink: var(--mc-tone-problem-ink);
+  }
+  .mc-choice-card-neutral {
+    --mc-choice-card-fill: var(--mc-tone-neutral-fill);
+    --mc-choice-card-ink: var(--mc-tone-neutral-ink);
+  }
+  .mc-choice-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+    row-gap: 0.125rem;
+    align-items: start;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--mc-line-input);
+    border-inline-start: 0.375rem solid var(--mc-choice-card-ink);
+    border-radius: var(--mc-radius);
+    background: linear-gradient(
+      to right,
+      var(--mc-choice-card-fill),
+      var(--mc-card) 60%
+    );
+    color: var(--mc-ink);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .mc-choice-card > .mc-choice-input {
+    grid-row: span 2;
+    margin-block-start: calc((1lh - 1.125rem) / 2);
+  }
+  .mc-choice-card-label {
+    color: var(--mc-choice-card-ink);
+    font-weight: 700;
+  }
+  /* The primary ink: the secondary ink holds 4.49:1 on the dark caution fill. */
+  .mc-choice-card-description {
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-choice-card:dir(rtl) {
+    background: linear-gradient(
+      to left,
+      var(--mc-choice-card-fill),
+      var(--mc-card) 60%
+    );
+  }
+  /* Three pixels against the border's one: the dark neutral ink is the border's
+     colour, so the width alone tells chosen from not in every tone. */
+  .mc-choice-card:has(:checked) {
+    background: var(--mc-choice-card-fill);
+    outline: 3px solid var(--mc-choice-card-ink);
+    outline-offset: -3px;
+  }
+  .mc-choice-card:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
   /* Toggle group: separate pills, each its own button with its own border. A
      pressed pill shows the check, drawn in the room every pill reserves. */
   .mc-toggles {

@@ -12,6 +12,7 @@ import {
   useToast,
   type DataTableColumn,
 } from '@metacensus/library-ui'
+import { ResponsesByCountry } from './ResponsesByCountry'
 import type { Sample, Survey } from './sample'
 
 /** Each of the section's links, by the route's second part. */
@@ -190,6 +191,7 @@ export default function Surveys({
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
       />
+      {sample && <ResponsesByCountry surveys={rows} />}
       <ConfirmDialog
         open={closing !== undefined}
         title="Close this survey?"

@@ -43,6 +43,7 @@ export {
   Select,
   Textarea,
 } from './controls/form.js'
+export { ChoiceCards } from './controls/ChoiceCards.js'
 export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
 export { Stepper } from './feedback/Stepper.js'
@@ -97,6 +98,7 @@ export {
   type Series,
   type Shape,
 } from './records/charts/marks.js'
+export { ChartFrame, ChartMark } from './records/app/charts/ChartFrame.js'
 export { SegmentedControl } from './controls/SegmentedControl.js'
 export { ToggleGroup } from './controls/app/ToggleGroup.js'
 export { Tooltip } from './controls/app/Tooltip.js'

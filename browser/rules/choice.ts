@@ -1,4 +1,5 @@
-import { expect, type Locator } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 type Rgb = readonly [number, number, number]
 
@@ -189,4 +190,70 @@ export async function expectChoiceOnFirstLine(locator: Locator) {
     }
   })
   expect(Math.abs(input - line)).toBeLessThanOrEqual(1)
+}
+
+/** What the Choice family's shared specs need of a group: how to mount it and
+ *  what its options are called. */
+export type ChoiceHarness = {
+  /** Mounts the group with `props` laid over its own, its `onChange` logged to
+   *  `window.calls`, and resolves once React commits it. */
+  mount: (page: Page, props: object) => Promise<unknown>
+  /** The same group inside a `Field` whose error is `error`. */
+  mountInField: (page: Page, error: string) => Promise<unknown>
+  /** What `onChange` was called with, as `[value]` each, in order; by default
+   *  `window.calls`. */
+  changes?: (page: Page) => Promise<unknown[][]>
+  /** The group's accessible name. */
+  group: string
+  /** An option, by the name its radio has and the value it reports. */
+  option: { name: string; value: string }
+  /** What each shows besides: a state's name and the props that set it. */
+  states: readonly (readonly [string, object])[]
+}
+
+const radio = (page: Page, name: string) => page.getByRole('radio', { name })
+
+/** Asserts that a group with `value` null checks nothing, reports a click
+ *  without checking, and that one with `value` undefined checks a click. */
+export async function expectNullAndUndefinedValue(
+  page: Page,
+  { mount, option, changes }: ChoiceHarness,
+) {
+  await mount(page, { value: null })
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await page.getByText(option.name, { exact: true }).click()
+  expect(await (changes?.(page) ?? page.evaluate(() => window.calls))).toEqual([
+    [option.value],
+  ])
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await mount(page, { value: undefined })
+  await page.getByText(option.name, { exact: true }).click()
+  await expect(radio(page, option.name)).toBeChecked()
+}
+
+/** Asserts that axe finds no WCAG 2.2 A or AA violation in light and dark in
+ *  each of the group's states, and, where it can, inside an invalid Field. */
+export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
+  const clean = async (state: string) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        `${state}, ${scheme}`,
+      ).toEqual([])
+    }
+  }
+  for (const [state, props] of harness.states) {
+    await harness.mount(page, props)
+    await clean(state)
+  }
+  await harness.mountInField(page, 'Pick one')
+  await expect(
+    page.getByRole('group', { name: harness.group }),
+  ).toHaveAccessibleDescription('Pick one')
+  await clean('invalid')
 }
