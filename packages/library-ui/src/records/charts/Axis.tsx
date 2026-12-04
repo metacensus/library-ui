@@ -10,9 +10,9 @@ const labelWidth = (label: string) => label.length * 7.5 + 8
 /**
  * An axis along the plot's bottom or left: its line, each tick's label and, with
  * `grid`, a line across the plot. Ticks are `ticks`, or the scale's, thinned until
- * no two labels collide; a band scale's axis labels every key at its band's
- * middle. Labels are `format`'s, or the scale's. The plot is `plot`, or else the
- * SVG viewport the axis sits in.
+ * no two labels collide; a band scale's axis, on the left alone, labels every
+ * key at its band's middle. Labels are `format`'s, or the scale's. The plot is
+ * `plot`, or else the SVG viewport the axis sits in.
  */
 export function Axis({
   scale,
@@ -22,9 +22,10 @@ export function Axis({
   label,
   grid = false,
   plot,
-}: {
-  scale: Scale<number> | Scale<Date> | BandScale
-  side: 'bottom' | 'left'
+}: (
+  | { scale: Scale<number> | Scale<Date>; side: 'bottom' | 'left' }
+  | { scale: BandScale; side: 'left' }
+) & {
   ticks?: unknown[]
   format?: (value: never) => string
   label?: string

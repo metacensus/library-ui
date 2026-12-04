@@ -165,6 +165,10 @@ const STATIC = {
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
   Chip: { props: { children: 'Draft' }, text: ['Draft'] },
+  StatusChip: {
+    props: { tone: 'caution', children: 'Look again' },
+    text: ['Look again'],
+  },
   Notice: {
     props: { title: 'Heads up', children: 'Read this' },
     text: ['Heads up', 'Read this'],
@@ -185,6 +189,14 @@ const STATIC = {
       ],
     },
     text: ['Write', 'Done', 'Ship', 'Not done'],
+  },
+  TextDiff: {
+    props: { before: 'counts.', after: 'counts by starting dose.' },
+    text: ['counts', 'added: by starting dose'],
+  },
+  ListDiff: {
+    props: { before: ['Age', 'Sex'], after: ['Sex', 'Dose'] },
+    text: ['removed: Age', 'Sex', 'added: Dose'],
   },
   NotFound: {
     props: { children: 'No such page' },
@@ -245,6 +257,8 @@ const STATIC = {
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
+  PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
   SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   FlavorChip: {
@@ -682,6 +696,71 @@ test('an Axis given ticks and format labels them, reading neither from its scale
       ),
     ),
     ['1990', '1992', '1994', '1996', '1998', '2000'],
+  )
+})
+
+test('TextDiff and ListDiff mark with del and ins, each opening with its words, and show one version alone', () => {
+  const html = (Diff, props) =>
+    renderToString(h(Diff, props)).replaceAll('<!-- -->', '')
+  const counts = { before: 'counts.', after: 'counts by starting dose.' }
+  assert.equal(
+    html(ui.TextDiff, { ...counts, className: 'extra' }),
+    '<span class="extra">counts <ins class="mc-diff-added"><span class="mc-diff-said">added: </span>by starting dose</ins>.</span>',
+  )
+  const swap = { before: 'Supports it.', after: 'Qualifies it.' }
+  assert.match(
+    html(ui.TextDiff, {
+      ...swap,
+      words: { removed: 'only in A', added: 'only in B' },
+    }),
+    /<del [^>]*><span class="mc-diff-said">only in A: <\/span>Supports<\/del><ins [^>]*><span class="mc-diff-said">only in B: <\/span>Qualifies<\/ins> it\./,
+  )
+  assert.equal(
+    html(ui.TextDiff, { before: 'a  b\nc', after: 'a b c' }),
+    '<span>a b c</span>',
+  )
+  assert.equal(
+    html(ui.TextDiff, { before: 'a  b', after: 'a b', show: 'before' }),
+    '<span>a  b</span>',
+  )
+  const list = {
+    before: [
+      'Age',
+      { key: 'sex', label: h('a', { href: '/sex' }, 'Sex') },
+      'Dose',
+    ],
+    after: ['Dose', { key: 'sex', label: 'Sex' }, 'Weight'],
+  }
+  const items = html(ui.ListDiff, list)
+  assert.match(items, /^<ul role="list" class="mc-list-diff">/)
+  assert.deepEqual(
+    [...items.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(([, item]) => text(item)),
+    ['removed: Age', 'Dose', 'Sex', 'added: Weight'],
+  )
+  assert.equal(
+    html(ui.ListDiff, { before: ['A', 'B'], after: ['A', 'A'] }).match(/<del /g)
+      ?.length,
+    1,
+    'a removal shows once though the item before it repeats',
+  )
+  assert.match(
+    items,
+    /<li class="mc-list-diff-marked"><svg[^>]*aria-hidden="true"[^>]*><path d="M5 12h14"><\/path><\/svg><del class="mc-diff-removed"><span class="mc-diff-said">removed: <\/span>Age<\/del><\/li>/,
+  )
+  for (const [Diff, props] of [
+    [ui.TextDiff, swap],
+    [ui.ListDiff, list],
+  ]) {
+    const before = html(Diff, { ...props, show: 'before' })
+    const after = html(Diff, { ...props, show: 'after' })
+    assert.match(before, /<del /)
+    assert.doesNotMatch(before, /<ins /)
+    assert.match(after, /<ins /)
+    assert.doesNotMatch(after, /<del /)
+  }
+  assert.match(
+    html(ui.ListDiff, { ...list, show: 'before' }),
+    /<a href="\/sex">Sex<\/a>/,
   )
 })
 
@@ -1421,6 +1500,32 @@ test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
   }
 })
 
+test('each StatusChip tone reads only its own --mc-tone roles, and its glyph is hidden from a reader', () => {
+  for (const tone of [
+    'positive',
+    'progress',
+    'caution',
+    'problem',
+    'neutral',
+  ]) {
+    const rule = new RegExp(`\\.mc-status-chip-${tone} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    assert.deepEqual(
+      [...rule.matchAll(/:\s*([^;]+);/g)].map((m) => m[1]),
+      [`var(--mc-tone-${tone}-fill)`, `var(--mc-tone-${tone}-ink)`],
+      tone,
+    )
+    const markup = renderToString(h(ui.StatusChip, { tone }, 'Said in words'))
+    assert.match(markup, /^<span class="mc-status-chip mc-status-chip-/)
+    assert.match(markup, /<svg [^>]*aria-hidden="true"/)
+    assert.equal(
+      markup.replace(/<svg.*<\/svg>/, '').replace(/<[^>]+>/g, ''),
+      'Said in words',
+    )
+  }
+})
+
 test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light and dark', () => {
   const pairs = {
     positive: 'purple',
@@ -1741,6 +1846,7 @@ test('every list styles.css unmarks says it is a list', () => {
       shell(),
       renderToString(h(ui.SiteHeader)),
       renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
+      renderToString(h(ui.ListDiff, { before: ['A'], after: [] })),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(
         h(ui.Legend, {

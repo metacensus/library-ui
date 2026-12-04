@@ -1,6 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+/** Compile-only: a band scale's axis runs down the left alone. */
+export function typeChecks(ui: typeof window.harness.ui) {
+  const rows = ui.scaleBand(['A', 'B'], [0, 100])
+  ui.Axis({ scale: rows, side: 'left' })
+  // @ts-expect-error a band scale along the bottom
+  ui.Axis({ scale: rows, side: 'bottom' })
+}
+
 const SHAPES = ['circle', 'square', 'diamond', 'triangle'] as const
 const SERIES = [1, 2, 3, 'ink'] as const
 
