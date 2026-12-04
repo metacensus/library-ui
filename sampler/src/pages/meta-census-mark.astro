@@ -1,0 +1,97 @@
+---
+import {
+  BARS,
+  BAR_RECTS,
+  CAP_RADIUS,
+  MARK_VIEWBOX,
+  MetaCensusMark,
+  STROKE_WIDTH,
+} from '@metacensus/library-ui'
+import favicon from '@metacensus/library-ui/marks/favicon.svg?url'
+import mark from '@metacensus/library-ui/marks/mark.svg?url'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Constants from '../marks/Constants.astro'
+import Files from '../marks/Files.astro'
+import MarkGrid from '../marks/MarkGrid.astro'
+import Plot from '../marks/Plot.astro'
+import { variantProp } from '../marks/variants'
+import '../marks/marks.css'
+
+export const shows = [
+  'MetaCensusMark',
+  'MARK_VIEWBOX',
+  'STROKE_WIDTH',
+  'CAP_RADIUS',
+  'BAR_RECTS',
+  'BARS',
+  'marks/mark.svg',
+  'marks/favicon.svg',
+]
+export const rule =
+  'MetaCensusMark is the bars symbol alone, for a place too small or too tight for a name; use MetaCensusLockup where the name should sit beside it, and MetaCensusWordmark for the name alone.'
+---
+
+<CataloguePage shows={shows} rule={rule} props={variantProp}>
+  <Fragment slot="variants">
+    <Example id="variants" title="Each variant on each ground">
+      <p class="note">
+        The <code>auto</code> halo spills about a mark-height past its box, so
+        each mark has room.
+      </p>
+      <MarkGrid Mark={MetaCensusMark} />
+    </Example>
+    <Example id="geometry" title="Geometry">
+      <Constants values={{ STROKE_WIDTH, CAP_RADIUS, MARK_VIEWBOX }} />
+      <div class="row">
+        <figure>
+          <MetaCensusMark className="sampler-big sampler-outline" />
+          <figcaption class="note">MARK_VIEWBOX</figcaption>
+        </figure>
+        <figure>
+          <svg
+            viewBox={`0 0 90 ${STROKE_WIDTH}`}
+            width="180"
+            fill="none"
+            stroke="currentColor"
+            stroke-width={STROKE_WIDTH}
+            stroke-linecap="round"
+          >
+            <line
+              x1={CAP_RADIUS}
+              y1={CAP_RADIUS}
+              x2={90 - CAP_RADIUS}
+              y2={CAP_RADIUS}
+              opacity="0.4"></line>
+            <circle
+              cx={CAP_RADIUS}
+              cy={CAP_RADIUS}
+              r={CAP_RADIUS}
+              stroke-width="0.5"
+              stroke="var(--mc-signal)"></circle>
+          </svg>
+          <figcaption class="note">STROKE_WIDTH, CAP_RADIUS</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox={MARK_VIEWBOX} class="plot" fill="none" stroke="currentColor">
+            {
+              BAR_RECTS.map((b) => (
+                <rect x={b.x} y={b.y} width={b.w} height={STROKE_WIDTH} rx={CAP_RADIUS} stroke-width="1.5" />
+              ))
+            }
+          </svg>
+          <figcaption class="note">BAR_RECTS</figcaption>
+        </figure>
+        <Plot viewBox={MARK_VIEWBOX} lines={BARS} caption="BARS" />
+      </div>
+    </Example>
+    <Example id="files" title="The package's marks/ files">
+      <Files
+        files={[
+          { name: 'mark.svg', url: mark },
+          { name: 'favicon.svg', url: favicon },
+        ]}
+      />
+    </Example>
+  </Fragment>
+</CataloguePage>

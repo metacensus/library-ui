@@ -1,0 +1,26 @@
+---
+import Ground from '../components/Ground.astro'
+import { GROUNDS } from './variants'
+
+interface Props {
+  files: { name: string; url: string }[]
+}
+
+// Each file of the package's `marks/` directory, on each ground.
+const { files } = Astro.props
+---
+
+<div class="grid3">
+  {
+    files.map(({ name, url }) => (
+      <>
+        {GROUNDS.map((ground) => (
+          <Ground ground={ground}>
+            <img src={url} alt={name} height="48" />
+            <p class="note">marks/{name}</p>
+          </Ground>
+        ))}
+      </>
+    ))
+  }
+</div>

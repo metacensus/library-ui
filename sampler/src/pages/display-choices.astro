@@ -1,0 +1,60 @@
+---
+import { DisplayChoices } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Display from '../display/Display.tsx'
+import '../marks/marks.css'
+
+export const shows = ['DisplayChoices', 'useTheme', 'useStill']
+export const rule =
+  "DisplayChoices puts the theme and animation choices in the page's flow, for an app that places them in its own settings; use DisplayControls for the corner button."
+---
+
+<CataloguePage shows={shows} rule={rule} props="className">
+  <Fragment slot="variants">
+    <Example id="DisplayChoices" title="In a side rail">
+      <p>
+        A choice made here moves the corner button's panel and the hooks example
+        below.
+      </p>
+      <aside class="rail">
+        <DisplayChoices client:load />
+      </aside>
+    </Example>
+    <Example
+      id="hooks"
+      title="useTheme and useStill"
+      props="{ theme, setTheme }, { still, setStill }"
+    >
+      <Display client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .rail {
+    width: 12rem;
+    padding: 1rem;
+    border-inline-end: 1px solid var(--mc-hairline);
+  }
+  .stage {
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    padding: 3rem;
+  }
+  .spinner {
+    width: 2rem;
+    height: 2rem;
+    background: var(--mc-action);
+    animation: sampler-turn 3s linear infinite;
+  }
+  :root.still .spinner {
+    animation: none;
+  }
+  @keyframes sampler-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+</style>
