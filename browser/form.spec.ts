@@ -16,14 +16,10 @@ test.beforeEach(async ({ page }) => {
         error,
         children: [h(ui.Label, { key: 'label' }, label), control],
       })
-    // `mount` only schedules the render, and WebKit can run the next evaluate
-    // first, so this resolves once React commits it.
-    let committed!: () => void
-    const rendered = new Promise<void>((resolve) => (committed = resolve))
-    mount(
+    return mount(
       h(
         'main',
-        { ref: () => committed() },
+        null,
         h('h1', null, 'Form'),
         h('a', { href: '#' }, 'Before'),
         h(
@@ -59,7 +55,6 @@ test.beforeEach(async ({ page }) => {
         h('a', { href: '#' }, 'After'),
       ),
     )
-    return rendered
   })
 })
 

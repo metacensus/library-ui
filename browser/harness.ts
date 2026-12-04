@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement, useLayoutEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as ui from '../packages/library-ui/src/index.js'
 import * as documents from '../packages/library-ui/src/evidence/app/pdf/document.js'
@@ -15,6 +15,18 @@ document.addEventListener('securitypolicyviolation', (e) =>
 
 const root = createRoot(document.getElementById('root')!)
 
+/** Renders `children`, calling `committed` once React commits them. */
+function Committed({
+  children,
+  committed,
+}: {
+  children: ReactNode
+  committed: () => void
+}) {
+  useLayoutEffect(committed)
+  return children
+}
+
 const harness = {
   ui,
   pdf,
@@ -22,7 +34,12 @@ const harness = {
   ink,
   pdfjs: () => import('pdfjs-dist'),
   h: createElement,
-  mount: (node: ReactNode) => root.render(node),
+  /** Renders `node`, resolving once React commits it: `root.render` only
+   *  schedules the render, and WebKit can run the next evaluate first. */
+  mount: (node: ReactNode) =>
+    new Promise<void>((committed) =>
+      root.render(createElement(Committed, { committed, children: node })),
+    ),
   violations,
 }
 
