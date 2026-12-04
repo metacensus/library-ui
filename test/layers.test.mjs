@@ -96,9 +96,13 @@ test('a component that imports from a family above its own fails the lint', asyn
 })
 
 const paths = FAMILIES.flatMap(({ id }) => files(id).map(([f]) => f))
-const nodeFiles = ['locate.ts', 'node.ts', 'ocr.ts', 'ocr-worker.cts'].map(
-  (name) => `evidence/pdf/${name}`,
-)
+const nodeFiles = [
+  'layer.ts',
+  'locate.ts',
+  'node.ts',
+  'ocr.ts',
+  'ocr-worker.cts',
+].map((name) => `evidence/pdf/${name}`)
 
 test('a module that imports a Node builtin or fontkit fails the lint, but the Node entries under ./pdf', async () => {
   for (const [kind, source, rule] of kinds) {
@@ -116,22 +120,26 @@ test('a module that imports a Node builtin or fontkit fails the lint, but the No
   }
 })
 
-test('a module that imports the OCR engine fails the lint, but ./pdf/ocr', async () => {
-  for (const [kind, source, rule] of kinds) {
-    for (const specifier of ['tesseract.js', '@tesseract.js-data/eng']) {
-      const others = nodeFiles.filter((file) => !file.endsWith('/ocr.ts'))
-      for (const file of ['X.ts', ...paths, ...others]) {
+for (const [peer, specifiers, owner] of [
+  ['the OCR engine', ['tesseract.js', '@tesseract.js-data/eng'], 'ocr.ts'],
+  ['pdf-lib', ['pdf-lib'], 'layer.ts'],
+])
+  test(`a module that imports ${peer} fails the lint, but ${owner}`, async () => {
+    for (const [kind, source, rule] of kinds) {
+      for (const specifier of specifiers) {
+        const others = nodeFiles.filter((file) => !file.endsWith(`/${owner}`))
+        for (const file of ['X.ts', ...paths, ...others]) {
+          assert.deepEqual(
+            await broken(file, source(specifier)),
+            [rule],
+            `${file} by ${kind}`,
+          )
+        }
         assert.deepEqual(
-          await broken(file, source(specifier)),
-          [rule],
-          `${file} by ${kind}`,
+          await broken(`evidence/pdf/${owner}`, source(specifier)),
+          [],
+          kind,
         )
       }
-      assert.deepEqual(
-        await broken('evidence/pdf/ocr.ts', source(specifier)),
-        [],
-        kind,
-      )
     }
-  }
-})
+  })
