@@ -1,0 +1,99 @@
+---
+import { SplitView } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SplitView']
+export const rule =
+  'SplitView lays the work beside its source, two named panes whose divider a reader moves; the start pane holds the work, since stacked it comes first.'
+
+// Text, not markup: an island's props cross to the browser as data, and a
+// named slot is not a prop to the checker.
+const lines = (name: string) =>
+  Array.from({ length: 24 }, (_, i) => `${name}, line ${i + 1}.`).join('\n')
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="start, end, startLabel, endLabel, storageKey, defaultShare (0.5, clamped to 0.3..0.75), className"
+>
+  <Fragment slot="variants">
+    <Example id="side-by-side" title="Side by side">
+      <div class="frame">
+        <SplitView
+          client:visible
+          startLabel="The task"
+          endLabel="The paper"
+          storageKey="sampler-split-view"
+          start={lines('Task')}
+          end={lines('Paper')}
+        />
+      </div>
+      <p class="note">
+        Drag the divider, press it, or focus it and use the arrows (Shift for
+        10%), Home, End and Enter; a reload keeps the share.
+      </p>
+    </Example>
+    <Example id="default-share" title="A wider start, defaultShare 0.6">
+      <div class="frame">
+        <SplitView
+          client:visible
+          startLabel="The answer"
+          endLabel="The source"
+          storageKey="sampler-split-view-wide"
+          defaultShare={0.6}
+          start={lines('Answer')}
+          end={lines('Source')}
+        />
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="stacked" title="Stacked, under 40rem of its own width">
+      <div class="frame narrow">
+        <SplitView
+          client:visible
+          startLabel="The stacked task"
+          endLabel="The stacked paper"
+          storageKey="sampler-split-view-stacked"
+          start={lines('Task')}
+          end={lines('Paper')}
+        />
+      </div>
+    </Example>
+    <Example id="no-js" title="Before hydration">
+      <div class="frame">
+        <SplitView
+          startLabel="The unhydrated task"
+          endLabel="The unhydrated paper"
+          storageKey="sampler-split-view-static"
+          start={lines('Task')}
+          end={lines('Paper')}
+        />
+      </div>
+      <p class="note">
+        With no directive it renders at defaultShare and its panes scroll; the
+        divider moves once hydrated.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    height: 20rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  /* The panes are sections, which Example spaces as its own. */
+  .frame :global(section) {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    line-height: 2;
+    white-space: pre-line;
+  }
+  .narrow {
+    max-width: 30rem;
+  }
+</style>
