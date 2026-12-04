@@ -428,6 +428,33 @@ test('a Dialog renders closed on the server, named by its title or label', () =>
   )
 })
 
+test('a ConfirmDialog renders closed on the server as an alertdialog named by its title and described by its body, with no close control', () => {
+  const html = renderToString(
+    h(
+      ui.ConfirmDialog,
+      {
+        open: true,
+        title: 'Send to QC?',
+        confirmLabel: 'Send',
+        onConfirm() {},
+        onCancel() {},
+      },
+      'It cannot be recalled.',
+    ),
+  )
+  const name = /aria-labelledby="([^"]+)"/.exec(html)?.[1]
+  const body = /aria-describedby="([^"]+)"/.exec(html)?.[1]
+  assert.match(html, /<dialog[^>]*role="alertdialog"/)
+  assert.ok(name && html.includes(`<h2 id="${name}"`))
+  assert.ok(body && html.includes(`<div id="${body}">It cannot be recalled.`))
+  assert.doesNotMatch(html, /<dialog[^>]* open/)
+  assert.doesNotMatch(html, />Close</)
+  assert.deepEqual(
+    [...html.matchAll(/<button[^>]*>([^<]+)</g)].map((m) => m[1]),
+    ['Cancel', 'Send'],
+  )
+})
+
 test('the nav disclosure is a checkbox its label controls', () => {
   const html = renderToString(nav)
   const id = /<input id="([^"]+)" type="checkbox"/.exec(html)?.[1]
