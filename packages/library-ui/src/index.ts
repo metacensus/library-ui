@@ -49,6 +49,7 @@ export {
 } from './controls/form.js'
 export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
+export { Stepper } from './feedback/Stepper.js'
 export { StatusChip, type Tone } from './feedback/StatusChip.js'
 export { Reveal } from './foundations/Reveal.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
@@ -68,6 +69,7 @@ export {
   type DataTableColumn,
   type DataTableSort,
 } from './records/app/DataTable.js'
+export { EntityRef } from './records/app/EntityRef.js'
 export {
   scaleBand,
   scaleLinear,
