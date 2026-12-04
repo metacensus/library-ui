@@ -25,7 +25,6 @@ export function Plain() {
   )
 }
 
-/** The error sets aria-invalid and aria-describedby on the control. */
 export function Invalid() {
   return (
     <Field error="A name is required.">

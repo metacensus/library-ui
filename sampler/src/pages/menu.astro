@@ -1,0 +1,24 @@
+---
+import Example from '../components/Example.astro'
+import { Actions, Columns } from '../controls/Menus.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Menu']
+export const rule =
+  'Menu opens a short list of actions or a set of choices from one trigger; one action is a Button, and a panel of free content is a Popover.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="trigger, items; label; variant; align; className; onAction, or selected and onSelectionChange"
+>
+  <Fragment slot="variants">
+    <Example id="actions" title="Actions">
+      <Actions client:load />
+    </Example>
+    <Example id="selection" title="Selection">
+      <Columns client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
