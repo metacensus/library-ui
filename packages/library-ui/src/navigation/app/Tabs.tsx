@@ -61,7 +61,7 @@ export function Tabs<V extends string>({
   const bar = useRef<HTMLDivElement>(null)
   const [own, setOwn] = useState(defaultValue ?? panels?.[0]?.value)
   const chosen = value ?? own
-  useCurrentInView(bar, links ?? chosen)
+  useCurrentInView(bar, links ? links.find((l) => l.current)?.href : chosen)
 
   if (links) {
     return (

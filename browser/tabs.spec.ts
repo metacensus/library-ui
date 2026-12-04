@@ -287,6 +287,21 @@ test('at 375px a bar wider than its row scrolls itself, the page does not, and t
   }
 })
 
+test('re-rendering a link bar with the same links leaves a scrolled bar where the reader put it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mount(page, { links: pages(9, 7) })
+  const bar = page.locator('.mc-tab-links')
+  await expect
+    .poll(() => bar.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0)
+  await bar.evaluate((el) => (el.scrollLeft = 0))
+  await mount(page, { links: pages(9, 7) })
+  await page.waitForTimeout(200)
+  expect(await bar.evaluate((el) => el.scrollLeft)).toBe(0)
+})
+
 test('axe passes in link and panel mode, in light and dark', async ({
   page,
 }) => {

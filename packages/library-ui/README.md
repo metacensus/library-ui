@@ -30,7 +30,7 @@ Marks are importable as `@metacensus/library-ui/marks/mark.svg` and its siblings
 
 Any unlayered rule of yours now beats the package's, whatever its specificity: a bare `button { ... }` beats `.mc-button`, which it did not before. That is how your own CSS wins. To choose the layer's name, import it as `@import '@metacensus/library-ui/styles.css' layer(brand);`, which nests the rules as `brand.mc`, and name `brand` in the ordering line in place of `mc`.
 
-Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices`, `ContributorCard`, `SearchInput` and `DataTable` need one, as `client:visible`, and `Reveal`, as `client:idle`.
+Components render on the server: no router, auth or API client, and no browser global while rendering. In Astro, add `@astrojs/react`; the marks and chrome render at build with no `client:` directive and ship no JS. Only `DisplayControls`, `DisplayChoices`, `ContributorCard`, `SearchInput`, `DataTable`, `ToggleGroup` and `Tabs` in panel mode need one, as `client:visible`, and `Reveal`, as `client:idle`.
 
 ### Families
 
@@ -146,7 +146,7 @@ The ones that pick one are native radios in a `fieldset` under a `legend`, so an
 `Tabs` names its views with `label` and takes one of two modes by what it is given, `links` or `panels`; both at once fail to type-check.
 
 - With `links` (`NavLink`s, as `Nav` takes), it goes to another address: a `nav` whose current link carries `aria-current="page"`, an unframed bar with the current link underlined, since the whole page below changes. It renders whole on the server and needs no `client:` directive. `SectionShell`'s links bar is this bar.
-- With `panels`, each a `value`, a `label` string and its `panel`, it swaps a view in place: a `tablist` over a framed panel that the chosen tab joins, wrapping React Aria's Tabs, so arrows, Home and End move and choose and Tab moves into the panel. It takes `defaultValue`, or `value` with `onChange`, which fires once per change. Every panel stays mounted, so what is typed in one survives a switch. It needs `client:load` or `client:visible`.
+- With `panels`, each a `value`, a `label` string and its `panel`, it swaps a view in place: a `tablist` over a framed panel that the chosen tab joins, wrapping React Aria's Tabs, so arrows, Home and End move and choose and Tab moves into the panel. It takes `defaultValue`, or `value` with `onChange`, which fires once per change. Every panel stays mounted, so what is typed in one survives a switch. It needs `client:load` or `client:visible`. An island's props cross to the browser as data, so a `ReactNode` panel cannot be passed through `client:`: panels that hold markup are rendered from inside the consumer's own React island, as the sampler's Survey desk does. Hidden panels stay mounted under `display: none`, so content that measures itself must handle a width of 0 until it shows (`PdfReader` does, with a `ResizeObserver`).
 
 Panel mode never changes the address: a view worth linking to is a link-mode tab. A bar wider than its row scrolls itself, but bringing the current or chosen tab into view is done by script, so it happens only once the bar has hydrated. Link mode on a page with no `client:` directive, and `SectionShell`, show the bar scrolled to its start, and a current link past the row's edge is off-screen until the reader scrolls it.
 
