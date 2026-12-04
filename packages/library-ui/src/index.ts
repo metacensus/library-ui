@@ -64,6 +64,15 @@ export {
   type BandScale,
   type Scale,
 } from './records/charts/scales.js'
+export { Axis } from './records/charts/Axis.js'
+export { Legend } from './records/charts/Legend.js'
+export {
+  IntervalMark,
+  PointMark,
+  ReferenceLine,
+  type Series,
+  type Shape,
+} from './records/charts/marks.js'
 export { SegmentedControl } from './controls/SegmentedControl.js'
 export { ToggleGroup } from './controls/app/ToggleGroup.js'
 export { Tooltip } from './controls/app/Tooltip.js'

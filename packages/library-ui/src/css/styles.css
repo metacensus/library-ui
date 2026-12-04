@@ -784,6 +784,88 @@
     white-space: nowrap;
   }
 
+  /* Chart parts. Each sets a role as its `color` and paints in `currentColor`,
+     so forced colours, which leave an SVG's colours alone, set `color` alone. */
+  .mc-chart-series-1 {
+    color: var(--mc-series-1);
+  }
+  .mc-chart-series-2 {
+    color: var(--mc-series-2);
+  }
+  .mc-chart-series-3 {
+    color: var(--mc-series-3);
+  }
+  .mc-chart-series-ink {
+    color: var(--mc-ink);
+  }
+  .mc-chart-point {
+    fill: currentColor;
+  }
+  .mc-chart-interval {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mc-chart-axis,
+  .mc-chart-reference {
+    color: var(--mc-ink-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-chart-axis line,
+  .mc-chart-reference line {
+    stroke: currentColor;
+  }
+  .mc-chart-axis line {
+    color: var(--mc-line-input);
+  }
+  .mc-chart-axis .mc-chart-grid {
+    color: var(--mc-hairline);
+  }
+  .mc-chart-reference line {
+    stroke-dasharray: 4 3;
+  }
+  .mc-chart-axis text,
+  .mc-chart-reference text {
+    fill: currentColor;
+  }
+  .mc-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .mc-chart-legend svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+  @media (forced-colors: active) {
+    .mc-chart-series-1,
+    .mc-chart-series-2,
+    .mc-chart-series-3,
+    .mc-chart-series-ink,
+    .mc-chart-axis,
+    .mc-chart-axis line,
+    .mc-chart-reference {
+      color: CanvasText;
+    }
+    .mc-chart-axis .mc-chart-grid {
+      color: GrayText;
+    }
+  }
+
   /* Dialog: the native modal; the UA centres it. */
   .mc-dialog {
     display: flex;
