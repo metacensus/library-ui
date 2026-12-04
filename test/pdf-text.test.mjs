@@ -144,14 +144,14 @@ test('find returns every occurrence of a quote, the one its context agrees with 
   const pages = [said.page]
   const either = await find({ exact: said.text }, pages, text, { measure })
   assert.equal(either.length, 2)
-  const [red] = await find(
+  const [{ quads: red }] = await find(
     { exact: said.text, prefix: 'See ', suffix: ' for the' },
     pages,
     text,
     { measure },
   )
   assert.ok(off(red, [said]) <= quarterEm)
-  const [listed] = await find(
+  const [{ quads: listed }] = await find(
     { exact: said.text, prefix: 'list ', suffix: ' again.' },
     pages,
     text,

@@ -1,9 +1,12 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef } from 'react'
 import type { PdfAnchor } from '../../pdf/anchor.js'
-import { pageTexts, quadsBetween, type PageText } from '../../pdf/text.js'
-
-const context = 32
+import {
+  around,
+  pageTexts,
+  quadsBetween,
+  type PageText,
+} from '../../pdf/text.js'
 
 /** Ms after its last change that a selection ends, unless an input's release
  *  ends it first. */
@@ -133,8 +136,8 @@ async function anchorOf(
   })
   const quads = parts.flatMap((part) => part.quads)
   if (!quads.length) return null
-  const prefix = pages[0]!.text.slice(Math.max(0, start - context), start)
-  const suffix = pages.at(-1)!.text.slice(end, end + context)
+  const { prefix } = around(pages[0]!.text, start, start)
+  const { suffix } = around(pages.at(-1)!.text, end, end)
   return {
     '@context': 'http://www.w3.org/ns/anno.jsonld',
     type: 'Annotation',

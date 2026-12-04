@@ -367,6 +367,20 @@ const files = {
       ['We [re]\u00ad[anchor] it.'],
     ].map((lines) => prose(doc, font, lines))
   },
+  // Numbers as printed, in the embedded font for its minus and no-break space:
+  // one red on each page, among white ones it must not be read with, and one
+  // printed twice. The last page is a scan.
+  'values.pdf': async (doc) => {
+    const font = await doc.embedFont(trueType, { subset: true })
+    return [
+      ...[
+        ['[−1,234.5]', '3–5'],
+        ['[0·05]', 'CYP2D6 42', '42'],
+        ['[12\u00a0345]', '678'],
+      ].map((lines) => prose(doc, font, lines)),
+      scan(doc, 'TILE', [300, 200], 30, 100, 60),
+    ]
+  },
   'script.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)
     doc.catalog.set(

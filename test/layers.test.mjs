@@ -94,3 +94,24 @@ test('a component that imports from a family above its own fails the lint', asyn
     }
   }
 })
+
+test('a module that imports a Node builtin or fontkit fails the lint, but ./pdf/locate', async () => {
+  for (const [kind, source, rule] of kinds) {
+    for (const specifier of ['node:fs', '@pdf-lib/fontkit']) {
+      for (const { id } of FAMILIES) {
+        for (const [file] of files(id)) {
+          assert.deepEqual(
+            await broken(file, source(specifier)),
+            [rule],
+            `${file} by ${kind}`,
+          )
+        }
+      }
+      assert.deepEqual(
+        await broken('evidence/pdf/locate.ts', source(specifier)),
+        [],
+        kind,
+      )
+    }
+  }
+})
