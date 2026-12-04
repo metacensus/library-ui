@@ -12,6 +12,7 @@ const NOT_ELEMENTS = {
     './families',
     './pdf/anchor',
     './pdf/anchor.schema.json',
+    './pdf/locate',
     './pdf/text',
     './pdf-assets/*',
     './theme.css',

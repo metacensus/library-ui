@@ -8,6 +8,7 @@ const families =
   'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
 
 const self = 'Import a family by relative path, not through an entry.'
+const node = 'Only ./pdf/locate imports a Node builtin or fontkit.'
 
 const title = {
   selector:
@@ -17,6 +18,8 @@ const title = {
 }
 
 const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
+const nodeOnly = [{ regex: '^(node:|@pdf-lib/fontkit$)', message: node }]
+const nodeFiles = ['packages/library-ui/src/evidence/pdf/locate.ts']
 const entries = [
   { regex: '^(\\.\\./)+index(\\.js)?$', message: self },
   { regex: '^@metacensus/library-ui(/|$)', message: self },
@@ -53,19 +56,27 @@ export default tseslint.config(
     ignores: ['sampler/src/sketches/**'],
     rules: restrict([]),
   },
+  { files: ['packages/library-ui/src/*.ts'], rules: restrict(nodeOnly) },
   ...FAMILIES.flatMap(({ id }, i) => {
     const dir = `packages/library-ui/src/${id}`
     const higher = FAMILIES.slice(i + 1).map((family) => family.id)
     const up = higher.length
       ? [{ regex: `(^|/)(${higher.join('|')})(/|$)`, message: families }]
       : []
-    // The app block follows its family's, so its rules replace the static ones.
+    const own = nodeFiles.filter((file) => file.startsWith(`${dir}/`))
+    // Each block follows the one it narrows, so its rules replace those.
     return [
       {
         files: [`${dir}/**`],
-        rules: restrict([...statics, ...entries, ...up]),
+        rules: restrict([...statics, ...entries, ...up, ...nodeOnly]),
       },
-      { files: [`${dir}/app/**`], rules: restrict([...entries, ...up]) },
+      {
+        files: [`${dir}/app/**`],
+        rules: restrict([...entries, ...up, ...nodeOnly]),
+      },
+      ...(own.length
+        ? [{ files: own, rules: restrict([...statics, ...entries, ...up]) }]
+        : []),
     ]
   }),
 )
