@@ -152,6 +152,26 @@ async function join(
   return { text: joined, runs }
 }
 
+/** Up to 32 characters of `text` either side of `start` to `end`, the most a
+ *  quote's `prefix` and `suffix` hold, stopping at a NUL. */
+export function around(text: string, start: number, end: number) {
+  const before = text.slice(Math.max(0, start - 32), start)
+  const after = text.slice(end, end + 32)
+  return {
+    prefix: before.slice(before.lastIndexOf('\0') + 1),
+    suffix: after.split('\0')[0]!,
+  }
+}
+
+/** One occurrence of a quote: where it lies, the text either side of it, and
+ *  how many characters of the quote's own context agree with that text. */
+export type Found = {
+  quads: Quad[]
+  prefix: string
+  suffix: string
+  agreement: number
+}
+
 type Nearness = { pages: number; distance: number }
 const nearer = (a: Nearness, b: Nearness) =>
   a.pages - b.pages || a.distance - b.distance
@@ -172,7 +192,7 @@ export async function find(
   pages: number[],
   text: (page: number) => Promise<PageText>,
   { near = [], measure }: { near?: Quad[]; measure?: Measure } = {},
-): Promise<Quad[][]> {
+): Promise<Found[]> {
   if (!measure && typeof OffscreenCanvas === 'undefined')
     throw new ReferenceError('Outside a browser, pass a Measure')
   measure ??= canvas
@@ -212,22 +232,22 @@ export async function find(
     const after = i + exact.length
     found.push({
       i,
-      context:
+      agreement:
         agree(prefix.length, (n) => prefix.at(-1 - n) === folded[i - 1 - n]) +
         agree(suffix.length, (n) => suffix[n] === folded[after + n]),
       ...nearness(spans[i]![0]),
     })
   }
   return found
-    .sort((a, b) => b.context - a.context || nearer(a, b))
-    .map(({ i }) =>
-      quadsBetween(
-        joined.runs,
-        spans[i]![0],
-        spans[i + exact.length - 1]![1],
-        measure,
-      ),
-    )
+    .sort((a, b) => b.agreement - a.agreement || nearer(a, b))
+    .map(({ i, agreement }) => {
+      const [start, end] = [spans[i]![0], spans[i + exact.length - 1]![1]]
+      return {
+        quads: quadsBetween(joined.runs, start, end, measure),
+        ...around(joined.text, start, end),
+        agreement,
+      }
+    })
 }
 
 /** `find`'s best occurrence on the `near` quads' pages, else one page either
@@ -244,6 +264,6 @@ export async function reanchor(
       .flatMap(({ page }) => [page - reach, page, page + reach])
       .filter((page) => page >= 1 && page <= pageCount)
     const [best] = await find(quote, pages, text, { near, measure })
-    if (best) return best
+    if (best) return best.quads
   }
 }
