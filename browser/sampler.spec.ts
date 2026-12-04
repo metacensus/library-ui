@@ -143,6 +143,27 @@ for (const path of ['/button', '/apps/survey-desk/', '/sketches/cards']) {
   })
 }
 
+// The three modes differ in fill and in edge, so none is mistaken for another.
+test('each mode’s banner differs in fill and in edge', async ({ page }) => {
+  const looks: { fill: string; edge: string }[] = []
+  for (const path of ['/button', '/apps/survey-desk/', '/sketches/cards']) {
+    await page.goto(path)
+    looks.push(
+      await page
+        .getByRole('region', { name: 'Sampler mode' })
+        .evaluate((banner) => {
+          const style = getComputedStyle(banner)
+          return {
+            fill: style.backgroundColor,
+            edge: style.borderBlockEndStyle,
+          }
+        }),
+    )
+  }
+  expect(new Set(looks.map(({ fill }) => fill)).size).toBe(3)
+  expect(new Set(looks.map(({ edge }) => edge)).size).toBe(3)
+})
+
 /** Waits for the network to settle, but never past what an assertion needs. */
 async function idle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})

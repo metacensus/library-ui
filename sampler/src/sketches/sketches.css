@@ -1,3 +1,10 @@
+/* A wide table scrolls inside its sketch, never the page. */
+main table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 /* Proposed checkbox and radio: drawn, not the browser's. A firm border,
    the brand fill when on, a white tick or dot, the same size everywhere. */
 :where(.mc-choice, .ch-card, .sk-proposed)

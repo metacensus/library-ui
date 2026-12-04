@@ -36,7 +36,8 @@ export const modes: { mode: Mode; href: string; means: string }[] = [
   {
     mode: 'Sketch',
     href: '/sketches/',
-    means: 'A proposal to critique, not a shipped element.',
+    means:
+      'A proposal to critique, not a shipped element: its data is fictional, and nothing saves or links anywhere.',
   },
 ]
 

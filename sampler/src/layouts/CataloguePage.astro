@@ -36,13 +36,19 @@ const sections = [
     sections.map(([heading, html]) => (
       <section>
         <h2>{heading}</h2>
-        <Fragment set:html={html} />
+        <div class="scroll">
+          <Fragment set:html={html} />
+        </div>
       </section>
     ))
   }
 </Sampler>
 
 <style>
+  /* A wide example scrolls inside its section, never the page. */
+  .scroll {
+    overflow-x: auto;
+  }
   .rule {
     max-width: 40rem;
     font-size: 1.125rem;
