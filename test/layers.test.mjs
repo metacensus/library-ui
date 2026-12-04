@@ -100,7 +100,7 @@ const nodeFiles = ['locate.ts', 'node.ts', 'ocr.ts', 'ocr-worker.cts'].map(
   (name) => `evidence/pdf/${name}`,
 )
 
-test('a module that imports a Node builtin or fontkit fails the lint, but ./pdf/locate and ./pdf/ocr', async () => {
+test('a module that imports a Node builtin or fontkit fails the lint, but the Node entries under ./pdf', async () => {
   for (const [kind, source, rule] of kinds) {
     for (const specifier of ['node:fs', '@pdf-lib/fontkit']) {
       for (const file of ['X.ts', ...paths]) {

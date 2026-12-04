@@ -9,6 +9,7 @@ import {
   confidenceBetween,
   find,
   fold,
+  hasText,
   pageTexts,
   quadsBetween,
   type Found,
@@ -135,8 +136,7 @@ export async function locate(
     const found = await match(pages, text)
     if (!found) {
       const empty = []
-      for (const page of pages)
-        if (!fold((await text(page)).text).folded) empty.push(page)
+      for (const page of pages) if (!hasText(await text(page))) empty.push(page)
       return empty.length
         ? { reason: 'no-text', pages: empty }
         : { reason: 'missing' }

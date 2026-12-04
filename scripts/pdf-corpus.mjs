@@ -215,8 +215,9 @@ const image = (page, ref, [x, y, width, height]) =>
     popGraphicsState(),
   )
 
-// Its truth bounds the image's red pixels, as an OCR engine's would.
-const scan = (doc, text, [width, height], x, y, size) => {
+// An image of `text` in capitals, `width` by `height` pt, and the rects of its
+// red pixels in those pt, as an OCR engine would bound them.
+const scanned = (doc, text, [width, height], x, y, size) => {
   const dpi = 2 // image pixels per pt
   const [w, h] = [width * dpi, height * dpi]
   const pixels = new Uint8Array(w * h * 3)
@@ -226,7 +227,6 @@ const scan = (doc, text, [width, height], x, y, size) => {
   for (const [x0, y0, x1, y1] of rects)
     for (let r = (height - y1) * dpi; r < (height - y0) * dpi; r++)
       for (let c = x0 * dpi; c < x1 * dpi; c++) pixels[(r * w + c) * 3] = 255
-  const page = doc.addPage([width, height])
   const ref = doc.context.register(
     doc.context.flateStream(pixels, {
       Type: 'XObject',
@@ -237,7 +237,14 @@ const scan = (doc, text, [width, height], x, y, size) => {
       BitsPerComponent: 8,
     }),
   )
-  image(page, ref, [0, 0, width, height])
+  return { ref, rects }
+}
+
+// A page that is the scan, its truth bounding the image's red pixels.
+const scan = (doc, text, size, ...at) => {
+  const { ref, rects } = scanned(doc, text, size, ...at)
+  const page = doc.addPage(size)
+  image(page, ref, [0, 0, ...size])
   return target(page, text, rects)
 }
 
@@ -320,6 +327,54 @@ const files = {
     return [target(page, text, capitalRects(text, x, y, size))]
   },
   'scan.pdf': async (doc) => [scan(doc, 'TILE', [300, 200], 30, 100, 60)],
+  // The scan painted a quarter turn anticlockwise, its pixels upright; then
+  // shown a quarter turn by /Rotate; then only as a stamp's appearance, which
+  // OCR leaves unread.
+  'scans.pdf': async (doc) => {
+    const [width, height] = [300, 200]
+    const { ref, rects } = scanned(doc, 'TILE', [width, height], 30, 100, 60)
+    const turned = doc.addPage([height, width])
+    turned.pushOperators(
+      pushGraphicsState(),
+      concatTransformationMatrix(0, width, -height, 0, height, 0),
+      drawObject(turned.node.newXObject('Im', ref)),
+      popGraphicsState(),
+    )
+    const shown = doc.addPage([width, height])
+    shown.setRotation(degrees(90))
+    image(shown, ref, [0, 0, width, height])
+    const stamped = doc.addPage([width, height])
+    const appearance = doc.context.register(
+      doc.context.stream(`${width} 0 0 ${height} 0 0 cm /Im Do`, {
+        Type: 'XObject',
+        Subtype: 'Form',
+        BBox: [0, 0, width, height],
+        Resources: { XObject: { Im: ref } },
+      }),
+    )
+    stamped.node.set(
+      PDFName.of('Annots'),
+      doc.context.obj([
+        doc.context.register(
+          doc.context.obj({
+            Type: 'Annot',
+            Subtype: 'Stamp',
+            Rect: [0, 0, width, height],
+            F: 4,
+            AP: { N: appearance },
+          }),
+        ),
+      ]),
+    )
+    return [
+      target(
+        turned,
+        'TILE',
+        rects.map(([x0, y0, x1, y1]) => [height - y1, x0, height - y0, x1]),
+      ),
+      target(shown, 'TILE', rects),
+    ]
+  },
   'thousand-pages.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)
     const targets = []

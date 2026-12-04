@@ -8,7 +8,8 @@ const families =
   'An element imports only from its own family or one before it in FAMILIES: see the README on families.'
 
 const self = 'Import a family by relative path, not through an entry.'
-const node = 'Only ./pdf/locate and ./pdf/ocr import a Node builtin or fontkit.'
+const node =
+  'Only the Node entries under ./pdf import a Node builtin or fontkit.'
 
 const title = {
   selector:
@@ -26,7 +27,7 @@ const nodeFiles = ['locate.ts', 'node.ts', 'ocr.ts', 'ocr-worker.cts'].map(
 const engine = [
   {
     regex: '^(tesseract\\.js|@tesseract\\.js-data/)',
-    message: 'Only ./pdf/ocr imports the OCR engine.',
+    message: 'Only ./pdf/ocr and its worker load the OCR engine.',
   },
 ]
 const engineFile = `${pdf}/ocr.ts`

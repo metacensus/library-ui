@@ -39,7 +39,7 @@ async function pageText(page: PDFPageProxy): Promise<PageText> {
 }
 
 /** Words OCR read on pages with no text, by page, and the engine that read
- *  them. JSON as it stands. */
+ *  them. Serializable as is. */
 export type Words = { tool: string; pages: Record<number, PageText> }
 
 /** `document`'s page texts, each read once. A page whose own text folds to
@@ -56,9 +56,7 @@ export function pageTexts(
         document
           .getPage(page)
           .then(pageText)
-          .then((own) =>
-            fold(own.text).folded ? own : (words?.pages[page] ?? own),
-          ),
+          .then((own) => (hasText(own) ? own : (words?.pages[page] ?? own))),
       )
     return texts.get(page)!
   }
@@ -150,6 +148,9 @@ export function fold(text: string): {
   }
   return { folded, spans }
 }
+
+/** Whether `page` holds any text once folded. */
+export const hasText = (page: PageText) => !!fold(page.text).folded
 
 async function join(
   pages: number[],

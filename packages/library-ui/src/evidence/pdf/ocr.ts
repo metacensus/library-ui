@@ -6,20 +6,17 @@ import type { PDFPageProxy } from 'pdfjs-dist'
 import type { Worker } from 'tesseract.js'
 import { round } from './geometry.js'
 import { open } from './node.js'
-import { fold, pageTexts, type PageText, type Run, type Words } from './text.js'
+import {
+  hasText,
+  pageTexts,
+  type PageText,
+  type Run,
+  type Words,
+} from './text.js'
+
+export type { Words } from './text.js'
 
 type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number]
-
-// `m` applied, then `ctm`: pdf.js's `Util.transform(ctm, m)`.
-const times = ([a, b, c, d, e, f]: Matrix, [A, B, C, D, E, F]: Matrix) =>
-  [
-    a * A + c * B,
-    b * A + d * B,
-    a * C + c * D,
-    b * C + d * D,
-    a * E + c * F + e,
-    b * E + d * F + f,
-  ] as Matrix
 
 /** A decoded image as pdf.js hands it over in Node, and where it is painted. */
 type Image = {
@@ -31,14 +28,18 @@ type Image = {
   ctm: Matrix
 }
 
-/** Each image `page` paints, in paint order. */
 async function images(page: PDFPageProxy): Promise<Image[]> {
-  const { OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const { AnnotationMode, OPS, Util } =
+    await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const times = (ctm: Matrix, m: Matrix) => Util.transform(ctm, m) as Matrix
   const object = (id: string) =>
     new Promise<Omit<Image, 'ctm'>>((resolve) =>
       (id.startsWith('g_') ? page.commonObjs : page.objs).get(id, resolve),
     )
-  const { fnArray, argsArray } = await page.getOperatorList()
+  // An annotation's appearance is painted under a matrix this walk never sees.
+  const { fnArray, argsArray } = await page.getOperatorList({
+    annotationMode: AnnotationMode.DISABLE,
+  })
   const saved: Matrix[] = []
   let ctm: Matrix = [1, 0, 0, 1, 0, 0]
   const found: Image[] = []
@@ -97,7 +98,6 @@ function quadOf({ width, height, ctm }: Image, { x0, y0, x1, y1 }: Box) {
   return [...at(x0, y1), ...at(x1, y1), ...at(x1, y0), ...at(x0, y0)].map(round)
 }
 
-/** The words OCR reads on `page`, a line break after each line. */
 async function read(page: PDFPageProxy, worker: Worker): Promise<PageText> {
   let text = ''
   const runs: Run[] = []
@@ -125,10 +125,13 @@ async function read(page: PDFPageProxy, worker: Worker): Promise<PageText> {
 
 const require = createRequire(import.meta.url)
 
-/** The engine and its English model, or an error naming what is missing. */
 async function engine() {
   try {
     const { createWorker } = (await import('tesseract.js')).default
+    // The private paths ocr-worker.cjs loads, which tesseract.js 7.0 lays out.
+    const tesseract = createRequire(require.resolve('tesseract.js'))
+    tesseract.resolve('./worker-script/index.js')
+    tesseract.resolve('tesseract.js-core/tesseract-core-simd-lstm.js')
     const data = dirname(require.resolve('@tesseract.js-data/eng/package.json'))
     const { version } = JSON.parse(
       readFileSync(require.resolve('tesseract.js/package.json'), 'utf8'),
@@ -136,7 +139,7 @@ async function engine() {
     return { createWorker, data, version }
   } catch (cause) {
     throw new Error(
-      'OCR needs the optional peers tesseract.js and @tesseract.js-data/eng',
+      'OCR needs the optional peers tesseract.js ~7.0.0 and @tesseract.js-data/eng ^1.0.0',
       { cause },
     )
   }
@@ -161,7 +164,7 @@ export async function ocr(pdf: Uint8Array): Promise<Words> {
       const text = pageTexts(document)
       const pages: Words['pages'] = {}
       for (let page = 1; page <= document.numPages; page++) {
-        if (fold((await text(page)).text).folded) continue
+        if (hasText(await text(page))) continue
         const words = await read(await document.getPage(page), worker)
         if (words.runs.length) pages[page] = words
       }

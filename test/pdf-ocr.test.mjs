@@ -10,7 +10,7 @@ import { locate } from '@metacensus/library-ui/pdf/locate'
 import { ocr } from '@metacensus/library-ui/pdf/ocr'
 import { off, quarterEm } from './quads.mjs'
 
-let bytes, phrase, words
+let bytes, phrase, words, scans
 before(async () => {
   const corpus = mkdtempSync(join(tmpdir(), 'pdf-ocr-'))
   execFileSync(process.execPath, [
@@ -21,6 +21,11 @@ before(async () => {
   ;[phrase] = JSON.parse(
     readFileSync(join(corpus, 'values.json'), 'utf8'),
   ).targets
+  scans = {
+    words: await ocr(new Uint8Array(readFileSync(join(corpus, 'scans.pdf')))),
+    targets: JSON.parse(readFileSync(join(corpus, 'scans.json'), 'utf8'))
+      .targets,
+  }
   rmSync(corpus, { recursive: true })
   words = await ocr(bytes)
 })
@@ -67,5 +72,15 @@ test('with words, a value on a page of its own text is located as before', async
       time: anchor.body.time,
     })
     assert.equal(anchor.target.selector[1].exact, value)
+  }
+})
+
+test("a scan painted a quarter turn, or on a page shown one, is read on its truth, and a stamp's image is not read", () => {
+  assert.deepEqual(Object.keys(scans.words.pages), ['1', '2'])
+  for (const target of scans.targets) {
+    const { text, runs } = scans.words.pages[target.page]
+    assert.equal(text, 'TILE\n')
+    const quads = runs.map(({ page, quad }) => ({ page, points: quad }))
+    assert.ok(off(quads, [target]) <= quarterEm, `page ${target.page}`)
   }
 })
