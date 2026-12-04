@@ -10,7 +10,7 @@ import { locate } from '@metacensus/library-ui/pdf/locate'
 import { ocr } from '@metacensus/library-ui/pdf/ocr'
 import { off, quarterEm } from './quads.mjs'
 
-let bytes, phrase, words, scans
+let bytes, phrase, words, scans, stamped
 before(async () => {
   const corpus = mkdtempSync(join(tmpdir(), 'pdf-ocr-'))
   execFileSync(process.execPath, [
@@ -24,6 +24,14 @@ before(async () => {
   scans = {
     words: await ocr(new Uint8Array(readFileSync(join(corpus, 'scans.pdf')))),
     targets: JSON.parse(readFileSync(join(corpus, 'scans.json'), 'utf8'))
+      .targets,
+  }
+  const stamp = new Uint8Array(readFileSync(join(corpus, 'stamped.pdf')))
+  stamped = {
+    bytes: stamp,
+    unnamed: await ocr(stamp),
+    words: await ocr(stamp, { pages: [1, 2, 3] }),
+    targets: JSON.parse(readFileSync(join(corpus, 'stamped.json'), 'utf8'))
       .targets,
   }
   rmSync(corpus, { recursive: true })
@@ -83,4 +91,25 @@ test("a scan painted a quarter turn, or on a page shown one, is read on its trut
     const quads = runs.map(({ page, quad }) => ({ page, points: quad }))
     assert.ok(off(quads, [target]) <= quarterEm, `page ${target.page}`)
   }
+})
+
+test('on a scan whose pages are stamped with text, OCR reads the pages named, and none unnamed', () => {
+  assert.deepEqual(stamped.unnamed.pages, {})
+  assert.deepEqual(Object.keys(stamped.words.pages), ['1', '2', '3'])
+  for (const target of stamped.targets)
+    assert.equal(stamped.words.pages[target.page].text, `${target.text}\n`)
+})
+
+test('a word only in the images of stamped pages is located through their words, and missing without them', async () => {
+  const [, target] = stamped.targets
+  const exact = { exact: target.text }
+  const anchor = await locate(stamped.bytes, exact, {
+    producer,
+    words: stamped.words,
+  })
+  assert.ok(off(anchor.target.selector[0].quads, [target]) <= quarterEm)
+  assert.equal(anchor.body.tool, stamped.words.tool)
+  assert.deepEqual(await locate(stamped.bytes, exact, { producer }), {
+    reason: 'missing',
+  })
 })

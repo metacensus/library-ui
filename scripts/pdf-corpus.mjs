@@ -375,6 +375,23 @@ const files = {
       target(shown, 'TILE', rects),
     ]
   },
+  // A scan with a line of white text up the margin of every page, as a
+  // download notice is stamped: each page has text, but not its words.
+  'stamped.pdf': async (doc) => {
+    const font = await doc.embedFont(StandardFonts.Helvetica)
+    return ['TILE', 'FILE', 'LIFT'].map((text) => {
+      const found = scan(doc, text, [300, 200], 30, 100, 60)
+      found.page.drawText('Downloaded for review', {
+        x: 290,
+        y: 20,
+        font,
+        size: 8,
+        rotate: degrees(90),
+        color: rgb(1, 1, 1),
+      })
+      return found
+    })
+  },
   'thousand-pages.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)
     const targets = []

@@ -38,12 +38,24 @@ async function pageText(page: PDFPageProxy): Promise<PageText> {
   return { text, runs }
 }
 
-/** Words OCR read on pages with no text, by page, and the engine that read
- *  them. Serializable as is. */
+/** Words OCR read, by page, and the engine that read them. Serializable as
+ *  is. */
 export type Words = { tool: string; pages: Record<number, PageText> }
 
-/** `document`'s page texts, each read once. A page whose own text folds to
- *  nothing reads its `words`, where given. */
+/** `own`, then a line break and `read` after it. */
+function beside(own: PageText, read: PageText): PageText {
+  const start = own.text.length + 1
+  return {
+    text: `${own.text}\n${read.text}`,
+    runs: [
+      ...own.runs,
+      ...read.runs.map((run) => ({ ...run, start: run.start + start })),
+    ],
+  }
+}
+
+/** `document`'s page texts, each read once. A page with `words` reads its own
+ *  text, then its words; one whose own text folds to nothing, its words alone. */
 export function pageTexts(
   document: PDFDocumentProxy,
   words?: Words,
@@ -56,7 +68,11 @@ export function pageTexts(
         document
           .getPage(page)
           .then(pageText)
-          .then((own) => (hasText(own) ? own : (words?.pages[page] ?? own))),
+          .then((own) => {
+            const read = words?.pages[page]
+            if (!read) return own
+            return hasText(own) ? beside(own, read) : read
+          }),
       )
     return texts.get(page)!
   }
