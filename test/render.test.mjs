@@ -170,6 +170,10 @@ const STATIC = {
     props: { title: 'Heads up', children: 'Read this' },
     text: ['Heads up', 'Read this'],
   },
+  StatusLine: {
+    props: { state: 'busy', children: 'Saving your answer' },
+    text: ['Saving your answer'],
+  },
   DescriptionList: {
     props: { items: [{ label: 'Size', value: 'Large' }] },
     text: ['Size', 'Large'],
@@ -227,8 +231,10 @@ const STATIC = {
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
   SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
   FlavorChip: {
@@ -519,6 +525,30 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
   assert.match(cropped, /aria-busy="true"/)
   assert.match(cropped, /role="img" aria-label="the passage"/)
   assert.match(cropped, /aria-expanded="false"/)
+})
+
+test('a StatusLine renders both regions with no script: idle, busy and done in the status, failed in the alert with its fix after', () => {
+  const region = (html, role) =>
+    new RegExp(`<div role="${role}"[^>]*>(.*?)</div>`, 's').exec(html)[1]
+  for (const state of ['idle', 'busy', 'done']) {
+    const html = renderToString(
+      h(ui.StatusLine, { state, fix: h('button', null, 'Retry') }, 'Words'),
+    )
+    assert.match(region(html, 'status'), /Words/, state)
+    assert.equal(region(html, 'alert'), '', state)
+    assert.doesNotMatch(html, /Retry/, state)
+  }
+  const html = renderToString(
+    h(
+      ui.StatusLine,
+      { state: 'failed', fix: h('button', null, 'Retry') },
+      'Words',
+    ),
+  )
+  assert.equal(region(html, 'status'), '')
+  assert.match(region(html, 'alert'), /Words/)
+  assert.doesNotMatch(region(html, 'alert'), /Retry/)
+  assert.match(html, /Words.*Retry/s)
 })
 
 test('a Notice takes a tone: info adds its class and tone stays off the DOM', () => {

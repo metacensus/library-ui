@@ -60,8 +60,10 @@ export type Family = (typeof FAMILIES)[number]['id']
 export const FAMILY_OF: Readonly<Record<string, Family>> = {
   cn: 'foundations',
   Reveal: 'foundations',
+  AlertIcon: 'foundations',
   CheckIcon: 'foundations',
   CloseIcon: 'foundations',
+  ProgressIcon: 'foundations',
   QuoteIcon: 'foundations',
   SlidersIcon: 'foundations',
   formatBibtex: 'foundations',
@@ -132,6 +134,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Popover: 'surfaces',
 
   Notice: 'feedback',
+  StatusLine: 'feedback',
   LoadingState: 'feedback',
   EmptyState: 'feedback',
   ErrorState: 'feedback',

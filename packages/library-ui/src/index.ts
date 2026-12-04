@@ -40,9 +40,12 @@ export {
   Textarea,
 } from './controls/form.js'
 export { Notice } from './feedback/Notice.js'
+export { StatusLine } from './feedback/StatusLine.js'
 export { Reveal } from './foundations/Reveal.js'
+export { AlertIcon } from './foundations/icons/AlertIcon.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
 export { CloseIcon } from './foundations/icons/CloseIcon.js'
+export { ProgressIcon } from './foundations/icons/ProgressIcon.js'
 export { QuoteIcon } from './foundations/icons/QuoteIcon.js'
 export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
 export { type IconProps } from './foundations/icons/icon.js'

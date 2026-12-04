@@ -515,6 +515,44 @@
     font-weight: 700;
   }
 
+  /* StatusLine: the state of one thing, beside its control. */
+  .mc-status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    color: var(--mc-tone-neutral-ink);
+  }
+  .mc-status-line-busy {
+    color: var(--mc-tone-progress-ink);
+  }
+  .mc-status-line-done {
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-status-line-failed {
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--mc-tone-problem-ink);
+    border-radius: var(--mc-radius);
+    background: var(--mc-tone-problem-fill);
+    color: var(--mc-tone-problem-ink);
+  }
+  .mc-status-line-words {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .mc-status-line-spin {
+    animation: mc-spin 1s linear infinite;
+  }
+  :root.still .mc-status-line-spin {
+    animation-name: none;
+  }
+  @keyframes mc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   /* Reveal. */
   .mc-reveal-armed {
     opacity: 0;
