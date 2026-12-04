@@ -978,7 +978,8 @@
   }
   .mc-checklist-status,
   .mc-diff-said,
-  .mc-entity-ref-kind {
+  .mc-entity-ref-kind,
+  .mc-compare-said {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1189,6 +1190,93 @@
   /* The icon hangs in the list's indent. */
   .mc-list-diff-marked > .mc-icon {
     margin-inline: -1.75em 0.5em;
+  }
+
+  /* Compare: each differing field stacked, each version under its name; from
+     40rem of its own width the versions share a row under their names, beside
+     the field's label, state and choice. */
+  .mc-compare {
+    display: grid;
+    gap: 1rem;
+    container-type: inline-size;
+    color: var(--mc-ink);
+  }
+  .mc-compare-legend {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+  .mc-compare-all {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .mc-compare-head {
+    display: none;
+  }
+  .mc-compare-field {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-compare-label {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mc-compare-status {
+    justify-self: start;
+  }
+  .mc-compare-inline,
+  .mc-compare-version {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .mc-compare-name {
+    display: block;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  @container (min-width: 40rem) {
+    .mc-compare-head,
+    .mc-compare-field {
+      grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 1.5rem;
+    }
+    .mc-compare-head {
+      display: grid;
+      padding-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    .mc-compare-head > :first-child,
+    .mc-compare-version {
+      grid-column: 2;
+    }
+    .mc-compare-field {
+      grid-template-rows: auto auto 1fr;
+      align-items: start;
+    }
+    .mc-compare-version + .mc-compare-version {
+      grid-column: 3;
+    }
+    .mc-compare-inline {
+      grid-column: 2 / -1;
+    }
+    .mc-compare-inline,
+    .mc-compare-version {
+      grid-row: 1 / -1;
+    }
+    .mc-compare-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 
   /* EntityRef: the kind opens the link's name, heard and not seen; its

@@ -1,27 +1,48 @@
-import { useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type SubmitEvent,
+} from 'react'
 import {
   Button,
   CheckIcon,
   Chip,
   ChoiceCards,
   CiteThisPage,
+  Compare,
   DescriptionList,
   EntityRef,
+  Field,
   IconButton,
+  Input,
+  Label,
   PageHeader,
+  Select,
   SlidersIcon,
   SplitView,
   StatusLine,
   Tabs,
+  Textarea,
   Tooltip,
+  differingFields,
   formatBibtex,
   formatRis,
   type Citation,
+  type CompareField,
+  type CompareResolution,
 } from '@metacensus/library-ui'
 import { PdfPage, PdfReader } from '@metacensus/library-ui/pdf'
 import { pretendSend, useSave } from '../controls/Cards'
 import { papers } from '../pdf/papers'
-import type { Person, Survey as SurveyData } from './sample'
+import {
+  LICENCES,
+  savedFirst,
+  type Person,
+  type Survey as SurveyData,
+} from './sample'
 import { STATUS_FAMILY } from './Surveys'
 
 const VERDICTS = [
@@ -152,6 +173,11 @@ export default function Survey({
             label: 'Questionnaire',
             panel: <PdfReader source={source} className="app-reader" />,
           },
+          {
+            value: 'details',
+            label: 'Edit details',
+            panel: <EditDetails survey={survey} />,
+          },
         ]}
       />
       <div style={{ display: 'grid', gap: '0.75rem' }}>
@@ -190,5 +216,147 @@ export default function Survey({
         bibHref={asFile(formatBibtex(citation))}
       />
     </>
+  )
+}
+
+type Details = Pick<SurveyData, 'name' | 'licence' | 'note'>
+
+const compared = (mine: Details, theirs: Details): CompareField[] => [
+  {
+    id: 'name',
+    label: 'Name',
+    kind: 'value',
+    values: [mine.name, theirs.name],
+  },
+  {
+    id: 'licence',
+    label: 'Licence',
+    kind: 'value',
+    values: [mine.licence, theirs.licence],
+  },
+  { id: 'note', label: 'Note', kind: 'text', values: [mine.note, theirs.note] },
+]
+
+/** The survey's details, edited and saved. The sample's other steward saved
+ *  them first, so the first save is refused, and Compare resolves the two. */
+function EditDetails({ survey }: { survey: SurveyData }) {
+  const first = savedFirst(survey)
+  const [saved, setSaved] = useState<Details>(first.survey)
+  const [read, setRead] = useState<Details>(survey)
+  const [mine, setMine] = useState(read)
+  const [line, setLine] = useState<'idle' | 'refused' | 'unresolved' | 'done'>(
+    'idle',
+  )
+  const [resolution, setResolution] = useState<CompareResolution>()
+  const refused = useRef<HTMLHeadingElement>(null)
+  const comparing = resolution !== undefined
+  const fields = useMemo(() => compared(mine, saved), [mine, saved])
+  const left = differingFields(fields).filter((id) => !resolution?.[id]).length
+  useEffect(() => refused.current?.focus(), [comparing])
+
+  const store = (details: Details) => {
+    setSaved(details)
+    setRead(details)
+    setMine(details)
+    setResolution(undefined)
+    setLine('done')
+  }
+  const save = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (resolution) {
+      if (left > 0) return setLine('unresolved')
+      const kept = (key: keyof Details) =>
+        (resolution[key] === 'a' ? mine : saved)[key]
+      return store({
+        name: kept('name'),
+        licence: kept('licence'),
+        note: kept('note'),
+      })
+    }
+    if (read === saved || differingFields(fields).length === 0)
+      return store(mine)
+    setLine('refused')
+  }
+  const edit =
+    (key: keyof Details) =>
+    ({ target }: ChangeEvent<{ value: string }>) => {
+      setMine({ ...mine, [key]: target.value })
+      setLine('idle')
+    }
+
+  return (
+    <form noValidate onSubmit={save} className="app-form">
+      {comparing ? (
+        <>
+          <h2 ref={refused} tabIndex={-1}>
+            Your save was refused
+          </h2>
+          <Compare
+            versions={[
+              { name: 'Yours, not saved', pick: 'Mine', only: 'only in yours' },
+              {
+                name: `${first.by.name}’s, saved at ${first.at}`,
+                pick: 'Theirs',
+                only: 'only in theirs',
+              },
+            ]}
+            fields={fields}
+            value={resolution}
+            onChange={(next) => {
+              setResolution(next)
+              setLine('idle')
+            }}
+            level={3}
+            keepAll={['Keep all mine', 'Take all theirs']}
+          />
+        </>
+      ) : (
+        <>
+          <Field>
+            <Label>Name</Label>
+            <Input value={mine.name} onChange={edit('name')} />
+          </Field>
+          <Field>
+            <Label>Licence</Label>
+            <Select value={mine.licence} onChange={edit('licence')}>
+              {LICENCES.map((licence) => (
+                <option key={licence}>{licence}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field>
+            <Label>Note</Label>
+            <Textarea rows={4} value={mine.note} onChange={edit('note')} />
+          </Field>
+        </>
+      )}
+      <div className="app-save">
+        <Button type="submit">Save</Button>
+        <StatusLine
+          state={line === 'refused' || line === 'unresolved' ? 'failed' : line}
+          fix={
+            line === 'refused' && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setResolution({})
+                  setLine('idle')
+                }}
+              >
+                Compare with theirs
+              </Button>
+            )
+          }
+        >
+          {line === 'refused'
+            ? `Not saved: ${first.by.name} saved this survey at ${first.at}. Your edits are still here.`
+            : line === 'unresolved'
+              ? `Not saved: keep a version of each field first. ${left} still ${left === 1 ? 'differs' : 'differ'}.`
+              : line === 'done'
+                ? 'Saved.'
+                : 'Not saved yet.'}
+        </StatusLine>
+      </div>
+    </form>
   )
 }
