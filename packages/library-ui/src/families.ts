@@ -53,6 +53,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Reveal: 'foundations',
   CheckIcon: 'foundations',
   CloseIcon: 'foundations',
+  MinusIcon: 'foundations',
+  PlusIcon: 'foundations',
   QuoteIcon: 'foundations',
   SlidersIcon: 'foundations',
   formatBibtex: 'foundations',
@@ -149,6 +151,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   DescriptionList: 'records',
   Checklist: 'records',
+  TextDiff: 'records',
+  ListDiff: 'records',
   DataTable: 'records',
   ContributorCard: 'records',
   scaleBand: 'records',

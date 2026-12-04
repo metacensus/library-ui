@@ -775,13 +775,48 @@
     border-bottom: 2px solid var(--mc-ground);
     transform: rotate(45deg);
   }
-  .mc-checklist-status {
+  .mc-checklist-status,
+  .mc-diff-said {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* Text and list diffs: a removal struck through, an addition underlined, the
+     colour on top of the line, which forced colours keep. */
+  .mc-diff-removed,
+  .mc-diff-added {
+    border-radius: 0.125rem;
+    text-decoration-thickness: 0.0625em;
+  }
+  .mc-diff-removed {
+    background: var(--mc-tint-red-fill);
+    color: var(--mc-tint-red-ink);
+    text-decoration-line: line-through;
+  }
+  .mc-diff-added {
+    background: var(--mc-tint-blue-fill);
+    color: var(--mc-tint-blue-ink);
+    text-decoration-line: underline;
+  }
+  .mc-diff-removed + .mc-diff-added {
+    margin-inline-start: 0.25em;
+  }
+  .mc-list-diff {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0 0 0 1.75em;
+    list-style: none;
+    color: var(--mc-ink);
+  }
+  /* The icon hangs in the list's indent. */
+  .mc-list-diff-marked > .mc-icon {
+    margin-inline: -1.75em 0.5em;
   }
 
   /* Dialog: the native modal; the UA centres it. */
