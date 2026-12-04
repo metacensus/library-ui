@@ -138,6 +138,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   EmptyState: 'feedback',
   ErrorState: 'feedback',
   NotFound: 'feedback',
+  Stepper: 'feedback',
 
   Footer: 'navigation',
   Header: 'navigation',

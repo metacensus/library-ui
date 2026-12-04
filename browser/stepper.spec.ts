@@ -1,0 +1,206 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { expectSaidInWords } from './rules/words'
+
+const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
+
+const mount = (page: Page, current: number) =>
+  page.evaluate(
+    ({ steps, current }) => {
+      const { ui, h, mount } = window.harness
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Task'),
+          h('a', { href: '#' }, 'Before'),
+          h(ui.Stepper, { label: 'Task 4’s progress', steps, current }),
+          h('a', { href: '#' }, 'After'),
+        ),
+      )
+    },
+    { steps, current },
+  )
+
+const list = (page: Page) =>
+  page.getByRole('list', { name: 'Task 4’s progress' })
+const item = (page: Page, i: number) => list(page).getByRole('listitem').nth(i)
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('each step says its state in words, the current one is aria-current, and every step reads done at the count', async ({
+  page,
+}) => {
+  await mount(page, 2)
+  await expectSaidInWords(item(page, 0), ['done', steps[0]!])
+  await expectSaidInWords(item(page, 1), ['done', steps[1]!])
+  await expectSaidInWords(item(page, 2), ['current', steps[2]!])
+  await expectSaidInWords(item(page, 3), ['to do', steps[3]!])
+  await expect(page.locator('[aria-current="step"]')).toHaveCount(1)
+  await expect(item(page, 2)).toHaveAttribute('aria-current', 'step')
+  await expect(expectSaidInWords(item(page, 3), 'done')).rejects.toThrow(
+    /said in words/,
+  )
+  await mount(page, steps.length)
+  for (let i = 0; i < steps.length; i++)
+    await expectSaidInWords(item(page, i), ['done', steps[i]!])
+  await expect(page.locator('[aria-current]')).toHaveCount(0)
+})
+
+test('no step is a Tab stop, a link or a button, and a click on one does nothing', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page, 1)
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab)
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+  await expect(list(page).getByRole('link')).toHaveCount(0)
+  await expect(list(page).getByRole('button')).toHaveCount(0)
+  expect(
+    await list(page).evaluate(
+      (ol) => ol.querySelectorAll('[tabindex], a, button').length,
+    ),
+  ).toBe(0)
+})
+
+test('a done step draws the tick, the others their number', async ({
+  page,
+}) => {
+  await mount(page, 2)
+  await expect(item(page, 0).locator('svg')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  )
+  await expect(item(page, 1).locator('svg')).toHaveCount(1)
+  for (const i of [2, 3, 4]) {
+    await expect(item(page, i).locator('svg')).toHaveCount(0)
+    await expect(item(page, i).locator('.mc-stepper-mark')).toHaveText(
+      String(i + 1),
+    )
+  }
+})
+
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+
+/** An element's background and ink as drawn, as 0 to 255 channels, however
+ *  the engine writes the computed colour. */
+const colours = (page: Page, i: number) =>
+  item(page, i).evaluate((el) => {
+    const context = document.createElement('canvas').getContext('2d', {
+      willReadFrequently: true,
+    })!
+    const rgb = (value: string) => {
+      context.clearRect(0, 0, 1, 1)
+      context.fillStyle = '#000'
+      context.fillStyle = value
+      context.fillRect(0, 0, 1, 1)
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+    }
+    const style = getComputedStyle(el)
+    return { fill: rgb(style.backgroundColor), ink: rgb(style.color) }
+  })
+
+test('in light and dark, words hold 4.5:1 on each fill, current 3:1 against the others, and done 1.3:1 against to-do', async ({
+  page,
+}) => {
+  await mount(page, 1)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const [done, current, todo] = await Promise.all(
+      [0, 1, 2].map((i) => colours(page, i)),
+    )
+    for (const [name, step] of [
+      ['done', done!],
+      ['current', current!],
+      ['to do', todo!],
+    ] as const)
+      expect(
+        contrast(step.ink, step.fill),
+        `${name} words, ${scheme}`,
+      ).toBeGreaterThanOrEqual(4.5)
+    expect(
+      contrast(current!.fill, done!.fill),
+      `current on done, ${scheme}`,
+    ).toBeGreaterThanOrEqual(3)
+    expect(
+      contrast(current!.fill, todo!.fill),
+      `current on to do, ${scheme}`,
+    ).toBeGreaterThanOrEqual(3)
+    expect(
+      contrast(done!.fill, todo!.fill),
+      `done on to do, ${scheme}`,
+    ).toBeGreaterThanOrEqual(1.3)
+  }
+})
+
+test('wide, every label shows; below 30rem only the current one does, the rest read but are hidden, and nothing wraps at 375px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await mount(page, 1)
+  const label = (i: number) => item(page, i).locator('.mc-stepper-label')
+  const width = async (i: number) => (await label(i).boundingBox())!.width
+  for (let i = 0; i < steps.length; i++)
+    expect(await width(i), `label ${i} wide`).toBeGreaterThan(20)
+
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mount(page, 1)
+  expect(await width(1)).toBeGreaterThan(20)
+  for (const i of [0, 2, 3, 4]) {
+    expect(await width(i), `label ${i} narrow`).toBeLessThanOrEqual(1)
+    await expectSaidInWords(item(page, i), [steps[i]!])
+  }
+  for (const current of [0, 1, 2, 3, 4]) {
+    await mount(page, current)
+    for (let i = 0; i < steps.length; i++) {
+      const lines = await item(page, i).evaluate((el) => {
+        const text = el.querySelector('.mc-stepper-label')!
+        const { fontSize } = getComputedStyle(text)
+        return text.getBoundingClientRect().height / parseFloat(fontSize)
+      })
+      expect(lines, `step ${i} of ${current}`).toBeLessThan(2)
+    }
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true)
+})
+
+test('axe finds nothing with the first, a middle and every step done, in light and dark', async ({
+  page,
+}) => {
+  for (const current of [0, 2, steps.length]) {
+    await mount(page, current)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+        `${current} of ${steps.length}, ${scheme}`,
+      ).toEqual([])
+    }
+  }
+})
