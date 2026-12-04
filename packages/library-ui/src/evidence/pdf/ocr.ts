@@ -9,6 +9,7 @@ import { open } from './node.js'
 import { hasText, pageTexts } from './text.js'
 import type { PageText, Run, Words } from './words.js'
 
+export { textLayer, type Refused } from './layer.js'
 export { Words } from './words.js'
 
 type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number]
