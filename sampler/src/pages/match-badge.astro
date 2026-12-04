@@ -7,14 +7,13 @@ import {
 } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import paper from '../../public/evidence/evidence-paper.json'
 import { sampleEvidence } from '../evidence/sample'
 
 export const shows = ['MatchBadge', 'resolutionOf']
 export const rule =
   'MatchBadge says how well one place lands on the paper in hand, beside its excerpt; a record state of its own is a StatusChip.'
 
-const { places } = sampleEvidence(paper)
+const { places } = sampleEvidence()
 const at = (id: string) => places.find((place) => place.id === id)!
 const exact = at('or')
 const elsewhere: Place = { ...exact, source: 'f'.repeat(64) }

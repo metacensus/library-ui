@@ -1,12 +1,15 @@
-// The evidence model's resolutionOf, run against the built package, and the
-// main entry's promise to load no PDF engine.
+// The evidence model's resolutionOf, run against the built package, the main
+// entry's promise to load no PDF engine, and the sample paper the sampler pins.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { FAMILY_OF } from '@metacensus/library-ui/families'
 import { resolutionOf } from '@metacensus/library-ui'
+import { paper } from '../sampler/src/evidence/sample.ts'
 
 const sha = 'a'.repeat(64)
 const other = 'b'.repeat(64)
@@ -184,4 +187,25 @@ test('nothing the main entry loads imports pdfjs-dist', () => {
       seen.has(join(dist, `evidence/${file}.js`)),
       `${file} is reached from the entry`,
     )
+})
+
+test('the sample paper the catalogue pages show is what its generator writes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'evidence-paper-'))
+  try {
+    execFileSync('node', [
+      join(import.meta.dirname, '../scripts/evidence-paper.mjs'),
+      dir,
+    ])
+    const made = JSON.parse(
+      readFileSync(join(dir, 'evidence-paper.json'), 'utf8'),
+    )
+    const { file, sha256, title, year, anchors } = made
+    assert.deepEqual(
+      paper,
+      { file, sha256, title, year, anchors },
+      'stale: run `node scripts/evidence-paper.mjs <dir>` and paste file, sha256, title, year and anchors of its evidence-paper.json into sampler/src/evidence/sample.ts',
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

@@ -2,14 +2,13 @@
 import { Attribution, Excerpt } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import paper from '../../public/evidence/evidence-paper.json'
 import { sampleEvidence } from '../evidence/sample'
 
 export const shows = ['Excerpt']
 export const rule =
   'Excerpt shows one place in a paper, its quote with the words around it or what a region shows, and how it landed; the paper itself is a PdfReader.'
 
-const { places, sources } = sampleEvidence(paper)
+const { places, sources } = sampleEvidence()
 const at = (id: string) => places.find((place) => place.id === id)!
 const [source] = sources
 ---
