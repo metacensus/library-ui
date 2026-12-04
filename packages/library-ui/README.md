@@ -146,6 +146,10 @@ A control whose panel renders only when open, `Menu` and `Popover`, renders its 
 
 To add one, import React Aria by component (`react-aria-components/RadioGroup`), so that the server loads only that control's part of React Aria. Style its states from the native element's pseudo-classes where it renders one, since those hold before hydration; otherwise style them from React Aria's `data-*` attributes (`[data-focus-visible]`, `[data-selected]`).
 
+### Steady width
+
+A label's weight changes only through `SteadyText`, an internal helper that renders the string once and reserves its bold width with a hidden copy, so choosing a segment or moving the current link moves nothing beside it. The weight is set on the helper's span, never on the element, so a label that is not a string stays regular. The selected `SegmentedControl` segment, `SectionShell`'s current link and `Nav`'s current link at 48rem and wider turn bold, each a label that sets its own element's width. A new element whose label turns bold does the same, and its spec calls `expectSteadyWidth` (`browser/rules/steady.ts`). A row or card, whose width is its container's, shows selection by colour, fill or a bar, never by weight: `Rail`'s current link and `Nav`'s rows under 48rem do.
+
 ## Layout
 
 The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@metacensus/library-ui/site-links`) and the [organization's facts](#organization-facts). An Astro site renders them through [`@metacensus/library-ui-astro`](../library-ui-astro). A React app renders the components: `currentPath` marks the link it falls under and drops Join us on `JOIN_PATH`; on another origin, `origin` makes every root-relative link absolute on it; `actions` replaces Join us, and `null` renders none.
