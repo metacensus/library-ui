@@ -9,12 +9,14 @@ import {
   Popover,
 } from 'react-aria-components/Menu'
 import type { Button as McButton } from '../../controls/Button.js'
+import { Tooltip } from '../../controls/app/Tooltip.js'
 import { cn } from '../../foundations/cn.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
 export type TriggerProps = {
   trigger: ReactNode
-  /** The trigger's accessible name, where its content is an icon alone. */
+  /** The trigger's accessible name and Tooltip, where its content is an
+   *  icon alone. */
   label?: string
   variant?: ComponentProps<typeof McButton>['variant']
   /** The trigger's edge the panel lines up with. */
@@ -38,15 +40,17 @@ type MenuProps<K extends string> = TriggerProps & {
 export const triggerButton = (
   { trigger, label, variant = 'secondary' }: TriggerProps,
   haspopup?: 'dialog',
-) => (
-  <Button
-    className={cn('mc-button', `mc-button-${variant}`)}
-    aria-label={label}
-    aria-haspopup={haspopup}
-  >
-    {trigger}
-  </Button>
-)
+) => {
+  const button = (
+    <Button
+      className={cn('mc-button', `mc-button-${variant}`)}
+      aria-haspopup={haspopup}
+    >
+      {trigger}
+    </Button>
+  )
+  return label ? <Tooltip label={label}>{button}</Tooltip> : button
+}
 
 /** The panel's place and class, shared with Popover and EntityRef's preview.
  *  React Aria sets a z-index inline; dropping it leaves `.mc-popover`'s layer. */

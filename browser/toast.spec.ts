@@ -122,7 +122,7 @@ test('a toast shows in a region portalled into the body, is said once by a statu
   await expect(toasts(page)).toHaveCount(0)
 })
 
-test('label names the region and dismissLabel the IconButton that dismisses, drawing CloseIcon', async ({
+test('label names the region and dismissLabel the IconButton that dismisses, drawing CloseIcon, its Tooltip on focus and hover', async ({
   page,
 }) => {
   await page.goto('/')
@@ -132,6 +132,12 @@ test('label names the region and dismissLabel the IconButton that dismisses, dra
   await expect(dismiss).toHaveClass(/mc-icon-button/)
   await expect(dismiss.locator('svg')).toHaveCount(1)
   await dismiss.focus()
+  await expect(page.locator('.mc-tooltip')).toHaveText('Close')
+  await dismiss.blur()
+  await expect(page.locator('.mc-tooltip')).toBeHidden()
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await dismiss.hover()
   await expect(page.locator('.mc-tooltip')).toHaveText('Close')
   await dismiss.click()
   await expect(toasts(page)).toHaveCount(0)
@@ -270,7 +276,7 @@ test('when a focused toast leaves, focus moves to the toast after it, else to wh
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`a toast of each tone floats on the float tokens with no accessibility violations in ${scheme}`, async ({
+  test(`a toast of each tone floats on the float tokens with no accessibility violations, its dismiss's tooltip shown or not, in ${scheme}`, async ({
     page,
   }) => {
     await page.goto('/')
@@ -287,6 +293,9 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(page.locator('.mc-toast svg')).toHaveCount(5)
     for (const toast of await page.locator('.mc-toast').all())
       await expectFloats(toast, scheme)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.getByRole('button', { name: 'Dismiss' }).first().focus()
+    await expect(page.locator('.mc-tooltip')).toHaveText('Dismiss')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
