@@ -375,6 +375,23 @@ const files = {
       target(shown, 'TILE', rects),
     ]
   },
+  // Every page has a text stamp of its own and no words, so OCR is not run by
+  // default.
+  'stamped.pdf': async (doc) => {
+    const font = await doc.embedFont(StandardFonts.Helvetica)
+    return ['TILE', 'FILE', 'LIFT'].map((text) => {
+      const found = scan(doc, text, [300, 200], 30, 100, 60)
+      found.page.drawText('Downloaded for review', {
+        x: 290,
+        y: 20,
+        font,
+        size: 8,
+        rotate: degrees(90),
+        color: rgb(1, 1, 1),
+      })
+      return found
+    })
+  },
   'thousand-pages.pdf': async (doc) => {
     const font = await doc.embedFont(StandardFonts.Helvetica)
     const targets = []

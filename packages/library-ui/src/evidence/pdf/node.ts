@@ -13,7 +13,8 @@ export async function open(pdf: Uint8Array) {
   // Loaded on a call, since pdf.js probes for a DOM as it loads.
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   return getDocument({
-    data: pdf.slice(),
+    // A plain Uint8Array: pdf.js rejects a Buffer, and a Buffer's slice is a view.
+    data: new Uint8Array(pdf),
     standardFontDataUrl: join(pdfjs, 'standard_fonts/'),
     cMapUrl: join(pdfjs, 'cmaps/'),
     wasmUrl: join(pdfjs, 'wasm/'),

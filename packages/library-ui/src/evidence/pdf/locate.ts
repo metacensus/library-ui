@@ -117,7 +117,7 @@ function valued(value: string): Match {
 
 /**
  * Where `what`, a quote or a number as printed, lies in `pdf`'s text, or in
- * the `words` OCR read on its pages with none, as an anchor `producer` placed
+ * the `words` OCR read on its pages, as an anchor `producer` placed
  * by `locate`, or why it was not found. When several occurrences rank best,
  * the anchor marks the first, with a confidence of one over their count, times
  * the least certainty of any OCR words it spans.

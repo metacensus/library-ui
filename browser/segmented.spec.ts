@@ -1,8 +1,12 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement, type ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
 import { SegmentedControl } from '@metacensus/library-ui'
+import {
+  expectChoiceAxe,
+  expectNullAndUndefinedValue,
+  type ChoiceHarness,
+} from './rules/choice'
 import { expectSteadyWidth } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
@@ -146,27 +150,6 @@ test('before hydration, a click and an arrow key check an option, styled from th
   await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
 })
 
-test('with value null, nothing is checked and a click reports without checking', async ({
-  page,
-}) => {
-  await mount(page, { value: null })
-  await expect(page.locator('input:checked')).toHaveCount(0)
-  await page.getByText('Month').click()
-  expect(await calls(page)).toEqual([['month']])
-  await expect(page.locator('input:checked')).toHaveCount(0)
-  await mount(page, { value: 'month' })
-  await expect(radio(page, 'Month')).toBeChecked()
-})
-
-test('with value undefined, a click checks the option', async ({ page }) => {
-  await page.evaluate((span) => {
-    const { ui, h, mount } = window.harness
-    return mount(h(ui.SegmentedControl, { ...span, value: undefined }))
-  }, span)
-  await page.getByText('Month').click()
-  await expect(radio(page, 'Month')).toBeChecked()
-})
-
 test('arrows skip a disabled option, and a disabled group checks nothing', async ({
   page,
 }) => {
@@ -209,10 +192,29 @@ for (const hydrated of [true, false]) {
   })
 }
 
-test('axe passes with none, one and a disabled option chosen, and in an invalid Field, in light and dark', async ({
-  page,
-}) => {
-  for (const [state, props] of [
+const choice: ChoiceHarness = {
+  mount: (page, props) => mount(page, props),
+  mountInField: (page, error) =>
+    page.evaluate(
+      ({ span, error }) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Span'),
+            h(ui.Field, {
+              error,
+              children: h(ui.SegmentedControl, span),
+            }),
+          ),
+        )
+      },
+      { span, error },
+    ),
+  group: 'Span',
+  option: { name: 'Month', value: 'month' },
+  states: [
     ['none chosen', { value: null }],
     ['one chosen', { defaultValue: 'week' }],
     [
@@ -225,44 +227,19 @@ test('axe passes with none, one and a disabled option chosen, and in an invalid 
       },
     ],
     ['the group disabled', { disabled: true }],
-  ] as const) {
-    await mount(page, props)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state}, ${scheme}`,
-      ).toEqual([])
-    }
-  }
-  await page.evaluate((span) => {
-    const { ui, h, mount } = window.harness
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Span'),
-        h(ui.Field, {
-          error: 'Pick a span',
-          children: h(ui.SegmentedControl, span),
-        }),
-      ),
-    )
-  }, span)
-  await expect(
-    page.getByRole('group', { name: 'Span' }),
-  ).toHaveAccessibleDescription('Pick a span')
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      `invalid, ${scheme}`,
-    ).toEqual([])
-  }
+  ],
+}
+
+test('with value null, nothing is checked and a click reports without checking; with value undefined, a click checks', async ({
+  page,
+}) => {
+  await expectNullAndUndefinedValue(page, choice)
+})
+
+test('axe passes with none, one and a disabled option chosen, and in an invalid Field, in light and dark', async ({
+  page,
+}) => {
+  await expectChoiceAxe(page, choice)
 })
 
 test('the label sits 0.375rem above the row, its text at the row’s start', async ({
