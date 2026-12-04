@@ -1,25 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
+import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 import { expect, test, type Page } from '@playwright/test'
+import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
+import { exported, modeOf } from '../sampler/src/pages'
 
 test.use({
   baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
 })
 
 const dist = join(import.meta.dirname, '../sampler/dist')
-
-/**
- * The mode `modeOf` in `sampler/src/pages.ts` gives a path. That module reads
- * Vite's glob, which Node cannot load, so this says the rule again from the
- * criteria, and a disagreement fails the page's test.
- */
-const modeOf = (path: string) =>
-  /^\/apps(\/|$)/.test(path)
-    ? 'Pretend app'
-    : /^\/sketches(\/|$)/.test(path)
-      ? 'Sketch'
-      : 'Catalogue'
 
 /** The path of each page the sampler builds, `/` among them. */
 const pages: string[] = []
@@ -162,6 +153,77 @@ test('each mode’s banner differs in fill and in edge', async ({ page }) => {
   }
   expect(new Set(looks.map(({ fill }) => fill)).size).toBe(3)
   expect(new Set(looks.map(({ edge }) => edge)).size).toBe(3)
+})
+
+/** Each element's catalogue page, read from its source as the contract writes it. */
+const sources = join(import.meta.dirname, '../sampler/src/pages')
+const catalogue = readdirSync(sources)
+  .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
+  .map((file) => {
+    const source = readFileSync(join(sources, file), 'utf8')
+    const element = /^export const shows = \[\s*'([^']+)'/m.exec(source)![1]!
+    return {
+      path: `/${file.slice(0, -'.astro'.length)}`,
+      element,
+      family: FAMILIES.find(({ id }) => id === FAMILY_OF[element])!.name,
+      rule: exported(source, 'rule')!,
+      sections: (['Variants', 'States'] as const).filter((heading) =>
+        source.includes(`slot="${heading.toLowerCase()}"`),
+      ),
+    }
+  })
+
+for (const { path, element, family, rule, sections } of catalogue) {
+  test(`${path} renders ${element}'s catalogue page, beside the catalogue`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    const main = page.locator('main')
+    await expect(main.locator(':scope > h1')).toHaveText([element])
+    await expect(main.locator(':scope > h1 + .family')).toHaveText(family)
+    await expect(main.locator(':scope > .rule')).toHaveText(rule)
+    await expect(main.locator(':scope > section > h2')).toHaveText(sections)
+    for (const section of await main.locator(':scope > section').all()) {
+      const examples = section.locator(':scope > section')
+      expect(await examples.count()).toBeGreaterThan(0)
+      await expect(examples.locator(':scope > h3')).toHaveCount(
+        await examples.count(),
+      )
+    }
+
+    const nav = page.getByRole('navigation', { name: 'Catalogue', exact: true })
+    await expect(nav.locator('summary')).toHaveText(
+      FAMILIES.map(({ name }) => name),
+    )
+    await expect(nav.locator('details[open] > summary')).toHaveText([family])
+    await expect(nav.locator('[aria-current="page"]')).toHaveText([element])
+    await expect(
+      page.getByRole('navigation', { name: 'Sampler', exact: true }),
+    ).toHaveCount(0)
+  })
+}
+
+test('/ lists every catalogue page under its family, in FAMILIES order, by name', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const families = page.locator('#elements > section')
+  await expect(families.locator(':scope > h2')).toHaveText(
+    FAMILIES.map(({ name }) => name),
+  )
+  for (const [i, { name }] of FAMILIES.entries()) {
+    const pages = catalogue
+      .filter(({ family }) => family === name)
+      .sort((a, b) => a.element.localeCompare(b.element))
+    const cards = families.nth(i).getByRole('link')
+    await expect(cards.locator('h3')).toHaveText(
+      pages.map(({ element }) => element),
+    )
+    for (const [j, { path, rule }] of pages.entries()) {
+      await expect(cards.nth(j)).toHaveAttribute('href', path)
+      await expect(cards.nth(j).locator('p')).toHaveText(rule)
+    }
+  }
 })
 
 /** Waits for the network to settle, but never past what an assertion needs. */

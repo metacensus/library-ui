@@ -1,23 +1,36 @@
 /// <reference types="vite/client" />
 
-// The glob is lazy, so the layout can read this without importing the pages
-// that import the layout.
+import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 
-type Page = { name: string; label: string; href: string }
+/** The page file name an element's published name gives, in kebab case: a
+ *  path prefix dropped before a capital, kept before a lowercase binding, so
+ *  `organization/organizationJsonLd` stays apart from `OrganizationJsonLd`. */
+export const slug = (name: string) =>
+  name
+    .replace(/^[^/]+\/(?=[A-Z])/, '')
+    .replace(/[./_]/g, '-')
+    .replace(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g, '-')
+    .toLowerCase()
 
-const LABELS: Record<string, string> = { pdf: 'PDF reader', css: 'CSS' }
+/** The element whose page a file name, less `.astro`, is. */
+export const elementOf = (file: string) =>
+  Object.keys(FAMILY_OF).find((name) => slug(name) === file)
 
-export const pages: Page[] = Object.keys(import.meta.glob('./pages/*.astro'))
-  .map((path) => path.slice('./pages/'.length, -'.astro'.length))
-  .filter((name) => name !== 'index')
-  .sort(
-    (a, b) => Number(b === 'pdf') - Number(a === 'pdf') || a.localeCompare(b),
-  )
-  .map((name) => ({
-    name,
-    label: LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1),
-    href: `/${name}`,
+/** Each family in `FAMILIES` order, holding its elements by name. */
+export const byFamily = <T extends { element: string }>(elements: T[]) =>
+  FAMILIES.map((family) => ({
+    ...family,
+    elements: elements
+      .filter(({ element }) => FAMILY_OF[element] === family.id)
+      .sort((a, b) => a.element.localeCompare(b.element)),
   }))
+
+/** A page's one-line `export const <name> = '…'`, read from its source, so an
+ *  index lists the page without importing it, or its styles with it. */
+export const exported = (source: string, name: string) =>
+  source.match(
+    new RegExp(String.raw`^export const ${name} =\s*(['"])(.*?)\1`, 'm'),
+  )?.[2]
 
 export type Mode = 'Catalogue' | 'Pretend app' | 'Sketch'
 
