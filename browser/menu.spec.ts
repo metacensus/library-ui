@@ -23,6 +23,8 @@ const actions = {
 }
 
 type Mount = {
+  /** Draws the trigger as an icon, named `Actions` by `label`. */
+  icon?: boolean
   selected?: string[]
   align?: 'start' | 'end'
   place?: Record<string, string>
@@ -31,9 +33,9 @@ type Mount = {
 /** Mounts the Actions menu between two links, in a box styled `place`, its
  *  calls logged to `window.calls`. Given `selected`, it is controlled, and
  *  each change renders it again with the new set. */
-const mount = (page: Page, { selected, align, place }: Mount = {}) =>
+const mount = (page: Page, { icon, selected, align, place }: Mount = {}) =>
   page.evaluate(
-    ({ actions, selected, align, place }) => {
+    ({ actions, icon, selected, align, place }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const render = (selected?: string[]) =>
@@ -48,6 +50,7 @@ const mount = (page: Page, { selected, align, place }: Mount = {}) =>
               { style: place },
               h(ui.Menu, {
                 ...actions,
+                ...(icon && { trigger: h(ui.SlidersIcon), label: 'Actions' }),
                 align,
                 ...(selected
                   ? {
@@ -65,7 +68,7 @@ const mount = (page: Page, { selected, align, place }: Mount = {}) =>
         )
       return render(selected)
     },
-    { actions, selected, align, place },
+    { actions, icon, selected, align, place },
   )
 
 const unhydrated = (page: Page) =>
@@ -84,6 +87,7 @@ const item = (page: Page, name: string) =>
     .getByRole('menuitem', { name })
     .or(page.getByRole('menuitemcheckbox', { name }))
 const calls = (page: Page) => page.evaluate(() => window.calls)
+const tooltip = (page: Page) => page.locator('.mc-tooltip')
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -340,4 +344,49 @@ test('a selected item says it is checked in words, and one that is not does not'
   await expect(
     expectSaidInWords(item(page, 'Duplicate'), 'checked'),
   ).rejects.toThrow(/said in words/)
+})
+
+test('given `label`, the trigger shows it as a Tooltip on focus and hover, named by it alone, and opens the menu', async ({
+  page,
+}) => {
+  await mount(page, { icon: true })
+  await trigger(page).focus()
+  await expect(tooltip(page)).toHaveText('Actions')
+  await expect(trigger(page)).toHaveAccessibleName('Actions')
+  await expect(trigger(page)).toHaveAccessibleDescription('')
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeVisible()
+  await expect(tooltip(page)).toBeHidden()
+  await page.keyboard.press('Escape')
+  await trigger(page).blur()
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toHaveText('Actions')
+  await page.mouse.move(1, 1)
+  await expect(tooltip(page)).toBeHidden()
+})
+
+test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
+  await mount(page)
+  await trigger(page).focus()
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  // Longer than the 500 ms a tooltip waits for the pointer.
+  await page.waitForTimeout(800)
+  await expect(tooltip(page)).toHaveCount(0)
+})
+
+test('axe passes with the tooltip shown, in light and dark', async ({
+  page,
+}) => {
+  await mount(page, { icon: true })
+  await trigger(page).focus()
+  await expect(tooltip(page)).toBeVisible()
+  await schemes(page, async (scheme) => {
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
+  })
 })

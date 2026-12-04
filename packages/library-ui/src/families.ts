@@ -53,6 +53,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Reveal: 'foundations',
   AlertIcon: 'foundations',
   CheckIcon: 'foundations',
+  ChevronLeftIcon: 'foundations',
+  ChevronRightIcon: 'foundations',
   CloseIcon: 'foundations',
   MinusIcon: 'foundations',
   PlusIcon: 'foundations',

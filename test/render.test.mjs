@@ -280,6 +280,8 @@ const STATIC = {
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
   AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
+  ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
+  ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },

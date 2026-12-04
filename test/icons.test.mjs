@@ -122,6 +122,9 @@ test("no inline svg in package source but the icons, the brand, a PDF overlay, a
  *  symbols and dingbats (which hold every check and cross), the multiplication
  *  sign and the n-ary times operator. */
 const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿]/u
+/** The single angle quotes and the minus sign, refused only as written: the
+ *  PDF text code matches an escaped minus sign in the text it reads. */
+const SPELLED = /[‹›−]/u
 
 const unescaped = (text) =>
   text.replace(
@@ -132,19 +135,25 @@ const unescaped = (text) =>
     },
   )
 
-const glyphs = (text) => [...unescaped(text)].filter((c) => GLYPH.test(c))
+const glyphs = (text) => [
+  ...[...unescaped(text)].filter((c) => GLYPH.test(c)),
+  ...[...text].filter((c) => SPELLED.test(c)),
+]
 
 test('glyphs finds a character used as an icon, spelled or escaped, and no other', () => {
-  for (const c of ['→', '✓', '✕', '×', '◉', '⚙']) {
+  for (const c of ['→', '✓', '✕', '×', '◉', '⚙', '‹', '›', '−']) {
     assert.deepEqual(glyphs(`a ${c} b`), [c], c)
   }
   assert.deepEqual(glyphs("content: '\\2192'"), ['→'])
   assert.deepEqual(glyphs("'\\u2713'"), ['✓'])
   assert.deepEqual(glyphs("'\\u{1F600}\\u{2715}'"), ['✕'])
-  assert.deepEqual(glyphs("an em dash —, an ellipsis …, ·, '\\27'"), [])
+  assert.deepEqual(
+    glyphs("an em dash —, an ellipsis …, ·, '\\27', a read '\\u2212'"),
+    [],
+  )
 })
 
-test('no arrow, dingbat, geometric shape, check or multiplication character in package source or a CSS content value', () => {
+test('no arrow, dingbat, geometric shape, check, multiplication, angle quote or minus character in package source or a CSS content value', () => {
   const found = sources('.ts', '.tsx', '.astro', '.mjs', '.css').flatMap(
     ({ file, text }) =>
       glyphs(file.endsWith('.css') ? text.replace(/\/\*.*?\*\//gs, '') : text)
