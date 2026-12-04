@@ -120,6 +120,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ToggleGroup: 'controls',
   Tooltip: 'controls',
 
+  Card: 'surfaces',
   Chip: 'surfaces',
   DisclosureCard: 'surfaces',
   Dialog: 'surfaces',

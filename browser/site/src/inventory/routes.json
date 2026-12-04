@@ -3,6 +3,10 @@
     "audience": "The browser suite",
     "purpose": "Compose the shared layout components as a site's layout would"
   },
+  "/card": {
+    "audience": "The browser suite",
+    "purpose": "Render a collapsible Card on the server, for the spec that opens it with JS disabled"
+  },
   "/disclosure": {
     "audience": "The browser suite",
     "purpose": "Render a DisclosureCard on the server, for the spec that opens it with JS disabled"
