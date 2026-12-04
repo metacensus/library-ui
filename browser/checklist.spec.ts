@@ -29,7 +29,7 @@ const mount = (page: Page, togglable: boolean) =>
                 'aria-label': 'Togglable',
                 onToggle: (index: number, done: boolean) => {
                   window.calls.push([index, done])
-                  render(
+                  void render(
                     items.map((item, i) =>
                       i === index ? { ...item, done } : item,
                     ),
@@ -38,7 +38,7 @@ const mount = (page: Page, togglable: boolean) =>
               }),
           ),
         )
-      render(steps)
+      return render(steps)
     },
     { steps, togglable },
   )

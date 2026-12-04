@@ -13,7 +13,7 @@ const mount = async (page: Page, below = true, still?: 'stored') => {
       if (still) localStorage.setItem('mc-motion', 'still')
       // As a consumer's <head> does, before the page draws.
       new Function(ui.displayScript)()
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -116,10 +116,12 @@ test('a Reveal above the view at hydration stays shown as it is scrolled back to
   await page.evaluate(async () => {
     const { ui, h, mount } = window.harness
     const spacer = h('div', { key: 'spacer', style: { height: '300vh' } })
-    mount(h('main', null, h('div', { key: 'above' }), spacer))
+    await mount(h('main', null, h('div', { key: 'above' }), spacer))
     await new Promise(requestAnimationFrame)
     window.scrollTo(0, document.body.scrollHeight)
-    mount(h('main', null, h(ui.Reveal, { key: 'above' }, 'Passed'), spacer))
+    return mount(
+      h('main', null, h(ui.Reveal, { key: 'above' }, 'Passed'), spacer),
+    )
   })
   await reported(first(page))
   await expect(first(page)).toHaveAttribute('class', 'mc-reveal')
@@ -134,7 +136,7 @@ const box = async (page: Page, spacer: string) => {
   await page.goto('/')
   await page.evaluate((spacer) => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,

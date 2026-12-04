@@ -72,7 +72,7 @@ async function resolveOn(
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       window.resolved = undefined
-      mount(
+      return mount(
         h(pdf.PdfPage, {
           key,
           source: { url, sha256 },

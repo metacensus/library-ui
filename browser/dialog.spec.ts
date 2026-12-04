@@ -16,7 +16,11 @@ async function show(page: Page, opts: Opts) {
           'main',
           null,
           h('h1', null, 'Page'),
-          h('button', { id: 'opener', onClick: () => render(true) }, 'Open'),
+          h(
+            'button',
+            { id: 'opener', onClick: () => void render(true) },
+            'Open',
+          ),
           h(
             ui.Dialog,
             {
@@ -24,7 +28,7 @@ async function show(page: Page, opts: Opts) {
               open,
               onClose: () => {
                 window.calls.push(['close'])
-                render(false)
+                void render(false)
               },
             } as never,
             h('p', null, 'Body'),
@@ -33,7 +37,7 @@ async function show(page: Page, opts: Opts) {
         ),
       )
     ;(window as unknown as { rerender: typeof render }).rerender = render
-    render(opts.open)
+    return render(opts.open)
   }, opts)
 }
 
@@ -94,7 +98,9 @@ test('a press on the backdrop closes it; a drag out from inside does not', async
 test('parent closing it does not call onClose', async ({ page }) => {
   await show(page, { open: true, title: 'Note' })
   await page.evaluate(() =>
-    (window as unknown as { rerender: (o: boolean) => void }).rerender(false),
+    (window as unknown as { rerender: (o: boolean) => Promise<void> }).rerender(
+      false,
+    ),
   )
   await expect(dialog(page)).toBeHidden()
   await expect.poll(() => calls(page)).toBe(0)
