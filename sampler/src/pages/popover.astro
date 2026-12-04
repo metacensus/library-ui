@@ -1,0 +1,26 @@
+---
+import Example from '../components/Example.astro'
+import { About, Help } from '../controls/Popovers.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Popover']
+export const rule =
+  'Popover shows a small panel of explanation beside its trigger; a list of actions is a Menu, and a decision that blocks the page is a Dialog.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="trigger, children; label; variant; align; className">
+  <Fragment slot="variants">
+    <Example id="about" title="About this data">
+      <About client:load />
+    </Example>
+    <Example id="help" title="Help">
+      <Help client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .sampler-popover {
+    max-width: 20rem;
+  }
+</style>
