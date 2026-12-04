@@ -281,7 +281,7 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 ### Tone roles
 
-`--mc-tone-<tone>-fill` and `--mc-tone-<tone>-ink` say what a toned element means, each a tint pair, 4.5:1 in light and dark. A toned element reads these, never a tint pair.
+`--mc-tone-<tone>-fill` and `--mc-tone-<tone>-ink` say what a toned element means, each a tint pair, 4.5:1 in light and dark. An element that takes a tone reads these, not a tint pair.
 
 | Tone       | Meaning                            | Pair   |
 | ---------- | ---------------------------------- | ------ |

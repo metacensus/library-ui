@@ -18,7 +18,7 @@
   --mc-blue-bold: #0a4a78; /* Deep Ocean */
   --mc-blue-mid: #3d9bd1; /* Azure */
   --mc-blue-tint: #dcedf7; /* Azure Wash */
-  /* Print only: named, and no role uses them. */
+  /* Gold: the caution tint pair only; Chip has no gold. */
   --mc-gold-bold: #c28e2f; /* Ochre Gold */
   --mc-gold-mid: #e0d3a8; /* Champagne Sand */
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
