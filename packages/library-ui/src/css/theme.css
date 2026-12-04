@@ -13,6 +13,7 @@
   --color-mc-line-accent: var(--mc-line-accent);
   --color-mc-fill-solid: var(--mc-fill-solid);
   --color-mc-fill-emphasis: var(--mc-fill-emphasis);
+  --color-mc-fill-check: var(--mc-fill-check);
   --color-mc-action: var(--mc-action);
   --color-mc-action-risk: var(--mc-action-risk);
   --color-mc-ink-on-fill: var(--mc-ink-on-fill);
@@ -32,6 +33,18 @@
   --color-mc-tint-red-ink: var(--mc-tint-red-ink);
   --color-mc-tint-blue-fill: var(--mc-tint-blue-fill);
   --color-mc-tint-blue-ink: var(--mc-tint-blue-ink);
+  --color-mc-tint-gold-fill: var(--mc-tint-gold-fill);
+  --color-mc-tint-gold-ink: var(--mc-tint-gold-ink);
+  --color-mc-tone-positive-fill: var(--mc-tone-positive-fill);
+  --color-mc-tone-positive-ink: var(--mc-tone-positive-ink);
+  --color-mc-tone-progress-fill: var(--mc-tone-progress-fill);
+  --color-mc-tone-progress-ink: var(--mc-tone-progress-ink);
+  --color-mc-tone-caution-fill: var(--mc-tone-caution-fill);
+  --color-mc-tone-caution-ink: var(--mc-tone-caution-ink);
+  --color-mc-tone-problem-fill: var(--mc-tone-problem-fill);
+  --color-mc-tone-problem-ink: var(--mc-tone-problem-ink);
+  --color-mc-tone-neutral-fill: var(--mc-tone-neutral-fill);
+  --color-mc-tone-neutral-ink: var(--mc-tone-neutral-ink);
   --color-mc-mark-solid: var(--mc-mark-solid);
   --color-mc-mark-reversed: var(--mc-mark-reversed);
   --color-mc-arrow-reversed: var(--mc-arrow-reversed);

@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectSaidInWords } from './rules/words'
+import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 
 const steps = [
   { label: 'Draft the codebook', done: true },
@@ -87,6 +89,18 @@ test('togglable, Tab reaches each checkbox, Space and a click on its label toggl
   ])
 })
 
+test('the togglable checkboxes are drawn, on their label’s line, checked or not', async ({
+  page,
+}) => {
+  await mount(page, true)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expectDrawnChoice(box(page, 'Draft the codebook'), 'checked', scheme)
+    await expectDrawnChoice(box(page, 'Field the survey'), 'unchecked', scheme)
+  }
+  await expectChoiceOnFirstLine(box(page, 'Draft the codebook'))
+})
+
 test('axe finds nothing in light or dark, in either mode', async ({ page }) => {
   await mount(page, true)
   for (const scheme of ['light', 'dark'] as const) {
@@ -97,4 +111,21 @@ test('axe finds nothing in light or dark, in either mode', async ({ page }) => {
     })
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
+})
+
+test('each item says done or not done in words, not by its mark alone', async ({
+  page,
+}) => {
+  await mount(page, false)
+  const items = page
+    .getByRole('list', { name: 'Read-only' })
+    .getByRole('listitem')
+  await expectSaidInWords(items.nth(0), ['Done', 'Draft the codebook'])
+  await expect(expectSaidInWords(items.nth(0), 'Not done')).rejects.toThrow(
+    /said in words/,
+  )
+  await expectSaidInWords(items.nth(1), ['Not done', 'Field the survey'])
+  await expect(expectSaidInWords(items.nth(1), 'Done')).rejects.toThrow(
+    /said in words/,
+  )
 })

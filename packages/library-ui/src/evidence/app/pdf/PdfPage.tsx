@@ -40,7 +40,7 @@ type Props = {
   onMarkActivate?: (id: string) => void
   onPageClick?: (point: PdfPoint) => void
   /** A text selection with both ends in this component, once ended, as an
-   *  anchor; null once it is gone. */
+   *  anchor with no body, for the caller to add; null once it is gone. */
   onSelect?: (anchor: PdfAnchor | null) => void
   onError?: (error: PdfError) => void
   className?: string

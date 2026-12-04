@@ -41,7 +41,7 @@ Each element sits in one family, a folder of its own, `src/<family>/`. `FAMILIES
 - **Controls**: `Button` and the form kit (`Field`, `Label`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FieldError`); app: `SearchInput`, `SegmentedControl`.
 - **Surfaces and overlays**: `Chip`, `DisclosureCard` (a native `<details>` card whose summary shows its detail by pointer or keyboard with no JS; `open` sets its state and `onToggle` reports the reader's; print shows every detail); app: `Dialog`, `Drawer`, `Menu`, `Popover`.
 - **Feedback**: `Notice`, `LoadingState`, `EmptyState`, `ErrorState`, `NotFound`.
-- **Navigation and layout**: the chrome, `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children); app: `DisplayControls`, `DisplayChoices`, `useTheme`, `useStill`, `displayScript`, `CiteThisPage`, `SplitView`.
+- **Navigation and layout**: the chrome, `SiteHeader` (`currentPath`, `origin`, `actions`) and `SiteFooter` (`origin`), as [Layout](#layout) says; `Header` (`nav` and `actions` slots, which wrap on a narrow screen; with no `nav`, the `actions` sit at the end of the row), `Footer` (`brand` replaces the linked lockup and its link is the consumer's; `tagline`; link columns as children), `Nav` (`links`), `PageHeader` (`title`, `level`, `breadcrumb`, `breadcrumbLabel`, `status`, `description`, `actions`, `className`), `Rail` (`sections`, `label`, `footer`) and `SectionShell` (`rail` slot, `links`, `label`, the content as children); app: `DisplayControls`, `DisplayChoices`, `useTheme`, `useStill`, `displayScript`, `CiteThisPage`, `SplitView`.
 - **Records**: `DescriptionList` (label–value pairs as a `<dl>`, in as many 12rem columns as its width holds; an empty value shows an em dash), `Checklist` (items done or not done: read-only, each draws its mark and says its state in hidden words, `doneLabel` and `notDoneLabel`; with `onToggle`, each is a native checkbox); `scaleLinear`, `scaleLog`, `scaleTime` and `scaleBand` (functions that map data to pixels: `scale(value)`, with `domain`, `range`, `ticks(count)`, `format(value)` and `invert(px)`; the band scale has `keys` and `bandwidth` in place of the last three, and its `scale(key)` is the band's start). `scaleLinear`'s ticks fall on 1, 2 or 5 × 10^k, and its `nice` option widens the domain to them. `scaleLog`, over a domain above 0 (else a `RangeError`), ticks 1, 2, 5 per decade across up to three decades, and on powers of ten beyond; `count` does not change them, and a domain inside one decade has few; pass your own `ticks` there. `scaleTime`, over UTC, ticks on the starts of a day, a week (Monday), a month, a quarter or a year, whichever is nearest the spacing `count` asks for; its `format` always writes the full date, so pass your own `format` for coarser labels. `format` writes numbers and dates as `locale` does (`en-GB` by default), the same on the server and in the browser. A zero-width domain maps to the middle of the range and has its one value as a tick. A scale is frozen); app: `DataTable`, `ContributorCard` (a person's photo, name, role, flavor chip and bio, whose bio floats open on hover or focus until Escape; the floating card is portaled into `<body>`, so import `tokens.css` and set the theme on `:root`, not on a wrapper).
 - **Evidence**: app: the [PDF](#pdf) reader, at `@metacensus/library-ui/pdf`.
 
@@ -52,11 +52,12 @@ Within a family, each component is in one of two layers:
 - **Static** (`src/<family>/`): the server's HTML does the component's whole job. A reader with no JavaScript gets its content and its function; JS, where present, only enhances, as `Reveal`'s motion or `LoadingState`'s announcement. A callback you pass, such as `onClick` or `onToggle`, is your JS, not the component's.
 - **App** (`src/<family>/app/`): part of its job waits for hydration, such as opening, filtering, choosing or theme switching, or it renders nothing useful on the server. It still renders on the server without throwing.
 
-A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers.
+A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers. A module that renders nothing, such as the PDF anchor, sits in the static layer.
 
 - Marks take `variant`: `auto` (the default: solid on every ground, over a Soft Lavender halo on dark that spills about one mark-height past its box, so its container must not clip it), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
 - `LogoArrowMorph` is a pure function of `progress`, 0 the mark and 1 the arrow; whatever places it owns the timing. Keep it horizontal.
 - `Nav`'s mobile menu is a checkbox and CSS, so it works without JS.
+- `PageHeader` opens a task page and renders inside `main`, so its `<header>` is not the page's banner; it sets no outer margin or width. `title` is the page's one heading, an `h1` unless `level={2}` where the `h1` is elsewhere. `breadcrumb` lists the ancestors only, outermost first, each a plain link: the heading below it is the page, and one ancestor is the way back. `breadcrumbLabel` names the nav ("Breadcrumb"). `status` is one status chip beside the title, `description` a sentence on what to do here, and `actions` the page's buttons and menu, the primary last. It takes the inline size its parent gives it (in a flex row, `flex: 1`), since as a size container it collapses in a content-sized parent. Below 36rem of its own width the actions wrap under the description and the status under the title.
 - `Button` takes `variant`: `primary` (the default; one per view), `secondary`, `text`, `danger` or `inverse`. A solid Garnet fill marks only a risky action: one that destroys, discards, revokes or cannot be undone. A vote, a filter or a choice between options is not risky. `inverse` is a white fill for the call to action on a `--mc-fill-solid` or `--mc-night` ground, where `primary` is the ground's own colour or nearly so. Use it on those grounds only: it reads the same in light and dark, and `secondary` inside `.dark` is its quieter sibling.
 - `Notice` takes `tone`: `alert` (the default, which reads the `--mc-alert-*` roles), `info` (the blue tint) or `success` (the purple tint fill with the accent ink, since the palette has no green). It renders `role="note"`; pass `role="alert"` for an error.
 - `Reveal` (`as`, `delay` in ms) fades its children in and lifts them the first time they scroll into view; a row staggers by giving each a larger `delay`. Its content shows with no JS, at once under `still`, when focused and in print; under `client:visible` it would hydrate in view and show plainly.
@@ -138,7 +139,7 @@ An app's own icons follow the same convention, so they sit with the library's: a
 
 ### Composite controls
 
-A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
+A control is the native element wherever the platform does the job: `Dialog` is a `<dialog>`, `Nav`'s menu a checkbox, the form kit native inputs. `Checkbox` and `RadioGroup` draw their native inputs with the class `mc-choice-input`, alike in every browser; an input a consumer places itself takes the class, as a child of an `.mc-choice` row, and its spec calls `expectDrawnChoice` from `browser/rules/choice.ts`. A composite control, whose parts share focus, selection or an overlay, wraps [React Aria Components](https://react-spectrum.adobe.com/react-aria/). React Aria carries its keyboard, screen-reader and internationalization behaviour. Import the control from library-ui, never from React Aria: its props are library-ui's own and its classes are `mc-` classes, so React Aria can change under it.
 
 React Aria is ES modules free of side effects, so a bundler ships it only to a page that imports a composite control. A wrapped control renders on the server like the rest: `test/render.test.mjs` lets React Aria, and its strings package `@internationalized`, read a browser global while rendering only on a line that probes for it (`typeof window`), and throws on any other read, so each wrapped control must render under it.
 
@@ -151,6 +152,10 @@ To add one, import React Aria by component (`react-aria-components/RadioGroup`),
 ### Steady width
 
 A label's weight changes only through `SteadyText`, an internal helper that renders the string once and reserves its bold width with a hidden copy, so choosing a segment or moving the current link moves nothing beside it. The weight is set on the helper's span, never on the element, so a label that is not a string stays regular. The selected `SegmentedControl` segment, `SectionShell`'s current link and `Nav`'s current link at 48rem and wider turn bold, each a label that sets its own element's width. A new element whose label turns bold does the same, and its spec calls `expectSteadyWidth` (`browser/rules/steady.ts`). A row or card, whose width is its container's, shows selection by colour, fill or a bar, never by weight: `Rail`'s current link and `Nav`'s rows under 48rem do.
+
+### State in words
+
+A state is said in words, never by colour alone. An element that shows done, loading, sorted, chosen, selected or current by a colour, a fill, a bar or a weight also says it to a person who cannot see that: in its text, in visually hidden text, in its accessible name or description, or in the state its role announces (`checked`, `selected`, `aria-current`, `aria-sort`). `Checklist` says "Done" or "Not done", `LoadingState` its label, `DataTable`'s sorted column its `aria-sort`, `SegmentedControl`'s chosen option and `Menu`'s selected items `checked`, and the current link in `Nav`, `Rail` and `SectionShell` its `aria-current`. A new element that carries a state does the same, and its spec calls `expectSaidInWords` (`browser/rules/words.ts`), which passes when the words are there and fails on a state that is a colour alone.
 
 ## Layout
 
@@ -197,7 +202,7 @@ export const GET = () =>
 - `<PdfPage source={…} page={12} crop={anchor} label="…" marks={[…]} />` draws one page, cropped to an anchor's quads plus 30 pt or whole, with marks that stay on their glyphs at every width and DPR. Import `@metacensus/library-ui/pdf.css` beside `tokens.css`.
 - `<PdfReader source={…} marks={[…]} target={{ mark: id }} jump={n} className="h-full" />` scrolls the whole document inside its frame, which sets its height: a toolbar, zoom from 50% to 400% of fit width, and the reader's place kept through zoom and resize. `target` scrolls on load, when it changes, and when `jump` does.
 - Print shows only the pages drawn as it starts, those near the view; the rest print as empty frames.
-- A stored mark is a `PdfAnchor`, whose JSON Schema is `@metacensus/library-ui/pdf/anchor.schema.json`, and `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
+- A stored mark is a `PdfAnchor`, a W3C Web Annotation: its `target` says where the mark lies, and its optional `body` who placed it and how. Its Zod schema is `PdfAnchor` from `@metacensus/library-ui/pdf/anchor`, and the JSON Schema generated from it is `@metacensus/library-ui/pdf/anchor.schema.json`. Importing the Zod schema, or type-checking against `./pdf`, needs `zod` ^4.6.7, an optional peer; `./pdf` loads none at run time. `quadFromRect` and `quadsFromFractions` convert user-space rects and fractions of the displayed page into its quads.
 - Serve `dist/pdf-assets/` (the worker, wasm, cmaps, standard fonts and the ICC profiles for CMYK pages) from your own origin, copied again on each upgrade since pdf.js refuses a worker of another version, and name its URL once per page with `configurePdf({ assets: '/pdfjs/' })`. The page's CSP needs `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'`, and no `unsafe-eval`.
 
 ## Brand tokens
@@ -216,7 +221,7 @@ Roles resolve light or dark by the OS setting. `.dark` or `.light` on any elemen
 
 ### Palette
 
-Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Golds are named for print and no role uses them.
+Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Gold carries the caution tint.
 
 | Family   | Bold      | Mid       | Tint      |
 | -------- | --------- | --------- | --------- |
@@ -244,6 +249,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-line-accent`        | purple mid   | purple mid                  |
 | `--mc-fill-solid`         | purple bold  | purple bold                 |
 | `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
+| `--mc-fill-check`         | purple bold  | purple mid                  |
 | `--mc-action`             | purple bold  | purple bold                 |
 | `--mc-action-risk`        | red bold     | red bold                    |
 | `--mc-ink-on-fill`        | white        | white                       |
@@ -266,6 +272,8 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 `--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
 
+`--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
+
 `--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
 
 `--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
@@ -274,7 +282,19 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts: bold at 18% over the ground is the fill, mid is the ink and border. Purple's ink is its tint instead, since its mid falls under 4.5:1 on that fill.
 
-`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red` and `blue`. The border takes the ink. Gold has no pair; it is print only.
+`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red`, `blue` and `gold`. The border takes the ink. Gold's light fill is its mid, since its tint is 1.07:1 on white, and its light ink is bold 45% into night.
+
+### Tone roles
+
+`--mc-tone-<tone>-fill` and `--mc-tone-<tone>-ink` say what a toned element means, each a tint pair, 4.5:1 in light and dark. An element that takes a tone reads these, not a tint pair.
+
+| Tone       | Meaning                            | Pair   |
+| ---------- | ---------------------------------- | ------ |
+| `positive` | done as expected                   | purple |
+| `progress` | under way                          | blue   |
+| `caution`  | usable, but look again             | gold   |
+| `problem`  | blocked or wrong; someone must act | red    |
+| `neutral`  | no judgement yet                   | grey   |
 
 ### Slate Mist
 

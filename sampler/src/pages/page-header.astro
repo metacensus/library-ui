@@ -1,0 +1,101 @@
+---
+import { Button, Chip, Menu, PageHeader } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['PageHeader']
+export const rule =
+  'PageHeader opens a task page with its breadcrumb, its one heading, its status, a sentence on what to do and its actions, and renders inside main.'
+
+const crumbs = [
+  { href: '#studies', label: 'Studies' },
+  { href: '#tasks', label: 'Tasks' },
+]
+const items = [
+  { id: 'rename', label: 'Rename' },
+  { id: 'archive', label: 'Archive' },
+]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="title, level, breadcrumb, breadcrumbLabel, status, description, actions, className"
+>
+  <Fragment slot="variants">
+    <p class="note">Each is shown at level 2: this page's h1 is the element's name above.</p>
+    <Example id="with-breadcrumb" title="With a breadcrumb">
+      <div class="frame">
+        <PageHeader
+          level={2}
+          title="Severe toxicity by genotype"
+          breadcrumb={crumbs}
+          description="Check each genotype group against the paper, then approve."
+        />
+      </div>
+    </Example>
+    <Example id="without-breadcrumb" title="Without a breadcrumb">
+      <div class="frame">
+        <PageHeader
+          level={2}
+          title="Severe toxicity by genotype"
+          description="Check each genotype group against the paper, then approve."
+        />
+      </div>
+    </Example>
+    <Example id="status" title="With a status">
+      <div class="frame">
+        <PageHeader level={2} title="Severe toxicity by genotype" breadcrumb={crumbs}>
+          <Chip slot="status" family="blue">In review</Chip>
+        </PageHeader>
+      </div>
+    </Example>
+    <Example id="actions" title="With actions, the primary last">
+      <div class="frame">
+        <PageHeader
+          level={2}
+          title="Severe toxicity by genotype"
+          breadcrumb={crumbs}
+          description="Check each genotype group against the paper, then approve."
+        >
+          <Chip slot="status" family="blue">In review</Chip>
+          <Fragment slot="actions">
+            <!-- #240 adds the IconButton here. -->
+            <Button variant="secondary" href="#share">Share</Button>
+            <Menu client:load trigger="More" items={items} />
+            <Button href="#approve">Approve</Button>
+          </Fragment>
+        </PageHeader>
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Under 36rem of its own width">
+      <div class="frame narrow">
+        <PageHeader
+          level={2}
+          title="Severe toxicity by genotype"
+          breadcrumb={crumbs}
+          description="Check each genotype group against the paper, then approve."
+        >
+          <Chip slot="status" family="blue">In review</Chip>
+          <Fragment slot="actions">
+            <Button variant="secondary" href="#share">Share</Button>
+            <Button href="#approve">Approve</Button>
+          </Fragment>
+        </PageHeader>
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    padding: 1rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .narrow {
+    max-width: 30rem;
+  }
+</style>

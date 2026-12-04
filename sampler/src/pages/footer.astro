@@ -1,0 +1,60 @@
+---
+import { Footer } from '@metacensus/library-ui'
+import AstroFooter from '@metacensus/library-ui-astro/Footer.astro'
+import { FOOTER_COLUMNS } from '@metacensus/library-ui/site-links'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Footer', 'Footer.astro']
+export const rule =
+  'Footer closes a page with the lockup, a tagline and its own columns; a site that wants the MetaCensus columns and licence uses SiteFooter.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="homeHref, brand, tagline, children, className">
+  <Fragment slot="variants">
+    <Example id="columns" title="With the site's columns">
+      <div class="frame">
+        <Footer tagline="A tagline.">
+          {
+            FOOTER_COLUMNS.map((column) => (
+              <nav class="mc-footer-column">
+                <h2 class="mc-footer-heading">{column.label}</h2>
+                {column.links.map((link) => (
+                  <a href={link.href}>{link.label}</a>
+                ))}
+              </nav>
+            ))
+          }
+        </Footer>
+      </div>
+    </Example>
+    <Example id="brand" title="A brand slot replaces the lockup and its link">
+      <div class="frame">
+        <Footer tagline="Another tagline.">
+          <a slot="brand" href="/mine">Our own brand</a>
+          <nav class="mc-footer-column">
+            <h2 class="mc-footer-heading">One column</h2>
+            <a href="/x">A link</a>
+          </nav>
+        </Footer>
+      </div>
+    </Example>
+    <Example id="astro" title="Footer.astro" props="origin">
+      <div class="frame"><AstroFooter /></div>
+      <p class="note">It renders SiteFooter.</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="bare" title="No brand slot or columns, with its own home link">
+      <div class="frame"><Footer homeHref="/elsewhere" /></div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+</style>
