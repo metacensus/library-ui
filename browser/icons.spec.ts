@@ -9,7 +9,7 @@ test('an icon beside text is 1.25em, and stays on the line', async ({
 }) => {
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'p',
         { id: 'line', style: { fontSize: '20px' } },

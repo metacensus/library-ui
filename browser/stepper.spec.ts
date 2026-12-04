@@ -8,7 +8,7 @@ const mount = (page: Page, current: number) =>
   page.evaluate(
     ({ steps, current }) => {
       const { ui, h, mount } = window.harness
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -213,7 +213,7 @@ test('it fills a shrink-to-fit parent, a flex row and a PageHeader status, and s
     const { ui, h, mount } = window.harness
     const stepper = (label: string) =>
       h(ui.Stepper, { label, steps, current: 1 })
-    mount(
+    return mount(
       h(
         'main',
         null,

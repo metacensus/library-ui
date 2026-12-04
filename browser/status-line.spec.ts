@@ -19,7 +19,7 @@ const show = (page: Page, state: State, words: string) =>
       const { ui, h, mount } = window.harness
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
-      mount(
+      return mount(
         h(
           'main',
           null,

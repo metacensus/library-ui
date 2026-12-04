@@ -63,6 +63,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ['browser/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     files: ['packages/**', 'sampler/src/**', 'browser/**'],
     ignores: ['sampler/src/sketches/**'],
     rules: restrict(engine),

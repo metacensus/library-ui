@@ -31,7 +31,7 @@ const mount = (page: Page) =>
           }),
         ),
       )
-    render(false)
+    return render(false)
   })
 
 const toggle = (page: Page) =>

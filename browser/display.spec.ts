@@ -7,7 +7,7 @@ const mount = (page: Page) =>
   page.evaluate(() => {
     const { ui, h, mount } = window.harness
     new Function(ui.displayScript)()
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -166,7 +166,7 @@ test('under .still the moving halo is hidden and the still one shown', async ({
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(h('main', null, h(ui.MetaCensusMark), h(ui.DisplayControls)))
+    return mount(h('main', null, h(ui.MetaCensusMark), h(ui.DisplayControls)))
   })
   const shown = (layer: string) =>
     page
@@ -183,7 +183,7 @@ const mountRail = (page: Page, corner: boolean) =>
   page.evaluate((corner) => {
     const { ui, h, mount } = window.harness
     new Function(ui.displayScript)()
-    mount(
+    return mount(
       h(
         'main',
         null,

@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
         { style: { background, padding: '1rem' } },
         button(name, { variant: 'inverse' }),
       )
-    mount(
+    return mount(
       h(
         'main',
         null,
