@@ -1479,11 +1479,20 @@ test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in li
   }
 })
 
-test('the series role holds 3:1 on the card in light and dark', () => {
+test('the series roles hold 3:1 on the card in light and dark, and --mc-series is the first', () => {
   for (const dark of [false, true]) {
-    const series = resolve('var(--mc-series)', dark)
     const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(series, card) >= 3, dark ? 'dark' : 'light')
+    for (const role of ['series', 'series-1', 'series-2', 'series-3']) {
+      const series = resolve(`var(--mc-${role})`, dark)
+      assert.ok(
+        contrast(series, card) >= 3,
+        `${role} ${dark ? 'dark' : 'light'}`,
+      )
+    }
+    assert.equal(
+      resolve('var(--mc-series)', dark),
+      resolve('var(--mc-series-1)', dark),
+    )
   }
 })
 
