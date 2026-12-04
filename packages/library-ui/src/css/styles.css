@@ -246,6 +246,7 @@
     gap: 0.75rem;
   }
   .mc-page-header-titles {
+    flex: 1;
     min-width: 0;
   }
   .mc-page-header-title {
