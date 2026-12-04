@@ -1,0 +1,77 @@
+---
+import { EntityRef } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['EntityRef']
+export const rule =
+  'EntityRef links a thing a sentence names to its page, says its kind and previews a few facts on hover, focus or a long press; a name for an icon is a Tooltip, and anything longer, or clickable, is a Popover.'
+
+// The name goes as `children`, a prop: an island's slot reaches React as
+// markup, and EntityRef's name is a string.
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="href, kind, children (the name), facts, status: { tone, label }, linkProps"
+>
+  <Fragment slot="variants">
+    <Example id="paper" title="A paper">
+      <p>
+        The dosing rule comes from
+        <EntityRef
+          client:visible
+          href="#paper"
+          kind="Paper"
+          facts={['Example, Sample and Placeholder, 2026', '2 pages']}
+          children="Genotype-guided fluoropyrimidine dosing"
+        />, read before the extraction.
+      </p>
+    </Example>
+    <Example id="task" title="A task with a status">
+      <p>
+        Its counts wait on
+        <EntityRef
+          client:visible
+          href="#task"
+          kind="Task"
+          facts={['Assigned to Casey Sample 3', 'Due in four days']}
+          status={{ tone: 'progress', label: 'In progress' }}
+          children="Check the toxicity table"
+        />.
+      </p>
+    </Example>
+    <Example id="person" title="A person">
+      <p>
+        Ask
+        <EntityRef
+          client:visible
+          href="#person"
+          kind="Person"
+          facts={['Survey steward', 'Looks after the health surveys']}
+          children="Alex Sample 1"
+        /> about the licence.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="plain" title="With no facts and no status">
+      <p>
+        A plain link, with no preview:
+        <EntityRef client:visible href="#plain" kind="Paper" children="Dosing by genotype" />.
+      </p>
+    </Example>
+    <Example id="no-js" title="Before hydration">
+      <p>
+        With no directive it is a link named
+        <EntityRef
+          href="#no-js"
+          kind="Paper"
+          facts={['2 pages']}
+          children="Dosing by genotype"
+        />, its kind hidden in its name; the preview opens once hydrated.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
