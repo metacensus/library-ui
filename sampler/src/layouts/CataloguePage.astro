@@ -18,7 +18,7 @@ const sections = [
 <Sampler title={element}>
   <h1>{element}</h1>
   <p class="rule">{rule}</p>
-  {props && <p>Props: <code>{props}</code></p>}
+  {props && <p class="props">Props: <code>{props}</code></p>}
   {
     others.length > 0 && (
       <p>
@@ -36,18 +36,16 @@ const sections = [
     sections.map(([heading, html]) => (
       <section>
         <h2>{heading}</h2>
-        <div class="scroll">
-          <Fragment set:html={html} />
-        </div>
+        <Fragment set:html={html} />
       </section>
     ))
   }
 </Sampler>
 
 <style>
-  /* A wide example scrolls inside its section, never the page. */
-  .scroll {
-    overflow-x: auto;
+  .rule,
+  .props {
+    overflow-wrap: anywhere;
   }
   .rule {
     max-width: 40rem;
