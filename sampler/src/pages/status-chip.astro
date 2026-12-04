@@ -1,0 +1,50 @@
+---
+import { Chip, StatusChip, type Tone } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['StatusChip']
+export const rule =
+  'StatusChip says one state in words with its tone, the same on every page; a label that judges nothing is a Chip.'
+
+const tones: { tone: Tone; words: string; means: string }[] = [
+  { tone: 'positive', words: 'Done', means: 'Done, or as expected.' },
+  { tone: 'progress', words: 'In progress', means: 'Under way.' },
+  {
+    tone: 'caution',
+    words: 'Needs a look',
+    means: 'Usable, but look again.',
+  },
+  {
+    tone: 'problem',
+    words: 'Blocked',
+    means: 'Blocked or wrong: someone must act.',
+  },
+  { tone: 'neutral', words: 'Not started', means: 'No judgement yet.' },
+]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="tone: 'positive' | 'progress' | 'caution' | 'problem' | 'neutral'; children: string"
+>
+  <Fragment slot="variants">
+    {
+      tones.map(({ tone, words, means }) => (
+        <Example id={tone} title={`The ${tone} tone`}>
+          <p class="row">
+            <StatusChip tone={tone}>{words}</StatusChip>
+            <span>{means}</span>
+          </p>
+        </Example>
+      ))
+    }
+    <Example id="beside-chip" title="Beside a toneless Chip">
+      <p class="row">
+        <Chip>Research</Chip>
+        <StatusChip tone="progress">In progress</StatusChip>
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
