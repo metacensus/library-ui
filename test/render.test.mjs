@@ -244,6 +244,16 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
+  ChoiceCards: {
+    props: {
+      label: 'Verdict',
+      options: [
+        { value: 'yes', label: 'Supports', description: 'Says what it says.' },
+        { value: 'no', label: 'Contradicts', description: 'Says no.' },
+      ],
+    },
+    text: ['Verdict', 'Supports', 'Says what it says.', 'Contradicts'],
+  },
   TabLinks: {
     props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
     text: ['Link'],
@@ -262,7 +272,7 @@ const STATIC = {
   ChoiceGroup: {
     props: {
       label: 'Size',
-      children: (radio) => radio({ value: 's', label: 'Small' }),
+      children: (radio) => radio({ value: 's', label: 'Small' }, 0),
     },
     text: ['Size'],
   },
@@ -2031,6 +2041,139 @@ test('a described radio is named by its label and described by its description, 
       assert.ok(contrast(resolve(ink, dark), on) >= 4.5, `${ground} ${dark}`)
     }
   }
+})
+
+test('ChoiceCards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
+  const html = renderToString(
+    h(ui.ChoiceCards, {
+      label: 'Verdict',
+      name: 'verdict',
+      defaultValue: 'no',
+      'aria-describedby': 'status',
+      options: [
+        {
+          value: 'a b',
+          label: 'A',
+          description: 'What A says.',
+          tone: 'problem',
+        },
+        { value: 'no', label: 'B', description: 'What B says.' },
+      ],
+    }),
+  )
+  assert.match(
+    html,
+    /^<fieldset class="mc-choice-cards" aria-describedby="status"><legend class="mc-label">Verdict<\/legend>/,
+  )
+  const cards = html.match(/<label class="mc-choice-card [^"]*">/g)
+  assert.deepEqual(cards, [
+    '<label class="mc-choice-card mc-choice-card-problem">',
+    '<label class="mc-choice-card mc-choice-card-neutral">',
+  ])
+  const inputs = html.match(/<input[^>]*>/g)
+  assert.equal(inputs.length, 2)
+  for (const input of inputs) {
+    assert.match(input, /type="radio"/)
+    assert.match(input, /name="verdict"/)
+    assert.match(input, /class="mc-choice-input"/)
+    const labelledby = /aria-labelledby="([^"]+)"/.exec(input)[1]
+    const describedby = /aria-describedby="([^"]+)"/.exec(input)[1]
+    assert.doesNotMatch(labelledby + describedby, /\s/)
+    assert.match(
+      html,
+      new RegExp(`<span id="${labelledby}" class="mc-choice-card-label">`),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `<span id="${describedby}" class="mc-choice-card-description">`,
+      ),
+    )
+  }
+  assert.ok(inputs[1].includes('checked=""'))
+  assert.doesNotMatch(html, /<script|title=/)
+})
+
+test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
+  const rule = (selector) =>
+    new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+  for (const tone of [
+    'positive',
+    'progress',
+    'caution',
+    'problem',
+    'neutral',
+  ]) {
+    assert.deepEqual(
+      [
+        ...rule(`.mc-choice-card-${tone}`).matchAll(/(--[\w-]+):\s*([^;]+);/g),
+      ].map((m) => [m[1], m[2]]),
+      [
+        ['--mc-choice-card-fill', `var(--mc-tone-${tone}-fill)`],
+        ['--mc-choice-card-ink', `var(--mc-tone-${tone}-ink)`],
+      ],
+      tone,
+    )
+    const fill = `var(--mc-tone-${tone}-fill)`
+    const ink = `var(--mc-tone-${tone}-ink)`
+    for (const dark of [false, true]) {
+      const mode = `${tone} ${dark ? 'dark' : 'light'}`
+      const card = resolve('var(--mc-card)', dark)
+      // The label's ink, over the wash's whole run from fill to card.
+      assert.ok(contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5, mode)
+      assert.ok(contrast(resolve(ink, dark), card) >= 4.5, mode)
+      // The sentence, in the primary ink: the secondary holds 4.49:1 on the
+      // dark caution fill. Over the same run.
+      const secondary = resolve('var(--mc-ink)', dark)
+      assert.ok(
+        contrast(secondary, resolve(fill, dark)) >= 4.5,
+        `${mode} sentence`,
+      )
+      assert.ok(contrast(secondary, card) >= 4.5, `${mode} sentence`)
+      // The bar and the chosen outline tell the card apart from the page, and
+      // the outline tells chosen from not, which the fills alone cannot: the
+      // tone fills sit close to the card, as the Stepper's did in dark.
+      assert.ok(contrast(resolve(ink, dark), card) >= 3, `${mode} bar`)
+      assert.ok(
+        contrast(resolve(ink, dark), resolve(fill, dark)) >= 3,
+        `${mode} outline`,
+      )
+    }
+  }
+  const body = rule('.mc-choice-card')
+  assert.match(
+    body,
+    /border-inline-start:\s*[\d.]+rem solid var\(--mc-choice-card-ink\)/,
+  )
+  assert.match(
+    body,
+    /linear-gradient\(\s*to right,\s*var\(--mc-choice-card-fill\),\s*var\(--mc-card\)/,
+  )
+  const chosen = rule('.mc-choice-card:has(:checked)')
+  assert.match(chosen, /background:\s*var\(--mc-choice-card-fill\)/)
+  assert.match(chosen, /outline:\s*3px solid var\(--mc-choice-card-ink\)/)
+  // The unchosen border is 1px in --mc-line-input, which in dark is the
+  // neutral ink itself: the outline differs from it in width, in every tone.
+  const border = /border:\s*(\d+)px solid var\(--mc-line-input\)/.exec(
+    rule('.mc-choice-card'),
+  )
+  assert.ok(border, 'the unchosen border reads --mc-line-input')
+  assert.ok(Number(/outline:\s*(\d+)px/.exec(chosen)[1]) >= 3 * border[1])
+  for (const tone of ['positive', 'progress', 'caution', 'problem', 'neutral'])
+    for (const dark of [false, true])
+      if (
+        resolve(`var(--mc-tone-${tone}-ink)`, dark) ===
+        resolve('var(--mc-line-input)', dark)
+      )
+        assert.equal(tone, 'neutral', 'only neutral in dark shares the border')
+  assert.match(rule('.mc-choice-card:dir(rtl)'), /linear-gradient\(\s*to left,/)
+  // Nothing in a chosen card takes room: no border or padding changes.
+  assert.doesNotMatch(chosen, /border|padding|margin|font-weight/)
+  assert.match(rule('.mc-choice-card-description'), /color:\s*var\(--mc-ink\);/)
+  const label = rule('.mc-choice-card-label')
+  assert.match(label, /color:\s*var\(--mc-choice-card-ink\)/)
 })
 
 test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {

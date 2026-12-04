@@ -12,9 +12,9 @@ export function SegmentedControl<V extends string>({
     <ChoiceGroup<V> {...props} className={cn('mc-segmented', className)}>
       {(radio) => (
         <div className="mc-segments">
-          {options.map((o) => (
+          {options.map((o, i) => (
             <label key={o.value} className="mc-segment">
-              {radio(o, { className: 'mc-segment-input' })}
+              {radio(o, i, { className: 'mc-segment-input' })}
               <SteadyText>{o.label}</SteadyText>
             </label>
           ))}
