@@ -3,10 +3,9 @@ import { cn } from '../foundations/cn.js'
 import { CheckIcon } from '../foundations/icons/CheckIcon.js'
 import { CloseIcon } from '../foundations/icons/CloseIcon.js'
 import { icon } from '../foundations/icons/icon.js'
+import type { Tone } from '../foundations/tone.js'
 
-/** What a toned element says: done as expected, under way, usable but worth
- *  another look, blocked or wrong, or no judgement yet. */
-export type Tone = 'positive' | 'progress' | 'caution' | 'problem' | 'neutral'
+export type { Tone }
 
 const ClockIcon = icon('ClockIcon', 'Lucide clock', [
   'M12 6v6l4 2',
@@ -27,7 +26,10 @@ const GLYPH = {
   neutral: MinusIcon,
 } as const satisfies Record<Tone, unknown>
 
-type StatusChipProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
+type StatusChipProps = Omit<
+  HTMLAttributes<HTMLSpanElement>,
+  'children' | 'aria-label' | 'aria-labelledby'
+> & {
   tone: Tone
   /** The state, in words: the chip's only accessible text. */
   children: string

@@ -2,6 +2,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
 
+/** Compile-only: the words are required, and they alone name the chip. */
+export function typeChecks(ui: typeof window.harness.ui) {
+  // @ts-expect-error a StatusChip without children says nothing
+  ui.StatusChip({ tone: 'positive' })
+  // @ts-expect-error a name other than the words
+  ui.StatusChip({ tone: 'positive', children: 'Done', 'aria-label': 'x' })
+}
+
 const tones = ['positive', 'progress', 'caution', 'problem', 'neutral'] as const
 
 for (const tone of tones)
