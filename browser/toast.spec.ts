@@ -12,7 +12,7 @@ declare global {
   }
 }
 
-/** Mounts a ToastProvider round a Before button, keeping its `useToast()` on
+/** Mounts a ToastProvider round a Before and an Elsewhere button, keeping its `useToast()` on
  *  `window.toast`, and resolves once React commits it. */
 const mount = (page: Page, props: Record<string, string> = {}) =>
   page.evaluate((props) => {
@@ -22,7 +22,12 @@ const mount = (page: Page, props: Record<string, string> = {}) =>
     document.body.style.color = 'var(--mc-ink)'
     const Before = () => {
       window.toast = ui.useToast()
-      return h(ui.Button, { variant: 'secondary' }, 'Before')
+      return h(
+        'p',
+        null,
+        h(ui.Button, { variant: 'secondary' }, 'Before'),
+        h(ui.Button, { variant: 'secondary' }, 'Elsewhere'),
+      )
     }
     return mount(
       h(
@@ -47,10 +52,10 @@ const settle = (page: Page) =>
   })
 
 /** Shows a toast, one whose action is `true` with an action logging its
- *  title, and resolves with its id once it is shown and its timer set. */
+ *  title, or `'elsewhere'` one that also focuses Elsewhere, and resolves with its id once it is shown and its timer set. */
 async function show(
   page: Page,
-  input: Omit<Input, 'action'> & { action?: true },
+  input: Omit<Input, 'action'> & { action?: true | 'elsewhere' },
 ) {
   const id = await page.evaluate(
     ({ action, ...input }) =>
@@ -58,7 +63,13 @@ async function show(
         ...input,
         action: action && {
           label: 'Undo',
-          onAction: () => window.calls.push([input.title]),
+          onAction: () => {
+            window.calls.push([input.title])
+            if (action === 'elsewhere')
+              document
+                .querySelector<HTMLElement>('main p button:last-child')!
+                .focus()
+          },
         },
       }),
     input,
@@ -74,6 +85,8 @@ const region = (page: Page, name = 'Notifications') =>
   page.getByRole('region', { name })
 const toasts = (page: Page) => page.locator('.mc-toast-title')
 const before = (page: Page) => page.getByRole('button', { name: 'Before' })
+const elsewhere = (page: Page) =>
+  page.getByRole('button', { name: 'Elsewhere' })
 
 test('a toast shows in a region portalled into the body, is said once by a status the list sits outside, and leaves focus alone', async ({
   page,
@@ -222,29 +235,31 @@ test.describe('under the clock', () => {
   })
 })
 
-test('when a focused toast leaves, focus moves to the next toast, else to what was focused before the region', async ({
+test('when a focused toast leaves, focus moves to the toast after it, else to what was focused before the region', async ({
   page,
   browserName,
 }) => {
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const key = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const tab = async (times: number) => {
+    for (let i = 0; i < times; i++) await page.keyboard.press(key)
+  }
+  const toast = (title: string) => page.locator('.mc-toast', { hasText: title })
+  const dismiss = (title: string) =>
+    toast(title).getByRole('button', { name: 'Dismiss' })
   await page.goto('/')
   await mount(page)
-  await show(page, { title: 'First', action: true })
-  await show(page, { title: 'Second', action: true })
-  await before(page).focus()
-  await page.keyboard.press(tab)
-  await page.keyboard.press(tab)
-  const first = page.locator('.mc-toast', { hasText: 'First' })
-  await expect(first.getByRole('button', { name: 'Dismiss' })).toBeFocused()
+  for (const title of ['One', 'Two', 'Three'])
+    await show(page, { title, action: true })
+  await elsewhere(page).focus()
+  await tab(2)
+  await expect(dismiss('One')).toBeFocused()
   await page.keyboard.press('Enter')
-  const second = page.locator('.mc-toast', { hasText: 'Second' })
-  await expect(second).toBeFocused()
-  await page.keyboard.press(tab)
-  await page.keyboard.press(tab)
-  await expect(second.getByRole('button', { name: 'Dismiss' })).toBeFocused()
+  await expect(toast('Two')).toBeFocused()
+  await tab(4)
+  await expect(dismiss('Three')).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(toasts(page)).toHaveCount(0)
-  await expect(before(page)).toBeFocused()
+  await expect(toasts(page)).toHaveText(['Two'])
+  await expect(elsewhere(page)).toBeFocused()
 })
 
 for (const scheme of ['light', 'dark'] as const)
@@ -267,3 +282,59 @@ for (const scheme of ['light', 'dark'] as const)
       await expectFloats(toast, scheme)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
+
+test('an action that moves focus elsewhere keeps it there', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  await show(page, { title: 'Archived', action: 'elsewhere' })
+  await show(page, { title: 'Moved', action: true })
+  await page.getByRole('button', { name: 'Undo' }).first().focus()
+  await page.keyboard.press('Enter')
+  await expect(toasts(page)).toHaveText(['Moved'])
+  await expect(elsewhere(page)).toBeFocused()
+})
+
+test('replacing a toast whose focused control goes focuses that toast, and its timer runs once focus leaves', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto('/')
+  await mount(page)
+  const id = await show(page, { title: 'Export started', action: true })
+  await page.getByRole('button', { name: 'Undo' }).focus()
+  await show(page, { id, title: 'Export ready' })
+  await expect(page.locator(`[data-toast="${id}"]`)).toBeFocused()
+  await before(page).focus()
+  await settle(page)
+  await page.clock.runFor(6_000)
+  await expect(toasts(page)).toHaveCount(0)
+})
+
+test('when the focused toast is the oldest, dropped by a fourth, focus moves to the toast after it', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  for (const title of ['One', 'Two', 'Three'])
+    await show(page, { title, action: true })
+  await page.getByRole('button', { name: 'Undo' }).first().focus()
+  await show(page, { title: 'Four', action: true })
+  await expect(toasts(page)).toHaveText(['Two', 'Three', 'Four'])
+  await expect(page.locator('.mc-toast', { hasText: 'Two' })).toBeFocused()
+})
+
+test('the status region empties once the toast it says leaves', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  const first = await show(page, { title: 'First', action: true })
+  const second = await show(page, { title: 'Second', action: true })
+  const status = region(page).getByRole('status')
+  await page.evaluate((id) => window.toast.dismiss(id), first)
+  await expect(status).toHaveText('Second')
+  await page.evaluate((id) => window.toast.dismiss(id), second)
+  await expect(status).toHaveText('')
+})

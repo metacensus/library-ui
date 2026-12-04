@@ -18,7 +18,7 @@ import { AlertIcon } from '../../foundations/icons/AlertIcon.js'
 import { CheckIcon } from '../../foundations/icons/CheckIcon.js'
 import { CloseIcon } from '../../foundations/icons/CloseIcon.js'
 
-type ToastInput = {
+export type ToastInput = {
   /** Replaces the toast already shown with this id, in place. */
   id?: string
   title: string
@@ -72,7 +72,11 @@ export function ToastProvider({
 }) {
   const prefix = useId()
   const [items, setItems] = useState<Shown[]>([])
-  const [said, setSaid] = useState<{ count: number; words: string }>()
+  const [said, setSaid] = useState<{
+    id: string
+    count: number
+    words: string
+  }>()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const hidden = useSyncExternalStore(
@@ -89,36 +93,44 @@ export function ToastProvider({
   const count = useRef(0)
   const region = useRef<HTMLElement>(null)
   const before = useRef<HTMLElement | null>(null)
-  const refocus = useRef<string | null>(null)
+  /** The toast focus was in when the list last changed, and the list then. */
+  const held = useRef<{ id: string; list: Shown[] } | null>(null)
   const moving = useRef(false)
 
-  /** Sets the list, choosing where focus goes when the toast holding it leaves:
-   *  to the next toast, else the one before it, else to what held focus
-   *  before the region. */
+  /** Sets the list, noting the toast focus is in, so the effect below can
+   *  tell where focus goes if that toast, or the control holding it, leaves. */
   const commit = useCallback((next: Shown[]) => {
-    const held = document.activeElement?.closest<HTMLElement>('[data-toast]')
-    const id = held && region.current?.contains(held) && held.dataset.toast
-    if (id && !next.some((t) => t.id === id)) {
-      const at = list.current.findIndex((t) => t.id === id)
-      const stays = (t: Shown) => next.some((n) => n.id === t.id)
-      const after = list.current.slice(at + 1).find(stays)
-      const earlier = list.current.slice(0, at).reverse().find(stays)
-      refocus.current = (after ?? earlier)?.id ?? ''
-    }
+    const toast = document.activeElement?.closest<HTMLElement>('[data-toast]')
+    if (!held.current && toast && region.current?.contains(toast))
+      held.current = { id: toast.dataset.toast!, list: list.current }
     list.current = next
     setItems(next)
+    setSaid((said) =>
+      said && next.some((t) => t.id === said.id) ? said : undefined,
+    )
   }, [])
 
+  // Focus lost with what held it goes to that toast if it is still listed,
+  // else to the toast after it, else to what held focus before the region.
+  // Focus the app moved elsewhere stays where it is.
   useLayoutEffect(() => {
-    if (refocus.current === null) return
-    const id = refocus.current
-    refocus.current = null
-    const next = region.current?.querySelector<HTMLElement>(
-      `[data-toast="${CSS.escape(id)}"]`,
-    )
-    moving.current = true
-    ;(next ?? before.current)?.focus()
-    moving.current = false
+    if (!held.current) return
+    const { id, list: then } = held.current
+    held.current = null
+    const active = document.activeElement
+    if (!active || active === document.body) {
+      const listed = (id?: string) =>
+        id === undefined
+          ? null
+          : region.current?.querySelector<HTMLElement>(
+              `[data-toast="${CSS.escape(id)}"]`,
+            )
+      const at = then.findIndex((t) => t.id === id)
+      const after = then.slice(at + 1).find((t) => listed(t.id))
+      moving.current = true
+      ;(listed(id) ?? listed(after?.id) ?? before.current)?.focus()
+      moving.current = false
+    }
     // A removed element fires no blur, so focus is read where it landed.
     setFocused(!!region.current?.contains(document.activeElement))
   }, [items])
@@ -149,6 +161,7 @@ export function ToastProvider({
           : [...list.current, shown].slice(-MOST),
       )
       setSaid({
+        id,
         count: count.current,
         words: [input.title, input.body].filter(Boolean).join(' '),
       })
