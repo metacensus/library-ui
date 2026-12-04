@@ -1914,10 +1914,19 @@
     color: var(--mc-ink);
     font-size: 0.875rem;
   }
+  .mc-choice-card:dir(rtl) {
+    background: linear-gradient(
+      to left,
+      var(--mc-choice-card-fill),
+      var(--mc-card) 60%
+    );
+  }
+  /* Three pixels against the border's one: the dark neutral ink is the border's
+     colour, so the width alone tells chosen from not in every tone. */
   .mc-choice-card:has(:checked) {
     background: var(--mc-choice-card-fill);
-    outline: 2px solid var(--mc-choice-card-ink);
-    outline-offset: -1px;
+    outline: 3px solid var(--mc-choice-card-ink);
+    outline-offset: -3px;
   }
   .mc-choice-card:has(:disabled) {
     cursor: not-allowed;

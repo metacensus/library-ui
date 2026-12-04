@@ -52,6 +52,7 @@ export function ChoiceCards<V extends string>({
     if (ARROWS.has(event.key)) arrowing.current = true
     else if (event.key === ' ' || event.key === 'Enter') commit()
   }
+  const body = useRef<HTMLDivElement>(null)
   const press = () => {
     pressing.current = true
     // Wherever it ends, even outside the group.
@@ -59,6 +60,12 @@ export function ChoiceCards<V extends string>({
       pressing.current = false
       document.removeEventListener('pointerup', release, true)
       document.removeEventListener('pointercancel', release, true)
+      // After the press's click: a press on a gap, a disabled card or the
+      // chosen card can leave focus outside, and the blur it skipped was the
+      // group's leaving.
+      setTimeout(() => {
+        if (!body.current?.contains(document.activeElement)) commit()
+      })
     }
     document.addEventListener('pointerup', release, true)
     document.addEventListener('pointercancel', release, true)
@@ -79,6 +86,7 @@ export function ChoiceCards<V extends string>({
     >
       {(radio, id) => (
         <div
+          ref={body}
           className="mc-choice-cards-body"
           onKeyDown={keyDown}
           onKeyUp={() => (arrowing.current = false)}

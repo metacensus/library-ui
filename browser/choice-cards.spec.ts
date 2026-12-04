@@ -269,6 +269,27 @@ test('a click after arrows commits once, with the clicked card', async ({
   ])
 })
 
+test('a press in the gap after arrows leaves the group, and commits', async ({
+  page,
+}) => {
+  await mount(page, { defaultValue: 'supports' })
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await card(page, 'Supports').focus()
+  await page.keyboard.press('ArrowDown')
+  const [a, b] = await page
+    .locator('.mc-choice-card')
+    .evaluateAll((els) =>
+      els.slice(0, 2).map((el) => el.getBoundingClientRect().toJSON()),
+    )
+  await page.mouse.click((a.right + b.left) / 2, a.top + a.height / 2)
+  await expect
+    .poll(() => calls(page))
+    .toEqual([
+      ['change', 'qualifies'],
+      ['commit', 'qualifies'],
+    ])
+})
+
 test('the cards stack one per row below 24rem of the group’s width, and sit side by side above it', async ({
   page,
 }) => {
@@ -328,7 +349,7 @@ const choice: ChoiceHarness = {
     ['each tone shown', {}],
     ['none chosen', { value: null }],
     ['one chosen', { defaultValue: 'qualifies' }],
-    ['one card disabled', { disabled: true }],
+    ['the group disabled', { disabled: true }],
   ],
 }
 

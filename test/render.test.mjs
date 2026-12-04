@@ -1905,7 +1905,22 @@ test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, out
   )
   const chosen = rule('.mc-choice-card:has(:checked)')
   assert.match(chosen, /background:\s*var\(--mc-choice-card-fill\)/)
-  assert.match(chosen, /outline:\s*2px solid var\(--mc-choice-card-ink\)/)
+  assert.match(chosen, /outline:\s*3px solid var\(--mc-choice-card-ink\)/)
+  // The unchosen border is 1px in --mc-line-input, which in dark is the
+  // neutral ink itself: the outline differs from it in width, in every tone.
+  const border = /border:\s*(\d+)px solid var\(--mc-line-input\)/.exec(
+    rule('.mc-choice-card'),
+  )
+  assert.ok(border, 'the unchosen border reads --mc-line-input')
+  assert.ok(Number(/outline:\s*(\d+)px/.exec(chosen)[1]) >= 3 * border[1])
+  for (const tone of ['positive', 'progress', 'caution', 'problem', 'neutral'])
+    for (const dark of [false, true])
+      if (
+        resolve(`var(--mc-tone-${tone}-ink)`, dark) ===
+        resolve('var(--mc-line-input)', dark)
+      )
+        assert.equal(tone, 'neutral', 'only neutral in dark shares the border')
+  assert.match(rule('.mc-choice-card:dir(rtl)'), /linear-gradient\(\s*to left,/)
   // Nothing in a chosen card takes room: no border or padding changes.
   assert.doesNotMatch(chosen, /border|padding|margin|font-weight/)
   assert.match(rule('.mc-choice-card-description'), /color:\s*var\(--mc-ink\);/)
