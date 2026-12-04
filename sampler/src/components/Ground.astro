@@ -17,6 +17,9 @@ const { ground } = Astro.props
     border: 1px solid var(--mc-hairline);
     border-radius: var(--mc-radius);
   }
+  .ground :global(.note) {
+    color: inherit;
+  }
   .ground[data-ground='brand'] {
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);

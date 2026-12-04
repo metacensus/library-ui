@@ -24,7 +24,6 @@ export { Dialog } from './surfaces/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { ListDiff } from './records/ListDiff.js'
 export { TextDiff } from './records/TextDiff.js'
-export { DisclosureCard } from './surfaces/DisclosureCard.js'
 export {
   formatBibtex,
   formatCitationText,
@@ -33,6 +32,7 @@ export {
 } from './foundations/cite.js'
 export { CiteThisPage } from './navigation/app/CiteThisPage.js'
 export { SplitView } from './navigation/app/SplitView.js'
+export { Tabs } from './navigation/app/Tabs.js'
 export {
   Checkbox,
   Field,

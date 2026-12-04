@@ -185,10 +185,6 @@ const STATIC = {
     props: { items: [{ label: 'Size', value: 'Large' }] },
     text: ['Size', 'Large'],
   },
-  DisclosureCard: {
-    props: { summary: 'More', children: 'Detail' },
-    text: ['More', 'Detail'],
-  },
   Checklist: {
     props: {
       items: [
@@ -247,6 +243,11 @@ const STATIC = {
       ],
     },
     text: ['Size', 'Small', 'Large'],
+  },
+  TabLinks: {
+    props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
+    text: ['Link'],
+    label: ['Pages'],
   },
   SegmentedControl: {
     props: {
@@ -460,6 +461,47 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.equal(html.match(/<main/g).length, 1)
 })
 
+test("link-mode Tabs renders SectionShell's links bar, the current link marked, with no script", () => {
+  const tabs = renderToString(
+    h(ui.Tabs, {
+      label: 'People',
+      links: [
+        { href: '/people/', label: 'Directory' },
+        { href: '/people/invites/', label: 'Invites', current: true },
+      ],
+    }),
+  )
+  assert.doesNotMatch(tabs, /<script/)
+  assert.match(tabs, /^<nav aria-label="People" class="mc-tab-links">/)
+  assert.deepEqual(currentLinks(tabs), ['Invites'])
+  assert.equal(
+    /<nav aria-label="People".*?<\/nav>/s.exec(shell())[0],
+    tabs.replace('"mc-tab-links"', '"mc-tab-links mc-section-links"'),
+  )
+})
+
+test('panel-mode Tabs renders a named tablist and one tabpanel labelled by its tab, every panel mounted', () => {
+  const html = renderToString(
+    h(ui.Tabs, {
+      label: 'Views',
+      defaultValue: 'b',
+      panels: [
+        { value: 'a', label: 'Alpha', panel: 'The first view' },
+        { value: 'b', label: 'Beta', panel: 'The second view' },
+      ],
+    }),
+  )
+  assert.match(html, /<div[^>]*aria-label="Views"[^>]*role="tablist"/)
+  assert.equal(html.match(/role="tabpanel"/g).length, 1)
+  const by = /aria-labelledby="([^"]+)"[^>]*role="tabpanel"/.exec(html)[1]
+  assert.match(
+    html,
+    new RegExp(`id="${by}"[^>]*aria-selected="true"[^>]*>(<[^>]+>)?Beta<`),
+  )
+  for (const view of ['The first view', 'The second view'])
+    assert.ok(text(html).includes(view), view)
+})
+
 test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
   const bare = renderToString(h(ui.PageHeader, { title: 'Task 4' }))
   assert.match(bare, /<h1>Task 4<\/h1>/)
@@ -649,20 +691,6 @@ test('a DescriptionList renders div groups, a node value as given and an empty v
   assert.ok(html.includes(`<dt>Funding</dt>${dash}`))
   assert.ok(html.includes(`<dt>Source</dt>${dash}`))
   assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
-})
-
-test('a DisclosureCard renders a native details with its summary first, and open as an attribute', () => {
-  const card = (props) =>
-    renderToString(
-      h(ui.DisclosureCard, { summary: 'S', ...props }, h('p', null, 'D')),
-    )
-  const closed = card({ className: 'extra' })
-  assert.equal(
-    closed,
-    '<details class="mc-disclosure extra"><summary class="mc-disclosure-summary">S</summary><div class="mc-disclosure-body"><p>D</p></div></details>',
-  )
-  assert.doesNotMatch(closed, /role=|aria-expanded|<script/)
-  assert.match(card({ open: true }), /^<details(?=[^>]* open="")[^>]*>/)
 })
 
 test('a Card is plain, a link its title carries, or a native details whose summary holds the heading', () => {

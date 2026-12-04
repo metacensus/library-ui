@@ -124,7 +124,6 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   Card: 'surfaces',
   Chip: 'surfaces',
-  DisclosureCard: 'surfaces',
   Dialog: 'surfaces',
   Drawer: 'surfaces',
   Menu: 'surfaces',
@@ -154,6 +153,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   useTheme: 'navigation',
   CiteThisPage: 'navigation',
   SplitView: 'navigation',
+  Tabs: 'navigation',
 
   DescriptionList: 'records',
   Checklist: 'records',

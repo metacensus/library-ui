@@ -1,0 +1,96 @@
+---
+import { ContributorCard } from '@metacensus/library-ui'
+import {
+  advisoryBoard,
+  cofounders,
+  contributors,
+} from '@metacensus/library-ui/organization'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = [
+  'ContributorCard',
+  'organization/cofounders',
+  'organization/contributors',
+  'organization/advisoryBoard',
+]
+export const rule =
+  'ContributorCard introduces one person with a role, a flavor and a clamped bio that opens on hover or focus; a person listed as a row among other records belongs in a DataTable.'
+
+const rosters = [
+  ['cofounders', cofounders, true],
+  ['contributors', contributors, true],
+  ['advisoryBoard', advisoryBoard, false],
+] as const
+const portrait = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#915eda"/><circle cx="24" cy="19" r="8" fill="#fff"/><path d="M8 48c0-18 32-18 32 0z" fill="#fff"/></svg>',
+)}`
+const longBio =
+  'Invented for this page. Writes the sampling code, reviews the statistics, keeps the build green and answers the questions nobody else has the patience for. The bio is clamped to the card until it is hovered or focused, when the card floats open at full height.'
+const shortBio = 'Invented for this page, and short.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="name, href, image, role, metacensusTitle, flavor, level; children are the bio"
+>
+  <Fragment slot="variants">
+    <Example id="plain" title="A name and a short bio">
+      <p class="note">The people are invented samples.</p>
+      <div class="cards">
+        <ContributorCard client:visible name="Ada Sample" level={2}>
+          {shortBio}
+        </ContributorCard>
+      </div>
+    </Example>
+    <Example id="image" title="With an image, a flavor and a long bio">
+      <div class="cards">
+        <ContributorCard client:visible name="Ben Example" role="Web Development" image={portrait} flavor="engineering" level={2}>
+          {longBio}
+        </ContributorCard>
+        <ContributorCard client:visible name="Cy Placeholder" role="Executive Director" metacensusTitle href="https://example.org" flavor="quantitative" level={2}>
+          {longBio}
+        </ContributorCard>
+      </div>
+    </Example>
+    <Example id="level" title="At heading level 4, with a short bio and with none">
+      <div class="cards">
+        <ContributorCard client:visible name="Di Stand-in" role="Founding Engineer" metacensusTitle image={portrait} flavor="both" level={4}>
+          {shortBio}
+        </ContributorCard>
+        <ContributorCard client:visible name="Eli Nobio" role="No bio, no flavor" level={4} />
+      </div>
+    </Example>
+    {
+      rosters.map(([name, list, credited]) => (
+        <Example id={name} title={name}>
+          {!credited && <p class="note">Not credited in organization.people.</p>}
+          <table class="sampler">
+            <tr><th>name</th><th>role</th><th>flavor</th><th>link</th><th>portrait</th><th>metacensusTitle</th></tr>
+            {
+              list.map((s) => (
+                <tr>
+                  <td>{s.name}</td>
+                  <td>{s.role}</td>
+                  <td>{s.flavor}</td>
+                  <td>{s.link}</td>
+                  <td><code>{s.portrait}</code></td>
+                  <td>{String(s.metacensusTitle ?? false)}</td>
+                </tr>
+              ))
+            }
+          </table>
+        </Example>
+      ))
+    }
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+</style>

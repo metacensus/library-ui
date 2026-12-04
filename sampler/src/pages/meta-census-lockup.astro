@@ -1,0 +1,75 @@
+---
+import {
+  LOCKUP_MARK_BOX,
+  LOCKUP_VIEWBOX,
+  MetaCensusLockup,
+} from '@metacensus/library-ui'
+import lockup from '@metacensus/library-ui/marks/wordmark-lockup.svg?url'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Constants from '../marks/Constants.astro'
+import Files from '../marks/Files.astro'
+import MarkGrid from '../marks/MarkGrid.astro'
+import { variantProp } from '../marks/variants'
+import '../marks/marks.css'
+
+export const shows = [
+  'MetaCensusLockup',
+  'LOCKUP_VIEWBOX',
+  'LOCKUP_MARK_BOX',
+  'marks/wordmark-lockup.svg',
+]
+export const rule =
+  'MetaCensusLockup sets the mark beside the name as one logo, for a header or a title block; use MetaCensusMark where only the symbol fits, and MetaCensusWordmark for the name alone.'
+
+const [, , width, height] = LOCKUP_VIEWBOX.split(' ').map(Number)
+const percent = (part: number, whole: number) => `${(100 * part) / whole}%`
+---
+
+<CataloguePage shows={shows} rule={rule} props={variantProp}>
+  <Fragment slot="variants">
+    <Example id="variants" title="Each variant on each ground">
+      <MarkGrid Mark={MetaCensusLockup} />
+    </Example>
+    <Example id="geometry" title="Geometry">
+      <Constants
+        values={{ LOCKUP_VIEWBOX, LOCKUP_MARK_BOX: JSON.stringify(LOCKUP_MARK_BOX) }}
+      />
+      <div class="row">
+        <figure>
+          <MetaCensusLockup className="sampler-big sampler-outline" />
+          <figcaption class="note">LOCKUP_VIEWBOX</figcaption>
+        </figure>
+        <figure>
+          <div class="box">
+            <MetaCensusLockup className="sampler-big" />
+            <div
+              class="box-inside"
+              style={{
+                left: percent(LOCKUP_MARK_BOX.x, width!),
+                top: percent(LOCKUP_MARK_BOX.y, height!),
+                width: percent(LOCKUP_MARK_BOX.width, width!),
+                height: percent(LOCKUP_MARK_BOX.height, height!),
+              }}
+            />
+          </div>
+          <figcaption class="note">LOCKUP_MARK_BOX</figcaption>
+        </figure>
+      </div>
+    </Example>
+    <Example id="files" title="The package's marks/ file">
+      <Files files={[{ name: 'wordmark-lockup.svg', url: lockup }]} />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .box {
+    position: relative;
+    display: inline-block;
+  }
+  .box-inside {
+    position: absolute;
+    outline: 1px dashed var(--mc-signal);
+  }
+</style>

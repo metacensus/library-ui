@@ -62,7 +62,13 @@ export function SplitView({
 }: SplitViewProps) {
   const initial = clamp(defaultShare * 100)
   const [share, setShare] = useState(initial)
-  const drag = useRef<{ x: number; moved: boolean }>(undefined)
+  /** A press: where it began, the share then, and the latest share it set. */
+  const drag = useRef<{
+    x: number
+    moved: boolean
+    from: number
+    latest: number
+  }>(undefined)
   const startId = useId()
 
   useEffect(() => {
@@ -75,6 +81,7 @@ export function SplitView({
     const to = clamp(percent)
     setShare(to)
     if (store) remember(storageKey, to)
+    return to
   }
 
   return (
@@ -121,7 +128,12 @@ export function SplitView({
             e.preventDefault()
             e.currentTarget.focus()
             e.currentTarget.setPointerCapture(e.pointerId)
-            drag.current = { x: e.clientX, moved: false }
+            drag.current = {
+              x: e.clientX,
+              moved: false,
+              from: share,
+              latest: share,
+            }
           }}
           onPointerMove={(e) => {
             const press = drag.current
@@ -129,15 +141,20 @@ export function SplitView({
             if (!press.moved && Math.abs(e.clientX - press.x) < SLOP) return
             press.moved = true
             const box = e.currentTarget.parentElement!.getBoundingClientRect()
-            move(((e.clientX - box.left) / box.width) * 100, false)
+            press.latest = move(
+              ((e.clientX - box.left) / box.width) * 100,
+              false,
+            )
           }}
           onPointerUp={() => {
-            if (drag.current?.moved === false)
+            const press = drag.current
+            if (press?.moved === false)
               move([MIN, initial, MAX].find((stop) => stop > share) ?? MIN)
-            else if (drag.current) remember(storageKey, share)
+            else if (press) remember(storageKey, press.latest)
             drag.current = undefined
           }}
           onPointerCancel={() => {
+            if (drag.current) setShare(drag.current.from)
             drag.current = undefined
           }}
         />
