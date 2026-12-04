@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
     const { ui, h, mount } = window.harness
     document.body.style.background = 'var(--mc-ground)'
     document.body.style.color = 'var(--mc-ink)'
-    mount(
+    return mount(
       h(
         'main',
         null,
@@ -22,7 +22,6 @@ test.beforeEach(async ({ page }) => {
       ),
     )
   })
-  // React commits after `mount` returns.
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 

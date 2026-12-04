@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,

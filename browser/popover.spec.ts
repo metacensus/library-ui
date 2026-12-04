@@ -17,7 +17,7 @@ const mount = (page: Page, { label, align, place }: Mount = {}) =>
   page.evaluate(
     ({ label, align, place }) => {
       const { ui, h, mount } = window.harness
-      mount(
+      return mount(
         h(
           'main',
           null,

@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     const { ui, h, mount } = window.harness
     document.body.style.background = 'var(--mc-ground)'
     document.body.style.color = 'var(--mc-ink)'
-    mount(
+    return mount(
       h(
         'div',
         null,

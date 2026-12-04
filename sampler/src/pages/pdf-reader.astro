@@ -2,6 +2,7 @@
 import '@metacensus/library-ui/pdf.css'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import LocatedSampler from '../pdf/LocatedSampler'
 import ReaderSampler from '../pdf/ReaderSampler'
 
 export const shows = ['pdf/PdfReader', 'pdf/configurePdf', 'pdf.css']
@@ -20,6 +21,12 @@ export const rule =
         Pick a paper, a look and a colour; select text to see the anchor it makes.
       </p>
       <ReaderSampler client:only="react" />
+    </Example>
+    <Example id="located" title="Anchors located in Node, and what was not found">
+      <p class="note">
+        Found by locate and OCR in Node when the papers were generated; the misses are listed, not drawn.
+      </p>
+      <LocatedSampler client:only="react" />
     </Example>
   </Fragment>
 </CataloguePage>
@@ -46,14 +53,24 @@ export const rule =
   }
   .pdf-sampler .panels {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     min-width: 0;
+  }
+  .pdf-sampler .scroll {
+    overflow-x: auto;
   }
   .pdf-sampler .marks {
     padding-left: 1.25rem;
   }
   .pdf-sampler .marks [aria-current] {
     font-weight: bold;
+  }
+  .pdf-sampler .provenance td,
+  .pdf-sampler .provenance th {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.25rem 0.5rem 0.25rem 0;
   }
   .pdf-sampler .snippet pre {
     max-height: 16rem;

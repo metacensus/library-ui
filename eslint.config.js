@@ -31,6 +31,20 @@ const engine = [
   },
 ]
 const engineFile = `${pdf}/ocr.ts`
+const inBrowser = {
+  '@typescript-eslint/no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        {
+          regex: '^@metacensus/library-ui/pdf/(locate|ocr)$',
+          allowTypeImports: true,
+          message: 'locate and ocr run only in Node: import their types only.',
+        },
+      ],
+    },
+  ],
+}
 const entries = [
   { regex: '^(\\.\\./)+index(\\.js)?$', message: self },
   { regex: '^@metacensus/library-ui(/|$)', message: self },
@@ -63,9 +77,19 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ['browser/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     files: ['packages/**', 'sampler/src/**', 'browser/**'],
     ignores: ['sampler/src/sketches/**'],
     rules: restrict(engine),
+  },
+  {
+    files: ['sampler/src/**', 'browser/**'],
+    ignores: ['sampler/src/sketches/**'],
+    rules: inBrowser,
   },
   {
     files: ['packages/library-ui/src/*.ts'],

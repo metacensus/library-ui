@@ -15,7 +15,7 @@ const mount = async (page: Page, width?: string) => {
             : `Value ${i + 1}`,
     }))
     const list = h(ui.DescriptionList, { items })
-    mount(
+    return mount(
       h(
         'main',
         null,

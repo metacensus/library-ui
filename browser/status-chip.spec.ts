@@ -23,7 +23,7 @@ for (const tone of tones)
         const { ui, h, mount } = window.harness
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
-        mount(
+        return mount(
           h(
             'main',
             null,
@@ -52,7 +52,7 @@ test('under forced colours the glyph and border compute a visible colour', async
   await page.emulateMedia({ forcedColors: 'active' })
   await page.evaluate((tones) => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,

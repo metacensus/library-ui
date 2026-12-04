@@ -8,6 +8,8 @@ import {
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
+import ModeBanner from '../../components/ModeBanner.astro'
+import { modeOf } from '../../pages'
 
 // The SectionShell page's iframes load this whole document: SectionShell renders the
 // page's `main`, and each frame is a viewport of its own.
@@ -25,10 +27,11 @@ const links = ['Directory', 'Invites', 'Roles'].map((label, i) => ({
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SectionShell · Sampler</title>
+    <title>SectionShell frame · {modeOf(Astro.url.pathname)} · Sampler</title>
     <script is:inline set:html={displayScript} />
   </head>
   <body>
+    <ModeBanner compact />
     {/* @ts-expect-error Astro passes the rail slot as the `rail` prop. */}
     <SectionShell label="People" links={links}>
       <Rail slot="rail" sections={sections}>

@@ -5,7 +5,7 @@ import { expectFloats } from './rules/floats'
 const mount = (page: Page) =>
   page.evaluate(() => {
     const { ui, h, mount } = window.harness
-    mount(
+    return mount(
       h(
         'main',
         null,
