@@ -174,7 +174,7 @@ for (const scheme of ['light', 'dark'] as const) {
           h(ui.Field, {
             error: 'Choose one.',
             children: h(ui.RadioGroup, {
-              legend: 'Invalid',
+              label: 'Invalid',
               name: 'invalid',
               options: [
                 { value: 'a', label: 'Option A' },
