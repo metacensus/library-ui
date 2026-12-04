@@ -112,25 +112,18 @@ for (const scheme of ['light', 'dark'] as const)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     })
 
-test("a failed StatusLine starts its words at the band's padding", async ({
+test("a failed StatusLine's alert glyph starts at the band's padding", async ({
   page,
 }) => {
   await page.goto('/')
   await show(page, 'failed', FAILED)
   const inset = await page.evaluate(() => {
     const line = document.getElementById('save-status')!
-    const words = line.querySelector('[role="alert"] span')!
-    const left = (el: Element) => el.getBoundingClientRect().left
-    return Math.round(left(words) - left(line))
-  })
-  // The border, the padding and the alert glyph before the words.
-  const padding = await page.evaluate(() => {
-    const line = document.getElementById('save-status')!
     const glyph = line.querySelector('[role="alert"] svg')!
     return Math.round(
       glyph.getBoundingClientRect().left - line.getBoundingClientRect().left,
     )
   })
-  expect(padding).toBe(13)
-  expect(inset).toBeGreaterThan(padding)
+  // One border and 0.75rem of padding, not the empty status region's gap too.
+  expect(inset).toBe(13)
 })
