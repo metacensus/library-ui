@@ -110,46 +110,48 @@ export default function LocatedSampler() {
         <div className="panels">
           <section>
             <h4>Provenance</h4>
-            <table className="provenance">
-              <thead>
-                <tr>
-                  <th>Mark</th>
-                  <th>Producer</th>
-                  <th>Method</th>
-                  <th>Tool</th>
-                  <th>Time</th>
-                  <th>Confidence</th>
-                </tr>
-              </thead>
-              <tbody>
-                {here.map((t) => {
-                  const body = t.result.body
-                  return (
-                    <tr key={t.id}>
-                      <td>
-                        <button
-                          type="button"
-                          aria-current={current === markOf(t) || undefined}
-                          onClick={() => pick(markOf(t))}
-                        >
-                          {t.label}
-                        </button>{' '}
-                        page {firstPage(t.result)}
-                        <details>
-                          <summary>The anchor</summary>
-                          <Snippet value={json(t.result)} />
-                        </details>
-                      </td>
-                      <td>{body?.producer}</td>
-                      <td>{body?.method}</td>
-                      <td>{body?.tool}</td>
-                      <td>{body?.time}</td>
-                      <td>{body?.confidence}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="scroll">
+              <table className="provenance">
+                <thead>
+                  <tr>
+                    <th>Mark</th>
+                    <th>Producer</th>
+                    <th>Method</th>
+                    <th>Tool</th>
+                    <th>Time</th>
+                    <th>Confidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {here.map((t) => {
+                    const body = t.result.body
+                    return (
+                      <tr key={t.id}>
+                        <td>
+                          <button
+                            type="button"
+                            aria-current={current === markOf(t) || undefined}
+                            onClick={() => pick(markOf(t))}
+                          >
+                            {t.label}
+                          </button>{' '}
+                          page {firstPage(t.result)}
+                          <details>
+                            <summary>The anchor</summary>
+                            <Snippet value={json(t.result)} />
+                          </details>
+                        </td>
+                        <td>{body?.producer}</td>
+                        <td>{body?.method}</td>
+                        <td>{body?.tool}</td>
+                        <td>{body?.time}</td>
+                        <td>{body?.confidence}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
           {words && (
             <details>
