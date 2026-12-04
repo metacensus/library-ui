@@ -133,6 +133,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   EmptyState: 'feedback',
   ErrorState: 'feedback',
   NotFound: 'feedback',
+  Stepper: 'feedback',
 
   Footer: 'navigation',
   Header: 'navigation',
@@ -155,6 +156,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   TextDiff: 'records',
   ListDiff: 'records',
   DataTable: 'records',
+  EntityRef: 'records',
   ContributorCard: 'records',
   scaleBand: 'records',
   scaleLinear: 'records',

@@ -190,6 +190,10 @@ const STATIC = {
     },
     text: ['Write', 'Done', 'Ship', 'Not done'],
   },
+  Stepper: {
+    props: { label: 'Progress', steps: ['Draft', 'Ship'], current: 1 },
+    text: ['Draft', 'done', 'Ship', 'current'],
+  },
   TextDiff: {
     props: { before: 'counts.', after: 'counts by starting dose.' },
     text: ['counts', 'added: by starting dose'],
@@ -932,6 +936,33 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
       assert.ok(button.includes(attribute), attribute)
     assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
   }
+})
+
+test('an EntityRef renders a link whose text opens with its hidden kind, with no script, and a popup only with facts or a status', () => {
+  const ref = (props) =>
+    renderToString(
+      h(ui.EntityRef, { href: '/papers/1', kind: 'Paper', ...props }, 'Dosing'),
+    )
+  for (const props of [
+    { facts: ['2 pages'] },
+    { status: { tone: 'positive', label: 'Done' } },
+  ]) {
+    const html = ref(props)
+    const link = /^<a [^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [
+      'href="/papers/1"',
+      'aria-haspopup="dialog"',
+      'aria-expanded="false"',
+    ])
+      assert.ok(link.includes(attribute), attribute)
+    assert.equal(text(html), 'Paper: Dosing')
+    assert.doesNotMatch(html, /role="dialog"|<script/)
+  }
+  const plain = ref({ linkProps: { rel: 'next', 'data-probe': 'x' } })
+  assert.match(
+    plain,
+    /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
+  )
 })
 
 const surveys = Array.from({ length: 30 }, (_, i) => ({
@@ -1755,6 +1786,74 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   )
 })
 
+test('a Stepper says each step’s state in words, marks the current one, and refuses a current out of range', () => {
+  const stepper = (props) =>
+    renderToString(
+      h(ui.Stepper, { label: 'Progress', steps: ['A', 'B', 'C'], ...props }),
+    ).replaceAll('<!-- -->', '')
+  const html = stepper({ current: 1, className: 'extra' })
+  assert.match(
+    html,
+    /^<ol role="list" aria-label="Progress" class="mc-stepper extra">/,
+  )
+  assert.deepEqual(html.match(/mc-stepper-(done|current|todo)"/g), [
+    'mc-stepper-done"',
+    'mc-stepper-current"',
+    'mc-stepper-todo"',
+  ])
+  assert.equal(html.match(/aria-current="step"/g).length, 1)
+  assert.match(html, /done: <\/span><span class="mc-stepper-label">A</)
+  assert.match(html, /current: <\/span><span class="mc-stepper-label">B</)
+  assert.match(html, /to do: <\/span><span class="mc-stepper-label">C</)
+  assert.equal(html.match(/<svg/g).length, 1)
+  assert.doesNotMatch(html, /<(a|button)\b|tabindex|title=/)
+  const all = stepper({ current: 3 })
+  assert.equal(all.match(/mc-stepper-done"/g).length, 3)
+  assert.doesNotMatch(all, /aria-current/)
+  assert.match(
+    stepper({
+      current: 0,
+      doneLabel: 'fait',
+      currentLabel: 'en cours',
+      todoLabel: 'à faire',
+    }),
+    /en cours: .*à faire: /,
+  )
+  for (const current of [-1, 4]) {
+    assert.throws(() => stepper({ current }), {
+      name: 'RangeError',
+      message: new RegExp(`current ${current}\\b`),
+    })
+  }
+})
+
+test('the Stepper’s fills hold 4.5:1 for words, 3:1 current against the rest and 1.3:1 done against to-do, in light and dark', () => {
+  const fills = {}
+  for (const state of ['done', 'current', 'todo']) {
+    const rule = new RegExp(`\\.mc-stepper-${state} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    fills[state] = [
+      /background:\s*([^;]+);/.exec(rule)[1],
+      /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1],
+    ]
+  }
+  for (const dark of [false, true]) {
+    const at = (state) => fills[state].map((role) => resolve(role, dark))
+    const mode = dark ? 'dark' : 'light'
+    for (const state of Object.keys(fills)) {
+      const [fill, ink] = at(state)
+      assert.ok(contrast(ink, fill) >= 4.5, `${state} words, ${mode}`)
+    }
+    const [done, current, todo] = ['done', 'current', 'todo'].map(
+      (state) => at(state)[0],
+    )
+    assert.ok(contrast(current, done) >= 3, `current on done, ${mode}`)
+    assert.ok(contrast(current, todo) >= 3, `current on to-do, ${mode}`)
+    assert.ok(contrast(done, todo) >= 1.3, `done on to-do, ${mode}`)
+  }
+})
+
 // WebKit drops the list role of a `<ul>` or `<ol>` styled `list-style: none`
 // unless it says `role="list"`.
 test('every list styles.css unmarks says it is a list', () => {
@@ -1786,6 +1885,7 @@ test('every list styles.css unmarks says it is a list', () => {
       shell(),
       renderToString(h(ui.SiteHeader)),
       renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
+      renderToString(h(ui.Stepper, { label: 'P', steps: ['A'], current: 0 })),
       renderToString(h(ui.ListDiff, { before: ['A'], after: [] })),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(

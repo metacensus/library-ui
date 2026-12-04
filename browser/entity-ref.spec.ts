@@ -1,0 +1,251 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { EntityRef } from '@metacensus/library-ui'
+import { expectFloats } from './rules/floats'
+import { expectSaidInWords } from './rules/words'
+
+const name = 'Check the toxicity table'
+const facts = ['Assigned to Casey Sample 3', 'Due in four days']
+const status = { tone: 'progress', label: 'In progress' } as const
+
+/** Mounts a task's EntityRef in a sentence, between two links. */
+const mount = (page: Page) =>
+  page.evaluate(
+    ({ name, facts, status }) => {
+      const { ui, h, mount } = window.harness
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'EntityRef'),
+          h('a', { href: '#before' }, 'Before'),
+          h(
+            'p',
+            null,
+            'Its counts wait on ',
+            h(ui.EntityRef, {
+              href: '#task',
+              kind: 'Task',
+              facts,
+              status,
+              children: name,
+            }),
+            '.',
+          ),
+          h('a', { href: '#after' }, 'After'),
+        ),
+      )
+    },
+    { name, facts, status },
+  )
+
+const link = (page: Page) => page.locator('a[href="#task"]')
+const preview = (page: Page) => page.locator('.mc-entity-ref-preview')
+
+/** How long after `start` the preview appears. */
+const opensAfter = (page: Page, start: 'pointerenter' | 'focus') =>
+  page.evaluate(
+    (start) =>
+      new Promise<number>((resolve) => {
+        let began = NaN
+        document
+          .querySelector('a[href="#task"]')!
+          .addEventListener(start, () => {
+            began = performance.now()
+          })
+        new MutationObserver((_, observer) => {
+          if (!document.querySelector('.mc-entity-ref-preview')) return
+          observer.disconnect()
+          resolve(performance.now() - began)
+        }).observe(document.body, { childList: true, subtree: true })
+      }),
+    start,
+  )
+
+/** Sets each scheme on the page and runs axe in it. The preview is a
+ *  dialog with no name, so that its text describes the link. */
+const axe = async (page: Page) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    const { violations } = await new AxeBuilder({ page })
+      .disableRules(['aria-dialog-name'])
+      .analyze()
+    expect(violations, scheme).toEqual([])
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('with no JavaScript it is a link to its page, named by its hidden kind and its name', async ({
+  page,
+}) => {
+  await page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML = `<main><p>${html}</p></main>`
+    },
+    renderToString(
+      createElement(EntityRef, {
+        href: '#task',
+        kind: 'Task',
+        facts,
+        children: name,
+      }),
+    ),
+  )
+  await expect(link(page)).toHaveAccessibleName(`Task: ${name}`)
+  await expectSaidInWords(link(page), ['Task', name])
+  const kind = (await link(page).locator('.mc-entity-ref-kind').boundingBox())!
+  expect(kind.width * kind.height).toBeLessThanOrEqual(1)
+})
+
+test('a hover opens the preview after its delay, showing the kind, the name, each fact and the status, and crossing onto it keeps it open', async ({
+  page,
+}) => {
+  await mount(page)
+  const shown = opensAfter(page, 'pointerenter')
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await link(page).hover()
+  // React Aria's PreviewTrigger waits 600 ms.
+  expect(await shown).toBeGreaterThanOrEqual(590)
+  await expect(preview(page)).toHaveRole('dialog')
+  await expect(preview(page).locator('p')).toHaveText(['Task', name, ...facts])
+  await expect(preview(page).locator('.mc-status-chip')).toHaveText(
+    status.label,
+  )
+  // React Aria ends the preview with a hidden Dismiss button, for a screen
+  // reader that has moved into it.
+  await expect(link(page)).toHaveAccessibleDescription(
+    `Task ${name} ${facts.join(' ')} ${status.label} Dismiss`,
+  )
+  await preview(page).hover()
+  // Longer than the 200 ms React Aria waits before it closes.
+  await page.waitForTimeout(600)
+  await expect(preview(page)).toBeVisible()
+  await page.mouse.move(1, 1)
+  await expect(preview(page)).toBeHidden()
+  await expect(link(page)).toHaveAccessibleDescription('')
+})
+
+test('keyboard focus opens it after its delay, Escape closes it keeping focus, and Enter follows the link', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit tabs to links only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  const shown = opensAfter(page, 'focus')
+  await page.keyboard.press(tab)
+  await expect(link(page)).toBeFocused()
+  expect(await shown).toBeGreaterThanOrEqual(590)
+  await expect(preview(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(preview(page)).toBeHidden()
+  await expect(link(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#task$/)
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its preview floats on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await link(page).hover()
+    await expectFloats(preview(page), scheme)
+  })
+
+test('axe passes with the preview open, in light and dark', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await link(page).hover()
+  await expect(preview(page)).toBeVisible()
+  await axe(page)
+})
+
+test('with neither facts nor status it is a plain link, and its linkProps reach the anchor', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    mount(
+      h(
+        'main',
+        null,
+        h(ui.EntityRef, {
+          href: '#plain',
+          kind: 'Paper',
+          children: 'Dosing',
+          linkProps: {
+            onClick: (event: { preventDefault: () => void }) => {
+              event.preventDefault()
+              window.calls.push(['click'])
+            },
+          },
+        }),
+      ),
+    )
+  })
+  const plain = page.getByRole('link', { name: 'Paper: Dosing' })
+  await expect(plain).not.toHaveAttribute('aria-haspopup')
+  await plain.click()
+  expect(await page.evaluate(() => window.calls)).toEqual([['click']])
+  await expect(page).not.toHaveURL(/#plain$/)
+})
+
+test.describe('under touch emulation', () => {
+  test.use({ hasTouch: true })
+
+  test('a long press opens the preview, and a tap follows the link', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
+    await mount(page)
+    // Playwright has no long press: a touch pointer held past React Aria's
+    // 500 ms threshold.
+    await link(page).evaluate(async (a) => {
+      const { x, y } = a.getBoundingClientRect()
+      const touch = (type: string) =>
+        a.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 2,
+            pointerType: 'touch',
+            isPrimary: true,
+            width: 20,
+            height: 20,
+            pressure: type === 'pointerdown' ? 0.5 : 0,
+            buttons: type === 'pointerdown' ? 1 : 0,
+            clientX: x + 4,
+            clientY: y + 4,
+          }),
+        )
+      touch('pointerdown')
+      await new Promise((resolve) => setTimeout(resolve, 800))
+      touch('pointerup')
+    })
+    await expect(preview(page)).toBeVisible()
+    await expect(page).not.toHaveURL(/#task$/)
+    await page.keyboard.press('Escape')
+    await expect(preview(page)).toBeHidden()
+    await link(page).tap()
+    await expect(page).toHaveURL(/#task$/)
+  })
+})

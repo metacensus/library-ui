@@ -115,13 +115,18 @@ export async function expectDrawnChoice(
   }
   const differs = (a: Rgb, b: Rgb) =>
     [0, 1, 2].some((i) => Math.abs(a[i]! - b[i]!) > TOLERANCE)
-  const near = (got: Rgb, want: string, what: string) => {
+  const near = (
+    got: Rgb,
+    want: string,
+    what: string,
+    tolerance = TOLERANCE,
+  ) => {
     const w = rgb(want)
     for (const i of [0, 1, 2])
       expect(
         Math.abs(got[i]! - w[i]!),
         `${what}: ${got} is not ${want}`,
-      ).toBeLessThanOrEqual(TOLERANCE)
+      ).toBeLessThanOrEqual(tolerance)
   }
   // The border's row, from just above the input, where a neighbour's edge may
   // be. The centre is the middle row or one beside it, as a 1px bar or tick
@@ -144,7 +149,14 @@ export async function expectDrawnChoice(
     near(column[top]!, line, 'an unchecked border')
   } else if (state === 'invalid') {
     near(column[middle]!, ground, 'an invalid centre')
-    near(column[top]!, alert, 'an invalid border')
+    // A round radio's 1.5px border at its top is a curve, so Chromium blends
+    // it a little further with the ground than a box's.
+    near(
+      column[top]!,
+      alert,
+      'an invalid border',
+      tokens.type === 'radio' ? 2 * TOLERANCE : TOLERANCE,
+    )
   } else if (state === 'indeterminate') {
     nearAny(centre, onFill, 'the bar')
     near(edge, check, 'an indeterminate edge')

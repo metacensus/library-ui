@@ -246,6 +246,7 @@
     gap: 0.75rem;
   }
   .mc-page-header-titles {
+    flex: 1;
     min-width: 0;
   }
   .mc-page-header-title {
@@ -776,13 +777,102 @@
     transform: rotate(45deg);
   }
   .mc-checklist-status,
-  .mc-diff-said {
+  .mc-diff-said,
+  .mc-entity-ref-kind {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* Stepper: one bar cut into chevrons. Done reads the positive tone, current
+     the accent ink as a fill. To-do reads the neutral tone in light and the
+     hairline in dark, where the dark tints sit too close to tell apart. Below
+     30rem of its own width only the current step's label shows. */
+  .mc-stepper {
+    --mc-stepper-point: 0.75rem;
+    container-type: inline-size;
+    inline-size: 100%;
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mc-stepper-step {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 0.5rem;
+    align-items: center;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.5rem calc(var(--mc-stepper-point) + 0.25rem);
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--mc-stepper-point)) 0,
+      100% 50%,
+      calc(100% - var(--mc-stepper-point)) 100%,
+      0 100%,
+      var(--mc-stepper-point) 50%
+    );
+    white-space: nowrap;
+  }
+  .mc-stepper-step + .mc-stepper-step {
+    margin-inline-start: calc(0.125rem - var(--mc-stepper-point));
+  }
+  .mc-stepper-step:first-child {
+    padding-inline-start: 0.75rem;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--mc-stepper-point)) 0,
+      100% 50%,
+      calc(100% - var(--mc-stepper-point)) 100%,
+      0 100%
+    );
+  }
+  .mc-stepper-done {
+    background: var(--mc-tone-positive-fill);
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-stepper-current {
+    background: var(--mc-ink-accent);
+    color: var(--mc-ground);
+  }
+  .mc-stepper-todo {
+    background: light-dark(var(--mc-tone-neutral-fill), var(--mc-hairline));
+    color: light-dark(var(--mc-tone-neutral-ink), var(--mc-ink));
+  }
+  .mc-stepper-mark {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    min-width: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-stepper-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mc-stepper-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @container (width < 30rem) {
+    .mc-stepper-step:not(.mc-stepper-current) {
+      flex: none;
+    }
+    .mc-stepper-step:not(.mc-stepper-current) .mc-stepper-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
   }
 
   /* Text and list diffs: a removal struck through, an addition underlined, the
@@ -817,6 +907,28 @@
   /* The icon hangs in the list's indent. */
   .mc-list-diff-marked > .mc-icon {
     margin-inline: -1.75em 0.5em;
+  }
+
+  /* EntityRef: the kind opens the link's name, heard and not seen; its
+     preview sits on the Popover's surface, the kind atop the name. */
+  .mc-entity-ref-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    max-inline-size: 20rem;
+    padding: 0.75rem 1rem;
+    outline: none;
+  }
+  .mc-entity-ref-preview p {
+    margin: 0;
+  }
+  .mc-entity-ref-preview-kind {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+  .mc-entity-ref-preview-name {
+    font-weight: 600;
   }
 
   /* Dialog: the native modal; the UA centres it. */
