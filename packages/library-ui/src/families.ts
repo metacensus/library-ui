@@ -54,6 +54,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   AlertIcon: 'foundations',
   CheckIcon: 'foundations',
   CloseIcon: 'foundations',
+  MinusIcon: 'foundations',
+  PlusIcon: 'foundations',
   ProgressIcon: 'foundations',
   QuoteIcon: 'foundations',
   SlidersIcon: 'foundations',
@@ -117,6 +119,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   IconButton: 'controls',
   SearchInput: 'controls',
   SegmentedControl: 'controls',
+  ToggleGroup: 'controls',
   Tooltip: 'controls',
 
   Chip: 'surfaces',
@@ -151,6 +154,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   DescriptionList: 'records',
   Checklist: 'records',
+  TextDiff: 'records',
+  ListDiff: 'records',
   DataTable: 'records',
   ContributorCard: 'records',
   scaleBand: 'records',
