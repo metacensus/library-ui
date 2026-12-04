@@ -15,7 +15,7 @@ const mount = (page: Page) =>
   page.evaluate(
     ({ name, facts, status }) => {
       const { ui, h, mount } = window.harness
-      mount(
+      return mount(
         h(
           'main',
           null,
@@ -182,7 +182,7 @@ test('with neither facts nor status it is a plain link, and its linkProps reach 
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     window.calls = []
-    mount(
+    return mount(
       h(
         'main',
         null,
