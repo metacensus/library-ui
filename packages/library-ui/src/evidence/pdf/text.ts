@@ -63,8 +63,8 @@ export type Measure = (text: string, font: string) => number
 
 let context: OffscreenCanvasRenderingContext2D | undefined
 
-/** Measures on a canvas, so outside a browser it throws a `ReferenceError`:
- *  there a caller passes its own `Measure`, never a guessed position. */
+/** The browser's measure: `OffscreenCanvas` is absent elsewhere, so there a
+ *  caller passes its own. */
 const canvas: Measure = (text, font) => {
   context ??= new OffscreenCanvas(0, 0).getContext('2d')!
   context.font = `100px ${font}`
@@ -134,7 +134,6 @@ export function fold(text: string): {
   return { folded, spans }
 }
 
-/** `pages`' texts joined in order, and their runs placed in the join. */
 async function join(
   pages: number[],
   text: (page: number) => Promise<PageText>,
@@ -172,11 +171,17 @@ export async function find(
   quote: Quote,
   pages: number[],
   text: (page: number) => Promise<PageText>,
-  { near = [], measure = canvas }: { near?: Quad[]; measure?: Measure } = {},
+  { near = [], measure }: { near?: Quad[]; measure?: Measure } = {},
 ): Promise<Quad[][]> {
-  const joined = await join(pages, text)
+  if (!measure && typeof OffscreenCanvas === 'undefined')
+    throw new ReferenceError('Outside a browser, pass a Measure')
+  measure ??= canvas
+  const joined = await join(
+    [...new Set(pages)].sort((a, b) => a - b),
+    text,
+  )
   const { folded, spans } = fold(joined.text)
-  const key = (text = '') => fold(text).folded
+  const key = (s = '') => fold(s).folded
   const [exact, prefix, suffix] = [
     key(quote.exact),
     key(quote.prefix),
@@ -225,8 +230,8 @@ export async function find(
     )
 }
 
-/** The best occurrence of `quote` on the pages of the `near` quads, else one
- *  page either side of them, of a document of `pageCount` pages. */
+/** `find`'s best occurrence on the `near` quads' pages, else one page either
+ *  side. */
 export async function reanchor(
   quote: Quote,
   near: Quad[],
@@ -235,13 +240,9 @@ export async function reanchor(
   measure?: Measure,
 ): Promise<Quad[] | undefined> {
   for (const reach of [0, 1]) {
-    const pages = [
-      ...new Set(
-        near.flatMap(({ page }) => [page - reach, page, page + reach]),
-      ),
-    ]
+    const pages = near
+      .flatMap(({ page }) => [page - reach, page, page + reach])
       .filter((page) => page >= 1 && page <= pageCount)
-      .sort((a, b) => a - b)
     const [best] = await find(quote, pages, text, { near, measure })
     if (best) return best
   }

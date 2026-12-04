@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -48,7 +48,6 @@ after(async () => {
   rmSync(corpus, { recursive: true })
 })
 
-/** `name`'s document, its page texts and its targets. */
 async function open(name) {
   const loading = getDocument({
     data: new Uint8Array(readFileSync(join(corpus, `${name}.pdf`))),
@@ -72,8 +71,6 @@ function off(a, b) {
   const [x, y] = [bounds(a), bounds(b)]
   return Math.max(...x.map((v, i) => Math.abs(v - y[i])))
 }
-
-const quad = ({ page, points }) => ({ page, points })
 
 test('fold folds ligatures, quotes, dashes and hyphens, and maps back', () => {
   const folds = {
@@ -109,7 +106,7 @@ for (const copy of ['edition-1-copy', 'edition-2'])
       const truth = second.targets[i]
       const quads = await reanchor(
         { exact: target.text },
-        [quad(target)],
+        [target],
         second.document.numPages,
         second.text,
         measure,
@@ -131,7 +128,7 @@ test('a word broken by a soft hyphen is found on its target', async () => {
   ]) {
     const quads = await reanchor(
       { exact },
-      [quad(target)],
+      [target],
       document.numPages,
       text,
       measure,
@@ -178,7 +175,38 @@ test('quadsBetween places a slice by the widths its measure gives', () => {
   assert.deepEqual(points, [0, 0, 50, 0, 50, 10, 0, 10])
 })
 
-test('quadsBetween with no measure throws in Node, rather than guess', () => {
+test('find sorts and dedupes its pages', async () => {
+  const { text, targets } = await open('edition-1')
+  const found = (exact, pages) => find({ exact }, pages, text, { measure })
+  const [final, held] = targets
+  assert.deepEqual(
+    await found(final.text, [3, 1]),
+    await found(final.text, [1, 3]),
+  )
+  assert.equal((await found(held.text, [2, 2])).length, 1)
+  assert.equal((await found('shows. Its', [2, 1])).length, 1)
+})
+
+test('with no measure, Node throws rather than guess, even on a miss', async () => {
   const run = { page: 1, start: 0, str: 'ab', quad: [], font: 'any' }
   assert.throws(() => quadsBetween([run], 0, 1), ReferenceError)
+  const text = async () => ({ text: 'ab\n', runs: [run] })
+  for (const exact of ['ab', 'missing'])
+    await assert.rejects(find({ exact }, [1], text), ReferenceError, exact)
+})
+
+test('no module in evidence but the text layer folds or normalizes text', () => {
+  const evidence = join(
+    import.meta.dirname,
+    '../packages/library-ui/src/evidence',
+  )
+  const folding = readdirSync(evidence, {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => path !== join(evidence, 'pdf/text.ts'))
+    .filter((path) => /normalize\(|­|\\u00ad/i.test(readFileSync(path, 'utf8')))
+  assert.deepEqual(folding, [])
 })
