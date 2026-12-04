@@ -13,8 +13,9 @@ export type Thread = {
 }
 
 /** A thread's state and callbacks, as `me` replies to, resolves and reopens
- *  it. The first reply sent fails, as a dropped connection would. */
-export function useThread(initial: Thread, me: PersonActor) {
+ *  it. The first reply sent fails, as a dropped connection would, or every
+ *  one, `offline`. */
+export function useThread(initial: Thread, me: PersonActor, offline = false) {
   const [thread, setThread] = useState(initial)
   const dropped = useRef(false)
   return {
@@ -23,7 +24,7 @@ export function useThread(initial: Thread, me: PersonActor) {
     onReply: (body: string) =>
       new Promise<void>((resolve, reject) =>
         setTimeout(() => {
-          if (!dropped.current) {
+          if (offline || !dropped.current) {
             dropped.current = true
             return reject(new Error('The connection dropped.'))
           }
@@ -71,6 +72,12 @@ export const DOSE: Thread = {
 }
 
 /** A thread hydrated, as `EXAMPLE` would use it. */
-export function Replying({ thread = DOSE }: { thread?: Thread }) {
-  return <CommentThread {...useThread(thread, EXAMPLE)} level={3} />
+export function Replying({
+  thread = DOSE,
+  offline,
+}: {
+  thread?: Thread
+  offline?: boolean
+}) {
+  return <CommentThread {...useThread(thread, EXAMPLE, offline)} level={3} />
 }

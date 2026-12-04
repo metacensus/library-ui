@@ -31,20 +31,30 @@ type CommentThreadProps = Omit<ActorProps, 'toolLabel'> & {
   about: ReactNode
   level: 2 | 3 | 4 | 5 | 6
   comments: ThreadComment[]
-  /** Absent while the thread is open. */
   resolved?: { by: PersonActor; at: Instant }
   onResolve?: () => void | Promise<void>
   onReopen?: () => void | Promise<void>
   id?: string
   openLabel?: string
   resolvedLabel?: string
+  replyLabel?: string
+  resolveLabel?: string
+  replyAndResolveLabel?: string
+  reopenLabel?: string
+  yourReplyLabel?: string
+  emptyReplyLabel?: string
+  retryLabel?: string
   sendingLabel?: string
   sentLabel?: string
   notSentLabel?: string
+  resolvingLabel?: string
+  notResolvedLabel?: string
 } & (
     | { onReply?: undefined; me?: undefined }
     | { onReply: (text: string) => void | Promise<void>; me: PersonActor }
   )
+
+type Act = 'reply' | 'resolve' | 'reopen'
 
 export function CommentThread({
   about,
@@ -60,17 +70,27 @@ export function CommentThread({
   timeZone,
   openLabel = 'Open',
   resolvedLabel = 'Resolved',
+  replyLabel = 'Reply',
+  resolveLabel = 'Resolve',
+  replyAndResolveLabel = 'Reply and resolve',
+  reopenLabel = 'Reopen',
+  yourReplyLabel = 'Your reply',
+  emptyReplyLabel = 'Write a reply first.',
+  retryLabel = 'Try again',
   sendingLabel = 'Sending your reply',
   sentLabel = 'Reply sent',
   notSentLabel = 'Not sent. Your reply is still here.',
+  resolvingLabel = 'Resolving the thread',
+  notResolvedLabel = 'Not resolved. The thread is still open.',
 }: CommentThreadProps) {
   const [text, setText] = useState('')
   const [empty, setEmpty] = useState(false)
-  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>(
-    'idle',
-  )
-  const sending = useRef(false)
-  const resolveAfter = useRef(false)
+  const [state, setState] = useState<{
+    act: Act
+    is: 'idle' | 'busy' | 'done' | 'failed'
+  }>({ act: 'reply', is: 'idle' })
+  const pending = useRef(false)
+  const retry = useRef<'reply' | 'replyAndResolve' | 'resolve'>('reply')
   const focusNext = useRef<'summary' | 'reply'>(undefined)
   const root = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -86,35 +106,59 @@ export function CommentThread({
     }
   }, [isResolved])
 
-  const resolve = () => {
-    focusNext.current = 'summary'
-    return onResolve?.()
+  const run = async (
+    act: Act,
+    call: () => void | Promise<void>,
+    focus?: 'summary' | 'reply',
+  ) => {
+    pending.current = true
+    focusNext.current = focus
+    setState({ act, is: 'busy' })
+    try {
+      await call()
+    } catch {
+      focusNext.current = undefined
+      setState({ act, is: 'failed' })
+      return false
+    } finally {
+      pending.current = false
+    }
+    setState({ act, is: 'done' })
+    return true
   }
 
-  /** Sends the box's text, then resolves if Resolve sent it; a second send
-   *  while one is pending does nothing. */
-  const send = async (andResolve: boolean) => {
-    if (!onReply || sending.current) return
+  const resolve = async () => {
+    if (!onResolve || pending.current) return
+    retry.current = 'resolve'
+    await run('resolve', onResolve, 'summary')
+  }
+
+  const reply = async (andResolve: boolean) => {
+    if (!onReply || pending.current) return
     if (!text.trim()) {
       setEmpty(true)
       box.current?.focus()
       return
     }
-    sending.current = true
-    resolveAfter.current = andResolve
-    setState('busy')
-    try {
-      await onReply(text)
-    } catch {
-      setState('failed')
-      return
-    } finally {
-      sending.current = false
-    }
-    setText((current) => (current === text ? '' : current))
-    setState('done')
+    const sent = text
+    retry.current = andResolve ? 'replyAndResolve' : 'reply'
+    if (!(await run('reply', () => onReply(sent)))) return
+    setText((current) => (current === sent ? '' : current))
     if (andResolve) await resolve()
   }
+
+  const reopen = () =>
+    onReopen && !pending.current && run('reopen', onReopen, 'reply')
+
+  const line =
+    state.act === 'reopen' || (state.act === 'resolve' && state.is === 'done')
+      ? 'idle'
+      : state.is
+  const words = {
+    reply: { busy: sendingLabel, done: sentLabel, failed: notSentLabel },
+    resolve: { busy: resolvingLabel, done: '', failed: notResolvedLabel },
+    reopen: { busy: '', done: '', failed: '' },
+  }[state.act]
 
   const comment = (c: ThreadComment) => (
     <li key={c.id}>
@@ -148,14 +192,8 @@ export function CommentThread({
           }
           actions={
             onReopen && (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  focusNext.current = 'reply'
-                  return onReopen()
-                }}
-              >
-                Reopen
+              <Button variant="secondary" onClick={reopen}>
+                {reopenLabel}
               </Button>
             )
           }
@@ -171,9 +209,9 @@ export function CommentThread({
             onResolve && (
               <Button
                 variant="secondary"
-                onClick={() => (text.trim() ? send(true) : resolve())}
+                onClick={() => (text.trim() ? reply(true) : resolve())}
               >
-                {text.trim() ? 'Reply and resolve' : 'Resolve'}
+                {text.trim() ? replyAndResolveLabel : resolveLabel}
               </Button>
             )
           }
@@ -183,14 +221,14 @@ export function CommentThread({
             <form
               noValidate
               className="mc-comment-thread-reply"
-              aria-busy={state === 'busy'}
+              aria-busy={state.is === 'busy'}
               onSubmit={(event: FormEvent) => {
                 event.preventDefault()
-                void send(false)
+                void reply(false)
               }}
             >
-              <Field error={empty && 'Write a reply first.'}>
-                <Label>Your reply</Label>
+              <Field error={empty && emptyReplyLabel}>
+                <Label>{yourReplyLabel}</Label>
                 <Textarea
                   ref={box}
                   rows={3}
@@ -202,26 +240,23 @@ export function CommentThread({
                 />
               </Field>
               <div className="mc-comment-thread-send">
-                <Button type="submit">Reply</Button>
+                <Button type="submit">{replyLabel}</Button>
                 <StatusLine
-                  state={state}
+                  state={line}
                   fix={
                     <Button
                       variant="secondary"
-                      onClick={() => send(resolveAfter.current)}
+                      onClick={() =>
+                        retry.current === 'resolve'
+                          ? resolve()
+                          : reply(retry.current === 'replyAndResolve')
+                      }
                     >
-                      Try again
+                      {retryLabel}
                     </Button>
                   }
                 >
-                  {
-                    {
-                      idle: `You reply as ${me.name}`,
-                      busy: sendingLabel,
-                      done: sentLabel,
-                      failed: notSentLabel,
-                    }[state]
-                  }
+                  {line === 'idle' ? `You reply as ${me.name}` : words[line]}
                 </StatusLine>
               </div>
             </form>

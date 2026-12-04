@@ -46,8 +46,8 @@ const comments: ThreadComment[] = [
 const resolved = { by: sample, at: '2026-12-02T14:05:00Z' }
 const text = 'The table says 42%.'
 
-/** Mounts a thread with every callback, logged to `window.calls`; a reply's
- *  promise waits for `settle`, and resolving or reopening mounts it again. */
+/** Mounts a thread with every callback, logged to `window.calls`; each
+ *  promise waits for `settle`, and resolving or reopening then mounts it again. */
 const mount = (page: Page, { isResolved = false } = {}) =>
   page.evaluate(
     ({ comments, example, resolved, isResolved }) => {
@@ -79,14 +79,24 @@ const mount = (page: Page, { isResolved = false } = {}) =>
                 new Promise<void>((resolve, reject) =>
                   window.calls.push(['reply', text, resolve, reject]),
                 ),
-              onResolve: () => {
-                window.calls.push(['resolve'])
-                return render(true)
-              },
-              onReopen: () => {
-                window.calls.push(['reopen'])
-                return render(false)
-              },
+              onResolve: () =>
+                new Promise<void>((resolve, reject) =>
+                  window.calls.push([
+                    'resolve',
+                    null,
+                    () => render(true).then(resolve),
+                    reject,
+                  ]),
+                ),
+              onReopen: () =>
+                new Promise<void>((resolve, reject) =>
+                  window.calls.push([
+                    'reopen',
+                    null,
+                    () => render(false).then(resolve),
+                    reject,
+                  ]),
+                ),
             }),
           ),
         )
@@ -96,15 +106,24 @@ const mount = (page: Page, { isResolved = false } = {}) =>
   )
 
 const calls = (page: Page) =>
-  page.evaluate(() => window.calls.map((call) => call.slice(0, 2)))
+  page.evaluate(() =>
+    window.calls.map((call) => call.slice(0, 2).filter((v) => v !== null)),
+  )
 
-/** Settles the latest reply's promise. */
-const settle = (page: Page, outcome: 'resolve' | 'reject') =>
-  page.evaluate((outcome) => {
-    const call = window.calls.filter(([name]) => name === 'reply').at(-1)!
-    const settle = call[outcome === 'resolve' ? 2 : 3] as (e?: Error) => void
-    settle(new Error('The connection dropped.'))
-  }, outcome)
+/** Settles the latest call to `name`'s promise. */
+const settle = (
+  page: Page,
+  outcome: 'resolve' | 'reject',
+  name: 'reply' | 'resolve' | 'reopen' = 'reply',
+) =>
+  page.evaluate(
+    ([outcome, name]) => {
+      const call = window.calls.filter(([n]) => n === name).at(-1)!
+      const settle = call[outcome === 'resolve' ? 2 : 3] as (e?: Error) => void
+      settle(new Error('The connection dropped.'))
+    },
+    [outcome, name] as const,
+  )
 
 const box = (page: Page) => page.getByRole('textbox', { name: 'Your reply' })
 const button = (page: Page, name: string) =>
@@ -195,8 +214,9 @@ test('with text in the box Resolve reads Reply and resolve, and replies before i
   await button(page, 'Reply and resolve').click()
   expect(await calls(page)).toEqual([['reply', text]])
   await settle(page, 'resolve')
+  await expect.poll(() => calls(page)).toEqual([['reply', text], ['resolve']])
+  await settle(page, 'resolve', 'resolve')
   await expect(page.locator('summary')).toBeFocused()
-  expect(await calls(page)).toEqual([['reply', text], ['resolve']])
   await expect(page.locator('.mc-status-chip')).toHaveText('Resolved')
   await expect(page.locator('summary')).toContainText(
     'Resolved by B. Sample, 2 Dec 2026, 14:05 UTC',
@@ -204,8 +224,93 @@ test('with text in the box Resolve reads Reply and resolve, and replies before i
   await expect(button(page, 'Reopen')).toBeHidden()
   await page.locator('summary').click()
   await button(page, 'Reopen').click()
+  await settle(page, 'resolve', 'reopen')
   await expect(box(page)).toBeFocused()
   await expect(page.locator('.mc-status-chip')).toHaveText('Open')
+})
+
+test('while a resolve or reopen is pending a second press does nothing; a rejected one says so, keeps focus, and Try again resolves', async ({
+  page,
+}) => {
+  await mount(page)
+  await button(page, 'Resolve').click()
+  await expect(line(page)).toHaveClass(/mc-status-line-busy/)
+  await expect(line(page)).toHaveText('Resolving the thread')
+  await button(page, 'Resolve').click()
+  await box(page).fill(text)
+  await button(page, 'Reply and resolve').click()
+  expect(await calls(page)).toEqual([['resolve']])
+  await settle(page, 'reject', 'resolve')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Not resolved. The thread is still open.',
+  )
+  await expect(box(page)).toHaveValue(text)
+  await button(page, 'Try again').click()
+  expect(await calls(page)).toEqual([['resolve'], ['resolve']])
+  await settle(page, 'resolve', 'resolve')
+  await expect(page.locator('summary')).toBeFocused()
+
+  await page.locator('summary').click()
+  await button(page, 'Reopen').click()
+  await button(page, 'Reopen').click()
+  const focused = () => page.evaluate(() => document.activeElement?.outerHTML)
+  const before = await focused()
+  await settle(page, 'reject', 'reopen')
+  await expect(page.locator('.mc-status-chip')).toHaveText('Resolved')
+  expect(await focused()).toBe(before)
+  await button(page, 'Reopen').click()
+  expect(await calls(page)).toEqual([
+    ['resolve'],
+    ['resolve'],
+    ['reopen'],
+    ['reopen'],
+  ])
+})
+
+test('after Reply and resolve fails to resolve, the line says it is not resolved, not that the reply was sent', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).fill(text)
+  await button(page, 'Reply and resolve').click()
+  await settle(page, 'resolve')
+  await expect.poll(() => calls(page)).toEqual([['reply', text], ['resolve']])
+  await settle(page, 'reject', 'resolve')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Not resolved. The thread is still open.',
+  )
+  await expect(line(page)).not.toContainText('Reply sent')
+  await expect(box(page)).toHaveValue('')
+  await expect(box(page)).not.toBeFocused()
+})
+
+test('every word is a Label prop', async ({ page }) => {
+  await page.evaluate(
+    ({ comments, example }) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(ui.CommentThread, {
+          about: 'La dose',
+          level: 2,
+          comments,
+          me: example,
+          onReply: () => {},
+          onResolve: () => {},
+          replyLabel: 'Répondre',
+          resolveLabel: 'Résoudre',
+          yourReplyLabel: 'Votre réponse',
+          emptyReplyLabel: 'Écrivez d’abord une réponse.',
+        }),
+      )
+    },
+    { comments, example },
+  )
+  await button(page, 'Répondre').click()
+  const field = page.getByRole('textbox', { name: 'Votre réponse' })
+  await expect(field).toHaveAccessibleDescription(
+    'Écrivez d’abord une réponse.',
+  )
+  await expect(button(page, 'Résoudre')).toBeVisible()
 })
 
 test('resolved, with no script, it opens by click or keyboard to its comments and Reopen', async ({
