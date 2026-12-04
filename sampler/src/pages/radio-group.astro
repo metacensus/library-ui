@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Controlled, Described, Uncontrolled } from '../forms/Kit.tsx'
+import { Controlled, Described, DisabledGroup, InvalidGroup, Uncontrolled } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['RadioGroup']
@@ -22,6 +22,21 @@ export const rule =
     </Example>
     <Example id="described" title="With descriptions">
       <Described />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="drawn" title="Drawn by the library, picked or not, disabled, invalid and described">
+      <div class="row">
+        <Uncontrolled />
+        <DisabledGroup />
+        <InvalidGroup />
+        <Described />
+      </div>
+      <p class="note">
+        A drawn radio. Held by <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>.
+        RadioGroup has no <code>disabled</code> prop: a disabled fieldset disables it. An error on its Field
+        marks the radios invalid.
+      </p>
     </Example>
   </Fragment>
 </CataloguePage>

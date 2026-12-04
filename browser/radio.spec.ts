@@ -152,6 +152,45 @@ test('a described radio is drawn, and sits on the first line of its label', asyn
   }
 })
 
+// At twice the pixel density, a round radio's 1.5px border is a solid row at
+// its top rather than a blend with the ground.
+test.describe('at twice the density', () => {
+  test.use({ deviceScaleFactor: 2 })
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`a group inside a Field with an error draws its radios invalid in ${scheme}`, async ({
+      page,
+    }) => {
+      // The scheme first, so no border transition is under way when it is read.
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.goto('/')
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Radios'),
+            h(ui.Field, {
+              error: 'Choose one.',
+              children: h(ui.RadioGroup, {
+                legend: 'Invalid',
+                name: 'invalid',
+                options: [
+                  { value: 'a', label: 'Option A' },
+                  { value: 'b', label: 'Option B' },
+                ],
+              }),
+            }),
+          ),
+        )
+      })
+      const radio = page.getByRole('radio', { name: 'Option A' })
+      await expect(radio).toHaveAttribute('aria-invalid', 'true')
+      await expectDrawnChoice(radio, 'invalid', scheme)
+    })
+  }
+})
+
 test('both groups pass axe on both grounds', async ({ page }) => {
   await mount(page)
   for (const scheme of ['light', 'dark'] as const) {

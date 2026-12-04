@@ -183,6 +183,7 @@ export function RadioGroup({
               onChange={() => onChange?.(o.value)}
               aria-labelledby={ids ? ids.label : undefined}
               aria-describedby={ids ? ids.description : undefined}
+              aria-invalid={field?.invalid || undefined}
             />
             <span>
               {ids ? (

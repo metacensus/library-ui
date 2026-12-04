@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Checkbox,
   Field,
@@ -77,6 +77,33 @@ export function Checks() {
   )
 }
 
+export function Indeterminate() {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = true
+  }, [])
+  return <Checkbox ref={ref} label="Indeterminate" />
+}
+
+export function InvalidChoice() {
+  return (
+    <Field error="Accept the terms to go on.">
+      <Checkbox label="Invalid" />
+    </Field>
+  )
+}
+
+export function DescribedCheck() {
+  return (
+    <div>
+      <Checkbox label="Described" aria-describedby="check-note" />
+      <p id="check-note" className="note">
+        Sent at most once a month.
+      </p>
+    </div>
+  )
+}
+
 export function Uncontrolled() {
   return (
     <RadioGroup
@@ -116,6 +143,30 @@ export function Described() {
       ]}
       defaultValue="a"
     />
+  )
+}
+
+export function DisabledGroup() {
+  return (
+    <fieldset
+      disabled
+      style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+    >
+      <RadioGroup
+        legend="Disabled"
+        name="x"
+        options={OPTIONS}
+        defaultValue="b"
+      />
+    </fieldset>
+  )
+}
+
+export function InvalidGroup() {
+  return (
+    <Field error="Choose one to go on.">
+      <RadioGroup legend="Invalid" name="i" options={OPTIONS} />
+    </Field>
   )
 }
 

@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Checks } from '../forms/Kit.tsx'
+import { Checks, DescribedCheck, Indeterminate, InvalidChoice } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Checkbox']
@@ -12,6 +12,21 @@ export const rule =
   <Fragment slot="variants">
     <Example id="unchecked-checked" title="Unchecked, checked and disabled">
       <Checks />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="drawn" title="Drawn by the library, in each state and scheme">
+      <div class="row">
+        <Checks />
+        <Indeterminate client:load />
+        <InvalidChoice />
+        <DescribedCheck />
+      </div>
+      <p class="note">
+        A drawn checkbox: unchecked, checked, disabled, indeterminate, invalid and described. Held by
+        <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>. Indeterminate is a DOM
+        property, so it needs JavaScript; invalid is a Field's error.
+      </p>
     </Example>
   </Fragment>
 </CataloguePage>

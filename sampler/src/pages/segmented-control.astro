@@ -22,4 +22,13 @@ export const rule =
       <Tracked client:load />
     </Example>
   </Fragment>
+  <Fragment slot="states">
+    <Example id="steady-width" title="Selection never changes its width">
+      <Tracked client:load />
+      <p class="note">
+        Pick each option: the control's width stays. Held by <code>expectSteadyWidth</code> in
+        <code>browser/rules/steady.ts</code>.
+      </p>
+    </Example>
+  </Fragment>
 </CataloguePage>
