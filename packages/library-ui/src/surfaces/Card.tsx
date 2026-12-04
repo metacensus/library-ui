@@ -41,7 +41,9 @@ type Link = Omit<Plain, 'href' | 'current' | 'linkProps'> & {
   href: string
   /** Marks the card the page it links to, with `aria-current="page"`. */
   current?: boolean
-  /** The rest of the link's attributes, such as a router's `useLinkProps`. */
+  /** The rest of the link's attributes, such as a router's `useLinkProps`.
+   *  A router's active state goes to `current`, which draws the bar, not
+   *  through an `aria-current` here. */
   linkProps?: Omit<
     AnchorHTMLAttributes<HTMLAnchorElement>,
     'href' | 'children' | 'className'
@@ -56,6 +58,8 @@ type Collapsible = Pick<Plain, 'href' | 'current' | 'linkProps'> & {
   defaultOpen?: boolean
   /** The state it renders with; copy `onOpenChange`'s value back to keep it in step. */
   open?: boolean
+  /** Reports each toggle. The browser toggles a card inserted open, so it may
+   *  report `true` once on mount with `defaultOpen` or `open`. */
   onOpenChange?: (open: boolean) => void
   /** Cards sharing a name open one at a time. */
   name?: string

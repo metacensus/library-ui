@@ -71,6 +71,9 @@ const mount = (
     { mode, width, current, open },
   )
 
+/** The outline style the card's box computes: its focus ring, or none. */
+const ring = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((el) => getComputedStyle(el).outlineStyle)
 const body = (page: Page) => page.getByText('Card body')
 const details = (page: Page) => page.locator('details.mc-card-box')
 
@@ -112,13 +115,16 @@ test.describe('a link card', () => {
       h1.tabIndex = -1
       h1.focus()
     })
+    const first = page.getByRole('link', { name: 'Wave 3 household survey' })
     for (const target of [
-      page.getByRole('link', { name: 'Wave 3 household survey' }),
+      first,
       page.getByRole('button', { name: 'Assign to me' }),
       page.getByRole('button', { name: 'Share' }),
     ]) {
       await page.keyboard.press(tab)
       await expect(target).toBeFocused()
+      if (target === first)
+        expect(await ring(page, '.mc-card-box')).not.toBe('none')
     }
   })
 
@@ -135,6 +141,23 @@ test.describe('a link card', () => {
   })
 })
 
+test('under forced colours the current card keeps a mark, and its width', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'forced colours are emulated in Chromium',
+  )
+  await page.emulateMedia({ forcedColors: 'active' })
+  await mount(page, 'link')
+  const before = (await page.locator('.mc-card-box').boundingBox())!.width
+  expect(await ring(page, '.mc-card-box')).toBe('none')
+  await mount(page, 'link', { current: true })
+  expect(await ring(page, '.mc-card-box')).not.toBe('none')
+  expect((await page.locator('.mc-card-box').boundingBox())!.width).toBe(before)
+})
+
 test.describe('a collapsible card', () => {
   test('Enter and Space toggle it, and onOpenChange reports each', async ({
     page,
@@ -143,6 +166,7 @@ test.describe('a collapsible card', () => {
     await page.locator('summary').focus()
     await page.keyboard.press('Enter')
     await expect(details(page)).toHaveJSProperty('open', true)
+    expect(await ring(page, 'details')).not.toBe('none')
     await page.keyboard.press('Space')
     await expect(details(page)).toHaveJSProperty('open', false)
     await page.locator('summary').click()

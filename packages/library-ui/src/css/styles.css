@@ -837,6 +837,13 @@
     border-color: var(--mc-line-accent);
     box-shadow: inset 4px 0 0 var(--mc-ink-accent);
   }
+  /* Forced colours drop the shadow and the accent: an outline inside the border marks it. */
+  @media (forced-colors: active) {
+    .mc-card-current {
+      outline: 2px solid Highlight;
+      outline-offset: -4px;
+    }
+  }
   /* The ring goes round the card, not its title. */
   .mc-card-link:focus-visible,
   .mc-card-fold > .mc-card-head:focus-visible {
@@ -882,7 +889,8 @@
     .mc-card-fold::details-content {
       content-visibility: visible;
     }
-    .mc-card-head > .mc-card-marker {
+    .mc-card-head > .mc-card-marker,
+    .mc-card-head > .mc-card-folded {
       display: none;
     }
   }
