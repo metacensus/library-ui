@@ -6,6 +6,8 @@ import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 
 type Mount = {
+  /** Draws the trigger as an icon; give it a `label`. */
+  icon?: boolean
   label?: string
   align?: 'start' | 'end'
   place?: Record<string, string>
@@ -13,9 +15,9 @@ type Mount = {
 
 /** Mounts a Popover holding a paragraph and two links, between two links, in
  *  a box styled `place`. */
-const mount = (page: Page, { label, align, place }: Mount = {}) =>
+const mount = (page: Page, { icon, label, align, place }: Mount = {}) =>
   page.evaluate(
-    ({ label, align, place }) => {
+    ({ icon, label, align, place }) => {
       const { ui, h, mount } = window.harness
       return mount(
         h(
@@ -27,7 +29,7 @@ const mount = (page: Page, { label, align, place }: Mount = {}) =>
             'div',
             { style: place },
             h(ui.Popover, {
-              trigger: 'About',
+              trigger: icon ? h(ui.SlidersIcon) : 'About',
               label,
               align,
               className: 'probe',
@@ -46,7 +48,7 @@ const mount = (page: Page, { label, align, place }: Mount = {}) =>
         ),
       )
     },
-    { label, align, place },
+    { icon, label, align, place },
   )
 
 const unhydrated = (page: Page) =>
@@ -63,6 +65,7 @@ const unhydrated = (page: Page) =>
 const trigger = (page: Page) => page.locator('button.mc-button')
 const dialog = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
+const tooltip = (page: Page) => page.locator('.mc-tooltip')
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -186,6 +189,46 @@ test('axe passes closed and open, in light and dark', async ({ page }) => {
   // holds the open dialog at the end of the body, outside the page's
   // landmarks, while the page behind it is inert. The closed run checks it.
   await axe(page, ['region'])
+})
+
+test('given `label`, the trigger shows it as a Tooltip on focus and hover, named by it alone, and opens the dialog', async ({
+  page,
+}) => {
+  await mount(page, { icon: true, label: 'More about the counts' })
+  await trigger(page).focus()
+  await expect(tooltip(page)).toHaveText('More about the counts')
+  await expect(trigger(page)).toHaveAccessibleName('More about the counts')
+  await expect(trigger(page)).toHaveAccessibleDescription('')
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await expect(tooltip(page)).toBeHidden()
+  await page.keyboard.press('Escape')
+  await trigger(page).blur()
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toHaveText('More about the counts')
+  await page.mouse.move(1, 1)
+  await expect(tooltip(page)).toBeHidden()
+})
+
+test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
+  await mount(page)
+  await trigger(page).focus()
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  // Longer than the 500 ms a tooltip waits for the pointer.
+  await page.waitForTimeout(800)
+  await expect(tooltip(page)).toHaveCount(0)
+})
+
+test('axe passes with the tooltip shown, in light and dark', async ({
+  page,
+}) => {
+  await mount(page, { icon: true, label: 'More about the counts' })
+  await trigger(page).focus()
+  await expect(tooltip(page)).toBeVisible()
+  await axe(page)
 })
 
 test('before hydration, axe passes on the collapsed trigger in light and dark', async ({

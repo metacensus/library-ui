@@ -7,6 +7,7 @@ import {
 import { cn } from '../../foundations/cn.js'
 import { CloseIcon } from '../../foundations/icons/CloseIcon.js'
 import { Field, Input, Label } from '../form.js'
+import { IconButton } from './IconButton.js'
 
 type Naming =
   | { label: ReactNode; 'aria-label'?: undefined }
@@ -83,14 +84,13 @@ export function SearchInput({
           }}
         />
         {clearable && (
-          <button
-            type="button"
+          <IconButton
+            icon={<CloseIcon />}
+            label={clearLabel}
+            variant="text"
             className="mc-search-clear"
-            aria-label={clearLabel}
             onClick={clear}
-          >
-            <CloseIcon />
-          </button>
+          />
         )}
       </div>
     </Field>
