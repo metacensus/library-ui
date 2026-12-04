@@ -91,6 +91,15 @@ export const rule =
 </script>
 
 <style is:global>
+  /* The examples' plain buttons read the roles, not the engine's own button,
+   * which WebKit on Linux draws white on light grey in dark mode. */
+  .pdf-sampler button {
+    border: 1px solid var(--mc-line-input);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+    font: inherit;
+  }
   .pdf-sampler fieldset {
     display: grid;
     gap: 0.25rem;
