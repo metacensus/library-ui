@@ -12,7 +12,7 @@ import {
 import { percent, regionRates, type RegionRate, type Survey } from './sample'
 
 const ROW = 36
-/** Room right of the plot for each row's value, drawn only where it fits. */
+/** Room right of the plot for each row's value, drawn from the page's 48rem breakpoint up: the query is on the viewport, not on the chart's own width. */
 const VALUE = 144
 
 const WIDE = '(min-width: 48rem)'
@@ -83,7 +83,7 @@ export function RegionRates({ survey }: { survey: Survey }) {
               scale={x}
               side="bottom"
               label="Response rate (%)"
-              format={(percent: number) => `${percent}%`}
+              format={(value: number) => `${value}%`}
             />
             <Axis scale={y} side="left" />
             <ReferenceLine x={x(national.rate)} label="National rate" />

@@ -290,7 +290,7 @@ test.describe('Survey desk’s forest plot', () => {
     await expect(page.locator('.app-rate-value')).toHaveCount(0)
     const width = await plot(page)
       .locator('svg')
-      .evaluate((svg) => svg.getBoundingClientRect().width)
+      .evaluate((svg) => svg.width.baseVal.value)
     expect(width).toBeGreaterThanOrEqual(160)
     expect(
       await page.evaluate(
