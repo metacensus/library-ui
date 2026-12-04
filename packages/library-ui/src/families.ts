@@ -123,8 +123,10 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   RadioGroup: 'controls',
   Select: 'controls',
   Textarea: 'controls',
+  IconButton: 'controls',
   SearchInput: 'controls',
   SegmentedControl: 'controls',
+  Tooltip: 'controls',
 
   Chip: 'surfaces',
   DisclosureCard: 'surfaces',

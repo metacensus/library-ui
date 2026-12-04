@@ -1,6 +1,7 @@
 ---
 import { Button, Chip, Menu, PageHeader } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
+import { Check } from '../controls/IconButtons.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['PageHeader']
@@ -60,7 +61,7 @@ const items = [
         >
           <Chip slot="status" family="blue">In review</Chip>
           <Fragment slot="actions">
-            <!-- #240 adds the IconButton here. -->
+            <Check client:load />
             <Button variant="secondary" href="#share">Share</Button>
             <Menu client:load trigger="More" items={items} />
             <Button href="#approve">Approve</Button>

@@ -1,0 +1,26 @@
+---
+import Example from '../components/Example.astro'
+import { Check, Variants } from '../controls/IconButtons.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['IconButton']
+export const rule =
+  'IconButton is a button showing only a drawn icon, its label both its name and the Tooltip over it; the primary or a risky action is a Button, in words.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="icon, label; pressed; variant: 'secondary' | 'text'; href, onClick and Button's other props"
+>
+  <Fragment slot="variants">
+    <Example id="variants" title="Secondary, text, and a link">
+      <Variants client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="pressed" title="Pressed: a toggle keeps its name">
+      <Check client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
