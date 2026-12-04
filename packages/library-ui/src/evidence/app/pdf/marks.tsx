@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react'
-import { quadsOf } from './anchor.js'
+import { quadsOf } from './geometry.js'
 import type { PdfMark } from './index.js'
 import { quadsOn } from './resolve.js'
 

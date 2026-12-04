@@ -22,8 +22,12 @@ const valid = new Ajv2020().compile(schema)
 const LOOKS = ['fill', 'outline', 'dashed', 'underline'] as const
 const COLORS = ['crimson', 'darkgreen', 'royalblue', 'darkorange']
 
+type Selector = PdfAnchor['target']['selector'][number]
+type Quads = Extract<Selector, { type: 'PdfQuadSelector' }>
+
 const firstPage = (anchor: PdfAnchor) =>
-  anchor.selector.find((s) => s.type === 'PdfQuadSelector')?.quads[0]?.page ?? 1
+  anchor.target.selector.find((s): s is Quads => s.type === 'PdfQuadSelector')
+    ?.quads[0]?.page ?? 1
 
 const sourceOf = (paper: Paper) => ({
   url: `/papers/${paper.file}`,
@@ -171,8 +175,12 @@ function Region({ paper }: { paper: Paper }) {
   })
   const make = (quads: { page: number; points: number[] }[]) =>
     setAnchor({
-      source: { sha256: paper.sha256 },
-      selector: [{ type: 'PdfQuadSelector', quads }],
+      '@context': 'http://www.w3.org/ns/anno.jsonld',
+      type: 'Annotation',
+      target: {
+        source: { sha256: paper.sha256 },
+        selector: [{ type: 'PdfQuadSelector', quads }],
+      },
     })
   const mark: PdfMark[] = anchor
     ? [{ id: 'region', label: 'The region', look: 'outline', anchor }]

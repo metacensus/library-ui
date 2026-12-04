@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { quadsOf, type PdfAnchor, type Quad, type Quote } from './anchor.js'
+import type { PdfAnchor, Quad, Quote } from '../../pdf/anchor.js'
+import { isQuads, isQuote, quadsOf } from './geometry.js'
 import type { PdfMark, PdfResolution } from './index.js'
 import {
   fold,
@@ -23,16 +24,18 @@ export async function resolve(
   const text = pageTexts(document)
   return Promise.all(
     marks.map(async ({ id, anchor }): Promise<PdfResolution> => {
-      if (anchor.source.sha256 === sha256) return { id, status: 'exact' }
+      if (anchor.target.source.sha256 === sha256) return { id, status: 'exact' }
       const quads = await reanchor(anchor, document.numPages, text)
       if (!quads) return { id, status: 'orphan' }
-      const selector = anchor.selector.map((s) =>
-        s.type === 'PdfQuadSelector' ? { ...s, quads } : s,
+      // A selector the reader does not know cannot be vouched for here.
+      const selector = anchor.target.selector.flatMap(
+        (s): PdfAnchor['target']['selector'] =>
+          isQuads(s) ? [{ ...s, quads }] : isQuote(s) ? [s] : [],
       )
       return {
         id,
         status: 'reanchored',
-        anchor: { source: { sha256 }, selector },
+        anchor: { ...anchor, target: { source: { sha256 }, selector } },
       }
     }),
   )
@@ -43,7 +46,7 @@ async function reanchor(
   pages: number,
   text: (page: number) => Promise<PageText>,
 ): Promise<Quad[] | undefined> {
-  const quote = anchor.selector.find((s) => s.type === 'TextQuoteSelector')
+  const quote = anchor.target.selector.find(isQuote)
   const old = quadsOf(anchor)
   if (!quote || !old.length) return
   for (const reach of [0, 1]) {

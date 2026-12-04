@@ -1,17 +1,20 @@
-/** `anchor.schema.json` holds the constraints the type cannot. */
-export type PdfAnchor = {
-  source: { sha256: string }
-  selector: (
-    | { type: 'PdfQuadSelector'; quads: Quad[] }
-    | ({ type: 'TextQuoteSelector' } & Quote)
-  )[]
-}
+import type {
+  PdfAnchor,
+  PdfQuadSelector,
+  Quad,
+  TextQuoteSelector,
+} from '../../pdf/anchor.js'
 
-export type Quad = { page: number; points: number[] }
-export type Quote = { exact: string; prefix?: string; suffix?: string }
+type Selector = PdfAnchor['target']['selector'][number]
+
+export const isQuads = (s: Selector): s is PdfQuadSelector =>
+  s.type === 'PdfQuadSelector'
+
+export const isQuote = (s: Selector): s is TextQuoteSelector =>
+  s.type === 'TextQuoteSelector'
 
 export const quadsOf = (anchor: PdfAnchor): Quad[] =>
-  anchor.selector.flatMap((s) => (s.type === 'PdfQuadSelector' ? s.quads : []))
+  anchor.target.selector.flatMap((s) => (isQuads(s) ? s.quads : []))
 
 /** The rect is in PDF user space. */
 export function quadFromRect([x0, y0, x1, y1]: Rect): number[] {

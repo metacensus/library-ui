@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import type { TextItem, TextStyle } from 'pdfjs-dist/types/src/display/api'
-import { round, type Quad } from './anchor.js'
+import type { Quad } from '../../pdf/anchor.js'
+import { round } from './geometry.js'
 
 /** One text run as pdf.js extracts it, at `start` in its page's text. */
 export type Run = {
