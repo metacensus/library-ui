@@ -1760,7 +1760,7 @@
     margin-inline: 0 auto;
     color: var(--mc-ink-secondary);
   }
-  .mc-pager .mc-button[aria-disabled='true'] {
+  .mc-button[aria-disabled='true'] {
     background: transparent;
     opacity: 0.5;
     cursor: not-allowed;

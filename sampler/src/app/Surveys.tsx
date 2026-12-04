@@ -48,24 +48,15 @@ export default function Surveys({
   const [closing, setClosing] = useState<Survey>()
   const [closedId, setClosedId] = useState('')
   const [done, setDone] = useState('')
-  // The Close button leaves with the step, so focus moves to its StatusLine.
-  useEffect(() => {
-    if (!closedId) return
-    // The table takes focus back to its row once the button is gone, and the
-    // StatusLine renders after it, so this waits a frame. A filter that no
-    // longer lists the row leaves the heading.
-    const frame = requestAnimationFrame(() => {
-      const line = document.getElementById(`closed-${closedId}`)
-      ;(
-        line ?? document.querySelector<HTMLElement>('#surveys-heading')
-      )?.focus()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [closedId])
   const [licences, setLicences] = useState<string[]>([])
   const rows = (sample?.surveys ?? [])
     .filter((s) => !filter || s.status === FILTERS[filter])
     .filter((s) => licences.length === 0 || licences.includes(s.licence))
+  // A filter that no longer lists the closed row leaves its focus nowhere.
+  const gone = closedId !== '' && !rows.some((s) => s.id === closedId)
+  useEffect(() => {
+    if (gone) document.querySelector<HTMLElement>('#surveys-heading')?.focus()
+  }, [gone])
   const change = (to: (surveys: Survey[]) => Survey[]) =>
     setSample((s) => s && { ...s, surveys: to(s.surveys) })
 
@@ -128,11 +119,12 @@ export default function Surveys({
       header: 'Actions',
       render: (s) => (
         <div className="app-actions">
-          {s.status === 'Fielding' && (
+          {(s.status === 'Fielding' || s.id === closedId) && (
             <Button
               variant="secondary"
               aria-label={`Close ${s.name}`}
-              onClick={() => setClosing(s)}
+              aria-disabled={s.status === 'Closed'}
+              onClick={() => s.status !== 'Closed' && setClosing(s)}
             >
               Close
             </Button>

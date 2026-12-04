@@ -185,9 +185,11 @@ test.describe('in the sampler', () => {
       await page.keyboard.press('Enter')
       await expect(dialog(page)).toBeVisible({ timeout: 500 })
     }).toPass()
-    await dialog(page).getByRole('button', { name: 'Close survey' }).click()
+    await dialog(page).getByRole('button', { name: 'Close survey' }).focus()
+    await page.keyboard.press('Enter')
     await expect(dialog(page)).toBeHidden()
     await expect(step).toBeFocused()
+    await expect(step).toHaveAttribute('aria-disabled', 'true')
   })
 
   for (const [route, listed] of [
@@ -205,12 +207,12 @@ test.describe('in the sampler', () => {
         await page.keyboard.press('Enter')
         await expect(dialog(page)).toBeVisible({ timeout: 500 })
       }).toPass()
-      await dialog(page).getByRole('button', { name: 'Close survey' }).click()
+      // Enter on the confirm takes the step. (WebKit's Tab skips buttons.)
+      await dialog(page).getByRole('button', { name: 'Close survey' }).focus()
+      await page.keyboard.press('Enter')
       await expect(dialog(page)).toBeHidden()
       await notBody(page)
-      if (listed)
-        await expect(page.locator('[id^="closed-"]:focus')).toContainText(
-          'Closed.',
-        )
+      if (listed) await expect(close).toBeFocused()
+      else await expect(page.locator('#surveys-heading')).toBeFocused()
     })
 })
