@@ -614,6 +614,7 @@ test('a scroll drops an arrow move still waiting for its page', async ({
 }) => {
   await delayPage(page, 100, 1500)
   await show(page, { ...thousand, marks: await crossMarks() })
+  await expect(page.locator('[data-mark="1"]')).toHaveCount(2)
   const view = page.locator('.mc-pdf-scroll')
   await view.focus()
   await page.keyboard.press('Tab')
