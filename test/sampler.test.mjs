@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
-import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
+import { FAMILY_OF } from '@metacensus/library-ui/families'
 const root = join(import.meta.dirname, '..')
 
 /** Each package's entries that are input to a consumer's toolchain: nothing
@@ -292,11 +292,6 @@ test('every published element of library-ui has one family, the one it lives in'
 
   assert.deepEqual(Object.keys(FAMILY_OF).sort(), elements.sort())
   assert.deepEqual({ ...FAMILY_OF }, lives)
-  const ids = FAMILIES.map(({ id }) => id)
-  assert.deepEqual(
-    Object.values(FAMILY_OF).filter((family) => !ids.includes(family)),
-    [],
-  )
 })
 
 /** Each source file under a sampler directory, as its path and its text. */

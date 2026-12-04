@@ -1,8 +1,4 @@
-/**
- * The families every element sits in, in import order: an element's family is
- * its directory, `src/<id>/`, and it imports only from its own family or one
- * listed before it.
- */
+/** The families, in import order: an element imports only from its own or an earlier one. */
 export const FAMILIES = [
   {
     id: 'foundations',
@@ -49,14 +45,9 @@ export const FAMILIES = [
   },
 ] as const satisfies readonly { id: string; name: string; holds: string }[]
 
-/** A family's id, the name of its directory. */
 export type Family = (typeof FAMILIES)[number]['id']
 
-/**
- * Each published element's family, keyed by its published name as the
- * sampler's `shows` lists it: a main-entry binding bare, any other entry's
- * binding or file under that entry's path.
- */
+/** Each element's family, keyed as the sampler's `shows` names it: bare for the main entry, else under its entry's path. */
 export const FAMILY_OF: Readonly<Record<string, Family>> = {
   cn: 'foundations',
   Reveal: 'foundations',
