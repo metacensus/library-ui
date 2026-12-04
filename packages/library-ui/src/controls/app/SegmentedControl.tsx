@@ -31,6 +31,8 @@ export function SegmentedControl<V extends string>({
       defaultValue={defaultValue}
       onChange={(v) => onChange?.(v as V)}
       name={name}
+      // It validates nothing, and the native behavior sets `title=""` on each input.
+      validationBehavior="aria"
     >
       <Label className="mc-label">{label}</Label>
       <div className="mc-segments">
