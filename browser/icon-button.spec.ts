@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectSaidInWords } from './rules/words'
 
 /** Mounts a toggle, a text IconButton and a link, a click on the toggle
  *  mounting them again with it flipped. */
@@ -52,10 +53,13 @@ test('each draws a 24px icon in a 40px square', async ({ page }) => {
   }
 })
 
-test('a press toggles aria-pressed and leaves the name', async ({ page }) => {
+test('a press toggles aria-pressed, said in words, and leaves the name', async ({
+  page,
+}) => {
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
   await toggle(page).click()
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await expectSaidInWords(toggle(page), ['Mark as checked', 'pressed'])
   await toggle(page).click()
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
   await expect(
