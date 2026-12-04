@@ -117,6 +117,7 @@ test("a failed StatusLine's alert glyph starts at the band's padding", async ({
 }) => {
   await page.goto('/')
   await show(page, 'failed', FAILED)
+  await expect(page.locator('#save-status [role="alert"] svg')).toBeAttached()
   const inset = await page.evaluate(() => {
     const line = document.getElementById('save-status')!
     const glyph = line.querySelector('[role="alert"] svg')!
