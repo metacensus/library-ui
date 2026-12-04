@@ -17,16 +17,19 @@ const span = {
 }
 
 /** Mounts Span with `props`, between two stops, its `onChange` logged to
- *  `window.calls`. */
+ *  `window.calls`. Resolves once React commits it: `mount` only schedules
+ *  the render, and WebKit can run the next evaluate first. */
 const mount = (page: Page, props: object = { defaultValue: 'week' }) =>
   page.evaluate(
     ({ span, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
+      let committed!: () => void
+      const rendered = new Promise<void>((resolve) => (committed = resolve))
       mount(
         h(
           'main',
-          null,
+          { ref: () => committed() },
           h('h1', null, 'Span'),
           h('a', { href: '#' }, 'Before'),
           h(ui.SegmentedControl, {
@@ -37,6 +40,7 @@ const mount = (page: Page, props: object = { defaultValue: 'week' }) =>
           h('a', { href: '#' }, 'After'),
         ),
       )
+      return rendered
     },
     { span, props },
   )

@@ -8,15 +8,18 @@ import { expectSteadyWidth } from './rules/steady'
 import { expectSaidInWords } from './rules/words'
 
 /** Mounts a group mixing described and undescribed options, a plain group
- *  beside it. */
+ *  beside it. Resolves once React commits it: `mount` only schedules the
+ *  render, and WebKit can run the next evaluate first. */
 const mount = async (page: Page) => {
   await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
+    let committed!: () => void
+    const rendered = new Promise<void>((resolve) => (committed = resolve))
     mount(
       h(
         'main',
-        null,
+        { ref: () => committed() },
         h('h1', null, 'Radios'),
         h(ui.RadioGroup, {
           label: 'Described',
@@ -37,6 +40,7 @@ const mount = async (page: Page) => {
         }),
       ),
     )
+    return rendered
   })
 }
 
@@ -182,17 +186,20 @@ const plan = {
   ],
 }
 
-/** Mounts Plan with `props`, its `onChange` logged to `window.calls`. */
+/** Mounts Plan with `props`, its `onChange` logged to `window.calls`, and
+ *  resolves once React commits it. */
 const mountPlan = async (page: Page, props: object) => {
   await page.goto('/')
   await page.evaluate(
     ({ plan, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
+      let committed!: () => void
+      const rendered = new Promise<void>((resolve) => (committed = resolve))
       mount(
         h(
           'main',
-          null,
+          { ref: () => committed() },
           h('h1', null, 'Plan'),
           h(ui.RadioGroup, {
             ...plan,
@@ -201,6 +208,7 @@ const mountPlan = async (page: Page, props: object) => {
           }),
         ),
       )
+      return rendered
     },
     { plan, props },
   )
@@ -266,7 +274,16 @@ test('with value null, nothing is checked and a click reports without checking; 
   await expect(page.locator('input:checked')).toHaveCount(0)
   await page.evaluate((plan) => {
     const { ui, h, mount } = window.harness
-    mount(h(ui.RadioGroup, { ...plan, value: undefined }))
+    let committed!: () => void
+    const rendered = new Promise<void>((resolve) => (committed = resolve))
+    mount(
+      h(
+        'main',
+        { ref: () => committed() },
+        h(ui.RadioGroup, { ...plan, value: undefined }),
+      ),
+    )
+    return rendered
   }, plan)
   await page.getByText('Pro').click()
   await expect(option(page, 'Pro')).toBeChecked()
