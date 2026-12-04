@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectSaidInWords } from './rules/words.js'
 
 const actions = {
   trigger: 'Actions',
@@ -329,3 +330,14 @@ for (const scheme of ['light', 'dark'] as const)
     await trigger(page).click()
     await expectFloats(page.locator('.mc-popover'), scheme)
   })
+
+test('a selected item says it is checked in words, and one that is not does not', async ({
+  page,
+}) => {
+  await mount(page, { selected: ['rename'] })
+  await trigger(page).click()
+  await expectSaidInWords(item(page, 'Rename'), ['Rename', 'checked'])
+  await expect(
+    expectSaidInWords(item(page, 'Duplicate'), 'checked'),
+  ).rejects.toThrow()
+})

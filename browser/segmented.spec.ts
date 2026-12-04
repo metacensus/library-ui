@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { SegmentedControl } from '@metacensus/library-ui'
 import { expectSteadyWidth } from './rules/steady.js'
+import { expectSaidInWords } from './rules/words.js'
 
 const span = {
   label: 'Span',
@@ -210,4 +211,16 @@ test('a segment whose label is not a string stays regular when chosen', async ({
   await expectSteadyWidth(page.locator('.mc-segment'), () => segment.click())
   await expect(radio(page, 'Week')).toBeChecked()
   await expect(segment).toHaveCSS('font-weight', '500')
+})
+
+test('the chosen option says it is checked in words, and the others do not', async ({
+  page,
+}) => {
+  await mount(page)
+  await expectSaidInWords(radio(page, 'Week'), ['Week', 'checked'])
+  await expect(
+    expectSaidInWords(radio(page, 'Day'), 'checked'),
+  ).rejects.toThrow()
+  await page.getByText('Month').click()
+  await expectSaidInWords(radio(page, 'Month'), 'checked')
 })

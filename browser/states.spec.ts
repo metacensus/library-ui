@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { LoadingState } from '@metacensus/library-ui'
+import { expectSaidInWords } from './rules/words.js'
 
 test.beforeEach(async ({ page, javaScriptEnabled }) => {
   if (!javaScriptEnabled) return
@@ -133,4 +134,10 @@ test('the bars pulse until .still stops them', async ({ page }) => {
   expect(await animation()).not.toBe('none')
   await page.evaluate(() => document.documentElement.classList.add('still'))
   expect(await animation()).toBe('none')
+})
+
+test('the loading state says it is loading in words, not by a spinner alone', async ({
+  page,
+}) => {
+  await expectSaidInWords(page.getByRole('status'), 'Loading papers')
 })

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
+import { expectSaidInWords } from './rules/words.js'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
 const rows = Array.from({ length: 30 }, (_, i) => ({
@@ -455,4 +456,15 @@ test('axe passes with the column menu open, and with nothing matching, in light 
     await axe(page, scheme)
     await filter(page).fill('')
   })
+})
+
+test('the sorted column says it is sorted, and which way, in words', async ({
+  page,
+}) => {
+  await mount(page, {
+    defaultSort: { column: 'year', direction: 'descending' },
+  })
+  await expectSaidInWords(header(page, 'Year'), ['Year', 'sorted descending'])
+  await header(page, 'Year').click()
+  await expectSaidInWords(header(page, 'Year'), 'sorted ascending')
 })
