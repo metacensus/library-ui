@@ -205,6 +205,45 @@ test('a lease released twice releases once', async ({ page }) => {
   expect(destroyed).toEqual([true, true])
 })
 
+test('a lease released while its document loads settles quietly', async ({
+  page,
+}) => {
+  const bytes = await generate(1000)
+  const held: (() => Promise<void>)[] = []
+  let holding = true
+  await page.route('**/file.pdf', (route) => {
+    const request: Served = { range: route.request().headers().range, bytes: 0 }
+    const answer = () => route.fulfill(respond(bytes, request))
+    if (!holding || request.range === 'bytes=0-65535') return answer()
+    held.push(() => answer().catch(() => {}))
+  })
+  // Chromium reports the worker's rejection as a page error, Firefox and
+  // WebKit as a console error.
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  type Held = { lease: ReturnType<Window['harness']['documents']['open']> }
+  await page.evaluate((hash) => {
+    ;(window as unknown as Held).lease = window.harness.documents.open({
+      url: '/file.pdf',
+      sha256: hash,
+    })
+  }, sha256(bytes))
+  await expect.poll(() => held.length).toBeGreaterThan(0)
+  await page.evaluate(() => (window as unknown as Held).lease.release())
+  await page.waitForTimeout(100)
+  holding = false
+  for (const answer of held) await answer()
+  const destroyed = await page.evaluate(async () => {
+    const file = await (window as unknown as Held).lease.document
+    await new Promise((settled) => setTimeout(settled, 100))
+    return file.loadingTask.destroyed
+  })
+  expect({ errors, destroyed }).toEqual({ errors: [], destroyed: true })
+})
+
 test('page 500 of 1,000 shows after fetching under 10% of the file, by ranges with fresh headers', async ({
   page,
 }) => {
