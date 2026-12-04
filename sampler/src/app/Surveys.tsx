@@ -6,6 +6,7 @@ import {
   Dialog,
   Menu,
   Notice,
+  ToggleGroup,
   type DataTableColumn,
 } from '@metacensus/library-ui'
 import type { Sample, Survey } from './sample'
@@ -19,6 +20,8 @@ export const STATUS_FAMILY = {
   Fielding: 'blue',
   Closed: 'purple',
 } as const
+
+const LICENCES = ['CC BY 4.0', 'CC0 1.0', 'ODbL 1.0']
 
 const ACTIONS = [
   { id: 'open', label: 'Open' },
@@ -41,9 +44,10 @@ export default function Surveys({
 }) {
   const [archiving, setArchiving] = useState<Survey>()
   const [done, setDone] = useState('')
-  const rows = (sample?.surveys ?? []).filter(
-    (s) => !filter || s.status === FILTERS[filter],
-  )
+  const [licences, setLicences] = useState<string[]>([])
+  const rows = (sample?.surveys ?? [])
+    .filter((s) => !filter || s.status === FILTERS[filter])
+    .filter((s) => licences.length === 0 || licences.includes(s.licence))
   const change = (to: (surveys: Survey[]) => Survey[]) =>
     setSample((s) => s && { ...s, surveys: to(s.surveys) })
 
@@ -111,6 +115,12 @@ export default function Surveys({
     <>
       <h1>Surveys</h1>
       {done && <Notice tone="success">{done}</Notice>}
+      <ToggleGroup
+        label="Licence"
+        options={LICENCES.map((value) => ({ value, label: value }))}
+        value={licences}
+        onChange={setLicences}
+      />
       <DataTable
         label="Surveys"
         rows={rows}
