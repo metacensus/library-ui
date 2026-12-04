@@ -6,15 +6,10 @@ import type { PDFPageProxy } from 'pdfjs-dist'
 import type { Worker } from 'tesseract.js'
 import { round } from './geometry.js'
 import { open } from './node.js'
-import {
-  hasText,
-  pageTexts,
-  type PageText,
-  type Run,
-  type Words,
-} from './text.js'
+import { hasText, pageTexts } from './text.js'
+import type { PageText, Run, Words } from './words.js'
 
-export type { Words } from './text.js'
+export { Words } from './words.js'
 
 type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number]
 
@@ -147,9 +142,12 @@ async function engine() {
 
 const model = '4.0.0_best_int'
 
-/** The words OCR reads on each page of `pdf` with no text, and the engine that
- *  read them. */
-export async function ocr(pdf: Uint8Array): Promise<Words> {
+/** The words OCR reads on each of `pages` of `pdf`, by default those with no
+ *  text, and the engine that read them. */
+export async function ocr(
+  pdf: Uint8Array,
+  { pages: named }: { pages?: number[] } = {},
+): Promise<Words> {
   const { createWorker, data, version } = await engine()
   const worker = await createWorker('eng', 1, {
     workerPath: fileURLToPath(new URL('./ocr-worker.cjs', import.meta.url)),
@@ -164,7 +162,7 @@ export async function ocr(pdf: Uint8Array): Promise<Words> {
       const text = pageTexts(document)
       const pages: Words['pages'] = {}
       for (let page = 1; page <= document.numPages; page++) {
-        if (hasText(await text(page))) continue
+        if (named ? !named.includes(page) : hasText(await text(page))) continue
         const words = await read(await document.getPage(page), worker)
         if (words.runs.length) pages[page] = words
       }

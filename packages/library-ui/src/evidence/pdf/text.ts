@@ -2,22 +2,9 @@ import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import type { TextItem, TextStyle } from 'pdfjs-dist/types/src/display/api'
 import type { Quad, Quote } from './anchor.js'
 import { round } from './geometry.js'
+import type { PageText, Run, Words } from './words.js'
 
-/** One text run as pdf.js extracts it, at `start` in its page's text. */
-export type Run = {
-  page: number
-  start: number
-  str: string
-  /** User space, in the anchor's corner order, from the font's ascent and descent. */
-  quad: number[]
-  /** The CSS family pdf.js names for its text layer, to measure in. */
-  font: string
-  /** OCR's certainty of the word, 0 to 1. Absent on a page's own text. */
-  confidence?: number
-}
-
-/** A page's text, a line break after each line, and the runs it is made of. */
-export type PageText = { text: string; runs: Run[] }
+export type { PageText, Run, Words } from './words.js'
 
 async function pageText(page: PDFPageProxy): Promise<PageText> {
   const { items, styles } = await page.getTextContent()
@@ -38,12 +25,20 @@ async function pageText(page: PDFPageProxy): Promise<PageText> {
   return { text, runs }
 }
 
-/** Words OCR read on pages with no text, by page, and the engine that read
- *  them. Serializable as is. */
-export type Words = { tool: string; pages: Record<number, PageText> }
+/** `own`, then a NUL and `read` after it, so no match spans the two. */
+function beside(own: PageText, read: PageText): PageText {
+  const start = own.text.length + 1
+  return {
+    text: `${own.text}\0${read.text}`,
+    runs: [
+      ...own.runs,
+      ...read.runs.map((run) => ({ ...run, start: run.start + start })),
+    ],
+  }
+}
 
-/** `document`'s page texts, each read once. A page whose own text folds to
- *  nothing reads its `words`, where given. */
+/** `document`'s page texts, each read once. A page with `words` reads its own
+ *  text, then its words; one whose own text folds to nothing, its words alone. */
 export function pageTexts(
   document: PDFDocumentProxy,
   words?: Words,
@@ -56,7 +51,11 @@ export function pageTexts(
         document
           .getPage(page)
           .then(pageText)
-          .then((own) => (hasText(own) ? own : (words?.pages[page] ?? own))),
+          .then((own) => {
+            const read = words?.pages[page]
+            if (!read) return own
+            return hasText(own) ? beside(own, read) : read
+          }),
       )
     return texts.get(page)!
   }
