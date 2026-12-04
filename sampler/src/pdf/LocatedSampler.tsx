@@ -10,8 +10,7 @@ import { useEffect, useState } from 'react'
 import { papers } from './papers'
 import { firstPage, json, Snippet, sourceOf } from './shared'
 
-/** What `npm run sampler:assets` writes to `/papers/evidence.json`. */
-export type Evidence = {
+type Evidence = {
   words: Record<string, Words>
   targets: {
     id: string
@@ -25,9 +24,9 @@ export type Evidence = {
 type Target = Evidence['targets'][number]
 type Found = Target & { result: PdfAnchor }
 
-const found = (target: Target): target is Found => !('reason' in target.result)
+const markOf = (target: Target) => `located:${target.id}`
 
-const LOOKS = { quote: 'fill', number: 'outline', ocr: 'fill' } as const
+const found = (target: Target): target is Found => !('reason' in target.result)
 
 const soughtText = (sought: Target['sought']) =>
   'exact' in sought ? `“${sought.exact}”` : sought.value
@@ -97,9 +96,9 @@ export default function LocatedSampler() {
           className="reader"
           source={sourceOf(paper)}
           marks={here.map((t) => ({
-            id: `located:${t.id}`,
+            id: markOf(t),
             label: t.label,
-            look: LOOKS[t.id as keyof typeof LOOKS] ?? 'fill',
+            look: t.id === 'number' ? 'outline' : 'fill',
             anchor: t.result,
           }))}
           current={current}
@@ -130,10 +129,8 @@ export default function LocatedSampler() {
                       <td>
                         <button
                           type="button"
-                          aria-current={
-                            current === `located:${t.id}` || undefined
-                          }
-                          onClick={() => pick(`located:${t.id}`)}
+                          aria-current={current === markOf(t) || undefined}
+                          onClick={() => pick(markOf(t))}
                         >
                           {t.label}
                         </button>{' '}
@@ -157,7 +154,6 @@ export default function LocatedSampler() {
           {words && (
             <details>
               <summary>The words OCR read</summary>
-              <p>{words.tool}</p>
               {Object.entries(words.pages).map(([page, { text }]) => (
                 <section key={page}>
                   <h5>Page {page}</h5>
