@@ -8,10 +8,14 @@ import {
   useState,
 } from 'react'
 import { cn } from '../../../foundations/cn.js'
+import type { PdfAnchor } from '../../pdf/anchor.js'
+import { pageTexts } from '../../pdf/text.js'
 import { open } from './document.js'
+import { pagesMatching } from './find.js'
 import type { PdfMark, PdfTarget } from './index.js'
 import {
   firstPage,
+  Matches,
   ReaderRoving,
   readingOrder,
   step,
@@ -54,7 +58,13 @@ type Loaded = {
   live: () => boolean
 }
 
-type Goal = { page: number; mark?: string }
+/** A page, else a mark on it, or an anchor find matched there. */
+type Goal = { page: number; mark?: string; anchor?: PdfAnchor }
+
+type Match = { page: number; anchor: PdfAnchor }
+
+/** What find has matched so far, and once `done`, whether any page has text. */
+type Found = { matches: Match[]; done: boolean; text: boolean }
 
 /** CSS px around and between pages. */
 const gap = 8
@@ -74,6 +84,7 @@ export function PdfReader({
   onError,
   className,
 }: Props) {
+  const frame = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -188,11 +199,11 @@ export function PdfReader({
     return () => observer.disconnect()
   }, [box])
 
-  const go = (page: number, mark?: string) => {
+  const go = (page: number, mark?: string, anchor?: PdfAnchor) => {
     if (!loaded || !fetch) return
     const n = Math.min(loaded.document.numPages, Math.max(1, page))
     fetch(n)
-    wanted.current = { page: n, mark }
+    wanted.current = { page: n, mark, anchor }
     setGoal(wanted.current)
     return wanted.current
   }
@@ -222,7 +233,11 @@ export function PdfReader({
   useLayoutEffect(() => {
     if (!box || !scale || (gesture.current && !gesture.current.done)) return
     const page = goal && fetched[goal.page]
-    if (goal && goal !== reached.current && (page || !goal.mark)) {
+    if (
+      goal &&
+      goal !== reached.current &&
+      (page || !(goal.mark || goal.anchor))
+    ) {
       reached.current = goal
       place.current = aim(box, goal, scale, drawn ?? [], page)
     }
@@ -251,6 +266,81 @@ export function PdfReader({
     )
     return () => clearTimeout(settled)
   }, [shown, loaded])
+
+  const [query, setQuery] = useState('')
+  const [found, setFound] = useState<Found>()
+  const [at, setAt] = useState(0)
+  const texts = useMemo(() => loaded && pageTexts(loaded.document), [loaded])
+  // A new query, or document, aborts the search in progress.
+  useEffect(() => {
+    setAt(0)
+    setFound(undefined)
+    if (!loaded || !texts || !query) return
+    const aborted = new AbortController()
+    const matches: Match[] = []
+    let text = false
+    void (async () => {
+      for await (const { page, matches: here, text: read } of pagesMatching(
+        texts,
+        loaded.document.numPages,
+        loaded.sha256,
+        query,
+        aborted.signal,
+      )) {
+        text ||= read
+        if (!here.length) continue
+        matches.push(...here.map((anchor) => ({ page, anchor })))
+        setFound({ matches: [...matches], done: false, text })
+      }
+      if (!aborted.signal.aborted) setFound({ matches, done: true, text })
+    })().catch((error) => aborted.signal.aborted || failOpen(error))
+    return () => aborted.abort()
+  }, [loaded, texts, query])
+
+  const matched = found?.matches[at]
+  useEffect(() => {
+    if (matched) go(matched.page, undefined, matched.anchor)
+  }, [matched])
+  const step = (by: number) => {
+    const count = found?.matches.length
+    if (count) setAt((at) => (at + by + count) % count)
+  }
+  const findings = useMemo(() => {
+    const pages = new Map<number, PdfAnchor[]>()
+    for (const { page, anchor } of found?.matches ?? [])
+      pages.set(page, [...(pages.get(page) ?? []), anchor])
+    return pages
+  }, [found])
+  const count = !found?.done
+    ? ''
+    : !found.text
+      ? 'This PDF has no searchable text'
+      : found.matches.length
+        ? `${at + 1} of ${found.matches.length}`
+        : 'No matches'
+
+  // Ctrl or Cmd+F, while focus is in the reader, goes to its find.
+  useEffect(() => {
+    const reader = frame.current!
+    const key = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== 'f' ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
+      const field = reader.querySelector<HTMLInputElement>(
+        '.mc-pdf-toolbar input[type="search"]',
+      )
+      if (!field) return
+      event.preventDefault()
+      field.focus()
+      field.select()
+    }
+    reader.addEventListener('keydown', key)
+    return () => reader.removeEventListener('keydown', key)
+  }, [])
 
   const zoomTo = (to: number) => {
     capture()
@@ -323,6 +413,7 @@ export function PdfReader({
   const pages = loaded?.document.numPages ?? 0
   return (
     <div
+      ref={frame}
       className={cn('mc-pdf-reader', className)}
       aria-busy={!loaded && !error}
     >
@@ -337,6 +428,10 @@ export function PdfReader({
               zoom={zoom}
               onPage={go}
               onZoom={zoomTo}
+              query={query}
+              onQuery={setQuery}
+              onStep={step}
+              count={count}
             />
           )}
           <div
@@ -366,6 +461,8 @@ export function PdfReader({
                       name={pageName(i + 1, loaded!.labels?.[i])}
                       marks={drawn ?? []}
                       current={current}
+                      findings={findings.get(i + 1)}
+                      found={matched?.anchor}
                       onMarkActivate={onMarkActivate}
                       onPageClick={onPageClick}
                       onError={failOpen}
@@ -443,21 +540,19 @@ function useRoving(
   }
 }
 
-/** Where the view goes for `goal`: a mark's centre to the view's, once its
- *  page is fetched, else the page's top to the view's top. */
+/** Where the view goes for `goal`: a mark's or a match's centre to the
+ *  view's, once its page is fetched, else the page's top to the view's top. */
 function aim(
   box: Element,
-  { page: n, mark: id }: Goal,
+  { page: n, mark: id, anchor }: Goal,
   scale: number,
   marks: PdfMark[],
   page?: PDFPageProxy,
 ): Place {
-  const mark = marks.find((mark) => mark.id === id)
-  if (!mark || !page) return { page: n, x: 0, y: 0, at: 0, scale }
+  anchor ??= marks.find((mark) => mark.id === id)?.anchor
+  if (!anchor || !page) return { page: n, x: 0, y: 0, at: 0, scale }
   const viewport = page.getViewport({ scale })
-  const points = quadsOn(mark.anchor, n).flatMap((quad) =>
-    toView(viewport, quad),
-  )
+  const points = quadsOn(anchor, n).flatMap((quad) => toView(viewport, quad))
   const middle = (values: number[]) =>
     (Math.min(...values) + Math.max(...values)) / 2
   return {
@@ -478,6 +573,8 @@ function Slot({
   scale,
   fetch,
   root,
+  findings,
+  found,
   ...shown
 }: Omit<ComponentProps<typeof PageView>, 'view' | 'role' | 'root'> & {
   page: number
@@ -486,6 +583,9 @@ function Slot({
   scale: number
   fetch: (page: number) => void
   root: Element
+  /** Find's matches on this page, and the current one. */
+  findings?: PdfAnchor[]
+  found?: PdfAnchor
 }) {
   const slot = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -513,6 +613,14 @@ function Slot({
       style={{ width: size.width, height: size.height }}
     >
       {view && <PageView view={view} role="region" root={root} {...shown} />}
+      {view && findings && (
+        <Matches
+          page={page}
+          matches={findings}
+          current={found}
+          viewport={view.viewport}
+        />
+      )}
     </div>
   )
 }

@@ -2,12 +2,14 @@ import type { PageViewport, PDFPageProxy } from 'pdfjs-dist'
 import {
   createContext,
   useContext,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type RefObject,
 } from 'react'
+import type { PdfAnchor } from '../../pdf/anchor.js'
 import { quadsOf } from '../../pdf/geometry.js'
 import type { PdfMark } from './index.js'
 import { quadsOn } from './resolve.js'
@@ -277,6 +279,52 @@ export function Marks({
         ),
       )}
     </>
+  )
+}
+
+/** Find's matches on `page`, the current one heavier, apart from the marks:
+ *  hidden from assistive tech, which hears the count beside the field. */
+export function Matches({
+  page,
+  matches,
+  current,
+  viewport,
+}: {
+  page: number
+  matches: PdfAnchor[]
+  current?: PdfAnchor
+  viewport: PageViewport
+}) {
+  const placed = useMemo(
+    () =>
+      place(
+        matches.map((anchor, i) => ({ id: String(i), anchor, label: '' })),
+        page,
+        viewport,
+      ),
+    [matches, page, viewport],
+  )
+  const { width, height } = viewport
+  return (
+    <svg
+      className="mc-pdf-matches"
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      aria-hidden="true"
+    >
+      {placed.map(({ mark, shape }) => (
+        <path
+          key={mark.id}
+          className={
+            mark.anchor === current
+              ? 'mc-pdf-match mc-pdf-current'
+              : 'mc-pdf-match'
+          }
+          d={shape}
+        />
+      ))}
+    </svg>
   )
 }
 

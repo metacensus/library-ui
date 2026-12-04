@@ -2,6 +2,8 @@
 @layer mc {
   :root {
     --mc-pdf-mark: var(--mc-line-accent);
+    /* Find's matches: gold, apart from the marks' purple. */
+    --mc-pdf-match: var(--mc-series-3);
   }
 
   .mc-pdf-page {
@@ -64,6 +66,22 @@
     stroke: var(--mc-ink-accent);
   }
 
+  .mc-pdf-matches {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .mc-pdf-match {
+    fill: var(--mc-pdf-match);
+    fill-opacity: 0.35;
+    mix-blend-mode: multiply;
+  }
+  .mc-pdf-match.mc-pdf-current {
+    fill-opacity: 0.6;
+    stroke: var(--mc-pdf-match);
+    stroke-width: 2px;
+  }
+
   /* Ink on card, so a caller's colour never sets the text's contrast. */
   .mc-pdf-badge,
   .mc-pdf-tag {
@@ -103,8 +121,18 @@
     padding: 0.5rem;
     border-bottom: 1px solid var(--mc-hairline);
   }
-  .mc-pdf-toolbar .mc-control {
+  .mc-pdf-toolbar form .mc-control {
     width: 4em;
+  }
+  .mc-pdf-find {
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 28rem;
+  }
+  .mc-pdf-find .mc-search {
+    flex: 1;
   }
   .mc-pdf-scroll {
     flex: 1;
@@ -124,6 +152,7 @@
     min-width: 100%;
   }
   .mc-pdf-slot {
+    position: relative;
     flex: none;
     background: var(--mc-card);
   }
@@ -142,6 +171,15 @@
       fill: none;
       stroke: Highlight;
       mix-blend-mode: normal;
+    }
+    .mc-pdf-match {
+      fill: none;
+      stroke: Mark;
+      stroke-dasharray: 4px 2px;
+      mix-blend-mode: normal;
+    }
+    .mc-pdf-match.mc-pdf-current {
+      stroke-dasharray: none;
     }
   }
 

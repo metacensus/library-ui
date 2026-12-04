@@ -189,6 +189,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',
   'pdf/configurePdf': 'evidence',
+  'pdf/findInPdf': 'evidence',
   'pdf/quadFromRect': 'evidence',
   'pdf/quadsFromFractions': 'evidence',
   'pdf.css': 'evidence',

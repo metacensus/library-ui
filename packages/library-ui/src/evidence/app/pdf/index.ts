@@ -3,6 +3,7 @@ import type { PdfAnchor } from '../../pdf/anchor.js'
 export type { PdfAnchor } from '../../pdf/anchor.js'
 export { quadFromRect, quadsFromFractions } from '../../pdf/geometry.js'
 export { configurePdf } from './assets.js'
+export { findInPdf } from './find.js'
 export { PdfPage } from './PdfPage.js'
 export { PdfReader } from './PdfReader.js'
 
