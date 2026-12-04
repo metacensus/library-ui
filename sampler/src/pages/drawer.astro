@@ -1,0 +1,23 @@
+---
+import Example from '../components/Example.astro'
+import Drawers from '../controls/Drawers.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Drawer']
+export const rule =
+  'Drawer slides a panel in from a side for detail or settings beside the page; a decision that must finish first is a Dialog.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="open, onClose, side, title | label, closeLabel, className">
+  <Fragment slot="variants">
+    <Example id="sides" title="Each side, labelled, closed by another label, sized by className">
+      <Drawers client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .sampler-wide {
+    width: min(36rem, calc(100vw - 3rem));
+  }
+</style>

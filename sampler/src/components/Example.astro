@@ -3,7 +3,7 @@ const { id, title, props } = Astro.props
 ---
 
 <section id={id}>
-  <h2><a href={`#${id}`}>{title}</a></h2>
+  <h3><a href={`#${id}`}>{title}</a></h3>
   {props && <p><code>{props}</code></p>}
   <slot />
 </section>
@@ -12,7 +12,7 @@ const { id, title, props } = Astro.props
   main section {
     margin-block: 2.5rem;
   }
-  main section h2 a {
+  main section h3 a {
     color: inherit;
     text-decoration: none;
   }

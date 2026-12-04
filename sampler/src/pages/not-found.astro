@@ -1,0 +1,24 @@
+---
+import { Button, NotFound } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['NotFound']
+export const rule =
+  'NotFound is the page for an address that leads nowhere, with a way home; a block that failed to load is an ErrorState.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="homeHref; homeLabel; title; actions; children">
+  <Fragment slot="variants">
+    <Example id="plain" title="Default">
+      <NotFound />
+    </Example>
+    <Example id="actions" title="With its own title, home and action">
+      <NotFound title="This paper is not here" homeHref="/pdf" homeLabel="Go to the reader">
+        It was withdrawn, or its address is wrong.
+        <Button slot="actions" variant="secondary" href="#actions">Search papers</Button>
+      </NotFound>
+    </Example>
+    <p class="note">The host returns the 404 status, from <code>404.astro</code> or a router's catch-all route.</p>
+  </Fragment>
+</CataloguePage>
