@@ -6,7 +6,7 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
   label?: string
 }
 
-/** `source` credits the drawing: a Lucide name (ISC) or `drawn here`. */
+/** `source` credits the drawing, in the format the README's Icons section gives. */
 export function icon(name: string, source: string, paths: readonly string[]) {
   function Icon({ label, className, ...props }: IconProps) {
     return (

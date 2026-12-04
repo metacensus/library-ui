@@ -142,7 +142,7 @@ The ones that pick one are native radios in a `fieldset` under a `legend`, so an
 
 ### Icons
 
-A picture that stands for a thing or an action is an icon, and an icon is an SVG, never a text character: an arrow, dingbat, geometric shape, check or multiplication sign in source or a CSS `content` value fails `test/icons.test.mjs`, since a font draws it differently on each platform. The library's icons, `AlertIcon`, `CheckIcon`, `CloseIcon`, `ProgressIcon`, `QuoteIcon` and `SlidersIcon`, each take `label`, `className` and the rest of an `<svg>`'s props:
+A picture that stands for a thing or an action is an icon, and an icon is an SVG, never a text character: an arrow, dingbat, geometric shape, check or multiplication sign in source or a CSS `content` value fails `test/icons.test.mjs`, since a font draws it differently on each platform. The library's icons (named under Foundations) each take `label`, `className` and the rest of an `<svg>`'s props:
 
 ```tsx
 <Button><CheckIcon /> Done</Button>
@@ -152,7 +152,7 @@ A picture that stands for a thing or an action is an icon, and an icon is an SVG
 
 Unlabelled, an icon is `aria-hidden`, so the control or the words beside it name it; with `label`, it is `role="img"` named by it. It draws in `currentColor`, so it follows the ink around it, forced colours included, and `--mc-icon-size` sizes it: 1.25em beside text, which is the default, and `1.5rem` in a control that holds nothing else.
 
-An app's own icons follow the same convention, so they sit with the library's: a 24-unit `viewBox`, `fill="none"`, `stroke="currentColor"` at `strokeWidth` 2 with round caps and joins, class `mc-icon`, the `aria-hidden` and `label` rule above, and a comment crediting the drawing's source, a [Lucide](https://lucide.dev) name (ISC) or "drawn here". A glyph inside a control may stay a CSS drawing in `currentColor`, as the menu's check, the checklist's mark and the disclosure chevron are, since those hold in forced colours; `AudienceIcon` is a filled brand pictogram, not an icon in this sense.
+An app's own icons follow the same convention, so they sit with the library's: a 24-unit `viewBox`, `fill="none"`, `stroke="currentColor"` at `strokeWidth` 2 with round caps and joins, class `mc-icon`, the `aria-hidden` and `label` rule above, and a credit for the drawing's source, as the library's icons carry in `source`: `Lucide <name>` for a [Lucide](https://lucide.dev) drawing, whose ISC licence `LICENSES/ISC.txt` carries, or `drawn here`. A glyph inside a control may stay a CSS drawing in `currentColor`, as the menu's check, the checklist's mark and the disclosure chevron are, since those hold in forced colours; `AudienceIcon` is a filled brand pictogram, not an icon in this sense.
 
 ### Composite controls
 
@@ -172,7 +172,7 @@ A label's weight changes only through `SteadyText`, an internal helper that rend
 
 ### State in words
 
-A state is said in words, never by colour alone. An element that shows done, loading, sorted, chosen, selected or current by a colour, a fill, a bar or a weight also says it to a person who cannot see that: in its text, in visually hidden text, in its accessible name or description, or in the state its role announces (`checked`, `selected`, `aria-current`, `aria-sort`). `Checklist` says "Done" or "Not done", `LoadingState` its label, `DataTable`'s sorted column its `aria-sort`, `SegmentedControl`'s chosen option and `Menu`'s selected items `checked`, and the current link in `Nav`, `Rail` and `SectionShell` its `aria-current`. A new element that carries a state does the same, and its spec calls `expectSaidInWords` (`browser/rules/words.ts`), which passes when the words are there and fails on a state that is a colour alone.
+A state is said in words, never by colour alone. An element that shows done, loading, sorted, chosen, selected or current by a colour, a fill, a bar or a weight also says it to a person who cannot see that: in its text, in visually hidden text, in its accessible name or description, or in the state its role announces (`checked`, `selected`, `aria-current`, `aria-sort`). A new element that carries a state does the same, and its spec calls `expectSaidInWords` (`browser/rules/words.ts`), which fails on a state that is a colour alone.
 
 ## Layout
 
@@ -262,7 +262,10 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-ink`                | grey bold    | grey tint                   |
 | `--mc-ink-secondary`      | grey bold    | grey mid                    |
 | `--mc-line-input`         | grey mid     | grey mid                    |
-| `--mc-series`             | blue bold    | blue mid                    |
+| `--mc-series`             | series 1     | series 1                    |
+| `--mc-series-1`           | `#125685`    | blue mid                    |
+| `--mc-series-2`           | purple mid   | purple mid                  |
+| `--mc-series-3`           | `#A87C2C`    | `#A87C2C`                   |
 | `--mc-ink-accent`         | purple bold  | purple tint                 |
 | `--mc-line-accent`        | purple mid   | purple mid                  |
 | `--mc-fill-solid`         | purple bold  | purple bold                 |
@@ -288,7 +291,13 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 `--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
-`--mc-series` is the stroke or fill of a chart series, at least 3:1 against `--mc-card` in light and dark.
+`--mc-series-1`, `--mc-series-2` and `--mc-series-3` are the stroke or fill of a chart's first, second and third series. Series 1 in light is blue bold 85% into blue mid; series 3 is gold bold 85% into night, in both modes. Each holds 3:1 against `--mc-ground`, `--mc-card` and `--mc-surface` in light and dark. Any two differ by at least 8 (OKLab ΔE ×100) under protan and deutan simulation (Machado 2009, severity 1) and 15 unsimulated, and each stays in the mode's OKLCH lightness band (0.43 to 0.77 light, 0.48 to 0.67 dark) at 0.10 chroma or more; `test/series.test.mjs` holds all of it. `--mc-series` is `--mc-series-1`, for a chart of one series. A series is the same slot for the same entity in every chart, whatever its rank.
+
+- A series colour says identity only, never a state. A colour that means a state reads the `--mc-tone-*` roles and says the state in words. Series 3 and the caution tone are both gold, on different steps, and do not stand in for each other.
+- At most three series take colour. A fourth folds into "Other", becomes small multiples, or is told by shape alone.
+- Text in a chart, its ticks, labels, values and legend words, is never in a series colour: it is `--mc-ink` or `--mc-ink-secondary`.
+
+Release note: `--mc-series` now resolves to `--mc-series-1`, which moves its light value from `#0A4A78` to `#125685`; its dark value is unchanged.
 
 `--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 
