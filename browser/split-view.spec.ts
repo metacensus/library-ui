@@ -86,7 +86,9 @@ test('arrows move it 2, with Shift 10, Home and End go to the clamp, and Enter t
   }
 })
 
-test('a drag follows the pointer and stops at 30 and 75', async ({ page }) => {
+test('a drag follows the pointer, stops at 30 and 75, focuses the divider and selects no text', async ({
+  page,
+}) => {
   await mount(page)
   const box = (await page.locator('.mc-split-panes').boundingBox())!
   const grip = (await divider(page).boundingBox())!
@@ -107,6 +109,8 @@ test('a drag follows the pointer and stops at 30 and 75', async ({ page }) => {
   }
   await page.mouse.up()
   await expect(divider(page)).toHaveAttribute('aria-valuenow', '40')
+  await expect(divider(page)).toBeFocused()
+  expect(await page.evaluate(() => String(getSelection()))).toBe('')
   const start = (await region(page, 'The task').boundingBox())!
   expect(Math.abs(start.width + grip.width / 2 - box.width * 0.4)).toBeLessThan(
     2,
