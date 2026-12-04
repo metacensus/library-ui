@@ -10,17 +10,29 @@ const families =
 const self =
   'A component imports its own package by a relative path into a family, never through an entry, so the family and layer rules see it.'
 
+const title = {
+  selector:
+    'JSXOpeningElement[name.name=/^(?!iframe$)[a-z]/] > JSXAttribute[name.name="title"]',
+  message:
+    'An element carries no title attribute: use a Tooltip, an EntityRef preview or a Popover. See the README on title.',
+}
+
 const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
 const entries = [
   { regex: '^(\\.\\./)+index(\\.js)?$', message: self },
   { regex: '^@metacensus/library-ui(/|$)', message: self },
 ]
 
-/** The rules failing an import, static or dynamic, whose source matches a pattern. */
+/**
+ * The rules failing an import, static or dynamic, whose source matches a
+ * pattern, and a `title` attribute. A block's `no-restricted-syntax` replaces
+ * an earlier one's, so every block lists the title selector itself.
+ */
 const restrict = (patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
   'no-restricted-syntax': [
     'error',
+    title,
     ...patterns.map(({ regex, message }) => ({
       selector: `ImportExpression[source.value=/${regex.replaceAll('/', '\\/')}/]`,
       message,
@@ -42,6 +54,11 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ['packages/**', 'sampler/src/**', 'browser/**'],
+    ignores: ['sampler/src/sketches/**'],
+    rules: restrict([]),
+  },
   ...FAMILIES.flatMap(({ id }, i) => {
     const dir = `packages/library-ui/src/${id}`
     const higher = FAMILIES.slice(i + 1).map((family) => family.id)

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Label, Radio, RadioGroup } from 'react-aria-components/RadioGroup'
 import { cn } from '../../foundations/cn.js'
+import { SteadyText } from '../../foundations/SteadyText.js'
 
 type SegmentedControlProps<V extends string> = {
   label: ReactNode
@@ -31,12 +32,18 @@ export function SegmentedControl<V extends string>({
       defaultValue={defaultValue}
       onChange={(v) => onChange?.(v as V)}
       name={name}
+      // Native validation sets title="" on each input.
+      validationBehavior="aria"
     >
       <Label className="mc-label">{label}</Label>
       <div className="mc-segments">
         {options.map((o) => (
           <Radio key={o.value} value={o.value} className="mc-segment">
-            {o.label}
+            {typeof o.label === 'string' ? (
+              <SteadyText>{o.label}</SteadyText>
+            ) : (
+              o.label
+            )}
           </Radio>
         ))}
       </div>

@@ -96,9 +96,11 @@ const text = (html) => html.replace(/<!-- -->|<[^>]+>/g, '')
 const hrefs = (html) =>
   [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])
 const currentLinks = (html) =>
-  [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]+)</g)].map(
-    (m) => m[1],
-  )
+  [
+    ...html.matchAll(
+      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)?([^<]+)</g,
+    ),
+  ].map((m) => m[1])
 
 // Each static component's props, and the content a reader with no JavaScript
 // must get: `text` in the markup's text, `label` as an `aria-label`.
@@ -199,6 +201,7 @@ const STATIC = {
     text: ['It failed', 'Try again'],
   },
   Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  SteadyText: { props: { children: 'Week' }, text: ['Week'] },
   Field: {
     props: { error: 'Required', children: h(ui.Label, null, 'Name') },
     text: ['Name', 'Required'],
