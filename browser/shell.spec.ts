@@ -4,7 +4,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Button, Rail, SectionShell } from '@metacensus/library-ui'
 import { expectSteadyWidth } from './rules/steady.js'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 
 const numbered = (count: number, label: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -212,6 +212,10 @@ test('the current link in the rail and in the section links says so in words', a
   const links = page.locator('.mc-section-links a')
   await expectSaidInWords(rail.nth(1), ['Section 2', 'current'])
   await expectSaidInWords(links.nth(1), ['Directory page 2', 'current page'])
-  await expect(expectSaidInWords(rail.nth(0), 'current')).rejects.toThrow()
-  await expect(expectSaidInWords(links.nth(0), 'current')).rejects.toThrow()
+  await expect(expectSaidInWords(rail.nth(0), 'current')).rejects.toThrow(
+    /said in words/,
+  )
+  await expect(expectSaidInWords(links.nth(0), 'current')).rejects.toThrow(
+    /said in words/,
+  )
 })

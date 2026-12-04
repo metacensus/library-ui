@@ -155,6 +155,10 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Checklist: 'records',
   DataTable: 'records',
   ContributorCard: 'records',
+  scaleBand: 'records',
+  scaleLinear: 'records',
+  scaleLog: 'records',
+  scaleTime: 'records',
 
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',

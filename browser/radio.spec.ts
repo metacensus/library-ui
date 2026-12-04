@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 
 /** Mounts a group mixing described and undescribed options, a plain group
  *  beside it. */
@@ -124,6 +125,31 @@ test("the radio sits on its label's line, and a click on the description checks 
 
   await group.getByText('What B means.').click()
   await expect(group.getByRole('radio', { name: 'Option B' })).toBeChecked()
+})
+
+test('a described radio is drawn, and sits on the first line of its label', async ({
+  page,
+}) => {
+  await mount(page)
+  const group = described(page)
+  for (const name of ['A', 'B', 'C'])
+    await expectChoiceOnFirstLine(
+      group.getByRole('radio', { name: `Option ${name}` }),
+    )
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expectDrawnChoice(
+      group.getByRole('radio', { name: 'Option A' }),
+      'unchecked',
+      scheme,
+    )
+    await group.getByRole('radio', { name: 'Option B' }).check()
+    await expectDrawnChoice(
+      group.getByRole('radio', { name: 'Option B' }),
+      'checked',
+      scheme,
+    )
+  }
 })
 
 test('both groups pass axe on both grounds', async ({ page }) => {

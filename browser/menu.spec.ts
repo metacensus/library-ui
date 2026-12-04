@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 
 const actions = {
   trigger: 'Actions',
@@ -339,5 +339,5 @@ test('a selected item says it is checked in words, and one that is not does not'
   await expectSaidInWords(item(page, 'Rename'), ['Rename', 'checked'])
   await expect(
     expectSaidInWords(item(page, 'Duplicate'), 'checked'),
-  ).rejects.toThrow()
+  ).rejects.toThrow(/said in words/)
 })

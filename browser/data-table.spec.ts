@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
 const rows = Array.from({ length: 30 }, (_, i) => ({

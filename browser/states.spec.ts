@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { LoadingState } from '@metacensus/library-ui'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 
 test.beforeEach(async ({ page, javaScriptEnabled }) => {
   if (!javaScriptEnabled) return

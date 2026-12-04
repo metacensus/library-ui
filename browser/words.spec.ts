@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 
 /** A state said three ways, and one said by colour alone. */
 const mount = (page: Page) =>
@@ -13,6 +13,9 @@ const mount = (page: Page) =>
         <li id="checked"><input type="checkbox" checked aria-label="Draft" /></li>
         <li id="colour" class="red">Draft</li>
         <li><a id="current" href="#" aria-current="page">Draft</a></li>
+        <li id="described"><button aria-describedby="why">Draft</button><span id="why" class="gone">Done</span></li>
+        <li id="ariahidden"><span aria-hidden="true">Done</span> Draft</li>
+        <li id="unchecked"><input type="checkbox" aria-label="Draft" /></li>
         <li><a id="notcurrent" href="#">Draft</a></li>
       </ul></main>`
   })
@@ -30,6 +33,7 @@ test('words in the text, in visually hidden text, in the accessible name or in t
   await expectSaidInWords(page.locator('#named'), ['done', /draft/i])
   await expectSaidInWords(page.locator('#checked input'), 'checked')
   await expectSaidInWords(page.locator('#current'), 'current')
+  await expectSaidInWords(page.locator('#described button'), 'Done')
 })
 
 test('a state that is a colour alone fails, and so does a word that is not said', async ({
@@ -40,6 +44,12 @@ test('a state that is a colour alone fails, and so does a word that is not said'
   ).rejects.toThrow(/said in words/)
   await expect(
     expectSaidInWords(page.locator('#notcurrent'), 'current'),
+  ).rejects.toThrow(/said in words/)
+  await expect(
+    expectSaidInWords(page.locator('#ariahidden'), 'Done'),
+  ).rejects.toThrow(/said in words/)
+  await expect(
+    expectSaidInWords(page.locator('#unchecked input'), 'checked'),
   ).rejects.toThrow(/said in words/)
   await expect(
     expectSaidInWords(page.locator('#hidden'), ['Done', 'Late']),

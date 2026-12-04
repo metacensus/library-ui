@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { SegmentedControl } from '@metacensus/library-ui'
 import { expectSteadyWidth } from './rules/steady.js'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 
 const span = {
   label: 'Span',
@@ -220,7 +220,7 @@ test('the chosen option says it is checked in words, and the others do not', asy
   await expectSaidInWords(radio(page, 'Week'), ['Week', 'checked'])
   await expect(
     expectSaidInWords(radio(page, 'Day'), 'checked'),
-  ).rejects.toThrow()
+  ).rejects.toThrow(/said in words/)
   await page.getByText('Month').click()
   await expectSaidInWords(radio(page, 'Month'), 'checked')
 })

@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Nav } from '@metacensus/library-ui'
 import { expectSteadyWidth } from './rules/steady.js'
-import { expectSaidInWords } from './rules/words.js'
+import { expectSaidInWords } from './rules/words'
 const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
 
 // The site renders Nav through Header.astro.
@@ -123,18 +126,24 @@ test('under 48rem a current link in the open Menu is not bold', async ({
   ).toHaveCSS('font-weight', '500')
 })
 
-test('the current link says it is the current page in words', async ({
+test('the current link Nav marks says it is the current page in words', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
-  await page.evaluate(() =>
-    document
-      .querySelectorAll('.mc-nav-links a')[2]!
-      .setAttribute('aria-current', 'page'),
+  const links = ['Why', 'Research', 'Blog'].map((label, i) => ({
+    href: `/${label.toLowerCase()}/`,
+    label,
+    current: i === 2,
+  }))
+  await page.evaluate(
+    (html) => {
+      document.body.innerHTML = `<header class="mc-header">${html}</header>`
+    },
+    renderToStaticMarkup(createElement(Nav, { links })),
   )
   await expectSaidInWords(link(page, 'Blog'), ['Blog', 'current page'])
   await expect(
     expectSaidInWords(link(page, 'Research'), 'current'),
-  ).rejects.toThrow()
+  ).rejects.toThrow(/said in words/)
 })
