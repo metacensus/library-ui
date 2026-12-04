@@ -34,17 +34,17 @@ const mount = (page: Page, props: Record<string, string> = {}) =>
     )
   }, props)
 
-/** Lets React finish what it has scheduled: its work runs on a message
- *  posted before this one. */
+/** Lets React finish what it has scheduled, its render and then its effects:
+ *  each runs on a message posted before the one awaited. */
 const settle = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise((resolve) => {
+  page.evaluate(async () => {
+    for (let i = 0; i < 2; i++)
+      await new Promise((resolve) => {
         const channel = new MessageChannel()
         channel.port1.onmessage = resolve
         channel.port2.postMessage(null)
-      }),
-  )
+      })
+  })
 
 /** Shows a toast, one whose action is `true` with an action logging its
  *  title, and resolves with its id once it is shown and its timer set. */
@@ -140,10 +140,12 @@ test.describe('under the clock', () => {
     await show(page, { title: 'Saved' })
     await page.clock.runFor(3_000)
     await region(page).hover()
+    await settle(page)
     await page.clock.runFor(10_000)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await page.mouse.move(0, 0)
+    await settle(page)
     await page.clock.runFor(2_900)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
@@ -154,10 +156,12 @@ test.describe('under the clock', () => {
   test('it stays while focus is inside the region', async ({ page }) => {
     await show(page, { title: 'Saved' })
     await page.getByRole('button', { name: 'Dismiss' }).focus()
+    await settle(page)
     await page.clock.runFor(10_000)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await before(page).focus()
+    await settle(page)
     await page.clock.runFor(6_000)
     await expect(toasts(page)).toHaveCount(0)
   })
@@ -173,10 +177,12 @@ test.describe('under the clock', () => {
       }, hidden)
     await show(page, { title: 'Saved' })
     await hide(true)
+    await settle(page)
     await page.clock.runFor(10_000)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await hide(false)
+    await settle(page)
     await page.clock.runFor(6_000)
     await expect(toasts(page)).toHaveCount(0)
   })
@@ -204,6 +210,7 @@ test.describe('under the clock', () => {
     await expect(toasts(page)).toHaveText(['Export ready'])
     await page.mouse.move(0, 0)
     await before(page).focus()
+    await settle(page)
     await page.clock.runFor(6_000)
     await expect(toasts(page)).toHaveCount(0)
   })
