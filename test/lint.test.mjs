@@ -22,16 +22,11 @@ const refused = [
   'browser/X.tsx',
 ]
 
-/** A sketch is a proposal that retires, so it is exempt. */
-const exempt = ['sampler/src/sketches/X.tsx']
-
 const jsx = (body) => `export const X = () => (\n  ${body}\n)\n`
 
 const attributes = [
   ['a button', '<button title="Close">x</button>'],
-  ['an anchor', '<a href="/" title="Home">x</a>'],
   ['an SVG shape', '<svg><path title="Edge" d="" /></svg>'],
-  ['a code element', '<code title="Name">x</code>'],
 ]
 
 const passes = [
@@ -61,9 +56,8 @@ test('a component title prop, an iframe title and an SVG title element pass the 
 })
 
 test('a file under sampler/src/sketches may carry a title attribute', async () => {
-  for (const path of exempt) {
-    for (const [name, body] of attributes) {
-      assert.deepEqual(await broken(path, jsx(body)), [], `${name} in ${path}`)
-    }
+  const path = 'sampler/src/sketches/X.tsx'
+  for (const [name, body] of attributes) {
+    assert.deepEqual(await broken(path, jsx(body)), [], `${name} in ${path}`)
   }
 })

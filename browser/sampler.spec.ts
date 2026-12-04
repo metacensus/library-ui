@@ -56,9 +56,7 @@ for (const [i, path] of pages.entries()) {
           islands.map((island) => island.getAttribute('component-url')),
         ),
     ).toEqual([])
-    // A title attribute is not used: a Tooltip, an EntityRef preview or a
-    // Popover replaces it. The lint cannot see an `.astro` file, nor a title
-    // that React Aria or pdf.js sets at runtime. A sketch is a retiring proposal.
+    // No `title` attribute: the lint cannot see `.astro` or what a library sets.
     if (!path.startsWith('/sketches/')) {
       expect(
         await page
