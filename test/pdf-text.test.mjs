@@ -174,6 +174,27 @@ test('find sorts and dedupes its pages', async () => {
   assert.equal((await found('shows. Its', [2, 1])).length, 1)
 })
 
+test('a page with text of its own ignores the words given for it, and a page with none reads them', async () => {
+  const { document, text } = await open('values')
+  const read = (page) => ({
+    text: 'READ\n',
+    runs: [
+      {
+        page,
+        start: 0,
+        str: 'READ',
+        quad: [0, 0, 1, 0, 1, 1, 0, 1],
+        font: 'sans-serif',
+        confidence: 0.5,
+      },
+    ],
+  })
+  const words = { tool: 'a test', pages: { 1: read(1), 4: read(4) } }
+  const withWords = pageTexts(document, words)
+  assert.deepEqual(await withWords(1), await text(1))
+  assert.deepEqual(await withWords(4), read(4))
+})
+
 test('with no measure, Node throws rather than guess, even on a miss', async () => {
   const run = { page: 1, start: 0, str: 'ab', quad: [], font: 'any' }
   assert.throws(() => quadsBetween([run], 0, 1), ReferenceError)
