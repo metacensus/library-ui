@@ -77,9 +77,11 @@ export function ChartFrame({
   const hintId = useId()
 
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(entry!.contentRect.width),
-    )
+    // A hidden box measures 0: the chart keeps its last width.
+    const observer = new ResizeObserver(([entry]) => {
+      const { width } = entry!.contentRect
+      if (width > 0) setWidth(width)
+    })
     observer.observe(figure.current!)
     return () => observer.disconnect()
   }, [])
@@ -92,6 +94,9 @@ export function ChartFrame({
       )
   })
 
+  // The active mark, held among the marks when they shrink.
+  const current =
+    active === undefined ? undefined : Math.min(active, marks.length - 1)
   const at = { ...MARGIN, ...margin }
   const plot = {
     width: Math.max(0, width - at.left - at.right),
@@ -99,7 +104,7 @@ export function ChartFrame({
   }
   const frame: Marks = {
     words: marks,
-    stop: active ?? 0,
+    stop: current ?? 0,
     show: setActive,
     move: (from, key) => {
       const to = STEP[key]?.(from, marks.length)
@@ -135,7 +140,7 @@ export function ChartFrame({
         </svg>
       </svg>
       <p className="mc-chart-readout" aria-hidden="true">
-        {active === undefined ? hint : marks[active]}
+        {current === undefined ? hint : marks[current]}
       </p>
       <details className="mc-chart-table">
         <summary>{tableLabel}</summary>
@@ -173,6 +178,7 @@ export function ChartMark({
       onFocus={() => frame.show(index)}
       onPointerEnter={() => frame.show(index)}
       onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return
         if (frame.move(index, event.key)) event.preventDefault()
       }}
     >

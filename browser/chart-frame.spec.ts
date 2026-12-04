@@ -12,66 +12,64 @@ export function typeChecks(ui: typeof window.harness.ui) {
 
 const MARKS = ['North: 12%', 'Centre: 30%', 'South: 45%', 'Islands: 60%']
 
-/** A chart of one point per region, between a button before it and the
- *  table's summary after it, in a box `width` wide. */
-const mountChart = async (page: Page, width = '100%') => {
-  await page.goto('/')
-  await page.evaluate(
-    ([marks, width]) => {
-      const { ui, h, mount } = window.harness
-      return mount(
+/** A chart of one point per region in `marks`, between a button before it
+ *  and the table's summary after it. Mounted again on the same page, it
+ *  rerenders the chart, keeping its state. */
+const mountChart = async (page: Page, marks: readonly string[] = MARKS) => {
+  if (page.url() === 'about:blank') await page.goto('/')
+  await page.evaluate((marks) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Chart'),
+        h(ui.Button, { variant: 'secondary' }, 'Before'),
         h(
-          'main',
-          null,
-          h('h1', null, 'Chart'),
-          h(ui.Button, { variant: 'secondary' }, 'Before'),
-          h(
-            'div',
-            { id: 'box', style: { width } },
-            h(ui.ChartFrame, {
-              label: 'Rate by region',
-              height: 200,
-              marks,
-              table: h(
-                'table',
+          'div',
+          { id: 'box' },
+          h(ui.ChartFrame, {
+            label: 'Rate by region',
+            height: 200,
+            marks,
+            table: h(
+              'table',
+              null,
+              h(
+                'tbody',
                 null,
-                h(
-                  'tbody',
-                  null,
-                  marks.map((words) =>
-                    h('tr', { key: words }, h('td', null, words)),
-                  ),
+                marks.map((words) =>
+                  h('tr', { key: words }, h('td', null, words)),
                 ),
               ),
-              children: ({ width, height }) => {
-                const x = ui.scaleLinear([0, 100], [0, width])
-                const y = ui.scaleBand(
-                  marks.map((words) => words.split(':')[0]!),
-                  [0, height],
-                )
-                return [
-                  h(ui.Axis, { key: 'x', scale: x, side: 'bottom' }),
-                  h(ui.Axis, { key: 'y', scale: y, side: 'left' }),
-                  ...marks.map((words, index) => {
-                    const [region, rate] = words.split(': ')
-                    const at = x(parseFloat(rate!))
-                    return h(ui.ChartMark, {
-                      key: words,
-                      index,
-                      hit: { x: at - 2, y: y(region!), width: 4, height: 4 },
-                      children: h(ui.PointMark, { x: at, y: y(region!) + 2 }),
-                    })
-                  }),
-                ]
-              },
-            }),
-          ),
+            ),
+            children: ({ width, height }) => {
+              const x = ui.scaleLinear([0, 100], [0, width])
+              const y = ui.scaleBand(
+                marks.map((words) => words.split(':')[0]!),
+                [0, height],
+              )
+              return [
+                h(ui.Axis, { key: 'x', scale: x, side: 'bottom' }),
+                h(ui.Axis, { key: 'y', scale: y, side: 'left' }),
+                ...marks.map((words, index) => {
+                  const [region, rate] = words.split(': ')
+                  const at = x(parseFloat(rate!))
+                  return h(ui.ChartMark, {
+                    key: words,
+                    index,
+                    hit: { x: at - 2, y: y(region!), width: 4, height: 4 },
+                    children: h(ui.PointMark, { x: at, y: y(region!) + 2 }),
+                  })
+                }),
+              ]
+            },
+          }),
         ),
-      )
-    },
-    [MARKS, width] as const,
-  )
-  await expect(page.locator('.mc-chart-mark')).toHaveCount(MARKS.length)
+      ),
+    )
+  }, marks)
+  await expect(page.locator('.mc-chart-mark')).toHaveCount(marks.length)
 }
 
 const chart = (page: Page) =>
@@ -169,6 +167,63 @@ test('each mark is said in its words, and the readout shows the hovered one’s'
     await expectSaidInWords(mark(page, i), words)
   await mark(page, 2).hover()
   await expect(readout(page)).toHaveText(MARKS[2]!)
+})
+
+test('after the marks shrink below the hovered one, Tab enters on the last mark', async ({
+  page,
+}) => {
+  await mountChart(page)
+  await mark(page, 3).hover()
+  await mountChart(page, MARKS.slice(0, 2))
+  await expect(readout(page)).toHaveText(MARKS[1]!)
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(mark(page, 1)).toBeFocused()
+})
+
+test('an arrow with Alt, Ctrl or Meta is left to the browser', async ({
+  page,
+}) => {
+  await mountChart(page)
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.keyboard.press('Tab')
+  for (const key of ['Alt+ArrowRight', 'Control+End', 'Meta+ArrowDown'])
+    expect(
+      await mark(page, 0).evaluate((mark, key) => {
+        const [modifier, name] = key.split('+')
+        return mark.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: name,
+            altKey: modifier === 'Alt',
+            ctrlKey: modifier === 'Control',
+            metaKey: modifier === 'Meta',
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+      }, key),
+      key,
+    ).toBe(true)
+  await expect(mark(page, 0)).toBeFocused()
+})
+
+test('a hidden box keeps the chart at its last width', async ({ page }) => {
+  await mountChart(page)
+  const viewBox = () =>
+    page
+      .locator('#box svg')
+      .first()
+      .evaluate((svg) => (svg as SVGSVGElement).viewBox.baseVal.width)
+  const shown = await viewBox()
+  expect(shown).toBeGreaterThan(0)
+  await page.locator('#box').evaluate((box) => (box.style.display = 'none'))
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  )
+  expect(await viewBox()).toBe(shown)
 })
 
 test.describe('on a touch screen', () => {
