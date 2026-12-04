@@ -182,8 +182,7 @@ const plan = {
   ],
 }
 
-/** Mounts Plan with `props` between two stops, its `onChange` logged to
- *  `window.calls`. */
+/** Mounts Plan with `props`, its `onChange` logged to `window.calls`. */
 const mountPlan = async (page: Page, props: object) => {
   await page.goto('/')
   await page.evaluate(

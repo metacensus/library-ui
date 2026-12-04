@@ -54,7 +54,6 @@ const unhydrated = (page: Page) =>
     ),
   )
 
-/** What the form around the control would submit. */
 const submitted = (page: Page) =>
   page.evaluate(() => [...new FormData(document.querySelector('form')!)])
 
@@ -264,6 +263,25 @@ test('axe passes with none, one and a disabled option chosen, and in an invalid 
       `invalid, ${scheme}`,
     ).toEqual([])
   }
+})
+
+test('the label sits 0.375rem above the row, its text at the row’s start', async ({
+  page,
+}) => {
+  await mount(page)
+  const { gap, indent } = await page.evaluate(() => {
+    const legend = document.querySelector('legend')!
+    const row = document.querySelector('.mc-segments')!.getBoundingClientRect()
+    const text = document.createRange()
+    text.selectNodeContents(legend)
+    const label = text.getBoundingClientRect()
+    return {
+      gap: row.top - legend.getBoundingClientRect().bottom,
+      indent: label.left - row.left,
+    }
+  })
+  expect(gap).toBeCloseTo(6, 1)
+  expect(indent).toBeCloseTo(0, 1)
 })
 
 test('choosing a segment changes no element width', async ({ page }) => {
