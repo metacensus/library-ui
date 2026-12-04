@@ -31,7 +31,7 @@ const mount = (page: Page, props: object) =>
     const given = props as {
       panels?: { value: string; label: string }[]
     }
-    mount(
+    return mount(
       h(
         'main',
         null,
