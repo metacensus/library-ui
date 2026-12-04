@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Label, Radio, RadioGroup } from 'react-aria-components/RadioGroup'
 import { cn } from '../../foundations/cn.js'
+import { SteadyText } from '../../foundations/SteadyText.js'
 
 type SegmentedControlProps<V extends string> = {
   label: ReactNode
@@ -36,7 +37,11 @@ export function SegmentedControl<V extends string>({
       <div className="mc-segments">
         {options.map((o) => (
           <Radio key={o.value} value={o.value} className="mc-segment">
-            {o.label}
+            {typeof o.label === 'string' ? (
+              <SteadyText>{o.label}</SteadyText>
+            ) : (
+              o.label
+            )}
           </Radio>
         ))}
       </div>
