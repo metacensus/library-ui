@@ -11,7 +11,7 @@ import { ListDiff } from '../ListDiff.js'
 import { TextDiff, type DiffWords } from '../TextDiff.js'
 
 type ListItem = ComponentProps<typeof ListDiff>['before'][number]
-type Pick = 'a' | 'b'
+type Side = 'a' | 'b'
 
 export type CompareVersion = {
   /** Heads its column, and labels it when stacked. */
@@ -38,7 +38,7 @@ export type CompareField = { id: string; label: string } & (
 )
 
 /** The version kept, by field id; a field absent is unresolved. */
-export type CompareResolution = Readonly<Record<string, Pick>>
+export type CompareResolution = Readonly<Record<string, Side>>
 
 type CompareProps = {
   versions: readonly [CompareVersion, CompareVersion]
@@ -85,7 +85,7 @@ export const differingFields = (fields: readonly CompareField[]) =>
 
 /** One version of `field`: the first with its removals, or the second with its
  *  additions. */
-function version(field: CompareField, pick: Pick, said: DiffWords) {
+function version(field: CompareField, pick: Side, said: DiffWords) {
   if (field.kind === 'value') {
     const value = field.values[pick === 'a' ? 0 : 1]
     return field.render ? field.render(value) : value
@@ -131,7 +131,7 @@ export function Compare({
   const differing = fields.filter((field) => layouts.get(field) !== 'same')
   const matching = fields.filter((field) => layouts.get(field) === 'same')
   const resolved = differing.filter((field) => value[field.id]).length
-  const keep = (pick: Pick) =>
+  const keep = (pick: Side) =>
     onChange(Object.fromEntries(differing.map((field) => [field.id, pick])))
   const total = counted(differing.length, 'difference', 'differences')
 

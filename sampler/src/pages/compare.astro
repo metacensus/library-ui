@@ -59,13 +59,14 @@ const none = () => {}
         keepAll={['Keep all mine', 'Take all theirs']}
       />
       <p class="note">
-        It resolves and saves in <a href="/apps/survey-desk/#/surveys/s-1">Survey desk</a>: open
-        Edit details and save.
+        Rendered at build, so its controls do nothing here. It resolves and saves in
+        <a href="/apps/survey-desk/#/surveys/s-1">Survey desk</a>: open Edit details and save.
       </p>
     </Example>
   </Fragment>
   <Fragment slot="states">
     <Example id="stacked" title="Below 40rem of its own width, stacked">
+      <p class="note">Each state is rendered at build, so its controls do nothing.</p>
       <div class="narrow">
         <Compare versions={REVIEWERS} fields={REVIEW} value={{ verdict: 'b' }} onChange={none} level={4} />
       </div>
