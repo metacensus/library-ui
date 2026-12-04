@@ -143,6 +143,11 @@ const capitals = {
     [80, 580, 440, 120],
     [80, 300, 360, 120],
   ],
+  H: [
+    [80, 0, 120, 700],
+    [400, 0, 120, 700],
+    [80, 300, 440, 120],
+  ],
   I: [[240, 0, 120, 700]],
   L: [
     [80, 0, 120, 700],
@@ -152,6 +157,7 @@ const capitals = {
     [240, 0, 120, 700],
     [60, 580, 480, 120],
   ],
+  ' ': [],
 }
 
 // Each rectangle of `text` in capitals from (x, y), as [x0, y0, x1, y1].
@@ -377,7 +383,7 @@ const files = {
   },
   // Numbers as printed, in the embedded font for its minus and no-break space,
   // among words and numbers they must not be read with, two printed twice.
-  // Its only target is the scan on its last page.
+  // Its only target is the phrase scanned on its last page.
   'values.pdf': async (doc) => {
     const font = await doc.embedFont(trueType, { subset: true })
     for (const lines of [
@@ -395,7 +401,7 @@ const files = {
           color: rgb(1, 1, 1),
         })
     }
-    return [scan(doc, 'TILE', [300, 200], 30, 100, 60)]
+    return [scan(doc, 'THE TILE FELL', [500, 200], 30, 100, 30)]
   },
   // Long lines, each in one text object so pdf.js reads it as one run, with a
   // target in [brackets] far from its start: a red word, then a white number.

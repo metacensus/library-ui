@@ -95,10 +95,14 @@ test('a component that imports from a family above its own fails the lint', asyn
   }
 })
 
-test('a module that imports a Node builtin or fontkit fails the lint, but ./pdf/locate', async () => {
+const paths = FAMILIES.flatMap(({ id }) => files(id).map(([f]) => f))
+const nodeFiles = ['locate.ts', 'node.ts', 'ocr.ts', 'ocr-worker.cts'].map(
+  (name) => `evidence/pdf/${name}`,
+)
+
+test('a module that imports a Node builtin or fontkit fails the lint, but ./pdf/locate and ./pdf/ocr', async () => {
   for (const [kind, source, rule] of kinds) {
     for (const specifier of ['node:fs', '@pdf-lib/fontkit']) {
-      const paths = FAMILIES.flatMap(({ id }) => files(id).map(([f]) => f))
       for (const file of ['X.ts', ...paths]) {
         assert.deepEqual(
           await broken(file, source(specifier)),
@@ -106,8 +110,25 @@ test('a module that imports a Node builtin or fontkit fails the lint, but ./pdf/
           `${file} by ${kind}`,
         )
       }
+      for (const file of nodeFiles)
+        assert.deepEqual(await broken(file, source(specifier)), [], file)
+    }
+  }
+})
+
+test('a module that imports the OCR engine fails the lint, but ./pdf/ocr', async () => {
+  for (const [kind, source, rule] of kinds) {
+    for (const specifier of ['tesseract.js', '@tesseract.js-data/eng']) {
+      const others = nodeFiles.filter((file) => !file.endsWith('/ocr.ts'))
+      for (const file of ['X.ts', ...paths, ...others]) {
+        assert.deepEqual(
+          await broken(file, source(specifier)),
+          [rule],
+          `${file} by ${kind}`,
+        )
+      }
       assert.deepEqual(
-        await broken('evidence/pdf/locate.ts', source(specifier)),
+        await broken('evidence/pdf/ocr.ts', source(specifier)),
         [],
         kind,
       )
