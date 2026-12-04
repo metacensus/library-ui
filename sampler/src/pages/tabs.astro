@@ -1,0 +1,79 @@
+---
+import { Tabs } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Tabs']
+export const rule =
+  'Tabs in link mode go to another address, a bar of links Back returns through; in panel mode they swap a view in place and never change the address, so a view worth linking to is a link-mode tab.'
+
+const pages = [
+  { href: '/tabs', label: 'Tabs', current: true },
+  { href: '/nav', label: 'Nav' },
+  { href: '/section-shell', label: 'SectionShell' },
+]
+
+// Text, not markup: an island's props cross to the browser as data.
+const views = [
+  {
+    value: 'summary',
+    label: 'Summary',
+    panel: 'The survey: its country, year, responses and licence.',
+  },
+  {
+    value: 'questions',
+    label: 'Questions',
+    panel: 'Each question the survey asked, in its order.',
+  },
+  {
+    value: 'history',
+    label: 'History',
+    panel: 'Each change to the survey, newest first.',
+  },
+]
+
+const many = Array.from({ length: 9 }, (_, i) => ({
+  href: `#page-${i + 1}`,
+  label: `Page ${i + 1}`,
+  current: i === 7,
+}))
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, className; links (href, label, current?), or panels (value, label, panel) with defaultValue, or value and onChange"
+>
+  <Fragment slot="variants">
+    <Example id="links" title="Link mode: an unframed bar of links, the page below changing">
+      <Tabs label="Catalogue pages" links={pages} />
+      <p class="note">
+        Renders whole with no directive and no JS; the current link carries
+        aria-current="page".
+      </p>
+    </Example>
+    <Example id="panels" title="Panel mode: the chosen tab joins the panel it shows">
+      <Tabs client:load label="Survey views" panels={views} />
+      <p class="note">
+        Arrows, Home and End move and choose; Tab moves into the panel. The
+        address never changes.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Wider than its row: the bar scrolls itself, the current link in view">
+      <div class="narrow">
+        <Tabs client:load label="Directory pages" links={many} />
+      </div>
+    </Example>
+    <Example id="chosen" title="Panel mode, the last view chosen with defaultValue">
+      <Tabs client:load label="Survey views, from history" panels={views} defaultValue="history" />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .narrow {
+    max-width: 20rem;
+  }
+</style>
