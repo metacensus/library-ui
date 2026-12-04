@@ -392,6 +392,32 @@ test('only an app’s own page imports the app’s folder, so no other page load
   }
 })
 
+test('every sketch and app page exports a non-empty title and summary', () => {
+  const pages = join(root, 'sampler/src/pages')
+  const files = [
+    ...readdirSync(join(pages, 'sketches'))
+      .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
+      .map((file) => join('sketches', file)),
+    ...readdirSync(join(pages, 'apps'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => join('apps', name, 'index.astro')),
+  ]
+  assert.notEqual(files.length, 0)
+  const exported = (source, name) =>
+    new RegExp(
+      String.raw`^export const ${name} =\s*(?:'[^'\n]*\S[^'\n]*'|"[^"\n]*\S[^"\n]*")`,
+      'm',
+    ).test(source)
+  assert.deepEqual(
+    files.filter((file) => {
+      const source = readFileSync(join(pages, file), 'utf8')
+      return !exported(source, 'title') || !exported(source, 'summary')
+    }),
+    [],
+    'pages with no title or summary string',
+  )
+})
+
 test('no layout imports a page, so each page hands the layout its own names', () => {
   assert.deepEqual(
     importers('sampler/src/pages/').filter((path) =>
