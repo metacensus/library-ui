@@ -1,0 +1,24 @@
+---
+import { LoadingState } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['LoadingState']
+export const rule =
+  'LoadingState holds a block of the page while its content loads; once it has loaded and has nothing to show, that is an EmptyState, and when it failed, an ErrorState.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="label; lines">
+  <Fragment slot="variants">
+    <Example id="default" title="Default">
+      <LoadingState />
+    </Example>
+    <Example id="one-line" title="One line">
+      <LoadingState lines={1} />
+    </Example>
+    <Example id="labelled" title="With its own label">
+      <LoadingState label="Loading papers" />
+    </Example>
+    <p class="note">The display controls' "Stop animations" stops the pulse.</p>
+  </Fragment>
+</CataloguePage>

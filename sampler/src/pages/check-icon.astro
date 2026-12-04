@@ -1,0 +1,57 @@
+---
+import { CheckIcon, CloseIcon, QuoteIcon, SlidersIcon } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['CheckIcon', 'CloseIcon', 'QuoteIcon', 'SlidersIcon']
+export const rule =
+  'An icon is a stroke SVG in currentColor for a picture that stands for a thing or an action; a text character is never one, and a brand pictogram is an AudienceIcon.'
+
+const icons = [
+  { id: 'CheckIcon', Icon: CheckIcon },
+  { id: 'CloseIcon', Icon: CloseIcon },
+  { id: 'QuoteIcon', Icon: QuoteIcon },
+  { id: 'SlidersIcon', Icon: SlidersIcon },
+]
+---
+
+<CataloguePage shows={shows} rule={rule} props="label; className">
+  <Fragment slot="variants">
+    {
+      icons.map(({ id, Icon }) => (
+        <Example id={id} title={`${id}, from ${Icon.source}`}>
+          <div class="row">
+            <span class="beside">
+              <Icon /> Beside text, 1.25em
+            </span>
+            <button type="button" class="alone" aria-label={`${id}, icon-only`}>
+              <Icon />
+            </button>
+            <Icon label={`${id}, labelled`} />
+            <span class="note">unlabelled beside text, in an icon-only control (1.5rem), labelled</span>
+          </div>
+        </Example>
+      ))
+    }
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .beside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .alone {
+    --mc-icon-size: 1.5rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--mc-hairline);
+    border-radius: 999px;
+    background: var(--mc-card);
+    color: var(--mc-ink);
+  }
+</style>

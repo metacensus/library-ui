@@ -1,0 +1,73 @@
+---
+import { Button, cn } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Button', 'cn']
+export const rule =
+  'Button is the one control that acts or navigates, with a variant for how loud the action is; a choice among a few options is a SegmentedControl, and a control that opens a list is a Menu.'
+
+const variants = ['primary', 'secondary', 'text', 'danger', 'inverse'] as const
+const quoted = variants.map((variant) => `'${variant}'`).join(' | ')
+const calls = [
+  ['cn()', cn()],
+  ['cn("a", "b")', cn('a', 'b')],
+  ['cn("a", false, null, undefined, "")', cn('a', false, null, undefined, '')],
+  ['cn("a", false)', cn('a', false)],
+] as const
+---
+
+<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; href; disabled`}>
+  <Fragment slot="variants">
+    <Example id="variants" title="Each variant, as a button and as a link">
+      <table class="sampler">
+        <tr><th></th><th>button</th><th>link</th><th>disabled</th></tr>
+        {
+          variants.map((variant) => (
+            <tr>
+              <th>{variant}</th>
+              <td><Button variant={variant}>{variant}</Button></td>
+              <td><Button variant={variant} href="#variants">{variant}</Button></td>
+              <td><Button variant={variant} disabled>{variant}</Button></td>
+            </tr>
+          ))
+        }
+      </table>
+    </Example>
+    <Example id="inverse" title="Inverse, on the brand and dark grounds">
+      <p class="note">
+        <code>inverse</code> is for the brand and dark grounds only.
+      </p>
+      <div class="grid">
+        <Ground ground="brand">
+          <div class="row">
+            <Button variant="inverse">inverse</Button>
+            <Button variant="inverse" href="#inverse">inverse link</Button>
+            <Button variant="inverse" disabled>inverse disabled</Button>
+          </div>
+        </Ground>
+        <Ground ground="dark">
+          <div class="row">
+            <Button variant="inverse">inverse</Button>
+            <Button variant="inverse" href="#inverse">inverse link</Button>
+            <Button variant="inverse" disabled>inverse disabled</Button>
+          </div>
+        </Ground>
+      </div>
+    </Example>
+    <Example
+      id="cn"
+      title="cn, which joins class names"
+      props="(...names: (string | false | null | undefined)[]) => string"
+    >
+      <table class="sampler">
+        {
+          calls.map(([call, result]) => (
+            <tr><td><code>{call}</code></td><td><code>{JSON.stringify(result)}</code></td></tr>
+          ))
+        }
+      </table>
+    </Example>
+  </Fragment>
+</CataloguePage>
