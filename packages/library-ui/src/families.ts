@@ -136,6 +136,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Footer: 'navigation',
   Header: 'navigation',
   Nav: 'navigation',
+  PageHeader: 'navigation',
   Rail: 'navigation',
   SectionShell: 'navigation',
   SiteFooter: 'navigation',
