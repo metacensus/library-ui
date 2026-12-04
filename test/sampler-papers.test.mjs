@@ -50,9 +50,9 @@ async function read(file) {
   return pages
 }
 
-const quotes = ({ anchor }) => ({
-  quote: anchor.selector.find((s) => s.type === 'TextQuoteSelector'),
-  pages: anchor.selector.flatMap((s) => (s.quads ?? []).map((q) => q.page)),
+const quotes = ({ anchor: { target } }) => ({
+  quote: target.selector.find((s) => s.type === 'TextQuoteSelector'),
+  pages: target.selector.flatMap((s) => (s.quads ?? []).map((q) => q.page)),
 })
 
 test('the papers are the same bytes on every run', () => {

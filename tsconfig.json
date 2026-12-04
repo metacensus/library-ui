@@ -24,6 +24,9 @@
       ],
       "@metacensus/library-ui/pdf": [
         "./packages/library-ui/src/evidence/app/pdf/index.ts"
+      ],
+      "@metacensus/library-ui/pdf/anchor": [
+        "./packages/library-ui/src/evidence/pdf/anchor.ts"
       ]
     }
   },

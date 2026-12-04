@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "@context": {
+      "type": "string",
+      "const": "http://www.w3.org/ns/anno.jsonld"
+    },
+    "type": {
+      "type": "string",
+      "const": "Annotation"
+    },
+    "body": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The person or agent behind the anchor, as the store names them."
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "select",
+            "locate",
+            "draw"
+          ],
+          "description": "`select`: a person selected the text in a reader. `locate`: code found a quote or value in the text layer. `draw`: geometry given directly, as a drawn region or converted rects and fractions."
+        },
+        "tool": {
+          "description": "The software that measured it, with its version.",
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        },
+        "confidence": {
+          "description": "Absent when asserted.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "producer",
+        "method",
+        "time"
+      ],
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "sha256"
+          ],
+          "additionalProperties": {}
+        },
+        "selector": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "PdfQuadSelector"
+                  },
+                  "quads": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "points": {
+                          "minItems": 8,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "description": "PDF default user space, counter-clockwise from the text's start-bottom: start-bottom, end-bottom, end-top, start-top."
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "points"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "quads"
+                ],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "TextQuoteSelector"
+                  },
+                  "exact": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "suffix": {
+                    "type": "string",
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "type",
+                  "exact"
+                ],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "pattern": "^(?!(PdfQuadSelector|TextQuoteSelector)$)"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": {}
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "source",
+        "selector"
+      ],
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "@context",
+    "type",
+    "target"
+  ],
+  "additionalProperties": {},
+  "title": "PdfAnchor",
+  "description": "Where a mark lies on one PDF, and who placed it: a W3C Web Annotation whose body is its provenance. Readers skip selector types they do not know."
+}

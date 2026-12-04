@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { quadsOf } from '../packages/library-ui/src/evidence/app/pdf/anchor.js'
+import {
+  isQuote,
+  quadsOf,
+} from '../packages/library-ui/src/evidence/app/pdf/geometry.js'
 import type { PdfAnchor, PdfMark } from '@metacensus/library-ui/pdf'
 import {
   corpus,
@@ -92,8 +95,7 @@ async function given<T = PdfAnchor | null>(
   return (await handle.jsonValue()) as T[]
 }
 
-const quoteOf = (anchor: PdfAnchor) =>
-  anchor.selector.find((s) => s.type === 'TextQuoteSelector')!
+const quoteOf = (anchor: PdfAnchor) => anchor.target.selector.find(isQuote)!
 
 /** Where `text` starts in the first text-layer span saying it, and points just
  *  before its first character and after its last. */
@@ -179,7 +181,7 @@ const selected = async () =>
       (url.endsWith('edition-2.pdf') && text.startsWith('pages')),
   )
 
-test('a target selected by mouse or by keyboard gives its quote and quads once, and null once cleared', async ({
+test('a target selected by mouse or by keyboard gives its quote and quads once, with no body, and null once cleared', async ({
   page,
 }) => {
   for (const t of await selected()) {
@@ -197,7 +199,8 @@ test('a target selected by mouse or by keyboard gives its quote and quads once, 
     const [anchor, byKeyboard] = anchors as [PdfAnchor, PdfAnchor]
     expect(byKeyboard, name).toEqual(anchor)
     expect(valid(anchor), JSON.stringify(valid.errors)).toBe(true)
-    expect(anchor.source.sha256, name).toBe(t.sha256)
+    expect(anchor.body, name).toBeUndefined()
+    expect(anchor.target.source.sha256, name).toBe(t.sha256)
     expect(quoteOf(anchor).exact, name).toBe(t.text)
     const quads = quadsOf(anchor)
     expect(new Set(quads.map((q) => q.page)), name).toEqual(new Set([t.page]))
