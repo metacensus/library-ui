@@ -20,7 +20,6 @@ import { compile } from 'tailwindcss'
 // load, not as they render.
 import 'react-dom'
 import 'react-aria-components/Menu'
-import 'react-aria-components/RadioGroup'
 import 'react-aria-components/Table'
 import { renderToString } from 'react-dom/server'
 import { FAMILIES } from '@metacensus/library-ui/families'
@@ -224,7 +223,7 @@ const STATIC = {
   Checkbox: { props: { label: 'Agree' }, text: ['Agree'] },
   RadioGroup: {
     props: {
-      legend: 'Size',
+      label: 'Size',
       name: 'size',
       options: [
         { value: 's', label: 'Small' },
@@ -232,6 +231,23 @@ const STATIC = {
       ],
     },
     text: ['Size', 'Small', 'Large'],
+  },
+  SegmentedControl: {
+    props: {
+      label: 'Span',
+      options: [
+        { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' },
+      ],
+    },
+    text: ['Span', 'Day', 'Week'],
+  },
+  ChoiceGroup: {
+    props: {
+      label: 'Size',
+      children: (radio) => radio({ value: 's', label: 'Small' }),
+    },
+    text: ['Size'],
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
@@ -474,7 +490,7 @@ test('the tools render on the server', () => {
       h(ui.Select, null, h('option', null, 'One')),
       h(ui.Checkbox, { label: 'Agree' }),
       h(ui.RadioGroup, {
-        legend: 'Pick',
+        label: 'Pick',
         name: 'pick',
         options: [{ value: 'a', label: 'A' }],
         defaultValue: 'a',
@@ -763,7 +779,7 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes('aria-invalid="true"'))
 })
 
-test('a SegmentedControl renders a labelled group of native radios with no script', () => {
+test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {
   const html = renderToString(
     h(ui.SegmentedControl, {
       label: 'Span',
@@ -775,21 +791,39 @@ test('a SegmentedControl renders a labelled group of native radios with no scrip
       defaultValue: 'week',
     }),
   )
-  const label = /<span class="mc-label" id="([^"]+)"/.exec(html)?.[1]
-  assert.ok(label)
   assert.match(
     html,
-    new RegExp(`role="radiogroup"[^>]*aria-labelledby="${label}"`),
+    /^<fieldset class="mc-segmented"><legend class="mc-label">Span<\/legend>/,
   )
   const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
-  for (const attribute of [
-    'type="radio"',
-    'name="span"',
-    'value="week"',
-    'tabindex="0"',
-  ])
+  for (const attribute of ['type="radio"', 'name="span"', 'value="week"'])
     assert.ok(checked.includes(attribute), attribute)
-  assert.doesNotMatch(html, /<script/)
+  assert.doesNotMatch(html, /<script|title=/)
+})
+
+test("no react-aria-components import is reachable from SegmentedControl's module", () => {
+  const dist = dirname(
+    createRequire(import.meta.url).resolve('@metacensus/library-ui'),
+  )
+  const seen = new Set()
+  const bare = new Set()
+  const walk = (file) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    const source = readFileSync(file, 'utf8')
+    for (const [, specifier] of source.matchAll(
+      /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g,
+    )) {
+      if (specifier.startsWith('.')) walk(join(dirname(file), specifier))
+      else bare.add(specifier)
+    }
+  }
+  walk(join(dist, 'controls/SegmentedControl.js'))
+  assert.ok(seen.size > 1)
+  assert.deepEqual(
+    [...bare].filter((s) => s.startsWith('react-aria')),
+    [],
+  )
 })
 
 test('a SearchInput renders a labelled search input, its clear button only with text, and no script', () => {
@@ -989,6 +1023,35 @@ test('a Drawer renders nothing on the server, open or closed', () => {
         renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
         '',
       )
+})
+
+test('a SplitView renders two named regions at its default share, the divider between them, with no script', () => {
+  const html = renderToString(
+    h(ui.SplitView, {
+      start: 'Task',
+      end: 'Paper',
+      startLabel: 'The task',
+      endLabel: 'The paper',
+      storageKey: 'split',
+      defaultShare: 0.9,
+    }),
+  )
+  const id = /<section id="([^"]+)" aria-label="The task"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(html, /--mc-split-share:75%/)
+  const separator = /<div role="separator"[^>]*>/.exec(html)?.[0] ?? ''
+  for (const attribute of [
+    'aria-orientation="vertical"',
+    'aria-label="The task"',
+    `aria-controls="${id}"`,
+    'aria-valuenow="75"',
+    'aria-valuemin="30"',
+    'aria-valuemax="75"',
+    'tabindex="0"',
+  ])
+    assert.ok(separator.includes(attribute), attribute)
+  assert.match(html, /<section aria-label="The paper"[^>]*>Paper<\/section>/)
+  assert.doesNotMatch(html, /<script/)
 })
 
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
@@ -1445,7 +1508,7 @@ test("a SearchInput's clear button draws in --mc-ink-secondary, 3:1 on --mc-card
 test('a described radio is named by its label and described by its description, in the secondary ink', () => {
   const html = renderToString(
     h(ui.RadioGroup, {
-      legend: 'Pick',
+      label: 'Pick',
       name: 'pick',
       options: [
         { value: 'a b', label: 'A', description: 'What A means.' },
@@ -1747,7 +1810,7 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
       null,
       h(ui.Checkbox, { label: 'Agree' }),
       h(ui.RadioGroup, {
-        legend: 'Pick',
+        label: 'Pick',
         name: 'pick',
         options: [
           { value: 'a', label: 'A' },

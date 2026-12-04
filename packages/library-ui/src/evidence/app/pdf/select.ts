@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef } from 'react'
 import type { PdfAnchor } from '../../pdf/anchor.js'
-import { pageTexts, quadsBetween, type PageText } from './text.js'
+import { pageTexts, quadsBetween, type PageText } from '../../pdf/text.js'
 
 const context = 32
 

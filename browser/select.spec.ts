@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   isQuote,
   quadsOf,
-} from '../packages/library-ui/src/evidence/app/pdf/geometry.js'
+} from '../packages/library-ui/src/evidence/pdf/geometry.js'
 import type { PdfAnchor, PdfMark } from '@metacensus/library-ui/pdf'
 import {
   corpus,

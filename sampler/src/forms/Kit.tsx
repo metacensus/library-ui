@@ -80,7 +80,7 @@ export function Checks() {
 export function Uncontrolled() {
   return (
     <RadioGroup
-      legend="Uncontrolled"
+      label="Uncontrolled"
       name="u"
       options={OPTIONS}
       defaultValue="b"
@@ -93,7 +93,7 @@ export function Controlled() {
   return (
     <div>
       <RadioGroup
-        legend="Controlled"
+        label="Controlled"
         name="c"
         options={OPTIONS}
         value={value}
@@ -107,7 +107,7 @@ export function Controlled() {
 export function Described() {
   return (
     <RadioGroup
-      legend="Described"
+      label="Described"
       name="d"
       options={[
         { value: 'a', label: 'Option A', description: 'The first choice.' },
