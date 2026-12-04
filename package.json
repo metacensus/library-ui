@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "test": "node --test",
     "test:browser": "playwright test -c browser",
-    "sampler:assets": "node packages/library-ui/scripts/pdf-assets.mjs sampler/public/pdf-assets && node scripts/sampler-papers/main.mjs sampler/public/papers && node scripts/sketch-paper.mjs sampler/public/sketches",
+    "sampler:assets": "node packages/library-ui/scripts/pdf-assets.mjs sampler/public/pdf-assets && node scripts/sampler-papers/main.mjs sampler/public/papers && node scripts/evidence-paper.mjs sampler/public/evidence",
     "sampler": "npm run -s sampler:assets && cd sampler && astro dev",
     "packed": "node scripts/packed.mjs"
   },

@@ -186,6 +186,9 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ChartFrame: 'records',
   ChartMark: 'records',
 
+  MatchBadge: 'evidence',
+  Excerpt: 'evidence',
+  resolutionOf: 'evidence',
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',
   'pdf/configurePdf': 'evidence',

@@ -138,3 +138,14 @@ export {
   useTheme,
   type Theme,
 } from './navigation/app/display.js'
+export { Excerpt } from './evidence/Excerpt.js'
+export { MatchBadge } from './evidence/MatchBadge.js'
+export {
+  resolutionOf,
+  type Evidence,
+  type Link,
+  type Place,
+  type Resolution,
+  type Source,
+  type Subject,
+} from './evidence/model.js'

@@ -52,7 +52,7 @@ export type Evidence = {
 }
 
 export async function loadEvidence(): Promise<Evidence> {
-  const paper: PaperJson = await fetch('/sketches/evidence-paper.json').then(
+  const paper: PaperJson = await fetch('/evidence/evidence-paper.json').then(
     (r) => r.json(),
   )
   const places: Record<string, Place> = {}

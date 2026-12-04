@@ -1,0 +1,65 @@
+---
+import { Attribution, Excerpt } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { sampleEvidence } from '../evidence/sample'
+
+export const shows = ['Excerpt']
+export const rule =
+  'Excerpt shows one place in a paper, its quote with the words around it or what a region shows, and how it landed; the paper itself is a PdfReader.'
+
+const { places, sources } = sampleEvidence()
+const at = (id: string) => places.find((place) => place.id === id)!
+const [source] = sources
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="place; source; resolution; children; pageOnlyLabel, missingLabel, pageLabel, noPageLabel"
+>
+  <Fragment slot="variants">
+    <Example id="quote" title="A quote, with the words around it">
+      <Excerpt place={at('or')} source={source} />
+    </Example>
+    <Example id="approximate" title="A quote an extractor doubted">
+      <Excerpt place={at('tox-rates')} source={source} />
+    </Example>
+    <Example id="region" title="A region, by what it shows">
+      <Excerpt place={at('forest')} source={source} />
+    </Example>
+    <Example id="page-only" title="Only the page was found">
+      <Excerpt place={at('followup-page')} source={source} />
+    </Example>
+    <Example id="missing" title="Nothing was found">
+      <Excerpt place={at('deaths-missing')} source={source} />
+    </Example>
+    <Example id="attributed" title="With who found it, as children">
+      <Excerpt place={at('or')} source={source}>
+        <Attribution
+          steps={[
+            {
+              kind: 'made',
+              actor: { kind: 'tool', name: 'extractor v3' },
+              at: '2026-11-30T08:12:00Z',
+              verb: 'Found',
+            },
+            {
+              kind: 'checked',
+              actor: { kind: 'person', name: 'B. Sample' },
+              at: '2026-12-01T09:00:00Z',
+            },
+          ]}
+        />
+      </Excerpt>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-source" title="Without its source named">
+      <Excerpt place={at('carriers')} />
+    </Example>
+    <Example id="resolution-given" title="A resolution the reader lowered">
+      <Excerpt place={at('cohort')} source={source} resolution="approximate" />
+    </Example>
+  </Fragment>
+</CataloguePage>

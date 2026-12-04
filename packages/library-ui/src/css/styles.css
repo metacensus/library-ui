@@ -2676,4 +2676,35 @@
     align-items: center;
     gap: 0.5rem;
   }
+
+  /* Excerpt: one place in a paper, its quote framed by the words around it. */
+  .mc-excerpt {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--mc-ink);
+  }
+  .mc-excerpt-words {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .mc-excerpt-context {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-excerpt-quote {
+    font-weight: 600;
+  }
+  .mc-excerpt-said {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-excerpt-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
 }
