@@ -110,7 +110,7 @@ export default function LocatedSampler() {
         <div className="panels">
           <section>
             <h4>Provenance</h4>
-            <div className="scroll">
+            <div className="wide">
               <table className="provenance">
                 <thead>
                   <tr>
@@ -159,7 +159,7 @@ export default function LocatedSampler() {
               {Object.entries(words.pages).map(([page, { text }]) => (
                 <section key={page}>
                   <h5>Page {page}</h5>
-                  <pre>{text}</pre>
+                  <pre className="wide">{text}</pre>
                 </section>
               ))}
             </details>

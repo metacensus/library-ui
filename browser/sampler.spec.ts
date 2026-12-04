@@ -106,6 +106,19 @@ for (const [i, path] of pages.entries()) {
     await expect(switcher.locator('[aria-current]')).toHaveCount(1)
 
     await page.setViewportSize({ width: 375, height: 812 })
+    // A folded section is measured open: its content is on the page too.
+    // The words OCR read are listed only for the scan that has them.
+    if (path === '/pdf-reader/') {
+      await page
+        .locator('fieldset:has(input[name="located-paper"])')
+        .getByRole('radio', { name: /A scan with no text/ })
+        .check()
+    }
+    await page
+      .locator('main details:not([open]) > summary')
+      .evaluateAll((summaries) =>
+        summaries.forEach((summary) => (summary as HTMLElement).click()),
+      )
     expect(
       await page.evaluate(
         () =>
