@@ -272,6 +272,22 @@ const STATIC = {
   ContributorFlavorKey: {
     text: ['Engineering', 'Quantitative science', 'Both'],
   },
+  Axis: {
+    props: {
+      scale: ui.scaleLinear([0, 10], [0, 300]),
+      side: 'bottom',
+      label: 'Rate',
+    },
+    text: ['0', '10', 'Rate'],
+  },
+  PointMark: { props: { x: 0, y: 0 } },
+  IntervalMark: { props: { x0: 0, x1: 10, y: 0 } },
+  ReferenceLine: { props: { x: 5, label: 'No effect' }, text: ['No effect'] },
+  Legend: {
+    props: { items: [{ label: 'Trial A', series: 1, shape: 'circle' }] },
+    text: ['Trial A'],
+    label: ['Legend'],
+  },
 }
 
 test('every static component renders its content with no JavaScript', async () => {
@@ -641,6 +657,50 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.ok(!boxes[1].includes('checked'))
   assert.ok(togglable.includes('<span>Draft</span></label>'))
   assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
+})
+
+test('an Axis given ticks and format labels them, reading neither from its scale', () => {
+  const unread = () => {
+    throw new Error('read the scale default')
+  }
+  const scale = Object.assign((value) => value * 100, {
+    domain: [0.8, 1.25],
+    range: [80, 125],
+    ticks: unread,
+    format: unread,
+    invert: unread,
+  })
+  const labels = (html) =>
+    [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
+  assert.deepEqual(
+    labels(
+      renderToString(
+        h(ui.Axis, {
+          scale,
+          side: 'left',
+          ticks: [0.8, 1, 1.25],
+          format: (value) => `${value}×`,
+        }),
+      ),
+    ),
+    ['0.8×', '1×', '1.25×'],
+  )
+  const years = ui.scaleTime(
+    [new Date('1990-01-01'), new Date('2000-01-01')],
+    [0, 300],
+  )
+  assert.deepEqual(
+    labels(
+      renderToString(
+        h(ui.Axis, {
+          scale: years,
+          side: 'bottom',
+          format: (date) => String(date.getUTCFullYear()),
+        }),
+      ),
+    ),
+    ['1990', '1992', '1994', '1996', '1998', '2000'],
+  )
 })
 
 test('TextDiff and ListDiff mark with del and ins, each opening with its words, and show one version alone', () => {
@@ -1888,6 +1948,11 @@ test('every list styles.css unmarks says it is a list', () => {
       renderToString(h(ui.Stepper, { label: 'P', steps: ['A'], current: 0 })),
       renderToString(h(ui.ListDiff, { before: ['A'], after: [] })),
       renderToString(h(ui.ContributorFlavorKey)),
+      renderToString(
+        h(ui.Legend, {
+          items: [{ label: 'A', series: 1, shape: 'circle' }],
+        }),
+      ),
       renderToString(
         h(ui.PageHeader, {
           title: 'T',
