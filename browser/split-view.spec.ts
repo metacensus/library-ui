@@ -141,13 +141,12 @@ test('a fast drag stores the share the divider ends on', async ({ page }) => {
           }),
         )
       for (const x of xs) at('pointermove', x)
-      at('pointerup', xs[xs.length - 1])
+      at('pointerup', xs.at(-1)!)
     },
     { xs: [0.5, 0.55, 0.6, 0.65, 0.7].map((a) => box.x + box.width * a), y },
   )
   await page.mouse.up()
-  const shown = await divider(page).getAttribute('aria-valuenow')
-  expect(shown).toBe('70')
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '70')
   expect(await page.evaluate(() => localStorage.getItem('split'))).toBe('0.7')
 })
 
