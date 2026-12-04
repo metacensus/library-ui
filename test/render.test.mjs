@@ -376,7 +376,7 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
-    /<nav[^>]*aria-label="Sections".*aria-current="true"[^>]*>(?:<span[^>]*>)?People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+    /<nav[^>]*aria-label="Sections".*aria-current="true"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
   )
   assert.equal(html.match(/aria-current="true"/g).length, 1)
   assert.deepEqual(currentLinks(html), ['Invites'])

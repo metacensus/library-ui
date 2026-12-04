@@ -183,7 +183,7 @@ test('moving the current link in the rail and the section links changes no eleme
     }, index)
   await moveTo(0)
   const everything = page.locator(
-    '.mc-rail, .mc-rail-links a, .mc-rail-links .mc-steady, .mc-section-links, .mc-section-links a, .mc-section-links .mc-steady',
+    '.mc-rail, .mc-rail-links a, .mc-section-links, .mc-section-links a, .mc-section-links .mc-steady',
   )
   await expectSteadyWidth(everything, () => moveTo(2))
   await expectSteadyWidth(everything, () => moveTo(0))
@@ -197,7 +197,7 @@ test('moving the current link in the rail and the section links changes no eleme
     '500',
   )
   // A row shows its current link by a bar and a fill, not by weight.
-  await expect(page.locator('.mc-rail-links .mc-steady').nth(2)).toHaveCSS(
+  await expect(page.locator('.mc-rail-links a').nth(2)).toHaveCSS(
     'font-weight',
     '500',
   )

@@ -5,11 +5,7 @@ const widths = (locator: Locator) =>
     els.map((el) => el.getBoundingClientRect().width),
   )
 
-/** The steady-width rule: a label that turns bold keeps its width. Measures
- *  every element `locator` matches, runs `select` (the click, the keypress or
- *  the move of the current link that turns a label bold or regular), and fails
- *  if any element's width moved. Any element's spec can call it, in every
- *  engine. */
+/** Fails if any element `locator` matches changes width across `select`. */
 export async function expectSteadyWidth(
   locator: Locator,
   select: () => Promise<unknown>,

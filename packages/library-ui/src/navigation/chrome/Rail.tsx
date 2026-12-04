@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '../../foundations/cn.js'
-import { SteadyText } from '../../foundations/SteadyText.js'
 import type { NavLink } from './Nav.js'
 
 /** An app's sections down the side; the app marks the `current` one. On a
@@ -31,7 +30,7 @@ export function Rail({
                 href={section.href}
                 aria-current={section.current ? 'true' : undefined}
               >
-                <SteadyText>{section.label}</SteadyText>
+                {section.label}
               </a>
             </li>
           ))}

@@ -176,12 +176,9 @@ test('choosing a segment changes no element width', async ({ page }) => {
 })
 
 const weights = (page: Page) =>
-  page.evaluate(() =>
-    Array.from(
-      document.querySelectorAll('.mc-segment'),
-      (el) => getComputedStyle(el.querySelector('.mc-steady') ?? el).fontWeight,
-    ),
-  )
+  page
+    .locator('.mc-segment .mc-steady')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight))
 
 test('the chosen segment is bold and the others are regular', async ({
   page,
