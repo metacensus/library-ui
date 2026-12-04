@@ -7,9 +7,9 @@ import {
   EntityRef,
   IconButton,
   PageHeader,
-  SegmentedControl,
   SlidersIcon,
   SplitView,
+  Tabs,
   Tooltip,
   formatBibtex,
   formatRis,
@@ -31,7 +31,6 @@ export default function Survey({
   survey: SurveyData
   people: Person[]
 }) {
-  const [view, setView] = useState<'summary' | 'questionnaire'>('summary')
   const [checked, setChecked] = useState(false)
   const steward = people.find((p) => p.id === survey.steward)!
   const paper = papers.find((p) => p.id === survey.paper)!
@@ -70,58 +69,61 @@ export default function Survey({
           </>
         }
       />
-      <SegmentedControl
+      <Tabs
         label="View"
-        options={[
-          { value: 'summary', label: 'Summary' },
-          { value: 'questionnaire', label: 'Questionnaire' },
+        panels={[
+          {
+            value: 'summary',
+            label: 'Summary',
+            panel: (
+              <SplitView
+                className="app-split"
+                startLabel="The survey"
+                endLabel="The questionnaire's first page"
+                storageKey="survey-desk-summary"
+                start={
+                  <DescriptionList
+                    items={[
+                      { label: 'Country', value: survey.country },
+                      { label: 'Year', value: survey.year },
+                      {
+                        label: 'Responses',
+                        value: survey.responses.toLocaleString('en'),
+                      },
+                      { label: 'Licence', value: survey.licence },
+                      {
+                        label: 'Steward',
+                        value: (
+                          <EntityRef
+                            href="#/people"
+                            kind="Person"
+                            facts={[steward.role]}
+                          >
+                            {steward.name}
+                          </EntityRef>
+                        ),
+                      },
+                      { label: 'Published', value: survey.published },
+                    ]}
+                  />
+                }
+                end={
+                  <PdfPage
+                    source={source}
+                    page={1}
+                    label="The questionnaire's first page"
+                  />
+                }
+              />
+            ),
+          },
+          {
+            value: 'questionnaire',
+            label: 'Questionnaire',
+            panel: <PdfReader source={source} className="app-reader" />,
+          },
         ]}
-        value={view}
-        onChange={setView}
       />
-      {view === 'summary' ? (
-        <SplitView
-          className="app-split"
-          startLabel="The survey"
-          endLabel="The questionnaire's first page"
-          storageKey="survey-desk-summary"
-          start={
-            <DescriptionList
-              items={[
-                { label: 'Country', value: survey.country },
-                { label: 'Year', value: survey.year },
-                {
-                  label: 'Responses',
-                  value: survey.responses.toLocaleString('en'),
-                },
-                { label: 'Licence', value: survey.licence },
-                {
-                  label: 'Steward',
-                  value: (
-                    <EntityRef
-                      href="#/people"
-                      kind="Person"
-                      facts={[steward.role]}
-                    >
-                      {steward.name}
-                    </EntityRef>
-                  ),
-                },
-                { label: 'Published', value: survey.published },
-              ]}
-            />
-          }
-          end={
-            <PdfPage
-              source={source}
-              page={1}
-              label="The questionnaire's first page"
-            />
-          }
-        />
-      ) : (
-        <PdfReader source={source} className="app-reader" />
-      )}
       <CiteThisPage
         citation={citation}
         risHref={asFile(formatRis(citation))}
