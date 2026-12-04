@@ -16,6 +16,7 @@ export { SiteFooter } from './navigation/chrome/SiteFooter.js'
 export { SiteHeader } from './navigation/chrome/SiteHeader.js'
 export { OrganizationJsonLd } from './brand/OrganizationJsonLd.js'
 export { Button } from './controls/Button.js'
+export { Card } from './surfaces/Card.js'
 export { Checklist } from './records/Checklist.js'
 export { Chip } from './surfaces/Chip.js'
 export { cn } from './foundations/cn.js'
@@ -46,11 +47,14 @@ export { RadioGroup } from './controls/RadioGroup.js'
 export { Notice } from './feedback/Notice.js'
 export { Stepper } from './feedback/Stepper.js'
 export { StatusChip, type Tone } from './feedback/StatusChip.js'
+export { StatusLine } from './feedback/StatusLine.js'
 export { Reveal } from './foundations/Reveal.js'
+export { AlertIcon } from './foundations/icons/AlertIcon.js'
 export { CheckIcon } from './foundations/icons/CheckIcon.js'
 export { CloseIcon } from './foundations/icons/CloseIcon.js'
 export { MinusIcon } from './foundations/icons/MinusIcon.js'
 export { PlusIcon } from './foundations/icons/PlusIcon.js'
+export { ProgressIcon } from './foundations/icons/ProgressIcon.js'
 export { QuoteIcon } from './foundations/icons/QuoteIcon.js'
 export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
 export { type IconProps } from './foundations/icons/icon.js'
@@ -72,6 +76,15 @@ export {
   type BandScale,
   type Scale,
 } from './records/charts/scales.js'
+export { Axis } from './records/charts/Axis.js'
+export { Legend } from './records/charts/Legend.js'
+export {
+  IntervalMark,
+  PointMark,
+  ReferenceLine,
+  type Series,
+  type Shape,
+} from './records/charts/marks.js'
 export { SegmentedControl } from './controls/SegmentedControl.js'
 export { ToggleGroup } from './controls/app/ToggleGroup.js'
 export { Tooltip } from './controls/app/Tooltip.js'

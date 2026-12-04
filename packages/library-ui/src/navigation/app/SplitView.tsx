@@ -69,10 +69,12 @@ export function SplitView({
     setShare(recall(storageKey) ?? initial)
   }, [storageKey, initial])
 
-  const move = (percent: number) => {
+  /** Shows the share; `store` also remembers it, which a drag defers to its
+   *  end. */
+  const move = (percent: number, store = true) => {
     const to = clamp(percent)
     setShare(to)
-    remember(storageKey, to)
+    if (store) remember(storageKey, to)
   }
 
   return (
@@ -127,11 +129,12 @@ export function SplitView({
             if (!press.moved && Math.abs(e.clientX - press.x) < SLOP) return
             press.moved = true
             const box = e.currentTarget.parentElement!.getBoundingClientRect()
-            move(((e.clientX - box.left) / box.width) * 100)
+            move(((e.clientX - box.left) / box.width) * 100, false)
           }}
           onPointerUp={() => {
             if (drag.current?.moved === false)
               move([MIN, initial, MAX].find((stop) => stop > share) ?? MIN)
+            else if (drag.current) remember(storageKey, share)
             drag.current = undefined
           }}
           onPointerCancel={() => {

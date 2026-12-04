@@ -6,13 +6,17 @@ import '../../sketches/cards/cards.css'
 import '../../sketches/compare/compare.css'
 import Sampler from '../../layouts/Sampler.astro'
 import CompareSketch from '../../sketches/compare/CompareSketch'
+
+export const title = 'Compare'
+export const summary =
+  'Two answers side by side, with the differences marked and resolved.'
 ---
 
-<Sampler title="Sketch: compare">
+<Sampler title={`Sketch: ${title}`}>
   <p class="sketch-banner">
     Sketch: a proposal to critique, not a shipped element. Nothing saves.
   </p>
-  <h1>Compare</h1>
+  <h1>{title}</h1>
   <p class="note">
     Two versions of one answer, the differences marked, and each one resolved
     where it is shown. Two reviewers who disagree, or your refused save against

@@ -48,6 +48,10 @@
       "types": "./dist/evidence/pdf/locate.d.ts",
       "default": "./dist/evidence/pdf/locate.js"
     },
+    "./pdf/ocr": {
+      "types": "./dist/evidence/pdf/ocr.d.ts",
+      "default": "./dist/evidence/pdf/ocr.js"
+    },
     "./pdf/anchor.schema.json": "./src/evidence/pdf/anchor.schema.json",
     "./pdf-assets/*": "./dist/pdf-assets/*",
     "./tokens.css": "./src/css/tokens.css",
@@ -77,11 +81,19 @@
     "react-aria-components": "^1.22.1"
   },
   "peerDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "react": "^19",
     "react-dom": "^19",
+    "tesseract.js": "~7.0.0",
     "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
+    "@tesseract.js-data/eng": {
+      "optional": true
+    },
+    "tesseract.js": {
+      "optional": true
+    },
     "zod": {
       "optional": true
     }

@@ -603,6 +603,49 @@
     font-weight: 700;
   }
 
+  /* StatusLine: the state of one thing, beside its control. */
+  .mc-status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    color: var(--mc-tone-neutral-ink);
+  }
+  .mc-status-line-busy {
+    color: var(--mc-tone-progress-ink);
+  }
+  .mc-status-line-done {
+    color: var(--mc-tone-positive-ink);
+  }
+  .mc-status-line-failed {
+    position: relative;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--mc-tone-problem-ink);
+    border-radius: var(--mc-radius);
+    background: var(--mc-tone-problem-fill);
+    color: var(--mc-tone-problem-ink);
+  }
+  .mc-status-line-words {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  /* Empty and mounted, so it takes no place in the band's rows. */
+  .mc-status-line-failed > [role='status'] {
+    position: absolute;
+  }
+  .mc-status-line-spin {
+    animation: mc-spin 1s linear infinite;
+  }
+  :root.still .mc-status-line-spin {
+    animation-name: none;
+  }
+  @keyframes mc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   /* Reveal. */
   .mc-reveal-armed {
     opacity: 0;
@@ -790,6 +833,169 @@
     }
   }
 
+  /* Card: the root is the container, so its width is the card's; the box
+     inside draws it. */
+  .mc-card {
+    position: relative;
+    container-type: inline-size;
+  }
+  .mc-card-box {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+  }
+  /* Each slot in the first column; the marker, and on a wide card the status,
+     beside the title. */
+  .mc-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    align-items: start;
+  }
+  .mc-card-head > * {
+    grid-column: 1;
+  }
+  .mc-card-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mc-card-meta,
+  .mc-card-folded {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+  .mc-card-status {
+    justify-self: start;
+  }
+  .mc-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    align-items: center;
+    margin-top: 0.25rem;
+  }
+  .mc-card-head > .mc-card-marker {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    transition: transform 150ms;
+  }
+  @container (min-width: 24rem) {
+    .mc-card-head > .mc-card-status {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .mc-card-head > .mc-card-marker {
+      grid-column: 3;
+    }
+  }
+  .mc-card-body > :first-child {
+    margin-top: 0;
+  }
+  .mc-card-body > :last-child {
+    margin-bottom: 0;
+  }
+  .mc-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--mc-hairline);
+  }
+  /* Link: the title's link stretches over the card, and only what a reader
+     can press rises above it, so a click on a Chip follows the card. */
+  .mc-card-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .mc-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .mc-card-link:hover {
+    color: var(--mc-ink-accent);
+    text-decoration: underline;
+  }
+  .mc-card-linked
+    :is(a[href], button, input, select, textarea, summary, [tabindex]):not(
+      .mc-card-link
+    ) {
+    position: relative;
+    z-index: 1;
+  }
+  .mc-card-linked:has(.mc-card-link:hover) {
+    border-color: var(--mc-line-accent);
+  }
+  /* The current card: colour and a bar inside the border, so its width holds. */
+  .mc-card-current {
+    border-color: var(--mc-line-accent);
+    box-shadow: inset 4px 0 0 var(--mc-ink-accent);
+  }
+  /* Forced colours drop the shadow and the accent: an outline inside the border marks it. */
+  @media (forced-colors: active) {
+    .mc-card-current {
+      outline: 2px solid Highlight;
+      outline-offset: -4px;
+    }
+  }
+  /* The ring goes round the card, not its title. */
+  .mc-card-link:focus-visible,
+  .mc-card-fold > .mc-card-head:focus-visible {
+    outline: none;
+  }
+  .mc-card-linked:has(.mc-card-link:focus-visible),
+  .mc-card-fold:has(> .mc-card-head:focus-visible) {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  /* Collapsible: the summary is the head, and its marker turns. */
+  .mc-card-fold {
+    display: block;
+    padding: 0;
+  }
+  /* A grid summary is no list item, so it draws no marker but WebKit's. */
+  .mc-card-fold > .mc-card-head {
+    padding: 1rem;
+    cursor: pointer;
+  }
+  .mc-card-fold > .mc-card-head::-webkit-details-marker {
+    display: none;
+  }
+  .mc-card-fold > .mc-card-head:hover > .mc-card-title {
+    color: var(--mc-ink-accent);
+  }
+  .mc-card-fold[open] > .mc-card-head > .mc-card-marker {
+    transform: rotate(180deg);
+  }
+  :root.still .mc-card-head > .mc-card-marker {
+    transition: none;
+  }
+  .mc-card-fold[open] > .mc-card-head > .mc-card-folded {
+    display: none;
+  }
+  .mc-card-content {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0 1rem 1rem;
+  }
+  /* Paper cannot open a card: print shows every body. */
+  @media print {
+    .mc-card-fold::details-content {
+      content-visibility: visible;
+    }
+    .mc-card-head > .mc-card-marker,
+    .mc-card-head > .mc-card-folded {
+      display: none;
+    }
+  }
+
   /* Checklist. */
   .mc-checklist {
     display: flex;
@@ -842,6 +1048,88 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* Chart parts. Each sets a role as its `color` and paints in `currentColor`,
+     so forced colours, which leave an SVG's colours alone, set `color` alone. */
+  .mc-chart-series-1 {
+    color: var(--mc-series-1);
+  }
+  .mc-chart-series-2 {
+    color: var(--mc-series-2);
+  }
+  .mc-chart-series-3 {
+    color: var(--mc-series-3);
+  }
+  .mc-chart-series-ink {
+    color: var(--mc-ink);
+  }
+  .mc-chart-point {
+    fill: currentColor;
+  }
+  .mc-chart-interval {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mc-chart-axis,
+  .mc-chart-reference {
+    color: var(--mc-ink-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-chart-axis line,
+  .mc-chart-reference line {
+    stroke: currentColor;
+  }
+  .mc-chart-axis line {
+    color: var(--mc-line-input);
+  }
+  .mc-chart-axis .mc-chart-grid {
+    color: var(--mc-hairline);
+  }
+  .mc-chart-reference line {
+    stroke-dasharray: 4 3;
+  }
+  .mc-chart-axis text,
+  .mc-chart-reference text {
+    fill: currentColor;
+  }
+  .mc-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
+  .mc-chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .mc-chart-legend svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+  @media (forced-colors: active) {
+    .mc-chart-series-1,
+    .mc-chart-series-2,
+    .mc-chart-series-3,
+    .mc-chart-series-ink,
+    .mc-chart-axis,
+    .mc-chart-axis line,
+    .mc-chart-reference {
+      color: CanvasText;
+    }
+    .mc-chart-axis .mc-chart-grid {
+      color: GrayText;
+    }
   }
 
   /* Stepper: one bar cut into chevrons. Done reads the positive tone, current

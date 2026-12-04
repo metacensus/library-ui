@@ -1,0 +1,57 @@
+---
+import { PointMark } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['PointMark']
+export const rule =
+  'PointMark draws one value as a shape in its series colour, the shape repeating the series so colour never says it alone; a range of values is an IntervalMark.'
+
+const SHAPES = ['circle', 'square', 'diamond', 'triangle'] as const
+const SERIES = [1, 2, 3, 'ink'] as const
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="x, y (px); shape: circle, square, diamond or triangle; size (px, never under 8); series: 1, 2, 3 or 'ink'"
+>
+  <Fragment slot="variants">
+    <Example id="shapes" title="Every shape in every series, light and dark">
+      <p class="note">Rows are series 1, 2, 3 and ink; ink marks a summary, such as a pooled estimate.</p>
+      <div class="grid">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="A circle, square, diamond and triangle in series 1, 2, 3 and ink">
+                {SERIES.map((series, row) =>
+                  SHAPES.map((shape, col) => (
+                    <PointMark x={20 + col * 40} y={20 + row * 40} shape={shape} series={series} size={14} />
+                  )),
+                )}
+              </svg>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="floor" title="Never under 8px">
+      <p class="note">Sizes 2, 8 and 16: the first draws at 8.</p>
+      <svg viewBox="0 0 160 40" width="160" height="40" role="img" aria-label="Circles of size 2, 8 and 16">
+        {[2, 8, 16].map((size, i) => <PointMark x={20 + i * 40} y={20} size={size} />)}
+      </svg>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  svg[role='img'] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 0.5rem;
+  }
+</style>

@@ -1,0 +1,62 @@
+---
+import { IntervalMark } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['IntervalMark']
+export const rule =
+  'IntervalMark draws a range, such as a confidence interval, across or upright, with an arrowhead where it runs past the axis; a single value is a PointMark.'
+
+const SERIES = [1, 2, 3, 'ink'] as const
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="x0, x1, y or y0, y1, x (px); series: 1, 2, 3 or 'ink'; open: start, end or both"
+>
+  <Fragment slot="variants">
+    <Example id="series" title="Across and upright in every series, light and dark">
+      <div class="grid">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <svg viewBox="0 0 320 120" width="320" height="120" role="img" aria-label="Intervals in series 1, 2, 3 and ink, across and upright">
+                {SERIES.map((series, i) => (
+                  <>
+                    <IntervalMark x0={16} x1={150} y={18 + i * 28} series={series} />
+                    <IntervalMark y0={10} y1={110} x={190 + i * 36} series={series} />
+                  </>
+                ))}
+              </svg>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="open" title="Open at the start, the end or both">
+      <p class="note">An open end runs past the axis, so it draws an arrowhead, not a cap.</p>
+      <svg viewBox="0 0 320 100" width="320" height="100" role="img" aria-label="Intervals open at the start, the end and both ends">
+        {(['start', 'end', 'both'] as const).map((open, i) => (
+          <>
+            <IntervalMark x0={16} x1={150} y={18 + i * 32} open={open} />
+            <IntervalMark y0={90} y1={10} x={200 + i * 40} open={open} />
+          </>
+        ))}
+      </svg>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  svg[role='img'] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 0.5rem;
+    overflow: visible;
+  }
+</style>

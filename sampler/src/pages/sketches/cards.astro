@@ -4,13 +4,17 @@ import '../../sketches/choice/choice.css'
 import '../../sketches/cards/cards.css'
 import Sampler from '../../layouts/Sampler.astro'
 import CardsSketch from '../../sketches/cards/CardsSketch'
+
+export const title = 'Cards and status'
+export const summary =
+  'One Card in plain, link and collapsible modes, and a StatusChip whose tone means one thing.'
 ---
 
-<Sampler title="Sketch: cards and status">
+<Sampler title={`Sketch: ${title}`}>
   <p class="sketch-banner">
     Sketch: a proposal to critique, not a shipped element. Nothing saves.
   </p>
-  <h1>Cards and status</h1>
+  <h1>{title}</h1>
   <p class="note">
     One Card that behaves three ways, and a StatusChip whose tone means the
     same thing on every page. A pretend QC queue uses both; x-ray names each.

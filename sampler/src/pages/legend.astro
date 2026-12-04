@@ -1,0 +1,38 @@
+---
+import { Legend } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Legend']
+export const rule =
+  'Legend names each series of a chart that has more than one, by its shape and colour beside its words; a chart of one series names it in its title.'
+
+const items = [
+  { label: 'Survey', series: 1, shape: 'circle' },
+  { label: 'Census', series: 2, shape: 'square' },
+  { label: 'Registry', series: 3, shape: 'diamond' },
+  { label: 'Pooled', series: 'ink', shape: 'triangle' },
+] as const
+---
+
+<CataloguePage shows={shows} rule={rule} props="items: { label, series, shape }[]; label ('Legend')">
+  <Fragment slot="variants">
+    <Example id="series" title="Every series and shape, light and dark">
+      <div class="grid">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <Legend items={[...items]} />
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="label" title="Named by label">
+      <Legend label="Sources" items={items.slice(0, 2)} />
+    </Example>
+  </Fragment>
+</CataloguePage>
