@@ -7,8 +7,10 @@ export const shows = ['SplitView']
 export const rule =
   'SplitView lays the work beside its source, two named panes whose divider a reader moves; the start pane holds the work, since stacked it comes first.'
 
+// Text, not markup: an island's props cross to the browser as data, and a
+// named slot is not a prop to the checker.
 const lines = (name: string) =>
-  Array.from({ length: 24 }, (_, i) => `${name}, paragraph ${i + 1}.`)
+  Array.from({ length: 24 }, (_, i) => `${name}, line ${i + 1}.`).join('\n')
 ---
 
 <CataloguePage
@@ -24,10 +26,9 @@ const lines = (name: string) =>
           startLabel="The task"
           endLabel="The paper"
           storageKey="sampler-split-view"
-        >
-          <div slot="start" class="pane">{lines('Task').map((l) => <p>{l}</p>)}</div>
-          <div slot="end" class="pane">{lines('Paper').map((l) => <p>{l}</p>)}</div>
-        </SplitView>
+          start={lines('Task')}
+          end={lines('Paper')}
+        />
       </div>
       <p class="note">
         Drag the divider, press it, or focus it and use the arrows (Shift for
@@ -42,10 +43,9 @@ const lines = (name: string) =>
           endLabel="The source"
           storageKey="sampler-split-view-wide"
           defaultShare={0.6}
-        >
-          <div slot="start" class="pane">{lines('Answer').map((l) => <p>{l}</p>)}</div>
-          <div slot="end" class="pane">{lines('Source').map((l) => <p>{l}</p>)}</div>
-        </SplitView>
+          start={lines('Answer')}
+          end={lines('Source')}
+        />
       </div>
     </Example>
   </Fragment>
@@ -57,10 +57,9 @@ const lines = (name: string) =>
           startLabel="The stacked task"
           endLabel="The stacked paper"
           storageKey="sampler-split-view-stacked"
-        >
-          <div slot="start" class="pane">{lines('Task').map((l) => <p>{l}</p>)}</div>
-          <div slot="end" class="pane">{lines('Paper').map((l) => <p>{l}</p>)}</div>
-        </SplitView>
+          start={lines('Task')}
+          end={lines('Paper')}
+        />
       </div>
     </Example>
     <Example id="no-js" title="Before hydration">
@@ -69,10 +68,9 @@ const lines = (name: string) =>
           startLabel="The unhydrated task"
           endLabel="The unhydrated paper"
           storageKey="sampler-split-view-static"
-        >
-          <div slot="start" class="pane">{lines('Task').map((l) => <p>{l}</p>)}</div>
-          <div slot="end" class="pane">{lines('Paper').map((l) => <p>{l}</p>)}</div>
-        </SplitView>
+          start={lines('Task')}
+          end={lines('Paper')}
+        />
       </div>
       <p class="note">
         With no directive it renders at defaultShare and its panes scroll; the
@@ -91,11 +89,11 @@ const lines = (name: string) =>
   /* The panes are sections, which Example spaces as its own. */
   .frame :global(section) {
     margin: 0;
+    padding: 0.5rem 1rem;
+    line-height: 2;
+    white-space: pre-line;
   }
   .narrow {
     max-width: 30rem;
-  }
-  .pane {
-    padding-inline: 1rem;
   }
 </style>
