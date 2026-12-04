@@ -57,6 +57,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   PlusIcon: 'foundations',
   QuoteIcon: 'foundations',
   SlidersIcon: 'foundations',
+  ToolIcon: 'foundations',
   formatBibtex: 'foundations',
   formatCitationText: 'foundations',
   formatRis: 'foundations',
@@ -150,6 +151,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   CiteThisPage: 'navigation',
   SplitView: 'navigation',
 
+  Attribution: 'records',
   DescriptionList: 'records',
   Checklist: 'records',
   TextDiff: 'records',

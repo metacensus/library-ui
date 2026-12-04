@@ -198,6 +198,31 @@ const STATIC = {
     props: { before: ['Age', 'Sex'], after: ['Sex', 'Dose'] },
     text: ['removed: Age', 'Sex', 'added: Dose'],
   },
+  Attribution: {
+    props: {
+      steps: [
+        {
+          kind: 'made',
+          actor: { kind: 'tool', name: 'extractor v3' },
+          at: '2026-12-02T14:05:00Z',
+          value: '42%',
+        },
+      ],
+    },
+    text: ['Made by extractor v3 (tool): 42%, 2 Dec 2026, 14:05 UTC'],
+  },
+  ActorMark: {
+    props: { actor: { kind: 'person', name: 'A. Example' } },
+    text: ['AE'],
+  },
+  ActorName: {
+    props: { actor: { kind: 'tool', name: 'extractor v3' } },
+    text: ['extractor v3 (tool)'],
+  },
+  When: {
+    props: { at: '2026-12-02T14:05:00Z' },
+    text: ['2 Dec 2026, 14:05 UTC'],
+  },
   NotFound: {
     props: { children: 'No such page' },
     text: ['Page not found', 'No such page', 'Go to the home page'],
@@ -261,6 +286,7 @@ const STATIC = {
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
   SlidersIcon: { props: { label: 'Settings' }, label: ['Settings'] },
+  ToolIcon: { props: { label: 'Tool' }, label: ['Tool'] },
   FlavorChip: {
     props: { flavor: 'both' },
     label: ['Engineering and Quantitative science'],
@@ -701,6 +727,300 @@ test('TextDiff and ListDiff mark with del and ins, each opening with its words, 
   assert.match(
     html(ui.ListDiff, { ...list, show: 'before' }),
     /<a href="\/sex">Sex<\/a>/,
+  )
+})
+
+const tool = { kind: 'tool', name: 'extractor v3' }
+const person = { kind: 'person', name: 'A. Example' }
+
+/** Each flag StatusChip in an Attribution's markup, as its tone and words. */
+const flagsIn = (html) =>
+  [
+    ...html.matchAll(
+      /<span class="mc-status-chip mc-status-chip-(\w+)">.*?<\/svg>(.*?)<\/span>/g,
+    ),
+  ].map(([, tone, words]) => [tone, words.replaceAll('&#x27;', "'")])
+
+test('an Attribution lists its steps in time order, each with its verb, value, actor and time', () => {
+  const html = renderToString(
+    h(ui.Attribution, {
+      steps: [
+        {
+          kind: 'checked',
+          actor: { kind: 'person', name: 'B. Sample' },
+          at: '2026-12-03T09:30:00Z',
+          value: '46%',
+        },
+        {
+          kind: 'made',
+          actor: tool,
+          at: '2026-12-01T08:00:00Z',
+          verb: 'Extracted',
+          value: '42%',
+        },
+        { kind: 'changed', actor: person, at: new Date('2026-12-02T14:05Z') },
+      ],
+      className: 'extra',
+    }),
+  )
+  assert.match(
+    html,
+    /^<div class="mc-attribution extra"><ol role="list" class="mc-attribution-steps" aria-label="Where this value came from">/,
+  )
+  const steps = /<ol[^>]*>(.*?)<\/ol>/.exec(html)[1]
+  assert.deepEqual(
+    [...steps.matchAll(/<li data-kind="(\w+)">(.*?)<\/li>/g)].map(
+      ([, kind, step]) => [
+        kind,
+        /<span class="mc-actor-mark" data-kind="\w+" aria-hidden="true">/.test(
+          step,
+        ),
+        text(step.replace(/<span class="mc-actor-mark".*?<\/span>/, '')),
+      ],
+    ),
+    [
+      [
+        'tool',
+        true,
+        'Extracted by extractor v3 (tool): 42%, 1 Dec 2026, 08:00 UTC',
+      ],
+      ['person', true, 'Changed by A. Example, 2 Dec 2026, 14:05 UTC'],
+      ['person', true, 'Checked by B. Sample: 46%, 3 Dec 2026, 09:30 UTC'],
+    ],
+  )
+  assert.deepEqual(
+    [...steps.matchAll(/<time class="mc-when" datetime="([^"]+)"/gi)].map(
+      ([, at]) => at,
+    ),
+    [
+      '2026-12-01T08:00:00.000Z',
+      '2026-12-02T14:05:00.000Z',
+      '2026-12-03T09:30:00.000Z',
+    ],
+  )
+  assert.match(steps, /<svg[^>]*aria-hidden="true"/)
+  assert.doesNotMatch(html, /<script/)
+})
+
+test("an Attribution flags a person changing a tool's value, a tool replacing a person's, and a check before the last change, by kind and value alone", () => {
+  const T = tool
+  const P = person
+  const changedTool = ['neutral', "A person changed a tool's value"]
+  const replacedPerson = ['caution', "A tool replaced a person's value"]
+  const stale = ['caution', 'Checked before the last change']
+  // Each row: its steps, oldest first, as kind, actor and value; then its flags.
+  const rows = [
+    [[['made', T, '42%']], []],
+    [
+      [
+        ['made', T, '42%'],
+        ['changed', P, '46%'],
+      ],
+      [changedTool],
+    ],
+    [
+      [
+        ['made', T],
+        ['made', P],
+      ],
+      [],
+    ],
+    [
+      [
+        ['made', P],
+        ['changed', P],
+      ],
+      [],
+    ],
+    [
+      [
+        ['made', T],
+        ['changed', P],
+        ['changed', P],
+      ],
+      [changedTool],
+    ],
+    [
+      [
+        ['made', T],
+        ['checked', P],
+        ['changed', P],
+      ],
+      [changedTool, stale],
+    ],
+    [
+      [
+        ['made', P, '1'],
+        ['changed', T, '2'],
+      ],
+      [replacedPerson],
+    ],
+    [
+      [
+        ['made', P],
+        ['made', T],
+      ],
+      [replacedPerson],
+    ],
+    [
+      [
+        ['changed', T],
+        ['changed', P],
+        ['changed', T],
+      ],
+      [changedTool, replacedPerson],
+    ],
+    [
+      [
+        ['made', T, '42%'],
+        ['checked', P, '42%'],
+      ],
+      [],
+    ],
+    [
+      [
+        ['made', T, '42%'],
+        ['checked', P, '42%'],
+        ['made', T, '42%'],
+      ],
+      [],
+    ],
+    [
+      [
+        ['made', T, '42%'],
+        ['checked', P, '42%'],
+        ['made', T, '44%'],
+      ],
+      [stale],
+    ],
+    [
+      [
+        ['made', T, '42%'],
+        ['checked', P],
+        ['made', T, '42%'],
+      ],
+      [stale],
+    ],
+    [
+      [
+        ['made', T, '42%'],
+        ['checked', P, '42%'],
+        ['made', T],
+      ],
+      [stale],
+    ],
+    [
+      [
+        ['made', T],
+        ['checked', P],
+        ['checked', P],
+      ],
+      [],
+    ],
+    [
+      [
+        ['checked', P],
+        ['made', T],
+        ['checked', T],
+      ],
+      [],
+    ],
+    [
+      [
+        ['made', T, '1'],
+        ['checked', P, '1'],
+        ['changed', P, '2'],
+        ['changed', P, '1'],
+      ],
+      [changedTool, stale],
+    ],
+  ]
+  for (const [row, flags] of rows) {
+    const steps = row.map(([kind, actor, value], i) => ({
+      kind,
+      actor,
+      at: new Date(Date.UTC(2026, 11, 1, i)),
+      verb: `Did ${kind}`,
+      value,
+    }))
+    const raised = (steps) =>
+      flagsIn(renderToString(h(ui.Attribution, { steps })))
+    const name = row
+      .map(([kind, actor, value]) => `${actor.kind} ${kind} ${value ?? ''}`)
+      .join(', ')
+    assert.deepEqual(raised(steps), flags, name)
+    assert.deepEqual(
+      raised(steps.toReversed()),
+      flags,
+      `${name}, given newest first`,
+    )
+  }
+  assert.deepEqual(
+    flagsIn(
+      renderToString(
+        h(ui.Attribution, {
+          steps: [
+            { kind: 'made', actor: T, at: '2026-12-01' },
+            { kind: 'checked', actor: P, at: '2026-12-02' },
+            { kind: 'changed', actor: P, at: '2026-12-03' },
+            { kind: 'changed', actor: T, at: '2026-12-04' },
+          ],
+          personChangedLabel: 'Person',
+          toolReplacedLabel: 'Tool',
+          staleCheckLabel: 'Stale',
+        }),
+      ),
+    ),
+    [
+      ['neutral', 'Person'],
+      ['caution', 'Tool'],
+      ['caution', 'Stale'],
+    ],
+  )
+})
+
+test('a time reads date, time and zone in its zone, or relative to now, its datetime the instant either way', () => {
+  const at = '2026-12-02T14:05:00Z'
+  const later = (seconds) => new Date(Date.parse(at) + seconds * 1000)
+  const time = (props) =>
+    /<time class="mc-when" datetime="([^"]+)">([^<]+)<\/time>/i
+      .exec(
+        renderToString(
+          h(ui.Attribution, {
+            steps: [{ kind: 'made', actor: tool, at }],
+            ...props,
+          }),
+        ),
+      )
+      .slice(1)
+  for (const [props, said] of [
+    [{}, '2 Dec 2026, 14:05 UTC'],
+    [{ timeZone: 'Asia/Tokyo' }, '2 Dec 2026, 23:05 GMT+9'],
+    [{ timeZone: 'America/New_York' }, '2 Dec 2026, 09:05 EST'],
+    [{ now: later(0) }, 'now'],
+    [{ now: later(20) }, '20 seconds ago'],
+    [{ now: later(3 * 3600) }, '3 hours ago'],
+    [{ now: later(30 * 3600) }, 'yesterday'],
+    [{ now: later(-2 * 86400) }, 'in 2 days'],
+    [{ now: later(40 * 86400) }, 'last month'],
+    [{ now: later(400 * 86400) }, 'last year'],
+  ]) {
+    assert.deepEqual(
+      time(props),
+      ['2026-12-02T14:05:00.000Z', said],
+      JSON.stringify(props),
+    )
+  }
+  assert.equal(
+    text(
+      renderToString(
+        h(ui.Attribution, {
+          steps: [{ kind: 'made', actor: tool, at }],
+          toolLabel: 'outil',
+        }),
+      ),
+    ).includes('extractor v3 (outil)'),
+    true,
   )
 })
 
@@ -1787,6 +2107,14 @@ test('every list styles.css unmarks says it is a list', () => {
       renderToString(h(ui.SiteHeader)),
       renderToString(h(ui.Checklist, { items: [{ label: 'A', done: true }] })),
       renderToString(h(ui.ListDiff, { before: ['A'], after: [] })),
+      renderToString(
+        h(ui.Attribution, {
+          steps: [
+            { kind: 'made', actor: tool, at: '2026-12-01' },
+            { kind: 'changed', actor: person, at: '2026-12-02' },
+          ],
+        }),
+      ),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(
         h(ui.PageHeader, {

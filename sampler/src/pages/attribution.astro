@@ -1,0 +1,134 @@
+---
+import {
+  Attribution,
+  type AttributionStep,
+  type PersonActor,
+  type ToolActor,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Attribution']
+export const rule =
+  'Attribution sits beside one value and says who or what made, changed and checked it; everything that happened to a record is a Timeline.'
+
+const extractor: ToolActor = { kind: 'tool', name: 'extractor v3' }
+const rerun: ToolActor = { kind: 'tool', name: 'extractor v4' }
+const example: PersonActor = { kind: 'person', name: 'A. Example' }
+const sample: PersonActor = { kind: 'person', name: 'B. Sample' }
+
+const extracted: AttributionStep = {
+  kind: 'made',
+  actor: extractor,
+  at: '2026-11-30T08:12:00Z',
+  verb: 'Extracted',
+  value: '42%',
+}
+const changed: AttributionStep = {
+  kind: 'changed',
+  actor: example,
+  at: '2026-12-01T10:40:00Z',
+  value: '46%',
+}
+const now = new Date('2026-12-02T15:00:00Z')
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="steps: { kind: 'made' | 'changed' | 'checked', actor: Actor, at, verb, value }[]; label; now; timeZone; toolLabel, personChangedLabel, toolReplacedLabel, staleCheckLabel"
+>
+  <Fragment slot="variants">
+    <Example id="tool-value" title="A tool's value">
+      <Attribution steps={[extracted]} />
+    </Example>
+    <Example id="person-changed" title="A person's change of a tool's value">
+      <Attribution
+        steps={[
+          extracted,
+          changed,
+          {
+            kind: 'checked',
+            actor: sample,
+            at: '2026-12-02T09:05:00Z',
+            value: '46%',
+          },
+        ]}
+      />
+    </Example>
+    <Example id="stale-check" title="A check made before the last change">
+      <Attribution
+        steps={[
+          extracted,
+          {
+            kind: 'checked',
+            actor: sample,
+            at: '2026-12-01T09:00:00Z',
+            value: '42%',
+          },
+          {
+            kind: 'changed',
+            actor: rerun,
+            at: '2026-12-02T07:30:00Z',
+            verb: 'Re-extracted',
+            value: '44%',
+          },
+        ]}
+      />
+    </Example>
+    <Example id="person-checked" title="A person's value, checked">
+      <Attribution
+        steps={[
+          {
+            kind: 'made',
+            actor: example,
+            at: '2026-12-01T10:40:00Z',
+            verb: 'Entered',
+            value: '12',
+          },
+          {
+            kind: 'checked',
+            actor: sample,
+            at: '2026-12-02T09:05:00Z',
+            verb: 'Accepted',
+            value: '12',
+          },
+        ]}
+      />
+    </Example>
+    <Example id="tool-replaced" title="A tool's replacement of a person's value">
+      <Attribution
+        steps={[
+          extracted,
+          changed,
+          {
+            kind: 'changed',
+            actor: rerun,
+            at: '2026-12-02T07:30:00Z',
+            verb: 'Re-extracted',
+            value: '44%',
+          },
+        ]}
+      />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="relative" title="Relative to now, 2 Dec 2026, 15:00 UTC">
+      <Attribution steps={[extracted, changed]} now={now} />
+    </Example>
+    <Example id="zone" title="In the America/New_York zone">
+      <Attribution steps={[extracted, changed]} timeZone="America/New_York" />
+    </Example>
+    <Example id="narrow" title="Below 30rem of its own width, stacked">
+      <div class="narrow">
+        <Attribution steps={[extracted, changed]} />
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .narrow {
+    max-width: 20rem;
+  }
+</style>

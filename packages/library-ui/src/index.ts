@@ -16,6 +16,12 @@ export { SiteFooter } from './navigation/chrome/SiteFooter.js'
 export { SiteHeader } from './navigation/chrome/SiteHeader.js'
 export { OrganizationJsonLd } from './brand/OrganizationJsonLd.js'
 export { Button } from './controls/Button.js'
+export { Attribution, type AttributionStep } from './records/Attribution.js'
+export {
+  type Actor,
+  type PersonActor,
+  type ToolActor,
+} from './records/actor.js'
 export { Checklist } from './records/Checklist.js'
 export { Chip } from './surfaces/Chip.js'
 export { cn } from './foundations/cn.js'
@@ -51,6 +57,7 @@ export { MinusIcon } from './foundations/icons/MinusIcon.js'
 export { PlusIcon } from './foundations/icons/PlusIcon.js'
 export { QuoteIcon } from './foundations/icons/QuoteIcon.js'
 export { SlidersIcon } from './foundations/icons/SlidersIcon.js'
+export { ToolIcon } from './foundations/icons/ToolIcon.js'
 export { type IconProps } from './foundations/icons/icon.js'
 export { EmptyState, ErrorState, LoadingState } from './feedback/states.js'
 export { NotFound } from './feedback/NotFound.js'
