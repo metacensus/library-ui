@@ -1,8 +1,13 @@
 // The proposed Attribution, Timeline and CommentThread, sketched, with the
 // small When they share. Proposal only: nothing here is exported from library-ui.
-import { Button, Field, Label, Textarea } from '@metacensus/library-ui'
+import {
+  Button,
+  Field,
+  Label,
+  StatusChip,
+  Textarea,
+} from '@metacensus/library-ui'
 import { useId, useState, type ReactNode } from 'react'
-import { StatusChip } from '../cards/parts'
 
 // ---------------------------------------------------------------- shared
 

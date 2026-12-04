@@ -1,0 +1,22 @@
+---
+import Cite from '../citation/Cite.tsx'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = [
+  'CiteThisPage',
+  'formatRis',
+  'formatBibtex',
+  'formatCitationText',
+]
+export const rule =
+  "CiteThisPage gives a reader a page's citation as text, RIS or BibTeX from a round button; render it once per page, and call the formatters directly for a citation shown elsewhere."
+---
+
+<CataloguePage shows={shows} rule={rule} props="citation, risHref, bibHref">
+  <Fragment slot="variants">
+    <Example id="CiteThisPage" title="Each citation, with its formatters">
+      <Cite client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

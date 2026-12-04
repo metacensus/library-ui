@@ -1,0 +1,32 @@
+---
+import { AUDIENCES, AUDIENCE_LABELS, AudienceIcon } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['AudienceIcon', 'AUDIENCES', 'AUDIENCE_LABELS']
+export const rule =
+  'AudienceIcon marks who a piece of work is for with a person and a pictogram, labelled with the audience name; use a Chip for any other tag.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="audience: one of AUDIENCES, labelled from AUDIENCE_LABELS"
+>
+  <Fragment slot="variants">
+    <Example id="audiences" title="Each audience, at 1.5em and at 3rem">
+      <table class="sampler">
+        {
+          AUDIENCES.map((audience) => (
+            <tr>
+              <td><code>{audience}</code></td>
+              <td><AudienceIcon audience={audience} /></td>
+              <td style="font-size: 3rem"><AudienceIcon audience={audience} /></td>
+              <td>{AUDIENCE_LABELS[audience]}</td>
+            </tr>
+          ))
+        }
+      </table>
+    </Example>
+  </Fragment>
+</CataloguePage>

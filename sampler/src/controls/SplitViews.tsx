@@ -1,0 +1,51 @@
+import { SplitView } from '@metacensus/library-ui'
+
+type Props = {
+  startLabel: string
+  endLabel: string
+  storageKey: string
+  defaultShare?: number
+}
+
+const LINES = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`)
+
+/** A SplitView whose panes hold markup: a heading and a list in the start, a
+ *  heading and a form in the end, each long enough to scroll. */
+export default function SplitViews({ startLabel, endLabel, ...rest }: Props) {
+  return (
+    <SplitView
+      {...rest}
+      startLabel={startLabel}
+      endLabel={endLabel}
+      start={
+        <>
+          <h3>{startLabel}</h3>
+          <ul>
+            {LINES.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      }
+      end={
+        <>
+          <h3>{endLabel}</h3>
+          <form onSubmit={(e) => e.preventDefault()}>
+            {['Title', 'Author', 'Year', 'Notes'].map((field) => (
+              <p key={field}>
+                <label>
+                  {field} <input name={field} />
+                </label>
+              </p>
+            ))}
+          </form>
+          <ul>
+            {LINES.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      }
+    />
+  )
+}

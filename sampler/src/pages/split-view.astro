@@ -1,16 +1,11 @@
 ---
-import { SplitView } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
+import SplitViews from '../controls/SplitViews.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['SplitView']
 export const rule =
   'SplitView lays the work beside its source, two named panes whose divider a reader moves; the start pane holds the work, since stacked it comes first.'
-
-// Text, not markup: an island's props cross to the browser as data, and a
-// named slot is not a prop to the checker.
-const lines = (name: string) =>
-  Array.from({ length: 24 }, (_, i) => `${name}, line ${i + 1}.`).join('\n')
 ---
 
 <CataloguePage
@@ -21,13 +16,11 @@ const lines = (name: string) =>
   <Fragment slot="variants">
     <Example id="side-by-side" title="Side by side">
       <div class="frame">
-        <SplitView
+        <SplitViews
           client:visible
           startLabel="The task"
           endLabel="The paper"
           storageKey="sampler-split-view"
-          start={lines('Task')}
-          end={lines('Paper')}
         />
       </div>
       <p class="note">
@@ -37,14 +30,12 @@ const lines = (name: string) =>
     </Example>
     <Example id="default-share" title="A wider start, defaultShare 0.6">
       <div class="frame">
-        <SplitView
+        <SplitViews
           client:visible
           startLabel="The answer"
           endLabel="The source"
           storageKey="sampler-split-view-wide"
           defaultShare={0.6}
-          start={lines('Answer')}
-          end={lines('Source')}
         />
       </div>
     </Example>
@@ -52,24 +43,20 @@ const lines = (name: string) =>
   <Fragment slot="states">
     <Example id="stacked" title="Stacked, under 40rem of its own width">
       <div class="frame narrow">
-        <SplitView
+        <SplitViews
           client:visible
           startLabel="The stacked task"
           endLabel="The stacked paper"
           storageKey="sampler-split-view-stacked"
-          start={lines('Task')}
-          end={lines('Paper')}
         />
       </div>
     </Example>
     <Example id="no-js" title="Before hydration">
       <div class="frame">
-        <SplitView
+        <SplitViews
           startLabel="The unhydrated task"
           endLabel="The unhydrated paper"
           storageKey="sampler-split-view-static"
-          start={lines('Task')}
-          end={lines('Paper')}
         />
       </div>
       <p class="note">
@@ -90,8 +77,6 @@ const lines = (name: string) =>
   .frame :global(section) {
     margin: 0;
     padding: 0.5rem 1rem;
-    line-height: 2;
-    white-space: pre-line;
   }
   .narrow {
     max-width: 30rem;
