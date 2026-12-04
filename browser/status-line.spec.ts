@@ -24,11 +24,11 @@ const show = (page: Page, state: State, words: string) =>
           'main',
           null,
           h('h1', null, 'StatusLine'),
-          h('button', { type: 'button' }, 'Save'),
+          h(ui.Button, { variant: 'secondary' }, 'Save'),
           h(ui.StatusLine, {
             id: 'save-status',
             state,
-            fix: h('button', { type: 'button' }, 'Try again'),
+            fix: h(ui.Button, { variant: 'secondary' }, 'Try again'),
             children: words,
           }),
         ),
