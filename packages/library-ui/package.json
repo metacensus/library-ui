@@ -40,6 +40,10 @@
       "types": "./dist/evidence/pdf/anchor.d.ts",
       "default": "./dist/evidence/pdf/anchor.js"
     },
+    "./pdf/text": {
+      "types": "./dist/evidence/pdf/text.d.ts",
+      "default": "./dist/evidence/pdf/text.js"
+    },
     "./pdf/anchor.schema.json": "./src/evidence/pdf/anchor.schema.json",
     "./pdf-assets/*": "./dist/pdf-assets/*",
     "./tokens.css": "./src/css/tokens.css",

@@ -8,7 +8,7 @@ import type {
 import {
   isQuote,
   quadsOf,
-} from '../packages/library-ui/src/evidence/app/pdf/geometry.js'
+} from '../packages/library-ui/src/evidence/pdf/geometry.js'
 import type {
   PdfAnchor,
   PdfMark,
