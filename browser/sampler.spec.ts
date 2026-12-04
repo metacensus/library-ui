@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
-import { exported, modeOf } from '../sampler/src/pages'
+import { exported, listed, modeOf } from '../sampler/src/pages'
 
 test.use({
   baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
@@ -161,7 +161,7 @@ const catalogue = readdirSync(sources)
   .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
   .map((file) => {
     const source = readFileSync(join(sources, file), 'utf8')
-    const element = /^export const shows = \[\s*'([^']+)'/m.exec(source)![1]!
+    const element = listed(source)[0]!
     return {
       path: `/${file.slice(0, -'.astro'.length)}`,
       element,

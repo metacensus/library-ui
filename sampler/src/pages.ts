@@ -29,8 +29,16 @@ export const byFamily = <T extends { element: string }>(elements: T[]) =>
  *  index lists the page without importing it, or its styles with it. */
 export const exported = (source: string, name: string) =>
   source.match(
-    new RegExp(String.raw`^export const ${name} =\s*(['"])(.*?)\1`, 'm'),
+    new RegExp(String.raw`^export const ${name} =\s*(['"])([^\\\n]*?)\1`, 'm'),
   )?.[2]
+
+/** The names in a page's `export const shows = ['…', …]`, read from its source. */
+export const listed = (source: string) =>
+  [
+    ...(/^export const shows = \[([^\]]*)\]/m.exec(source)?.[1] ?? '').matchAll(
+      /'([^']+)'/g,
+    ),
+  ].map(([, name]) => name!)
 
 export type Mode = 'Catalogue' | 'Pretend app' | 'Sketch'
 
