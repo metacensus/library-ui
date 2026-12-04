@@ -56,5 +56,15 @@ for (const [i, path] of pages.entries()) {
           islands.map((island) => island.getAttribute('component-url')),
         ),
     ).toEqual([])
+    // No `title` attribute: the lint cannot see `.astro` or what a library sets.
+    if (!path.startsWith('/sketches/')) {
+      expect(
+        await page
+          .locator('[title]:not(iframe)')
+          .evaluateAll((elements) =>
+            elements.map((element) => element.outerHTML.slice(0, 120)),
+          ),
+      ).toEqual([])
+    }
   })
 }
