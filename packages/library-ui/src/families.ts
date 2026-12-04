@@ -167,6 +167,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   IntervalMark: 'records',
   ReferenceLine: 'records',
   Legend: 'records',
+  ChartFrame: 'records',
+  ChartMark: 'records',
 
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',

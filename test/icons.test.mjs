@@ -98,13 +98,14 @@ const sources = (...extensions) =>
   })
 
 /** Source that draws an SVG that is no icon: a page's marks, placed from the
- *  quads of a PDF, and a chart legend's key. */
+ *  quads of a PDF, a chart legend's key and a chart's frame. */
 const NOT_ICONS = [
   'library-ui/src/evidence/app/pdf/marks.tsx',
   'library-ui/src/records/charts/Legend.tsx',
+  'library-ui/src/records/app/charts/ChartFrame.tsx',
 ]
 
-test("no inline svg in package source but the icons, the brand, a PDF overlay and a chart legend's key", () => {
+test("no inline svg in package source but the icons, the brand, a PDF overlay, a chart legend's key and a chart's frame", () => {
   const inline = sources('.tsx', '.ts', '.astro')
     .filter(({ text }) => /<svg\b/.test(text))
     .map(({ file }) => file)

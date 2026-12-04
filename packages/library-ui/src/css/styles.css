@@ -854,6 +854,38 @@
     width: 1rem;
     height: 1rem;
   }
+  /* The frame: the SVG scales to its box until it redraws at the box's width. */
+  .mc-chart-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .mc-chart-frame > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .mc-chart-mark {
+    outline: none;
+  }
+  .mc-chart-hit {
+    color: var(--mc-ink-accent);
+    fill: transparent;
+    stroke-width: 2;
+  }
+  .mc-chart-mark:hover .mc-chart-hit {
+    fill: var(--mc-surface);
+  }
+  .mc-chart-mark:focus-visible .mc-chart-hit {
+    stroke: currentColor;
+  }
+  .mc-chart-readout {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--mc-ink);
+    font-size: 0.875rem;
+  }
   @media (forced-colors: active) {
     .mc-chart-series-1,
     .mc-chart-series-2,
@@ -866,6 +898,9 @@
     }
     .mc-chart-axis .mc-chart-grid {
       color: GrayText;
+    }
+    .mc-chart-hit {
+      color: Highlight;
     }
   }
 

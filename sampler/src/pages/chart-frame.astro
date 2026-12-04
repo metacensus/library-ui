@@ -1,0 +1,27 @@
+---
+import { EventChart } from '../charts/EventChart.tsx'
+import { ForestPlot } from '../charts/ForestPlot.tsx'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ChartFrame', 'ChartMark']
+export const rule =
+  'ChartFrame draws every chart: it sizes the chart to its box, makes it one tab stop whose arrow keys move between its ChartMarks, shows the words of the mark in focus or under the pointer, and always carries the same data as a table. Ratios go on scaleLog with a ReferenceLine at 1.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="ChartFrame: label, height, margin, marks (each mark's words, in reading order), table, legend, tableLabel, hint, initialWidth, className, children ({ width, height }) => the plot. ChartMark: index, hit { x, y, width, height }, children"
+>
+  <Fragment slot="variants">
+    <Example id="forest-plot" title="A forest plot, on scaleLog and scaleBand">
+      <p class="note">Tab into the chart, then use the arrow keys, Home and End. The pooled estimate is a diamond in ink.</p>
+      <ForestPlot client:visible />
+    </Example>
+    <Example id="event-chart" title="An event chart, on scaleTime with three series">
+      <p class="note">Each kind of event is a series and a shape, named in the legend.</p>
+      <EventChart client:visible />
+    </Example>
+  </Fragment>
+</CataloguePage>
