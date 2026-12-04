@@ -131,17 +131,18 @@ export async function expectDrawnChoice(
         `${what}: ${got} is not ${want}`,
       ).toBeLessThanOrEqual(TOLERANCE)
   }
-  // From just above the input, where a neighbour's edge may be: the border's row, then the rows within it, from the top; the centre is
-  // the middle row, or the one beside it, since a 1px bar or tick is either.
+  // The border's row, from just above the input, where a neighbour's edge may
+  // be. The centre is the middle row or one beside it, as a 1px bar or tick
+  // is either; the ring, a row or two inside the border, as engines round it.
   const top = column.findIndex((px, y) => y >= pad - 1 && differs(px, page[y]!))
   expect(top, 'the input is drawn').toBeGreaterThanOrEqual(0)
   const middle = Math.floor(column.length / 2)
-  const centre = [column[middle - 1]!, column[middle]!, column[middle + 1]!]
-  const nearAny = (want: string, what: string) => {
+  const centre = column.slice(middle - 1, middle + 2)
+  const nearAny = (rows: Rgb[], want: string, what: string) => {
     const w = rgb(want)
     expect(
-      centre.some((px) => !differs(px, w)),
-      `${what}: ${centre.join(' | ')} holds no ${want}`,
+      rows.some((px) => !differs(px, w)),
+      `${what}: ${rows.join(' | ')} holds no ${want}`,
     ).toBe(true)
   }
   const edge = column[top + 1]!
@@ -152,15 +153,15 @@ export async function expectDrawnChoice(
     near(column[middle]!, ground, 'an invalid centre')
     near(column[top]!, alert, 'an invalid border')
   } else if (state === 'indeterminate') {
-    nearAny(onFill, 'the bar')
+    nearAny(centre, onFill, 'the bar')
     near(edge, check, 'an indeterminate edge')
     near(column[top + 3]!, check, 'above the bar')
   } else if (tokens.type === 'radio') {
     near(column[middle]!, check, 'a picked radio’s dot')
-    near(column[top + 3]!, ground, 'the ring')
+    nearAny(column.slice(top + 2, top + 5), ground, 'the ring')
     near(column[top]!, check, 'a picked radio’s border')
   } else {
-    nearAny(onFill, 'a checked box’s tick')
+    nearAny(centre, onFill, 'a checked box’s tick')
     near(edge, check, 'a checked box’s edge')
   }
 }
