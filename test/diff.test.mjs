@@ -145,17 +145,23 @@ const counted = (words) => {
 }
 
 const LIMIT = 1000
-// Myers visits at most 2 * LIMIT + 1 diagonals, and each moves along `a` once.
-// Two reads a step, so the work is linear in the text, not its product.
-const BOUND = 2 * (2 * LIMIT + 1) * 20_000
+// Myers runs d = 0..LIMIT and visits d + 1 diagonals on pass d, about
+// LIMIT² / 2 visits, each reading a token of each text. The bound allows twice
+// that for the runs of matches that extend a visit. It does not grow with the
+// length of the texts, which is the point: a full grid would read 40,000² tokens.
+const BOUND = 2 * (LIMIT + 1) ** 2
+// A diff that copies or interns its inputs reads none of the proxies at all.
+const FLOOR = LIMIT ** 2 / 2
 
-for (const [name, before, after] of [
+for (const [name, before, after, floor] of [
   [
     'with no word in common',
     twenty((_, i) => `alpha${i}`),
     twenty((_, i) => `beta${i}`),
+    // The count of unshared tokens refuses it before the edit script starts.
+    0,
   ],
-  ['drawn from one 50-word vocabulary', shared, also],
+  ['drawn from one 50-word vocabulary', shared, also, FLOOR],
 ]) {
   test(`two 20,000-word texts ${name} are each whole, within the work bound`, () => {
     assert.deepEqual(diffWords(before, after), [
@@ -165,25 +171,31 @@ for (const [name, before, after] of [
     const [a, x] = counted(tokens(before))
     const [b, y] = counted(tokens(after))
     assert.equal(edits(a, b), undefined)
-    assert.ok(x.reads + y.reads < BOUND, `${x.reads + y.reads} reads`)
-    assert.ok(x.reads + y.reads < a.length * b.length, 'beyond a full grid')
+    const reads = x.reads + y.reads
+    assert.ok(reads < BOUND, `${reads} reads, past ${BOUND}`)
+    assert.ok(reads > floor, `${reads} reads, short of ${floor}`)
   })
 }
 
 test('the LIMIT of 1,000 changed tokens is the edge of the edit script', () => {
+  // Every token is shared, so the count of unshared tokens passes and only the
+  // edit script's own cap can refuse. Swapping a neighbouring pair is two edits.
   const base = Array.from({ length: 3000 }, (_, i) => `w${i}`)
-  const rewritten = (n) => base.map((w, i) => (i < n ? `x${i}` : w))
-  // Each swapped token is one removal and one addition, so 500 swaps are
-  // 1,000 edits, and 501 are past it.
-  assert.equal(edits(base, rewritten(500))?.length, 3000 + 500)
-  assert.equal(edits(base, rewritten(501)), undefined)
+  const swapped = (pairs) =>
+    base.map((_, i) => (i >= 2 * pairs ? base[i] : base[i % 2 ? i - 1 : i + 1]))
+  const changed = (script) => script.filter((edit) => edit !== 'same').length
+  assert.equal(changed(edits(base, swapped(500))), 1000)
+  assert.equal(edits(base, swapped(501)), undefined)
+  // One token fewer is a 1,001st edit, still past it.
+  assert.equal(edits(base, swapped(500).slice(0, -1)), undefined)
+  assert.equal(changed(edits(base, swapped(499).slice(0, -1))), 999)
 })
 
 // A wall-clock check measures the host, so it runs only on request:
 // `PERF=1 node --test test/diff.test.mjs`.
 test(
-  'two 20,000-word texts diff in under 100 ms',
-  { skip: !process.env.PERF },
+  'two 20,000-word texts from one 50-word vocabulary diff in under 100 ms',
+  { skip: process.env.PERF !== '1' },
   () => {
     const took = Math.min(
       ...[1, 2, 3].map(() => {
