@@ -1,0 +1,30 @@
+---
+import Example from '../components/Example.astro'
+import { States, Static, Tracked } from '../data/Surveys.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['DataTable']
+export const rule =
+  'DataTable lists many records by field, sortable, filterable and paged; one record is a DescriptionList.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, rows, rowKey, columns (key, header, value, render, sortable, hidden); sort, filter, pageSize, visibleColumns, each with a default and an on…Change; pageSizes; loading; empty"
+>
+  <Fragment slot="variants">
+    <Example id="static" title="Rendered at build">
+      <Static />
+      <p class="note">No JS: its first page is in the HTML, and its controls work once it hydrates.</p>
+    </Example>
+    <Example id="tracked" title="With its sort, filter, page size and columns tracked">
+      <Tracked client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="empty-and-loading" title="Empty and loading">
+      <States client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

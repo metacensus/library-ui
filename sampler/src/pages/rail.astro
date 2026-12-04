@@ -1,0 +1,46 @@
+---
+import { DisplayChoices, Rail } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Rail']
+export const rule =
+  'Rail lists the sections of one page beside it, folding under a Sections toggle when narrow; a row of links to other pages is a Nav, and the whole layout is a SectionShell.'
+
+const sections = ['People', 'Studies', 'Datasets', 'Reviews', 'Settings'].map(
+  (label, i) => ({ href: `#${label.toLowerCase()}`, label, current: i === 1 }),
+)
+const many = Array.from({ length: 12 }, (_, i) => ({
+  href: `#section-${i + 1}`,
+  label: `Section ${i + 1}`,
+}))
+---
+
+<CataloguePage shows={shows} rule={rule} props="sections, label, footer, className; section current">
+  <Fragment slot="variants">
+    <Example id="footer" title="DisplayChoices as its footer">
+      <div class="frame">
+        <Rail sections={sections}>
+          <DisplayChoices slot="footer" client:load />
+        </Rail>
+      </div>
+    </Example>
+    <Example id="no-footer" title="No footer">
+      <div class="frame"><Rail sections={sections} /></div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="many" title="Twelve sections">
+      <div class="frame"><Rail sections={many} /></div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    max-width: 15rem;
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+</style>

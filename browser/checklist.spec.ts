@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectSaidInWords } from './rules/words'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 
 const steps = [
@@ -110,4 +111,21 @@ test('axe finds nothing in light or dark, in either mode', async ({ page }) => {
     })
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
+})
+
+test('each item says done or not done in words, not by its mark alone', async ({
+  page,
+}) => {
+  await mount(page, false)
+  const items = page
+    .getByRole('list', { name: 'Read-only' })
+    .getByRole('listitem')
+  await expectSaidInWords(items.nth(0), ['Done', 'Draft the codebook'])
+  await expect(expectSaidInWords(items.nth(0), 'Not done')).rejects.toThrow(
+    /said in words/,
+  )
+  await expectSaidInWords(items.nth(1), ['Not done', 'Field the survey'])
+  await expect(expectSaidInWords(items.nth(1), 'Done')).rejects.toThrow(
+    /said in words/,
+  )
 })
