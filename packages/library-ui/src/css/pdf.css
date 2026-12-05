@@ -259,19 +259,23 @@
     transform: rotate(270deg) translateX(-100%);
   }
 
-  /* ReviewLayout */
-  .mc-review-layout {
+  /* ReviewLayout, and the panes AuditLayout shares with it */
+  .mc-review-layout,
+  .mc-audit-layout {
     block-size: 100%;
   }
-  .mc-review-work {
+  .mc-review-work,
+  .mc-audit-work {
     block-size: 100%;
     overflow: auto;
   }
-  .mc-review-work:focus-visible {
+  .mc-review-work:focus-visible,
+  .mc-audit-work:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
-  .mc-review-pane {
+  .mc-review-pane,
+  .mc-audit-pane {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -280,7 +284,8 @@
     padding: 0.75rem;
     box-sizing: border-box;
   }
-  .mc-review-strip {
+  .mc-review-strip,
+  .mc-audit-strip {
     display: flex;
     flex: none;
     flex-direction: column;
@@ -288,13 +293,16 @@
     max-block-size: 50%;
     overflow: auto;
   }
-  .mc-review-strip p {
+  .mc-review-strip p,
+  .mc-audit-strip p {
     margin: 0;
   }
-  .mc-review-subject {
+  .mc-review-subject,
+  .mc-audit-subject {
     font-weight: 600;
   }
-  .mc-review-subject:focus-visible {
+  .mc-review-subject:focus-visible,
+  .mc-audit-subject:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
@@ -309,6 +317,30 @@
     flex: 1 1 12rem;
     flex-direction: column;
     gap: 0.25rem;
+  }
+
+  /* AuditLayout */
+  .mc-audit-cards {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.75rem;
+    list-style: none;
+  }
+  .mc-audit-open .mc-card-box {
+    border-color: var(--mc-line-accent);
+    box-shadow: inset 4px 0 0 var(--mc-ink-accent);
+  }
+  .mc-audit-cited .mc-card-box {
+    outline: 2px solid var(--mc-line-accent);
+    outline-offset: -2px;
+  }
+  /* Forced colours drop the shadow and the accent: an outline inside the border marks it. */
+  @media (forced-colors: active) {
+    .mc-audit-open .mc-card-box {
+      outline: 2px solid Highlight;
+      outline-offset: -4px;
+    }
   }
 
   /* Paper */

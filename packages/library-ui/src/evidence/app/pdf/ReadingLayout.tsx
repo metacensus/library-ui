@@ -195,8 +195,6 @@ export function ReadingLayout({
             }
             current={paper.place.id}
             target={targetOf(paper.place, shown.resolution)}
-            jump={0}
-            noPaperLabel=""
           />
         )}
       </PaperDrawer>

@@ -191,6 +191,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Backlinks: 'evidence',
   SourceRef: 'evidence',
   resolutionOf: 'evidence',
+  'pdf/AuditLayout': 'evidence',
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',
   'pdf/ReadingLayout': 'evidence',

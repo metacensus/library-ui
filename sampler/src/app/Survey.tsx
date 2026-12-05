@@ -37,6 +37,7 @@ import {
   type CompareResolution,
 } from '@metacensus/library-ui'
 import {
+  AuditLayout,
   PdfPage,
   PdfReader,
   ReadingLayout,
@@ -100,7 +101,7 @@ export default function Survey({
   const source = { url: `/papers/${paper.file}`, sha256: paper.sha256 }
   const evidence = useMemo(() => evidenceOf(survey), [survey])
   const [view, setView] = useState<
-    'summary' | 'report' | 'questionnaire' | 'details'
+    'summary' | 'report' | 'audit' | 'questionnaire' | 'details'
   >('summary')
   const [opened, setOpened] = useState<string>()
   const [citing, setCiting] = useState<string>()
@@ -262,6 +263,19 @@ export default function Survey({
                     {note('weighting', 3)}
                   </p>
                 </ReadingLayout>
+              ),
+            },
+            {
+              value: 'audit',
+              label: 'Audit',
+              panel: (
+                <AuditLayout
+                  evidence={evidence}
+                  label="The survey's facts"
+                  level={2}
+                  storageKey="survey-desk-audit"
+                  className="app-split"
+                />
               ),
             },
             {
