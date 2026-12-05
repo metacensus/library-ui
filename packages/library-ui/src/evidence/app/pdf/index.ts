@@ -1,24 +1,13 @@
 import type { PdfAnchor } from '../../pdf/anchor.js'
+import type { Landing } from '../../pdf/source.js'
 
 export type { PdfAnchor } from '../../pdf/anchor.js'
 export { quadFromRect, quadsFromFractions } from '../../pdf/geometry.js'
+export type { PdfSource } from '../../pdf/source.js'
 export { configurePdf } from './assets.js'
 export { findInPdf } from './find.js'
 export { PdfPage } from './PdfPage.js'
 export { PdfReader } from './PdfReader.js'
-
-export type PdfSource =
-  | {
-      url: string
-      sha256: string
-      /** `Authorization` only, which fetch drops at a cross-origin redirect. */
-      headers?: () => HeadersInit | Promise<HeadersInit>
-    }
-  | {
-      data: Uint8Array
-      /** Hashed on open when absent. */
-      sha256?: string
-    }
 
 export type PdfMark = {
   id: string
@@ -44,7 +33,7 @@ export type PdfPoint = { page: number; x: number; y: number }
  *  body, on the target found in this file. */
 export type PdfResolution = {
   id: string
-  status: 'exact' | 'reanchored' | 'orphan'
+  status: Landing
   anchor?: PdfAnchor
 }
 

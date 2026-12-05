@@ -3,17 +3,7 @@ import type {
   PdfQuadSelector,
   TextQuoteSelector,
 } from './pdf/anchor.js'
-
-// A static module imports no app module, so `./pdf`'s own `PdfSource` and
-// `PdfResolution` are written out here as the shapes `Source.pdf` and
-// `resolutionOf` take; a layout that passes the real ones type-checks them.
-type PdfSource =
-  | {
-      url: string
-      sha256: string
-      headers?: () => HeadersInit | Promise<HeadersInit>
-    }
-  | { data: Uint8Array; sha256?: string }
+import type { Landing, PdfSource } from './pdf/source.js'
 
 /** A document, known by its bytes. */
 export type Source = {
@@ -118,10 +108,7 @@ function derived(place: Place): Resolution {
 /** How a place lands: the app's word when it gives one, else read from the
  *  anchor, its confidence and sha, and the page. `landed`, what a reader found
  *  in the file in hand, may lower it and never raises it. */
-export function resolutionOf(
-  place: Place,
-  landed?: 'exact' | 'reanchored' | 'orphan',
-): Resolution {
+export function resolutionOf(place: Place, landed?: Landing): Resolution {
   const known = place.resolution ?? derived(place)
   if (landed === 'reanchored') return lower(known, 'approximate')
   if (landed === 'orphan')
