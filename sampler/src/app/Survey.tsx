@@ -7,6 +7,7 @@ import {
   type SubmitEvent,
 } from 'react'
 import {
+  Backlinks,
   Button,
   CheckIcon,
   Chip,
@@ -38,11 +39,12 @@ import {
 import {
   PdfPage,
   PdfReader,
+  ReviewLayout,
   type PdfMark,
-  type PdfTarget,
 } from '@metacensus/library-ui/pdf'
 import { pretendSend, useSave } from '../controls/Cards'
 import { papers } from '../pdf/papers'
+import { firstPage } from '../pdf/shared'
 import {
   LICENCES,
   evidenceOf,
@@ -99,35 +101,44 @@ export default function Survey({
   const [view, setView] = useState<'summary' | 'questionnaire' | 'details'>(
     'summary',
   )
-  const [target, setTarget] = useState<PdfTarget>()
-  const [jump, setJump] = useState(0)
+  const [opened, setOpened] = useState<string>()
+  const [citing, setCiting] = useState<string>()
+  const cited = evidence.places.find((place) => place.id === citing)
+  const tabs = useRef<HTMLDivElement>(null)
+  const switched = useRef(false)
   const marks = useMemo(
     () =>
-      evidence.links.flatMap(({ subject, place }): PdfMark[] => {
-        const { id, anchor } = evidence.places.find((p) => p.id === place)!
-        const { label, text } = evidence.subjects.find((s) => s.id === subject)!
-        return anchor ? [{ id, anchor, label: `${label}: ${text}` }] : []
+      evidence.places.flatMap((place): PdfMark[] => {
+        if (!place.anchor) return []
+        const labels = new Set(
+          evidence.links
+            .filter((link) => link.place === place.id)
+            .map(
+              ({ subject }) =>
+                evidence.subjects.find((s) => s.id === subject)!.label,
+            ),
+        )
+        return [
+          { id: place.id, anchor: place.anchor, label: [...labels].join(', ') },
+        ]
       }),
     [evidence],
   )
-  /** Opens the questionnaire at where it states `subject`: its first mark,
-   *  else its page. */
-  const openAt = (subject: string) => {
-    const places = evidence.links
-      .filter((link) => link.subject === subject)
-      .map(({ place }) => evidence.places.find((p) => p.id === place)!)
-    const anchored = places.find((place) => place.anchor)
-    const page = places.find((place) => place.page !== undefined)?.page
-    setTarget(anchored ? { mark: anchored.id } : { page: page! })
-    setJump(jump + 1)
-    setView('questionnaire')
-    // The Summary panel hides with the ref's button in it.
-    document
-      .querySelector<HTMLElement>('[role="tab"][id$="-tab-questionnaire"]')
-      ?.focus()
+  const openInSummary = (subject: string) => {
+    switched.current = true
+    setOpened(subject)
+    setView('summary')
   }
+  // The Questionnaire panel hides with the row that was activated in it.
+  useEffect(() => {
+    if (!switched.current) return
+    switched.current = false
+    tabs.current
+      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.focus()
+  }, [view])
   const ref = (subject: string, text: string | number) => (
-    <SourceRef evidence={evidence} subject={subject} onOpen={openAt}>
+    <SourceRef evidence={evidence} subject={subject}>
       {String(text)}
     </SourceRef>
   )
@@ -165,22 +176,25 @@ export default function Survey({
           </>
         }
       />
-      <Tabs
-        label="View"
-        value={view}
-        onChange={setView}
-        panels={[
-          {
-            value: 'summary',
-            label: 'Summary',
-            panel: (
-              <>
-                <SplitView
-                  className="app-split"
-                  startLabel="The survey"
-                  endLabel="The questionnaire's first page"
-                  storageKey="survey-desk-summary"
-                  start={
+      <div ref={tabs}>
+        <Tabs
+          label="View"
+          value={view}
+          onChange={setView}
+          panels={[
+            {
+              value: 'summary',
+              label: 'Summary',
+              panel: (
+                <>
+                  <ReviewLayout
+                    evidence={evidence}
+                    label="The survey"
+                    storageKey="survey-desk-summary"
+                    className="app-split"
+                    open={opened}
+                    onOpenChange={setOpened}
+                  >
                     <DescriptionList
                       items={[
                         {
@@ -194,6 +208,10 @@ export default function Survey({
                             'responses',
                             survey.responses.toLocaleString('en'),
                           ),
+                        },
+                        {
+                          label: 'Weighted to',
+                          value: ref('weighting', `the ${survey.year} census`),
                         },
                         { label: 'Licence', value: survey.licence },
                         {
@@ -211,42 +229,72 @@ export default function Survey({
                         { label: 'Published', value: survey.published },
                       ]}
                     />
-                  }
-                  end={
-                    <PdfPage
+                  </ReviewLayout>
+                  <section className="app-rates">
+                    <h2>
+                      Response rate by region, with 95% confidence interval
+                    </h2>
+                    <RegionRates survey={survey} />
+                  </section>
+                </>
+              ),
+            },
+            {
+              value: 'questionnaire',
+              label: 'Questionnaire',
+              panel: (
+                <SplitView
+                  className="app-split"
+                  startLabel="The questionnaire"
+                  endLabel="What cites the mark"
+                  storageKey="survey-desk-questionnaire"
+                  start={
+                    <PdfReader
                       source={source}
-                      page={1}
-                      label="The questionnaire's first page"
+                      marks={marks}
+                      onMarkActivate={setCiting}
+                      className="app-reader"
                     />
                   }
+                  end={
+                    <div
+                      style={{
+                        display: 'grid',
+                        gap: '0.75rem',
+                        padding: '0.75rem',
+                      }}
+                    >
+                      {cited?.anchor ? (
+                        <>
+                          <Backlinks
+                            evidence={evidence}
+                            label="Cited by"
+                            place={cited.id}
+                            onOpen={openInSummary}
+                          />
+                          <PdfPage
+                            source={source}
+                            page={firstPage(cited.anchor)}
+                            crop={cited.anchor}
+                            label="The marked passage"
+                          />
+                        </>
+                      ) : (
+                        <p>Activate a mark to see what cites it.</p>
+                      )}
+                    </div>
+                  }
                 />
-                <section className="app-rates">
-                  <h2>Response rate by region, with 95% confidence interval</h2>
-                  <RegionRates survey={survey} />
-                </section>
-              </>
-            ),
-          },
-          {
-            value: 'questionnaire',
-            label: 'Questionnaire',
-            panel: (
-              <PdfReader
-                source={source}
-                marks={marks}
-                target={target}
-                jump={jump}
-                className="app-reader"
-              />
-            ),
-          },
-          {
-            value: 'details',
-            label: 'Edit details',
-            panel: <EditDetails survey={survey} />,
-          },
-        ]}
-      />
+              ),
+            },
+            {
+              value: 'details',
+              label: 'Edit details',
+              panel: <EditDetails survey={survey} />,
+            },
+          ]}
+        />
+      </div>
       <div style={{ display: 'grid', gap: '0.75rem' }}>
         <ChoiceCards
           label="Can this survey be cited?"

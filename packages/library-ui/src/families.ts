@@ -188,10 +188,12 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   MatchBadge: 'evidence',
   Excerpt: 'evidence',
+  Backlinks: 'evidence',
   SourceRef: 'evidence',
   resolutionOf: 'evidence',
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',
+  'pdf/ReviewLayout': 'evidence',
   'pdf/configurePdf': 'evidence',
   'pdf/findInPdf': 'evidence',
   'pdf/quadFromRect': 'evidence',

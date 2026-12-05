@@ -114,8 +114,8 @@ const text = (id: string) => evidence.subjects.find((s) => s.id === id)!.text
     </Example>
     <Example id="no-js" title="Before hydration">
       <p>
-        With no directive it is a button, its summary said in its description;
-        the preview opens once hydrated:
+        With no directive it is never hydrated here: a button whose description
+        says its summary:
         <SourceRef
           evidence={evidence}
           subject="value-carriers"

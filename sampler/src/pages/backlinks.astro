@@ -1,0 +1,61 @@
+---
+import { Backlinks } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { sampleEvidence } from '../evidence/sample'
+
+export const shows = ['Backlinks']
+export const rule =
+  'Backlinks lists what else cites a place, each as a SourceRef with its relation; a list of the places one subject cites is its SourceRef.'
+
+const evidence = sampleEvidence()
+// `onOpen` cannot cross into an island, so a row opens its preview, as a
+// SourceRef with nowhere to open does.
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="evidence, place, except, label, onOpen; and SourceRef's words"
+>
+  <Fragment slot="variants">
+    <Example id="cited" title="A place a claim and a value cite">
+      <Backlinks
+        client:visible
+        evidence={evidence}
+        place="or"
+        label="Cited by"
+      />
+    </Example>
+    <Example id="except" title="Without the subject already open">
+      <Backlinks
+        client:visible
+        evidence={evidence}
+        place="or"
+        except="claim-risk"
+        label="Also cited by"
+      />
+    </Example>
+    <Example id="relation" title="A relation other than supports">
+      <Backlinks
+        client:visible
+        evidence={evidence}
+        place="forest"
+        label="Cited by"
+      />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="alone" title="Nothing else cites the place">
+      <p>
+        The list below renders nothing, because only the open subject cites this place.
+      </p>
+      <Backlinks
+        evidence={evidence}
+        place="deaths-missing"
+        except="value-deaths"
+        label="Also cited by"
+      />
+    </Example>
+  </Fragment>
+</CataloguePage>

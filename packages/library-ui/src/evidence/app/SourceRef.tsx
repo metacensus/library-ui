@@ -6,8 +6,8 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { Focusable } from 'react-aria-components/Focusable'
 import { Popover } from 'react-aria-components/Popover'
+import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
 import { panel } from '../../surfaces/app/Menu.js'
 import { Excerpt, type ExcerptWords } from '../Excerpt.js'
@@ -19,16 +19,9 @@ import {
 } from '../model.js'
 import { LayoutContext } from './context.js'
 
-type SourceRefProps = ExcerptWords & {
-  evidence: Evidence
-  /** The id of the Subject whose places it says. */
-  subject: string
-  /** The words that carry the evidence, or a note's number. */
-  children: ReactNode
-  /** Default: the layout it sits in, else the preview opens. */
-  onOpen?: (subject: string) => void
-  /** A link in place of a button. */
-  href?: string
+/** A SourceRef's words, its Excerpts' too: one table an app translates and
+ *  spreads onto every SourceRef and the elements that hold them. */
+export type SourceRefWords = ExcerptWords & {
   summaryOneLabel?: string
   /** `{count}` stands for the places found. */
   summaryManyLabel?: string
@@ -37,6 +30,16 @@ type SourceRefProps = ExcerptWords & {
   summaryMissingLabel?: string
   /** `{count}` stands for the places not shown. */
   moreLabel?: string
+}
+
+type SourceRefProps = SourceRefWords & {
+  evidence: Evidence
+  /** The id of the Subject whose places it says. */
+  subject: string
+  children: ReactNode
+  onOpen?: (subject: string) => void
+  /** A link in place of a button. */
+  href?: string
 } & (
     | { look?: 'words'; label?: never }
     // A bare number names nothing, so a note says what it is: 'Note 1'.
@@ -45,10 +48,9 @@ type SourceRefProps = ExcerptWords & {
 
 const ORDER: Resolution[] = ['exact', 'approximate', 'page', 'missing']
 
-/** The preview's Excerpts. */
-const EXCERPTS = 2
+const PREVIEWED = 2
 
-/** The ref's own props arrive from PreviewTrigger through Focusable, and its
+/** The ref's own props arrive from PreviewTrigger through Pressable, and its
  *  description is joined to the preview's, which they would replace. */
 function Trigger({
   ref,
@@ -100,7 +102,13 @@ export function SourceRef({
       place,
       resolution: resolutionOf(place, layout?.landed?.(place.id)),
     }))
-  if (!found.length) return children
+  const shown =
+    look === 'note' ? (
+      <sup className="mc-source-ref-note">[{children}]</sup>
+    ) : (
+      children
+    )
+  if (!found.length) return shown
   const ranked = ORDER.flatMap((rank) =>
     found.filter(({ resolution }) => resolution === rank),
   )
@@ -124,7 +132,7 @@ export function SourceRef({
     : pages.length
       ? summaryPageLabel.replace('{page}', pages.join(', '))
       : summaryMissingLabel
-  const more = ranked.length - EXCERPTS
+  const more = ranked.length - PREVIEWED
   const open = (element: HTMLElement) => {
     if (onOpen) onOpen(subject)
     else if (layout)
@@ -140,7 +148,13 @@ export function SourceRef({
   return (
     <>
       <PreviewTrigger isOpen={previewing} onOpenChange={setPreviewing}>
-        <Focusable>
+        <Pressable
+          onPress={
+            href === undefined
+              ? ({ target }) => open(target as HTMLElement)
+              : undefined
+          }
+        >
           <Trigger
             said={said}
             href={href}
@@ -148,26 +162,13 @@ export function SourceRef({
             data-state={state}
             aria-current={layout?.current === subject ? 'true' : undefined}
             aria-label={label}
-            onClick={(event) => href === undefined && open(event.currentTarget)}
-            // React Aria's long press owns Enter and Space, and where it
-            // holds their default no click follows.
-            onKeyDown={(event) => {
-              if (href !== undefined || !['Enter', ' '].includes(event.key))
-                return
-              event.preventDefault()
-              if (!event.repeat) open(event.currentTarget)
-            }}
           >
-            {look === 'note' ? (
-              <sup className="mc-source-ref-note">[{children}]</sup>
-            ) : (
-              children
-            )}
+            {shown}
           </Trigger>
-        </Focusable>
+        </Pressable>
         <Popover {...panel({ className: 'mc-source-ref-preview' })}>
           <p className="mc-source-ref-summary">{summary}</p>
-          {ranked.slice(0, EXCERPTS).map(({ place, resolution }) => (
+          {ranked.slice(0, PREVIEWED).map(({ place, resolution }) => (
             <Excerpt
               key={place.id}
               place={place}

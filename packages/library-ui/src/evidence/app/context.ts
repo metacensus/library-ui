@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { Landing } from '../pdf/source.js'
 
 /** A ref a person activated, handed to the layout it sits in. */
 export type Opening = {
@@ -18,7 +19,7 @@ export type Layout = {
   /** The subject open there: its refs carry `aria-current`. */
   current?: string
   /** What its reader found in the file in hand, to lower a place's badge. */
-  landed?: (place: string) => 'exact' | 'reanchored' | 'orphan' | undefined
+  landed?: (place: string) => Landing | undefined
 }
 
 export const LayoutContext = createContext<Layout | undefined>(undefined)

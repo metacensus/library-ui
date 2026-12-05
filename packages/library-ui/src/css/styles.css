@@ -2712,8 +2712,7 @@
     font-size: 0.875rem;
   }
 
-  /* SourceRef: the words that carry evidence, underlined in the style of
-     where it is: solid, dashed for a page only, dotted for nothing found. */
+  /* SourceRef */
   .mc-source-ref {
     padding: 0;
     border: 0;
@@ -2759,6 +2758,29 @@
     font-weight: 600;
   }
   .mc-source-ref-more {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+
+  /* Backlinks */
+  .mc-backlinks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .mc-backlinks-label {
+    margin: 0;
+    font-weight: 600;
+  }
+  .mc-backlinks ul {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+  }
+  .mc-backlinks li {
+    padding-block: 0.25rem;
+  }
+  .mc-backlinks-relation {
+    margin-inline-start: 0.5rem;
     color: var(--mc-ink-secondary);
     font-size: 0.875rem;
   }
