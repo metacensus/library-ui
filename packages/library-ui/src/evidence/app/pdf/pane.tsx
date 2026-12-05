@@ -100,14 +100,18 @@ export function Paper({
   current,
   target,
   jump,
+  onMarkActivate,
   noPaperLabel,
 }: {
   source?: Source
   marks: PdfMark[]
   current?: string
   target?: PdfTarget
-  jump: number
-  noPaperLabel: string
+  jump?: number
+  /** Makes the marks buttons. */
+  onMarkActivate?: (id: string) => void
+  /** Said in place of a paper that has no file; without it, nothing is. */
+  noPaperLabel?: string
 }) {
   return (
     <div className="mc-paper">
@@ -124,10 +128,11 @@ export function Paper({
           current={current}
           target={target}
           jump={jump}
+          onMarkActivate={onMarkActivate}
           className="mc-paper-reader"
         />
       ) : (
-        <p>{noPaperLabel}</p>
+        noPaperLabel && <p>{noPaperLabel}</p>
       )}
     </div>
   )
@@ -135,7 +140,8 @@ export function Paper({
 
 /** The paper in a Drawer, open while it holds the `opener` that asked for it.
  *  A new opener takes focus first, which a click leaves on the page in WebKit,
- *  so the Drawer returns focus to it on close. */
+ *  so the Drawer returns focus to it on close. Its opener stays fixed while it
+ *  is open; what opens from inside it opens there. */
 export function PaperDrawer({
   opener,
   onClose,

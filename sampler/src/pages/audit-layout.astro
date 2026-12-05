@@ -1,0 +1,46 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import AuditSampler from '../evidence/AuditSampler'
+
+export const shows = ['pdf/AuditLayout']
+export const rule =
+  'AuditLayout checks a review against its paper, every place marked and the links run both ways; doing the review is ReviewLayout, and reading a finished one ReadingLayout.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="evidence, label, level, storageKey, source, className, paperLabel, hintLabel, showLabel, citedLabel, knownPageLabel, knownNothingLabel, noPaperLabel, closeLabel; and SourceRef's words"
+>
+  <Fragment slot="variants">
+    <Example id="audit" title="A review's facts beside their paper">
+      <p class="note">
+        Hover a card to fill its places. "Show in the paper" scrolls to its first place; one card has only a page and one has nothing. Activate a mark to see what cites it.
+      </p>
+      <AuditSampler client:only="react" />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Narrow, the paper in a Drawer">
+      <p class="note">In 22rem the cards stand alone, and "Show in the paper" opens the paper in a Drawer.</p>
+      <div class="audit-narrow">
+        <AuditSampler client:only="react" />
+      </div>
+    </Example>
+    <Example id="no-paper" title="A source with no copy to show">
+      <AuditSampler client:only="react" paperless />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .audit-sampler {
+    height: 32rem;
+  }
+  .audit-narrow {
+    width: 22rem;
+    max-width: 100%;
+  }
+</style>
