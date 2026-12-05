@@ -10,25 +10,37 @@ import {
   type Source,
 } from './model.js'
 
-type ExcerptProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
-  place: Place
-  /** Given, the caption names it by its cite. */
-  source?: Source
-  /** Default `resolutionOf(place)`. */
-  resolution?: Resolution
-  /** Below the caption: an Attribution of who found it, say. */
-  children?: ReactNode
+/** An Excerpt's words, its badge's under `badge`: one table an app translates
+ *  and spreads onto every Excerpt and SourceRef. */
+export type ExcerptWords = {
   /** `{page}` stands for the page. */
   pageOnlyLabel?: string
   missingLabel?: string
   /** `{page}` stands for the page. */
   pageLabel?: string
   noPageLabel?: string
+  badgeExactLabel?: string
+  badgeApproximateLabel?: string
+  /** `{page}` stands for the page. */
+  badgePageLabel?: string
+  badgeMissingLabel?: string
 }
 
+type ExcerptProps = Omit<HTMLAttributes<HTMLElement>, 'children'> &
+  ExcerptWords & {
+    place: Place
+    /** Given, the caption names it by its cite. */
+    source?: Source
+    /** Default `resolutionOf(place)`. */
+    resolution?: Resolution
+    /** Below the caption: an Attribution of who found it, say. */
+    children?: ReactNode
+  }
+
 /** One place in a paper: its quote with the words around it, or what it
- *  shows, or in words that only a page or nothing was found, and under it how
- *  it landed, whose paper, and what page. The paper itself is PdfReader. */
+ *  shows, or in words that only a page or nothing was found, beside the words
+ *  sought when it holds them, and under it how it landed, whose paper, and
+ *  what page. The paper itself is PdfReader. */
 export function Excerpt({
   place,
   source,
@@ -38,6 +50,10 @@ export function Excerpt({
   missingLabel = 'Nothing in this paper matches',
   pageLabel = 'p. {page}',
   noPageLabel = 'no page',
+  badgeExactLabel,
+  badgeApproximateLabel,
+  badgePageLabel,
+  badgeMissingLabel,
   className,
   ...props
 }: ExcerptProps) {
@@ -67,11 +83,24 @@ export function Excerpt({
         resolution !== 'approximate' && (
           <p className="mc-excerpt-words mc-excerpt-said">
             {resolution === 'page' ? at(pageOnlyLabel) : missingLabel}
+            {place.quote && (
+              <>
+                {' '}
+                <q className="mc-excerpt-sought">{place.quote}</q>
+              </>
+            )}
           </p>
         )
       )}
       <figcaption className="mc-excerpt-caption">
-        <MatchBadge resolution={resolution} page={page} />
+        <MatchBadge
+          resolution={resolution}
+          page={page}
+          exactLabel={badgeExactLabel}
+          approximateLabel={badgeApproximateLabel}
+          pageLabel={badgePageLabel}
+          missingLabel={badgeMissingLabel}
+        />
         {source && <span>{source.cite}</span>}
         <span>{page === undefined ? noPageLabel : at(pageLabel)}</span>
       </figcaption>

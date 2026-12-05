@@ -1,6 +1,7 @@
 import type {
   AttributionStep,
   ContributorFlavor,
+  Evidence,
   PersonActor,
   TimelineEvent,
   ToolActor,
@@ -340,6 +341,50 @@ export function regionRates(survey: Survey) {
   const invited = regions.reduce((sum, r) => sum + r.invited, 0)
   const rate = regions.reduce((sum, r) => sum + r.invited * r.rate, 0) / invited
   return { regions, national: interval('National', invited, rate) }
+}
+
+/** What the survey's questionnaire states of its summary: its country and
+ *  responses, located on the paper's first two marks, and its year on page 1,
+ *  where only the words sought are known. */
+export function evidenceOf(survey: Survey): Evidence {
+  const paper = papers.find((p) => p.id === survey.paper)!
+  const source = paper.sha256
+  const [country, responses] = paper.marks
+  const subjects = [
+    { id: 'country', label: 'Country', text: survey.country },
+    { id: 'year', label: 'Year', text: String(survey.year) },
+    {
+      id: 'responses',
+      label: 'Responses',
+      text: survey.responses.toLocaleString('en'),
+    },
+  ]
+  return {
+    sources: [
+      {
+        sha256: source,
+        title: paper.title,
+        cite: `${survey.name} questionnaire`,
+        pdf: { url: `/papers/${paper.file}`, sha256: source },
+      },
+    ],
+    places: [
+      { id: 'questionnaire-country', source, anchor: country!.anchor },
+      {
+        id: 'questionnaire-year',
+        source,
+        page: 1,
+        quote: String(survey.year),
+      },
+      { id: 'questionnaire-responses', source, anchor: responses!.anchor },
+    ],
+    subjects,
+    links: subjects.map(({ id }) => ({
+      subject: id,
+      place: `questionnaire-${id}`,
+      relation: 'locates',
+    })),
+  }
 }
 
 /** The sample, after a short wait, as an app's first fetch. */

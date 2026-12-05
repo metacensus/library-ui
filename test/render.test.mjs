@@ -1297,6 +1297,109 @@ test('an Excerpt falls back from the quote to what a region shows, to the page a
   )
 })
 
+test('an Excerpt gives each badge word to its badge, and shows the words sought beside the sentence that says only a page or nothing was found', () => {
+  const excerpt = (place, props) =>
+    renderToString(h(ui.Excerpt, { place, ...props }))
+  const spoken = {
+    badgeExactLabel: 'Exacto',
+    badgeApproximateLabel: 'Aproximado',
+    badgePageLabel: 'Solo la página {page}',
+    badgeMissingLabel: 'No hallado',
+  }
+  const anchored = quoted([quad, words])
+  const page = { id: 'p', source: sha, page: 2, quote: 'median follow-up' }
+  const nothing = { id: 'n', source: sha, quote: 'deaths' }
+  for (const [place, props, badge] of [
+    [anchored, {}, 'positive: Exacto'],
+    [anchored, { resolution: 'approximate' }, 'caution: Aproximado'],
+    [page, {}, 'caution: Solo la página 2'],
+    [nothing, {}, 'problem: No hallado'],
+  ])
+    assert.deepEqual(badgesIn(excerpt(place, { ...spoken, ...props })), [badge])
+  assert.match(
+    excerpt(page),
+    /<p class="mc-excerpt-words mc-excerpt-said">Only page 2 was found, not the words(<!-- -->)? <q class="mc-excerpt-sought">median follow-up<\/q><\/p>/,
+  )
+  assert.match(
+    excerpt(nothing),
+    /Nothing in this paper matches(<!-- -->)? <q class="mc-excerpt-sought">deaths<\/q><\/p>/,
+  )
+  // Words that were found are the quote's, and never sought.
+  assert.doesNotMatch(
+    excerpt({ ...anchored, quote: 'deaths' }),
+    /mc-excerpt-sought/,
+  )
+})
+
+const evidence = {
+  sources: [cite],
+  places: [
+    quoted([quad, words], { id: 'found' }),
+    { id: 'page', source: sha, page: 2 },
+    { id: 'page-late', source: sha, page: 5 },
+    { id: 'gone', source: sha },
+  ],
+  subjects: ['found', 'page', 'pages', 'gone', 'unlinked'].map((id) => ({
+    id,
+    text: id,
+  })),
+  links: [
+    { subject: 'found', place: 'found' },
+    { subject: 'found', place: 'gone' },
+    { subject: 'page', place: 'page' },
+    { subject: 'page', place: 'gone' },
+    { subject: 'pages', place: 'page-late' },
+    { subject: 'pages', place: 'page' },
+    { subject: 'gone', place: 'gone' },
+  ],
+}
+
+test('a SourceRef is a button named by its words and described by its summary before any hover, or a plain text with no place', () => {
+  const ref = (props) =>
+    renderToString(
+      h(ui.SourceRef, { evidence, subject: 'found', ...props }, 'the odds'),
+    )
+  const summary = (props) => {
+    const html = ref(props)
+    const id = /<button[^>]* aria-describedby="([^" ]+)"/.exec(html)?.[1]
+    return new RegExp(
+      `<span id="${id}" class="mc-source-ref-said">([^<]*)</span>`,
+    ).exec(html)?.[1]
+  }
+  const html = ref()
+  assert.match(html, /^<button [^>]*type="button"/)
+  assert.match(html, /aria-haspopup="dialog"[^>]*aria-expanded="false"/)
+  assert.doesNotMatch(html, /aria-label|role="dialog"|<script/)
+  assert.equal(text(html.replace(/<span id.*$/, '')), 'the odds')
+  // Places count when they were found, and a place that was not is no place.
+  assert.equal(summary(), '1 place')
+  assert.equal(summary({ subject: 'page' }), 'page 2 only, no exact place')
+  assert.equal(summary({ subject: 'pages' }), 'page 2, 5 only, no exact place')
+  assert.equal(summary({ subject: 'gone' }), 'not found in the paper')
+  assert.equal(
+    summary({ summaryOneLabel: 'un lugar', moreLabel: 'y {count} más' }),
+    'un lugar',
+  )
+  assert.equal(summary({ subject: 'gone', summaryMissingLabel: 'no' }), 'no')
+  assert.match(ref({ href: '#there' }), /^<a [^>]*href="#there"/)
+  assert.equal(ref({ subject: 'unlinked' }), 'the odds')
+})
+
+test('a SourceRef of the note look draws its children as a bracketed superscript and is named by its label', () => {
+  const html = renderToString(
+    h(
+      ui.SourceRef,
+      { evidence, subject: 'found', look: 'note', label: 'Note 1' },
+      '1',
+    ),
+  )
+  assert.match(html, /<button [^>]*aria-label="Note 1"/)
+  assert.match(
+    html,
+    /<sup class="mc-source-ref-note">\[(<!-- -->)?1(<!-- -->)?\]<\/sup>/,
+  )
+})
+
 test('a CommentThread renders its subject as a heading and its comments in time order; read-only it has no form, open with onReply a labelled box, resolved a native fold', () => {
   const sample = { kind: 'person', name: 'B. Sample' }
   const comments = [

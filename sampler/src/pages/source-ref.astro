@@ -1,0 +1,127 @@
+---
+import { SourceRef } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { sampleEvidence } from '../evidence/sample'
+
+export const shows = ['SourceRef']
+export const rule =
+  "SourceRef carries the words of a claim's or value's evidence, says in words and by its underline whether the paper holds it, and previews it on hover, focus or a long press; a thing that has a page of its own is an EntityRef."
+
+const evidence = sampleEvidence()
+const text = (id: string) => evidence.subjects.find((s) => s.id === id)!.text
+// The words go as `children`, a prop: an island's slot reaches React as
+// markup, and SourceRef's words are a string. `onOpen` cannot cross into an
+// island either: Survey desk shows it.
+// A subject with no place has no element for an island to watch, so it takes no
+// directive.
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="evidence, subject, children (the words), onOpen, href, look: words | note, label (with note), summaryOneLabel, summaryManyLabel, summaryPageLabel, summaryMissingLabel, moreLabel; and Excerpt's words: pageOnlyLabel, missingLabel, pageLabel, noPageLabel, badgeExactLabel, badgeApproximateLabel, badgePageLabel, badgeMissingLabel"
+>
+  <Fragment slot="variants">
+    <Example id="claim" title="A claim with three places">
+      <p>
+        <SourceRef
+          client:visible
+          evidence={evidence}
+          subject="claim-risk"
+          children={text('claim-risk')}
+        /> Its preview shows two of the three.
+      </p>
+    </Example>
+    <Example id="value" title="A value with one place">
+      <p>
+        The cohort held
+        <SourceRef
+          client:visible
+          evidence={evidence}
+          subject="value-cohort"
+          children={text('value-cohort')}
+        /> patients.
+      </p>
+    </Example>
+    <Example id="note" title="A note's number">
+      <p>
+        A halved rate<SourceRef
+          client:visible
+          evidence={evidence}
+          subject="claim-dose"
+          look="note"
+          label="Note 1"
+          children="1"
+        />, among carriers.
+      </p>
+    </Example>
+    <Example id="page-only" title="Only the page was found">
+      <p>
+        <SourceRef
+          client:visible
+          evidence={evidence}
+          subject="claim-followup"
+          children={text('claim-followup')}
+        />
+      </p>
+    </Example>
+    <Example id="missing" title="Nothing was found">
+      <p>
+        Toxicity-related deaths were
+        <SourceRef
+          client:visible
+          evidence={evidence}
+          subject="value-deaths"
+          children={text('value-deaths')}
+        />.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="href" title="Given an href, a link">
+      <p>
+        The adjusted odds ratio was
+        <SourceRef
+          client:visible
+          evidence={evidence}
+          subject="value-or"
+          href="#href"
+          children={text('value-or')}
+        />.
+      </p>
+    </Example>
+    <Example id="nowhere" title="With nowhere to open, activating shows the preview">
+      <p>
+        Activate
+        <SourceRef
+          client:visible
+          evidence={evidence}
+          subject="value-carriers"
+          children={text('value-carriers')}
+        /> to open what hover shows.
+      </p>
+    </Example>
+    <Example id="no-place" title="A subject with no place is plain text">
+      <p>
+        Nothing cites
+        <SourceRef
+          evidence={evidence}
+          subject="claim-unsourced"
+          children="this sentence"
+        />, so it is not a button.
+      </p>
+    </Example>
+    <Example id="no-js" title="Before hydration">
+      <p>
+        With no directive it is a button, its summary said in its description;
+        the preview opens once hydrated:
+        <SourceRef
+          evidence={evidence}
+          subject="value-carriers"
+          children={text('value-carriers')}
+        />.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>

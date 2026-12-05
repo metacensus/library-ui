@@ -140,6 +140,7 @@ export {
 } from './navigation/app/display.js'
 export { Excerpt } from './evidence/Excerpt.js'
 export { MatchBadge } from './evidence/MatchBadge.js'
+export { SourceRef } from './evidence/app/SourceRef.js'
 export {
   resolutionOf,
   type Evidence,
