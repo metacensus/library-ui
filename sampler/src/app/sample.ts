@@ -344,21 +344,15 @@ export function regionRates(survey: Survey) {
 }
 
 /** What the survey's questionnaire states of its summary: its country and
- *  responses, located on the paper's first two marks, and its year on page 1,
- *  where only the words sought are known. */
+ *  year on the paper's first mark, its year again on page 1, where only the
+ *  words sought are known, its responses on the second mark, and the census it
+ *  is weighted to, which the paper does not state. */
 export function evidenceOf(survey: Survey): Evidence {
   const paper = papers.find((p) => p.id === survey.paper)!
   const source = paper.sha256
-  const [country, responses] = paper.marks
-  const subjects = [
-    { id: 'country', label: 'Country', text: survey.country },
-    { id: 'year', label: 'Year', text: String(survey.year) },
-    {
-      id: 'responses',
-      label: 'Responses',
-      text: survey.responses.toLocaleString('en'),
-    },
-  ]
+  const [cover, responses] = paper.marks
+  const year = String(survey.year)
+  const weighting = `the ${year} census`
   return {
     sources: [
       {
@@ -369,19 +363,34 @@ export function evidenceOf(survey: Survey): Evidence {
       },
     ],
     places: [
-      { id: 'questionnaire-country', source, anchor: country!.anchor },
-      {
-        id: 'questionnaire-year',
-        source,
-        page: 1,
-        quote: String(survey.year),
-      },
+      { id: 'questionnaire-cover', source, anchor: cover!.anchor },
+      { id: 'questionnaire-year', source, page: 1, quote: year },
       { id: 'questionnaire-responses', source, anchor: responses!.anchor },
+      {
+        id: 'questionnaire-weighting',
+        source,
+        quote: `weighted to ${weighting}`,
+      },
     ],
-    subjects,
-    links: subjects.map(({ id }) => ({
-      subject: id,
-      place: `questionnaire-${id}`,
+    subjects: [
+      { id: 'country', label: 'Country', text: survey.country },
+      { id: 'year', label: 'Year', text: year },
+      {
+        id: 'responses',
+        label: 'Responses',
+        text: survey.responses.toLocaleString('en'),
+      },
+      { id: 'weighting', label: 'Weighted to', text: weighting },
+    ],
+    links: [
+      ['country', 'questionnaire-cover'],
+      ['year', 'questionnaire-cover'],
+      ['year', 'questionnaire-year'],
+      ['responses', 'questionnaire-responses'],
+      ['weighting', 'questionnaire-weighting'],
+    ].map(([subject, place]) => ({
+      subject: subject!,
+      place: place!,
       relation: 'locates',
     })),
   }

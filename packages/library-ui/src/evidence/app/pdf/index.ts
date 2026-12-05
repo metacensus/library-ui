@@ -8,6 +8,7 @@ export { configurePdf } from './assets.js'
 export { findInPdf } from './find.js'
 export { PdfPage } from './PdfPage.js'
 export { PdfReader } from './PdfReader.js'
+export { ReviewLayout } from './ReviewLayout.js'
 
 export type PdfMark = {
   id: string

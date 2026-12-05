@@ -1,0 +1,49 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import ReviewSampler from '../evidence/ReviewSampler'
+
+export const shows = ['pdf/ReviewLayout']
+export const rule =
+  'ReviewLayout sets a review beside its paper, where opening a SourceRef shows its places and what else cites them; a paper alone is a PdfReader, and a review with no paper is its SourceRefs previewing.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="evidence, children (the work), label, storageKey, open, onOpenChange, className, paperLabel, hintLabel, positionLabel, previousLabel, nextLabel, alsoCitedLabel, noPaperLabel, closeLabel; and SourceRef's words"
+>
+  <Fragment slot="variants">
+    <Example id="review" title="A short review beside its paper">
+      <p class="note">
+        Open a reference: its places are marked in the paper, the current one heavier. The first claim has a place in a second paper; Next steps there.
+      </p>
+      <ReviewSampler client:only="react" />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Narrow, the paper in a Drawer">
+      <p class="note">In 22rem the work stands alone, and opening a reference opens the paper in a Drawer.</p>
+      <div class="review-narrow">
+        <ReviewSampler client:only="react" />
+      </div>
+    </Example>
+    <Example id="no-paper" title="A source with no copy to show">
+      <ReviewSampler client:only="react" paperless />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .review-sampler {
+    height: 32rem;
+  }
+  .review-narrow {
+    width: 22rem;
+    max-width: 100%;
+  }
+  .review-work {
+    padding: 0.75rem;
+  }
+</style>

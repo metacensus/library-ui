@@ -258,4 +258,73 @@
   .mc-pdf-text[data-main-rotation='270'] {
     transform: rotate(270deg) translateX(-100%);
   }
+
+  /* ReviewLayout: the work beside a pane holding a strip over the paper; the
+     Drawer, where the work stands alone, holds the same pane. */
+  .mc-review-layout {
+    block-size: 100%;
+  }
+  .mc-review-work {
+    block-size: 100%;
+    overflow: auto;
+  }
+  .mc-review-work:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  .mc-drawer.mc-review-drawer {
+    width: min(40rem, calc(100vw - 1rem));
+  }
+  .mc-review-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    block-size: 100%;
+    min-block-size: 0;
+    padding: 0.75rem;
+    box-sizing: border-box;
+  }
+  .mc-review-strip {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-block-size: 50%;
+    overflow: auto;
+  }
+  .mc-review-strip p {
+    margin: 0;
+  }
+  .mc-review-subject {
+    font-weight: 600;
+  }
+  .mc-review-subject:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-review-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .mc-review-position {
+    margin-inline-end: auto;
+  }
+  .mc-review-paper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-block-size: 0;
+  }
+  .mc-review-source {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
+  .mc-review-reader {
+    flex: 1;
+    border: 1px solid var(--mc-hairline);
+  }
 }
