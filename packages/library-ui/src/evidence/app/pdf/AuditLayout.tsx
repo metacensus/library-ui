@@ -112,19 +112,20 @@ export function AuditLayout(props: AuditLayoutProps) {
   const said = saidOf(subject)
   const places = placesOf(evidence, open)
   const activated = evidence.places.find(({ id }) => id === placeId)
+  const paperOf = (sha?: string) =>
+    evidence.sources.find(({ sha256 }) => sha256 === sha) ??
+    evidence.sources.find(({ pdf }) => pdf)
+  // What the paper of the subject's place says, read before judging the rest.
+  const landed = useLanded(evidence, paperOf(activated?.source ?? source))
   // An open subject with no located place scrolls to its first page-only one.
   const pageOnly = activated
     ? undefined
-    : places.find((place) => resolutionOf(place) === 'page')
+    : places.find((place) => resolutionOf(place, landed[place.id]) === 'page')
   const goal = activated ?? pageOnly
-  const shown =
-    evidence.sources.find(
-      ({ sha256 }) => sha256 === (goal?.source ?? source),
-    ) ?? evidence.sources.find(({ pdf }) => pdf)
+  const shown = paperOf(goal?.source ?? source)
   const known = pageOnly
     ? knownPageLabel.replace('{page}', String(pageOf(pageOnly)))
     : knownNothingLabel
-  const landed = useLanded(evidence, shown)
   const resolution = goal && resolutionOf(goal, landed[goal.id])
 
   const show = (id: string) => {

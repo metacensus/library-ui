@@ -152,6 +152,16 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
+const axe = async (page: Page) =>
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .disableRules(['aria-dialog-name'])
+        .analyze()
+    ).violations,
+  ).toEqual([])
+
 test('one Card per subject at the level, its tags each place’s MatchBadge, and every anchored place of the paper shown a quiet mark', async ({
   page,
 }) => {
@@ -307,6 +317,11 @@ test('a place the reader reanchors or orphans lowers its card’s badge', async 
     card(page, 'a place that went').locator('.mc-status-chip'),
   ).toHaveText('Page 2 only')
   await expect(mark(page, 'moved')).toHaveCount(1)
+  await showIn(page, 'a place that went').click()
+  await expect(strip(page).locator('[aria-live] p')).toHaveText(
+    'Only page 2 is known for a place that went.',
+  )
+  await expect(page.locator('.mc-pdf-slot').nth(1)).toBeInViewport()
 })
 
 test('one aria-live element holds the line above the paper', async ({
@@ -463,28 +478,35 @@ for (const scheme of ['light', 'dark'] as const)
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
-    const axe = async () =>
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
     await show(page)
-    await axe()
+    await axe(page)
     await showIn(page, 'three places').click()
     await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
+    await axe(page)
     await press(page, 'a1', 'enter')
-    await axe()
+    await axe(page)
     await page.setViewportSize({ width: 375, height: 812 })
     await show(page, { width: 343, height: 600 })
     await showIn(page, 'three places').click()
     await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
     await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
+    await axe(page)
+    await press(page, 'a1', 'enter')
+    await expect(mark(page, 'a1')).toHaveAttribute('aria-current', 'true')
+    await axe(page)
+  })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`axe finds nothing in ${scheme}, on the page-only and nothing-known strips`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await show(page)
+    for (const text of ['a page only', 'nothing found']) {
+      await showIn(page, text).click()
+      await expect(strip(page).locator('[aria-live] p')).toContainText(text)
+      await axe(page)
+    }
   })
 
 test.describe('in Survey desk', () => {
@@ -525,6 +547,20 @@ test.describe('in Survey desk', () => {
     await expect(page.locator('.mc-audit-cited')).toHaveCount(1)
     await expect(card(page, 'Responses')).toHaveClass(/mc-audit-cited/)
   })
+
+  for (const scheme of ['light', 'dark'] as const)
+    test(`axe finds nothing on the Audit tab in ${scheme}, with a fact open`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await axe(page)
+      await showIn(page, 'Country').click()
+      await expect(mark(page, 'questionnaire-cover')).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      await axe(page)
+    })
 
   test('Weighted to has nothing in the paper, and says so', async ({
     page,
