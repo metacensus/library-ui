@@ -52,13 +52,18 @@ const places: { id: string; place: Place; said: string[] }[] = [
   },
   {
     id: 'page',
-    place: { id: 'p', source: sha, page: 2 },
-    said: ['Only page 2 was found, not the words', 'Page 2 only', 'p. 2'],
+    place: { id: 'p', source: sha, page: 2, quote: 'median follow-up' },
+    said: [
+      'Only page 2 was found, not the words',
+      'median follow-up',
+      'Page 2 only',
+      'p. 2',
+    ],
   },
   {
     id: 'missing',
-    place: { id: 'm', source: sha },
-    said: ['Nothing in this paper matches', 'Not found', 'no page'],
+    place: { id: 'm', source: sha, quote: 'deaths' },
+    said: ['Nothing in this paper matches', 'deaths', 'Not found', 'no page'],
   },
 ]
 
@@ -110,6 +115,67 @@ test('each place says its words, how it landed and where it is, in words', async
     await expectSaidInWords(figure, said)
     await expect(figure.locator('figcaption')).toBeVisible()
   }
+})
+
+test('the words sought sit in the sentence, in the primary ink and not bold', async ({
+  page,
+}) => {
+  await mount(page)
+  for (const [id, sought] of [
+    ['page', 'median follow-up'],
+    ['missing', 'deaths'],
+  ] as const) {
+    const q = page.locator(`figure#${id} p.mc-excerpt-said q`)
+    await expect(q).toHaveText(sought)
+    const { ink, weight } = await q.evaluate((el) => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--mc-ink)'
+      document.body.append(probe)
+      return {
+        ink: [getComputedStyle(el).color, getComputedStyle(probe).color],
+        weight: getComputedStyle(el).fontWeight,
+      }
+    })
+    expect(ink[0]).toBe(ink[1])
+    expect(weight).toBe('400')
+  }
+})
+
+test('each badge word is the app’s', async ({ page }) => {
+  await page.evaluate(
+    ({ places, source }) => {
+      const { ui, h, mount } = window.harness
+      const words = {
+        badgeExactLabel: 'Exacto',
+        badgeApproximateLabel: 'Aproximado',
+        badgePageLabel: 'Solo la página {page}',
+        badgeMissingLabel: 'No hallado',
+      }
+      return mount(
+        h(
+          'main',
+          null,
+          ...places.map(({ id, place }) =>
+            h(ui.Excerpt, { key: id, id, place, source, ...words }),
+          ),
+          h(ui.Excerpt, {
+            id: 'lowered',
+            place: places[0]!.place,
+            source,
+            resolution: 'approximate',
+            ...words,
+          }),
+        ),
+      )
+    },
+    { places, source },
+  )
+  const badge = (id: string) =>
+    page.locator(`figure#${id} figcaption .mc-status-chip`)
+  await expect(badge('quote')).toHaveText('Exacto')
+  await expect(badge('lowered')).toHaveText('Aproximado')
+  await expect(badge('page')).toHaveText('Solo la página 2')
+  await expect(badge('missing')).toHaveText('No hallado')
 })
 
 test('the quote reads in the primary ink and its context in the secondary', async ({

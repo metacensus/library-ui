@@ -16,7 +16,7 @@ const [source] = sources
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="place; source; resolution; children; pageOnlyLabel, missingLabel, pageLabel, noPageLabel"
+  props="place; source; resolution; children; pageOnlyLabel, missingLabel, pageLabel, noPageLabel; badgeExactLabel, badgeApproximateLabel, badgePageLabel, badgeMissingLabel"
 >
   <Fragment slot="variants">
     <Example id="quote" title="A quote, with the words around it">
@@ -28,10 +28,10 @@ const [source] = sources
     <Example id="region" title="A region, by what it shows">
       <Excerpt place={at('forest')} source={source} />
     </Example>
-    <Example id="page-only" title="Only the page was found">
+    <Example id="page-only" title="Only the page was found, and the words sought">
       <Excerpt place={at('followup-page')} source={source} />
     </Example>
-    <Example id="missing" title="Nothing was found">
+    <Example id="missing" title="Nothing was found, and the words sought">
       <Excerpt place={at('deaths-missing')} source={source} />
     </Example>
     <Example id="attributed" title="With who found it, as children">
@@ -60,6 +60,13 @@ const [source] = sources
     </Example>
     <Example id="resolution-given" title="A resolution the reader lowered">
       <Excerpt place={at('cohort')} source={source} resolution="approximate" />
+    </Example>
+    <Example id="badge-words" title="Its badge in another language">
+      <Excerpt
+        place={at('tox-rates')}
+        source={source}
+        badgeApproximateLabel="Aproximado"
+      />
     </Example>
   </Fragment>
 </CataloguePage>

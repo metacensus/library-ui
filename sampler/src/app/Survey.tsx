@@ -22,6 +22,7 @@ import {
   PageHeader,
   Select,
   SlidersIcon,
+  SourceRef,
   SplitView,
   StatusLine,
   Tabs,
@@ -34,11 +35,17 @@ import {
   type CompareField,
   type CompareResolution,
 } from '@metacensus/library-ui'
-import { PdfPage, PdfReader } from '@metacensus/library-ui/pdf'
+import {
+  PdfPage,
+  PdfReader,
+  type PdfMark,
+  type PdfTarget,
+} from '@metacensus/library-ui/pdf'
 import { pretendSend, useSave } from '../controls/Cards'
 import { papers } from '../pdf/papers'
 import {
   LICENCES,
+  evidenceOf,
   savedFirst,
   type Person,
   type Survey as SurveyData,
@@ -88,6 +95,42 @@ export default function Survey({
   const steward = people.find((p) => p.id === survey.steward)!
   const paper = papers.find((p) => p.id === survey.paper)!
   const source = { url: `/papers/${paper.file}`, sha256: paper.sha256 }
+  const evidence = useMemo(() => evidenceOf(survey), [survey])
+  const [view, setView] = useState<'summary' | 'questionnaire' | 'details'>(
+    'summary',
+  )
+  const [target, setTarget] = useState<PdfTarget>()
+  const [jump, setJump] = useState(0)
+  const marks = useMemo(
+    () =>
+      evidence.links.flatMap(({ subject, place }): PdfMark[] => {
+        const { id, anchor } = evidence.places.find((p) => p.id === place)!
+        const { label, text } = evidence.subjects.find((s) => s.id === subject)!
+        return anchor ? [{ id, anchor, label: `${label}: ${text}` }] : []
+      }),
+    [evidence],
+  )
+  /** Opens the questionnaire at where it states `subject`: its first mark,
+   *  else its page. */
+  const openAt = (subject: string) => {
+    const places = evidence.links
+      .filter((link) => link.subject === subject)
+      .map(({ place }) => evidence.places.find((p) => p.id === place)!)
+    const anchored = places.find((place) => place.anchor)
+    const page = places.find((place) => place.page !== undefined)?.page
+    setTarget(anchored ? { mark: anchored.id } : { page: page! })
+    setJump(jump + 1)
+    setView('questionnaire')
+    // The Summary panel hides with the ref's button in it.
+    document
+      .querySelector<HTMLElement>('[role="tab"][id$="-tab-questionnaire"]')
+      ?.focus()
+  }
+  const ref = (subject: string, text: string | number) => (
+    <SourceRef evidence={evidence} subject={subject} onOpen={openAt}>
+      {String(text)}
+    </SourceRef>
+  )
   const [given, ...family] = steward.name.split(' ')
   const citation: Citation = {
     title: survey.name,
@@ -124,6 +167,8 @@ export default function Survey({
       />
       <Tabs
         label="View"
+        value={view}
+        onChange={setView}
         panels={[
           {
             value: 'summary',
@@ -138,11 +183,17 @@ export default function Survey({
                   start={
                     <DescriptionList
                       items={[
-                        { label: 'Country', value: survey.country },
-                        { label: 'Year', value: survey.year },
+                        {
+                          label: 'Country',
+                          value: ref('country', survey.country),
+                        },
+                        { label: 'Year', value: ref('year', survey.year) },
                         {
                           label: 'Responses',
-                          value: survey.responses.toLocaleString('en'),
+                          value: ref(
+                            'responses',
+                            survey.responses.toLocaleString('en'),
+                          ),
                         },
                         { label: 'Licence', value: survey.licence },
                         {
@@ -179,7 +230,15 @@ export default function Survey({
           {
             value: 'questionnaire',
             label: 'Questionnaire',
-            panel: <PdfReader source={source} className="app-reader" />,
+            panel: (
+              <PdfReader
+                source={source}
+                marks={marks}
+                target={target}
+                jump={jump}
+                className="app-reader"
+              />
+            ),
           },
           {
             value: 'details',

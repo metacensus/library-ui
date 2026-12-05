@@ -143,7 +143,8 @@ const anchorOf = (
 })
 
 /** The places the paper's generator anchored, a region and a page-only place
- *  and a missing one beside them, and the claims and values that cite them. */
+ *  and a missing one beside them, each with the words sought, and the claims and
+ *  values that cite them. */
 export function sampleEvidence(): Evidence {
   const { sha256 } = paper
   const places: Place[] = Object.entries(paper.anchors).map(([id, a]) => ({
@@ -156,8 +157,17 @@ export function sampleEvidence(): Evidence {
     }),
   }))
   places.push(
-    { id: 'followup-page', source: sha256, page: 2 },
-    { id: 'deaths-missing', source: sha256 },
+    {
+      id: 'followup-page',
+      source: sha256,
+      page: 2,
+      quote: 'median follow-up of 14 months',
+    },
+    {
+      id: 'deaths-missing',
+      source: sha256,
+      quote: 'toxicity-related deaths',
+    },
   )
   const claim = (id: string, text: string): Subject => ({ id, text })
   const value = (id: string, label: string, text: string): Subject => ({
