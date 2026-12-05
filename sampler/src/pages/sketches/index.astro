@@ -19,13 +19,17 @@ const sketches = Object.entries(sources)
 <Sampler title="Sketches">
   <h1>Sketches</h1>
   <p class="note">Proposals to try and critique. None is a shipped element.</p>
-  <ul>
-    {
-      sketches.map(({ title, summary, href }) => (
-        <li>
-          <a href={href}>{title}</a>: {summary}
-        </li>
-      ))
-    }
-  </ul>
+  {
+    sketches.length === 0 ? (
+      <p>There is no sketch to critique right now.</p>
+    ) : (
+      <ul>
+        {sketches.map(({ title, summary, href }) => (
+          <li>
+            <a href={href}>{title}</a>: {summary}
+          </li>
+        ))}
+      </ul>
+    )
+  }
 </Sampler>

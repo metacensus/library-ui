@@ -5,7 +5,7 @@
 import type { Evidence, Link, Place, Subject } from '@metacensus/library-ui'
 import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 
-/** What scripts/evidence-paper.mjs writes beside the paper, less what only the sketch reads. */
+/** What scripts/evidence-paper.mjs writes beside the paper, less its `authors` and `pages`, which nothing here reads. */
 export type EvidencePaper = {
   file: string
   sha256: string
