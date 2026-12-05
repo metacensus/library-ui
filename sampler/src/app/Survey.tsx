@@ -39,6 +39,7 @@ import {
 import {
   PdfPage,
   PdfReader,
+  ReadingLayout,
   ReviewLayout,
   type PdfMark,
 } from '@metacensus/library-ui/pdf'
@@ -98,9 +99,9 @@ export default function Survey({
   const paper = papers.find((p) => p.id === survey.paper)!
   const source = { url: `/papers/${paper.file}`, sha256: paper.sha256 }
   const evidence = useMemo(() => evidenceOf(survey), [survey])
-  const [view, setView] = useState<'summary' | 'questionnaire' | 'details'>(
-    'summary',
-  )
+  const [view, setView] = useState<
+    'summary' | 'report' | 'questionnaire' | 'details'
+  >('summary')
   const [opened, setOpened] = useState<string>()
   const [citing, setCiting] = useState<string>()
   const cited = evidence.places.find((place) => place.id === citing)
@@ -140,6 +141,16 @@ export default function Survey({
   const ref = (subject: string, text: string | number) => (
     <SourceRef evidence={evidence} subject={subject}>
       {String(text)}
+    </SourceRef>
+  )
+  const note = (subject: string, n: number) => (
+    <SourceRef
+      evidence={evidence}
+      subject={subject}
+      look="note"
+      label={`Note ${n}`}
+    >
+      {String(n)}
     </SourceRef>
   )
   const [given, ...family] = steward.name.split(' ')
@@ -237,6 +248,20 @@ export default function Survey({
                     <RegionRates survey={survey} />
                   </section>
                 </>
+              ),
+            },
+            {
+              value: 'report',
+              label: 'Report',
+              panel: (
+                <ReadingLayout evidence={evidence}>
+                  <p>
+                    The survey ran in {survey.year}.{note('year', 1)} It reached{' '}
+                    {survey.responses.toLocaleString('en')} respondents,
+                    {note('responses', 2)} weighted to the {survey.year} census.
+                    {note('weighting', 3)}
+                  </p>
+                </ReadingLayout>
               ),
             },
             {

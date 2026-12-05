@@ -157,7 +157,7 @@ const open = async (page: Page, text: string) => {
   await page.keyboard.press('Enter')
 }
 const strip = (page: Page) => page.locator('.mc-review-strip')
-const steps = (page: Page) => page.locator('.mc-review-steps')
+const steps = (page: Page) => page.locator('.mc-review-head')
 const position = (page: Page) => page.locator('.mc-review-position')
 const mark = (page: Page, id: string) => page.locator(`[data-mark="${id}"]`)
 const scroller = (page: Page) => page.locator('.mc-pdf-scroll')
@@ -175,7 +175,7 @@ test('before anything is open, the pane holds the hint and the paper, with no ma
   )
   await expect(position(page)).toHaveText('')
   await expect(page.locator('.mc-pdf-reader')).toBeVisible()
-  await expect(page.locator('.mc-review-source')).toContainText('Edition one')
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition one')
   await expect(page.locator('.mc-pdf-mark')).toHaveCount(0)
 })
 
@@ -219,17 +219,17 @@ test('Next and Previous step through the places, switch paper where a place is i
   await expect(mark(page, 'a2')).toBeInViewport()
   await next.click()
   await expect(position(page)).toHaveText('Place 3 of 3')
-  await expect(page.locator('.mc-review-source')).toContainText('Hyphens')
+  await expect(page.locator('.mc-paper-source')).toContainText('Hyphens')
   await expect(mark(page, 'b1')).toBeInViewport()
   await expect(page.locator('.mc-pdf-mark')).toHaveCount(1)
   await expect(next).toBeEnabled()
   await next.click()
   await expect(position(page)).toHaveText('Place 1 of 3')
-  await expect(page.locator('.mc-review-source')).toContainText('Edition one')
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition one')
   await expect(mark(page, 'a1')).toBeInViewport()
   await steps(page).getByRole('button', { name: 'Previous' }).click()
   await expect(position(page)).toHaveText('Place 3 of 3')
-  await expect(page.locator('.mc-review-source')).toContainText('Hyphens')
+  await expect(page.locator('.mc-paper-source')).toContainText('Hyphens')
 })
 
 test('a place with only a page scrolls to it and draws no mark', async ({
@@ -276,7 +276,7 @@ test('a place the reader reanchors or orphans lowers its badge in the Excerpt, a
   await lowered('a place that went', 'Page 2 only')
   await open(page, 'a place that moved')
   await expect(strip(page).locator('.mc-status-chip')).toHaveText('Approximate')
-  await expect(page.locator('.mc-review-source')).toContainText('Edition two')
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
   await expect(mark(page, 'moved')).toBeInViewport()
   await open(page, 'a place that went')
   await expect(strip(page).locator('.mc-status-chip')).toHaveText('Page 2 only')
@@ -327,18 +327,32 @@ test('clearing the controlled open shows the hint, though a ref was activated wh
   await expect(position(page)).toHaveText('')
 })
 
-test('the live line says the subject with its place, so two subjects at the same place announce differently', async ({
+test('one live wrapper holds the subject and its place, so two subjects at the same place announce differently', async ({
   page,
 }) => {
   await show(page)
-  const said = page.locator('.mc-review-said')
-  await expect(said).toHaveAttribute('aria-live', 'polite')
-  await expect(said).toHaveAttribute('aria-atomic', 'true')
+  const now = page.locator('.mc-review-now')
+  await expect(strip(page).locator('[aria-live]')).toHaveCount(1)
+  await expect(now).toHaveAttribute('aria-live', 'polite')
+  await expect(now).toHaveAttribute('aria-atomic', 'true')
   await open(page, 'a page only')
-  await expect(said).toHaveText('a page only. Place 1 of 1')
+  await expect(now).toHaveText('a page onlyPlace 1 of 1')
   await open(page, 'nothing found')
+  await expect(now).toHaveText('nothing foundPlace 1 of 1')
+})
+
+test('a subject an app changes starts at its first place, when it comes back', async ({
+  page,
+}) => {
+  await show(page, { props: { open: 'many' } })
+  await steps(page).getByRole('button', { name: 'Next' }).click()
+  await expect(position(page)).toHaveText('Place 2 of 3')
+  await show(page, { again: true, props: { open: 'pager' } })
   await expect(position(page)).toHaveText('Place 1 of 1')
-  await expect(said).toHaveText('nothing found. Place 1 of 1')
+  await show(page, { again: true, props: { open: 'many' } })
+  await expect(position(page)).toHaveText('Place 1 of 3')
+  await expect(mark(page, 'a1')).toHaveAttribute('aria-current', 'true')
+  await expect(mark(page, 'a1')).toBeInViewport()
 })
 
 test('its words, and Excerpt’s and SourceRef’s, are the app’s', async ({
@@ -383,7 +397,7 @@ test('a source with no pdf shows words in place of the paper', async ({
     },
   })
   await ref(page, 'three places').click()
-  await expect(page.locator('.mc-review-paper')).toContainText(
+  await expect(page.locator('.mc-paper')).toContainText(
     'No copy of this paper to show',
   )
   await expect(page.locator('.mc-pdf-reader')).toHaveCount(0)
@@ -497,7 +511,8 @@ test.describe('in Survey desk', () => {
     baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
   })
 
-  const refs = (page: Page) => page.locator('.mc-source-ref')
+  const refs = (page: Page) =>
+    page.locator('.mc-tab-panel').first().locator('.mc-source-ref')
   const summary = (page: Page) => page.getByRole('tab', { name: 'Summary' })
   const questionnaire = (page: Page) =>
     page.getByRole('tab', { name: 'Questionnaire' })
