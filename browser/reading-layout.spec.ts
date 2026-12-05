@@ -148,11 +148,31 @@ const mark = (page: Page, id: string) => page.locator(`[data-mark="${id}"]`)
 /** The Dialog's and the Drawer's own focus settle a task after they open. */
 const settle = (page: Page) =>
   page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)))
-const openPaper = (page: Page, n: number, place = 0) =>
-  dialog(page, n)
+/** Presses "Open the paper here" as a person does, once the crops in view are
+ *  drawn. A crop draws as it nears the view and resizes its figure, moving the
+ *  buttons below it, and a press that starts on one button and ends on another
+ *  clicks neither. */
+async function openPaper(page: Page, n: number, place = 0) {
+  const button = dialog(page, n)
     .getByRole('button', { name: 'Open the paper here' })
     .nth(place)
-    .click()
+  await expect(async () => {
+    await button.scrollIntoViewIfNeeded()
+    expect(
+      await dialog(page, n).evaluate((el) => {
+        const body = el.querySelector('.mc-dialog-body')!
+        const { top, bottom } = body.getBoundingClientRect()
+        return [
+          ...body.querySelectorAll('.mc-pdf-page[aria-busy="true"]'),
+        ].filter((crop) => {
+          const box = crop.getBoundingClientRect()
+          return box.bottom > top && box.top < bottom
+        }).length
+      }),
+    ).toBe(0)
+  }).toPass()
+  await button.click()
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
