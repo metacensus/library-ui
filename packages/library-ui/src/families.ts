@@ -193,6 +193,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   resolutionOf: 'evidence',
   'pdf/PdfPage': 'evidence',
   'pdf/PdfReader': 'evidence',
+  'pdf/ReadingLayout': 'evidence',
   'pdf/ReviewLayout': 'evidence',
   'pdf/configurePdf': 'evidence',
   'pdf/findInPdf': 'evidence',

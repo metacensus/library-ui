@@ -1,0 +1,30 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import ReadingSampler from '../evidence/ReadingSampler'
+
+export const shows = ['pdf/ReadingLayout']
+export const rule =
+  'ReadingLayout keeps a finished report clean, its numbered notes opening their quotes and page crops and the paper only on request; doing a review beside its paper is ReviewLayout.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="evidence, children (the report), openPaperLabel, paperLabel, closeLabel; and Excerpt's words"
+>
+  <Fragment slot="variants">
+    <Example id="report" title="A short report with four notes">
+      <p class="note">
+        Open a note: it shows its quote and a crop of the page, exact, a region, page only or missing. "Open the paper here" opens the paper in a Drawer at that place.
+      </p>
+      <ReadingSampler client:only="react" />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-paper" title="A source with no copy to show">
+      <ReadingSampler client:only="react" paperless />
+    </Example>
+  </Fragment>
+</CataloguePage>

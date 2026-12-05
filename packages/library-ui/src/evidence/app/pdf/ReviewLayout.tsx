@@ -2,14 +2,21 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../../controls/Button.js'
 import { cn } from '../../../foundations/cn.js'
 import { SplitView } from '../../../navigation/app/SplitView.js'
-import { Drawer } from '../../../surfaces/app/Drawer.js'
 import { Excerpt } from '../../Excerpt.js'
-import { pageOf, resolutionOf, type Evidence, type Place } from '../../model.js'
+import { resolutionOf, type Evidence, type Place } from '../../model.js'
 import { Backlinks } from '../Backlinks.js'
 import { LayoutContext, type Layout, type Opening } from '../context.js'
 import type { SourceRefWords } from '../SourceRef.js'
-import { Paper, useLanded, useNarrow } from './pane.js'
-import type { PdfMark, PdfTarget } from './index.js'
+import {
+  Paper,
+  PaperDrawer,
+  placesOf,
+  saidOf,
+  targetOf,
+  useLanded,
+  useNarrow,
+} from './pane.js'
+import type { PdfMark } from './index.js'
 
 type ReviewLayoutProps = SourceRefWords & {
   evidence: Evidence
@@ -19,7 +26,7 @@ type ReviewLayoutProps = SourceRefWords & {
   label: string
   /** SplitView's. */
   storageKey: string
-  /** A subject, controlled; with `onOpenChange`. */
+  /** A subject, controlled when given, `undefined` too; with `onOpenChange`. */
   open?: string
   onOpenChange?: (subject: string) => void
   /** On its root, to size it. */
@@ -35,12 +42,6 @@ type ReviewLayoutProps = SourceRefWords & {
   noPaperLabel?: string
   closeLabel?: string
 }
-
-/** The places a subject links to, once each, in link order. */
-const placesOf = ({ links, places }: Evidence, subject?: string): Place[] =>
-  [...new Set(links.filter((l) => l.subject === subject).map((l) => l.place))]
-    .map((id) => places.find((place) => place.id === id))
-    .filter((place) => place !== undefined)
 
 /** A review beside its paper: the work on the start side, and on the end side
  *  the paper at the place of the subject open, with that place's Excerpt and
@@ -75,16 +76,21 @@ export function ReviewLayout(props: ReviewLayoutProps) {
   const [own, setOwn] = useState<string>()
   const [placeId, setPlaceId] = useState<string>()
   const [jump, setJump] = useState(0)
-  const [drawn, setDrawn] = useState(false)
+  const [opener, setOpener] = useState<HTMLElement>()
   const [focusLine, setFocusLine] = useState(0)
 
   const controlled = 'open' in props
   const subject = evidence.subjects.find(
     (s) => s.id === (controlled ? open : own),
   )
-  const said = subject?.label
-    ? `${subject.label}: ${subject.text}`
-    : subject?.text
+  const said = saidOf(subject)
+  // A subject another app, ref or Backlinks row opened starts at its first place.
+  const [seen, setSeen] = useState(subject?.id)
+  if (seen !== subject?.id) {
+    setSeen(subject?.id)
+    setPlaceId(undefined)
+    setJump((n) => n + 1)
+  }
   const places = placesOf(evidence, subject?.id)
   const current = places.find(({ id }) => id === placeId) ?? places[0]
   const shown =
@@ -92,13 +98,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
     evidence.sources.find((s) => s.pdf)
   const landed = useLanded(evidence, shown)
   const resolution = current && resolutionOf(current, landed[current.id])
-  const page = current && pageOf(current)
-  const target: PdfTarget | undefined =
-    resolution === 'exact' || resolution === 'approximate'
-      ? { mark: current!.id }
-      : resolution === 'page' && page !== undefined
-        ? { page }
-        : undefined
+  const target = current && targetOf(current, resolution!)
   const position = (place: Place) =>
     positionLabel
       .replace('{n}', String(places.indexOf(place) + 1))
@@ -117,12 +117,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
         setJump((n) => n + 1)
         onOpenChange?.(opened)
         if (pane.current?.contains(element)) setFocusLine((n) => n + 1)
-        else if (narrow) {
-          // Focus returns to what held it when the Drawer opened, which a
-          // click leaves on the page in WebKit.
-          element.focus()
-          setDrawn(true)
-        }
+        else if (narrow) setOpener(element)
       },
       current: subject?.id,
       landed: (id) => landed[id],
@@ -130,7 +125,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
     [evidence, onOpenChange, narrow, subject?.id, landed],
   )
   useEffect(() => {
-    if (!narrow) setDrawn(false)
+    if (!narrow) setOpener(undefined)
   }, [narrow])
   useEffect(() => {
     if (focusLine) line.current?.focus()
@@ -161,18 +156,17 @@ export function ReviewLayout(props: ReviewLayoutProps) {
   const paper = (
     <div ref={pane} className="mc-review-pane">
       <div className="mc-review-strip">
-        {subject && current ? (
-          <p ref={line} tabIndex={-1} className="mc-review-subject">
-            {said}
-          </p>
-        ) : (
-          <p>{hintLabel}</p>
-        )}
-        <div className="mc-review-steps">
-          <p className="mc-review-position">{current && position(current)}</p>
-          <p aria-live="polite" aria-atomic="true" className="mc-review-said">
-            {current && `${said}. ${position(current)}`}
-          </p>
+        <div className="mc-review-head">
+          <div aria-live="polite" aria-atomic="true" className="mc-review-now">
+            {subject && current ? (
+              <p ref={line} tabIndex={-1} className="mc-review-subject">
+                {said}
+              </p>
+            ) : (
+              <p>{hintLabel}</p>
+            )}
+            <p className="mc-review-position">{current && position(current)}</p>
+          </div>
           {places.length > 1 && (
             <>
               <Button variant="secondary" onClick={() => step(-1)}>
@@ -222,15 +216,14 @@ export function ReviewLayout(props: ReviewLayoutProps) {
             <section aria-label={label} tabIndex={0} className="mc-review-work">
               {children}
             </section>
-            <Drawer
-              open={drawn}
-              onClose={() => setDrawn(false)}
+            <PaperDrawer
+              opener={opener}
+              onClose={() => setOpener(undefined)}
               label={paperLabel}
               closeLabel={closeLabel}
-              className="mc-review-drawer"
             >
               {paper}
-            </Drawer>
+            </PaperDrawer>
           </>
         ) : (
           <SplitView

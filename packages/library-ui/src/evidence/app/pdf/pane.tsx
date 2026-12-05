@@ -1,10 +1,44 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { Drawer } from '../../../surfaces/app/Drawer.js'
 import type { Landing } from '../../pdf/source.js'
-import type { Evidence, Source } from '../../model.js'
+import type {
+  Evidence,
+  Place,
+  Resolution,
+  Source,
+  Subject,
+} from '../../model.js'
+import { pageOf } from '../../model.js'
 import { open } from './document.js'
 import { PdfReader } from './PdfReader.js'
 import type { PdfMark, PdfTarget } from './index.js'
 import { resolve } from './resolve.js'
+
+/** The places a subject links to, once each, in link order. */
+export const placesOf = (
+  { links, places }: Evidence,
+  subject?: string,
+): Place[] =>
+  [...new Set(links.filter((l) => l.subject === subject).map((l) => l.place))]
+    .map((id) => places.find((place) => place.id === id))
+    .filter((place) => place !== undefined)
+
+/** A subject in words: "label: text", or the sentence. */
+export const saidOf = (subject?: Subject) =>
+  subject?.label ? `${subject.label}: ${subject.text}` : subject?.text
+
+/** Where the paper scrolls to for a place: its mark, its page, or nowhere. */
+export function targetOf(
+  place: Place,
+  resolution: Resolution,
+): PdfTarget | undefined {
+  const page = pageOf(place)
+  return resolution === 'exact' || resolution === 'approximate'
+    ? { mark: place.id }
+    : resolution === 'page' && page !== undefined
+      ? { page }
+      : undefined
+}
 
 /** SplitView's stacking width, which its CSS names in rem: 40rem. */
 const NARROW = 40
@@ -76,9 +110,9 @@ export function Paper({
   noPaperLabel: string
 }) {
   return (
-    <div className="mc-review-paper">
+    <div className="mc-paper">
       {source && (
-        <p className="mc-review-source">
+        <p className="mc-paper-source">
           {source.title} <span>{source.cite}</span>
         </p>
       )}
@@ -90,11 +124,45 @@ export function Paper({
           current={current}
           target={target}
           jump={jump}
-          className="mc-review-reader"
+          className="mc-paper-reader"
         />
       ) : (
         <p>{noPaperLabel}</p>
       )}
     </div>
+  )
+}
+
+/** The paper in a Drawer, open while it holds the `opener` that asked for it.
+ *  A new opener takes focus first, which a click leaves on the page in WebKit,
+ *  so the Drawer returns focus to it on close. */
+export function PaperDrawer({
+  opener,
+  onClose,
+  label,
+  closeLabel,
+  children,
+}: {
+  opener?: HTMLElement
+  onClose: () => void
+  label: string
+  closeLabel: string
+  children: ReactNode
+}) {
+  const [asked, setAsked] = useState(false)
+  useEffect(() => {
+    opener?.focus()
+    setAsked(opener !== undefined)
+  }, [opener])
+  return (
+    <Drawer
+      open={asked && opener !== undefined}
+      onClose={onClose}
+      label={label}
+      closeLabel={closeLabel}
+      className="mc-paper-drawer"
+    >
+      {children}
+    </Drawer>
   )
 }
