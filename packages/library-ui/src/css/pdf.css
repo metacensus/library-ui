@@ -259,8 +259,7 @@
     transform: rotate(270deg) translateX(-100%);
   }
 
-  /* ReviewLayout: the work beside a pane holding a strip over the paper; the
-     Drawer, where the work stands alone, holds the same pane. */
+  /* ReviewLayout */
   .mc-review-layout {
     block-size: 100%;
   }
@@ -310,6 +309,14 @@
   }
   .mc-review-position {
     margin-inline-end: auto;
+  }
+  .mc-review-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .mc-review-paper {
     display: flex;

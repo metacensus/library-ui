@@ -49,24 +49,25 @@ const placesOf = ({ links, places }: Evidence, subject?: string): Place[] =>
  *  and Next step through them, switching paper where a place is in another
  *  source. Under 40rem of its own width the work stands alone and the paper
  *  opens in a Drawer. */
-export function ReviewLayout({
-  evidence,
-  children,
-  label,
-  storageKey,
-  open,
-  onOpenChange,
-  className,
-  paperLabel = 'The paper',
-  hintLabel = 'Open an underlined reference to see where the paper says it.',
-  positionLabel = 'Place {n} of {count}',
-  previousLabel = 'Previous',
-  nextLabel = 'Next',
-  alsoCitedLabel = 'Also cited by',
-  noPaperLabel = 'No copy of this paper to show',
-  closeLabel = 'Close',
-  ...words
-}: ReviewLayoutProps) {
+export function ReviewLayout(props: ReviewLayoutProps) {
+  const {
+    evidence,
+    children,
+    label,
+    storageKey,
+    open,
+    onOpenChange,
+    className,
+    paperLabel = 'The paper',
+    hintLabel = 'Open an underlined reference to see where the paper says it.',
+    positionLabel = 'Place {n} of {count}',
+    previousLabel = 'Previous',
+    nextLabel = 'Next',
+    alsoCitedLabel = 'Also cited by',
+    noPaperLabel = 'No copy of this paper to show',
+    closeLabel = 'Close',
+    ...words
+  } = props
   const root = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLParagraphElement>(null)
@@ -77,7 +78,13 @@ export function ReviewLayout({
   const [drawn, setDrawn] = useState(false)
   const [focusLine, setFocusLine] = useState(0)
 
-  const subject = evidence.subjects.find((s) => s.id === (open ?? own))
+  const controlled = 'open' in props
+  const subject = evidence.subjects.find(
+    (s) => s.id === (controlled ? open : own),
+  )
+  const said = subject?.label
+    ? `${subject.label}: ${subject.text}`
+    : subject?.text
   const places = placesOf(evidence, subject?.id)
   const current = places.find(({ id }) => id === placeId) ?? places[0]
   const shown =
@@ -156,14 +163,15 @@ export function ReviewLayout({
       <div className="mc-review-strip">
         {subject && current ? (
           <p ref={line} tabIndex={-1} className="mc-review-subject">
-            {subject.label ? `${subject.label}: ${subject.text}` : subject.text}
+            {said}
           </p>
         ) : (
           <p>{hintLabel}</p>
         )}
         <div className="mc-review-steps">
-          <p aria-live="polite" className="mc-review-position">
-            {current && position(current)}
+          <p className="mc-review-position">{current && position(current)}</p>
+          <p aria-live="polite" aria-atomic="true" className="mc-review-said">
+            {current && `${said}. ${position(current)}`}
           </p>
           {places.length > 1 && (
             <>

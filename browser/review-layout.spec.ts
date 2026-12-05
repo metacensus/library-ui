@@ -100,11 +100,19 @@ let mounts = 0
  *  by `height`, `props` over its own. */
 async function show(
   page: Page,
-  { width = 1000, height = 700, of = evidence, props = {} } = {} as {
+  {
+    width = 1000,
+    height = 700,
+    of = evidence,
+    props = {},
+    again = false,
+  } = {} as {
     width?: number
     height?: number
     of?: Evidence
     props?: object
+    /** Renders into the mount before, keeping its state. */
+    again?: boolean
   },
 ) {
   await page.evaluate(
@@ -136,7 +144,7 @@ async function show(
         ),
       )
     },
-    { evidence: of, width, height, props, key: ++mounts },
+    { evidence: of, width, height, props, key: again ? mounts : ++mounts },
   )
 }
 
@@ -303,6 +311,34 @@ test('the controlled open shows its subject', async ({ page }) => {
     'a page only',
   )
   await expect(position(page)).toHaveText('Place 1 of 1')
+})
+
+test('clearing the controlled open shows the hint, though a ref was activated while it held another subject', async ({
+  page,
+}) => {
+  await show(page, { props: { open: 'pager' } })
+  await ref(page, 'nothing found').click()
+  await expect(strip(page).locator('.mc-review-subject')).toHaveText(
+    'a page only',
+  )
+  await show(page, { again: true, props: { open: undefined } })
+  await expect(strip(page).locator('.mc-review-subject')).toHaveCount(0)
+  await expect(strip(page)).toContainText('Open an underlined reference')
+  await expect(position(page)).toHaveText('')
+})
+
+test('the live line says the subject with its place, so two subjects at the same place announce differently', async ({
+  page,
+}) => {
+  await show(page)
+  const said = page.locator('.mc-review-said')
+  await expect(said).toHaveAttribute('aria-live', 'polite')
+  await expect(said).toHaveAttribute('aria-atomic', 'true')
+  await open(page, 'a page only')
+  await expect(said).toHaveText('a page only. Place 1 of 1')
+  await open(page, 'nothing found')
+  await expect(position(page)).toHaveText('Place 1 of 1')
+  await expect(said).toHaveText('nothing found. Place 1 of 1')
 })
 
 test('its words, and Excerpt’s and SourceRef’s, are the app’s', async ({

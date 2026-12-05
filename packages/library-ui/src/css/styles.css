@@ -2762,8 +2762,7 @@
     font-size: 0.875rem;
   }
 
-  /* Backlinks: a label over the subjects that cite a place, each followed by
-     its relation. */
+  /* Backlinks */
   .mc-backlinks {
     display: flex;
     flex-direction: column;

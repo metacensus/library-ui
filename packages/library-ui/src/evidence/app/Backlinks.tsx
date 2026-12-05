@@ -10,7 +10,6 @@ type BacklinksProps = SourceRefWords & {
   except?: string
   /** Names the list: 'Also cited by'. */
   label: string
-  /** Default: the layout it sits in, else the row's preview opens. */
   onOpen?: (subject: string) => void
 }
 

@@ -110,7 +110,7 @@ export default function Survey({
     () =>
       evidence.places.flatMap((place): PdfMark[] => {
         if (!place.anchor) return []
-        const cited = new Set(
+        const labels = new Set(
           evidence.links
             .filter((link) => link.place === place.id)
             .map(
@@ -119,7 +119,7 @@ export default function Survey({
             ),
         )
         return [
-          { id: place.id, anchor: place.anchor, label: [...cited].join(', ') },
+          { id: place.id, anchor: place.anchor, label: [...labels].join(', ') },
         ]
       }),
     [evidence],
