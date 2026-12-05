@@ -2712,8 +2712,7 @@
     font-size: 0.875rem;
   }
 
-  /* SourceRef: the words that carry evidence, underlined in the style of
-     where it is: solid, dashed for a page only, dotted for nothing found. */
+  /* SourceRef */
   .mc-source-ref {
     padding: 0;
     border: 0;

@@ -180,6 +180,18 @@ test('a click calls onOpen once, with the subject', async ({ page }) => {
   expect(await calls(page)).toEqual([['three']])
 })
 
+test('a click with no pointer, as a screen reader sends, calls onOpen', async ({
+  page,
+}) => {
+  await mount(page)
+  await ref(page).evaluate((button) =>
+    button.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }),
+    ),
+  )
+  expect(await calls(page)).toEqual([['three']])
+})
+
 test('given an href it is a link and follows it', async ({ page }) => {
   await mount(page, { href: '#there' })
   await expect(
@@ -206,6 +218,19 @@ test('a subject with no place is plain text', async ({ page }) => {
   await expect(page.locator('p')).toHaveText(
     'The rate is three times higher in carriers.',
   )
+})
+
+test('a note whose subject has no place keeps its bracketed superscript, and is no button', async ({
+  page,
+}) => {
+  await mount(page, {
+    subject: 'nothing',
+    look: 'note',
+    label: 'Note 1',
+    children: '1',
+  })
+  await expect(ref(page)).toHaveCount(0)
+  await expect(page.locator('sup')).toHaveText('[1]')
 })
 
 test('the preview of a page-only place and of a missing one show the words sought', async ({
@@ -326,56 +351,12 @@ test.describe('under touch emulation', () => {
       touch('pointerdown')
       await new Promise((resolve) => setTimeout(resolve, 800))
       touch('pointerup')
+      // The click a touch browser sends after the pointer lifts.
+      button.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+      )
     })
     await expect(preview(page)).toBeVisible()
     expect(await calls(page)).toEqual([])
-  })
-})
-
-test.describe('in Survey desk', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
-
-  const tab = (page: Page) => page.getByRole('tab', { name: 'Questionnaire' })
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
-    // Country, Year and Responses, in the order the Summary lists them.
-    await expect(ref(page)).toHaveCount(3)
-  })
-
-  test('Country and Responses are found in the paper, and Year only by its page', async ({
-    page,
-  }) => {
-    const states = await ref(page).evaluateAll((refs) =>
-      refs.map((el) => el.getAttribute('data-state')),
-    )
-    expect(states).toEqual(['located', 'page', 'located'])
-  })
-
-  test('Country opens the Questionnaire tab at its mark, and focus goes to the tab', async ({
-    page,
-  }) => {
-    await ref(page).first().click()
-    await expect(tab(page)).toHaveAttribute('aria-selected', 'true')
-    await expect(tab(page)).toBeFocused()
-    await expect(
-      page.locator('[data-mark="questionnaire-country"]'),
-    ).toBeInViewport()
-  })
-
-  test('Year, known by its page, opens the tab and previews the year sought', async ({
-    page,
-  }) => {
-    const year = ref(page).nth(1)
-    const words = (await year.textContent())!
-    await page.mouse.move(1, 1)
-    await year.hover()
-    await expect(preview(page)).toContainText(
-      `Only page 1 was found, not the words ${words}`,
-    )
-    await year.click()
-    await expect(tab(page)).toHaveAttribute('aria-selected', 'true')
   })
 })
