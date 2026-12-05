@@ -149,6 +149,29 @@ for (const path of ['/button', '/apps/survey-desk/', '/sketches/']) {
   })
 }
 
+// The index lists the sketches the build made, or says there is none.
+test('/sketches/ links each sketch page, or says there is none', async ({
+  page,
+}) => {
+  const built = pages
+    .filter((path) => path.startsWith('/sketches/') && path !== '/sketches/')
+    .map((path) => path.replace(/(\.html|\/)$/, ''))
+  await page.goto('/sketches/')
+  const links = page.locator('main li > a')
+  if (built.length === 0) {
+    await expect(links).toHaveCount(0)
+    await expect(page.locator('main')).toContainText(
+      'There is no sketch to critique right now.',
+    )
+  } else {
+    expect(
+      await links.evaluateAll((anchors) =>
+        anchors.map((a) => a.getAttribute('href')).sort(),
+      ),
+    ).toEqual(built)
+  }
+})
+
 // The three modes differ in fill and in edge, so none is mistaken for another.
 test('each mode’s banner differs in fill and in edge', async ({ page }) => {
   const looks: { fill: string; edge: string }[] = []
