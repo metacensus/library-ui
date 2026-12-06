@@ -59,37 +59,48 @@ export function useNarrow(ref: RefObject<Element | null>) {
   return narrow
 }
 
-/** Where each anchored place of the paper shown landed in the file in hand,
- *  kept for the layout's life so a lowered badge stays lowered once the paper
+/** Where each anchored place of the papers given landed in the file in hand,
+ *  kept for the layout's life so a lowered badge stays lowered once a paper
  *  switches away. */
-export function useLanded(evidence: Evidence, shown?: Source) {
+export function useLanded(
+  evidence: Evidence,
+  ...papers: (Source | undefined)[]
+) {
   const [landed, setLanded] = useState<Record<string, Landing>>({})
+  const key = [
+    ...new Set(papers.flatMap((paper) => (paper?.pdf ? [paper.sha256] : []))),
+  ]
+    .sort()
+    .join()
   useEffect(() => {
-    if (!shown?.pdf) return
-    const marks = evidence.places.flatMap(
-      ({ id, source, anchor }): PdfMark[] =>
-        source === shown.sha256 && anchor ? [{ id, anchor, label: id }] : [],
-    )
-    if (!marks.length) return
-    const lease = open(shown.pdf)
     let live = true
-    Promise.all([lease.document, lease.sha256])
-      .then(([document, sha256]) => resolve(marks, document, sha256))
-      .then(
-        (resolutions) =>
-          live &&
-          setLanded((all) => ({
-            ...all,
-            ...Object.fromEntries(resolutions.map((r) => [r.id, r.status])),
-          })),
-        // The reader beside it says why the paper did not open.
-        () => {},
+    const leases = evidence.sources.flatMap((source) => {
+      if (!source.pdf || !key.split(',').includes(source.sha256)) return []
+      const marks = evidence.places.flatMap(
+        ({ id, source: sha256, anchor }): PdfMark[] =>
+          sha256 === source.sha256 && anchor ? [{ id, anchor, label: id }] : [],
       )
+      if (!marks.length) return []
+      const lease = open(source.pdf)
+      Promise.all([lease.document, lease.sha256])
+        .then(([document, sha256]) => resolve(marks, document, sha256))
+        .then(
+          (resolutions) =>
+            live &&
+            setLanded((all) => ({
+              ...all,
+              ...Object.fromEntries(resolutions.map((r) => [r.id, r.status])),
+            })),
+          // The reader beside it says why the paper did not open.
+          () => {},
+        )
+      return [lease]
+    })
     return () => {
       live = false
-      lease.release()
+      for (const lease of leases) lease.release()
     }
-  }, [evidence, shown])
+  }, [evidence, key])
   return landed
 }
 

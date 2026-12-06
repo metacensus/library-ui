@@ -12,12 +12,12 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="evidence, label, level, storageKey, source, className, paperLabel, hintLabel, showLabel, citedLabel, knownPageLabel, knownNothingLabel, noPaperLabel, closeLabel; and SourceRef's words"
+  props="evidence, label, level, storageKey, source, className, paperLabel, hintLabel, showLabel, citedLabel, knownPageLabel, knownNothingLabel, markLabel, uncitedLabel, placeLabel, noPaperLabel, closeLabel; and SourceRef's words"
 >
   <Fragment slot="variants">
     <Example id="audit" title="A review's facts beside their paper">
       <p class="note">
-        Hover a card to fill its places. "Show in the paper" scrolls to its first place; one card has only a page and one has nothing. Activate a mark to see what cites it.
+        Hover a card to fill its places. "Show in the paper" scrolls to its first place; one card has only a page and one has nothing. Activate a mark and the line above the paper says what it is and how many cite it.
       </p>
       <AuditSampler client:only="react" />
     </Example>
