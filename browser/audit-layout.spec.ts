@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
-import { annotation, corpus, sha256 } from './targets.js'
+import { expectSaidInWords } from './rules/words.js'
+import { annotation, anchor, corpus, sha256 } from './targets.js'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -92,6 +93,27 @@ const evidence: Evidence = {
     { subject: 'moves', place: 'moved' },
     { subject: 'drops', place: 'dropped' },
   ],
+}
+
+/** `of` with `a2` cited by nothing, as `place` if given. */
+const uncited = (place?: Place, of = evidence): Evidence => ({
+  ...of,
+  places: of.places.map((p) => (p.id === 'a2' && place ? place : p)),
+  links: of.links.filter(({ place }) => place !== 'a2'),
+})
+
+/** A subject whose only place is a page of edition two. */
+const twoPager: Evidence = {
+  ...evidence,
+  places: [
+    ...evidence.places,
+    { id: 'pager-two', source: two.sha256, page: 2, quote: 'pages' },
+  ],
+  subjects: [
+    ...evidence.subjects,
+    { id: 'pager-two', text: 'a page of edition two' },
+  ],
+  links: [...evidence.links, { subject: 'pager-two', place: 'pager-two' }],
 }
 
 let mounts = 0
@@ -285,7 +307,9 @@ for (const by of ['click', 'enter'] as const)
     await expect(card(page, 'three places')).toHaveClass(/mc-audit-cited/)
     await expect(card(page, 'a page only')).not.toHaveClass(/mc-audit-cited/)
     await expect(page.locator('.mc-audit-open')).toHaveCount(0)
-    await expect(strip(page)).toContainText('Hover a card to light its places')
+    await expect(strip(page).locator('[aria-live] p')).toHaveText(
+      'final: cited by 2',
+    )
     await cited(page)
       .getByRole('button', { name: 'A claim that cites the first place' })
       .click()
@@ -304,6 +328,79 @@ for (const by of ['click', 'enter'] as const)
       }),
     ).toHaveAttribute('aria-current', 'true')
   })
+
+test('an uncited mark is named in words that say nothing cites it, never its id, and pressing it says so', async ({
+  page,
+}) => {
+  const { page: on, points, text } = one.targets[1]!
+  const places: [Place | undefined, string][] = [
+    [undefined, text],
+    [
+      {
+        id: 'a2',
+        source: one.sha256,
+        describes: 'A chart of doses',
+        anchor: anchor(one.sha256, on, points),
+      },
+      'A chart of doses',
+    ],
+    [
+      { id: 'a2', source: one.sha256, anchor: anchor(one.sha256, on, points) },
+      `Place on page ${on}`,
+    ],
+  ]
+  for (const [place, words] of places) {
+    await show(page, { of: uncited(place) })
+    const name = `${words}: cited by nothing`
+    await expect(mark(page, 'a2')).toHaveAccessibleName(name)
+    await expectSaidInWords(mark(page, 'a2'), 'cited by nothing')
+    await expect(mark(page, 'a1')).toHaveAccessibleName(
+      'Many, A claim that cites the first place',
+    )
+    await press(page, 'a2', 'enter')
+    await expect(strip(page).locator('[aria-live] p')).toHaveText(name)
+    await expect(cited(page)).toHaveCount(0)
+  }
+})
+
+test('a page-only subject in a second paper shows it, and its badges lower there', async ({
+  page,
+}) => {
+  await show(page, { of: twoPager })
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition one')
+  await showIn(page, 'a page of edition two').click()
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+  await expect(strip(page).locator('[aria-live] p')).toHaveText(
+    'Only page 2 is known for a page of edition two.',
+  )
+  await expect(
+    card(page, 'a place that moved').locator('.mc-status-chip'),
+  ).toHaveText('Approximate')
+  await expect(
+    card(page, 'a place that went').locator('.mc-status-chip'),
+  ).toHaveText('Page 2 only')
+  await expect(page.locator('.mc-pdf-slot').nth(1)).toBeInViewport()
+})
+
+test('a subject nothing locates leaves the paper that was shown', async ({
+  page,
+}) => {
+  await show(page, { of: twoPager })
+  await showIn(page, 'a place that moved').click()
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+  await press(page, 'moved', 'enter')
+  await expect(mark(page, 'moved')).toHaveAttribute('aria-current', 'true')
+  await showIn(page, 'nothing found').click()
+  await expect(strip(page).locator('[aria-live] p')).toHaveText(
+    'Nothing in the paper is known for nothing found.',
+  )
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+  await showIn(page, 'three places').click()
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition one')
+  await showIn(page, 'a page of edition two').click()
+  await showIn(page, 'nothing found').click()
+  await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+})
 
 test('a place the reader reanchors or orphans lowers its card’s badge', async ({
   page,
@@ -344,6 +441,9 @@ test('its words, and Excerpt’s and SourceRef’s, are the app’s', async ({
       citedLabel: 'Citado por',
       knownPageLabel: 'Solo la página {page} de {subject}.',
       knownNothingLabel: 'Nada de {subject}.',
+      markLabel: '{place}, {count} la citan.',
+      uncitedLabel: '{place}, nadie la cita.',
+      placeLabel: 'Lugar de la página {page}',
       badgeExactLabel: 'Exacto',
     },
   })
@@ -365,6 +465,27 @@ test('its words, and Excerpt’s and SourceRef’s, are the app’s', async ({
   await expect(
     strip(page).getByRole('list', { name: 'Citado por' }),
   ).toBeVisible()
+  await press(page, 'a1', 'enter')
+  await expect(strip(page).locator('[aria-live] p')).toHaveText(
+    'final, 2 la citan.',
+  )
+})
+
+test('its words for an uncited mark are the app’s', async ({ page }) => {
+  await show(page, {
+    of: uncited({
+      id: 'a2',
+      source: one.sha256,
+      anchor: anchor(one.sha256, one.targets[1]!.page, one.targets[1]!.points),
+    }),
+    props: {
+      uncitedLabel: '{place}, nadie la cita.',
+      placeLabel: 'Lugar de la página {page}',
+    },
+  })
+  await expect(mark(page, 'a2')).toHaveAccessibleName(
+    `Lugar de la página ${one.targets[1]!.page}, nadie la cita.`,
+  )
 })
 
 test('a source with no pdf shows words in place of the paper', async ({
@@ -453,6 +574,11 @@ test.describe('at 375px', () => {
     await showIn(page, 'three places').click()
     await expect(drawer(page)).toBeVisible()
     expect(await sideways()).toBe(false)
+    await press(page, 'a1', 'enter')
+    await expect(drawer(page).locator('[aria-live] p')).toHaveText(
+      'final: cited by 2',
+    )
+    expect(await sideways()).toBe(false)
   })
 
   test('widening with the Drawer open closes it and shows the same subject beside the cards', async ({
@@ -507,6 +633,25 @@ for (const scheme of ['light', 'dark'] as const)
       await expect(strip(page).locator('[aria-live] p')).toContainText(text)
       await axe(page)
     }
+  })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`axe finds nothing in ${scheme}, on an uncited mark’s line and a paper kept`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await show(page, { of: uncited(undefined, twoPager) })
+    await press(page, 'a2', 'enter')
+    await expect(strip(page).locator('[aria-live] p')).toContainText(
+      'cited by nothing',
+    )
+    await axe(page)
+    await showIn(page, 'a page of edition two').click()
+    await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+    await axe(page)
+    await showIn(page, 'nothing found').click()
+    await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+    await axe(page)
   })
 
 test.describe('in Survey desk', () => {

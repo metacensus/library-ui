@@ -7,8 +7,10 @@ import { Excerpt } from '../../Excerpt.js'
 import { MatchBadge } from '../../MatchBadge.js'
 import {
   pageOf,
+  quoteOf,
   resolutionOf,
   type Evidence,
+  type Place,
   type Resolution,
 } from '../../model.js'
 import { Backlinks } from '../Backlinks.js'
@@ -46,9 +48,25 @@ type AuditLayoutProps = SourceRefWords & {
   knownPageLabel?: string
   /** `{subject}` stands for the subject. */
   knownNothingLabel?: string
+  /** `{place}` stands for the place in words, `{count}` for the subjects citing it. */
+  markLabel?: string
+  /** `{place}` stands for the place in words. */
+  uncitedLabel?: string
+  /** `{page}` stands for the page. */
+  placeLabel?: string
   noPaperLabel?: string
   closeLabel?: string
 }
+
+/** The subjects linked to a place, once each. */
+const citing = ({ links }: Evidence, place: string) =>
+  new Set(links.filter((link) => link.place === place).map((l) => l.subject))
+
+/** A place in words: its quote, what it describes, else its page. */
+const wordsOf = (place: Place, placeLabel: string) =>
+  quoteOf(place)?.exact ??
+  place.describes ??
+  placeLabel.replace('{page}', String(pageOf(place)))
 
 const located = (resolution: Resolution) =>
   resolution === 'exact' || resolution === 'approximate'
@@ -77,6 +95,9 @@ export function AuditLayout(props: AuditLayoutProps) {
     citedLabel = 'Cited by',
     knownPageLabel = 'Only page {page} is known for {subject}.',
     knownNothingLabel = 'Nothing in the paper is known for {subject}.',
+    markLabel = '{place}: cited by {count}',
+    uncitedLabel = '{place}: cited by nothing',
+    placeLabel = 'Place on page {page}',
     noPaperLabel = 'No copy of this paper to show',
     closeLabel = 'Close',
     ...words
@@ -103,6 +124,7 @@ export function AuditLayout(props: AuditLayoutProps) {
   const [hovered, setHovered] = useState<string>()
   const [open, setOpen] = useState<string>()
   const [placeId, setPlaceId] = useState<string>()
+  const [kept, setKept] = useState<string>()
   const [jump, setJump] = useState(0)
   const [opener, setOpener] = useState<HTMLElement>()
   const [focusLine, setFocusLine] = useState(0)
@@ -115,23 +137,35 @@ export function AuditLayout(props: AuditLayoutProps) {
   const paperOf = (sha?: string) =>
     evidence.sources.find(({ sha256 }) => sha256 === sha) ??
     evidence.sources.find(({ pdf }) => pdf)
-  // What the paper of the subject's place says, read before judging the rest.
-  const landed = useLanded(evidence, paperOf(activated?.source ?? source))
+  // Every paper it may show, read apart from `shown`, which depends on the landings through `pageOnly`.
+  const landed = useLanded(
+    evidence,
+    ...(activated
+      ? [paperOf(activated.source)]
+      : [
+          paperOf(kept ?? source),
+          ...places.flatMap((place) =>
+            pageOf(place) === undefined ? [] : [paperOf(place.source)],
+          ),
+        ]),
+  )
   // An open subject with no located place scrolls to its first page-only one.
   const pageOnly = activated
     ? undefined
     : places.find((place) => resolutionOf(place, landed[place.id]) === 'page')
   const goal = activated ?? pageOnly
-  const shown = paperOf(goal?.source ?? source)
+  const shown = paperOf(goal?.source ?? kept ?? source)
   const known = pageOnly
     ? knownPageLabel.replace('{page}', String(pageOf(pageOnly)))
     : knownNothingLabel
   const resolution = goal && resolutionOf(goal, landed[goal.id])
+  const count = activated && citing(evidence, activated.id).size
 
   const show = (id: string) => {
     const first = placesOf(evidence, id).find((place) =>
       located(resolutionOf(place, landed[place.id])),
     )
+    setKept(shown?.sha256)
     setOpen(id)
     setPlaceId(first?.id)
     setJump((n) => n + 1)
@@ -147,7 +181,7 @@ export function AuditLayout(props: AuditLayoutProps) {
       current: open,
       landed: (id) => landed[id],
     }),
-    [evidence, narrow, open, landed],
+    [evidence, narrow, open, landed, shown],
   )
   useEffect(() => {
     if (!narrow) setOpener(undefined)
@@ -169,24 +203,22 @@ export function AuditLayout(props: AuditLayoutProps) {
     () =>
       evidence.places.flatMap((place): PdfMark[] => {
         if (place.source !== shown?.sha256 || !place.anchor) return []
-        const citing = new Set(
-          evidence.links
-            .filter((link) => link.place === place.id)
-            .map((link) => link.subject),
-        )
+        const citers = citing(evidence, place.id)
         const names = evidence.subjects
-          .filter(({ id }) => citing.has(id))
+          .filter(({ id }) => citers.has(id))
           .map((s) => s.label ?? s.text)
         return [
           {
             id: place.id,
             anchor: place.anchor,
-            label: names.join(', ') || place.id,
-            look: lit && citing.has(lit) ? 'fill' : 'underline',
+            label:
+              names.join(', ') ||
+              uncitedLabel.replace('{place}', wordsOf(place, placeLabel)),
+            look: lit && citers.has(lit) ? 'fill' : 'underline',
           },
         ]
       }),
-    [evidence, shown, lit],
+    [evidence, shown, lit, uncitedLabel, placeLabel],
   )
   const cites = (id: string) =>
     evidence.links.some(
@@ -200,6 +232,12 @@ export function AuditLayout(props: AuditLayoutProps) {
           {subject ? (
             <p ref={line} tabIndex={-1} className="mc-audit-subject">
               {activated ? said : known.replace('{subject}', said!)}
+            </p>
+          ) : activated ? (
+            <p>
+              {(count ? markLabel : uncitedLabel)
+                .replace('{place}', wordsOf(activated, placeLabel))
+                .replace('{count}', String(count))}
             </p>
           ) : (
             <p>{hintLabel}</p>
