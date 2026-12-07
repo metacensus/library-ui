@@ -37,10 +37,8 @@ import {
 
 const root = join(import.meta.dirname, '..')
 const desk = join(root, 'sampler/src/review-desk')
-/** Whether a path is review-desk/ or in it. */
 const inDesk = (path) => path === desk || path.startsWith(desk + sep)
 const stamp = { by: 'pe-1', at: '2026-12-07T09:00:00.000Z' }
-/** The first topic in a stage, by the records' own words. */
 const without = (record, key) =>
   Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 const inStage = (db, stage) => db.topics.find((t) => stageOf(t) === stage)
@@ -173,16 +171,6 @@ test('a step on a record no id names throws, and sign-off and publishing hold of
     () => resolveDisagreement(db, 'no-such', { ...stamp, value: '1' }),
     /no-such/,
   )
-  assert.throws(
-    () =>
-      vote(db, {
-        ...stamp,
-        by: 'no-such-person',
-        topic: inStage(db, 'voting').id,
-        choice: 'for',
-      }),
-    /no-such-person/,
-  )
   for (const stage of ['scoping', 'extracting', 'published']) {
     const { id } = inStage(db, stage)
     assert.throws(() => signOff(db, id, stamp), Held, stage)
@@ -201,10 +189,6 @@ test('a comment joins an open thread, and a resolved thread takes none', () => {
   })
   const resolved = db.threads.find((t) => t.resolved)
   assert.throws(() => comment(db, resolved.id, { ...stamp, body: 'x' }), Held)
-  assert.throws(
-    () => comment(db, open.id, { ...stamp, by: 'no-such', body: 'x' }),
-    /no-such/,
-  )
 })
 
 /** The records with no extractions, and a paper of a topic in extracting,
@@ -240,6 +224,10 @@ test('two people reading one field differently make a disagreement, once while i
   assert.deepEqual(valuesOf(split, split.disagreements[0]), ['1284', '2,184'])
   const again = extract(split, read('pe-2', '999'))
   assert.equal(again.disagreements.length, 1)
+  // Closing it stays a person's resolve, not a read that agrees.
+  const agreeing = extract(split, read('pe-3', '1284'))
+  assert.equal(agreeing.disagreements.length, 1)
+  assert.equal(agreeing.disagreements[0].resolved, undefined)
 })
 
 test('once a disagreement is resolved, a read is held to the value it settled on', () => {
@@ -289,12 +277,26 @@ test('extraction is refused outside the extracting stage, and a resolve is refus
   )
 })
 
-test('the resolves, sign-off and publishing name a person who is one', () => {
+test('every change names a person who is one', () => {
   const db = generate()
   const nobody = { ...stamp, by: 'no-such-person' }
-  const [open] = openThreads(db, inStage(db, 'voting').id)
+  const voting = inStage(db, 'voting').id
+  const [open] = openThreads(db, voting)
   const [split] = openDisagreements(db, inStage(db, 'signed-off').id)
+  const { paper } = db.extractions[0]
   for (const step of [
+    () => vote(db, { ...nobody, topic: voting, choice: 'for' }),
+    () => comment(db, open.id, { ...nobody, body: 'x' }),
+    () => openThread(db, { ...nobody, topic: voting, about: 'x', body: 'y' }),
+    () => extract(db, { ...nobody, paper, field: 'participants', value: '1' }),
+    () =>
+      reviseProtocol(db, {
+        ...nobody,
+        topic: inStage(db, 'scoping').id,
+        note: 'x',
+        methods: 'y',
+        criteria: [],
+      }),
     () => resolveThread(db, open.id, nobody),
     () => resolveDisagreement(db, split.id, { ...nobody, value: '1' }),
     () => signOff(db, inStage(db, 'voting').id, nobody),
@@ -354,17 +356,24 @@ test('a thread opens on a topic or a record of it, with its first comment', () =
   )
   const plain = openThread(db, { ...stamp, topic, about: 'x', body: 'y' })
   assert.equal('subject' in plain.threads.at(-1), false)
-  assert.throws(
+  const about =
+    (subject, on = topic) =>
     () =>
-      openThread(db, {
-        ...stamp,
-        topic,
-        about: 'x',
-        subject: { kind: 'paper', id: 'no-such-paper' },
-        body: 'y',
-      }),
-    /no-such-paper/,
-  )
+      openThread(db, { ...stamp, topic: on, about: 'x', subject, body: 'y' })
+  assert.throws(about({ kind: 'paper', id: 'no-such-paper' }), /no-such-paper/)
+  assert.throws(about(undefined, 'no-such-topic'), /no-such-topic/)
+  // A record of another topic is no subject of this one.
+  const other = db.topics.find((t) => t.id !== topic).id
+  assert.throws(about({ kind: 'paper', id: paper.id }, other), Held)
+  const extraction = db.extractions.find((x) => x.paper === paper.id)
+  const protocol = db.protocols.find((p) => p.topic === topic)
+  for (const subject of [
+    { kind: 'extraction', id: extraction?.id },
+    { kind: 'protocol', id: protocol.id },
+  ].filter((s) => s.id)) {
+    assert.doesNotThrow(about(subject), subject.kind)
+    assert.throws(about(subject, other), Held, subject.kind)
+  }
 })
 
 test('a protocol revision becomes its topic’s next version', () => {
@@ -389,6 +398,18 @@ test('a protocol revision becomes its topic’s next version', () => {
     id: `${topic}-v${latest + 1}`,
     version: latest + 1,
   })
+  const revision = { ...stamp, topic, note: 'x', methods: 'y', criteria: [] }
+  assert.throws(
+    () => reviseProtocol(db, { ...revision, topic: 'no-such-topic' }),
+    /no-such-topic/,
+  )
+  for (const stage of ['signed-off', 'published']) {
+    assert.throws(
+      () => reviseProtocol(db, { ...revision, topic: inStage(db, stage).id }),
+      Held,
+      stage,
+    )
+  }
 })
 
 test('a topic advances one stage at a time, into sign-off and publishing only as they allow', () => {
@@ -589,7 +610,6 @@ const specifiers = (source) => [
   ),
 ]
 
-/** Each source file under a directory, as its path and its text. */
 const sources = (dir) =>
   readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.(astro|tsx?|css)$/.test(entry.name))
