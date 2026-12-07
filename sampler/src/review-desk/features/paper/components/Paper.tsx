@@ -2,6 +2,7 @@ import {
   LoadingState,
   PageHeader,
   StatusChip,
+  type Evidence,
   type Resolution,
 } from '@metacensus/library-ui'
 import { configurePdf, ReviewLayout } from '@metacensus/library-ui/pdf'
@@ -37,7 +38,12 @@ export default function Paper() {
   )
 
   // Where the pane's reader found each place it has shown, for the list.
-  const [landed, setLanded] = useState<Record<string, Resolution>>({})
+  // It starts over with the evidence it was found for.
+  const [found, setFound] = useState<{
+    evidence?: Evidence
+    landed: Record<string, Resolution>
+  }>({ landed: {} })
+  const landed = found.evidence === evidence ? found.landed : {}
 
   // Its loader has all three first, so this shows only while they reload.
   if (!data || !me || !people || !evidence) {
@@ -69,9 +75,12 @@ export default function Paper() {
         label="Extraction"
         storageKey="review-desk-paper"
         onLanded={({ place, resolution }) =>
-          setLanded((all) =>
-            all[place] === resolution ? all : { ...all, [place]: resolution },
-          )
+          setFound((was) => {
+            const kept = was.evidence === evidence ? was.landed : {}
+            return kept[place] === resolution
+              ? was
+              : { evidence, landed: { ...kept, [place]: resolution } }
+          })
         }
       >
         <div className="paper-work">

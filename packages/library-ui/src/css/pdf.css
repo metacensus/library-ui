@@ -272,7 +272,8 @@
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
-  /* Narrow, the paper is in a Drawer and the work alone fills its SplitView,
+  /* 40rem is also SplitView's container query in styles.css and NARROW in
+     pane.tsx. Narrow, the paper is in a Drawer and the work alone fills its SplitView,
      which stays so the work keeps its place in the tree. */
   .mc-review-layout[data-narrow] .mc-split-panes {
     grid-template-rows: minmax(0, 1fr);

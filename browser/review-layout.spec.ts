@@ -504,6 +504,7 @@ test.describe('at 375px', () => {
   }) => {
     await show(page, { width: 343, height: 600 })
     await expect(page.getByRole('region', { name: 'The paper' })).toHaveCount(0)
+    await expect(page.getByRole('separator')).toHaveCount(0)
     for (const activate of ['click', 'enter'] as const) {
       const opener = ref(page, 'three places')
       if (activate === 'click') await opener.click()

@@ -41,9 +41,8 @@ type ReviewLayoutProps = SourceRefWords & {
   /** A subject, controlled when given, `undefined` too; with `onOpenChange`. */
   open?: string
   onOpenChange?: (subject: string) => void
-  /** Told where the paper's reader found the place the pane shows, as it
-   *  shows it and again if the reader lowers it; a list beside it can show
-   *  the same landing. */
+  /** Told where the paper's reader found the place the pane shows, once the
+   *  paper is read; a list beside it can show the same landing. */
   onLanded?: (landing: ReviewLanding) => void
   /** On its root, to size it. */
   className?: string
@@ -129,10 +128,15 @@ export function ReviewLayout(props: ReviewLayoutProps) {
 
   const told = useRef(onLanded)
   told.current = onLanded
+  // Only once the reader has read the paper, or the place has no anchor to
+  // find: before, the resolution is the declared one.
+  const found =
+    current &&
+    (landed[current.id] !== undefined || current.anchor === undefined)
   useEffect(() => {
-    if (subject && current && resolution)
+    if (subject && current && resolution && found)
       told.current?.({ subject: subject.id, place: current.id, resolution })
-  }, [subject?.id, current?.id, resolution])
+  }, [subject?.id, current?.id, resolution, found])
 
   const layout = useMemo<Layout>(
     () => ({

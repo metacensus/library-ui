@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   answering,
   baseURL,
@@ -101,7 +101,7 @@ test.describe('when the server answers at once', () => {
     await expectAccessible(page)
   })
 
-  test('each value’s badge in the list says what the pane’s Excerpt found for it', async ({
+  test('a value’s badge in the list agrees with the pane’s Excerpt once it is opened', async ({
     page,
   }) => {
     await page.goto(
@@ -121,11 +121,17 @@ test.describe('when the server answers at once', () => {
         .filter({ has: page.getByRole('button', { name: value }) })
         .first()
       await read.getByRole('button', { name: value }).click()
-      const found = await page
-        .getByRole('figure')
-        .locator('.mc-status-chip')
-        .textContent()
-      await expect(read.locator('.mc-status-chip')).toHaveText(found!)
+      const landing = (within: Locator) =>
+        within.getByText(/^(Exact|Approximate|Page \d+ only|Not found)$/)
+      const figure = page.getByRole('figure')
+      await expect(landing(figure)).toBeVisible()
+      await expect
+        .poll(
+          async () =>
+            (await landing(read).textContent()) ===
+            (await landing(figure).textContent()),
+        )
+        .toBe(true)
     }
     await settled(page)
     await expectAccessible(page)
