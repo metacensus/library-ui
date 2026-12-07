@@ -14,7 +14,7 @@ const resolved = { by: SAMPLE, at: '2026-12-02T14:05:00Z' }
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="about; level; comments: { id, author: PersonActor, at, body }[]; resolved: { by: PersonActor, at }; onReply (text) with me: PersonActor; onResolve; onReopen; id; now; timeZone; …Label: open, resolved, reply, resolve, replyAndResolve, reopen, yourReply, emptyReply, retry, sending, sent, notSent, resolving, notResolved"
+  props="about; level; comments: { id, author: PersonActor, at, body }[]; resolved: { by: PersonActor, at }; defaultOpen; onReply (text) with me: PersonActor; onResolve; onReopen; id; now; timeZone; …Label: open, resolved, reply, resolve, replyAndResolve, reopen, yourReply, emptyReply, retry, sending, sent, notSent, resolving, notResolved"
 >
   <Fragment slot="variants">
     <Example id="open" title="Open, hydrated">
@@ -25,6 +25,17 @@ const resolved = { by: SAMPLE, at: '2026-12-02T14:05:00Z' }
     </Example>
     <Example id="resolved" title="Resolved, hydrated">
       <Replying client:load thread={{ ...DOSE, id: 'dose-resolved', resolved }} />
+    </Example>
+    <Example id="resolved-open" title="Resolved, open by default">
+      <CommentThread
+        id="dose-open"
+        about={DOSE.about}
+        level={3}
+        comments={DOSE.comments}
+        resolved={resolved}
+        defaultOpen
+      />
+      <p class="note">A page that links to this thread opens it with <code>defaultOpen</code>; it folds again by click.</p>
     </Example>
   </Fragment>
   <Fragment slot="states">

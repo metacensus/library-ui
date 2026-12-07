@@ -34,7 +34,6 @@ export default function History() {
 
   const linked = useRef<HTMLLIElement>(null)
   useEffect(() => {
-    linked.current?.querySelector('details')?.setAttribute('open', '')
     linked.current?.scrollIntoView({ block: 'center' })
   }, [thread])
 
@@ -98,6 +97,7 @@ export default function History() {
                   at: c.at,
                   body: c.body,
                 }))}
+                defaultOpen={t.id === thread}
                 resolved={
                   t.resolved && {
                     by: { kind: 'person', name: t.resolved.who },

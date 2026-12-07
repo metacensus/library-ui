@@ -343,6 +343,42 @@ test('resolved, with no script, it opens by click or keyboard to its comments an
   await expect(button(page, 'Reopen')).toBeVisible()
 })
 
+test('resolved with defaultOpen it is unfolded at first; without it, folded', async ({
+  page,
+}) => {
+  const render = (defaultOpen?: boolean) =>
+    page.evaluate(
+      ({ comments, resolved, defaultOpen }) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(ui.CommentThread, {
+            about: 'The dose',
+            level: 2,
+            comments,
+            resolved,
+            defaultOpen,
+            onReopen: () => {},
+          }),
+        )
+      },
+      { comments, resolved, defaultOpen },
+    )
+  await render(true)
+  await expect(page.getByText('Page 4 says 46%.')).toBeVisible()
+  await expect(button(page, 'Reopen')).toBeVisible()
+  await axe(page, 'open by default')
+  await page.setViewportSize({ width: 375, height: 812 })
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }))
+  expect(scroll).toBeLessThanOrEqual(client)
+  await page.locator('summary').click()
+  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+  await render()
+  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+})
+
 test('a link to its id outlines it at 3:1 on the ground, with no transition under still', async ({
   page,
 }) => {
