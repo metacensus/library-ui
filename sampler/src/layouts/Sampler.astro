@@ -1,10 +1,10 @@
 ---
 import Footer from '@metacensus/library-ui-astro/Footer.astro'
 import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.astro'
+import SectionShell from '@metacensus/library-ui-astro/SectionShell.astro'
 import {
   DisplayControls,
   Header,
-  SectionShell,
   displayScript,
 } from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
@@ -35,7 +35,6 @@ const page = title === 'Sampler' ? 'Home' : title
     </Header>
     {
       Astro.slots.has('rail') ? (
-        // @ts-expect-error Astro passes the rail slot as the `rail` prop.
         <SectionShell>
           <slot name="rail" slot="rail" />
           <slot />

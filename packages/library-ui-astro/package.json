@@ -15,6 +15,7 @@
   "exports": {
     "./Header.astro": "./src/Header.astro",
     "./Footer.astro": "./src/Footer.astro",
+    "./SectionShell.astro": "./src/SectionShell.astro",
     "./OrganizationJsonLd.astro": "./src/OrganizationJsonLd.astro",
     "./route-inventory": "./src/route-inventory.mjs",
     "./package.json": "./package.json"

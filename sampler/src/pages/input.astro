@@ -8,7 +8,7 @@ export const rule =
   'Input takes one line of text, inside a Field; text of more than a line is a Textarea, and a search is a SearchInput.'
 ---
 
-<CataloguePage shows={shows} rule={rule}>
+<CataloguePage shows={shows} rule={rule} props="native <input> attributes">
   <Fragment slot="variants">
     <Example id="field" title="In a Field">
       <Plain />
