@@ -1,0 +1,391 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  failNext,
+  screen,
+  settled,
+} from './review-desk'
+
+test.use({ baseURL })
+test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+const count = (page: Page, choice: string) =>
+  page
+    .locator('dt', { hasText: new RegExp(`^${choice}$`) })
+    .locator('xpath=following-sibling::dd')
+
+/** A vote's radio, by its place in the group: Firefox crashes in axe on a page
+ *  whose radios were found by name (#426). */
+const choice = (page: Page, label: 'For' | 'Against' | 'Abstain') =>
+  screen(page, 'votes')
+    .getByRole('radio')
+    .nth(['For', 'Against', 'Abstain'].indexOf(label))
+
+const open = async (page: Page, path: string, id: string) => {
+  await page.goto(`/app/#/topics/${path}`)
+  await expect(screen(page, id)).toBeVisible()
+  await settled(page)
+}
+
+/** The part of the stored records the edits below touch. */
+type Records = {
+  extractions: {
+    id: string
+    paper: string
+    field: string
+    value: string
+    anchor?: string
+    page?: number
+  }[]
+  disagreements: {
+    id: string
+    paper: string
+    field: string
+    extractions: string[]
+    resolved?: { by: string; at: string; value: string }
+  }[]
+  threads: unknown[]
+}
+
+/** Reopens a page on records `edit` has changed: the desk has no screen yet
+ *  that makes these states, and their rules are tested on the server. */
+const reopened = async (
+  page: Page,
+  path: string,
+  id: string,
+  edit: (db: Records) => void,
+) => {
+  await open(page, path, id)
+  await page.evaluate((source) => {
+    const key = 'review-desk:records:v1'
+    const db = JSON.parse(sessionStorage.getItem(key)!)
+    ;(0, eval)(source)(db)
+    sessionStorage.setItem(key, JSON.stringify(db))
+  }, edit.toString())
+  await page.reload()
+  await expect(screen(page, id)).toBeVisible()
+  await settled(page)
+}
+
+test.describe('Summary', () => {
+  test('shows a topic held by a thread and a disagreement, and where its values come from', async ({
+    page,
+  }) => {
+    await open(page, 't-1', 'summary')
+    const summary = screen(page, 'summary')
+
+    await expect(summary.getByRole('list', { name: 'Stage' })).toBeVisible()
+    await expect(
+      summary
+        .getByRole('list', { name: 'Stage' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Voting' }),
+    ).toHaveAttribute('aria-current', 'step')
+
+    const held = summary.getByRole('note').filter({ hasText: 'What holds' })
+    await expect(held).toContainText('Sign-off waits on 1 open thread')
+    await expect(
+      held.getByRole('link', { name: /The participants in/ }),
+    ).toHaveAttribute('href', /#\/topics\/t-1\/history\?thread=t-1-th-2$/)
+    await expect(held).toContainText('Publishing waits on 1 unresolved')
+    await expect(
+      held.getByRole('link', {
+        name: 'Participants in Example et al. 2026',
+        exact: true,
+      }),
+    ).toHaveAttribute('href', /#\/topics\/t-1\/papers\/pa-1$/)
+
+    const checks = summary.getByRole('list').filter({ hasText: 'Not done' })
+    await expect(checks).toContainText('Done: The topic has reached voting')
+    await expect(checks).toContainText('Not done: Every thread is resolved')
+
+    // The evidence paper's value has its anchor: focusing it previews the place.
+    const ratio = summary.getByRole('link', { name: '2.9' })
+    await expect(ratio).toHaveAttribute('data-state', 'located')
+    await ratio.focus()
+    await expect(page.getByText('1 place')).toBeVisible()
+    await ratio.blur()
+    await expectAccessible(page)
+  })
+
+  test('shows a value in dispute as such, one with only a page by its page, and one with no place as plain words', async ({
+    page,
+  }) => {
+    await open(page, 't-1', 'summary')
+    const papers = screen(page, 'summary')
+      .getByRole('definition')
+      .filter({ hasText: /et al\. \d{4}:/ })
+      .first()
+      .getByRole('listitem')
+    await expect(papers).toHaveCount(4)
+    await expect(papers.filter({ hasText: 'In dispute' })).toHaveCount(1)
+    // The two papers with a file but no anchor cite a page; the fourth has no
+    // file, so its value is words.
+    await expect(papers.getByRole('link')).toHaveCount(2)
+    await expect(papers.locator('[data-state="page"]')).toHaveCount(2)
+  })
+
+  test('cites a settled value at the read the resolution kept', async ({
+    page,
+  }) => {
+    // The dispute over the participants resolves to the first read; the
+    // second, which comes last, has no anchor, only a page.
+    await reopened(page, 't-1', 'summary', (db) => {
+      const d = db.disagreements.find(
+        (x) => x.paper === 'pa-1' && x.field === 'participants',
+      )!
+      d.resolved = {
+        by: 'pe-1',
+        at: '2026-03-01T00:00:00.000Z',
+        value: '1,284',
+      }
+      const second = db.extractions.find((x) => x.id === d.extractions[1])!
+      delete second.anchor
+      second.page = 1
+    })
+    const cohort = screen(page, 'summary').getByRole('link', { name: '1,284' })
+    await expect(cohort).toHaveAttribute('data-state', 'located')
+  })
+
+  test('says nothing of sign-off once a topic is signed off, though a thread opens later', async ({
+    page,
+  }) => {
+    await reopened(page, 't-4', 'summary', (db) => {
+      db.threads.push({
+        id: 't-4-th-9',
+        topic: 't-4',
+        about: 'A question after sign-off',
+        comments: [
+          { id: '1', by: 'pe-1', at: '2026-03-01T00:00:00.000Z', body: 'Why?' },
+        ],
+      })
+    })
+    const held = screen(page, 'summary')
+      .getByRole('note')
+      .filter({ hasText: 'What holds' })
+    await expect(held).toContainText('Publishing waits on')
+    await expect(held).not.toContainText('Sign-off waits')
+    await expect(
+      screen(page, 'summary').getByRole('list').filter({ hasText: 'Not done' }),
+    ).not.toContainText('Not done: Every thread is resolved')
+  })
+
+  test('has no Notice once a topic is published', async ({ page }) => {
+    await open(page, 't-5', 'summary')
+    await expect(screen(page, 'summary').getByRole('note')).toHaveCount(0)
+    await expect(
+      screen(page, 'summary').getByRole('list', { name: 'Stage' }),
+    ).toContainText('done: Published')
+    await expectAccessible(page)
+  })
+
+  test('shows a topic still scoping with no values', async ({ page }) => {
+    await open(page, 't-6', 'summary')
+    await expect(
+      screen(page, 'summary')
+        .getByRole('term')
+        .filter({ hasText: 'Participants' })
+        .locator('xpath=following-sibling::dd'),
+    ).toHaveText('—')
+    await expectAccessible(page)
+  })
+})
+
+test.describe('Evidence', () => {
+  test('plots each paper’s odds ratio against a line at no effect', async ({
+    page,
+  }) => {
+    await open(page, 't-1/evidence', 'evidence')
+    const plot = screen(page, 'evidence').getByRole('group', {
+      name: /Odds ratio of each paper/,
+    })
+    await expect(plot).toBeVisible()
+    const marks = plot.getByRole('img', { name: /odds ratio/ })
+    await expect(marks).toHaveCount(4)
+    await expect(plot).toContainText('No effect')
+    await expect(marks.first()).toHaveAccessibleName(
+      'Example et al. 2026: odds ratio 2.9, 95% CI 1.9 to 4.4',
+    )
+
+    await screen(page, 'evidence').getByText('Show the data as a table').click()
+    await expect(
+      screen(page, 'evidence').getByRole('row', {
+        name: 'Example et al. 2026 2.9 1.9 to 4.4',
+      }),
+    ).toBeVisible()
+    await expectAccessible(page)
+  })
+
+  test('lists each paper left off the plot with its reason, plotted or not', async ({
+    page,
+  }) => {
+    // One paper's odds ratio is in dispute, another's is no number.
+    await reopened(page, 't-1/evidence', 'evidence', (db) => {
+      const reads = (paper: string) =>
+        db.extractions.filter(
+          (x) => x.paper === paper && x.field === 'odds-ratio',
+        )
+      const [a, b] = reads('pa-1')
+      db.disagreements.push({
+        id: 'd-90',
+        paper: 'pa-1',
+        field: 'odds-ratio',
+        extractions: [a!.id, b!.id],
+      })
+      for (const x of reads('pa-2')) x.value = '<0.001'
+    })
+    const evidence = screen(page, 'evidence')
+    await expect(evidence.getByRole('img', { name: /odds ratio/ })).toHaveCount(
+      2,
+    )
+    const left = evidence.getByRole('list').last().getByRole('listitem')
+    await expect(left).toHaveText([/: in dispute$/, /: not a number above 0$/])
+  })
+
+  test('lists the reasons where nothing is plotted', async ({ page }) => {
+    await reopened(page, 't-1/evidence', 'evidence', (db) => {
+      for (const paper of ['pa-1', 'pa-2', 'pa-3', 'pa-4']) {
+        const [a, b] = db.extractions.filter(
+          (x) => x.paper === paper && x.field === 'odds-ratio',
+        )
+        db.disagreements.push({
+          id: `d-9${paper}`,
+          paper,
+          field: 'odds-ratio',
+          extractions: [a!.id, b!.id],
+        })
+      }
+    })
+    const evidence = screen(page, 'evidence')
+    await expect(evidence.getByText('Nothing to compare yet')).toBeVisible()
+    await expect(evidence.getByRole('listitem')).toHaveCount(4)
+    await expect(evidence.getByRole('listitem').first()).toContainText(
+      'in dispute',
+    )
+  })
+
+  test('says so where no paper has values to compare', async ({ page }) => {
+    await open(page, 't-6/evidence', 'evidence')
+    await expect(
+      screen(page, 'evidence').getByText('Nothing to compare yet'),
+    ).toBeVisible()
+    await expect(screen(page, 'evidence').getByRole('group')).toHaveCount(0)
+    await expectAccessible(page)
+  })
+})
+
+test.describe('Votes', () => {
+  test('takes a vote after a confirmation, moves the tally, and keeps it on reload', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const votes = screen(page, 'votes')
+    await expect(votes.getByText('You have not voted.')).toBeVisible()
+    await expect(count(page, 'For')).toHaveText('3')
+    await expectAccessible(page)
+
+    await choice(page, 'For').check()
+    const dialog = page.getByRole('alertdialog', {
+      name: 'Vote for the motion?',
+    })
+    await expect(dialog).toBeVisible()
+    await expectAccessible(page)
+    await dialog.getByRole('button', { name: 'Cast vote' }).click()
+
+    await expect(votes.getByText('You voted for.')).toBeVisible()
+    await expect(count(page, 'For')).toHaveText('4')
+    await expect(
+      page.getByRole('region', { name: 'Notifications' }),
+    ).toContainText('Vote recorded')
+    await expect(
+      votes.getByRole('listitem').filter({ hasText: 'Ada Example' }),
+    ).toContainText('for')
+
+    await page.reload()
+    await expect(screen(page, 'votes')).toBeVisible()
+    await expect(page.getByText('You voted for.')).toBeVisible()
+    await expect(count(page, 'For')).toHaveText('4')
+    await expect(choice(page, 'For')).toBeChecked()
+  })
+
+  test('changes nothing when the confirmation is cancelled, and moves a changed vote between counts', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const votes = screen(page, 'votes')
+    await choice(page, 'Against').check()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Cancel' })
+      .click()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(votes.getByText('You have not voted.')).toBeVisible()
+    await expect(choice(page, 'Against')).not.toBeChecked()
+    await expect(count(page, 'Against')).toHaveText('1')
+
+    await choice(page, 'Against').check()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Cast vote' })
+      .click()
+    await expect(count(page, 'Against')).toHaveText('2')
+    await choice(page, 'Abstain').check()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Cast vote' })
+      .click()
+    await expect(count(page, 'Against')).toHaveText('1')
+    await expect(count(page, 'Abstain')).toHaveText('2')
+  })
+
+  test('is taken by keyboard alone, and Escape leaves the vote unrecorded', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const radio = choice(page, 'For')
+    await radio.focus()
+    await page.keyboard.press('Space')
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(radio).toBeFocused()
+    await expect(
+      screen(page, 'votes').getByText('You have not voted.'),
+    ).toBeVisible()
+  })
+
+  test('says a vote failed, and records it on another try', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    await failNext(page)
+    const votes = screen(page, 'votes')
+    await choice(page, 'For').check()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Cast vote' })
+      .click()
+    await expect(votes.getByRole('alert')).toContainText(
+      'Your vote was not recorded',
+    )
+    await expectAccessible(page)
+    await votes.getByRole('button', { name: 'Try again' }).click()
+    await expect(votes.getByText('You voted for.')).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'Notifications' }),
+    ).toContainText('Vote recorded')
+    await expect(count(page, 'For')).toHaveText('4')
+  })
+
+  test('closes once the topic is past voting', async ({ page }) => {
+    await open(page, 't-4/votes', 'votes')
+    const votes = screen(page, 'votes')
+    await expect(votes.getByRole('note')).toContainText(
+      'Voting is open while a topic is in voting; this one is signed off.',
+    )
+    await expect(choice(page, 'For')).toBeDisabled()
+    await expectAccessible(page)
+  })
+})
