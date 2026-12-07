@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
-/** Where the sampler serves the review desk; each review-desk spec uses it. */
 export const baseURL = `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`
 
 /** Sets the fake server's switches once, before the app first asks it. */
@@ -15,12 +14,19 @@ export const answering = (
     }
   }, JSON.stringify(switches))
 
+/** Fails the server's next request, as the app is open. */
+export const failNext = (page: Page) =>
+  page.evaluate(() =>
+    sessionStorage.setItem(
+      'review-desk:server',
+      JSON.stringify({ latency: 0, failures: 1 }),
+    ),
+  )
+
 /** The screen a route renders, by its `data-route`, which stays as it grows. */
 export const screen = (page: Page, id: string) =>
   page.locator(`[data-route="${id}"]`)
 
-/** Waits until nothing on the page still loads: no busy region, and no
- *  status saying it is loading. */
 export const settled = async (page: Page) => {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
   await expect(

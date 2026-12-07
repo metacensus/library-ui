@@ -1,6 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { key } from './cache'
-import { read } from './index'
+import { key, read } from './index'
 
 // The reads every feature shares: who uses the app, and everyone.
 
