@@ -1,9 +1,153 @@
+import {
+  Button,
+  Chip,
+  ChoiceCards,
+  ConfirmDialog,
+  DescriptionList,
+  Notice,
+  StatusLine,
+  useToast,
+} from '@metacensus/library-ui'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { useState } from 'react'
 import Screen from '../../../Screen'
+import { STAGES, type Choice } from '../../../server/model'
+import { vote } from '../../../server/rules'
+import { useWrite } from '../../../server/useWrite'
+import { votesQuery } from '../data/votes'
+import './Topic.css'
+
+const route = getRouteApi('/topics/$topic')
+
+const CHOICES = [
+  {
+    value: 'for',
+    label: 'For',
+    description: 'The evidence supports the motion.',
+    tone: 'positive',
+    chip: 'blue',
+  },
+  {
+    value: 'against',
+    label: 'Against',
+    description: 'The evidence does not support the motion.',
+    tone: 'problem',
+    chip: 'red',
+  },
+  {
+    value: 'abstain',
+    label: 'Abstain',
+    description: 'You cannot say, and your vote should not count either way.',
+    tone: 'neutral',
+    chip: 'grey',
+  },
+] as const
+
+const labelOf = (choice: Choice) =>
+  CHOICES.find((c) => c.value === choice)!.label.toLowerCase()
 
 export default function Votes() {
+  const { topic } = route.useParams()
+  const { data } = useSuspenseQuery(votesQuery(topic))
+  const cast = useWrite(vote)
+  const toast = useToast()
+  // The choice being confirmed.
+  const [asking, setAsking] = useState<Choice | null>(null)
+  if (!data) return null
+  const { motion, stage, mine, tally, voters } = data
+  const open = stage === 'voting'
+
+  const record = (choice: Choice) =>
+    cast.mutate(
+      { topic, by: data.me, at: new Date().toISOString(), choice },
+      {
+        onSuccess: () =>
+          toast.show({
+            title: 'Vote recorded',
+            body: `You voted ${labelOf(choice)}: ${motion}`,
+            tone: 'done',
+          }),
+      },
+    )
+
   return (
     <Screen id="votes">
-      <h2>Votes</h2>
+      <h2>Your vote</h2>
+      {!open && (
+        <Notice tone="info">
+          Voting is open while a topic is in voting; this one is{' '}
+          {STAGES[stage].label.toLowerCase()}.
+        </Notice>
+      )}
+      <ChoiceCards
+        label={`The motion: ${motion}`}
+        options={CHOICES}
+        value={
+          asking ?? (cast.isPending ? cast.variables.choice : mine) ?? null
+        }
+        disabled={!open}
+        onCommit={setAsking}
+      />
+      <StatusLine
+        state={
+          cast.isPending
+            ? 'busy'
+            : cast.isError
+              ? 'failed'
+              : cast.isSuccess
+                ? 'done'
+                : 'idle'
+        }
+        fix={
+          <Button
+            variant="secondary"
+            onClick={() => cast.mutate(cast.variables!)}
+          >
+            Try again
+          </Button>
+        }
+      >
+        {cast.isPending
+          ? 'Recording your vote…'
+          : cast.isError
+            ? `Your vote was not recorded: ${cast.error.message}`
+            : mine
+              ? `You voted ${labelOf(mine)}.`
+              : 'You have not voted.'}
+      </StatusLine>
+      <ConfirmDialog
+        open={asking !== null}
+        title={asking ? `Vote ${labelOf(asking)} the motion?` : ''}
+        confirmLabel="Cast vote"
+        onCancel={() => setAsking(null)}
+        onConfirm={() => {
+          record(asking!)
+          setAsking(null)
+        }}
+      >
+        “{motion}” You can change your vote while the topic is in voting.
+      </ConfirmDialog>
+
+      <h2>Tally</h2>
+      <DescriptionList
+        items={CHOICES.map(({ value, label }) => ({
+          label,
+          value: tally[value],
+        }))}
+      />
+      {voters.length > 0 && (
+        <ul className="review-desk-plain review-desk-voters">
+          {voters.map(({ id, name, choice }) => (
+            <li key={id}>
+              {name}
+              <Chip family={CHOICES.find((c) => c.value === choice)!.chip}>
+                {labelOf(choice)}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      )}
     </Screen>
   )
 }
