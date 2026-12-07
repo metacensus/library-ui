@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { SteadyText } from '../packages/library-ui/src/foundations/SteadyText.js'
+import { SteadyText } from '../packages/library-ui/src/ground/SteadyText.js'
 import { expectSteadyWidth } from './rules/steady.js'
 
 const labels = ['Week', 'Mmmm wide label', 'iii']

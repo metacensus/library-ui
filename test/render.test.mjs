@@ -1664,7 +1664,7 @@ test("no react-aria-components import is reachable from SegmentedControl's modul
       else bare.add(specifier)
     }
   }
-  walk(join(dist, 'controls/SegmentedControl.js'))
+  walk(join(dist, 'input/SegmentedControl.js'))
   assert.ok(seen.size > 1)
   assert.deepEqual(
     [...bare].filter((s) => s.startsWith('react-aria')),
@@ -3099,8 +3099,8 @@ test('every list styles.css unmarks says it is a list', () => {
 
 test('no mark and no brand token carries a gradient', () => {
   const sources = {
-    'src/brand/marks/Marks.tsx': read(
-      '../packages/library-ui/src/brand/marks/Marks.tsx',
+    'src/glyphs/marks/Marks.tsx': read(
+      '../packages/library-ui/src/glyphs/marks/Marks.tsx',
     ),
     'src/css/tokens.css': read('../packages/library-ui/src/css/tokens.css'),
     ...Object.fromEntries(

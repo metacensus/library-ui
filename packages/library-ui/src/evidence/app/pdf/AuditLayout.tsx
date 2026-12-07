@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Button } from '../../../controls/Button.js'
-import { cn } from '../../../foundations/cn.js'
-import { Card } from '../../../surfaces/Card.js'
-import { SplitView } from '../../../navigation/app/SplitView.js'
+import { Button } from '../../../input/Button.js'
+import { cn } from '../../../ground/cn.js'
+import { Card } from '../../../containers/Card.js'
+import { SplitView } from '../../../layout/app/SplitView.js'
 import { Excerpt } from '../../Excerpt.js'
 import { MatchBadge } from '../../MatchBadge.js'
 import {

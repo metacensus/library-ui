@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Button } from '../../../controls/Button.js'
-import { IconButton } from '../../../controls/app/IconButton.js'
-import { SearchInput } from '../../../controls/app/SearchInput.js'
-import { Input } from '../../../controls/form.js'
-import { ChevronLeftIcon } from '../../../foundations/icons/ChevronLeftIcon.js'
-import { ChevronRightIcon } from '../../../foundations/icons/ChevronRightIcon.js'
-import { MinusIcon } from '../../../foundations/icons/MinusIcon.js'
-import { PlusIcon } from '../../../foundations/icons/PlusIcon.js'
+import { Button } from '../../../input/Button.js'
+import { IconButton } from '../../../input/app/IconButton.js'
+import { SearchInput } from '../../../input/app/SearchInput.js'
+import { Input } from '../../../input/form.js'
+import { ChevronLeftIcon } from '../../../glyphs/icons/ChevronLeftIcon.js'
+import { ChevronRightIcon } from '../../../glyphs/icons/ChevronRightIcon.js'
+import { MinusIcon } from '../../../glyphs/icons/MinusIcon.js'
+import { PlusIcon } from '../../../glyphs/icons/PlusIcon.js'
 
 /** Zoom, as a multiple of fit width. */
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
