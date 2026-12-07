@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement, type ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -192,6 +193,74 @@ for (const hydrated of [true, false]) {
   })
 }
 
+const six = {
+  label: 'Stage',
+  name: 'stage',
+  options: [
+    { value: 'scoping', label: 'Scoping' },
+    { value: 'extracting', label: 'Extracting' },
+    { value: 'voting', label: 'Voting' },
+    { value: 'sign-off', label: 'Sign-off' },
+    { value: 'published', label: 'Published' },
+    { value: 'archived', label: 'Archived' },
+  ],
+  defaultValue: 'scoping',
+}
+
+test.describe('with six options at 375px', () => {
+  test.use({ viewport: { width: 375, height: 800 } })
+  const sixAt = (page: Page) => mount(page, six)
+
+  test('the page does not scroll sideways and the control stays inside it', async ({
+    page,
+  }) => {
+    await sixAt(page)
+    const { scroll, client, right } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+      right: document.querySelector('.mc-segments')!.getBoundingClientRect()
+        .right,
+    }))
+    expect(scroll).toBeLessThanOrEqual(client)
+    expect(right).toBeLessThanOrEqual(client)
+  })
+
+  test('every option is in view, and chosen by pointer and by keyboard', async ({
+    page,
+  }) => {
+    await sixAt(page)
+    for (const { label } of six.options)
+      await expect(page.getByText(label, { exact: true })).toBeInViewport()
+    await page.getByText('Archived').click()
+    await expect(radio(page, 'Archived')).toBeChecked()
+    await radio(page, 'Archived').focus()
+    for (const { label } of [...six.options].reverse().slice(1)) {
+      await page.keyboard.press('ArrowLeft')
+      await expect(radio(page, label)).toBeChecked()
+      await expect(radio(page, label)).toBeFocused()
+    }
+  })
+
+  test('axe passes in light and dark', async ({ page }) => {
+    await choice.mount(page, six)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+        scheme,
+      ).toEqual([])
+    }
+  })
+})
+
 const choice: ChoiceHarness = {
   mount: (page, props) => mount(page, props),
   mountInField: (page, error) =>
@@ -306,4 +375,21 @@ test('the chosen option says it is checked in words, and the others do not', asy
   ).rejects.toThrow(/said in words/)
   await page.getByText('Month').click()
   await expectSaidInWords(radio(page, 'Month'), 'checked')
+})
+
+test('hovering the chosen segment keeps its fill', async ({ page }) => {
+  await mount(page)
+  await page.getByText('Week').hover()
+  const [chosen, fill] = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.background = 'var(--mc-fill-solid)'
+    const fill = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return [
+      getComputedStyle(document.querySelector('.mc-segment:has(:checked)')!)
+        .backgroundColor,
+      fill,
+    ]
+  })
+  expect(chosen).toBe(fill)
 })

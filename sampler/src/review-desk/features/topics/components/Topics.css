@@ -1,4 +1,0 @@
-/* Six stages are wider than a phone: the row scrolls, not the page. */
-.review-desk-stages {
-  overflow-x: auto;
-}

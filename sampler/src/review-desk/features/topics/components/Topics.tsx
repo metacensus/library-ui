@@ -12,7 +12,6 @@ import { useHref } from '../../../href'
 import Screen from '../../../Screen'
 import { STAGES, type Stage } from '../../../server/model'
 import { topicsQuery, type TopicRow } from '../data/topics'
-import './Topics.css'
 
 const route = getRouteApi('/topics')
 
@@ -70,18 +69,16 @@ export default function Topics() {
         title="Topics"
         description="Find a topic by its words, or narrow the list to one stage."
       />
-      <div className="review-desk-stages">
-        <SegmentedControl
-          label="Stage"
-          options={FILTERS}
-          value={stage ?? 'all'}
-          onChange={(to) =>
-            navigate({
-              search: (s) => ({ ...s, stage: to === 'all' ? undefined : to }),
-            })
-          }
-        />
-      </div>
+      <SegmentedControl
+        label="Stage"
+        options={FILTERS}
+        value={stage ?? 'all'}
+        onChange={(to) =>
+          navigate({
+            search: (s) => ({ ...s, stage: to === 'all' ? undefined : to }),
+          })
+        }
+      />
       {isError && (
         <ErrorState onRetry={() => refetch()}>
           {data

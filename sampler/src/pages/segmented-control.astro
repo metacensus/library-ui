@@ -1,7 +1,7 @@
 ---
 import { SegmentedControl } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
-import { SPAN, Tracked } from '../controls/Segmented.tsx'
+import { SPAN, STAGES, Tracked } from '../controls/Segmented.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['SegmentedControl']
@@ -23,6 +23,9 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="six-options" title="Six options wrap inside the page">
+      <SegmentedControl label="Stage" name="stage" options={STAGES} defaultValue="voting" />
+    </Example>
     <Example id="steady-width" title="Selection never changes its width">
       <Tracked client:load />
       <p class="note">

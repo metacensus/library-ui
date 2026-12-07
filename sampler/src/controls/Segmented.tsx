@@ -23,3 +23,12 @@ export function Tracked() {
     </div>
   )
 }
+
+export const STAGES = [
+  { value: 'scoping', label: 'Scoping' },
+  { value: 'extracting', label: 'Extracting' },
+  { value: 'voting', label: 'Voting' },
+  { value: 'sign-off', label: 'Sign-off' },
+  { value: 'published', label: 'Published' },
+  { value: 'archived', label: 'Archived' },
+]
