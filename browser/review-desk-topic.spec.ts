@@ -464,6 +464,9 @@ test.describe('Votes', () => {
     await expect(votes.getByRole('alert')).toContainText(
       'Your vote was not recorded',
     )
+    // Firefox crashes under axe while a form control holds focus, and the
+    // closed dialog has handed it back to the radio (#426, #441).
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()
