@@ -1,0 +1,31 @@
+.review-desk-threads {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The thread the address names. */
+.review-desk-threads > [aria-current='location'] {
+  outline: 3px solid var(--mc-ink-accent);
+  outline-offset: 4px;
+}
+
+@media (forced-colors: active) {
+  .review-desk-threads > [aria-current='location'] {
+    outline-color: Highlight;
+  }
+}
+
+.review-desk-opening {
+  display: grid;
+  gap: 1rem;
+}
+
+.review-desk-opening-send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
