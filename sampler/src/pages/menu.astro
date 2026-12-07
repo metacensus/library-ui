@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Actions, Columns } from '../controls/Menus.tsx'
+import { Actions, Selection } from '../controls/Menus.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Menu']
@@ -18,7 +18,7 @@ export const rule =
       <Actions client:load />
     </Example>
     <Example id="selection" title="Selection">
-      <Columns client:load />
+      <Selection client:load />
     </Example>
   </Fragment>
 </CataloguePage>

@@ -74,6 +74,7 @@ export default function LocatedSampler() {
             <input
               type="radio"
               name="located-paper"
+              data-sweep
               checked={p.id === paper.id}
               onChange={() => {
                 setId(p.id)

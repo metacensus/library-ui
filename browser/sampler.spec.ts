@@ -108,13 +108,20 @@ for (const [i, path] of pages.entries()) {
     await expect(switcher.locator('[aria-current]')).toHaveCount(1)
 
     await page.setViewportSize({ width: 375, height: 812 })
-    // A folded section is measured open: its content is on the page too.
-    // The words OCR read are listed only for the scan that has them.
-    if (path === '/pdf-reader/') {
-      await page
-        .locator('fieldset:has(input[name="located-paper"])')
-        .getByRole('radio', { name: /A scan with no text/ })
-        .check()
+    // Each control marked `data-sweep` is set, and a folded section opened,
+    // before the width is measured: what they show is on the page too.
+    const sideways = () =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      )
+    for (const control of await page.locator('main [data-sweep]').all()) {
+      await control.check()
+      expect(
+        await sideways(),
+        'the page scrolls sideways at 375px',
+      ).toBeLessThanOrEqual(0)
     }
     await page
       .locator('main details:not([open]) > summary')
@@ -122,11 +129,7 @@ for (const [i, path] of pages.entries()) {
         summaries.forEach((summary) => (summary as HTMLElement).click()),
       )
     expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      ),
+      await sideways(),
       'the page scrolls sideways at 375px',
     ).toBeLessThanOrEqual(0)
   })

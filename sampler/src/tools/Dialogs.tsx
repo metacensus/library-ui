@@ -9,6 +9,10 @@ const CASES = [
     props: { title: 'Another close', closeLabel: 'Done' },
   },
   {
+    name: 'closeControl false',
+    props: { title: 'No close button', closeControl: false },
+  },
+  {
     name: 'sized by className',
     props: { title: 'Narrow', className: 'sampler-narrow' },
   },
@@ -41,7 +45,7 @@ export default function Dialogs() {
             setCloses((n) => n + 1)
           }}
         >
-          <p>Escape, the close button or a press on the backdrop closes it.</p>
+          <p>Escape or a press on the backdrop closes it.</p>
         </Dialog>
       ))}
     </div>
