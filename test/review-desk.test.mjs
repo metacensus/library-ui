@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, sep } from 'node:path'
 import { test } from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
+import ts from 'typescript'
 import { key, writeOptions } from '../sampler/src/review-desk/server/cache.ts'
 import { fileOf } from '../sampler/src/review-desk/server/files.ts'
 import {
@@ -599,16 +600,102 @@ test('a paper in /papers/ loads hashed from its bytes, and one with no file load
   assert.equal(await fileOf(db.papers.find((p) => !p.file)), undefined)
 })
 
-/** Every module a source names: `from '…'`, `import '…'`, `import('…')`, a
- *  CSS `@import url(…)`, and each path `import.meta.glob` is given. */
-const specifiers = (source) => [
-  ...[
-    ...source.matchAll(/(?:from|import)\s*(?:\(|url\()?\s*['"]([^'"]+)['"]/g),
-  ].map(([, specifier]) => specifier),
-  ...[...source.matchAll(/import\.meta\.glob\b[^(]*\(([^)]*)\)/g)].flatMap(
-    ([, args]) => [...args.matchAll(/['"]([^'"]+)['"]/g)].map(([, s]) => s),
-  ),
-]
+/** Every module a file names, read as syntax so a quoted `'from'` is not one:
+ *  an import or re-export, `import('…')`, each path `import.meta.glob` is given
+ *  (in .astro, its frontmatter and `<script>` blocks), and in CSS an `@import`
+ *  or a quoted `url(…)`. */
+const cssSpecifiers = (source) => {
+  const tokens =
+    /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:@import\s*(?:url\(\s*)?|url\(\s*)(['"])(.*?)\1/g
+  return [...source.matchAll(tokens)].flatMap((m) => (m[2] ? [m[2]] : []))
+}
+
+const specifiers = (source, path = 'file.tsx') => {
+  if (path.endsWith('.css')) return cssSpecifiers(source)
+  const blocks = path.endsWith('.astro')
+    ? [
+        ...source.matchAll(
+          /^---\r?\n([\s\S]*?)\r?\n---$|<script\b[^>]*>([\s\S]*?)<\/script>|<style\b[^>]*>([\s\S]*?)<\/style>/gm,
+        ),
+      ]
+    : [[source, source]]
+  const code = blocks.flatMap((m) => m[1] ?? m[2] ?? [])
+  const styled = blocks.flatMap((m) => cssSpecifiers(m[3] ?? ''))
+  const found = []
+  const named = (node) => ts.isStringLiteralLike(node) && found.push(node.text)
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      if (node.moduleSpecifier) named(node.moduleSpecifier)
+    } else if (ts.isImportTypeNode(node)) {
+      if (ts.isLiteralTypeNode(node.argument)) named(node.argument.literal)
+    } else if (ts.isExternalModuleReference(node)) {
+      named(node.expression)
+    } else if (ts.isCallExpression(node)) {
+      const { expression, arguments: args } = node
+      if (expression.kind === ts.SyntaxKind.ImportKeyword) args.forEach(named)
+      else if (
+        ts.isPropertyAccessExpression(expression) &&
+        expression.name.text === 'glob' &&
+        ts.isMetaProperty(expression.expression) &&
+        expression.expression.keywordToken === ts.SyntaxKind.ImportKeyword
+      )
+        args.forEach((arg) =>
+          ts.isArrayLiteralExpression(arg)
+            ? arg.elements.forEach(named)
+            : named(arg),
+        )
+    }
+    ts.forEachChild(node, visit)
+  }
+  for (const text of code)
+    visit(
+      ts.createSourceFile(
+        path,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      ),
+    )
+  return [...found, ...styled]
+}
+
+test('the specifier scan takes syntax for a specifier and a string for none', () => {
+  assert.deepEqual(
+    specifiers(`const a = 'from'
+const b = "import 'x'"
+const c = \`from 'y'\`
+// import z from 'comment'
+export const d = <p>don't import 'w'</p>
+`),
+    [],
+  )
+  assert.deepEqual(
+    specifiers(`import a from '../a'
+import '../b'
+export * from '../c'
+const d = import('../d')
+const e = import.meta.glob(['../e/*', '!../f'], { query: '?raw' })
+type G = import('../g').G
+import h = require('../h')
+`),
+    ['../a', '../b', '../c', '../d', '../e/*', '!../f', '../g', '../h'],
+  )
+  assert.deepEqual(
+    specifiers(
+      `---\r\nimport a from '../a'\r\n---\r\n<p>from 'x'</p>\n<script>\n  import '../b'\n</script>\n<style>@import '../c.css';</style>\n`,
+      'page.astro',
+    ),
+    ['../a', '../b', '../c.css'],
+  )
+  assert.deepEqual(
+    specifiers(
+      `/* @import 'no'; */ @import '../a.css'; a { content: "url('no')"; background: url('../b.svg') }`,
+      'app.css',
+    ),
+    ['../a.css', '../b.svg'],
+  )
+})
 
 const sources = (dir) =>
   readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
@@ -620,7 +707,7 @@ test('only the app’s page imports review-desk/', () => {
   const importers = [...sources('sampler/src'), ...sources('browser')]
     .filter(({ path }) => !inDesk(path))
     .filter(({ path, source }) =>
-      specifiers(source).some(
+      specifiers(source, path).some(
         (s) => s.startsWith('.') && inDesk(join(dirname(path), s)),
       ),
     )
@@ -654,7 +741,7 @@ test('review-desk/ imports only its own files, the packages’ public paths and 
     )
   const strays = sources('sampler/src/review-desk').flatMap(
     ({ path, source }) =>
-      specifiers(source)
+      specifiers(source, path)
         .filter((s) =>
           s.startsWith('.')
             ? !inDesk(join(dirname(path), s))
