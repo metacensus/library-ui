@@ -178,10 +178,9 @@ export function keptRead(db: Db, disagreement: Disagreement): Extraction {
 }
 
 /** Records a value read from a paper of a topic in extracting, at a page its
- *  file has. A read that
- *  differs makes a Disagreement, unless one on the field is open: once one is
- *  resolved, from the value it settled on; before, from another person's
- *  latest read. */
+ *  file has. A read that differs makes a Disagreement, unless one on the field
+ *  is open: once one is resolved, from the value it settled on; before, from
+ *  another person's latest read. */
 export function extract(db: Db, read: Omit<Extraction, 'id'>): Db {
   find(db.people, read.by)
   const paper = find(db.papers, read.paper)
