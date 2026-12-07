@@ -15,3 +15,9 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* Links stacked in a Notice stay 24px apart, as WCAG 2.2 target size asks. */
+.review-desk-holds a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}

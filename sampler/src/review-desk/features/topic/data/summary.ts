@@ -15,6 +15,7 @@ export const summaryQuery = (id: Topic['id']) =>
         const stage = stageOf(topic)
         return {
           topic,
+          me: db.me,
           stage,
           step: Object.keys(STAGES).indexOf(stage),
           reachedVoting: topic.stages.some((s) => s.stage === 'voting'),
