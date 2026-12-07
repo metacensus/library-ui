@@ -3,6 +3,7 @@ import {
   Field,
   Label,
   ListDiff,
+  Notice,
   Select,
   TextDiff,
 } from '@metacensus/library-ui'
@@ -18,14 +19,25 @@ const route = getRouteApi('/topics/$topic/protocol')
 
 export default function Protocol() {
   const { topic } = route.useParams()
-  const { data: versions } = useSuspenseQuery(protocolQuery(topic))
-  const [chosen, setChosen] = useState<(number | undefined)[]>([])
+  const {
+    data: { closed, versions },
+  } = useSuspenseQuery(protocolQuery(topic))
+  const [[chosenFrom, chosenTo], setChosen] = useState<
+    [number | undefined, number | undefined]
+  >([undefined, undefined])
 
-  // Until chosen, the last two: what the latest version changed.
+  // An end not chosen follows the other: the version before To, the version
+  // after From. With neither chosen, the last two: what the latest changed.
   const latest = versions.at(-1)
   const at = (version?: number) => versions.find((v) => v.version === version)
-  const to = at(chosen[1]) ?? latest
-  const from = at(chosen[0]) ?? versions.at(-2) ?? latest
+  const next = (version: number) =>
+    versions.find((v) => v.version > version) ?? latest
+  const before = (version: number) =>
+    versions.filter((v) => v.version < version).at(-1) ?? at(version)
+  const to = at(chosenTo) ?? (chosenFrom ? next(chosenFrom) : latest)
+  const from =
+    at(chosenFrom) ??
+    (chosenTo ? before(chosenTo) : (versions.at(-2) ?? latest))
 
   return (
     <Screen id="protocol">
@@ -54,13 +66,14 @@ export default function Protocol() {
                     <Label>{label}</Label>
                     <Select
                       value={[from, to][end]!.version}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        const version = Number(event.target.value)
                         setChosen(
-                          Object.assign([], chosen, {
-                            [end]: Number(event.target.value),
-                          }),
+                          end === 0
+                            ? [version, chosenTo]
+                            : [chosenFrom, version],
                         )
-                      }
+                      }}
                     >
                       {versions.map((v) => (
                         <option key={v.id} value={v.version}>
@@ -79,7 +92,14 @@ export default function Protocol() {
             <h4>Inclusion criteria</h4>
             <ListDiff before={from!.criteria} after={to!.criteria} />
           </section>
-          <Revise current={latest} />
+          {closed ? (
+            <Notice tone="info">
+              The topic is signed off, so its protocol is closed: no new version
+              can be published.
+            </Notice>
+          ) : (
+            <Revise current={latest} />
+          )}
         </>
       )}
     </Screen>

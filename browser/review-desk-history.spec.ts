@@ -3,6 +3,7 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
   settled,
 } from './review-desk'
@@ -27,6 +28,7 @@ test('Protocol shows who made each version and what the latest changed', async (
   await expect(screenEl.locator('del')).toHaveCount(0)
 
   await page.getByLabel('From version').selectOption('1')
+  await page.getByLabel('To version').selectOption('3')
   await expect(screenEl.locator('ins')).toContainText([
     /A third settles where they disagree/,
     /Published since 2000/,
@@ -77,6 +79,52 @@ test('revising the protocol publishes the next version, and only a change', asyn
   await expectAccessible(page)
 })
 
+test('a chosen end of the comparison moves the other, not the latest', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics/t-1/protocol')
+  const screenEl = screen(page, 'protocol')
+  await page.getByLabel('To version').selectOption('1')
+  await expect(page.getByLabel('From version')).toHaveValue('1')
+  await expect(screenEl.locator('ins, del')).toHaveCount(0)
+  await page.getByLabel('To version').selectOption('2')
+  await expect(page.getByLabel('From version')).toHaveValue('1')
+  await expect(screenEl.locator('ins')).toContainText([
+    /A third settles where they disagree/,
+  ])
+})
+
+test('a revision that fails keeps what was written', async ({ page }) => {
+  await page.goto('/app/#/topics/t-1/protocol')
+  await page.getByLabel('What changed').fill('Raises the minimum')
+  await page
+    .getByLabel('Inclusion criteria, one to a line')
+    .fill('A comparison group\nAt least 100 participants')
+  await failNext(page)
+  await page.getByRole('button', { name: 'Publish version 4' }).click()
+  await expect(
+    page.getByText('Not published. Your revision is still here.'),
+  ).toBeVisible()
+  await expect(page.getByLabel('What changed')).toHaveValue(
+    'Raises the minimum',
+  )
+  await expect(
+    page.getByLabel('Inclusion criteria, one to a line'),
+  ).toHaveValue('A comparison group\nAt least 100 participants')
+})
+
+test('a signed-off topic’s protocol is closed, with no form to revise it', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics/t-4/protocol')
+  const screenEl = screen(page, 'protocol')
+  await expect(screenEl.getByRole('note')).toContainText('protocol is closed')
+  await expect(
+    page.getByRole('button', { name: /Publish version/ }),
+  ).toHaveCount(0)
+  await expect(page.getByLabel('What changed')).toHaveCount(0)
+})
+
 test('History lists the topic’s events, newest first, each thread linking to it', async ({
   page,
 }) => {
@@ -119,6 +167,30 @@ for (const how of ['cold load', 'reload']) {
   })
 }
 
+test('a thread that fails to open keeps what was written', async ({ page }) => {
+  await page.goto('/app/#/topics/t-1/history')
+  await page.getByLabel('About', { exact: true }).fill('The follow-up window')
+  await page.getByLabel('First comment').fill('Is six months long enough?')
+  await failNext(page)
+  await page.getByRole('button', { name: 'Open the thread' }).click()
+  await expect(
+    page.getByText('Not opened. Your thread is still here.'),
+  ).toBeVisible()
+  await expect(page.getByLabel('About', { exact: true })).toHaveValue(
+    'The follow-up window',
+  )
+  await expect(page.getByLabel('First comment')).toHaveValue(
+    'Is six months long enough?',
+  )
+})
+
+test('an unknown topic’s History shows the not-found screen', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics/zz/history')
+  await expect(screen(page, 'missing')).toBeVisible()
+})
+
 test('replying, opening a thread and resolving the last one lifts the sign-off hold', async ({
   page,
 }) => {
@@ -137,6 +209,8 @@ test('replying, opening a thread and resolving the last one lifts the sign-off h
   await expect(hold).toHaveText(/2 open threads hold/)
   const added = page.locator('[data-thread="t-1-th-3"]')
   await expect(added.getByText('Is six months long enough?')).toBeVisible()
+  await settled(page)
+  await expectAccessible(page)
 
   await open.getByRole('button', { name: 'Resolve' }).click()
   await added.getByRole('button', { name: 'Resolve' }).click()
