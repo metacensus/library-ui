@@ -604,24 +604,32 @@ test('a paper in /papers/ loads hashed from its bytes, and one with no file load
  *  an import or re-export, `import('…')`, each path `import.meta.glob` is given
  *  (in .astro, its frontmatter and `<script>` blocks), and in CSS an `@import`
  *  or a quoted `url(…)`. */
+const cssSpecifiers = (source) => {
+  const tokens =
+    /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:@import\s*(?:url\(\s*)?|url\(\s*)(['"])(.*?)\1/g
+  return [...source.matchAll(tokens)].flatMap((m) => (m[2] ? [m[2]] : []))
+}
+
 const specifiers = (source, path = 'file.tsx') => {
-  if (path.endsWith('.css')) {
-    const tokens =
-      /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:@import\s*(?:url\(\s*)?|url\(\s*)(['"])(.*?)\1/g
-    return [...source.matchAll(tokens)].flatMap((m) => (m[2] ? [m[2]] : []))
-  }
-  const code = path.endsWith('.astro')
+  if (path.endsWith('.css')) return cssSpecifiers(source)
+  const blocks = path.endsWith('.astro')
     ? [
         ...source.matchAll(
-          /^---\n([\s\S]*?)\n---$|<script\b[^>]*>([\s\S]*?)<\/script>/gm,
+          /^---\r?\n([\s\S]*?)\r?\n---$|<script\b[^>]*>([\s\S]*?)<\/script>|<style\b[^>]*>([\s\S]*?)<\/style>/gm,
         ),
-      ].map((m) => m[1] ?? m[2])
-    : [source]
+      ]
+    : [[source, source]]
+  const code = blocks.flatMap((m) => m[1] ?? m[2] ?? [])
+  const styled = blocks.flatMap((m) => cssSpecifiers(m[3] ?? ''))
   const found = []
   const named = (node) => ts.isStringLiteralLike(node) && found.push(node.text)
   const visit = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier) named(node.moduleSpecifier)
+    } else if (ts.isImportTypeNode(node)) {
+      if (ts.isLiteralTypeNode(node.argument)) named(node.argument.literal)
+    } else if (ts.isExternalModuleReference(node)) {
+      named(node.expression)
     } else if (ts.isCallExpression(node)) {
       const { expression, arguments: args } = node
       if (expression.kind === ts.SyntaxKind.ImportKeyword) args.forEach(named)
@@ -649,7 +657,7 @@ const specifiers = (source, path = 'file.tsx') => {
         ts.ScriptKind.TSX,
       ),
     )
-  return found
+  return [...found, ...styled]
 }
 
 test('the specifier scan takes syntax for a specifier and a string for none', () => {
@@ -668,15 +676,17 @@ import '../b'
 export * from '../c'
 const d = import('../d')
 const e = import.meta.glob(['../e/*', '!../f'], { query: '?raw' })
+type G = import('../g').G
+import h = require('../h')
 `),
-    ['../a', '../b', '../c', '../d', '../e/*', '!../f'],
+    ['../a', '../b', '../c', '../d', '../e/*', '!../f', '../g', '../h'],
   )
   assert.deepEqual(
     specifiers(
-      `---\nimport a from '../a'\n---\n<p>from 'x'</p>\n<script>\n  import '../b'\n</script>\n`,
+      `---\r\nimport a from '../a'\r\n---\r\n<p>from 'x'</p>\n<script>\n  import '../b'\n</script>\n<style>@import '../c.css';</style>\n`,
       'page.astro',
     ),
-    ['../a', '../b'],
+    ['../a', '../b', '../c.css'],
   )
   assert.deepEqual(
     specifiers(
