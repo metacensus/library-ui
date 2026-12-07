@@ -1,0 +1,11 @@
+.review-desk-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+}
+
+.review-desk-name {
+  font-weight: 600;
+  color: var(--mc-ink);
+}

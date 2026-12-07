@@ -1,0 +1,38 @@
+---
+import { displayScript, LoadingState } from '@metacensus/library-ui'
+import '@metacensus/library-ui/fonts.css'
+import '@metacensus/library-ui/tokens.css'
+import '@metacensus/library-ui/styles.css'
+import '@metacensus/library-ui/pdf.css'
+import App from '../../review-desk/App'
+
+export const title = 'Review desk'
+export const summary =
+  'Topic review on records it generates itself: find a topic, read and vote on it, extract values beside the paper, and publish once nothing holds it. It renders only in the browser.'
+
+// A whole document, as an app's index.html is: the app brings its own chrome,
+// and renders only in the browser.
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Sampler</title>
+    <script is:inline set:html={displayScript} />
+  </head>
+  <body>
+    <App client:only="react">
+      <LoadingState slot="fallback" label="Loading Review desk" />
+    </App>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: var(--mc-ground);
+    color: var(--mc-ink);
+    font-family: var(--mc-font-sans);
+  }
+</style>

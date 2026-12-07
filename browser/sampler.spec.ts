@@ -83,29 +83,32 @@ for (const [i, path] of pages.entries()) {
       ).toEqual([])
     }
 
-    const mode = modeOf(path)
-    expect(await page.title()).toMatch(new RegExp(`^.+ · ${mode} · Sampler$`))
-    const banner = page.getByRole('region', { name: 'Sampler mode' })
-    await expect(banner).toHaveCount(1)
-    expect(
-      await banner.evaluate(
-        (element) =>
-          element ===
-          [...document.body.children].find(
-            (child) => !['SCRIPT', 'STYLE'].includes(child.tagName),
-          ),
-      ),
-      'the banner is the first content',
-    ).toBe(true)
-    await expect(banner.locator('strong')).toHaveText(mode)
-    const switcher = banner.getByRole('navigation', { name: 'Sampler modes' })
-    await expect(switcher.getByRole('link')).toHaveText([
-      'Catalogue',
-      'Pretend app',
-      'Sketch',
-    ])
-    await expect(switcher.locator('[aria-current]')).toHaveText(mode)
-    await expect(switcher.locator('[aria-current]')).toHaveCount(1)
+    // The app brings its own chrome, and names no mode.
+    if (path !== '/app/') {
+      const mode = modeOf(path)
+      expect(await page.title()).toMatch(new RegExp(`^.+ · ${mode} · Sampler$`))
+      const banner = page.getByRole('region', { name: 'Sampler mode' })
+      await expect(banner).toHaveCount(1)
+      expect(
+        await banner.evaluate(
+          (element) =>
+            element ===
+            [...document.body.children].find(
+              (child) => !['SCRIPT', 'STYLE'].includes(child.tagName),
+            ),
+        ),
+        'the banner is the first content',
+      ).toBe(true)
+      await expect(banner.locator('strong')).toHaveText(mode)
+      const switcher = banner.getByRole('navigation', { name: 'Sampler modes' })
+      await expect(switcher.getByRole('link')).toHaveText([
+        'Catalogue',
+        'Pretend app',
+        'Sketch',
+      ])
+      await expect(switcher.locator('[aria-current]')).toHaveText(mode)
+      await expect(switcher.locator('[aria-current]')).toHaveCount(1)
+    }
 
     await page.setViewportSize({ width: 375, height: 812 })
     // Each control marked `data-sweep` is set, and a folded section opened,

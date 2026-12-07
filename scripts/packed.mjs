@@ -28,6 +28,11 @@ const TOOLCHAIN = [
   '@types/react',
   '@types/react-dom',
   'ajv',
+  '@tanstack/react-query',
+  '@tanstack/react-router',
+  'react-hook-form',
+  '@hookform/resolvers',
+  'zod',
 ]
 
 const root = join(import.meta.dirname, '..')
