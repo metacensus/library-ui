@@ -202,6 +202,26 @@ test('the filter narrows the rows ignoring case and accents, reports the status,
   ])
 })
 
+test('the filter reads Filter rows, or the label it is given, and the label is its accessible name in light and dark', async ({
+  page,
+}) => {
+  await mount(page)
+  await expect(filter(page)).toBeVisible()
+  await mount(page, { filterLabel: 'Filter surveys' })
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+  await expect(
+    page.getByRole('searchbox', { name: 'Filter surveys' }),
+  ).toBeVisible()
+  await expect(filter(page)).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    ),
+  ).toBe(false)
+  await schemes(page, (scheme) => axe(page, scheme))
+})
+
 test('a filter that matches only a hidden column shows an EmptyState whose Clear filter restores the rows and focuses the input', async ({
   page,
 }) => {
