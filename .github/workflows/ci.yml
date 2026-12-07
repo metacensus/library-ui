@@ -78,9 +78,14 @@ jobs:
       - run: make test
 
   browser:
-    name: Browser
+    name: Browser (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # The whole suite took 33 minutes in one job; each engine's third, with the build, fits well inside this.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
     # The image carries the engines and their system libraries, so no step runs apt-get;
     # its tag is the lockfile's @playwright/test, which the first step after deps checks,
     # and the runner's Ubuntu release. It has no make, so the steps run the npm scripts
@@ -108,7 +113,7 @@ jobs:
           </fontconfig>
           EOF
       - run: npm run -s build
-      - run: npm run -s test:browser
+      - run: npm run -s test:browser -- --project=${{ matrix.project }}
 
   packed:
     name: Packed
@@ -132,6 +137,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # needs.browser.result is the worst of the matrix's jobs: failure or cancelled if any project was.
       - name: Every check succeeded
         run: |
           [ "${{ needs.lint.result }}" = success ] &&

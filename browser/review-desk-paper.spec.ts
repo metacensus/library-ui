@@ -16,17 +16,23 @@ type Records = {
   disagreements: { paper: string; resolved?: Record<string, unknown> }[]
 }
 
-/** Opens the app so the fake server writes its records, and reads them: the
- *  specs find a paper by its state, not by an id the seed could renumber. */
+/** Opens the app so the fake server writes its records, waits until they are
+ *  there, and reads them: the specs find a paper by its state, not by an id the
+ *  seed could renumber. */
 async function records(page: Page): Promise<Records> {
   await page.goto('/app/#/topics')
   await expect(screen(page, 'topics')).toBeVisible()
-  return page.evaluate(() => {
-    const name = Object.keys(sessionStorage).find((k) =>
-      k.startsWith('review-desk:records:'),
-    )!
-    return JSON.parse(sessionStorage.getItem(name)!)
-  })
+  const stored = () =>
+    page.evaluate(() => {
+      const name = Object.keys(sessionStorage).find((k) =>
+        k.startsWith('review-desk:records:'),
+      )
+      return name === undefined ? null : sessionStorage.getItem(name)
+    })
+  await expect
+    .poll(stored, { message: 'the app wrote its records' })
+    .not.toBeNull()
+  return JSON.parse((await stored())!)
 }
 
 /** The address of a paper that `wanted` picks from the records. */
