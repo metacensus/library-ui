@@ -1,6 +1,5 @@
 import {
   DataTable,
-  EmptyState,
   ErrorState,
   PageHeader,
   SegmentedControl,
@@ -10,6 +9,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useHref } from '../../../href'
+import Screen from '../../../Screen'
 import { STAGES, type Stage } from '../../../server/model'
 import { topicsQuery, type TopicRow } from '../data/topics'
 
@@ -64,7 +64,7 @@ export default function Topics() {
   ]
 
   return (
-    <>
+    <Screen id="topics">
       <PageHeader
         title="Topics"
         description="Find a topic by its words, or narrow the list to one stage."
@@ -82,11 +82,14 @@ export default function Topics() {
           }
         />
       </div>
-      {isError ? (
+      {isError && (
         <ErrorState onRetry={() => refetch()}>
-          The topics did not load.
+          {data
+            ? 'The topics did not refresh: these are as they last loaded.'
+            : 'The topics did not load.'}
         </ErrorState>
-      ) : (
+      )}
+      {(data || !isError) && (
         <DataTable
           label="Topics"
           rows={rows}
@@ -100,13 +103,8 @@ export default function Topics() {
               replace: true,
             })
           }
-          empty={
-            <EmptyState title="No topic is at this stage">
-              Choose another stage, or All.
-            </EmptyState>
-          }
         />
       )}
-    </>
+    </Screen>
   )
 }

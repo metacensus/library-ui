@@ -28,16 +28,30 @@ const got = async (url: string) => {
   return response
 }
 
-const hash = async (url: string) =>
-  Array.from(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        'SHA-256',
-        await (await got(url)).arrayBuffer(),
-      ),
-    ),
-    (byte) => byte.toString(16).padStart(2, '0'),
-  ).join('')
+/** Each file's hash, so the server downloads a PDF once however often it is
+ *  asked; a failed download is forgotten, so a retry downloads again. */
+const hashes = new Map<string, Promise<string>>()
+
+const hash = (url: string) => {
+  if (!hashes.has(url)) {
+    hashes.set(
+      url,
+      got(url)
+        .then((response) => response.arrayBuffer())
+        .then((bytes) => crypto.subtle.digest('SHA-256', bytes))
+        .then((digest) =>
+          Array.from(new Uint8Array(digest), (byte) =>
+            byte.toString(16).padStart(2, '0'),
+          ).join(''),
+        )
+        .catch((error: unknown) => {
+          hashes.delete(url)
+          throw error
+        }),
+    )
+  }
+  return hashes.get(url)!
+}
 
 const anchorOf = (
   sha256: string,

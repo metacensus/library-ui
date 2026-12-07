@@ -23,7 +23,7 @@ export default function Shell() {
             sections={SECTIONS.map(({ to, label }) => ({
               href: href({ to }),
               label,
-              current: path.startsWith(to),
+              current: path === to || path.startsWith(`${to}/`),
             }))}
           />
         }

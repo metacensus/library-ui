@@ -5,54 +5,80 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { test } from 'node:test'
 import { fileOf } from '../sampler/src/review-desk/server/files.ts'
 import {
+  comment,
+  extract,
   Held,
+  invite,
   openDisagreements,
   openThreads,
   publish,
   resolveDisagreement,
   resolveThread,
+  setNotify,
   signOff,
   stageOf,
   tally,
   vote,
 } from '../sampler/src/review-desk/server/rules.ts'
 import { generate } from '../sampler/src/review-desk/server/seed.ts'
+import {
+  createStore,
+  RECORDS,
+} from '../sampler/src/review-desk/server/store.ts'
 
 const root = join(import.meta.dirname, '..')
 const desk = join(root, 'sampler/src/review-desk')
+/** Whether a path is review-desk/ or in it. */
+const inDesk = (path) => path === desk || path.startsWith(desk + sep)
 const stamp = { by: 'pe-1', at: '2026-12-07T09:00:00.000Z' }
 /** The first topic in a stage, by the records' own words. */
+const without = (record, key) =>
+  Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 const inStage = (db, stage) => db.topics.find((t) => stageOf(t) === stage)
 
 test('the records are the same on every call, and every reference resolves', () => {
   const db = generate()
   assert.deepEqual(generate(), db)
   const ids = (key) => new Set(db[key].map((r) => r.id))
+  const stamps = (records) =>
+    records.flatMap((r) => [r.by, r.resolved?.by].filter(Boolean))
+  // Each kind of record, and every id the others use to name one.
+  const named = {
+    people: [
+      db.me,
+      ...db.topics.flatMap((t) => [t.lead, ...stamps(t.stages)]),
+      ...stamps(db.votes),
+      ...stamps(db.threads),
+      ...stamps(db.threads.flatMap((t) => t.comments)),
+      ...stamps(db.extractions),
+      ...stamps(db.disagreements),
+      ...stamps(db.protocols),
+    ],
+    topics: [db.votes, db.threads, db.papers, db.protocols].flatMap((rs) =>
+      rs.map((r) => r.topic),
+    ),
+    papers: [db.extractions, db.disagreements].flatMap((rs) =>
+      rs.map((r) => r.paper),
+    ),
+    extractions: db.disagreements.flatMap((d) => d.extractions),
+  }
+  for (const [kind, used] of Object.entries(named)) {
+    const known = ids(kind)
+    assert.deepEqual(
+      used.filter((id) => !known.has(id)),
+      [],
+      kind,
+    )
+  }
   const subjects = {
     paper: ids('papers'),
     extraction: ids('extractions'),
     protocol: ids('protocols'),
   }
-  const known = new Set(
-    ['people', 'topics', 'papers', 'extractions', 'protocols'].flatMap(
-      (key) => [...ids(key)],
-    ),
-  )
-  const dangling = [
-    db.me,
-    ...db.topics.flatMap((t) => [t.lead, ...t.stages.map((s) => s.by)]),
-    ...db.votes.flatMap((v) => [v.by, v.topic]),
-    ...db.threads.flatMap((t) => [t.topic, ...t.comments.map((c) => c.by)]),
-    ...db.papers.map((p) => p.topic),
-    ...db.extractions.flatMap((x) => [x.paper, x.by]),
-    ...db.disagreements.flatMap((d) => [d.paper, ...d.extractions]),
-    ...db.protocols.flatMap((p) => [p.topic, p.by]),
-  ].filter((id) => !known.has(id))
-  assert.deepEqual(dangling, [])
   for (const thread of db.threads.filter((t) => t.subject)) {
     assert.ok(subjects[thread.subject.kind].has(thread.subject.id), thread.id)
   }
@@ -135,6 +161,164 @@ test('an unresolved disagreement holds publishing until it is resolved', () => {
   assert.throws(() => publish(db, inStage(db, 'voting').id, stamp), Held)
 })
 
+test('a step on a record no id names throws, and sign-off and publishing hold off a topic in another stage', () => {
+  const db = generate()
+  assert.throws(() => resolveThread(db, 'no-such-thread', stamp), /no-such/)
+  assert.throws(
+    () => resolveDisagreement(db, 'no-such', { ...stamp, value: '1' }),
+    /no-such/,
+  )
+  assert.throws(
+    () =>
+      vote(db, {
+        ...stamp,
+        by: 'no-such-person',
+        topic: inStage(db, 'voting').id,
+        choice: 'for',
+      }),
+    /no-such-person/,
+  )
+  for (const stage of ['scoping', 'extracting', 'published']) {
+    const { id } = inStage(db, stage)
+    assert.throws(() => signOff(db, id, stamp), Held, stage)
+  }
+})
+
+test('a comment joins an open thread, and a resolved thread takes none', () => {
+  const db = generate()
+  const [open] = openThreads(db, inStage(db, 'voting').id)
+  const said = comment(db, open.id, { ...stamp, body: 'Agreed.' })
+  const thread = said.threads.find((t) => t.id === open.id)
+  assert.deepEqual(thread.comments.at(-1), {
+    ...stamp,
+    body: 'Agreed.',
+    id: String(open.comments.length + 1),
+  })
+  const resolved = db.threads.find((t) => t.resolved)
+  assert.throws(() => comment(db, resolved.id, { ...stamp, body: 'x' }), Held)
+  assert.throws(
+    () => comment(db, open.id, { ...stamp, by: 'no-such', body: 'x' }),
+    /no-such/,
+  )
+})
+
+test('two people reading one field differently make a disagreement, once while it is open', () => {
+  const db = generate()
+  const paper = db.papers.find((p) => p.topic === inStage(db, 'scoping').id)
+  const read = (by, value) => ({
+    paper: paper.id,
+    field: 'participants',
+    value,
+    by,
+    at: stamp.at,
+  })
+  const agreed = extract(extract(db, read('pe-2', '120')), read('pe-3', '120'))
+  assert.equal(agreed.disagreements.length, db.disagreements.length)
+  assert.equal(agreed.extractions.length, db.extractions.length + 2)
+
+  const split = extract(agreed, read('pe-3', '210'))
+  const [made] = split.disagreements.slice(db.disagreements.length)
+  assert.deepEqual(
+    made.extractions.map(
+      (id) => split.extractions.find((x) => x.id === id).value,
+    ),
+    ['120', '210'],
+  )
+  const again = extract(split, read('pe-2', '999'))
+  assert.equal(again.disagreements.length, split.disagreements.length)
+  const settled = resolveDisagreement(again, made.id, {
+    ...stamp,
+    value: '120',
+  })
+  assert.equal(
+    extract(settled, read('pe-3', '7')).disagreements.length,
+    settled.disagreements.length + 1,
+  )
+})
+
+test('the seeded disagreements are what recording its extractions makes', () => {
+  const db = generate()
+  const replayed = db.extractions.reduce(
+    // extract numbers each read as the seed does, so the seed's id goes.
+    (d, read) => extract(d, without(read, 'id')),
+    { ...db, extractions: [], disagreements: [] },
+  )
+  assert.deepEqual(replayed.extractions, db.extractions)
+  assert.deepEqual(
+    replayed.disagreements,
+    db.disagreements.map((d) => without(d, 'resolved')),
+  )
+})
+
+test('an invitation adds a person once by their email, and notices are set as chosen', () => {
+  const db = generate()
+  const person = {
+    name: 'Iris Example',
+    role: 'Extractor',
+    flavor: 'both',
+    email: 'iris@example.org',
+    bio: 'Invented.',
+  }
+  const invited = invite(db, person)
+  assert.deepEqual(invited.people.at(-1), {
+    ...person,
+    id: `pe-${db.people.length + 1}`,
+  })
+  assert.throws(() => invite(invited, person), Held)
+  assert.deepEqual(setNotify(db, ['votes', 'votes', 'stages']).notify, [
+    'votes',
+    'stages',
+  ])
+})
+
+/** A store over a Map, which records each delay it waits. */
+function world(generated = generate()) {
+  const items = new Map()
+  const waited = []
+  const store = createStore({
+    storage: {
+      getItem: (k) => items.get(k) ?? null,
+      setItem: (k, v) => items.set(k, v),
+    },
+    wait: async (ms) => void waited.push(ms),
+    generate: () => generated,
+  })
+  return { store, items, waited }
+}
+
+test('the store seeds once under its versioned key, keeps what a write saves, and saves nothing a rule refuses', async () => {
+  const { store, items, waited } = world()
+  assert.match(RECORDS, /:v\d+$/)
+  const topics = await store.read((db) => db.topics.length)
+  assert.equal(JSON.parse(items.get(RECORDS)).topics.length, topics)
+  const notify = ['stages']
+  await store.write((db) => setNotify(db, notify))
+  assert.deepEqual(await store.read((db) => db.notify), notify)
+  const before = items.get(RECORDS)
+  await assert.rejects(
+    store.write((db) => publish(db, inStage(db, 'voting').id, stamp)),
+    Held,
+  )
+  assert.equal(items.get(RECORDS), before)
+  assert.deepEqual(waited, [300, 300, 300, 300])
+})
+
+test('the store waits its latency, and fails as many requests as its switch says', async () => {
+  const { store, waited } = world()
+  store.setSwitches({ latency: 5, failures: 2 })
+  await assert.rejects(
+    store.read(() => 1),
+    /did not answer/,
+  )
+  await assert.rejects(
+    store.write((db) => db),
+    /did not answer/,
+  )
+  assert.equal(await store.read(() => 1), 1)
+  assert.deepEqual(store.switches(), { latency: 5, failures: 0 })
+  assert.deepEqual(waited, [5, 5, 5])
+})
+
 /** Answers fetch from `files`, by path, as the sampler serves them. */
 function serving(files) {
   const real = globalThis.fetch
@@ -186,25 +370,30 @@ test('a paper in /papers/ loads hashed from its bytes, and one with no file load
   assert.equal(await fileOf(db.papers.find((p) => !p.file)), undefined)
 })
 
-/** Every module a source names: `from '…'`, `import '…'` and `import('…')`. */
-const specifiers = (source) =>
-  [...source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(
-    ([, specifier]) => specifier,
-  )
+/** Every module a source names: `from '…'`, `import '…'`, `import('…')`, a
+ *  CSS `@import url(…)`, and each path `import.meta.glob` is given. */
+const specifiers = (source) => [
+  ...[
+    ...source.matchAll(/(?:from|import)\s*(?:\(|url\()?\s*['"]([^'"]+)['"]/g),
+  ].map(([, specifier]) => specifier),
+  ...[...source.matchAll(/import\.meta\.glob\b[^(]*\(([^)]*)\)/g)].flatMap(
+    ([, args]) => [...args.matchAll(/['"]([^'"]+)['"]/g)].map(([, s]) => s),
+  ),
+]
 
 /** Each source file under a directory, as its path and its text. */
 const sources = (dir) =>
   readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(astro|tsx?)$/.test(entry.name))
+    .filter((entry) => entry.isFile() && /\.(astro|tsx?|css)$/.test(entry.name))
     .map((entry) => join(entry.parentPath, entry.name))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
 test('only the app’s page imports review-desk/', () => {
   const importers = [...sources('sampler/src'), ...sources('browser')]
-    .filter(({ path }) => !path.startsWith(desk))
+    .filter(({ path }) => !inDesk(path))
     .filter(({ path, source }) =>
       specifiers(source).some(
-        (s) => s.startsWith('.') && join(dirname(path), s).startsWith(desk),
+        (s) => s.startsWith('.') && inDesk(join(dirname(path), s)),
       ),
     )
     .map(({ path }) => relative(root, path))
@@ -240,7 +429,7 @@ test('review-desk/ imports only its own files, the packages’ public paths and 
       specifiers(source)
         .filter((s) =>
           s.startsWith('.')
-            ? !join(dirname(path), s).startsWith(desk)
+            ? !inDesk(join(dirname(path), s))
             : !published.some((pattern) => pattern.test(s)) &&
               !OWN.some((name) => s === name || s.startsWith(`${name}/`)),
         )

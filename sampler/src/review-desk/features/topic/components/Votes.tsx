@@ -1,3 +1,9 @@
+import Screen from '../../../Screen'
+
 export default function Votes() {
-  return <h2>Votes</h2>
+  return (
+    <Screen id="votes">
+      <h2>Votes</h2>
+    </Screen>
+  )
 }

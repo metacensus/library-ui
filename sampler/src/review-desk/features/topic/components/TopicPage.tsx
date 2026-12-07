@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Outlet, useMatchRoute } from '@tanstack/react-router'
 import { useHref } from '../../../href'
 import Missing from '../../../Missing'
+import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
 import { stageOf } from '../../../server/rules'
 import { topicQuery } from '../data/topic'
@@ -45,7 +46,7 @@ export default function TopicPage() {
   if (!topic) return <Missing />
   const stage = STAGES[stageOf(topic)]
   return (
-    <>
+    <Screen id="topic">
       <PageHeader
         breadcrumb={[{ href: href({ to: '/topics' }), label: 'Topics' }]}
         title={topic.title}
@@ -77,6 +78,6 @@ export default function TopicPage() {
         }))}
       />
       <Outlet />
-    </>
+    </Screen>
   )
 }

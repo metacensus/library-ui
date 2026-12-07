@@ -1,3 +1,9 @@
+import Screen from '../../../Screen'
+
 export default function Evidence() {
-  return <h2>Evidence</h2>
+  return (
+    <Screen id="evidence">
+      <h2>Evidence</h2>
+    </Screen>
+  )
 }

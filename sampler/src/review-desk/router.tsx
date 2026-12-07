@@ -1,30 +1,46 @@
 import {
   createHashHistory,
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   redirect,
 } from '@tanstack/react-router'
-import Audit from './features/audit/components/Audit'
-import History from './features/history/components/History'
-import { historySearch } from './features/history/model/search'
-import Paper from './features/paper/components/Paper'
-import People from './features/people/components/People'
-import Protocol from './features/protocol/components/Protocol'
-import Report from './features/report/components/Report'
-import Settings from './features/settings/components/Settings'
-import Evidence from './features/topic/components/Evidence'
-import Summary from './features/topic/components/Summary'
-import TopicPage from './features/topic/components/TopicPage'
-import Votes from './features/topic/components/Votes'
-import Topics from './features/topics/components/Topics'
-import { topicsSearch } from './features/topics/model/search'
+import type { z } from 'zod'
+import type { Context, Feature } from './feature'
+import { auditRoute } from './features/audit/route'
+import { historyRoute } from './features/history/route'
+import { paperRoute } from './features/paper/route'
+import { peopleRoute } from './features/people/route'
+import { protocolRoute } from './features/protocol/route'
+import { reportRoute } from './features/report/route'
+import { settingsRoute } from './features/settings/route'
+import {
+  evidenceRoute,
+  summaryRoute,
+  topicRoute,
+  votesRoute,
+} from './features/topic/route'
+import { topicsRoute } from './features/topics/route'
 import Missing from './Missing'
+import { queryClient } from './queries'
 import Shell from './Shell'
 
 // Every route, on hash history: the sampler serves /app/ as one static page.
+// Each takes its component, search and loader from its feature's route.ts.
 
-const root = createRootRoute({ component: Shell })
+const wired = <S extends z.ZodType>({
+  component,
+  search,
+  loader,
+}: Feature<S>) => ({
+  component,
+  validateSearch: (raw: Record<string, unknown>): z.output<S> =>
+    search.parse(raw),
+  // Typed by its context alone, so its loose params never widen the path's.
+  loader: loader as ((args: { context: Context }) => unknown) | undefined,
+})
+
+const root = createRootRouteWithContext<Context>()({ component: Shell })
 const parent = { getParentRoute: () => root }
 
 // Each route is a const of its own: built inside addChildren's array, a path
@@ -39,45 +55,51 @@ const home = createRoute({
 const topics = createRoute({
   ...parent,
   path: '/topics',
-  validateSearch: (search) => topicsSearch.parse(search),
-  component: Topics,
+  ...wired(topicsRoute),
 })
 const topic = createRoute({
   ...parent,
   path: '/topics/$topic',
-  component: TopicPage,
+  ...wired(topicRoute),
 })
 const tab = { getParentRoute: () => topic }
-const summary = createRoute({ ...tab, path: '/', component: Summary })
-const evidence = createRoute({ ...tab, path: 'evidence', component: Evidence })
-const votes = createRoute({ ...tab, path: 'votes', component: Votes })
-const protocol = createRoute({ ...tab, path: 'protocol', component: Protocol })
-const history = createRoute({
+const summary = createRoute({ ...tab, path: '/', ...wired(summaryRoute) })
+const evidence = createRoute({
   ...tab,
-  path: 'history',
-  validateSearch: (search) => historySearch.parse(search),
-  component: History,
+  path: 'evidence',
+  ...wired(evidenceRoute),
 })
+const votes = createRoute({ ...tab, path: 'votes', ...wired(votesRoute) })
+const protocol = createRoute({
+  ...tab,
+  path: 'protocol',
+  ...wired(protocolRoute),
+})
+const history = createRoute({ ...tab, path: 'history', ...wired(historyRoute) })
 const paper = createRoute({
   ...parent,
   path: '/topics/$topic/papers/$paper',
-  component: Paper,
+  ...wired(paperRoute),
 })
 const report = createRoute({
   ...parent,
   path: '/topics/$topic/report',
-  component: Report,
+  ...wired(reportRoute),
 })
 const audit = createRoute({
   ...parent,
   path: '/topics/$topic/audit',
-  component: Audit,
+  ...wired(auditRoute),
 })
-const people = createRoute({ ...parent, path: '/people', component: People })
+const people = createRoute({
+  ...parent,
+  path: '/people',
+  ...wired(peopleRoute),
+})
 const settings = createRoute({
   ...parent,
   path: '/settings',
-  component: Settings,
+  ...wired(settingsRoute),
 })
 
 const routeTree = root.addChildren([
@@ -94,6 +116,7 @@ const routeTree = root.addChildren([
 export const router = createRouter({
   routeTree,
   history: createHashHistory(),
+  context: { queryClient },
   defaultNotFoundComponent: Missing,
 })
 

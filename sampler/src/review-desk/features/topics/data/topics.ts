@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { read } from '../../../server'
+import { key, read } from '../../../server'
 import type { Db, Topic } from '../../../server/model'
 import { stageOf } from '../../../server/rules'
 
@@ -16,6 +16,6 @@ const rowOf = (db: Db, topic: Topic) => ({
 export type TopicRow = ReturnType<typeof rowOf>
 
 export const topicsQuery = queryOptions({
-  queryKey: ['topics'],
+  queryKey: key('topics'),
   queryFn: () => read((db) => db.topics.map((topic) => rowOf(db, topic))),
 })

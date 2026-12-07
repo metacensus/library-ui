@@ -1,3 +1,9 @@
+import Screen from '../../../Screen'
+
 export default function History() {
-  return <h2>History</h2>
+  return (
+    <Screen id="history">
+      <h2>History</h2>
+    </Screen>
+  )
 }

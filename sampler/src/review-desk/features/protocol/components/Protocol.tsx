@@ -1,3 +1,9 @@
+import Screen from '../../../Screen'
+
 export default function Protocol() {
-  return <h2>Protocol</h2>
+  return (
+    <Screen id="protocol">
+      <h2>Protocol</h2>
+    </Screen>
+  )
 }
