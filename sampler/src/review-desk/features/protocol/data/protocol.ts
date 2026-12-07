@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { key, read } from '../../../server'
 import type { ProtocolVersion, Topic } from '../../../server/model'
-import { stageOf } from '../../../server/rules'
+import { closed } from '../../../server/rules'
 
 /** A version of a protocol, with the name of who made it. */
 export type Edition = ProtocolVersion & { who: string }
@@ -12,9 +12,8 @@ export const protocolQuery = (topic: Topic['id']) =>
     queryKey: key('protocol', topic),
     queryFn: () =>
       read((db) => {
-        const stage = stageOf(db.topics.find((t) => t.id === topic)!)
         return {
-          closed: stage === 'signed-off' || stage === 'published',
+          closed: closed(db.topics.find((t) => t.id === topic)!),
           versions: db.protocols
             .filter((p) => p.topic === topic)
             .sort((a, b) => a.version - b.version)

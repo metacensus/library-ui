@@ -12,23 +12,9 @@ import {
   type Extraction,
   type Person,
 } from '../../../server/model'
+import { nameOf } from '../../../server/people'
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
-
-const hasPlace = (evidence: Evidence, read: Extraction) =>
-  evidence.links.some((l) => l.subject === read.id)
-
-/** How a read lands in the paper: where the pane's reader found its place if
- *  it has shown it, else where the place says, else nowhere. */
-function landing(
-  evidence: Evidence,
-  read: Extraction,
-  landed: Record<string, Resolution>,
-) {
-  const link = evidence.links.find((l) => l.subject === read.id)
-  const place = evidence.places.find((p) => p.id === link?.place)
-  return place ? (landed[place.id] ?? resolutionOf(place)) : 'missing'
-}
 
 /** Every value read from the paper, by field, each opening its place in the
  *  paper beside it; and what each settled disagreement kept. */
@@ -42,11 +28,9 @@ export default function Values({
   reads: Extraction[]
   settled: Disagreement[]
   evidence: Evidence
-  /** What the paper's reader found, by place. */
   landed: Record<string, Resolution>
   people: Person[]
 }) {
-  const name = (id: Person['id']) => people.find((p) => p.id === id)!.name
   return (
     <div className="paper-section" role="group" aria-labelledby="paper-values">
       <h2 id="paper-values">Values read</h2>
@@ -63,30 +47,37 @@ export default function Values({
           >
             <h3 id={`paper-values-${field}`}>{label}</h3>
             <ul>
-              {here.map((read) => (
-                <li key={read.id} className="paper-read">
-                  <SourceRef evidence={evidence} subject={read.id}>
-                    {read.value}
-                  </SourceRef>
-                  <MatchBadge
-                    resolution={landing(evidence, read, landed)}
-                    page={read.page}
-                    missingLabel={
-                      hasPlace(evidence, read) ? undefined : 'No place given'
-                    }
-                  />
-                  <span className="paper-by">
-                    read by {name(read.by)}, {date.format(new Date(read.at))}
-                  </span>
-                </li>
-              ))}
+              {here.map((read) => {
+                const link = evidence.links.find((l) => l.subject === read.id)
+                const place = evidence.places.find((p) => p.id === link?.place)
+                return (
+                  <li key={read.id} className="paper-read">
+                    <SourceRef evidence={evidence} subject={read.id}>
+                      {read.value}
+                    </SourceRef>
+                    <MatchBadge
+                      resolution={
+                        place
+                          ? (landed[place.id] ?? resolutionOf(place))
+                          : 'missing'
+                      }
+                      page={read.page}
+                      missingLabel={place ? undefined : 'No place given'}
+                    />
+                    <span className="paper-by">
+                      read by {nameOf(people, read.by)},{' '}
+                      {date.format(new Date(read.at))}
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
             {kept && (
               <DescriptionList
                 items={[
                   {
                     label: 'Settled on',
-                    value: `${kept.value}, by ${name(kept.by)}, ${date.format(new Date(kept.at))}`,
+                    value: `${kept.value}, by ${nameOf(people, kept.by)}, ${date.format(new Date(kept.at))}`,
                   },
                 ]}
               />

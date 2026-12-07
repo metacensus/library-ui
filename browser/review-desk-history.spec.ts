@@ -238,5 +238,12 @@ test('replying, opening a thread and resolving the last one lifts the sign-off h
   await expect(open.getByText('Resolved', { exact: true })).toBeVisible()
 
   await page.getByRole('link', { name: 'Summary' }).click()
-  await expect(screen(page, 'summary')).toBeVisible()
+  const summary = screen(page, 'summary')
+  await expect(summary).toBeVisible()
+  await expect(
+    summary.getByRole('note').filter({ hasText: 'What holds' }),
+  ).not.toContainText('Sign-off waits')
+  await expect(
+    summary.getByRole('list').filter({ hasText: 'Not done' }),
+  ).toContainText('Done: Every thread is resolved')
 })

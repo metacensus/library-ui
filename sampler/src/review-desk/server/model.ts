@@ -45,6 +45,8 @@ export type Paper = {
   year: number
   /** Its PDF under the sampler's /papers/ or /evidence/; absent, it has none. */
   file?: string
+  /** How many pages its file has; absent with no file. */
+  pages?: number
 }
 
 /** What a paper reports that a review extracts, each by its label. */

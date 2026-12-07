@@ -10,7 +10,7 @@ import {
 import { readingsOf } from './readings'
 
 /** The fields Summary cites. */
-const CITED = ['participants', 'odds-ratio'] as const
+export const CITED = ['participants', 'odds-ratio'] as const
 
 /** The id SourceRef finds a paper's value by. */
 export const subjectOf = (paper: Paper['id'], field: Field) =>

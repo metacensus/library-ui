@@ -6,7 +6,8 @@ import {
   type Thread,
   type Topic,
 } from '../../../server/model'
-import { stageOf } from '../../../server/rules'
+import { nameOf } from '../../../server/people'
+import { closed, openThreads } from '../../../server/rules'
 
 /** One thing that happened on a topic, and who did it. */
 type Happening = {
@@ -40,8 +41,9 @@ export const historyQuery = (id: Topic['id']) =>
     queryFn: () =>
       read((db) => {
         const topic = db.topics.find((t) => t.id === id)!
-        const name = (by: string) => db.people.find((p) => p.id === by)!.name
+        const name = (by: string) => nameOf(db.people, by)
         const threads = db.threads.filter((t) => t.topic === id)
+        const open = openThreads(db, id)
         const happened: Happening[] = [
           ...topic.stages.map((s) => ({
             id: `stage-${s.stage}`,
@@ -90,10 +92,12 @@ export const historyQuery = (id: Topic['id']) =>
             ]
           }),
         ]
+        const ordered = [...open, ...threads.filter((t) => t.resolved)]
         return {
-          stage: stageOf(topic),
+          closed: closed(topic),
+          openCount: open.length,
           happened,
-          threads: threads.map((t): Discussion => ({
+          threads: ordered.map((t): Discussion => ({
             id: t.id,
             about: t.about,
             comments: t.comments.map((c) => ({

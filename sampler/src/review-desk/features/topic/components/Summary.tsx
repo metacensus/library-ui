@@ -20,7 +20,7 @@ import Screen from '../../../Screen'
 import { FIELDS, STAGES, type Stage, type Topic } from '../../../server/model'
 import { advance, Held, publish, signOff } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
-import { sourcesQuery, subjectOf } from '../data/sources'
+import { CITED, sourcesQuery, subjectOf } from '../data/sources'
 import { summaryQuery } from '../data/summary'
 import './Topic.css'
 
@@ -36,7 +36,6 @@ type Move = {
   stamp: { by: string; at: string }
 }
 
-/** The step each stage allows, and the rule that takes it. */
 const STEPS: Partial<
   Record<
     Stage,
@@ -77,8 +76,8 @@ export default function Summary() {
   const href = useHref()
   const { data } = useSuspenseQuery(summaryQuery(params.topic))
   const sources = useQuery(sourcesQuery(params.topic))
-  const move = useWrite((db, { rule, topic, stamp }: Move) =>
-    rule(db, topic, stamp),
+  const move = useWrite((db, { rule, topic, stage, stamp }: Move) =>
+    rule(db, topic, stamp, stage),
   )
   const toast = useToast()
   const [asking, setAsking] = useState(false)
@@ -216,7 +215,7 @@ export default function Summary() {
             value: date.format(new Date(data.since)),
           },
           { label: 'Papers', value: data.papers.length },
-          ...(['participants', 'odds-ratio'] as const).map((field) => ({
+          ...CITED.map((field) => ({
             label: FIELDS[field],
             value: data.papers.some((p) => p.readings[field]) && (
               <ul className="review-desk-plain">

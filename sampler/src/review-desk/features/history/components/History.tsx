@@ -38,7 +38,6 @@ export default function History() {
   }, [thread])
 
   const asMe = { kind: 'person', name: me.name } as const
-  const open = data.threads.filter((t) => !t.resolved)
   const events = data.happened.map(
     ({ id, at, who, act, thread: about, detail }): TimelineEvent => ({
       id,
@@ -73,15 +72,15 @@ export default function History() {
       </section>
       <section>
         <h3>Discussion</h3>
-        {data.stage !== 'signed-off' && data.stage !== 'published' && (
-          <Notice tone={open.length ? 'info' : 'success'}>
-            {open.length
-              ? `${open.length} open ${open.length === 1 ? 'thread holds' : 'threads hold'} the topic’s sign-off.`
+        {!data.closed && (
+          <Notice tone={data.openCount ? 'info' : 'success'}>
+            {data.openCount
+              ? `${data.openCount} open ${data.openCount === 1 ? 'thread holds' : 'threads hold'} the topic’s sign-off.`
               : 'No open thread holds the topic’s sign-off.'}
           </Notice>
         )}
         <ul role="list" className="review-desk-threads">
-          {[...open, ...data.threads.filter((t) => t.resolved)].map((t) => (
+          {data.threads.map((t) => (
             <li
               key={t.id}
               ref={t.id === thread ? linked : undefined}

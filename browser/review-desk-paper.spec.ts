@@ -62,7 +62,7 @@ const finder = (page: Page) =>
 const section = (page: Page, name: string) =>
   page.getByRole('group', { name, exact: true })
 
-test.describe('when the server answers at once', () => {
+test.describe('the paper screen', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
   test('a paper shows its PDF with find beside what was read from it, and its places say where they land', async ({
@@ -111,27 +111,22 @@ test.describe('when the server answers at once', () => {
       ),
     )
     const values = section(page, 'Values read')
-    for (const [field, value] of [
-      ['Participants', '1,284'],
-      ['Odds ratio', '2.9'],
-    ]) {
+    for (const [field, value, declared, landed] of [
+      ['Participants', '1,284', 'Exact', 'Exact'],
+      ['Odds ratio', '2.9', 'Exact', 'Exact'],
+      ['95% CI, upper', '4.4', 'Approximate', 'Page 1 only'],
+    ] as const) {
       const read = values
         .getByRole('group', { name: field, exact: true })
         .getByRole('listitem')
         .filter({ has: page.getByRole('button', { name: value }) })
         .first()
-      await read.getByRole('button', { name: value }).click()
       const landing = (within: Locator) =>
         within.getByText(/^(Exact|Approximate|Page \d+ only|Not found)$/)
-      const figure = page.getByRole('figure')
-      await expect(landing(figure)).toBeVisible()
-      await expect
-        .poll(
-          async () =>
-            (await landing(read).textContent()) ===
-            (await landing(figure).textContent()),
-        )
-        .toBe(true)
+      await expect(landing(read)).toHaveText(declared)
+      await read.getByRole('button', { name: value }).click()
+      await expect(landing(page.getByRole('figure'))).toHaveText(landed)
+      await expect(landing(read)).toHaveText(landed)
     }
     await settled(page)
     await expectAccessible(page)
@@ -253,7 +248,7 @@ test.describe('when the server answers at once', () => {
   })
 })
 
-test.describe('when the server fails once', () => {
+test.describe('the paper screen when its first request fails', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
   test('the paper shows the error state, whose retry loads it', async ({
@@ -272,7 +267,7 @@ test.describe('when the server fails once', () => {
   })
 })
 
-test.describe('when the server is slow', () => {
+test.describe('resolving a disagreement while the server is slow', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
   test('a choice already on its way is not overtaken, and what is saved is the read, nothing more', async ({

@@ -483,7 +483,6 @@ test('it tells where the reader found the place shown, once its paper is read, n
   await expect
     .poll(() => told('page'))
     .toEqual([{ subject: 'pager', place: 'page', resolution: 'page' }])
-  // Nothing declared was told in between.
   expect(await told('moved')).toHaveLength(1)
 })
 

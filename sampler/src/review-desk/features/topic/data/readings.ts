@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { key, read } from '../../../server'
 import type { Db, Extraction, Field, Paper, Topic } from '../../../server/model'
+import { keptRead } from '../../../server/rules'
 
 /** What a topic's papers say of one field once the extractors agree. */
 export type Reading = {
@@ -15,14 +16,6 @@ export type PaperReadings = {
   readings: Partial<Record<Field, Reading>>
 }
 
-// As `normal` in server/rules.ts, which does not export it.
-const normal = (value: string) => {
-  const plain = value.trim().replace(/,/g, '')
-  return plain !== '' && Number.isFinite(Number(plain))
-    ? String(Number(plain))
-    : plain.toLowerCase()
-}
-
 function readingOf(db: Db, paper: Paper, field: Field): Reading | undefined {
   const same = (x: { paper: string; field: Field }) =>
     x.paper === paper.id && x.field === field
@@ -34,16 +27,7 @@ function readingOf(db: Db, paper: Paper, field: Field): Reading | undefined {
   }
   const settled = disagreements.at(-1)
   if (!settled?.resolved) return { value: latest.value, extraction: latest }
-  // The read the resolution kept, or its first where it kept neither.
-  const reads = settled.extractions.map((id) =>
-    db.extractions.find((x) => x.id === id)!,
-  )
-  const { value } = settled.resolved
-  return {
-    value,
-    extraction:
-      reads.find((x) => normal(x.value) === normal(value)) ?? reads[0]!,
-  }
+  return { value: settled.resolved.value, extraction: keptRead(db, settled) }
 }
 
 /** The topic's papers with what was read from each, or undefined for no such

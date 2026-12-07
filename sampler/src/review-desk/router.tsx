@@ -125,6 +125,7 @@ export const router = createRouter({
   defaultNotFoundComponent: Missing,
   defaultErrorComponent: Failed,
   defaultPendingComponent: Pending,
+  defaultPendingMs: 500,
 })
 
 declare module '@tanstack/react-router' {
