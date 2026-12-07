@@ -375,6 +375,8 @@ test('resolved with defaultOpen it is unfolded at first; without it, folded', as
   expect(scroll).toBeLessThanOrEqual(client)
   await page.locator('summary').click()
   await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+  await render(true)
+  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
   await render()
   await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
 })

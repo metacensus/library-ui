@@ -32,7 +32,7 @@ type CommentThreadProps = Omit<ActorProps, 'toolLabel'> & {
   level: 2 | 3 | 4 | 5 | 6
   comments: ThreadComment[]
   resolved?: { by: PersonActor; at: Instant }
-  /** Unfolds a resolved thread on first render. */
+  /** Ignored while the thread is open. */
   defaultOpen?: boolean
   onResolve?: () => void | Promise<void>
   onReopen?: () => void | Promise<void>
