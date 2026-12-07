@@ -14,11 +14,11 @@ import {
 } from '@metacensus/library-ui'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useHref } from '../../../href'
 import Screen from '../../../Screen'
 import { FIELDS, STAGES, type Stage, type Topic } from '../../../server/model'
-import { advance, publish, signOff } from '../../../server/rules'
+import { advance, Held, publish, signOff } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { sourcesQuery, subjectOf } from '../data/sources'
 import { summaryQuery } from '../data/summary'
@@ -32,6 +32,7 @@ const NONE: Evidence = { sources: [], places: [], subjects: [], links: [] }
 type Move = {
   rule: typeof advance
   topic: Topic['id']
+  stage: Stage
   stamp: { by: string; at: string }
 }
 
@@ -81,6 +82,7 @@ export default function Summary() {
   )
   const toast = useToast()
   const [asking, setAsking] = useState(false)
+  const state = useRef<HTMLHeadingElement>(null)
   if (!data) return null
   const { stage, step, threads, disagreements } = data
   const paperHref = (paper: string) =>
@@ -93,13 +95,22 @@ export default function Summary() {
       {
         rule: next!.rule,
         topic: params.topic,
+        stage,
         stamp: { by: data.me, at: new Date().toISOString() },
       },
       {
-        onSuccess: () =>
-          toast.show({ title: next!.label, body: next!.said, tone: 'done' }),
+        onSuccess: () => {
+          toast.show({ title: next!.label, body: next!.said, tone: 'done' })
+          // Publishing leaves no step, so the button's focus has nowhere to stay.
+          if (stage === 'signed-off') state.current?.focus()
+        },
       },
     )
+  // An error or a pending write belongs to the step that made it.
+  const here =
+    move.variables?.topic === params.topic && move.variables.stage === stage
+  const failed = move.isError && here
+  const refused = failed && move.error instanceof Held
   const held =
     stage !== 'published' && (unsigned.length > 0 || disagreements.length > 0)
 
@@ -152,19 +163,29 @@ export default function Summary() {
       {next && (
         <>
           <h2>Next step</h2>
-          <Button onClick={() => setAsking(true)}>{next.label}</Button>
+          <Button
+            disabled={move.isPending}
+            onClick={() => {
+              move.reset()
+              setAsking(true)
+            }}
+          >
+            {next.label}
+          </Button>
           <StatusLine
-            state={move.isPending ? 'busy' : move.isError ? 'failed' : 'idle'}
+            state={move.isPending ? 'busy' : failed ? 'failed' : 'idle'}
             fix={
-              <Button variant="secondary" onClick={take}>
-                Try again
-              </Button>
+              refused ? undefined : (
+                <Button variant="secondary" onClick={() => setAsking(true)}>
+                  Try again
+                </Button>
+              )
             }
           >
             {move.isPending
               ? `${next.label}…`
-              : move.isError
-                ? `${next.label} was refused: ${move.error.message}`
+              : failed
+                ? `${next.label} ${refused ? 'was refused' : 'could not be saved'}: ${move.error.message}`
                 : ''}
           </StatusLine>
           <ConfirmDialog
@@ -182,7 +203,9 @@ export default function Summary() {
           </ConfirmDialog>
         </>
       )}
-      <h2>State</h2>
+      <h2 ref={state} tabIndex={-1}>
+        State
+      </h2>
       <DescriptionList
         items={[
           { label: 'Question', value: data.topic.question },
