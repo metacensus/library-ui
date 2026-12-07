@@ -21,6 +21,11 @@ type Records = {
 async function records(page: Page): Promise<Records> {
   await page.goto('/app/#/topics')
   await expect(screen(page, 'topics')).toBeVisible()
+  await page.waitForFunction(() =>
+    Object.keys(sessionStorage).some((k) =>
+      k.startsWith('review-desk:records:'),
+    ),
+  )
   return page.evaluate(() => {
     const name = Object.keys(sessionStorage).find((k) =>
       k.startsWith('review-desk:records:'),
