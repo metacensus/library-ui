@@ -42,7 +42,9 @@ type ReviewLayoutProps = SourceRefWords & {
   open?: string
   onOpenChange?: (subject: string) => void
   /** Told where the paper's reader found the place the pane shows, once the
-   *  paper is read; a list beside it can show the same landing. */
+   *  paper is read, so a list beside it can show the same landing. A place
+   *  whose paper cannot be read is not reported: the list keeps the declared
+   *  one. */
   onLanded?: (landing: ReviewLanding) => void
   /** On its root, to size it. */
   className?: string

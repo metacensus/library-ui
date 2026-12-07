@@ -463,35 +463,28 @@ test('the work keeps what was typed in it, and the same field, across the breakp
   )
 })
 
-test('it tells where the reader found the place shown, and again where it lowers it', async ({
+test('it tells where the reader found the place shown, once its paper is read, never as the declared one', async ({
   page,
 }) => {
   const [first, second, third] = evidence.sources
   await show(page, { of: { ...evidence, sources: [third!, first!, second!] } })
   await open(page, 'a place that moved')
-  const last = (place: string) =>
+  const told = (place: string) =>
     page.evaluate(
       (place) =>
-        [...window.landings]
-          .reverse()
-          .find((l) => (l as { place: string }).place === place),
+        window.landings.filter((l) => (l as { place: string }).place === place),
       place,
     )
+  // Declared exact; edition two's reader finds it approximately.
   await expect
-    .poll(() => last('moved'))
-    .toEqual({
-      subject: 'moves',
-      place: 'moved',
-      resolution: 'approximate',
-    })
+    .poll(() => told('moved'))
+    .toEqual([{ subject: 'moves', place: 'moved', resolution: 'approximate' }])
   await open(page, 'a page only')
   await expect
-    .poll(() => last('page'))
-    .toEqual({
-      subject: 'pager',
-      place: 'page',
-      resolution: 'page',
-    })
+    .poll(() => told('page'))
+    .toEqual([{ subject: 'pager', place: 'page', resolution: 'page' }])
+  // Nothing declared was told in between.
+  expect(await told('moved')).toHaveLength(1)
 })
 
 test.describe('at 375px', () => {
