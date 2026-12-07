@@ -32,7 +32,6 @@ export default function History() {
     resolveThread(db, thread, { by: me.id, at: new Date().toISOString() }),
   )
 
-  // A thread the address names is shown open, where it is.
   const linked = useRef<HTMLLIElement>(null)
   useEffect(() => {
     linked.current?.querySelector('details')?.setAttribute('open', '')

@@ -6,7 +6,6 @@
   list-style: none;
 }
 
-/* The thread the address names. */
 .review-desk-threads > [aria-current='location'] {
   outline: 3px solid var(--mc-ink-accent);
   outline-offset: 4px;

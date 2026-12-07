@@ -21,7 +21,7 @@ const Opening = z.object({
 })
 type Opening = z.infer<typeof Opening>
 
-/** A new thread on the topic; before sign-off it holds that until resolved. */
+/** A new thread on the topic. */
 export default function OpenThread({ topic }: { topic: Topic['id'] }) {
   const { data: me } = useSuspenseQuery(meQuery)
   const open = useWrite(openThread)
@@ -38,8 +38,8 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
         topic,
         by: me.id,
         at: new Date().toISOString(),
-        about: about.trim(),
-        body: body.trim(),
+        about,
+        body,
       })
     } catch {
       return

@@ -34,10 +34,11 @@ export default function Protocol() {
     versions.find((v) => v.version > version) ?? latest
   const before = (version: number) =>
     versions.filter((v) => v.version < version).at(-1) ?? at(version)
-  const to = at(chosenTo) ?? (chosenFrom ? next(chosenFrom) : latest)
+  const to =
+    at(chosenTo) ?? (chosenFrom !== undefined ? next(chosenFrom) : latest)
   const from =
     at(chosenFrom) ??
-    (chosenTo ? before(chosenTo) : (versions.at(-2) ?? latest))
+    (chosenTo !== undefined ? before(chosenTo) : (versions.at(-2) ?? latest))
 
   return (
     <Screen id="protocol">
@@ -94,8 +95,8 @@ export default function Protocol() {
           </section>
           {closed ? (
             <Notice tone="info">
-              The topic is signed off, so its protocol is closed: no new version
-              can be published.
+              The topic has been signed off, so its protocol is closed: no new
+              version can be published.
             </Notice>
           ) : (
             <Revise current={latest} />

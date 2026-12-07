@@ -6,8 +6,7 @@ import { stageOf } from '../../../server/rules'
 /** A version of a protocol, with the name of who made it. */
 export type Edition = ProtocolVersion & { who: string }
 
-/** A topic's protocol versions, oldest first, and whether its protocol is
- *  closed: once the topic is signed off it takes no new version. */
+/** A topic's protocol versions, oldest first, and whether it takes no more. */
 export const protocolQuery = (topic: Topic['id']) =>
   queryOptions({
     queryKey: key('protocol', topic),

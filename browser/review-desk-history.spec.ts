@@ -94,6 +94,21 @@ test('a chosen end of the comparison moves the other, not the latest', async ({
   ])
 })
 
+test('a chosen From moves To to the version after it, the last staying put', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics/t-1/protocol')
+  const screenEl = screen(page, 'protocol')
+  await page.getByLabel('From version').selectOption('1')
+  await expect(page.getByLabel('To version')).toHaveValue('2')
+  await expect(screenEl.locator('ins')).toContainText([
+    /A third settles where they disagree/,
+  ])
+  await page.getByLabel('From version').selectOption('3')
+  await expect(page.getByLabel('To version')).toHaveValue('3')
+  await expect(screenEl.locator('ins, del')).toHaveCount(0)
+})
+
 test('a revision that fails keeps what was written', async ({ page }) => {
   await page.goto('/app/#/topics/t-1/protocol')
   await page.getByLabel('What changed').fill('Raises the minimum')
@@ -113,17 +128,22 @@ test('a revision that fails keeps what was written', async ({ page }) => {
   ).toHaveValue('A comparison group\nAt least 100 participants')
 })
 
-test('a signed-off topic’s protocol is closed, with no form to revise it', async ({
-  page,
-}) => {
-  await page.goto('/app/#/topics/t-4/protocol')
-  const screenEl = screen(page, 'protocol')
-  await expect(screenEl.getByRole('note')).toContainText('protocol is closed')
-  await expect(
-    page.getByRole('button', { name: /Publish version/ }),
-  ).toHaveCount(0)
-  await expect(page.getByLabel('What changed')).toHaveCount(0)
-})
+for (const [topic, stage] of [
+  ['t-4', 'signed-off'],
+  ['t-5', 'published'],
+]) {
+  test(`a ${stage} topic’s protocol is closed, with no form to revise it`, async ({
+    page,
+  }) => {
+    await page.goto(`/app/#/topics/${topic}/protocol`)
+    const screenEl = screen(page, 'protocol')
+    await expect(screenEl.getByRole('note')).toContainText('protocol is closed')
+    await expect(
+      page.getByRole('button', { name: /Publish version/ }),
+    ).toHaveCount(0)
+    await expect(page.getByLabel('What changed')).toHaveCount(0)
+  })
+}
 
 test('History lists the topic’s events, newest first, each thread linking to it', async ({
   page,

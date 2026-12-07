@@ -9,7 +9,7 @@ import {
 import { stageOf } from '../../../server/rules'
 
 /** One thing that happened on a topic, and who did it. */
-export type Happening = {
+type Happening = {
   id: string
   at: string
   who: string
@@ -20,7 +20,7 @@ export type Happening = {
 }
 
 /** A thread with its people named. */
-export type Discussion = {
+type Discussion = {
   id: Thread['id']
   about: string
   comments: { id: string; who: string; at: string; body: string }[]
@@ -33,7 +33,7 @@ const SAID: Record<Choice, string> = {
   abstain: 'abstained on the motion',
 }
 
-/** A topic's stage, what has happened on it and what was said, oldest first. */
+/** A topic's stage, what has happened on it and what was said. */
 export const historyQuery = (id: Topic['id']) =>
   queryOptions({
     queryKey: key('history', id),

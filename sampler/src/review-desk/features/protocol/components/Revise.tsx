@@ -34,7 +34,6 @@ const startingFrom = (current: Edition): Revision => ({
   criteria: current.criteria.join('\n'),
 })
 
-/** The next version of the protocol, written from the current one. */
 export default function Revise({ current }: { current: Edition }) {
   const { data: me } = useSuspenseQuery(meQuery)
   const revise = useWrite(reviseProtocol)
@@ -52,7 +51,7 @@ export default function Revise({ current }: { current: Edition }) {
   const submit = handleSubmit(async (revision) => {
     const criteria = lines(revision.criteria)
     if (
-      revision.methods.trim() === current.methods &&
+      revision.methods === current.methods &&
       criteria.join('\n') === current.criteria.join('\n')
     ) {
       setError('methods', {
@@ -65,8 +64,8 @@ export default function Revise({ current }: { current: Edition }) {
         topic: current.topic,
         by: me.id,
         at: new Date().toISOString(),
-        note: revision.note.trim(),
-        methods: revision.methods.trim(),
+        note: revision.note,
+        methods: revision.methods,
         criteria,
       })
     } catch {
