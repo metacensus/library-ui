@@ -49,7 +49,7 @@ type DataTableProps<R> = {
   filter?: string
   defaultFilter?: string
   onFilterChange?: (filter: string) => void
-  /** What the filter's input is named, for what the rows are; `Filter rows` unless set. */
+  /** What the filter's input is named, for what the rows are; `Filter rows` unless set or empty. */
   filterLabel?: string
   pageSize?: number
   defaultPageSize?: number
@@ -87,7 +87,7 @@ const blank = (v: Value | undefined) => v === undefined || v === ''
 export function DataTable<R>(props: DataTableProps<R>) {
   const {
     label,
-    filterLabel = 'Filter rows',
+    filterLabel,
     rows,
     columns,
     rowKey,
@@ -175,7 +175,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
     >
       <div className="mc-data-table-toolbar">
         <SearchInput
-          aria-label={filterLabel}
+          aria-label={filterLabel || 'Filter rows'}
           id={filterId}
           value={filter}
           onChange={filterTo}

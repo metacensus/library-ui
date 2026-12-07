@@ -202,10 +202,12 @@ test('the filter narrows the rows ignoring case and accents, reports the status,
   ])
 })
 
-test('the filter reads Filter rows, or the label it is given, and the label is its accessible name in light and dark', async ({
+test('the filter reads Filter rows, or the label it is given, and an empty label reads Filter rows', async ({
   page,
 }) => {
   await mount(page)
+  await expect(filter(page)).toBeVisible()
+  await mount(page, { filterLabel: '' })
   await expect(filter(page)).toBeVisible()
   await mount(page, { filterLabel: 'Filter surveys' })
   await expect(page.getByRole('searchbox')).toHaveCount(1)
@@ -213,7 +215,13 @@ test('the filter reads Filter rows, or the label it is given, and the label is i
     page.getByRole('searchbox', { name: 'Filter surveys' }),
   ).toBeVisible()
   await expect(filter(page)).toHaveCount(0)
+})
+
+test('a labelled filter keeps the page from scrolling sideways at 375px, and axe passes in light and dark', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 812 })
+  await mount(page, { filterLabel: 'Filter surveys' })
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
