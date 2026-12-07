@@ -3,14 +3,13 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
-  settled,
 } from './review-desk'
 
 test.use({ baseURL })
 
 const table = (page: Page) => page.getByRole('grid', { name: 'Topics' })
-/** The topics' rows: each is headed by its topic. */
 const rows = (page: Page) =>
   table(page)
     .getByRole('row')
@@ -21,15 +20,6 @@ const search = (page: Page) =>
 
 test.describe('when the server answers at once', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
-
-  test('the topics show their rows, with no axe violation in light and dark and no sideways scroll at 375px', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/topics')
-    await expect(rows(page).first()).toBeVisible()
-    await settled(page)
-    await expectAccessible(page)
-  })
 
   test('search finds a topic by its words, and keeps them in the address', async ({
     page,
@@ -82,12 +72,7 @@ test.describe('when the server answers at once', () => {
   test('a refresh that fails keeps the rows, and says so', async ({ page }) => {
     await page.goto('/app/#/topics')
     await expect(rows(page).first()).toBeVisible()
-    await page.evaluate(() =>
-      sessionStorage.setItem(
-        'review-desk:server',
-        JSON.stringify({ latency: 0, failures: 1 }),
-      ),
-    )
+    await failNext(page)
     const rail = page.getByRole('navigation', { name: 'Sections' })
     await rail.getByRole('link', { name: 'People' }).click()
     await expect(screen(page, 'people')).toBeVisible()

@@ -11,7 +11,7 @@ const store = createStore({
   generate,
 })
 
-export const { read, write, switches, setSwitches } = store
+export const { read, write } = store
 
 /** Answers a paper's PDF and its anchors, or nothing for a paper with none. */
 export const paperFile = (paper: Paper) => store.answer(() => fileOf(paper))
