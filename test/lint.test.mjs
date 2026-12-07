@@ -16,8 +16,8 @@ const broken = async (path, source) => {
 
 /** One file where a title attribute is refused in each of its places. */
 const refused = [
-  'packages/library-ui/src/controls/X.tsx',
-  'packages/library-ui/src/controls/app/X.tsx',
+  'packages/library-ui/src/input/X.tsx',
+  'packages/library-ui/src/input/app/X.tsx',
   'sampler/src/app/X.tsx',
   'browser/X.tsx',
 ]

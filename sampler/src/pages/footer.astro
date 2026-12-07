@@ -1,11 +1,10 @@
 ---
 import { Footer } from '@metacensus/library-ui'
-import AstroFooter from '@metacensus/library-ui-astro/Footer.astro'
 import { FOOTER_COLUMNS } from '@metacensus/library-ui/site-links'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['Footer', 'Footer.astro']
+export const shows = ['Footer']
 export const rule =
   'Footer closes a page with the lockup, a tagline and its own columns; a site that wants the MetaCensus columns and licence uses SiteFooter.'
 ---
@@ -38,10 +37,6 @@ export const rule =
           </nav>
         </Footer>
       </div>
-    </Example>
-    <Example id="astro" title="Footer.astro" props="origin">
-      <div class="frame"><AstroFooter /></div>
-      <p class="note">It renders SiteFooter.</p>
     </Example>
   </Fragment>
   <Fragment slot="states">

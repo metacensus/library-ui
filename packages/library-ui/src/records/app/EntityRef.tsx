@@ -2,9 +2,9 @@ import type { AnchorHTMLAttributes } from 'react'
 import { Focusable } from 'react-aria-components/Focusable'
 import { Popover } from 'react-aria-components/Popover'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
-import { StatusChip } from '../../feedback/StatusChip.js'
-import type { Tone } from '../../foundations/tone.js'
-import { panel } from '../../surfaces/app/Menu.js'
+import { StatusChip } from '../../status/StatusChip.js'
+import type { Tone } from '../../ground/tone.js'
+import { panel } from '../../containers/app/Menu.js'
 
 type EntityRefProps = {
   href: string

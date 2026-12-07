@@ -18,9 +18,9 @@ const near = (actual, expected, message) =>
     `${message}: ${actual} is not ${expected}`,
   )
 
-test('each scale is keyed in Records', () => {
+test('each scale is keyed in Charts', () => {
   for (const name of ['scaleLinear', 'scaleLog', 'scaleTime', 'scaleBand']) {
-    assert.equal(FAMILY_OF[name], 'records', name)
+    assert.equal(FAMILY_OF[name], 'charts', name)
   }
 })
 

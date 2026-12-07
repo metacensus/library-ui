@@ -13,7 +13,7 @@ const ui = await import('@metacensus/library-ui')
 const files = (dir, keep) =>
   readdirSync(dir, { recursive: true }).filter((file) => keep(file))
 
-const icons = files(join(src, 'foundations/icons'), (file) =>
+const icons = files(join(src, 'glyphs/icons'), (file) =>
   file.endsWith('Icon.tsx'),
 ).map((file) => file.replace(/\.tsx$/, ''))
 
@@ -25,7 +25,7 @@ test('the library has icons, each one file named for its export', () => {
       .filter((name) => name.endsWith('Icon') && name !== 'AudienceIcon')
       .sort(),
     [...icons].sort(),
-    'exported icons beside the files in foundations/icons',
+    'exported icons beside the files in glyphs/icons',
   )
 })
 
@@ -80,7 +80,7 @@ for (const name of icons) {
 }
 
 test('the icon files in dist are the ones in source', () => {
-  const built = files(join(dist, 'foundations/icons'), (file) =>
+  const built = files(join(dist, 'glyphs/icons'), (file) =>
     file.endsWith('Icon.js'),
   )
   assert.deepEqual(built.sort(), icons.map((name) => `${name}.js`).sort())
@@ -101,18 +101,17 @@ const sources = (...extensions) =>
  *  quads of a PDF, a chart legend's key and a chart's frame. */
 const NOT_ICONS = [
   'library-ui/src/evidence/app/pdf/marks.tsx',
-  'library-ui/src/records/charts/Legend.tsx',
-  'library-ui/src/records/app/charts/ChartFrame.tsx',
+  'library-ui/src/charts/Legend.tsx',
+  'library-ui/src/charts/app/ChartFrame.tsx',
 ]
 
-test("no inline svg in package source but the icons, the brand, a PDF overlay, a chart legend's key and a chart's frame", () => {
+test("no inline svg in package source but the glyphs, a PDF overlay, a chart legend's key and a chart's frame", () => {
   const inline = sources('.tsx', '.ts', '.astro')
     .filter(({ text }) => /<svg\b/.test(text))
     .map(({ file }) => file)
     .filter(
       (file) =>
-        !/^library-ui\/src\/(foundations\/icons|brand)\//.test(file) &&
-        !NOT_ICONS.includes(file),
+        !/^library-ui\/src\/glyphs\//.test(file) && !NOT_ICONS.includes(file),
     )
   assert.deepEqual(inline, [])
   assert.ok(sources('.tsx').some(({ file }) => NOT_ICONS.includes(file)))

@@ -242,9 +242,9 @@ test('every page’s element has a family, and every name with one is on a page'
 
 /** The family of each published file with no family directory behind it. */
 const UNHOUSED = [
-  [/^(tokens|fonts|styles)\.css$/, 'foundations'],
+  [/^(tokens|fonts|styles)\.css$/, 'ground'],
   [/^pdf\.css$/, 'evidence'],
-  [/^marks\/.+\.svg$/, 'brand'],
+  [/^marks\/.+\.svg$/, 'glyphs'],
 ]
 
 test('every published element of library-ui has one family, the one it lives in', async () => {

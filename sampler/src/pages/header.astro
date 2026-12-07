@@ -1,11 +1,9 @@
 ---
 import { Button, Header, Nav } from '@metacensus/library-ui'
-import AstroHeader from '@metacensus/library-ui-astro/Header.astro'
-import { JOIN_PATH, SECTION_LINKS } from '@metacensus/library-ui/site-links'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['Header', 'Header.astro', 'site-links/SECTION_LINKS']
+export const shows = ['Header']
 export const rule =
   'Header is the bar at the top of a page, with the lockup, a nav and actions; a site that wants the MetaCensus links and a current-page mark uses SiteHeader.'
 
@@ -38,24 +36,6 @@ const links = [
       <div class="frame">
         <Header><Nav slot="nav" links={links} /></Header>
       </div>
-    </Example>
-    <Example id="astro" title="Header.astro" props="origin; its default slot follows the bar">
-      <div class="frame">
-        <AstroHeader>
-          <nav class="mc-section-bar">
-            {SECTION_LINKS.map((link) => <a href={link.href}>{link.label}</a>)}
-          </nav>
-        </AstroHeader>
-      </div>
-      <p class="note">
-        It renders SiteHeader from the route: it marks the current link and drops “Join us” on
-        <code>{JOIN_PATH}</code>. This page is /header, so no link is current and the button shows.
-      </p>
-    </Example>
-    <Example id="section-links" title="SECTION_LINKS, the section bar a page puts in Header.astro">
-      <table class="sampler">
-        {SECTION_LINKS.map((link) => <tr><td>{link.label}</td><td><code>{link.href}</code></td></tr>)}
-      </table>
     </Example>
   </Fragment>
   <Fragment slot="states">

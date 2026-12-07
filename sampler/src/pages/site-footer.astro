@@ -1,11 +1,13 @@
 ---
 import { SiteFooter } from '@metacensus/library-ui'
+import AstroFooter from '@metacensus/library-ui-astro/Footer.astro'
 import { FOOTER_COLUMNS, LEGAL_PATH, TEXT_LICENCE } from '@metacensus/library-ui/site-links'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = [
   'SiteFooter',
+  'Footer.astro',
   'site-links/FOOTER_COLUMNS',
   'site-links/LEGAL_PATH',
   'site-links/TEXT_LICENCE',
@@ -45,6 +47,10 @@ export const rule =
         <tr><td>{TEXT_LICENCE.label}</td><td><code>{TEXT_LICENCE.href}</code></td></tr>
         <tr><td>except</td><td>{TEXT_LICENCE.except}</td></tr>
       </table>
+    </Example>
+    <Example id="astro" title="Footer.astro" props="origin">
+      <div class="frame"><AstroFooter /></div>
+      <p class="note">It renders SiteFooter.</p>
     </Example>
   </Fragment>
 </CataloguePage>
