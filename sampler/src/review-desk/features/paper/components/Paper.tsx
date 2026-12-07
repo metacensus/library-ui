@@ -1,8 +1,13 @@
-import { LoadingState, PageHeader, StatusChip } from '@metacensus/library-ui'
+import {
+  LoadingState,
+  PageHeader,
+  StatusChip,
+  type Resolution,
+} from '@metacensus/library-ui'
 import { configurePdf, ReviewLayout } from '@metacensus/library-ui/pdf'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useHref } from '../../../href'
 import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
@@ -30,6 +35,9 @@ export default function Paper() {
     () => data && people && evidenceOf(data.reads, data.file, people),
     [data, people],
   )
+
+  // Where the pane's reader found each place it has shown, for the list.
+  const [landed, setLanded] = useState<Record<string, Resolution>>({})
 
   // Its loader has all three first, so this shows only while they reload.
   if (!data || !me || !people || !evidence) {
@@ -60,12 +68,18 @@ export default function Paper() {
         evidence={evidence}
         label="Extraction"
         storageKey="review-desk-paper"
+        onLanded={({ place, resolution }) =>
+          setLanded((all) =>
+            all[place] === resolution ? all : { ...all, [place]: resolution },
+          )
+        }
       >
         <div className="paper-work">
           <Values
             reads={reads}
             settled={disagreements.filter((d) => d.resolved)}
             evidence={evidence}
+            landed={landed}
             people={people}
           />
           <Disagreements

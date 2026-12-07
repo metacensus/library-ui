@@ -101,6 +101,36 @@ test.describe('when the server answers at once', () => {
     await expectAccessible(page)
   })
 
+  test('each value’s badge in the list says what the pane’s Excerpt found for it', async ({
+    page,
+  }) => {
+    await page.goto(
+      await paperWhere(
+        page,
+        (_, p) => p.file === '/evidence/evidence-paper.pdf',
+      ),
+    )
+    const values = section(page, 'Values read')
+    for (const [field, value] of [
+      ['Participants', '1,284'],
+      ['Odds ratio', '2.9'],
+    ]) {
+      const read = values
+        .getByRole('group', { name: field, exact: true })
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: value }) })
+        .first()
+      await read.getByRole('button', { name: value }).click()
+      const found = await page
+        .getByRole('figure')
+        .locator('.mc-status-chip')
+        .textContent()
+      await expect(read.locator('.mc-status-chip')).toHaveText(found!)
+    }
+    await settled(page)
+    await expectAccessible(page)
+  })
+
   test('where two readers differ, Compare shows both, and keeping one settles it and lifts what held publishing', async ({
     page,
   }) => {

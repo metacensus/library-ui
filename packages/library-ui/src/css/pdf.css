@@ -264,15 +264,21 @@
   .mc-audit-layout {
     block-size: 100%;
   }
-  .mc-review-work,
   .mc-audit-work {
     block-size: 100%;
     overflow: auto;
   }
-  .mc-review-work:focus-visible,
   .mc-audit-work:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
+  }
+  /* Narrow, the paper is in a Drawer and the work alone fills its SplitView,
+     which stays so the work keeps its place in the tree. */
+  .mc-review-layout[data-narrow] .mc-split-panes {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mc-review-layout[data-narrow] .mc-split-panes > :last-child {
+    display: none;
   }
   .mc-review-pane,
   .mc-audit-pane {
