@@ -37,10 +37,18 @@ export default function TopicPage() {
     refetch,
   } = useQuery(topicQuery(params.topic))
 
-  if (isPending) return <LoadingState label="Loading the topic" />
-  if (isError) {
+  // Its loader has the topic first, so these show only while it reloads.
+  if (isPending || isError) {
     return (
-      <ErrorState onRetry={() => refetch()}>The topic did not load.</ErrorState>
+      <Screen id="topic">
+        {isPending ? (
+          <LoadingState label="Loading the topic" />
+        ) : (
+          <ErrorState onRetry={() => refetch()}>
+            The topic did not load.
+          </ErrorState>
+        )}
+      </Screen>
     )
   }
   if (!topic) return <Missing />

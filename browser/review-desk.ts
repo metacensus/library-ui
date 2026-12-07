@@ -19,13 +19,19 @@ export const answering = (
 export const screen = (page: Page, id: string) =>
   page.locator(`[data-route="${id}"]`)
 
-/** Waits until nothing on the page still loads. */
+/** Waits until nothing on the page still loads: no busy region, and no
+ *  status saying it is loading. */
 export const settled = async (page: Page) => {
-  await expect(page.locator('.mc-loading, [aria-busy="true"]')).toHaveCount(0)
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+  await expect(
+    page.getByRole('status').filter({ hasText: /^Loading/ }),
+  ).toHaveCount(0)
 }
 
-/** No axe violation in light and dark, and no sideways scroll at 375px. */
+/** No axe violation in light and dark, and no sideways scroll at 375px; it
+ *  leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
+  const size = page.viewportSize()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     const { violations } = await new AxeBuilder({ page })
@@ -42,4 +48,6 @@ export async function expectAccessible(page: Page) {
     ),
     'the page scrolls sideways at 375px',
   ).toBeLessThanOrEqual(0)
+  await page.emulateMedia({ colorScheme: 'light' })
+  if (size) await page.setViewportSize(size)
 }

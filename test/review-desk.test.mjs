@@ -7,17 +7,22 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, sep } from 'node:path'
 import { test } from 'node:test'
+import { QueryClient } from '@tanstack/react-query'
+import { key, writeOptions } from '../sampler/src/review-desk/server/cache.ts'
 import { fileOf } from '../sampler/src/review-desk/server/files.ts'
 import {
+  advance,
   comment,
   extract,
   Held,
   invite,
+  openThread,
   openDisagreements,
   openThreads,
   publish,
   resolveDisagreement,
   resolveThread,
+  reviseProtocol,
   setNotify,
   signOff,
   stageOf,
@@ -202,9 +207,11 @@ test('a comment joins an open thread, and a resolved thread takes none', () => {
   )
 })
 
-test('two people reading one field differently make a disagreement, once while it is open', () => {
-  const db = generate()
-  const paper = db.papers.find((p) => p.topic === inStage(db, 'scoping').id)
+/** The records with no extractions, and a paper of a topic in extracting,
+ *  whose reads `read` makes. */
+function reading() {
+  const db = { ...generate(), extractions: [], disagreements: [] }
+  const paper = db.papers.find((p) => p.topic === inStage(db, 'extracting').id)
   const read = (by, value) => ({
     paper: paper.id,
     field: 'participants',
@@ -212,42 +219,187 @@ test('two people reading one field differently make a disagreement, once while i
     by,
     at: stamp.at,
   })
-  const agreed = extract(extract(db, read('pe-2', '120')), read('pe-3', '120'))
-  assert.equal(agreed.disagreements.length, db.disagreements.length)
-  assert.equal(agreed.extractions.length, db.extractions.length + 2)
+  return { db, paper, read }
+}
+const valuesOf = (db, disagreement) =>
+  disagreement.extractions.map(
+    (id) => db.extractions.find((x) => x.id === id).value,
+  )
 
-  const split = extract(agreed, read('pe-3', '210'))
-  const [made] = split.disagreements.slice(db.disagreements.length)
-  assert.deepEqual(
-    made.extractions.map(
-      (id) => split.extractions.find((x) => x.id === id).value,
-    ),
-    ['120', '210'],
+test('two people reading one field differently make a disagreement, once while it is open', () => {
+  const { db, read } = reading()
+  const agreed = extract(
+    extract(db, read('pe-2', '1284')),
+    read('pe-3', '1,284 '),
   )
+  assert.equal(agreed.disagreements.length, 0, 'one value, written two ways')
+  assert.equal(agreed.extractions.length, 2)
+
+  const split = extract(agreed, read('pe-3', '2,184'))
+  assert.equal(split.disagreements.length, 1)
+  assert.deepEqual(valuesOf(split, split.disagreements[0]), ['1284', '2,184'])
   const again = extract(split, read('pe-2', '999'))
-  assert.equal(again.disagreements.length, split.disagreements.length)
-  const settled = resolveDisagreement(again, made.id, {
-    ...stamp,
-    value: '120',
-  })
-  assert.equal(
-    extract(settled, read('pe-3', '7')).disagreements.length,
-    settled.disagreements.length + 1,
+  assert.equal(again.disagreements.length, 1)
+})
+
+test('once a disagreement is resolved, a read is held to the value it settled on', () => {
+  const { db, read } = reading()
+  const split = extract(extract(db, read('pe-2', '1')), read('pe-3', '2'))
+  const [made] = split.disagreements
+  const settled = resolveDisagreement(split, made.id, { ...stamp, value: '1' })
+  // The same value read again, by either side, opens nothing: the other
+  // person's stale read no longer counts.
+  for (const by of ['pe-2', 'pe-3']) {
+    assert.equal(
+      extract(settled, read(by, '1')).disagreements.length,
+      1,
+      `${by} reads 1 again`,
+    )
+  }
+  const reopened = extract(settled, read('pe-2', '3'))
+  assert.equal(reopened.disagreements.length, 2)
+  assert.deepEqual(valuesOf(reopened, reopened.disagreements[1]), ['1', '3'])
+})
+
+test('extraction is refused outside the extracting stage, and a resolve is refused twice', () => {
+  const db = generate()
+  const voting = db.papers.find((p) => p.topic === inStage(db, 'voting').id)
+  assert.throws(
+    () =>
+      extract(db, {
+        ...stamp,
+        paper: voting.id,
+        field: 'events',
+        value: '1',
+      }),
+    Held,
   )
+  const disagreement = db.disagreements.find((d) => d.resolved)
+  assert.throws(
+    () => resolveDisagreement(db, disagreement.id, { ...stamp, value: '1' }),
+    Held,
+  )
+  const thread = db.threads.find((t) => t.resolved)
+  assert.throws(() => resolveThread(db, thread.id, stamp), Held)
+  const [open] = openThreads(db, inStage(db, 'voting').id)
+  assert.deepEqual(
+    resolveThread(db, open.id, stamp).threads.find((t) => t.id === open.id)
+      .resolved,
+    stamp,
+  )
+})
+
+test('the resolves, sign-off and publishing name a person who is one', () => {
+  const db = generate()
+  const nobody = { ...stamp, by: 'no-such-person' }
+  const [open] = openThreads(db, inStage(db, 'voting').id)
+  const [split] = openDisagreements(db, inStage(db, 'signed-off').id)
+  for (const step of [
+    () => resolveThread(db, open.id, nobody),
+    () => resolveDisagreement(db, split.id, { ...nobody, value: '1' }),
+    () => signOff(db, inStage(db, 'voting').id, nobody),
+    () => publish(db, inStage(db, 'signed-off').id, nobody),
+    () => advance(db, inStage(db, 'scoping').id, nobody),
+  ]) {
+    assert.throws(step, /no-such-person/)
+  }
 })
 
 test('the seeded disagreements are what recording its extractions makes', () => {
   const db = generate()
+  const extracting = (t) => ({
+    ...t,
+    stages: [...t.stages, { ...stamp, stage: 'extracting' }],
+  })
   const replayed = db.extractions.reduce(
     // extract numbers each read as the seed does, so the seed's id goes.
     (d, read) => extract(d, without(read, 'id')),
-    { ...db, extractions: [], disagreements: [] },
+    {
+      ...db,
+      // Each topic was extracting when its papers were read.
+      topics: db.topics.map(extracting),
+      extractions: [],
+      disagreements: [],
+    },
   )
   assert.deepEqual(replayed.extractions, db.extractions)
   assert.deepEqual(
     replayed.disagreements,
     db.disagreements.map((d) => without(d, 'resolved')),
   )
+})
+
+test('a thread opens on a topic or a record of it, with its first comment', () => {
+  const db = generate()
+  const { id: topic } = inStage(db, 'voting')
+  const paper = db.papers.find((p) => p.topic === topic)
+  const n = db.threads.filter((t) => t.topic === topic).length
+  const opened = openThread(db, {
+    ...stamp,
+    topic,
+    about: 'The dose groups',
+    subject: { kind: 'paper', id: paper.id },
+    body: 'Are the groups comparable?',
+  })
+  assert.deepEqual(opened.threads.at(-1), {
+    id: `${topic}-th-${n + 1}`,
+    topic,
+    about: 'The dose groups',
+    subject: { kind: 'paper', id: paper.id },
+    comments: [{ ...stamp, id: '1', body: 'Are the groups comparable?' }],
+  })
+  assert.equal(
+    openThreads(opened, topic).length,
+    openThreads(db, topic).length + 1,
+  )
+  const plain = openThread(db, { ...stamp, topic, about: 'x', body: 'y' })
+  assert.equal('subject' in plain.threads.at(-1), false)
+  assert.throws(
+    () =>
+      openThread(db, {
+        ...stamp,
+        topic,
+        about: 'x',
+        subject: { kind: 'paper', id: 'no-such-paper' },
+        body: 'y',
+      }),
+    /no-such-paper/,
+  )
+})
+
+test('a protocol revision becomes its topic’s next version', () => {
+  const db = generate()
+  const { id: topic } = inStage(db, 'scoping')
+  const latest = Math.max(
+    ...db.protocols.filter((p) => p.topic === topic).map((p) => p.version),
+  )
+  const revised = reviseProtocol(db, {
+    ...stamp,
+    topic,
+    note: 'Adds a criterion.',
+    methods: 'As before.',
+    criteria: ['Randomised'],
+  })
+  assert.deepEqual(revised.protocols.at(-1), {
+    ...stamp,
+    topic,
+    note: 'Adds a criterion.',
+    methods: 'As before.',
+    criteria: ['Randomised'],
+    id: `${topic}-v${latest + 1}`,
+    version: latest + 1,
+  })
+})
+
+test('a topic advances one stage at a time, into sign-off and publishing only as they allow', () => {
+  const db = generate()
+  const stageAfter = (d, id) =>
+    stageOf(advance(d, id, stamp).topics.find((t) => t.id === id))
+  assert.equal(stageAfter(db, inStage(db, 'scoping').id), 'extracting')
+  assert.equal(stageAfter(db, inStage(db, 'extracting').id), 'voting')
+  assert.throws(() => advance(db, inStage(db, 'voting').id, stamp), Held)
+  assert.throws(() => advance(db, inStage(db, 'signed-off').id, stamp), Held)
+  assert.throws(() => advance(db, inStage(db, 'published').id, stamp), Held)
 })
 
 test('an invitation adds a person once by their email, and notices are set as chosen', () => {
@@ -317,6 +469,62 @@ test('the store waits its latency, and fails as many requests as its switch says
   assert.equal(await store.read(() => 1), 1)
   assert.deepEqual(store.switches(), { latency: 5, failures: 0 })
   assert.deepEqual(waited, [5, 5, 5])
+})
+
+test('the store starts afresh over records or switches that are not JSON', async () => {
+  const { store, items } = world()
+  items.set(RECORDS, '{"topics":')
+  items.set('review-desk:server', 'not json')
+  assert.deepEqual(store.switches(), { latency: 300, failures: 0 })
+  assert.equal(
+    await store.read((db) => db.topics.length),
+    generate().topics.length,
+  )
+  assert.doesNotThrow(() => JSON.parse(items.get(RECORDS)))
+})
+
+// Each records key, and the hash of the seed it holds. A change to the seed
+// fails here: bump RECORDS in server/store.ts, so tabs holding the old records
+// start afresh, and add the new key's hash. Never change an existing one.
+const SEEDS = {
+  'review-desk:records:v1':
+    '9cae303cd57b9f48d61236a1cc4749f8a62306a9cb20a71dd9e481186d87551d',
+}
+
+test('the seed is the one its records key names', () => {
+  const hash = createHash('sha256')
+    .update(JSON.stringify(generate()))
+    .digest('hex')
+  assert.equal(
+    SEEDS[RECORDS],
+    hash,
+    `the seed changed: bump RECORDS and add its hash, ${hash}`,
+  )
+})
+
+test('every query key starts with review-desk, and a write refreshes each desk query and nothing else', async () => {
+  assert.deepEqual(key('topics', 't-1'), ['review-desk', 'topics', 't-1'])
+  assert.deepEqual(key(), ['review-desk'])
+  const queryClient = new QueryClient()
+  const desk = [key('topics'), key('topics', 't-1'), key('me')]
+  for (const k of [...desk, ['elsewhere']]) queryClient.setQueryData(k, 1)
+  const db = generate()
+  const written = []
+  const options = writeOptions(
+    queryClient,
+    async (change) => {
+      written.push(change(db))
+      return written.at(-1)
+    },
+    (d, notify) => setNotify(d, notify),
+  )
+  await options.mutationFn(['votes'])
+  assert.deepEqual(written[0].notify, ['votes'])
+  await options.onSuccess()
+  for (const k of desk) {
+    assert.equal(queryClient.getQueryState(k).isInvalidated, true, k.join())
+  }
+  assert.equal(queryClient.getQueryState(['elsewhere']).isInvalidated, false)
 })
 
 /** Answers fetch from `files`, by path, as the sampler serves them. */

@@ -20,11 +20,20 @@ export type World = {
   generate: () => Db
 }
 
+/** What storage holds under the key, or nothing where it holds no JSON. */
+function parsed(storage: World['storage'], key: string) {
+  try {
+    return JSON.parse(storage.getItem(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
 export function createStore({ storage, wait, generate }: World) {
   const switches = (): Switches => ({
     latency: 300,
     failures: 0,
-    ...JSON.parse(storage.getItem(SWITCHES) ?? '{}'),
+    ...parsed(storage, SWITCHES),
   })
   const setSwitches = (to: Switches) =>
     storage.setItem(SWITCHES, JSON.stringify(to))
@@ -32,10 +41,7 @@ export function createStore({ storage, wait, generate }: World) {
     storage.setItem(RECORDS, JSON.stringify(db))
     return db
   }
-  const load = (): Db => {
-    const saved = storage.getItem(RECORDS)
-    return saved ? JSON.parse(saved) : save(generate())
-  }
+  const load = (): Db => parsed(storage, RECORDS) ?? save(generate())
 
   /** Runs `work` once the latency has passed, unless the switch fails it. */
   async function answer<T>(work: () => T | Promise<T>): Promise<T> {

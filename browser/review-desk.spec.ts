@@ -72,3 +72,24 @@ test('the rail marks People on its pages', async ({ page }) => {
     'true',
   )
 })
+
+test('a loader that fails shows the router’s error state, whose retry loads the screen', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics')
+  await expect(screen(page, 'topics')).toBeVisible()
+  // The topic's loader is the next request; this one fails.
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'review-desk:server',
+      JSON.stringify({ latency: 0, failures: 1 }),
+    ),
+  )
+  await page.goto('/app/#/topics/t-1')
+  const failed = screen(page, 'failed')
+  await expect(failed.getByRole('alert')).toContainText('did not load')
+  await expectAccessible(page)
+  await failed.getByRole('button', { name: 'Try again' }).click()
+  await expect(screen(page, 'summary')).toBeVisible()
+  await expect(failed).toHaveCount(0)
+})

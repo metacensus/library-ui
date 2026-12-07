@@ -21,23 +21,29 @@ import {
   votesRoute,
 } from './features/topic/route'
 import { topicsRoute } from './features/topics/route'
+import Failed from './Failed'
 import Missing from './Missing'
+import Pending from './Pending'
 import { queryClient } from './queries'
 import Shell from './Shell'
 
 // Every route, on hash history: the sampler serves /app/ as one static page.
 // Each takes its component, search and loader from its feature's route.ts.
 
-const wired = <S extends z.ZodType>({
-  component,
+const wired = <S extends z.ZodType, D>({
   search,
+  beforeLoad,
   loader,
-}: Feature<S>) => ({
-  component,
+  ...rest
+}: Feature<S, D>) => ({
+  ...rest,
   validateSearch: (raw: Record<string, unknown>): z.output<S> =>
     search.parse(raw),
-  // Typed by its context alone, so its loose params never widen the path's.
-  loader: loader as ((args: { context: Context }) => unknown) | undefined,
+  // Typed by their context alone, so their loose params never widen the
+  // path's.
+  beforeLoad: beforeLoad as ((args: { context: Context }) => void) | undefined,
+  loader: loader as
+    ((args: { context: Context; deps: D }) => unknown) | undefined,
 })
 
 const root = createRootRouteWithContext<Context>()({ component: Shell })
@@ -118,6 +124,8 @@ export const router = createRouter({
   history: createHashHistory(),
   context: { queryClient },
   defaultNotFoundComponent: Missing,
+  defaultErrorComponent: Failed,
+  defaultPendingComponent: Pending,
 })
 
 declare module '@tanstack/react-router' {

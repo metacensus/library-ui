@@ -12,6 +12,7 @@ import { useHref } from '../../../href'
 import Screen from '../../../Screen'
 import { STAGES, type Stage } from '../../../server/model'
 import { topicsQuery, type TopicRow } from '../data/topics'
+import './Topics.css'
 
 const route = getRouteApi('/topics')
 
@@ -69,7 +70,6 @@ export default function Topics() {
         title="Topics"
         description="Find a topic by its words, or narrow the list to one stage."
       />
-      {/* Six stages are wider than a phone: the row scrolls, not the page. */}
       <div className="review-desk-stages">
         <SegmentedControl
           label="Stage"

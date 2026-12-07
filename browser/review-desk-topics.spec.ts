@@ -49,33 +49,32 @@ test.describe('when the server answers at once', () => {
 
   test('the stage filter shows only that stage’s topics', async ({ page }) => {
     await page.goto('/app/#/topics')
-    const status = page.locator('.mc-pager-status')
-    /** How many topics the list holds, once it says. */
-    const total = async () => {
-      await expect(status).toHaveText(/ of \d+$/)
-      return Number(/ of (\d+)$/.exec(await status.innerText())![1])
-    }
-    const all = await total()
+    // Every topic on one page, so the rows are all there are.
+    await page.getByLabel('Rows per page').selectOption('100')
+    await expect(rows(page).first()).toBeVisible()
+    const all = await rows(page).count()
+    const inVoting = rows(page).filter({
+      has: page.getByRole('gridcell', { name: 'Voting', exact: true }),
+    })
+    const voting = await inVoting.count()
+    expect(voting).toBeGreaterThan(0)
+    expect(voting).toBeLessThan(all)
     await stages(page).getByText('Voting').click()
     await expect(page).toHaveURL(/[?&]stage=voting/)
-    await expect(status).not.toHaveText(new RegExp(` of ${all}$`))
-    const voting = await total()
-    expect(voting).toBeLessThan(all)
     await expect(rows(page)).toHaveCount(voting)
-    await expect(rows(page).locator('.mc-status-chip')).toHaveText(
-      Array(voting).fill('Voting'),
-    )
+    await expect(inVoting).toHaveCount(voting)
     await stages(page).getByText('All').click()
-    await expect(status).toHaveText(new RegExp(` of ${all}$`))
+    await expect(rows(page)).toHaveCount(all)
   })
 
   test('a search nothing matches shows the empty state, and clears', async ({
     page,
   }) => {
     await page.goto('/app/#/topics?q=nothing%20matches%20this')
-    const empty = table(page).locator('.mc-empty')
-    await expect(empty).toContainText('No rows match “nothing matches this”.')
-    await empty.getByRole('button', { name: 'Clear filter' }).click()
+    await expect(
+      table(page).getByText('No rows match “nothing matches this”.'),
+    ).toBeVisible()
+    await table(page).getByRole('button', { name: 'Clear filter' }).click()
     await expect(search(page)).toBeFocused()
     await expect(rows(page).first()).toBeVisible()
   })
@@ -107,11 +106,10 @@ test.describe('while the server is slow', () => {
 
   test('the topics show the loading state', async ({ page }) => {
     await page.goto('/app/#/topics')
-    await expect(table(page).locator('.mc-loading')).toBeVisible()
-    await expect(page.locator('.mc-data-table')).toHaveAttribute(
-      'aria-busy',
-      'true',
-    )
+    await expect(table(page).getByRole('status')).toHaveText('Loading')
+    await expect(
+      page.locator('[aria-busy="true"]').filter({ has: table(page) }),
+    ).toBeVisible()
   })
 })
 

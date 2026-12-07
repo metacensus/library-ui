@@ -8,10 +8,10 @@ import { topicQuery } from './data/topic'
 export const topicRoute = feature({
   component: TopicPage,
   search: noSearch,
-  // Starts the topic's load as the address changes; TopicPage shows its state.
-  loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(topicQuery(params.topic!))
-  },
+  // Holds the address until the topic is there; a failure shows the router's
+  // ErrorState, whose retry loads it again.
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(topicQuery(params.topic!)),
 })
 export const summaryRoute = feature({ component: Summary, search: noSearch })
 export const evidenceRoute = feature({ component: Evidence, search: noSearch })
