@@ -8,7 +8,7 @@ export const rule =
   'Select picks one of a list too long to show at once, inside a Field; a few options are a RadioGroup or a SegmentedControl.'
 ---
 
-<CataloguePage shows={shows} rule={rule}>
+<CataloguePage shows={shows} rule={rule} props="native <select> attributes">
   <Fragment slot="variants">
     <Example id="field" title="In a Field">
       <Choose />

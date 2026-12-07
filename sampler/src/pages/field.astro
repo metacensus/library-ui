@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Disabled, ErrorAlone, Invalid, Plain } from '../forms/Kit.tsx'
+import { ErrorAlone, Invalid, Plain } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Field', 'Label', 'FieldError']
@@ -17,9 +17,6 @@ export const rule =
   <Fragment slot="states">
     <Example id="invalid" title="With an error">
       <Invalid />
-    </Example>
-    <Example id="disabled" title="Disabled">
-      <Disabled />
     </Example>
     <Example id="field-error" title="FieldError alone">
       <ErrorAlone />

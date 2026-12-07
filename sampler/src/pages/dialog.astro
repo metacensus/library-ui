@@ -8,9 +8,9 @@ export const rule =
   'Dialog interrupts the page for a decision or a short task that must finish first; a panel the reader can leave open beside the page is a Drawer.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, closeLabel, className">
+<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, closeLabel, closeControl, className">
   <Fragment slot="variants">
-    <Example id="cases" title="Titled, labelled, closed by another label, sized by className">
+    <Example id="cases" title="Titled, labelled, closed by another label, without a close button, sized by className">
       <Dialogs client:load />
     </Example>
   </Fragment>

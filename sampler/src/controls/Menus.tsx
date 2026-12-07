@@ -31,7 +31,7 @@ const COLUMNS = ['Name', 'Role', 'Region', 'Joined'].map((label) => ({
   label,
 }))
 
-export function Columns() {
+export function Selection() {
   const [shown, setShown] = useState(['name', 'role'])
   return (
     <div>

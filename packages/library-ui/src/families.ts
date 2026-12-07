@@ -4,7 +4,7 @@ export const FAMILIES = [
     id: 'ground',
     name: 'Ground',
     holds:
-      'What every element stands on: the tokens, fonts and styles, class names, reveal motion and the theme and motion runtime.',
+      'What every element stands on: the tokens, fonts and styles, and the helpers they share.',
   },
   {
     id: 'glyphs',
