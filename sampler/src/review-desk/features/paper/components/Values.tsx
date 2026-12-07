@@ -4,6 +4,7 @@ import {
   resolutionOf,
   SourceRef,
   type Evidence,
+  type Resolution,
 } from '@metacensus/library-ui'
 import {
   FIELDS,
@@ -17,11 +18,16 @@ const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 const hasPlace = (evidence: Evidence, read: Extraction) =>
   evidence.links.some((l) => l.subject === read.id)
 
-/** How a read lands in the paper: where its value's place is, else nowhere. */
-function landing(evidence: Evidence, read: Extraction) {
+/** How a read lands in the paper: where the pane's reader found its place if
+ *  it has shown it, else where the place says, else nowhere. */
+function landing(
+  evidence: Evidence,
+  read: Extraction,
+  landed: Record<string, Resolution>,
+) {
   const link = evidence.links.find((l) => l.subject === read.id)
   const place = evidence.places.find((p) => p.id === link?.place)
-  return place ? resolutionOf(place) : 'missing'
+  return place ? (landed[place.id] ?? resolutionOf(place)) : 'missing'
 }
 
 /** Every value read from the paper, by field, each opening its place in the
@@ -30,11 +36,14 @@ export default function Values({
   reads,
   settled,
   evidence,
+  landed,
   people,
 }: {
   reads: Extraction[]
   settled: Disagreement[]
   evidence: Evidence
+  /** What the paper's reader found, by place. */
+  landed: Record<string, Resolution>
   people: Person[]
 }) {
   const name = (id: Person['id']) => people.find((p) => p.id === id)!.name
@@ -60,7 +69,7 @@ export default function Values({
                     {read.value}
                   </SourceRef>
                   <MatchBadge
-                    resolution={landing(evidence, read)}
+                    resolution={landing(evidence, read, landed)}
                     page={read.page}
                     missingLabel={
                       hasPlace(evidence, read) ? undefined : 'No place given'

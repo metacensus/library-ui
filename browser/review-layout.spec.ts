@@ -94,6 +94,13 @@ const evidence: Evidence = {
   ],
 }
 
+declare global {
+  interface Window {
+    /** What `onLanded` was told since the last `show`. */
+    landings: object[]
+  }
+}
+
 let mounts = 0
 
 /** Mounts a ReviewLayout over `evidence`, its work a list of refs in `width`
@@ -106,6 +113,7 @@ async function show(
     of = evidence,
     props = {},
     again = false,
+    typed = false,
   } = {} as {
     width?: number
     height?: number
@@ -113,10 +121,12 @@ async function show(
     props?: object
     /** Renders into the mount before, keeping its state. */
     again?: boolean
+    /** Adds a field to the work, for what a reader types there. */
+    typed?: boolean
   },
 ) {
   await page.evaluate(
-    ({ evidence, width, height, props, key }) => {
+    ({ evidence, width, height, props, key, typed }) => {
       const { pdf, ui, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       document.body.style.background = 'var(--mc-ground)'
@@ -130,6 +140,7 @@ async function show(
           ' in the paper.',
         ),
       )
+      const landings: object[] = (window.landings = [])
       return mount(
         h(
           'main',
@@ -138,13 +149,32 @@ async function show(
             evidence,
             label: 'The review',
             storageKey: `review-${key}`,
-            children: h('div', null, ...refs),
+            children: h(
+              'div',
+              null,
+              typed &&
+                h(
+                  'label',
+                  null,
+                  'Note ',
+                  h('input', { type: 'text', 'data-same': '' }),
+                ),
+              ...refs,
+            ),
+            onLanded: (landing: object) => landings.push(landing),
             ...props,
           }),
         ),
       )
     },
-    { evidence: of, width, height, props, key: again ? mounts : ++mounts },
+    {
+      evidence: of,
+      width,
+      height,
+      props,
+      key: again ? mounts : ++mounts,
+      typed,
+    },
   )
 }
 
@@ -404,6 +434,59 @@ test('a source with no pdf shows words in place of the paper', async ({
   await expect(position(page)).toHaveText('Place 1 of 3')
 })
 
+test('the work keeps what was typed in it, and the same field, across the breakpoint and back', async ({
+  page,
+}) => {
+  await show(page, { typed: true })
+  const note = work(page).getByRole('textbox', { name: 'Note' })
+  await note.fill('kept across')
+  await note.evaluate((el) => (el.dataset.same = 'yes'))
+  await ref(page, 'three places').click()
+  await expect(page.getByRole('region', { name: 'The paper' })).toBeVisible()
+  const width = (px: number) =>
+    page.evaluate((px) => {
+      document.querySelector('main')!.style.width = `${px}px`
+    }, px)
+  for (const [px, beside] of [
+    [343, false],
+    [1000, true],
+  ] as const) {
+    await width(px)
+    await expect(page.getByRole('region', { name: 'The paper' })).toHaveCount(
+      beside ? 1 : 0,
+    )
+    await expect(note).toHaveValue('kept across')
+    await expect(note).toHaveAttribute('data-same', 'yes')
+  }
+  await expect(page.locator('.mc-review-subject')).toHaveText(
+    'Many: three places',
+  )
+})
+
+test('it tells where the reader found the place shown, once its paper is read, never as the declared one', async ({
+  page,
+}) => {
+  const [first, second, third] = evidence.sources
+  await show(page, { of: { ...evidence, sources: [third!, first!, second!] } })
+  await open(page, 'a place that moved')
+  const told = (place: string) =>
+    page.evaluate(
+      (place) =>
+        window.landings.filter((l) => (l as { place: string }).place === place),
+      place,
+    )
+  // Declared exact; edition two's reader finds it approximately.
+  await expect
+    .poll(() => told('moved'))
+    .toEqual([{ subject: 'moves', place: 'moved', resolution: 'approximate' }])
+  await open(page, 'a page only')
+  await expect
+    .poll(() => told('page'))
+    .toEqual([{ subject: 'pager', place: 'page', resolution: 'page' }])
+  // Nothing declared was told in between.
+  expect(await told('moved')).toHaveLength(1)
+})
+
 test.describe('at 375px', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
@@ -413,7 +496,8 @@ test.describe('at 375px', () => {
     page,
   }) => {
     await show(page, { width: 343, height: 600 })
-    await expect(page.locator('.mc-split')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'The paper' })).toHaveCount(0)
+    await expect(page.getByRole('separator')).toHaveCount(0)
     for (const activate of ['click', 'enter'] as const) {
       const opener = ref(page, 'three places')
       if (activate === 'click') await opener.click()

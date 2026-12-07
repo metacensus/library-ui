@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   answering,
   baseURL,
@@ -97,6 +97,42 @@ test.describe('when the server answers at once', () => {
     // The other reader's value cites the same place.
     await expect(page.getByText('Also cited by')).toBeVisible()
     await expect(page.getByText(/Participants \(\w+\): 1,248/)).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
+  })
+
+  test('a value’s badge in the list agrees with the pane’s Excerpt once it is opened', async ({
+    page,
+  }) => {
+    await page.goto(
+      await paperWhere(
+        page,
+        (_, p) => p.file === '/evidence/evidence-paper.pdf',
+      ),
+    )
+    const values = section(page, 'Values read')
+    for (const [field, value] of [
+      ['Participants', '1,284'],
+      ['Odds ratio', '2.9'],
+    ]) {
+      const read = values
+        .getByRole('group', { name: field, exact: true })
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: value }) })
+        .first()
+      await read.getByRole('button', { name: value }).click()
+      const landing = (within: Locator) =>
+        within.getByText(/^(Exact|Approximate|Page \d+ only|Not found)$/)
+      const figure = page.getByRole('figure')
+      await expect(landing(figure)).toBeVisible()
+      await expect
+        .poll(
+          async () =>
+            (await landing(read).textContent()) ===
+            (await landing(figure).textContent()),
+        )
+        .toBe(true)
+    }
     await settled(page)
     await expectAccessible(page)
   })

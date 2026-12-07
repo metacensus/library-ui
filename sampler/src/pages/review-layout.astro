@@ -12,19 +12,19 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="evidence, children (the work), label, storageKey, open, onOpenChange, className, paperLabel, hintLabel, positionLabel, previousLabel, nextLabel, alsoCitedLabel, noPaperLabel, closeLabel; and SourceRef's words"
+  props="evidence, children (the work), label, storageKey, open, onOpenChange, onLanded, className, paperLabel, hintLabel, positionLabel, previousLabel, nextLabel, alsoCitedLabel, noPaperLabel, closeLabel; and SourceRef's words"
 >
   <Fragment slot="variants">
     <Example id="review" title="A short review beside its paper">
       <p class="note">
-        Open a reference: its places are marked in the paper, the current one heavier. The first claim has a place in a second paper; Next steps there.
+        Open a reference: its places are marked in the paper, the current one heavier, and the line above the references says where the reader found it. The first claim has a place in a second paper; Next steps there.
       </p>
       <ReviewSampler client:only="react" />
     </Example>
   </Fragment>
   <Fragment slot="states">
     <Example id="narrow" title="Narrow, the paper in a Drawer">
-      <p class="note">In 22rem the work stands alone, and opening a reference opens the paper in a Drawer.</p>
+      <p class="note">In 22rem the work stands alone, and opening a reference opens the paper in a Drawer. Widen or narrow the window with text typed in the Note field: the field keeps it.</p>
       <div class="review-narrow">
         <ReviewSampler client:only="react" />
       </div>
