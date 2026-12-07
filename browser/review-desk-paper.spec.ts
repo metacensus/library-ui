@@ -111,13 +111,11 @@ test.describe('the paper screen', () => {
       ),
     )
     const values = section(page, 'Values read')
-    // The upper bound is read from an earlier edition's sentence: the list
-    // declares it approximate, and the reader finds it nowhere in this file.
     for (const [field, value, declared, landed] of [
       ['Participants', '1,284', 'Exact', 'Exact'],
       ['Odds ratio', '2.9', 'Exact', 'Exact'],
       ['95% CI, upper', '4.4', 'Approximate', 'Page 1 only'],
-    ]) {
+    ] as const) {
       const read = values
         .getByRole('group', { name: field, exact: true })
         .getByRole('listitem')
@@ -125,10 +123,10 @@ test.describe('the paper screen', () => {
         .first()
       const landing = (within: Locator) =>
         within.getByText(/^(Exact|Approximate|Page \d+ only|Not found)$/)
-      await expect(landing(read)).toHaveText(declared!)
+      await expect(landing(read)).toHaveText(declared)
       await read.getByRole('button', { name: value }).click()
-      await expect(landing(page.getByRole('figure'))).toHaveText(landed!)
-      await expect(landing(read)).toHaveText(landed!)
+      await expect(landing(page.getByRole('figure'))).toHaveText(landed)
+      await expect(landing(read)).toHaveText(landed)
     }
     await settled(page)
     await expectAccessible(page)

@@ -4,10 +4,8 @@ import {
   resolutionOf,
   SourceRef,
   type Evidence,
-  type Place,
   type Resolution,
 } from '@metacensus/library-ui'
-import type { PdfQuadSelector } from '@metacensus/library-ui/pdf/anchor'
 import {
   FIELDS,
   type Disagreement,
@@ -17,13 +15,6 @@ import {
 import { nameOf } from '../../../server/people'
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
-
-/** The page a place is on: its own, else its anchor's first quad's. */
-const pageOf = (place: Place) =>
-  place.page ??
-  place.anchor?.target.selector.find(
-    (s): s is PdfQuadSelector => s.type === 'PdfQuadSelector',
-  )?.quads[0]?.page
 
 /** Every value read from the paper, by field, each opening its place in the
  *  paper beside it; and what each settled disagreement kept. */
@@ -64,17 +55,15 @@ export default function Values({
                     <SourceRef evidence={evidence} subject={read.id}>
                       {read.value}
                     </SourceRef>
-                    {place ? (
-                      <MatchBadge
-                        resolution={landed[place.id] ?? resolutionOf(place)}
-                        page={pageOf(place)}
-                      />
-                    ) : (
-                      <MatchBadge
-                        resolution="missing"
-                        missingLabel="No place given"
-                      />
-                    )}
+                    <MatchBadge
+                      resolution={
+                        place
+                          ? (landed[place.id] ?? resolutionOf(place))
+                          : 'missing'
+                      }
+                      page={read.page}
+                      missingLabel={place ? undefined : 'No place given'}
+                    />
                     <span className="paper-by">
                       read by {nameOf(people, read.by)},{' '}
                       {date.format(new Date(read.at))}

@@ -84,10 +84,9 @@ test('a route whose loader is slow shows the pending screen', async ({
     )
     location.hash = '#/topics/t-1'
   })
-  // The router shows its pending screen only after a delay of its own, so the
-  // wait is longer than any default of its.
+  // The router shows its pending screen after its 500 ms defaultPendingMs.
   await expect(screen(page, 'pending').getByRole('status')).toBeVisible({
-    timeout: 15_000,
+    timeout: 5_000,
   })
 })
 

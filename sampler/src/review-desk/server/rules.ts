@@ -45,7 +45,6 @@ const replaced = <R extends { id: string }>(
 
 export const stageOf = (topic: Topic): Stage => topic.stages.at(-1)!.stage
 
-/** Whether a topic is past voting, so its protocol and sign-off hold no more. */
 export const closed = (topic: Topic) => {
   const stage = stageOf(topic)
   return stage === 'signed-off' || stage === 'published'
@@ -114,8 +113,6 @@ export function comment(
   }
 }
 
-/** The topic of the record a thread's subject names, by its kind; undefined
- *  where no such record exists. */
 const TOPIC_OF: Record<
   NonNullable<Thread['subject']>['kind'],
   (db: Db, id: string) => Topic['id'] | undefined
@@ -189,8 +186,12 @@ export function extract(db: Db, read: Omit<Extraction, 'id'>): Db {
   find(db.people, read.by)
   const paper = find(db.papers, read.paper)
   inStage(db, paper.topic, 'extracting')
-  if (read.page !== undefined && read.page > (paper.pages ?? Infinity)) {
-    throw new Held(`The paper has ${paper.pages} pages.`)
+  if (
+    read.page !== undefined &&
+    paper.pages !== undefined &&
+    (read.page < 1 || read.page > paper.pages)
+  ) {
+    throw new Held(`The paper has pages 1 to ${paper.pages}.`)
   }
   const added: Extraction = { ...read, id: `x-${db.extractions.length + 1}` }
   const recorded = { ...db, extractions: [...db.extractions, added] }

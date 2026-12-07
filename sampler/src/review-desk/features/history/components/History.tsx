@@ -73,9 +73,9 @@ export default function History() {
       <section>
         <h3>Discussion</h3>
         {!data.closed && (
-          <Notice tone={data.open ? 'info' : 'success'}>
-            {data.open
-              ? `${data.open} open ${data.open === 1 ? 'thread holds' : 'threads hold'} the topic’s sign-off.`
+          <Notice tone={data.openCount ? 'info' : 'success'}>
+            {data.openCount
+              ? `${data.openCount} open ${data.openCount === 1 ? 'thread holds' : 'threads hold'} the topic’s sign-off.`
               : 'No open thread holds the topic’s sign-off.'}
           </Notice>
         )}

@@ -92,26 +92,24 @@ export const historyQuery = (id: Topic['id']) =>
             ]
           }),
         ]
+        const ordered = [...open, ...threads.filter((t) => t.resolved)]
         return {
           closed: closed(topic),
-          open: open.length,
+          openCount: open.length,
           happened,
-          // Open threads first.
-          threads: [...open, ...threads.filter((t) => t.resolved)].map(
-            (t): Discussion => ({
-              id: t.id,
-              about: t.about,
-              comments: t.comments.map((c) => ({
-                id: c.id,
-                who: name(c.by),
-                at: c.at,
-                body: c.body,
-              })),
-              ...(t.resolved && {
-                resolved: { who: name(t.resolved.by), at: t.resolved.at },
-              }),
+          threads: ordered.map((t): Discussion => ({
+            id: t.id,
+            about: t.about,
+            comments: t.comments.map((c) => ({
+              id: c.id,
+              who: name(c.by),
+              at: c.at,
+              body: c.body,
+            })),
+            ...(t.resolved && {
+              resolved: { who: name(t.resolved.by), at: t.resolved.at },
             }),
-          ),
+          })),
         }
       }),
   })

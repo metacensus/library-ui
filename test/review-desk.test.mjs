@@ -552,7 +552,7 @@ const SEEDS = {
   'review-desk:records:v1':
     '9cae303cd57b9f48d61236a1cc4749f8a62306a9cb20a71dd9e481186d87551d',
   'review-desk:records:v2':
-    'c88a4f36730f70b38c43fdd6c3f31ac049f16f6fc78f2e3512685fb716616434',
+    '00ee4ffb8f9112a73f9ff632d7bfac93ee3870fbcfb497cb6464d28fbdb4020a',
 }
 
 test('the seed is the one its records key names', () => {
@@ -651,7 +651,7 @@ const cssSpecifiers = (source) => {
 }
 
 /** Every module a file names, read as syntax so a quoted `'from'` is not one:
- *  an import or re-export, a type-position `import('…')` or `import('…')` call,
+ *  an import or re-export, an `import('…')` type or call,
  *  `import x = require('…')`, each path `import.meta.glob` is given, and the CSS
  *  specifiers of a .css file. A .astro file is read in its frontmatter and
  *  `<script>` blocks, and its `<style>` blocks as CSS. */

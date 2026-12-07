@@ -246,12 +246,10 @@ function valuesOf(
       ['participants', '1,284', { anchor: 'cohort' }],
       ['odds-ratio', '2.9', { anchor: 'or' }],
       ['ci-low', '1.9', { anchor: 'or' }],
-      // Anchored to an earlier edition's sentence, which the reader cannot
-      // find in the file in hand: it lowers the place.
-      ['ci-high', '4.4', { anchor: 'or-earlier' }],
+      ['ci-high', '4.4', { anchor: 'or-earlier', page: 1 }],
     ]
   }
-  const pages = paper.file && FILES[paper.file]
+  const { pages } = paper
   const where = () => (pages ? { page: 1 + next(pages) } : {})
   const n = 120 + next(4000)
   const ratio = 0.4 + next(250) / 100
