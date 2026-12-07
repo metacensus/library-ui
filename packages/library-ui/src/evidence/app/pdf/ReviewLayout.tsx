@@ -66,8 +66,7 @@ type ReviewLayoutProps = SourceRefWords & {
  *  subject here, marks all its places in the paper of the first, and Previous
  *  and Next step through them, switching paper where a place is in another
  *  source. Under 40rem of its own width the work stands alone and the paper
- *  opens in a Drawer; the work keeps its place in the tree, so what was typed
- *  in it survives the change. */
+ *  opens in a Drawer. */
 export function ReviewLayout(props: ReviewLayoutProps) {
   const {
     evidence,

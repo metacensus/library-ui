@@ -25,8 +25,7 @@ const schema = z.object({
 })
 type Reading = z.infer<typeof schema>
 
-/** Records one value read from the paper, by the person using the app. A value
- *  that differs from another reader's becomes a disagreement below. */
+/** Records one value read from the paper, by the person using the app. */
 export default function ExtractForm({
   paper,
   me,
@@ -60,7 +59,7 @@ export default function ExtractForm({
       })
       reset({ field, value: '', page: '' })
     } catch {
-      // `write.error` says so below, and the fields keep what was typed.
+      // Shown below.
     } finally {
       sending.current = false
     }

@@ -43,7 +43,8 @@ export default function Paper() {
     evidence?: Evidence
     landed: Record<string, Resolution>
   }>({ landed: {} })
-  const landed = found.evidence === evidence ? found.landed : {}
+  const kept = (of: typeof found) => (of.evidence === evidence ? of.landed : {})
+  const landed = kept(found)
 
   // Its loader has all three first, so this shows only while they reload.
   if (!data || !me || !people || !evidence) {
@@ -54,6 +55,8 @@ export default function Paper() {
     )
   }
   const { paper, topic, reads, disagreements, held } = data
+  const settled = disagreements.filter((d) => d.resolved)
+  const open = disagreements.filter((d) => !d.resolved)
   const stage = STAGES[topic.stage]
   return (
     <Screen id="paper">
@@ -76,29 +79,29 @@ export default function Paper() {
         storageKey="review-desk-paper"
         onLanded={({ place, resolution }) =>
           setFound((was) => {
-            const kept = was.evidence === evidence ? was.landed : {}
-            return kept[place] === resolution
+            const now = kept(was)
+            return now[place] === resolution
               ? was
-              : { evidence, landed: { ...kept, [place]: resolution } }
+              : { evidence, landed: { ...now, [place]: resolution } }
           })
         }
       >
         <div className="paper-work">
           <Values
             reads={reads}
-            settled={disagreements.filter((d) => d.resolved)}
+            settled={settled}
             evidence={evidence}
             landed={landed}
             people={people}
           />
           <Disagreements
-            open={disagreements.filter((d) => !d.resolved)}
+            open={open}
             reads={reads}
             people={people}
             me={me.id}
             held={held}
             stage={topic.stage}
-            settledCount={disagreements.filter((d) => d.resolved).length}
+            settled={settled.length > 0}
           />
           {topic.stage === 'extracting' ? (
             <ExtractForm paper={paper.id} me={me.id} />

@@ -1,6 +1,7 @@
 import type { Evidence, Link, Place, Subject } from '@metacensus/library-ui'
 import type { paperFile } from '../../../server'
 import { FIELDS, type Extraction, type Person } from '../../../server/model'
+import { nameOf } from '../../../server/people'
 
 type PaperFile = NonNullable<Awaited<ReturnType<typeof paperFile>>>
 
@@ -24,7 +25,7 @@ export function evidenceOf(
   const subjects: Subject[] = []
   const links: Link[] = []
   for (const read of reads) {
-    const reader = people.find((p) => p.id === read.by)!.name.split(' ')[0]
+    const reader = nameOf(people, read.by).split(' ')[0]
     subjects.push({
       id: read.id,
       text: read.value,
