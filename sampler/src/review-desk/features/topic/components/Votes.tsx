@@ -24,6 +24,8 @@ const CHOICES = [
   {
     value: 'for',
     label: 'For',
+    ask: 'Vote for the motion?',
+    said: 'You voted for',
     description: 'The evidence supports the motion.',
     tone: 'positive',
     chip: 'blue',
@@ -31,6 +33,8 @@ const CHOICES = [
   {
     value: 'against',
     label: 'Against',
+    ask: 'Vote against the motion?',
+    said: 'You voted against',
     description: 'The evidence does not support the motion.',
     tone: 'problem',
     chip: 'red',
@@ -38,14 +42,15 @@ const CHOICES = [
   {
     value: 'abstain',
     label: 'Abstain',
+    ask: 'Abstain from voting on the motion?',
+    said: 'You abstained',
     description: 'You cannot say, and your vote should not count either way.',
     tone: 'neutral',
     chip: 'grey',
   },
 ] as const
 
-const labelOf = (choice: Choice) =>
-  CHOICES.find((c) => c.value === choice)!.label.toLowerCase()
+const choiceOf = (choice: Choice) => CHOICES.find((c) => c.value === choice)!
 
 export default function Votes() {
   const { topic } = route.useParams()
@@ -65,7 +70,7 @@ export default function Votes() {
         onSuccess: () =>
           toast.show({
             title: 'Vote recorded',
-            body: `You voted ${labelOf(choice)}: ${motion}`,
+            body: `${choiceOf(choice).said}: ${motion}`,
             tone: 'done',
           }),
       },
@@ -102,7 +107,9 @@ export default function Votes() {
         fix={
           <Button
             variant="secondary"
-            onClick={() => cast.mutate(cast.variables!)}
+            onClick={() =>
+              cast.mutate({ ...cast.variables!, at: new Date().toISOString() })
+            }
           >
             Try again
           </Button>
@@ -113,12 +120,12 @@ export default function Votes() {
           : cast.isError
             ? `Your vote was not recorded: ${cast.error.message}`
             : mine
-              ? `You voted ${labelOf(mine)}.`
+              ? `${choiceOf(mine).said}.`
               : 'You have not voted.'}
       </StatusLine>
       <ConfirmDialog
         open={asking !== null}
-        title={asking ? `Vote ${labelOf(asking)} the motion?` : ''}
+        title={asking ? choiceOf(asking).ask : ''}
         confirmLabel="Cast vote"
         onCancel={() => setAsking(null)}
         onConfirm={() => {
@@ -141,8 +148,8 @@ export default function Votes() {
           {voters.map(({ id, name, choice }) => (
             <li key={id}>
               {name}
-              <Chip family={CHOICES.find((c) => c.value === choice)!.chip}>
-                {labelOf(choice)}
+              <Chip family={choiceOf(choice).chip}>
+                {choiceOf(choice).label.toLowerCase()}
               </Chip>
             </li>
           ))}

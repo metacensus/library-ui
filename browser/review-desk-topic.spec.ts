@@ -3,6 +3,7 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
   settled,
 } from './review-desk'
@@ -26,6 +27,46 @@ const choice = (page: Page, label: 'For' | 'Against' | 'Abstain') =>
 
 const open = async (page: Page, path: string, id: string) => {
   await page.goto(`/app/#/topics/${path}`)
+  await expect(screen(page, id)).toBeVisible()
+  await settled(page)
+}
+
+/** The part of the stored records the edits below touch. */
+type Records = {
+  extractions: {
+    id: string
+    paper: string
+    field: string
+    value: string
+    anchor?: string
+    page?: number
+  }[]
+  disagreements: {
+    id: string
+    paper: string
+    field: string
+    extractions: string[]
+    resolved?: { by: string; at: string; value: string }
+  }[]
+  threads: unknown[]
+}
+
+/** Reopens a page on records `edit` has changed: the desk has no screen yet
+ *  that makes these states, and their rules are tested on the server. */
+const reopened = async (
+  page: Page,
+  path: string,
+  id: string,
+  edit: (db: Records) => void,
+) => {
+  await open(page, path, id)
+  await page.evaluate((source) => {
+    const key = 'review-desk:records:v1'
+    const db = JSON.parse(sessionStorage.getItem(key)!)
+    ;(0, eval)(source)(db)
+    sessionStorage.setItem(key, JSON.stringify(db))
+  }, edit.toString())
+  await page.reload()
   await expect(screen(page, id)).toBeVisible()
   await settled(page)
 }
@@ -88,6 +129,48 @@ test.describe('Summary', () => {
     await expect(papers.locator('[data-state="page"]')).toHaveCount(2)
   })
 
+  test('cites a settled value at the read the resolution kept', async ({
+    page,
+  }) => {
+    // The dispute over the participants resolves to the first read; the
+    // second, which comes last, has no anchor, only a page.
+    await reopened(page, 't-1', 'summary', (db) => {
+      const d = db.disagreements.find(
+        (x) => x.paper === 'pa-1' && x.field === 'participants',
+      )!
+      d.resolved = {
+        by: 'pe-1',
+        at: '2026-03-01T00:00:00.000Z',
+        value: '1,284',
+      }
+      const second = db.extractions.find((x) => x.id === d.extractions[1])!
+      delete second.anchor
+      second.page = 1
+    })
+    const cohort = screen(page, 'summary').getByRole('link', { name: '1,284' })
+    await expect(cohort).toHaveAttribute('data-state', 'located')
+  })
+
+  test('says nothing of sign-off once a topic is signed off, though a thread opens later', async ({
+    page,
+  }) => {
+    await reopened(page, 't-4', 'summary', (db) => {
+      db.threads.push({
+        id: 't-4-th-9',
+        topic: 't-4',
+        about: 'A question after sign-off',
+        comments: [
+          { id: '1', by: 'pe-1', at: '2026-03-01T00:00:00.000Z', body: 'Why?' },
+        ],
+      })
+    })
+    const held = screen(page, 'summary')
+      .getByRole('note')
+      .filter({ hasText: 'What holds' })
+    await expect(held).toContainText('Publishing waits on')
+    await expect(held).not.toContainText('Sign-off waits')
+  })
+
   test('has no Notice once a topic is published', async ({ page }) => {
     await open(page, 't-5', 'summary')
     await expect(screen(page, 'summary').getByRole('note')).toHaveCount(0)
@@ -133,6 +216,54 @@ test.describe('Evidence', () => {
       }),
     ).toBeVisible()
     await expectAccessible(page)
+  })
+
+  test('lists each paper left off the plot with its reason, plotted or not', async ({
+    page,
+  }) => {
+    // One paper's odds ratio is in dispute, another's is no number.
+    await reopened(page, 't-1/evidence', 'evidence', (db) => {
+      const reads = (paper: string) =>
+        db.extractions.filter(
+          (x) => x.paper === paper && x.field === 'odds-ratio',
+        )
+      const [a, b] = reads('pa-1')
+      db.disagreements.push({
+        id: 'd-90',
+        paper: 'pa-1',
+        field: 'odds-ratio',
+        extractions: [a!.id, b!.id],
+      })
+      for (const x of reads('pa-2')) x.value = '<0.001'
+    })
+    const evidence = screen(page, 'evidence')
+    await expect(evidence.getByRole('img', { name: /odds ratio/ })).toHaveCount(
+      2,
+    )
+    const left = evidence.getByRole('list').last().getByRole('listitem')
+    await expect(left).toHaveText([/: in dispute$/, /: not a number above 0$/])
+  })
+
+  test('lists the reasons where nothing is plotted', async ({ page }) => {
+    await reopened(page, 't-1/evidence', 'evidence', (db) => {
+      for (const paper of ['pa-1', 'pa-2', 'pa-3', 'pa-4']) {
+        const [a, b] = db.extractions.filter(
+          (x) => x.paper === paper && x.field === 'odds-ratio',
+        )
+        db.disagreements.push({
+          id: `d-9${paper}`,
+          paper,
+          field: 'odds-ratio',
+          extractions: [a!.id, b!.id],
+        })
+      }
+    })
+    const evidence = screen(page, 'evidence')
+    await expect(evidence.getByText('Nothing to compare yet')).toBeVisible()
+    await expect(evidence.getByRole('listitem')).toHaveCount(4)
+    await expect(evidence.getByRole('listitem').first()).toContainText(
+      'in dispute',
+    )
   })
 
   test('says so where no paper has values to compare', async ({ page }) => {
@@ -229,12 +360,7 @@ test.describe('Votes', () => {
     page,
   }) => {
     await open(page, 't-1/votes', 'votes')
-    await page.evaluate(() =>
-      sessionStorage.setItem(
-        'review-desk:server',
-        JSON.stringify({ latency: 0, failures: 1 }),
-      ),
-    )
+    await failNext(page)
     const votes = screen(page, 'votes')
     await choice(page, 'For').check()
     await page

@@ -34,8 +34,10 @@ export default function Summary() {
   const { stage, step, threads, disagreements } = data
   const paperHref = (paper: string) =>
     href({ to: '/topics/$topic/papers/$paper', params: { ...params, paper } })
+  // A thread opened after sign-off waits on no sign-off.
+  const unsigned = stage === 'signed-off' ? [] : threads
   const held =
-    stage !== 'published' && (threads.length > 0 || disagreements.length > 0)
+    stage !== 'published' && (unsigned.length > 0 || disagreements.length > 0)
 
   return (
     <Screen id="summary">
@@ -46,11 +48,11 @@ export default function Summary() {
       />
       {held && (
         <Notice title="What holds this topic">
-          {threads.length > 0 && (
+          {unsigned.length > 0 && (
             <>
-              <p>Sign-off waits on {plural(threads.length, 'open thread')}:</p>
+              <p>Sign-off waits on {plural(unsigned.length, 'open thread')}:</p>
               <ul>
-                {threads.map((t) => (
+                {unsigned.map((t) => (
                   <li key={t.id}>
                     <a
                       href={href({
@@ -90,8 +92,8 @@ export default function Summary() {
           { label: 'Motion', value: data.topic.motion },
           { label: 'Lead', value: data.lead },
           {
-            label: 'Stage',
-            value: `${STAGES[stage].label}, since ${date.format(new Date(data.since))}`,
+            label: 'In this stage since',
+            value: date.format(new Date(data.since)),
           },
           { label: 'Papers', value: data.papers.length },
           ...(['participants', 'odds-ratio'] as const).map((field) => ({

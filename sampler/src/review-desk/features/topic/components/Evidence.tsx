@@ -24,7 +24,7 @@ export default function Evidence() {
           No paper has an agreed odds ratio and interval.
         </EmptyState>
       )}
-      {effects.length > 0 && left.length > 0 && (
+      {left.length > 0 && (
         <>
           <h2>Not plotted</h2>
           <ul>

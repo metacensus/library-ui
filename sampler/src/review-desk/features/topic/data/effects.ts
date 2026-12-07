@@ -10,7 +10,10 @@ const number = (reading?: Reading) => Number(reading?.value?.replace(/,/g, ''))
  *  rest why not. */
 export function effectsOf(rows: PaperReadings[]) {
   const effects: Effect[] = []
-  const left: { paper: Paper; reason: 'in dispute' | 'not extracted' }[] = []
+  const left: {
+    paper: Paper
+    reason: 'in dispute' | 'not extracted' | 'not a number above 0'
+  }[] = []
   for (const { paper, readings } of rows) {
     const all = [
       readings['odds-ratio'],
@@ -25,7 +28,9 @@ export function effectsOf(rows: PaperReadings[]) {
         paper,
         reason: all.some((r) => r && r.value === null)
           ? 'in dispute'
-          : 'not extracted',
+          : all.every(Boolean)
+            ? 'not a number above 0'
+            : 'not extracted',
       })
     }
   }
