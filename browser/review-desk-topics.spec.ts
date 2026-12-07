@@ -16,7 +16,7 @@ const rows = (page: Page) =>
     .filter({ has: page.getByRole('rowheader') })
 const stages = (page: Page) => page.getByRole('group', { name: 'Stage' })
 const search = (page: Page) =>
-  page.getByRole('searchbox', { name: 'Filter rows' })
+  page.getByRole('searchbox', { name: 'Filter topics' })
 
 test.describe('when the server answers at once', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))

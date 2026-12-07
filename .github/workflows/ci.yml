@@ -78,16 +78,20 @@ jobs:
       - run: make test
 
   browser:
-    name: Browser
+    name: Browser (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
     # The image carries the engines and their system libraries, so no step runs apt-get;
     # its tag is the lockfile's @playwright/test, which the first step after deps checks,
     # and the runner's Ubuntu release. It has no make, so the steps run the npm scripts
     # behind deps and test-browser.
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-resolute
-      options: --user 1001
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -108,7 +112,7 @@ jobs:
           </fontconfig>
           EOF
       - run: npm run -s build
-      - run: npm run -s test:browser
+      - run: npm run -s test:browser -- --project=${{ matrix.project }}
 
   packed:
     name: Packed

@@ -1969,6 +1969,15 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
   assert.doesNotMatch(html, /<script/)
 })
 
+test('a DataTable names its filter by filterLabel, else Filter rows, with no script', () => {
+  assert.match(table(), /aria-label="Filter rows"/)
+  assert.match(table({ filterLabel: '' }), /aria-label="Filter rows"/)
+  assert.match(
+    table({ filterLabel: 'Filter surveys' }),
+    /aria-label="Filter surveys"/,
+  )
+})
+
 test('a DataTable with a default filter renders only the matching rows', () => {
   const html = table({ defaultFilter: 'wave 2' })
   assert.deepEqual(rowHeaders(html), [

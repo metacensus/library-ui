@@ -71,6 +71,7 @@ export function Tracked() {
     <div>
       <DataTable
         label="Surveys"
+        filterLabel="Filter surveys"
         {...table}
         defaultSort={NEWEST}
         onSortChange={setSort}

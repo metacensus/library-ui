@@ -3,16 +3,36 @@ import Evidence from './components/Evidence'
 import Summary from './components/Summary'
 import TopicPage from './components/TopicPage'
 import Votes from './components/Votes'
+import { readingsQuery } from './data/readings'
+import { sourcesQuery } from './data/sources'
+import { summaryQuery } from './data/summary'
 import { topicQuery } from './data/topic'
+import { votesQuery } from './data/votes'
 
 export const topicRoute = feature({
   component: TopicPage,
   search: noSearch,
-  // Holds the address until the topic is there; a failure shows the router's
-  // ErrorState, whose retry loads it again.
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(topicQuery(params.topic!)),
 })
-export const summaryRoute = feature({ component: Summary, search: noSearch })
-export const evidenceRoute = feature({ component: Evidence, search: noSearch })
-export const votesRoute = feature({ component: Votes, search: noSearch })
+export const summaryRoute = feature({
+  component: Summary,
+  search: noSearch,
+  loader: ({ context: { queryClient }, params }) => {
+    // The places fill in as they arrive; the state holds the screen.
+    void queryClient.prefetchQuery(sourcesQuery(params.topic!))
+    return queryClient.ensureQueryData(summaryQuery(params.topic!))
+  },
+})
+export const evidenceRoute = feature({
+  component: Evidence,
+  search: noSearch,
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(readingsQuery(params.topic!)),
+})
+export const votesRoute = feature({
+  component: Votes,
+  search: noSearch,
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(votesQuery(params.topic!)),
+})

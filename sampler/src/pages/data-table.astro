@@ -11,14 +11,14 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, rows, rowKey, columns (key, header, value, render, sortable, hidden); sort, filter, pageSize, visibleColumns, each with a default and an on…Change; pageSizes; loading; empty"
+  props="label, rows, rowKey, columns (key, header, value, render, sortable, hidden); sort, filter, pageSize, visibleColumns, each with a default and an on…Change; filterLabel; pageSizes; loading; empty"
 >
   <Fragment slot="variants">
     <Example id="static" title="Rendered at build">
       <Static />
       <p class="note">No JS: its first page is in the HTML, and its controls work once it hydrates.</p>
     </Example>
-    <Example id="tracked" title="With its sort, filter, page size and columns tracked">
+    <Example id="tracked" title="With a labelled filter, and its sort, filter, page size and columns tracked">
       <Tracked client:load />
     </Example>
   </Fragment>
