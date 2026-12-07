@@ -21,12 +21,12 @@
       "default": "./dist/index.js"
     },
     "./organization": {
-      "types": "./dist/brand/organization/index.d.ts",
-      "default": "./dist/brand/organization/index.js"
+      "types": "./dist/site/organization/index.d.ts",
+      "default": "./dist/site/organization/index.js"
     },
     "./site-links": {
-      "types": "./dist/brand/site/links.d.ts",
-      "default": "./dist/brand/site/links.js"
+      "types": "./dist/site/links.d.ts",
+      "default": "./dist/site/links.js"
     },
     "./pdf": {
       "types": "./dist/evidence/app/pdf/index.d.ts",

@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { cn } from '../foundations/cn.js'
+import { cn } from '../ground/cn.js'
 
 type DescriptionListProps = Omit<
   HTMLAttributes<HTMLDListElement>,

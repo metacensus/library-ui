@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { cn } from '../../../foundations/cn.js'
+import { cn } from '../../../ground/cn.js'
 import type { PdfAnchor } from '../../pdf/anchor.js'
 import { pageTexts } from '../../pdf/text.js'
 import { open } from './document.js'

@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { cn } from '../foundations/cn.js'
-import { Checkbox } from '../controls/form.js'
+import { cn } from '../ground/cn.js'
+import { Checkbox } from '../input/form.js'
 
 type ChecklistProps = Omit<
   HTMLAttributes<HTMLUListElement>,

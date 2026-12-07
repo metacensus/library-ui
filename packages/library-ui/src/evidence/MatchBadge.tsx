@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react'
-import { StatusChip, type Tone } from '../feedback/StatusChip.js'
+import { StatusChip, type Tone } from '../status/StatusChip.js'
 import type { Resolution } from './model.js'
 
 type MatchBadgeProps = Omit<

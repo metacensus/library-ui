@@ -9,7 +9,7 @@ import {
   diffWords,
   edits,
   tokens,
-} from '../packages/library-ui/dist/records/diff.js'
+} from '../packages/library-ui/dist/review/diff.js'
 
 /** The text of the parts that are `kind` and hold more than space. */
 const marked = (parts, kind) =>

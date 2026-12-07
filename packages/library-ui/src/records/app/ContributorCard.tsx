@@ -6,11 +6,11 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '../../foundations/cn.js'
+import { cn } from '../../ground/cn.js'
 import {
   FlavorChip,
   type ContributorFlavor,
-} from '../../brand/ContributorFlavor.js'
+} from '../../glyphs/ContributorFlavor.js'
 
 type ContributorCardProps = {
   name: string

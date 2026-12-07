@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Button } from '../../../controls/Button.js'
-import { Dialog } from '../../../surfaces/app/Dialog.js'
+import { Button } from '../../../input/Button.js'
+import { Dialog } from '../../../containers/app/Dialog.js'
 import { quadsOf } from '../../pdf/geometry.js'
 import { Excerpt, type ExcerptWords } from '../../Excerpt.js'
 import {
