@@ -66,6 +66,7 @@ const SETTINGS = [
   'in primary care',
 ]
 const EVIDENCE = '/evidence/evidence-paper.pdf'
+const EVIDENCE_PAGES = 2
 /** The sampler's generated papers, by how many pages each has. */
 const FILES: Record<string, number> = {
   '/papers/two-column.pdf': 3,
@@ -168,7 +169,10 @@ export function generate(): Db {
         cite: `${pick(FAMILY)} et al. ${year}`,
         year,
       }
-      if (i < 3) paper.file = files[(t + i) % files.length]
+      if (i < 3) {
+        paper.file = files[(t + i) % files.length]
+        paper.pages = FILES[paper.file!]
+      }
       db.papers.push(paper)
       return paper
     })
@@ -179,6 +183,7 @@ export function generate(): Db {
         cite: 'Example et al. 2026',
         year: 2026,
         file: EVIDENCE,
+        pages: EVIDENCE_PAGES,
       })
     }
     if (reached < 1) return
@@ -241,7 +246,9 @@ function valuesOf(
       ['participants', '1,284', { anchor: 'cohort' }],
       ['odds-ratio', '2.9', { anchor: 'or' }],
       ['ci-low', '1.9', { anchor: 'or' }],
-      ['ci-high', '4.4', { anchor: 'or' }],
+      // Anchored to an earlier edition's sentence, which the reader cannot
+      // find in the file in hand: it lowers the place.
+      ['ci-high', '4.4', { anchor: 'or-earlier' }],
     ]
   }
   const pages = paper.file && FILES[paper.file]

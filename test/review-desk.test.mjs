@@ -16,7 +16,9 @@ import {
   comment,
   extract,
   Held,
+  closed,
   invite,
+  keptRead,
   openThread,
   openDisagreements,
   openThreads,
@@ -248,6 +250,24 @@ test('once a disagreement is resolved, a read is held to the value it settled on
   const reopened = extract(settled, read('pe-2', '3'))
   assert.equal(reopened.disagreements.length, 2)
   assert.deepEqual(valuesOf(reopened, reopened.disagreements[1]), ['1', '3'])
+  // The read kept is the one whose value it settled on, '1' read by pe-2.
+  assert.equal(keptRead(settled, settled.disagreements[0]).by, 'pe-2')
+})
+
+test('a read on a page past its paper’s file is held', () => {
+  const db = generate()
+  const topic = inStage(db, 'extracting').id
+  const paper = db.papers.find((p) => p.topic === topic && p.pages)
+  const on = (page) => () =>
+    extract(db, {
+      ...stamp,
+      paper: paper.id,
+      field: 'events',
+      value: '1',
+      page,
+    })
+  assert.doesNotThrow(on(paper.pages))
+  assert.throws(on(paper.pages + 1), Held)
 })
 
 test('extraction is refused outside the extracting stage, and a resolve is refused twice', () => {
@@ -302,7 +322,7 @@ test('every change names a person who is one', () => {
     () => resolveDisagreement(db, split.id, { ...nobody, value: '1' }),
     () => signOff(db, inStage(db, 'voting').id, nobody),
     () => publish(db, inStage(db, 'signed-off').id, nobody),
-    () => advance(db, inStage(db, 'scoping').id, nobody),
+    () => advance(db, inStage(db, 'scoping').id, nobody, 'scoping'),
   ]) {
     assert.throws(step, /no-such-person/)
   }
@@ -361,17 +381,20 @@ test('a thread opens on a topic or a record of it, with its first comment', () =
     (subject, on = topic) =>
     () =>
       openThread(db, { ...stamp, topic: on, about: 'x', subject, body: 'y' })
-  assert.throws(about({ kind: 'paper', id: 'no-such-paper' }), /no-such-paper/)
+  for (const kind of ['paper', 'extraction', 'protocol']) {
+    assert.throws(about({ kind, id: 'no-such-record' }), Held, kind)
+  }
   assert.throws(about(undefined, 'no-such-topic'), /no-such-topic/)
   // A record of another topic is no subject of this one.
   const other = db.topics.find((t) => t.id !== topic).id
   assert.throws(about({ kind: 'paper', id: paper.id }, other), Held)
   const extraction = db.extractions.find((x) => x.paper === paper.id)
+  assert.ok(extraction, 'the voting topic’s paper has an extraction to open on')
   const protocol = db.protocols.find((p) => p.topic === topic)
   for (const subject of [
-    { kind: 'extraction', id: extraction?.id },
+    { kind: 'extraction', id: extraction.id },
     { kind: 'protocol', id: protocol.id },
-  ].filter((s) => s.id)) {
+  ]) {
     assert.doesNotThrow(about(subject), subject.kind)
     assert.throws(about(subject, other), Held, subject.kind)
   }
@@ -415,13 +438,30 @@ test('a protocol revision becomes its topic’s next version', () => {
 
 test('a topic advances one stage at a time, into sign-off and publishing only as they allow', () => {
   const db = generate()
-  const stageAfter = (d, id) =>
-    stageOf(advance(d, id, stamp).topics.find((t) => t.id === id))
-  assert.equal(stageAfter(db, inStage(db, 'scoping').id), 'extracting')
-  assert.equal(stageAfter(db, inStage(db, 'extracting').id), 'voting')
-  assert.throws(() => advance(db, inStage(db, 'voting').id, stamp), Held)
-  assert.throws(() => advance(db, inStage(db, 'signed-off').id, stamp), Held)
-  assert.throws(() => advance(db, inStage(db, 'published').id, stamp), Held)
+  const stageAfter = (d, id, from) =>
+    stageOf(advance(d, id, stamp, from).topics.find((t) => t.id === id))
+  const from = (stage, as = stage) => stageAfter(db, inStage(db, stage).id, as)
+  assert.equal(from('scoping'), 'extracting')
+  assert.equal(from('extracting'), 'voting')
+  for (const stage of ['voting', 'signed-off', 'published']) {
+    assert.throws(() => from(stage), Held, stage)
+  }
+  // A repeated or stale call, from a stage the topic has left, moves nothing.
+  const moved = advance(db, inStage(db, 'scoping').id, stamp, 'scoping')
+  assert.throws(
+    () => advance(moved, inStage(db, 'scoping').id, stamp, 'scoping'),
+    Held,
+  )
+})
+
+test('a topic is closed once signed off or published', () => {
+  const db = generate()
+  for (const stage of ['scoping', 'extracting', 'voting']) {
+    assert.equal(closed(inStage(db, stage)), false, stage)
+  }
+  for (const stage of ['signed-off', 'published']) {
+    assert.equal(closed(inStage(db, stage)), true, stage)
+  }
 })
 
 test('an invitation adds a person once by their email, and notices are set as chosen', () => {
@@ -511,6 +551,8 @@ test('the store starts afresh over records or switches that are not JSON', async
 const SEEDS = {
   'review-desk:records:v1':
     '9cae303cd57b9f48d61236a1cc4749f8a62306a9cb20a71dd9e481186d87551d',
+  'review-desk:records:v2':
+    'c88a4f36730f70b38c43fdd6c3f31ac049f16f6fc78f2e3512685fb716616434',
 }
 
 test('the seed is the one its records key names', () => {
@@ -600,16 +642,19 @@ test('a paper in /papers/ loads hashed from its bytes, and one with no file load
   assert.equal(await fileOf(db.papers.find((p) => !p.file)), undefined)
 })
 
-/** Every module a file names, read as syntax so a quoted `'from'` is not one:
- *  an import or re-export, `import('…')`, each path `import.meta.glob` is given
- *  (in .astro, its frontmatter and `<script>` blocks), and in CSS an `@import`
- *  or a quoted `url(…)`. */
+/** The specifiers in CSS: an `@import` or a quoted `url(…)`, not a comment or a
+ *  string that only looks like one. */
 const cssSpecifiers = (source) => {
   const tokens =
     /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:@import\s*(?:url\(\s*)?|url\(\s*)(['"])(.*?)\1/g
   return [...source.matchAll(tokens)].flatMap((m) => (m[2] ? [m[2]] : []))
 }
 
+/** Every module a file names, read as syntax so a quoted `'from'` is not one:
+ *  an import or re-export, a type-position `import('…')` or `import('…')` call,
+ *  `import x = require('…')`, each path `import.meta.glob` is given, and the CSS
+ *  specifiers of a .css file. A .astro file is read in its frontmatter and
+ *  `<script>` blocks, and its `<style>` blocks as CSS. */
 const specifiers = (source, path = 'file.tsx') => {
   if (path.endsWith('.css')) return cssSpecifiers(source)
   const blocks = path.endsWith('.astro')
@@ -618,7 +663,8 @@ const specifiers = (source, path = 'file.tsx') => {
           /^---\r?\n([\s\S]*?)\r?\n---$|<script\b[^>]*>([\s\S]*?)<\/script>|<style\b[^>]*>([\s\S]*?)<\/style>/gm,
         ),
       ]
-    : [[source, source]]
+    : // As an .astro match: the whole source stands in as its one code block.
+      [[source, source]]
   const code = blocks.flatMap((m) => m[1] ?? m[2] ?? [])
   const styled = blocks.flatMap((m) => cssSpecifiers(m[3] ?? ''))
   const found = []

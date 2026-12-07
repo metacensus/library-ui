@@ -6,7 +6,7 @@ import type { Db } from './model'
 
 /** Bumped by any change to the model or the seed: a tab holding records under
  *  an older key starts afresh. */
-export const RECORDS = 'review-desk:records:v1'
+export const RECORDS = 'review-desk:records:v2'
 const SWITCHES = 'review-desk:server'
 
 /** How the server answers, kept under `review-desk:server`: after `latency`
