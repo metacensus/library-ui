@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { key, read } from '../../../server'
-import type { Choice, Topic } from '../../../server/model'
+import type { Topic } from '../../../server/model'
 import { stageOf, tally } from '../../../server/rules'
 
 export const votesQuery = (id: Topic['id']) =>
@@ -15,7 +15,7 @@ export const votesQuery = (id: Topic['id']) =>
           motion: topic.motion,
           stage: stageOf(topic),
           me: db.me,
-          mine: votes.find((v) => v.by === db.me)?.choice as Choice | undefined,
+          mine: votes.find((v) => v.by === db.me)?.choice,
           tally: tally(db, id),
           voters: votes.map((v) => ({
             id: v.by,

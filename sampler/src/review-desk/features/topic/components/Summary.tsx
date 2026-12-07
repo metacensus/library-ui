@@ -135,7 +135,7 @@ export default function Summary() {
       <Checklist
         items={[
           { label: 'The topic has reached voting', done: data.reachedVoting },
-          { label: 'Every thread is resolved', done: threads.length === 0 },
+          { label: 'Every thread is resolved', done: unsigned.length === 0 },
           {
             label: 'Every disagreement is settled, which publishing needs',
             done: disagreements.length === 0,

@@ -57,7 +57,6 @@ export default function Votes() {
   const { data } = useSuspenseQuery(votesQuery(topic))
   const cast = useWrite(vote)
   const toast = useToast()
-  // The choice being confirmed.
   const [asking, setAsking] = useState<Choice | null>(null)
   if (!data) return null
   const { motion, stage, mine, tally, voters } = data
@@ -107,9 +106,7 @@ export default function Votes() {
         fix={
           <Button
             variant="secondary"
-            onClick={() =>
-              cast.mutate({ ...cast.variables!, at: new Date().toISOString() })
-            }
+            onClick={() => record(cast.variables!.choice)}
           >
             Try again
           </Button>

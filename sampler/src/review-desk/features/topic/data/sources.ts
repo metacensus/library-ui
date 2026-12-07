@@ -9,11 +9,14 @@ import {
 } from '../../../server/model'
 import { readingsOf } from './readings'
 
+/** The fields Summary cites. */
+const CITED = ['participants', 'odds-ratio'] as const
+
 /** The id SourceRef finds a paper's value by. */
 export const subjectOf = (paper: Paper['id'], field: Field) =>
   `${paper}.${field}`
 
-/** Where each extracted value of a topic's papers says so: a place for each
+/** Where each agreed value Summary cites says so: a place for each
  *  that has an anchor or a page, in a paper that has a file. */
 export const sourcesQuery = (topic: Topic['id']) =>
   queryOptions({
@@ -30,9 +33,10 @@ export const sourcesQuery = (topic: Topic['id']) =>
       rows.forEach(({ paper, readings }, i) => {
         const file = files[i]
         if (!file) return
-        for (const [field, { value, extraction: x }] of Object.entries(
-          readings,
-        ) as [Field, NonNullable<(typeof readings)[Field]>][]) {
+        for (const field of CITED) {
+          const reading = readings[field]
+          if (!reading || reading.value === null) continue
+          const { value, extraction: x } = reading
           const anchor = x.anchor && file.anchors[x.anchor]
           if (!anchor && x.page === undefined) continue
           const place: Place = {
@@ -44,7 +48,7 @@ export const sourcesQuery = (topic: Topic['id']) =>
           evidence.places.push(place)
           evidence.subjects.push({
             id: subject,
-            text: value ?? x.value,
+            text: value,
             label: FIELDS[field],
           })
           evidence.links.push({ subject, place: place.id })

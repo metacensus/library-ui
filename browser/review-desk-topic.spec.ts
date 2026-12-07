@@ -11,15 +11,13 @@ import {
 test.use({ baseURL })
 test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-/** What the tally counts for a choice, from its description list. */
 const count = (page: Page, choice: string) =>
   page
     .locator('dt', { hasText: new RegExp(`^${choice}$`) })
     .locator('xpath=following-sibling::dd')
 
-/** A vote's radio, by its place in the group: Firefox
- *  crashes when axe runs on a page where the radios of ChoiceCards were found
- *  by their names, here and on its catalog page. */
+/** A vote's radio, by its place in the group: Firefox crashes in axe on a page
+ *  whose radios were found by name (#426). */
 const choice = (page: Page, label: 'For' | 'Against' | 'Abstain') =>
   screen(page, 'votes')
     .getByRole('radio')
@@ -169,6 +167,9 @@ test.describe('Summary', () => {
       .filter({ hasText: 'What holds' })
     await expect(held).toContainText('Publishing waits on')
     await expect(held).not.toContainText('Sign-off waits')
+    await expect(
+      screen(page, 'summary').getByRole('list').filter({ hasText: 'Not done' }),
+    ).not.toContainText('Not done: Every thread is resolved')
   })
 
   test('has no Notice once a topic is published', async ({ page }) => {
@@ -208,7 +209,6 @@ test.describe('Evidence', () => {
       'Example et al. 2026: odds ratio 2.9, 95% CI 1.9 to 4.4',
     )
 
-    // The same data, as a table.
     await screen(page, 'evidence').getByText('Show the data as a table').click()
     await expect(
       screen(page, 'evidence').getByRole('row', {
@@ -373,6 +373,9 @@ test.describe('Votes', () => {
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'Notifications' }),
+    ).toContainText('Vote recorded')
     await expect(count(page, 'For')).toHaveText('4')
   })
 

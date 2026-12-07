@@ -13,8 +13,6 @@ import type { Effect } from '../data/effects'
 
 const interval = ({ low, high }: Effect) => `${low} to ${high}`
 
-/** Each paper's odds ratio on a log scale, in an interval of its 95% CI, with
- *  a line at 1, no effect. */
 export default function ForestPlot({
   effects,
   topic,

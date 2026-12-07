@@ -12,17 +12,16 @@ export const summaryQuery = (id: Topic['id']) =>
         const topic = db.topics.find((t) => t.id === id)
         if (!topic) return undefined
         const { at } = topic.stages.at(-1)!
+        const stage = stageOf(topic)
         return {
           topic,
-          stage: stageOf(topic),
-          step: Object.keys(STAGES).indexOf(stageOf(topic)),
+          stage,
+          step: Object.keys(STAGES).indexOf(stage),
           reachedVoting: topic.stages.some((s) => s.stage === 'voting'),
           since: at,
           lead: db.people.find((p) => p.id === topic.lead)!.name,
           papers: readingsOf(db, id)!,
-          /** What holds sign-off. */
           threads: openThreads(db, id),
-          /** What holds publishing, each named by its paper and field. */
           disagreements: openDisagreements(db, id).map((d) => ({
             id: d.id,
             paper: d.paper,
