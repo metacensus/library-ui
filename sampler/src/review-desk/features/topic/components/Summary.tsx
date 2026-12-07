@@ -1,18 +1,25 @@
 import {
+  Button,
   Checklist,
+  ConfirmDialog,
   Chip,
   DescriptionList,
   ErrorState,
   type Evidence,
   Notice,
   SourceRef,
+  StatusLine,
   Stepper,
+  useToast,
 } from '@metacensus/library-ui'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useHref } from '../../../href'
 import Screen from '../../../Screen'
-import { FIELDS, STAGES } from '../../../server/model'
+import { FIELDS, STAGES, type Stage, type Topic } from '../../../server/model'
+import { advance, publish, signOff } from '../../../server/rules'
+import { useWrite } from '../../../server/useWrite'
 import { sourcesQuery, subjectOf } from '../data/sources'
 import { summaryQuery } from '../data/summary'
 import './Topic.css'
@@ -22,6 +29,45 @@ const route = getRouteApi('/topics/$topic')
 // SourceRef shows a value plainly until its places arrive.
 const NONE: Evidence = { sources: [], places: [], subjects: [], links: [] }
 
+type Move = {
+  rule: typeof advance
+  topic: Topic['id']
+  stamp: { by: string; at: string }
+}
+
+/** The step each stage allows, and the rule that takes it. */
+const STEPS: Partial<
+  Record<
+    Stage,
+    { label: string; ask: string; said: string; rule: typeof advance }
+  >
+> = {
+  scoping: {
+    label: 'Start extracting',
+    ask: 'Start extracting?',
+    said: 'The topic is extracting',
+    rule: advance,
+  },
+  extracting: {
+    label: 'Open voting',
+    ask: 'Open voting?',
+    said: 'The topic is in voting',
+    rule: advance,
+  },
+  voting: {
+    label: 'Sign off',
+    ask: 'Sign off the topic?',
+    said: 'The topic is signed off',
+    rule: signOff,
+  },
+  'signed-off': {
+    label: 'Publish',
+    ask: 'Publish the topic?',
+    said: 'The topic is published',
+    rule: publish,
+  },
+}
+
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
@@ -30,12 +76,30 @@ export default function Summary() {
   const href = useHref()
   const { data } = useSuspenseQuery(summaryQuery(params.topic))
   const sources = useQuery(sourcesQuery(params.topic))
+  const move = useWrite((db, { rule, topic, stamp }: Move) =>
+    rule(db, topic, stamp),
+  )
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
   if (!data) return null
   const { stage, step, threads, disagreements } = data
   const paperHref = (paper: string) =>
     href({ to: '/topics/$topic/papers/$paper', params: { ...params, paper } })
   // A thread opened after sign-off waits on no sign-off.
   const unsigned = stage === 'signed-off' ? [] : threads
+  const next = STEPS[stage]
+  const take = () =>
+    move.mutate(
+      {
+        rule: next!.rule,
+        topic: params.topic,
+        stamp: { by: data.me, at: new Date().toISOString() },
+      },
+      {
+        onSuccess: () =>
+          toast.show({ title: next!.label, body: next!.said, tone: 'done' }),
+      },
+    )
   const held =
     stage !== 'published' && (unsigned.length > 0 || disagreements.length > 0)
 
@@ -51,7 +115,7 @@ export default function Summary() {
           {unsigned.length > 0 && (
             <>
               <p>Sign-off waits on {plural(unsigned.length, 'open thread')}:</p>
-              <ul>
+              <ul className="review-desk-holds">
                 {unsigned.map((t) => (
                   <li key={t.id}>
                     <a
@@ -74,7 +138,7 @@ export default function Summary() {
                 Publishing waits on{' '}
                 {plural(disagreements.length, 'unresolved disagreement')}:
               </p>
-              <ul>
+              <ul className="review-desk-holds">
                 {disagreements.map((d) => (
                   <li key={d.id}>
                     <a href={paperHref(d.paper)}>{d.name}</a>
@@ -84,6 +148,39 @@ export default function Summary() {
             </>
           )}
         </Notice>
+      )}
+      {next && (
+        <>
+          <h2>Next step</h2>
+          <Button onClick={() => setAsking(true)}>{next.label}</Button>
+          <StatusLine
+            state={move.isPending ? 'busy' : move.isError ? 'failed' : 'idle'}
+            fix={
+              <Button variant="secondary" onClick={take}>
+                Try again
+              </Button>
+            }
+          >
+            {move.isPending
+              ? `${next.label}…`
+              : move.isError
+                ? `${next.label} was refused: ${move.error.message}`
+                : ''}
+          </StatusLine>
+          <ConfirmDialog
+            open={asking}
+            title={next.ask}
+            confirmLabel={next.label}
+            onCancel={() => setAsking(false)}
+            onConfirm={() => {
+              take()
+              setAsking(false)
+            }}
+          >
+            “{data.topic.title}” moves on in your name, and it cannot be moved
+            back.
+          </ConfirmDialog>
+        </>
       )}
       <h2>State</h2>
       <DescriptionList

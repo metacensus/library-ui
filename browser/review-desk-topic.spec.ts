@@ -193,6 +193,100 @@ test.describe('Summary', () => {
   })
 })
 
+test.describe('Summary steps', () => {
+  const step = (page: Page, name: string) =>
+    screen(page, 'summary').getByRole('button', { name, exact: true })
+  const confirm = (page: Page, name: string) =>
+    page.getByRole('alertdialog').getByRole('button', { name, exact: true })
+  const stage = (page: Page, label: string) =>
+    screen(page, 'summary')
+      .getByRole('list', { name: 'Stage' })
+      .getByRole('listitem')
+      .filter({ hasText: label })
+
+  test('walks a topic from extracting through voting to signed off, refusing sign-off while a thread is open', async ({
+    page,
+  }) => {
+    await open(page, 't-2', 'summary')
+    await expect(stage(page, 'Extracting')).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+    await expectAccessible(page)
+
+    // Cancelling the question moves nothing.
+    await step(page, 'Open voting').click()
+    await expectAccessible(page)
+    await confirm(page, 'Cancel').click()
+    await expect(stage(page, 'Extracting')).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+
+    await step(page, 'Open voting').click()
+    await confirm(page, 'Open voting').click()
+    await expect(stage(page, 'Voting')).toHaveAttribute('aria-current', 'step')
+    await expect(
+      page.getByRole('region', { name: 'Notifications' }),
+    ).toContainText('The topic is in voting')
+
+    // A thread opens, and sign-off is refused with what holds it.
+    await reopened(page, 't-2', 'summary', (db) => {
+      db.threads.push({
+        id: 't-2-th-9',
+        topic: 't-2',
+        about: 'The exclusion of scans',
+        comments: [
+          { id: '1', by: 'pe-1', at: '2026-03-01T00:00:00.000Z', body: 'Why?' },
+        ],
+      })
+    })
+    await step(page, 'Sign off').click()
+    await confirm(page, 'Sign off').click()
+    const summary = screen(page, 'summary')
+    await expect(summary.getByRole('alert')).toContainText(
+      'Sign off was refused: A thread is still open.',
+    )
+    await expect(
+      summary
+        .getByRole('note')
+        .filter({ hasText: 'What holds' })
+        .getByRole('link', { name: 'The exclusion of scans' }),
+    ).toBeVisible()
+    await expect(stage(page, 'Voting')).toHaveAttribute('aria-current', 'step')
+    await expectAccessible(page)
+
+    // Once every thread is resolved, sign-off goes through.
+    await reopened(page, 't-2', 'summary', (db) => {
+      for (const thread of db.threads as { resolved?: unknown }[]) {
+        thread.resolved = { by: 'pe-1', at: '2026-03-02T00:00:00.000Z' }
+      }
+    })
+    await step(page, 'Sign off').click()
+    await confirm(page, 'Sign off').click()
+    await expect(stage(page, 'Signed off')).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+    await expect(step(page, 'Publish')).toBeVisible()
+  })
+
+  test('refuses to publish a signed-off topic while a disagreement is unresolved, and offers nothing once published', async ({
+    page,
+  }) => {
+    await open(page, 't-4', 'summary')
+    await step(page, 'Publish').click()
+    await confirm(page, 'Publish').click()
+    await expect(screen(page, 'summary').getByRole('alert')).toContainText(
+      'Publish was refused: A disagreement is unresolved.',
+    )
+    await expectAccessible(page)
+
+    await open(page, 't-5', 'summary')
+    await expect(screen(page, 'summary').getByRole('button')).toHaveCount(0)
+  })
+})
+
 test.describe('Evidence', () => {
   test('plots each paper’s odds ratio against a line at no effect', async ({
     page,
