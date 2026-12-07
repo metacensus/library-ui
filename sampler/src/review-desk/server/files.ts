@@ -4,7 +4,7 @@ import type { Paper } from './model'
 
 /** What the sampler's generator writes beside a PDF, `<file>.json`: its hash,
  *  and each phrase it placed, by key. Only the evidence paper has one. */
-export type Manifest = {
+type Manifest = {
   sha256: string
   anchors: Record<
     string,
@@ -20,7 +20,7 @@ export type Manifest = {
 
 /** A paper's PDF as a reader opens it, and the anchors an extraction's
  *  `anchor` names. */
-export type PaperFile = { source: Source; anchors: Record<string, PdfAnchor> }
+type PaperFile = { source: Source; anchors: Record<string, PdfAnchor> }
 
 const got = async (url: string) => {
   const response = await fetch(url)

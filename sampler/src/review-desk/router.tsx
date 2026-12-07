@@ -28,7 +28,6 @@ import { queryClient } from './queries'
 import Shell from './Shell'
 
 // Every route, on hash history: the sampler serves /app/ as one static page.
-// Each takes its component, search and loader from its feature's route.ts.
 
 const wired = <S extends z.ZodType, D>({
   search,
