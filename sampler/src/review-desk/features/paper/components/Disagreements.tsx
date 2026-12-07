@@ -30,6 +30,7 @@ export default function Disagreements({
   me,
   held,
   stage,
+  settledCount,
 }: {
   open: Disagreement[]
   reads: Extraction[]
@@ -38,9 +39,11 @@ export default function Disagreements({
   /** Unresolved disagreements across the whole topic. */
   held: number
   stage: Stage
+  /** Disagreements on this paper already settled. */
+  settledCount: number
 }) {
-  const resolve = useWrite((db, { id, ...resolved }: Kept) =>
-    resolveDisagreement(db, id, resolved),
+  const resolve = useWrite((db, { id, value, by, at }: Kept) =>
+    resolveDisagreement(db, id, { value, by, at }),
   )
   const name = (id: Person['id']) => people.find((p) => p.id === id)!.name
   const pair = (d: Disagreement) =>
@@ -99,6 +102,7 @@ export default function Disagreements({
           fields={fields}
           value={picked}
           onChange={(next) => {
+            if (resolve.isPending) return
             const [id, side] =
               Object.entries(next).find(([key, s]) => picked[key] !== s) ?? []
             const d = open.find((o) => o.id === id)
@@ -114,7 +118,11 @@ export default function Disagreements({
           }}
         />
       ) : (
-        <p>Every disagreement on this paper is settled.</p>
+        <p>
+          {settledCount
+            ? 'Every disagreement on this paper is settled.'
+            : 'No two readers differ on this paper.'}
+        </p>
       )}
     </div>
   )

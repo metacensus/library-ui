@@ -3,6 +3,7 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
   settled,
 } from './review-desk'
@@ -12,7 +13,7 @@ test.use({ baseURL })
 type Records = {
   topics: { id: string; stages: { stage: string }[] }[]
   papers: { id: string; topic: string; file?: string }[]
-  disagreements: { paper: string; resolved?: unknown }[]
+  disagreements: { paper: string; resolved?: Record<string, unknown> }[]
 }
 
 /** Opens the app so the fake server writes its records, and reads them: the
@@ -77,7 +78,10 @@ test.describe('when the server answers at once', () => {
     await expect(page.getByText(/^1 of \d+$/)).toBeVisible()
     await finder(page).clear()
 
-    const participants = page.getByRole('group', { name: 'Participants' })
+    const participants = section(page, 'Values read').getByRole('group', {
+      name: 'Participants',
+      exact: true,
+    })
     await expect(participants.getByText('Exact').first()).toBeVisible()
     await participants.getByRole('button', { name: '1,284' }).click()
     const excerpt = page.getByRole('figure')
@@ -130,6 +134,11 @@ test.describe('when the server answers at once', () => {
     await page.goto(await paperWhere(page, inStage('extracting')))
     const form = section(page, 'Extract a value')
     await expect(form).toBeVisible()
+    const heldBefore = Number(
+      (await section(page, 'Disagreements').textContent())?.match(
+        /held by (\d+) unresolved/,
+      )?.[1] ?? 0,
+    )
 
     await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
     await form.getByLabel('Value').fill('9.99')
@@ -149,7 +158,7 @@ test.describe('when the server answers at once', () => {
       }),
     ).toBeVisible()
     await expect(section(page, 'Disagreements')).toContainText(
-      'held by 2 unresolved disagreements',
+      `held by ${heldBefore + 1} unresolved disagreements`,
     )
 
     await expectAccessible(page)
@@ -175,9 +184,23 @@ test.describe('when the server answers at once', () => {
       .filter({ hasText: 'This paper has no PDF to read.' })
     await expect(alert).toBeVisible()
     await expectAccessible(page)
+    // The retry reaches the server again: it answers, or here, does not.
+    await failNext(page)
     await alert.getByRole('button', { name: 'Try again' }).click()
-    await expect(alert).toBeVisible()
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'The server did not answer.' }),
+    ).toBeVisible()
     await expect(section(page, 'Values read')).toHaveCount(0)
+  })
+
+  test('a paper with no PDF under another topic is not found, not a missing PDF', async ({
+    page,
+  }) => {
+    const db = await records(page)
+    const paper = db.papers.find((p) => !p.file)!
+    const other = db.topics.find((t) => t.id !== paper.topic)!
+    await page.goto(`/app/#/topics/${other.id}/papers/${paper.id}`)
+    await expect(screen(page, 'missing')).toBeVisible()
   })
 
   test('a paper under another topic is not found', async ({ page }) => {
@@ -196,12 +219,7 @@ test.describe('when the server fails once', () => {
     page,
   }) => {
     const address = await paperWhere(page, inStage('voting'))
-    await page.evaluate(() =>
-      sessionStorage.setItem(
-        'review-desk:server',
-        JSON.stringify({ latency: 0, failures: 1 }),
-      ),
-    )
+    await failNext(page)
     await page.goto(address)
     const alert = page
       .getByRole('alert')
@@ -210,5 +228,39 @@ test.describe('when the server fails once', () => {
     await alert.getByRole('button', { name: 'Try again' }).click()
     await expect(section(page, 'Values read')).toBeVisible()
     await expect(alert).toHaveCount(0)
+  })
+})
+
+test.describe('when the server is slow', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('a choice already on its way is not overtaken, and what is saved is the read, nothing more', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('signed-off')))
+    await expect(screen(page, 'paper')).toBeVisible()
+    await page.evaluate(() =>
+      sessionStorage.setItem(
+        'review-desk:server',
+        JSON.stringify({ latency: 600, failures: 0 }),
+      ),
+    )
+    const keep = section(page, 'Disagreements').getByRole('group', {
+      name: 'Keep for Participants',
+    })
+    await keep.getByText('Keep the first').click()
+    await keep.getByText('Keep the second').click()
+    await expect(
+      section(page, 'Disagreements').getByText('No disagreement holds'),
+    ).toBeVisible()
+    await expect(page.getByText('The choice was not saved')).toHaveCount(0)
+
+    const db = await records(page)
+    const [settled] = db.disagreements.filter((d) => d.resolved)
+    expect(Object.keys(settled!.resolved!).sort()).toEqual([
+      'at',
+      'by',
+      'value',
+    ])
   })
 })

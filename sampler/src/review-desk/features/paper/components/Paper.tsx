@@ -23,7 +23,7 @@ const route = getRouteApi('/topics/$topic/papers/$paper')
 export default function Paper() {
   const params = route.useParams()
   const href = useHref()
-  const { data } = useQuery(paperQuery(params.paper))
+  const { data } = useQuery(paperQuery(params.topic, params.paper))
   const { data: me } = useQuery(meQuery)
   const { data: people } = useQuery(peopleQuery)
   const evidence = useMemo(
@@ -75,6 +75,7 @@ export default function Paper() {
             me={me.id}
             held={held}
             stage={topic.stage}
+            settledCount={disagreements.filter((d) => d.resolved).length}
           />
           {topic.stage === 'extracting' ? (
             <ExtractForm paper={paper.id} me={me.id} />

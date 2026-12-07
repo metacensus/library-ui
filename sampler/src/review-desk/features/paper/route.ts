@@ -13,10 +13,10 @@ export const paperRoute = feature({
   // paper with no PDF fails here, so its screen is the error with its retry.
   loader: async ({ context: { queryClient }, params }) => {
     const [data] = await Promise.all([
-      queryClient.ensureQueryData(paperQuery(params.paper!)),
+      queryClient.ensureQueryData(paperQuery(params.topic!, params.paper!)),
       queryClient.ensureQueryData(meQuery),
       queryClient.ensureQueryData(peopleQuery),
     ])
-    if (data?.paper.topic !== params.topic) throw notFound()
+    if (!data) throw notFound()
   },
 })

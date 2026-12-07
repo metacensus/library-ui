@@ -1,6 +1,8 @@
 import type { Evidence, Link, Place, Subject } from '@metacensus/library-ui'
-import type { PaperFile } from '../../../server/files'
+import type { paperFile } from '../../../server'
 import { FIELDS, type Extraction, type Person } from '../../../server/model'
+
+type PaperFile = NonNullable<Awaited<ReturnType<typeof paperFile>>>
 
 /** Where a read says its value is: its anchor, else its page, else nowhere.
  *  Reads at one place share it, so the place knows what else cites it. */

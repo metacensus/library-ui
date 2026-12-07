@@ -14,6 +14,9 @@ import {
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 
+const hasPlace = (evidence: Evidence, read: Extraction) =>
+  evidence.links.some((l) => l.subject === read.id)
+
 /** How a read lands in the paper: where its value's place is, else nowhere. */
 function landing(evidence: Evidence, read: Extraction) {
   const link = evidence.links.find((l) => l.subject === read.id)
@@ -38,13 +41,18 @@ export default function Values({
   return (
     <div className="paper-section" role="group" aria-labelledby="paper-values">
       <h2 id="paper-values">Values read</h2>
+      {!reads.length && <p>No value has been read from this paper yet.</p>}
       {Object.entries(FIELDS).map(([field, label]) => {
         const here = reads.filter((x) => x.field === field)
         if (!here.length) return null
         const kept = settled.filter((d) => d.field === field).at(-1)?.resolved
         return (
-          <div key={field} role="group" aria-label={label}>
-            <h3>{label}</h3>
+          <div
+            key={field}
+            role="group"
+            aria-labelledby={`paper-values-${field}`}
+          >
+            <h3 id={`paper-values-${field}`}>{label}</h3>
             <ul>
               {here.map((read) => (
                 <li key={read.id} className="paper-read">
@@ -54,6 +62,9 @@ export default function Values({
                   <MatchBadge
                     resolution={landing(evidence, read)}
                     page={read.page}
+                    missingLabel={
+                      hasPlace(evidence, read) ? undefined : 'No place given'
+                    }
                   />
                   <span className="paper-by">
                     read by {name(read.by)}, {date.format(new Date(read.at))}
