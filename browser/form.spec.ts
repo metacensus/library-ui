@@ -249,7 +249,7 @@ test('a described Field names its control by its label and describes it by its h
         {
           description: 'We reply here.',
           error,
-        },
+        } as never,
         h(ui.Label, null, 'Email address'),
         h(ui.Input, { type: 'email' }),
       )
@@ -301,7 +301,12 @@ test('turning a Field’s description on and off keeps the control’s value and
         h(
           'main',
           null,
-          h(ui.Field, { description }, h(ui.Label, null, 'Name'), h(ui.Input)),
+          h(
+            ui.Field,
+            { description } as never,
+            h(ui.Label, null, 'Name'),
+            h(ui.Input),
+          ),
         ),
       )
     }, description)
