@@ -44,6 +44,11 @@ test('the statement holds completely still before it is taken away', () => {
   for (const t of grid(MORPH_MS, WORDS_OUT_AT)) {
     assert.deepEqual(derive(t), held, `at ${t}ms`)
   }
+  // The arrow is untouched while the words are leaving.
+  for (const t of grid(WORDS_OUT_AT, RESOLVE_AT)) {
+    assert.equal(derive(t).mark, 1, `at ${t}ms`)
+    assert.equal(derive(t).logo, 0, `at ${t}ms`)
+  }
 })
 
 test('both words clear before any of the resolve begins', () => {
@@ -54,13 +59,6 @@ test('both words clear before any of the resolve begins', () => {
   assert.equal(f.mark, 1)
   assert.equal(f.logo, 0)
   assert.equal(f.slide, 0)
-})
-
-test('the arrow is untouched while the words are leaving', () => {
-  for (const t of grid(WORDS_OUT_AT, RESOLVE_AT)) {
-    assert.equal(derive(t).mark, 1, `at ${t}ms`)
-    assert.equal(derive(t).logo, 0, `at ${t}ms`)
-  }
 })
 
 test('the reversal and the slide run as one move', () => {

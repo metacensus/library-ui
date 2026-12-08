@@ -8,37 +8,29 @@
  *                       head of the line; a beat later the wordmark arrives,
  *                       settling just after the mark does
  *
- * Everything visible is a pure function of one number, so the shape of the
- * sequence can be asserted without a browser, a clock, or a React tree.
- *
- * Timing is written in milliseconds, once — the figures here are the source
- * rather than a comment describing one.
+ * Everything visible is a pure function of one number, so the sequence can be
+ * asserted without a browser, a clock, or a React tree.
  */
 
-/** The morph itself. */
 export const MORPH_MS = 1800
-/** The pause on the finished sentence, before it is taken away. */
-export const HOLD_MS = 900
-export const WORDS_OUT_MS = 500
+const HOLD_MS = 900
+const WORDS_OUT_MS = 500
 /** The reversal and the slide, which share one window: they are one move. */
 export const RESOLVE_MS = 800
-/** The beat held before the name arrives. Long enough that the mark is nearly
-    home when it starts — the slide is ~94% travelled — so the name reads as
-    the thing that closes the sequence rather than as part of the move. */
-export const WORDMARK_DELAY_MS = 600
-export const WORDMARK_MS = 700
+/** Long enough that the mark is nearly home when the name starts, so the name
+    reads as what closes the sequence rather than as part of the move. */
+const WORDMARK_DELAY_MS = 600
+const WORDMARK_MS = 700
 
 export const WORDS_OUT_AT = MORPH_MS + HOLD_MS
 export const RESOLVE_AT = WORDS_OUT_AT + WORDS_OUT_MS
 export const WORDMARK_AT = RESOLVE_AT + WORDMARK_DELAY_MS
-/** Whichever of the two closing moves finishes last. */
 export const RUN_MS = Math.max(
   RESOLVE_AT + RESOLVE_MS,
   WORDMARK_AT + WORDMARK_MS,
 )
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
-/** Progress of `t` through the window `[a, b]`. */
 const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a))
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
@@ -47,9 +39,7 @@ const easeInOut = (t: number) =>
    chosen, so the delay stops being legible as a beat. */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
-/** The word feeding the arrow resolves as the bars gather. */
 const leadingWordOpacity = (p: number) => easeOut(seg(p, 0, 0.35))
-/** The word the arrow lands on resolves as the head launches. */
 const trailingWordOpacity = (p: number) => easeOut(seg(p, 0.7, 1))
 
 export type LockupFrame = {
@@ -63,7 +53,7 @@ export type LockupFrame = {
   slide: number
 }
 
-/** Every value at `elapsed` ms. Pure; clamps rather than extrapolating. */
+/** Every value at `elapsed` ms; clamps rather than extrapolating. */
 export function derive(elapsed: number): LockupFrame {
   const t = Math.min(RUN_MS, Math.max(0, elapsed))
 

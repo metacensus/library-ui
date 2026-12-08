@@ -486,6 +486,10 @@
     height: 1.5rem;
     min-height: 24px;
   }
+  /* The sentence is wider than the box and always laid out, so under large text it must not scroll the page. */
+  .mc-footer-brand {
+    overflow-x: clip;
+  }
   .mc-evidence-consensus-mark,
   .mc-evidence-consensus-wordmark {
     position: absolute;

@@ -14,19 +14,11 @@ export const rule =
       <div class="box" tabindex="0" role="region" aria-label="Scrolled into view">
         <p>Scroll down. A reload replays it.</p>
         <div class="spacer"></div>
-        <EvidenceConsensus />
+        <EvidenceConsensus client:load />
       </div>
     </Example>
   </Fragment>
 </CataloguePage>
-
-<script>
-  import { playEvidenceConsensus } from '@metacensus/library-ui'
-
-  document
-    .querySelectorAll<HTMLElement>('.mc-evidence-consensus')
-    .forEach(playEvidenceConsensus)
-</script>
 
 <style>
   .box {

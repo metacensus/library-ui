@@ -60,10 +60,10 @@ const open = async (
   return box
 }
 
-/** Scrolls the box to the middle of the view and resolves once the driver has reported on it. */
-const scrollIn = (box: Locator) =>
+/** Scrolls the box to the middle of the view, or the page to the top, and resolves once the driver has reported on the box. */
+const scroll = (box: Locator, to: 'box' | 'top') =>
   box.evaluate(
-    (el) =>
+    (el, to) =>
       new Promise<void>((resolve) => {
         // Observers report in the order they were made: this one, after the driver's.
         const observer = new IntersectionObserver(() => {
@@ -71,9 +71,13 @@ const scrollIn = (box: Locator) =>
           resolve()
         })
         observer.observe(el)
-        el.scrollIntoView({ block: 'center' })
+        if (to === 'box') el.scrollIntoView({ block: 'center' })
+        else scrollTo(0, 0)
       }),
+    to,
   )
+const scrollIn = (box: Locator) => scroll(box, 'box')
+const scrollOut = (box: Locator) => scroll(box, 'top')
 
 const opacity = (el: Locator) =>
   el.evaluate((node) => getComputedStyle(node).opacity)
@@ -239,8 +243,8 @@ for (const [name, render] of Object.entries(renderings)) {
       await scrollIn(box)
       await page.clock.runFor(RUN_MS + 100)
       expect(await inline(box)).toBe('')
-      await page.evaluate(() => scrollTo(0, 0))
-      await expect.poll(() => opacity(part(box, 'wordmark'))).toBe('0')
+      await scrollOut(box)
+      expect(await opacity(part(box, 'wordmark'))).toBe('0')
       await scrollIn(box)
       await page.clock.runFor(MORPH_MS + 100)
       expect(await opacity(part(box, 'lead'))).toBe('1')
@@ -270,25 +274,26 @@ for (const [name, render] of Object.entries(renderings)) {
               viewport: { width: 1280, height },
             })
         const target = context ? await context.newPage() : page
-        const box = await open(target, render, { still })
-        await target.evaluate(() => {
-          const writes: MutationRecord[] = []
-          const observer = new MutationObserver((r) => writes.push(...r))
-          observer.observe(document.querySelector('.mc-evidence-consensus')!, {
-            attributes: true,
-            subtree: true,
-          })
-          ;(window as unknown as { writes: MutationRecord[] }).writes = writes
+        // Before the page's own scripts, so no write can precede it.
+        await target.addInitScript(() => {
+          const writes: string[] = []
+          ;(window as unknown as { writes: string[] }).writes = writes
+          new MutationObserver((records) => {
+            for (const r of records)
+              if ((r.target as Element).closest('.mc-evidence-consensus'))
+                writes.push(r.attributeName!)
+          }).observe(document, { attributes: true, subtree: true })
         })
+        const box = await open(target, render, { still })
         await scrollIn(box)
-        await target.evaluate(() => scrollTo(0, 0))
+        await scrollOut(box)
         await scrollIn(box)
         await target.clock.runFor(RUN_MS)
         expect(
           await target.evaluate(
-            () => (window as unknown as { writes: unknown[] }).writes.length,
+            () => (window as unknown as { writes: string[] }).writes,
           ),
-        ).toBe(0)
+        ).toEqual([])
         expect(await opacity(part(box, 'wordmark'))).toBe('1')
         await context?.close()
       })
