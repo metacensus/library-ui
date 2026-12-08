@@ -106,6 +106,7 @@ function useHeld<T>(
 const blank = (v: Value | undefined) => v === undefined || v === ''
 
 const SELECT = 'mc-select'
+// `aria` validation: native mode sets an empty `title` on the input.
 const selectBox = (
   <Checkbox
     slot="selection"
@@ -195,18 +196,20 @@ export function DataTable<R>(props: DataTableProps<R>) {
     [locale],
   )
   const chosen = columns.filter((c) => facets[c.key]?.length)
-  const faceted = chosen.length
-    ? rows.filter((row) =>
-        chosen.every((c) =>
-          facets[c.key]!.includes(String(value(c, row) ?? '')),
-        ),
-      )
-    : rows
-  const matched = filter
-    ? faceted.filter((row) =>
-        shown.some((c) => contains(String(value(c, row) ?? ''), filter)),
-      )
-    : faceted
+  const faceted =
+    !served && chosen.length
+      ? rows.filter((row) =>
+          chosen.every((c) =>
+            facets[c.key]!.includes(String(value(c, row) ?? '')),
+          ),
+        )
+      : rows
+  const matched =
+    !served && filter
+      ? faceted.filter((row) =>
+          shown.some((c) => contains(String(value(c, row) ?? ''), filter)),
+        )
+      : faceted
   const by = sort && columns.find((c) => c.key === sort.column)
   const sorted =
     !served && sort && by
@@ -230,7 +233,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const narrowed = Boolean(filter) || chosen.length > 0
 
   const toFirst = () => {
-    if (at !== 0) setPage(0)
+    if (page !== 0) setPage(0)
   }
   const filterTo = (text: string) => {
     setFilter(text)
@@ -418,7 +421,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
           {loading
             ? ''
             : `${
-                count
+                paged.length
                   ? `Rows ${first + 1}–${first + paged.length} of ${count}`
                   : 'No rows'
               }${selected.length ? `, ${selected.length} selected` : ''}`}

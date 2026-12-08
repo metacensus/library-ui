@@ -51,7 +51,7 @@ async function published(dir, notElements) {
 
 const NAME = String.raw`'[^'\\\n]+'`
 const SHOWS = new RegExp(
-  String.raw`^export const shows = \[\s*${NAME}(?:\s*,\s*${NAME})*\s*,?\s*\];?$`,
+  String.raw`^export const shows = \[\s*${NAME}(?:\s*,\s*${NAME})*\s*,?\s*\](?: satisfies [^;\n]+)?;?$`,
   'm',
 )
 
@@ -92,6 +92,7 @@ test('listed reads only a list of quoted names', () => {
   const cases = [
     ["export const shows = ['a', 'b']", ['a', 'b']],
     ["export const shows = ['a']\n", ['a']],
+    ["export const shows = ['a'] satisfies (keyof typeof b)[]\n", ['a']],
     ["export const shows = [\n  'a',\n  'b/c.css',\n];\n", ['a', 'b/c.css']],
     [
       "---\nimport x from 'y'\nexport const shows = ['a']\nconst z = 1\n---",

@@ -105,7 +105,9 @@ test('Astro: Footer.astro renders a line only when its slot is filled', async ({
   await page.goto(`http://localhost:${astroPort}/site-footer/`)
   await expect(page.locator('#astro .mc-footer-line')).toHaveCount(0)
   const footer = page.locator('#line footer.mc-footer')
-  await expect(footer.locator('> :last-child')).toHaveClass('mc-footer-line')
+  await expect(footer.locator(':scope > :last-child')).toHaveClass(
+    'mc-footer-line',
+  )
   await expect(footer.locator('.mc-footer-line a[rel="license"]')).toHaveCount(
     1,
   )

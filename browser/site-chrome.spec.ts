@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { SECTION_LINKS } from '../packages/library-ui/src/site/links.js'
+import {
+  FOOTER_COLUMNS,
+  SECTION_LINKS,
+} from '../packages/library-ui/src/site/links.js'
 
 const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
 const widths = [375, 768, 1280]
@@ -105,9 +108,9 @@ for (const [name, render] of Object.entries(renderings)) {
             : [header.locator('.mc-nav-links a')]),
         ]
         for (const item of items) {
-          for (const r of await Promise.all(
-            (await item.all()).map((l) => rect(l)),
-          )) {
+          const found = await item.all()
+          expect(found.length).toBeGreaterThan(0)
+          for (const r of await Promise.all(found.map((l) => rect(l)))) {
             expect(Math.abs(mid(r).y - rowMid)).toBeLessThan(1)
           }
         }
@@ -126,6 +129,7 @@ for (const [name, render] of Object.entries(renderings)) {
           ),
         ).toBe(true)
         const columns = footer.locator('.mc-footer-column')
+        await expect(columns).toHaveCount(FOOTER_COLUMNS.length)
         for (const el of [
           footer.locator('.mc-footer-columns'),
           ...(await columns.all()),
@@ -168,12 +172,21 @@ for (const [name, render] of Object.entries(renderings)) {
           expect(
             Math.abs(lastCol.x + lastCol.width - (f.x + f.width - padEnd)),
           ).toBeLessThan(1)
-          const heights = await Promise.all(
-            (await footer.locator('.mc-footer-column a').all()).map(
-              async (l) => (await rect(l)).height,
-            ),
-          )
-          expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+          const links = await footer.locator('.mc-footer-column a').all()
+          expect(links.length).toBeGreaterThan(0)
+          for (const link of links) {
+            // The computed line-height is `normal`, so a one-letter clone
+            // of the link measures one line in it.
+            const { height, line } = await link.evaluate((el) => {
+              const probe = el.cloneNode() as HTMLElement
+              probe.textContent = 'A'
+              el.after(probe)
+              const line = probe.getBoundingClientRect().height
+              probe.remove()
+              return { height: el.getBoundingClientRect().height, line }
+            })
+            expect(Math.abs(height - line)).toBeLessThan(1)
+          }
           const heading = await rect(
             footer.locator('.mc-footer-heading').first(),
           )

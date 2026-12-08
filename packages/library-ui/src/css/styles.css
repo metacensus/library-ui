@@ -480,7 +480,7 @@
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 2rem;
   }
-  /* From 48rem the columns sit flush right, each as wide as its longest link. */
+  /* From 48rem the columns sit flush right, in equal tracks set by the widest link. */
   @media (min-width: 48rem) {
     .mc-footer {
       grid-template-columns: minmax(0, 1fr) auto;

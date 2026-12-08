@@ -154,7 +154,7 @@ Four controls pick among options with one shape of props. A builder first asks w
 | `ChoiceCards` `multiple` | any number of options that each need a sentence                 | any   | a Tab stop each; Space toggles          |
 | `ToggleGroup`            | any number of options, each on or off, as separate pills        | any   | a Tab stop each; Space or Enter toggles |
 
-Each takes `label`, which names the group; `options`, each a `value`, a `label` string (its accessible name, so its width and words hold) and `disabled`, with `RadioGroup`'s `description` beside them; `defaultValue`, or `value` with `onChange`, which is typed by the options' values and fires once per change, where `value={null}` is controlled with nothing chosen; `name`, what a form submits, generated when absent on the radio groups, while `ToggleGroup` submits nothing without it; `disabled`, for the whole group; `aria-describedby`, which inside a `Field` defaults to its error, after its description where it has one; and `className`.
+Each takes `label`, which names the group; `options`, each a `value`, a `label` string (its accessible name, so its width and words hold) and `disabled`, with `RadioGroup`'s `description` beside them; `defaultValue`, or `value` with `onChange`, which is typed by the options' values and fires once per change, where `value={null}` is controlled with nothing chosen; `name`, what a form submits, generated when absent on the radio groups, while `ToggleGroup` submits nothing without it; `disabled`, for the whole group; `aria-describedby`, which inside a `Field` follows its description and, unless you set it, is its error; and `className`.
 
 The ones that pick one are native radios in a `fieldset` under a `legend`, so an Astro page renders them with no `client:` directive and no JS: a click or an arrow key checks an option, Tab leaves the group, and the form submits `name=value`. Hydrate one (`client:visible`) where the page reacts to `onChange`. `ChoiceCards` with `multiple` is native checkboxes in the same fieldset, so it renders with no JS: a click or Space toggles a card, each card is a Tab stop, and the form submits `name=value` for each checked card.
 
@@ -226,7 +226,7 @@ The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@
 
 An app renders `SiteHeader`, then `SectionShell` with its `Rail`, then `SiteFooter`. It passes `current` itself, on the section in the rail and the link in the section: neither component reads the route. Under 48rem the rail folds under a Sections toggle above the section, with no JS. `line` puts one line of the app's own, such as a licence or privacy line, across the foot of `SiteFooter`.
 
-- `SiteHeader`'s links sit on the bar's centre line, the line a section bar under it centres on, and `FOOTER_COLUMNS` lists no link the header or the section bar shows.
+- `SiteHeader`'s links sit on the bar's centre line, the line a section bar under it centres on, and `FOOTER_COLUMNS` repeats no link of `HEADER_LINKS` or `SECTION_LINKS`.
 - Site links: `HEADER_LINKS`, `SECTION_LINKS`, `FOOTER_COLUMNS`, `JOIN_PATH`, `LEGAL_PATH`, and `TEXT_LICENCE`, the licence line `SiteFooter` renders.
 - The log-in route is reached by typing `/log-in`; no component links to it.
 
