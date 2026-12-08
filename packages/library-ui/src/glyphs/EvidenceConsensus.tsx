@@ -31,7 +31,7 @@ const wordmarkBox: CSSProperties = {
   height: '100%',
 }
 
-/** The footer's lockup, which plays "Evidence → Consensus" and settles back
+/** The footer's lockup, which plays evidence becoming consensus and settles back
  *  into the brand once it scrolls into view. It renders as the lockup, and
  *  `playEvidenceConsensus` runs the clock. */
 export function EvidenceConsensus() {
