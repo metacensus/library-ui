@@ -41,7 +41,7 @@ const glyphs = [
               <Glyph />
             </button>
             <Glyph label={`${id}, labelled`} />
-            <Glyph label={`${id}, large`} style={{ '--mc-icon-size': '3rem' }} />
+            <Glyph label={`${id}, large`} className="large" />
             <span class="note">unlabelled beside text, in an icon-only control (1.5rem), labelled, at 3rem</span>
           </div>
         </Example>
@@ -55,6 +55,9 @@ const glyphs = [
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+  }
+  .large {
+    --mc-icon-size: 3rem;
   }
   .alone {
     --mc-icon-size: 1.5rem;
