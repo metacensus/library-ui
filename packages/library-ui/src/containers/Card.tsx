@@ -1,5 +1,6 @@
-import type { AnchorHTMLAttributes, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
+import type { LinkProps } from '../ground/link.js'
 import { icon } from '../glyphs/icons/icon.js'
 
 const ChevronDownIcon = icon('ChevronDownIcon', 'Lucide chevron-down', [
@@ -44,10 +45,7 @@ type Link = Omit<Plain, 'href' | 'current' | 'linkProps'> & {
   /** The rest of the link's attributes, such as a router's `useLinkProps`.
    *  A router's active state goes to `current`, which draws the bar, not
    *  through an `aria-current` here. */
-  linkProps?: Omit<
-    AnchorHTMLAttributes<HTMLAnchorElement>,
-    'href' | 'children' | 'className'
-  >
+  linkProps?: LinkProps
 }
 
 type Collapsible = Pick<Plain, 'href' | 'current' | 'linkProps'> & {

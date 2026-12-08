@@ -98,23 +98,30 @@
     gap: 0.75rem;
   }
 
+  /* Three tracks put the links on the bar's centre line, the line a section bar centres on. */
   .mc-main-bar {
     z-index: 40;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     gap: 1rem;
   }
-  .mc-main-bar .mc-header-nav {
-    margin-inline: auto;
-  }
   .mc-main-bar .mc-header-home {
+    grid-column: 1;
+    justify-self: start;
     margin-inline-end: 0;
+  }
+  .mc-main-bar .mc-header-nav {
+    grid-column: 2;
+  }
+  .mc-main-bar .mc-header-actions {
+    grid-column: 3;
+    justify-self: end;
   }
   @media (width < 48rem) {
     .mc-main-bar {
       padding-block: 0.5rem;
     }
     .mc-main-bar .mc-header-home {
-      flex: none;
       width: calc(1.5rem * 27 / 23);
       overflow: hidden;
     }
@@ -142,6 +149,11 @@
   }
   .mc-section-bar a:hover {
     color: var(--mc-ink-accent);
+  }
+  @media (width < 48rem) {
+    .mc-section-bar {
+      padding-inline: 0.75rem;
+    }
   }
 
   /* Nav: a checkbox opens the list on a narrow screen, with no JS. */
@@ -449,25 +461,37 @@
 
   /* Footer. */
   .mc-footer {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 2rem;
-    justify-content: space-between;
     padding: 2rem 1rem;
     background: var(--mc-surface);
     color: var(--mc-ink);
   }
+  .mc-footer-brand > a {
+    display: block;
+    inline-size: fit-content;
+  }
   .mc-footer-tagline {
     margin: 0.75rem 0 0;
+    max-inline-size: 48ch;
   }
-  /* The columns share the row beside the brand in equal tracks, and wrap to as many as fit under it. */
   .mc-footer-columns {
     display: grid;
-    flex: 1 1 24rem;
-    min-width: 0;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 2rem;
-    max-width: 40rem;
+  }
+  /* From 48rem the columns sit flush right, each as wide as its longest link. */
+  @media (min-width: 48rem) {
+    .mc-footer {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 4rem;
+      align-items: start;
+    }
+    .mc-footer-columns {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+    }
   }
   .mc-footer-column {
     display: flex;
@@ -476,6 +500,7 @@
   }
   .mc-footer-heading {
     margin: 0;
+    line-height: 1.5rem;
     font-size: 1rem;
     font-weight: 600;
   }
@@ -2247,7 +2272,7 @@
     outline: none;
   }
 
-  /* Choice cards: native radios as cards, each with its tone's bar, label ink
+  /* Choice cards: native radios, or checkboxes with `multiple`, as cards, each with its tone's bar, label ink
      and wash, read from that tone's roles. A chosen card swaps the wash's fade
      for its whole fill and adds an outline, which takes no room, so no card
      changes width. Below 24rem of the group's own width the cards stack. */

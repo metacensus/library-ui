@@ -101,6 +101,15 @@ const currentLinks = (html) =>
     ),
   ].map((m) => m[1])
 
+// What a client router's `useLinkProps` hands an anchor, its own `href` among
+// it, which the element must override.
+const routed = (href) => ({
+  href: '/wrong',
+  rel: 'next',
+  'data-router': href,
+  onClick() {},
+})
+
 // Each static component's props, and the content a reader with no JavaScript
 // must get: `text` in the markup's text, `label` as an `aria-label`.
 const STATIC = {
@@ -2799,6 +2808,41 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   assert.doesNotMatch(html, /<script|title=/)
 })
 
+test('ChoiceCards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
+  const html = renderToString(
+    h(ui.ChoiceCards, {
+      label: 'Verdict',
+      name: 'verdict',
+      multiple: true,
+      defaultValue: ['a b', 'no'],
+      options: [
+        { value: 'a b', label: 'A', description: 'What A says.' },
+        { value: 'no', label: 'B', description: 'What B says.' },
+      ],
+    }),
+  )
+  const inputs = html.match(/<input[^>]*>/g)
+  assert.equal(inputs.length, 2)
+  for (const input of inputs) {
+    assert.match(input, /type="checkbox"/)
+    assert.match(input, /name="verdict"/)
+    assert.match(input, /checked=""/)
+    const labelledby = /aria-labelledby="([^"]+)"/.exec(input)[1]
+    const describedby = /aria-describedby="([^"]+)"/.exec(input)[1]
+    assert.match(
+      html,
+      new RegExp(`<span id="${labelledby}" class="mc-choice-card-label">`),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `<span id="${describedby}" class="mc-choice-card-description">`,
+      ),
+    )
+  }
+  assert.doesNotMatch(html, /<script|type="radio"/)
+})
+
 test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
   const rule = (selector) =>
     new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(
@@ -3302,4 +3346,60 @@ test('styles.css casts no shadow but --mc-float-shadow, besides none, inset and 
     )
   }
   assert.doesNotMatch(css, /var\(--mc-shadow\)/)
+})
+
+test("Nav's items spread their linkProps first, and `current` sets aria-current over theirs", () => {
+  const html = renderToString(
+    h(ui.Nav, {
+      links: [
+        { href: '/a', label: 'A', linkProps: routed('a') },
+        {
+          href: '/b',
+          label: 'B',
+          current: true,
+          linkProps: { ...routed('b'), 'aria-current': 'location' },
+        },
+        { href: '/c', label: 'C', linkProps: { 'aria-current': 'location' } },
+      ],
+    }),
+  )
+  assert.deepEqual(hrefs(html), ['/a', '/b', '/c'])
+  assert.match(
+    html,
+    /<a (?=[^>]*rel="next")(?=[^>]*data-router="a")(?=[^>]*href="\/a")/,
+  )
+  assert.deepEqual(currentLinks(html), ['B'])
+  assert.match(html, /aria-current="location"[^>]*>(?:<span[^>]*>)?C</)
+})
+
+test("PageHeader's crumbs take linkProps and keep their own href", () => {
+  const html = renderToString(
+    h(ui.PageHeader, {
+      title: 'T',
+      breadcrumb: [{ href: '/s', label: 'Studies', linkProps: routed('s') }],
+    }),
+  )
+  assert.deepEqual(hrefs(html), ['/s'])
+  assert.match(html, /<a (?=[^>]*rel="next")(?=[^>]*data-router="s")/)
+})
+
+test("Header's home link takes homeLinkProps and keeps its href and class", () => {
+  const html = renderToString(
+    h(ui.Header, { homeHref: '/h', homeLinkProps: routed('h') }),
+  )
+  assert.deepEqual(hrefs(html), ['/h'])
+  assert.match(
+    html,
+    /<a (?=[^>]*rel="next")(?=[^>]*data-router="h")(?=[^>]*class="mc-header-home")/,
+  )
+})
+
+test("NotFound's home link takes homeLinkProps and keeps its href and class", () => {
+  const html = renderToString(
+    h(ui.NotFound, { homeHref: '/h', homeLinkProps: routed('h') }),
+  )
+  assert.deepEqual(hrefs(html), ['/h'])
+  assert.match(html, /<a (?=[^>]*rel="next")(?=[^>]*data-router="h")/)
+  assert.match(html, /<a [^>]*class="mc-button mc-button-primary"/)
+  assert.doesNotMatch(html, /<div[^>]*data-router/)
 })
