@@ -2,12 +2,15 @@ import { barAt } from './marks/geometry.js'
 import { RUN_MS, derive, type LockupFrame } from './evidenceConsensusSteps.js'
 
 const PLAY_RATIO = 0.6
+const playing = new WeakSet<HTMLElement>()
 
 /** Plays the lockup in `root`, an `EvidenceConsensus`, each time it enters
- *  view, and returns what stops it and leaves the lockup. It writes inline
+ *  view, once, and returns what stops it and leaves the lockup. It writes inline
  *  `opacity` and `transform` and the morph's line ends, and no more. With
  *  `:root.still` set it never leaves the lockup. */
 export function playEvidenceConsensus(root: HTMLElement): () => void {
+  if (playing.has(root)) return () => {}
+  playing.add(root)
   const part = (name: string) =>
     root.querySelector<HTMLElement>(`.mc-evidence-consensus-${name}`)!
   const lead = part('lead')
@@ -64,16 +67,17 @@ export function playEvidenceConsensus(root: HTMLElement): () => void {
   // Out of view and armed, the lockup waits as the mark alone; one already in
   // view at load stays the lockup.
   const observer = new IntersectionObserver(
-    ([entry]) => {
+    (entries) => {
+      const entry = entries.at(-1)!
       if (still()) {
         armed = false
         return rest()
       }
-      if (!entry!.isIntersecting) {
+      if (!entry.isIntersecting) {
         rest()
         armed = true
         show(derive(0), slot.offsetLeft)
-      } else if (armed && entry!.intersectionRatio >= PLAY_RATIO) {
+      } else if (armed && entry.intersectionRatio >= PLAY_RATIO) {
         armed = false
         play()
       }
@@ -85,5 +89,6 @@ export function playEvidenceConsensus(root: HTMLElement): () => void {
   return () => {
     observer.disconnect()
     rest()
+    playing.delete(root)
   }
 }
