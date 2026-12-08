@@ -432,6 +432,19 @@ test('SiteHeader and SiteFooter render with no script, the licence line inside t
   assert.match(inside, /<a href="[^"]+" rel="license">CC BY 4.0<\/a>/)
 })
 
+test('Footer and SiteFooter end with `line` when given, and render none without it', () => {
+  const line = h('a', { href: '/l', rel: 'license' }, 'AGPL-3.0')
+  const ends =
+    /<p class="mc-footer-line"><a href="\/l" rel="license">AGPL-3.0<\/a><\/p><\/footer>$/
+  assert.match(
+    renderToString(h(ui.Footer, { line }, h('a', { href: '/c' }, 'C'))),
+    ends,
+  )
+  assert.match(renderToString(h(ui.SiteFooter, { line })), ends)
+  assert.doesNotMatch(renderToString(h(ui.Footer)), /mc-footer-line/)
+  assert.doesNotMatch(renderToString(h(ui.SiteFooter)), /mc-footer-line/)
+})
+
 test('SiteHeader marks the link the current path falls under and drops Join us on its page', () => {
   const at = (currentPath) => renderToString(h(ui.SiteHeader, { currentPath }))
   assert.deepEqual(currentLinks(at('/blog/')), ['Blog'])
