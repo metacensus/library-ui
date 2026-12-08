@@ -2054,6 +2054,82 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
+test('a DataTable with a default facet renders only the chosen values, and counts them in its trigger', () => {
+  const html = table({
+    columns: [
+      { key: 'name', header: 'Name' },
+      { key: 'year', header: 'Year', facet: true },
+    ],
+    defaultFacets: { year: ['2003'] },
+  })
+  assert.deepEqual(rowHeaders(html), [
+    'Wave 4',
+    'Wave 11',
+    'Wave 18',
+    'Wave 25',
+  ])
+  assert.ok(text(html).includes('Year (1)'))
+  assert.ok(text(html).includes('Rows 1–4 of 4'))
+})
+
+test('a DataTable with onOpen describes Enter in a hidden span, and without it renders none', () => {
+  const html = table({ onOpen() {} })
+  const id = /<table [^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(
+    html,
+    new RegExp(`<span id="${id}" hidden="">Enter opens a row\\.</span>`),
+  )
+  assert.doesNotMatch(table(), /Enter opens a row/)
+  assert.match(
+    table({ onOpen() {}, selectable: true }),
+    /Enter opens a row while none is selected\./,
+  )
+})
+
+test('a DataTable with selectable renders its selected rows, a select-all header and the count', () => {
+  const html = table({ selectable: true, defaultSelected: [0, 2] })
+  const grid = /<table [^>]*>/.exec(html)[0]
+  assert.ok(grid.includes('aria-multiselectable="true"'))
+  const rows = [...outsideTemplates(html).matchAll(/<tr [^>]*>/g)].map(
+    (m) => m[0],
+  )
+  assert.equal(rows.filter((r) => r.includes('aria-selected="true"')).length, 2)
+  assert.match(html, /aria-label="Select All"/i)
+  assert.ok(text(html).includes('Rows 1–10 of 30, 2 selected'))
+})
+
+test('a DataTable renders its default page, clamped to the last', () => {
+  assert.equal(rowHeaders(table({ defaultPage: 1 }))[0], 'Wave 11')
+  const last = table({ defaultPage: 9 })
+  assert.equal(rowHeaders(last)[0], 'Wave 21')
+  assert.ok(text(last).includes('Rows 21–30 of 30'))
+})
+
+test('a DataTable given total shows its rows as given, paged by the total', () => {
+  const html = table({
+    rows: surveys.slice(0, 10).reverse(),
+    total: 30,
+    defaultPage: 2,
+    defaultSort: { column: 'year', direction: 'descending' },
+    defaultFilter: 'zzz',
+    columns: [
+      { key: 'name', header: 'Name' },
+      { key: 'year', header: 'Year', sortable: true, facet: ['2003'] },
+    ],
+    defaultFacets: { year: ['2003'] },
+  })
+  assert.equal(
+    rowHeaders(html).join(),
+    surveys
+      .slice(0, 10)
+      .reverse()
+      .map((s) => s.name)
+      .join(),
+  )
+  assert.ok(text(html).includes('Rows 21–30 of 30'))
+})
+
 const chart = (props) =>
   renderToString(
     h(ui.ChartFrame, {
