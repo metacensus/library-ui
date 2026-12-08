@@ -1,17 +1,22 @@
 ---
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import Dialogs from '../tools/Dialogs.tsx'
+import Dialogs, { Busy } from '../tools/Dialogs.tsx'
 
 export const shows = ['Dialog']
 export const rule =
   'Dialog interrupts the page for a decision or a short task that must finish first; a panel the reader can leave open beside the page is a Drawer.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, closeLabel, closeControl, className">
+<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, closeLabel, closeControl, backdropClose, busy, className">
   <Fragment slot="variants">
     <Example id="cases" title="Titled, labelled, closed by another label, without a close button, sized by className">
       <Dialogs client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="busy" title="Busy while Save runs">
+      <Busy client:load />
     </Example>
   </Fragment>
 </CataloguePage>

@@ -237,3 +237,86 @@ test('the form, its error shown, has no accessibility violations in light and da
     ).toEqual([])
   }
 })
+
+test('a described Field names its control by its label and describes it by its hint, then its error', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const field = (error?: string) =>
+      h(
+        ui.Field,
+        {
+          description: 'We reply here.',
+          error,
+        } as never,
+        h(ui.Label, null, 'Email address'),
+        h(ui.Input, { type: 'email' }),
+      )
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Form'),
+        h('div', { id: 'plain' }, field()),
+        h('div', { id: 'bad' }, field('Enter an email')),
+      ),
+    )
+  })
+  const plain = page.locator('#plain')
+  const bad = page.locator('#bad')
+  for (const [root, text] of [
+    [plain, 'We reply here.'],
+    [bad, 'We reply here. Enter an email'],
+  ] as const) {
+    const control = root.getByLabel('Email address')
+    await expect(control).toHaveAccessibleName('Email address')
+    await expect(control).toHaveAccessibleDescription(text)
+    const label = (await root.locator('label').boundingBox())!
+    const hint = (await root.locator('.mc-field-description').boundingBox())!
+    const input = (await control.boundingBox())!
+    expect(hint.y).toBeGreaterThanOrEqual(label.y + label.height - 1)
+    expect(input.y).toBeGreaterThanOrEqual(hint.y + hint.height - 1)
+  }
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
+  }
+})
+
+test('turning a Field’s description on and off keeps the control’s value and focus', async ({
+  page,
+}) => {
+  const render = (description?: string) =>
+    page.evaluate((description) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h(
+            ui.Field,
+            { description } as never,
+            h(ui.Label, null, 'Name'),
+            h(ui.Input),
+          ),
+        ),
+      )
+    }, description)
+  await render()
+  const name = page.getByLabel('Name')
+  await name.focus()
+  await page.keyboard.type('Ada')
+  for (const description of ['Hint', undefined]) {
+    await render(description)
+    await expect(name).toBeFocused()
+    await expect(name).toHaveValue('Ada')
+  }
+})
