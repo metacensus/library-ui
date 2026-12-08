@@ -48,9 +48,9 @@ const open = async (
   await page.emulateMedia({ colorScheme: scheme })
   if (still)
     await page.addInitScript(() => localStorage.setItem('mc-motion', 'still'))
-  // As a consumer's <head> does, before the page draws. An init script, as the site's CSP bars an inline one, run once the document has its root.
+  // As a consumer's <head> does, before the page draws. An init script, as the site's CSP bars an inline one, run as soon as the document has its root.
   await page.addInitScript(
-    `new MutationObserver((_, observer) => { if (!document.documentElement) return; observer.disconnect(); ${displayScript} }).observe(document, { childList: true })`,
+    `const run = () => { ${displayScript} }; if (document.documentElement) run(); else new MutationObserver((_, observer) => { if (!document.documentElement) return; observer.disconnect(); run() }).observe(document, { childList: true })`,
   )
   await page.clock.install({ time: 0 })
   await render(page)
