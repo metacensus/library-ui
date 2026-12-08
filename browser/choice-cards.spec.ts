@@ -9,6 +9,8 @@ import {
 } from './rules/choice'
 import { expectSteadyWidth } from './rules/steady'
 
+type ChoiceCardsProps = ComponentProps<typeof ChoiceCards>
+
 const TONES: Tone[] = ['positive', 'progress', 'caution', 'problem', 'neutral']
 
 const verdict = {
@@ -57,20 +59,22 @@ const mount = (page: Page, props: object = {}) =>
   )
 
 /** The group on the server, left unhydrated, in a form between two stops. */
-const unhydrated = (page: Page) =>
+const unhydrated = (page: Page, props: object = { defaultValue: 'supports' }) =>
   page.evaluate(
     (html) => {
       document.getElementById('root')!.innerHTML =
         `<main><h1>Verdict</h1><a href="#">Before</a><form>${html}</form><a href="#">After</a></main>`
     },
     renderToString(
-      createElement(ChoiceCards, { ...verdict, defaultValue: 'supports' }),
+      createElement(ChoiceCards, { ...verdict, ...props } as ChoiceCardsProps),
     ),
   )
 
 const group = (page: Page) => page.getByRole('group', { name: verdict.label })
 const card = (page: Page, name: string) =>
   group(page).getByRole('radio', { name })
+const box = (page: Page, name: string) =>
+  group(page).getByRole('checkbox', { name })
 const calls = (page: Page) => page.evaluate(() => window.calls)
 const tab = (browserName: string) =>
   browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
@@ -322,6 +326,88 @@ test('at 375px the page does not scroll sideways', async ({ page }) => {
   expect(new Set(tops).size).toBe(5)
 })
 
+test('with multiple, Tab reaches each card in turn and Space checks and clears it, onChange reporting the checked values in the options’ order, and onCommit never fires', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page, { multiple: true })
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(box(page, 'Supports')).toBeFocused()
+  await page.keyboard.press('Space')
+  await page.keyboard.press(tab(browserName))
+  await page.keyboard.press(tab(browserName))
+  await expect(box(page, 'Weak')).toBeFocused()
+  await page.keyboard.press('Space')
+  await page.keyboard.press(`Shift+${tab(browserName)}`)
+  await page.keyboard.press(`Shift+${tab(browserName)}`)
+  await expect(box(page, 'Supports')).toBeFocused()
+  await page.keyboard.press('Space')
+  expect(await calls(page)).toEqual([
+    ['change', ['supports']],
+    ['change', ['supports', 'weak']],
+    ['change', ['weak']],
+  ])
+  for (let i = 0; i < 5; i++) await page.keyboard.press(tab(browserName))
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+})
+
+test('with multiple, a click on a card’s sentence checks it and a second click clears it, in any order', async ({
+  page,
+}) => {
+  await mount(page, { multiple: true })
+  await page.getByText('Says no.').click()
+  await page.getByText('Says what it says.').click()
+  await page.getByText('Says no.').click()
+  expect(await calls(page)).toEqual([
+    ['change', ['contradicts']],
+    ['change', ['supports', 'contradicts']],
+    ['change', ['supports']],
+  ])
+  await expect(box(page, 'Supports')).toBeChecked()
+  await expect(box(page, 'Contradicts')).not.toBeChecked()
+})
+
+test('with multiple, value [] checks nothing and a click reports without checking; with defaultValue, a click checks', async ({
+  page,
+}) => {
+  await mount(page, { multiple: true, value: [] })
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await page.getByText('Says no.').click()
+  expect(await calls(page)).toEqual([['change', ['contradicts']]])
+  await expect(page.locator('input:checked')).toHaveCount(0)
+  await page.goto('/')
+  await mount(page, { multiple: true, defaultValue: ['supports'] })
+  await page.getByText('Says no.').click()
+  await expect(box(page, 'Contradicts')).toBeChecked()
+  await expect(box(page, 'Supports')).toBeChecked()
+})
+
+test('with multiple, before hydration, a click and Space toggle cards and the form submits each checked one under its name', async ({
+  page,
+}) => {
+  await unhydrated(page, { multiple: true, defaultValue: ['supports', 'weak'] })
+  await expect(group(page)).toBeAttached()
+  await box(page, 'Weak').focus()
+  await page.keyboard.press('Space')
+  await page.getByText('Says no.').click()
+  expect(
+    await page.evaluate(() =>
+      new FormData(document.querySelector('form')!).getAll('verdict'),
+    ),
+  ).toEqual(['supports', 'contradicts'])
+})
+
+test('with multiple, each checkbox is named by its label alone and described by its sentence', async ({
+  page,
+}) => {
+  await mount(page, { multiple: true })
+  for (const o of verdict.options) {
+    await expect(box(page, o.label)).toHaveAccessibleName(o.label)
+    await expect(box(page, o.label)).toHaveAccessibleDescription(o.description)
+  }
+})
+
 const choice: ChoiceHarness = {
   mount,
   changes: async (page) =>
@@ -365,6 +451,40 @@ test('axe passes with each tone shown, one chosen and the group disabled, and in
   await expectChoiceAxe(page, choice)
 })
 
+const many: ChoiceHarness = {
+  ...choice,
+  mount: (page, props) => mount(page, { multiple: true, ...props }),
+  mountInField: (page, error) =>
+    page.evaluate(
+      ({ verdict, error }) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Verdict'),
+            h(ui.Field, {
+              error,
+              children: h(ui.ChoiceCards, { ...verdict, multiple: true }),
+            }),
+          ),
+        )
+      },
+      { verdict, error },
+    ),
+  states: [
+    ['none chosen', { value: [] }],
+    ['several chosen', { defaultValue: ['supports', 'contradicts'] }],
+    ['the group disabled', { disabled: true }],
+  ],
+}
+
+test('with multiple, axe passes with none chosen, several chosen and the group disabled, and in an invalid Field, in light and dark', async ({
+  page,
+}) => {
+  await expectChoiceAxe(page, many)
+})
+
 // Checked by `make typecheck`: a card needs its sentence, a tone is a `Tone`,
 // and an option's label is a string.
 export const typeChecks: ComponentProps<typeof ChoiceCards>[] = [
@@ -383,4 +503,30 @@ export const typeChecks: ComponentProps<typeof ChoiceCards>[] = [
       },
     ],
   },
+  { label: 'Verdict', options: verdict.options, onChange: (v: string) => v },
+  {
+    label: 'Verdict',
+    options: verdict.options,
+    multiple: true,
+    defaultValue: ['supports'],
+    onChange: (v: string[]) => v,
+  },
+  // @ts-expect-error an array without multiple.
+  { label: 'Verdict', options: verdict.options, defaultValue: ['supports'] },
+  // @ts-expect-error a string with multiple.
+  {
+    label: 'Verdict',
+    options: verdict.options,
+    multiple: true,
+    defaultValue: 'supports',
+  },
+  // @ts-expect-error onCommit with multiple.
+  {
+    label: 'Verdict',
+    options: verdict.options,
+    multiple: true,
+    onCommit: () => {},
+  },
+  // @ts-expect-error null with multiple.
+  { label: 'Verdict', options: verdict.options, multiple: true, value: null },
 ]

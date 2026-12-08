@@ -2732,6 +2732,41 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   assert.doesNotMatch(html, /<script|title=/)
 })
 
+test('ChoiceCards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
+  const html = renderToString(
+    h(ui.ChoiceCards, {
+      label: 'Verdict',
+      name: 'verdict',
+      multiple: true,
+      defaultValue: ['a b', 'no'],
+      options: [
+        { value: 'a b', label: 'A', description: 'What A says.' },
+        { value: 'no', label: 'B', description: 'What B says.' },
+      ],
+    }),
+  )
+  const inputs = html.match(/<input[^>]*>/g)
+  assert.equal(inputs.length, 2)
+  for (const input of inputs) {
+    assert.match(input, /type="checkbox"/)
+    assert.match(input, /name="verdict"/)
+    assert.match(input, /checked=""/)
+    const labelledby = /aria-labelledby="([^"]+)"/.exec(input)[1]
+    const describedby = /aria-describedby="([^"]+)"/.exec(input)[1]
+    assert.match(
+      html,
+      new RegExp(`<span id="${labelledby}" class="mc-choice-card-label">`),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `<span id="${describedby}" class="mc-choice-card-description">`,
+      ),
+    )
+  }
+  assert.doesNotMatch(html, /<script|type="radio"/)
+})
+
 test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
   const rule = (selector) =>
     new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(

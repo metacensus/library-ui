@@ -4,19 +4,29 @@ import Example from '../components/Example.astro'
 import { Committing, InForm, VERDICTS } from '../controls/Cards.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
+const CAVEATS = [
+  { value: 'overstated', label: 'Overstated', description: 'Claims more than the paper shows.', tone: 'caution' },
+  { value: 'small', label: 'Small sample', description: 'Too few people to trust the size of the effect.', tone: 'caution' },
+  { value: 'dated', label: 'Dated', description: 'Older than the field has since moved past.', tone: 'neutral' },
+  { value: 'unsourced', label: 'Unsourced', description: 'States a figure without saying where it came from.', tone: 'problem' },
+] as const
+
 export const shows = ['ChoiceCards']
 export const rule =
-  'ChoiceCards picks one of a few options that each need a sentence, each carrying its tone; an app commits on a settled choice, a click, Space, Enter or leaving the group, never per arrow movement.'
+  'ChoiceCards picks one, or with multiple any number, of a few options that each need a sentence, each carrying its tone; an app commits a single choice once it settles, a click, Space, Enter or leaving the group, never per arrow movement.'
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, options (value, label, description, tone?, disabled?); name, disabled, aria-describedby, className; defaultValue, or value (null for none) and onChange; onCommit"
+  props="label, options (value, label, description, tone?, disabled?); name, disabled, aria-describedby, className; defaultValue, or value (null for none) and onChange; onCommit; multiple, with defaultValue or value as an array and no onCommit"
 >
   <Fragment slot="variants">
     <Example id="plain" title="A plain group, rendered at build with no JavaScript">
       <ChoiceCards label="Verdict" name="plain" options={VERDICTS} defaultValue="supports" />
+    </Example>
+    <Example id="several" title="Several chosen, rendered at build with no JavaScript">
+      <ChoiceCards label="Caveats" name="caveats" options={CAVEATS} multiple defaultValue={['overstated', 'unsourced']} />
     </Example>
     <Example id="committing" title="Committing a settled choice, its state said after it">
       <Committing client:load />

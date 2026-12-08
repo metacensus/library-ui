@@ -6,29 +6,38 @@ import {
 } from 'react'
 import { cn } from '../ground/cn.js'
 import type { Tone } from '../ground/tone.js'
-import { ChoiceGroup, type ChoiceProps, type OneChoiceProps } from './choice.js'
+import {
+  ChoiceGroup,
+  type ChoiceProps,
+  type ManyChoiceProps,
+  type OneChoiceProps,
+} from './choice.js'
 
 type ChoiceCardsProps<V extends string> = ChoiceProps<
   V,
   { description: ReactNode; tone?: Tone }
 > &
-  OneChoiceProps<V> & {
-    /** Called once with the chosen value when the choice is settled: a click,
-     *  Space or Enter, or focus leaving the group after the choice changed;
-     *  never while arrow keys move it. `onChange` still reports each change. */
-    onCommit?: (value: NoInfer<V>) => void
-  }
+  (
+    | (OneChoiceProps<V> & {
+        multiple?: false
+        /** Called once with the chosen value when the choice is settled: a
+         *  click, Space or Enter, or focus leaving the group after the choice
+         *  changed; never while arrow keys move it. `onChange` still reports
+         *  each change. */
+        onCommit?: (value: NoInfer<V>) => void
+      })
+    | (ManyChoiceProps<V> & { onCommit?: never })
+  )
 
 const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 
 /** One of a few options that each need a sentence, as cards that carry their
- *  tone. Native radios, so an arrow key moves and checks; a card is named by
+ *  tone. Native radios, so an arrow key moves and checks, or with `multiple`
+ *  native checkboxes, each a Tab stop that Space toggles; a card is named by
  *  its label and described by its sentence. */
 export function ChoiceCards<V extends string>({
   options,
   className,
-  onChange,
-  onCommit,
   ...props
 }: ChoiceCardsProps<V>) {
   // The choice not yet committed: set by a change, cleared by a commit.
@@ -38,6 +47,8 @@ export function ChoiceCards<V extends string>({
   const arrowing = useRef(false)
   const pressing = useRef(false)
 
+  const onChange = props.multiple ? undefined : props.onChange
+  const onCommit = props.multiple ? undefined : props.onCommit
   const commit = () => {
     const pending = unsettled.current
     unsettled.current = null
@@ -78,13 +89,49 @@ export function ChoiceCards<V extends string>({
     if (!pressing.current) commit()
   }
 
+  const cards = (
+    control: Parameters<Parameters<typeof ChoiceGroup<V>>[0]['children']>[0],
+    id: (index: number, part: 'label' | 'description') => string,
+  ) => (
+    <div className="mc-choice-cards-grid">
+      {options.map((o, i) => (
+        <label
+          key={o.value}
+          className={cn(
+            'mc-choice-card',
+            `mc-choice-card-${o.tone ?? 'neutral'}`,
+          )}
+        >
+          {control(o, i, { className: 'mc-choice-input' })}
+          <span id={id(i, 'label')} className="mc-choice-card-label">
+            {o.label}
+          </span>
+          <span
+            id={id(i, 'description')}
+            className="mc-choice-card-description"
+          >
+            {o.description}
+          </span>
+        </label>
+      ))}
+    </div>
+  )
+
+  if (props.multiple)
+    return (
+      <ChoiceGroup<V> {...props} className={cn('mc-choice-cards', className)}>
+        {(control, id) => (
+          <div className="mc-choice-cards-body">{cards(control, id)}</div>
+        )}
+      </ChoiceGroup>
+    )
   return (
     <ChoiceGroup<V>
       {...props}
       onChange={change}
       className={cn('mc-choice-cards', className)}
     >
-      {(radio, id) => (
+      {(control, id) => (
         <div
           ref={body}
           className="mc-choice-cards-body"
@@ -93,28 +140,7 @@ export function ChoiceCards<V extends string>({
           onBlur={blur}
           onPointerDown={press}
         >
-          <div className="mc-choice-cards-grid">
-            {options.map((o, i) => (
-              <label
-                key={o.value}
-                className={cn(
-                  'mc-choice-card',
-                  `mc-choice-card-${o.tone ?? 'neutral'}`,
-                )}
-              >
-                {radio(o, i, { className: 'mc-choice-input' })}
-                <span id={id(i, 'label')} className="mc-choice-card-label">
-                  {o.label}
-                </span>
-                <span
-                  id={id(i, 'description')}
-                  className="mc-choice-card-description"
-                >
-                  {o.description}
-                </span>
-              </label>
-            ))}
-          </div>
+          {cards(control, id)}
         </div>
       )}
     </ChoiceGroup>
