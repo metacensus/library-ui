@@ -504,6 +504,15 @@
     font-size: 1rem;
     font-weight: 600;
   }
+  .mc-footer-line {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-block-start: 1.5rem;
+    /* --mc-hairline is the surface's own colour in light, so the rule takes the ground's. */
+    border-block-start: 1px solid var(--mc-ground);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
   .mc-footer a {
     color: var(--mc-ink);
   }
