@@ -2212,7 +2212,7 @@
     outline: none;
   }
 
-  /* Choice cards: native radios as cards, each with its tone's bar, label ink
+  /* Choice cards: native radios, or checkboxes with `multiple`, as cards, each with its tone's bar, label ink
      and wash, read from that tone's roles. A chosen card swaps the wash's fade
      for its whole fill and adds an outline, which takes no room, so no card
      changes width. Below 24rem of the group's own width the cards stack. */
