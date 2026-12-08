@@ -36,8 +36,8 @@ export const rule =
       </table>
       <p><code>JOIN_PATH</code> <code>{JOIN_PATH}</code></p>
     </Example>
-    <Example id="astro" title="Header.astro" props="origin; its default slot follows the bar">
-      <div class="frame">
+    <Example id="astro" title="Header.astro, with the section bar on one centre line" props="origin; its default slot follows the bar">
+      <div class="frame guide">
         <AstroHeader>
           <nav class="mc-section-bar">
             {SECTION_LINKS.map((link) => <a href={link.href}>{link.label}</a>)}
@@ -72,5 +72,16 @@ export const rule =
     margin-block: 0.5rem 1.5rem;
     border: 1px dashed var(--mc-line-input);
     border-radius: var(--mc-radius);
+  }
+  .guide {
+    position: relative;
+  }
+  .guide::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    border-inline-start: 1px dashed var(--mc-ink-accent);
+    pointer-events: none;
   }
 </style>
