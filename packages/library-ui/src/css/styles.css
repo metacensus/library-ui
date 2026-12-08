@@ -1762,12 +1762,13 @@
   .mc-cite {
     inset-block-end: 1rem;
     inset-inline-end: 1rem;
+    --mc-float-width: min(18rem, calc(100vw - 2rem));
+  }
+  .mc-cite .mc-float-button {
+    justify-self: end;
   }
   .mc-cite .mc-float-panel {
-    inset-block-end: calc(100% + 0.5rem);
-    inset-inline-end: 0;
-    width: 18rem;
-    max-width: calc(100vw - 2rem);
+    justify-content: flex-end;
   }
   .mc-cite-text {
     margin: 0;
@@ -2459,50 +2460,82 @@
     border-inline-end: 2px solid currentColor;
   }
 
-  /* Floating controls: a round icon button fixed to the viewport, with a panel
-     beside it. DisplayControls sits at the bottom-left corner, the panel above;
-     CiteThisPage sits at the bottom-right. */
+  /* Floating controls: a round icon button fixed to the viewport that grows
+     into its panel. The float is the surface: 2.75rem closed, the panel's width
+     and height open, its radius unchanged. The panel's row grows from 0fr and
+     is clipped, laid out at its final width so text never rewraps.
+     DisplayControls sits at the bottom-left corner, CiteThisPage at the
+     bottom-right. */
   .mc-float {
     position: fixed;
     z-index: 40;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: 0fr 2.625rem;
+    width: 2.75rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: 1.375rem;
+    background: var(--mc-float-fill);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-float-shadow);
+    transition:
+      width 150ms ease-in,
+      grid-template-rows 150ms ease-in;
+  }
+  .mc-float[data-open] {
+    grid-template-rows: 1fr 2.625rem;
+    width: var(--mc-float-width);
+    transition:
+      width 200ms ease-out,
+      grid-template-rows 200ms ease-out;
   }
   .mc-float-button {
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.625rem;
+    height: 2.625rem;
     padding: 0;
-    border: 1px solid var(--mc-float-line);
+    border: 0;
     border-radius: 999px;
-    background: var(--mc-float-fill);
+    background: none;
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
     cursor: pointer;
+    grid-row: 2;
+    justify-self: start;
     --mc-icon-size: 1.5rem;
   }
   .mc-float-panel {
-    position: absolute;
+    grid-row: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transition: visibility 0s linear 150ms;
+  }
+  .mc-float[data-open] .mc-float-panel {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .mc-float-body {
     box-sizing: border-box;
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    width: calc(var(--mc-float-width) - 2px);
     padding: 0.75rem 1rem;
-    border: 1px solid var(--mc-float-line);
-    border-radius: var(--mc-radius);
-    background: var(--mc-float-fill);
-    color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
   }
-  /* Bridges the gap to the button so the pointer crosses it without leaving. */
-  .mc-float-panel::before {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: 100%;
-    height: 0.5rem;
+  @media (prefers-reduced-motion: reduce) {
+    .mc-float,
+    .mc-float[data-open],
+    .mc-float-panel {
+      transition: none;
+    }
   }
-  .mc-float-panel[hidden] {
-    display: none;
+  :root.still .mc-float,
+  :root.still .mc-float[data-open],
+  :root.still .mc-float-panel {
+    transition: none;
   }
   .mc-float-button:focus-visible,
   .mc-display-choices input:focus-visible {
@@ -2512,12 +2545,7 @@
   .mc-display {
     inset-block-end: 1rem;
     inset-inline-start: 1rem;
-  }
-  .mc-display .mc-float-panel {
-    inset-block-end: calc(100% + 0.5rem);
-    inset-inline-start: 0;
-    width: 14rem;
-    max-width: calc(100vw - 2rem);
+    --mc-float-width: min(14rem, calc(100vw - 2rem));
   }
   .mc-display-choices {
     display: flex;
