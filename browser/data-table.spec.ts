@@ -22,14 +22,30 @@ const columns = [
 ]
 const surveys = { label: 'Surveys', rows, columns, defaultPageSize: 10 }
 
+const facetColumns = columns.map((c) =>
+  c.key === 'country'
+    ? { ...c, facet: true }
+    : c.key === 'licence'
+      ? { ...c, facet: ['CC BY', 'CC0'] }
+      : c,
+)
+
+type Also = 'facets' | 'selected' | 'page' | 'open'
+
 /** Mounts Surveys with `props` between two links, each change logged to
- *  `window.calls`. */
-const mount = (page: Page, props: object = {}) =>
+ *  `window.calls`, and those of `also` too. */
+const mount = (page: Page, props: object = {}, also: Also[] = []) =>
   page.evaluate(
-    ({ surveys, props }) => {
+    ({ surveys, props, also }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const log = (name: string) => (v: unknown) => calls.push([name, v])
+      const extra = {
+        facets: { onFacetsChange: log('facets') },
+        selected: { onSelectedChange: log('selected') },
+        page: { onPageChange: log('page') },
+        open: { onOpen: (r: { id: number }) => calls.push(['open', r.id]) },
+      }
       return mount(
         h(
           'main',
@@ -43,13 +59,14 @@ const mount = (page: Page, props: object = {}) =>
             onFilterChange: log('filter'),
             onPageSizeChange: log('size'),
             onVisibleColumnsChange: log('columns'),
+            ...Object.assign({}, ...also.map((a) => extra[a])),
             ...props,
           }),
           h('a', { href: '#' }, 'After'),
         ),
       )
     },
-    { surveys, props },
+    { surveys, props, also },
   )
 
 const unhydrated = (page: Page, props: object = {}) =>
@@ -495,4 +512,271 @@ test('the sorted column says it is sorted, and which way, in words', async ({
   await expectSaidInWords(header(page, 'Year'), ['Year', 'sorted descending'])
   await header(page, 'Year').click()
   await expectSaidInWords(header(page, 'Year'), 'sorted ascending')
+})
+
+const facetTrigger = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name })
+const box = (page: Page, name: string) =>
+  page
+    .locator('label.mc-data-table-check')
+    .filter({
+      has: page.getByRole('checkbox', { name: `Select ${name}`, exact: true }),
+    })
+    .locator('.mc-choice-input')
+const row = (page: Page, name: string) =>
+  grid(page)
+    .getByRole('row')
+    .filter({ has: page.getByText(name, { exact: true }) })
+
+test('a facet narrows by keyboard and by click, reports, shows its count, returns to the first page, and holds a hidden column', async ({
+  page,
+}) => {
+  await mount(page, { columns: facetColumns }, ['facets', 'page'])
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(status(page)).toHaveText('Rows 11–20 of 30')
+  await facetTrigger(page, 'Country').focus()
+  await page.keyboard.press('Enter')
+  await expect(item(page, 'Chile')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('menuitemcheckbox')).toHaveText([
+    'Chile',
+    'Ghana',
+    'Japan',
+    'Kenya',
+    'Perú',
+  ])
+  await expect(item(page, 'Chile')).toHaveAttribute('aria-checked', 'true')
+  await item(page, 'Perú').click()
+  await page.keyboard.press('Escape')
+  await expect(facetTrigger(page, 'Country (2)')).toBeVisible()
+  await expect(status(page)).toHaveText('Rows 1–10 of 12')
+  await expect(shownRows(page).first()).toHaveText('Wave 1')
+  await facetTrigger(page, 'Licence').click()
+  await item(page, 'CC0').click()
+  await page.keyboard.press('Escape')
+  await expect(headers(page)).not.toContainText(['Licence'])
+  await expect(shownRows(page)).toHaveText(waves(2, 6, 12, 16, 22, 26))
+  expect(await calls(page)).toEqual([
+    ['page', 1],
+    ['facets', { country: ['Chile'] }],
+    ['page', 0],
+    ['facets', { country: ['Chile', 'Perú'] }],
+    ['facets', { country: ['Chile', 'Perú'], licence: ['CC0'] }],
+  ])
+})
+
+test('a facet and a filter that match nothing show Clear filters, which clears both and focuses the filter', async ({
+  page,
+}) => {
+  await mount(page, { columns: facetColumns }, ['facets'])
+  await facetTrigger(page, 'Country').click()
+  await item(page, 'Chile').click()
+  await page.keyboard.press('Escape')
+  await filter(page).fill('Perú')
+  await expect(grid(page)).toContainText('No rows match the filters.')
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(filter(page)).toHaveValue('')
+  await expect(filter(page)).toBeFocused()
+  await expect(facetTrigger(page, 'Country')).toBeVisible()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  expect((await calls(page)).at(-1)).toEqual(['facets', {}])
+})
+
+test('onOpen opens a row by click and by Enter, a header still sorts, and the grid says so', async ({
+  page,
+}) => {
+  await mount(page, {}, ['open'])
+  await expect(grid(page)).toHaveAccessibleDescription(/Enter opens a row\./)
+  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await header(page, 'Country').focus()
+  await page.keyboard.press('Enter')
+  await expect(header(page, 'Country')).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  )
+  await expect(grid(page)).toHaveAccessibleDescription(/Enter opens a row\./)
+  expect(await calls(page)).toEqual([
+    ['open', 1],
+    ['open', 2],
+    ['sort', { column: 'country', direction: 'ascending' }],
+  ])
+})
+
+test('selecting: Space selects without opening, a checkbox toggles, Shift extends, Select all then Escape', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['selected'])
+  await expect(grid(page)).toHaveAttribute('aria-multiselectable', 'true')
+  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 1 selected')
+  await page.keyboard.press('Space')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  await page.keyboard.press('Space')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 1 selected')
+  await box(page, 'Wave 5').click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 2 selected')
+  await page.keyboard.press('Escape')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  await shownRows(page).first().click()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 3 selected')
+  await page.keyboard.press('Shift+ArrowUp')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 2 selected')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 3 selected')
+  await row(page, 'Wave 6').click({ modifiers: ['Shift'] })
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 6 selected')
+  // The select-all chord is Ctrl or Cmd by engine; the second press is a no-op.
+  await page.keyboard.press('Control+A')
+  await page.keyboard.press('Meta+A')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 10 selected')
+  await page.keyboard.press('Escape')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  expect((await calls(page)).at(-1)).toEqual(['selected', []])
+})
+
+test('with onOpen and selectable, a click opens until a row is selected, then toggles', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['selected', 'open'])
+  await expect(grid(page)).toHaveAccessibleDescription(
+    /Enter opens a row while none is selected\./,
+  )
+  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  await box(page, 'Wave 4').click()
+  await page.getByRole('gridcell', { name: 'Kenya' }).first().click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 2 selected')
+  await page.keyboard.press('Enter')
+  expect(await calls(page)).toEqual([
+    ['open', 1],
+    ['selected', [3]],
+    ['selected', [3, 2]],
+  ])
+})
+
+test('controlled selected, facets and page show what they are given and only report', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    {
+      columns: facetColumns,
+      selectable: true,
+      pageSize: 5,
+      selected: [1],
+      facets: { country: ['Chile'] },
+      page: 1,
+    },
+    ['selected', 'facets', 'page'],
+  )
+  await expect(status(page)).toHaveText('Rows 6–6 of 6, 1 selected')
+  await expect(facetTrigger(page, 'Country (1)')).toBeVisible()
+  await expect(shownRows(page)).toHaveText(waves(26))
+  await box(page, 'Wave 26').click()
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  await facetTrigger(page, 'Country').click()
+  await item(page, 'Perú').click()
+  await page.keyboard.press('Escape')
+  expect(await calls(page)).toEqual([
+    ['selected', [1, 25]],
+    ['page', 0],
+    ['facets', { country: ['Chile', 'Perú'] }],
+    ['page', 0],
+  ])
+  await expect(status(page)).toHaveText('Rows 6–6 of 6, 1 selected')
+  await expect(shownRows(page)).toHaveText(waves(26))
+})
+
+test('a controlled page past the end clamps, and Next and Previous report the page', async ({
+  page,
+}) => {
+  await mount(page, { page: 9 }, ['page'])
+  await expect(status(page)).toHaveText('Rows 21–30 of 30')
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  expect(await calls(page)).toEqual([['page', 1]])
+})
+
+test('given total, paging reports and the rows are unchanged; filter, sort and a facet only report', async ({
+  page,
+}) => {
+  const first = rows.slice(0, 10)
+  await mount(page, { rows: first, total: 30, columns: facetColumns }, [
+    'page',
+    'facets',
+  ])
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  await page.getByRole('button', { name: 'Next page' }).click()
+  expect(await calls(page)).toEqual([['page', 1]])
+  await expect(shownRows(page)).toHaveText(waves(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
+  await mount(
+    page,
+    { rows: first, total: 30, columns: facetColumns, page: 1 },
+    ['facets'],
+  )
+  await expect(status(page)).toHaveText('Rows 11–20 of 30')
+  await filter(page).fill('zzz')
+  await header(page, 'Year').click()
+  await facetTrigger(page, 'Country').click()
+  await item(page, 'Chile').click()
+  await page.keyboard.press('Escape')
+  await expect(shownRows(page)).toHaveText(waves(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
+  expect((await calls(page)).map((c) => c[0])).toEqual([
+    'filter',
+    'sort',
+    'facets',
+  ])
+})
+
+test('Tab stops at the filter, each facet, Columns, the grid once, then the pager', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page, { columns: facetColumns, selectable: true })
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.getByRole('link', { name: 'Before' }).focus()
+  for (const target of [
+    filter(page),
+    facetTrigger(page, 'Country'),
+    facetTrigger(page, 'Licence'),
+    columnsTrigger(page),
+  ]) {
+    await page.keyboard.press(tab)
+    await expect(target).toBeFocused()
+  }
+  await page.keyboard.press(tab)
+  expect(
+    await page.evaluate(() =>
+      Boolean(document.activeElement!.closest('table')),
+    ),
+  ).toBe(true)
+  // WebKit's Alt+Tab goes on into the row's checkbox, which Tab leaves behind.
+  if (browserName === 'webkit') return
+  await page.keyboard.press(tab)
+  await expect(page.getByLabel('Rows per page', { exact: true })).toBeFocused()
+})
+
+test('axe passes in light and dark with a facet menu open, rows selected, and before hydration with selectable and a facet', async ({
+  page,
+}) => {
+  await mount(page, {
+    columns: facetColumns,
+    selectable: true,
+    defaultSelected: [0, 1],
+  })
+  await schemes(page, async (scheme) => {
+    await facetTrigger(page, 'Country').click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await axe(page, scheme)
+    await page.keyboard.press('Escape')
+    await axe(page, scheme)
+  })
+  await unhydrated(page, {
+    columns: facetColumns,
+    selectable: true,
+    defaultSelected: [0],
+  })
+  await schemes(page, (scheme) => axe(page, scheme))
 })

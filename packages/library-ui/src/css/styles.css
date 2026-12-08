@@ -1910,14 +1910,18 @@
     display: none;
   }
   .mc-choice-input:checked,
-  .mc-choice-input[type='checkbox']:indeterminate {
+  .mc-choice-input[type='checkbox']:indeterminate,
+  .mc-data-table-check[data-selected] > .mc-choice-input,
+  .mc-data-table-check[data-indeterminate] > .mc-choice-input {
     border-color: var(--mc-fill-check);
     background: var(--mc-fill-check);
   }
-  .mc-choice-input[type='checkbox']:checked::before {
+  .mc-choice-input[type='checkbox']:checked::before,
+  .mc-data-table-check[data-selected] > .mc-choice-input::before {
     transform: scale(1);
   }
-  .mc-choice-input[type='checkbox']:indeterminate::before {
+  .mc-choice-input[type='checkbox']:indeterminate::before,
+  .mc-data-table-check[data-indeterminate] > .mc-choice-input::before {
     block-size: 0.1875rem;
     clip-path: none;
     transform: scale(1);
@@ -1928,7 +1932,8 @@
   .mc-choice-input[aria-invalid='true'] {
     border-color: var(--mc-alert-ink);
   }
-  .mc-choice-input[type='checkbox']:focus-visible {
+  .mc-choice-input[type='checkbox']:focus-visible,
+  .mc-data-table-check[data-focus-visible] > .mc-choice-input {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
@@ -2046,6 +2051,12 @@
     flex: 1 1 14rem;
     max-width: 24rem;
   }
+  .mc-data-table-facets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-inline-end: auto;
+  }
   .mc-data-table-scroll {
     overflow-x: auto;
   }
@@ -2101,6 +2112,30 @@
   }
   .mc-table [aria-sort='descending']::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
+  }
+  .mc-table tbody tr[data-hovered] {
+    background: var(--mc-tint-grey-fill);
+    cursor: pointer;
+  }
+  .mc-table tbody tr[data-selected] {
+    background: var(--mc-tint-purple-fill);
+  }
+  .mc-table .mc-data-table-select {
+    inline-size: 2.75rem;
+  }
+  .mc-data-table-check {
+    display: inline-flex;
+  }
+  /* The box is a span, so forced colours and paper draw it from system colours. */
+  @media (forced-colors: active), print {
+    .mc-data-table .mc-data-table-check > .mc-choice-input {
+      border: 1.5px solid ButtonText;
+    }
+    .mc-data-table .mc-data-table-check[data-selected] > .mc-choice-input,
+    .mc-data-table .mc-data-table-check[data-indeterminate] > .mc-choice-input {
+      background: Highlight;
+      border-color: Highlight;
+    }
   }
   .mc-table[data-focus-visible],
   .mc-table:focus-visible,

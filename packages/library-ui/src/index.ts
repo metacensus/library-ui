@@ -73,6 +73,7 @@ export { SearchInput } from './input/app/SearchInput.js'
 export {
   DataTable,
   type DataTableColumn,
+  type DataTableFacets,
   type DataTableSort,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
