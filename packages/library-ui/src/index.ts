@@ -117,6 +117,13 @@ export {
   AudienceIcon,
   type Audience,
 } from './glyphs/AudienceIcon.js'
+export {
+  CodeGlyph,
+  FundingGlyph,
+  PartnershipGlyph,
+  RegulationGlyph,
+  ResearchGlyph,
+} from './glyphs/ContentGlyphs.js'
 export { ContributorCard } from './records/app/ContributorCard.js'
 export {
   ContributorFlavorKey,

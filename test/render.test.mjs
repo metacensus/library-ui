@@ -330,6 +330,11 @@ const STATIC = {
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  CodeGlyph: { props: { label: 'Code' }, label: ['Code'] },
+  ResearchGlyph: { props: { label: 'Research' }, label: ['Research'] },
+  RegulationGlyph: { props: { label: 'Regulation' }, label: ['Regulation'] },
+  FundingGlyph: { props: { label: 'Funding' }, label: ['Funding'] },
+  PartnershipGlyph: { props: { label: 'Partnership' }, label: ['Partnership'] },
   AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
@@ -2944,6 +2949,54 @@ test('each AudienceIcon is its golden markup', (t) => {
     join(import.meta.dirname, 'expected/audience-icons.html'),
     { serializers: [(value) => value] },
   )
+})
+
+test('each content glyph is a filled pictogram on the icon frame, hidden or labelled', () => {
+  const glyphs = {
+    CodeGlyph: 'Lucide code-xml',
+    ResearchGlyph: 'drawn here',
+    RegulationGlyph: 'drawn here',
+    FundingGlyph: 'drawn here',
+    PartnershipGlyph: 'drawn here',
+  }
+  const root = (html) => html.match(/^<svg([^>]*)>/)[1]
+  const frame = root(renderToStaticMarkup(h(ui.CheckIcon)))
+  for (const [name, source] of Object.entries(glyphs)) {
+    const Glyph = ui[name]
+    assert.equal(Glyph.displayName, name)
+    assert.equal(Glyph.source, source, name)
+    const html = renderToStaticMarkup(h(Glyph))
+    assert.equal(root(html), frame, name)
+    assert.match(root(html), /aria-hidden="true"/, name)
+    assert.match(root(html), /class="mc-icon"/, name)
+    assert.equal(
+      html.match(/<g transform="scale\(2\.4\) translate\(17 [\d.]+\)"/g)
+        ?.length,
+      1,
+      name,
+    )
+    assert.match(
+      html,
+      /<g transform="scale\(2\.4\) translate\(17 [\d.]+\)" fill="currentColor" stroke="none">/,
+      name,
+    )
+    const outside = html.replace(/<mask\b.*?<\/mask>/gs, '')
+    for (const [, value] of outside.matchAll(/\b(?:fill|stroke)="([^"]*)"/g))
+      assert.match(value, /^(none|currentColor)$/, name)
+    const labelled = renderToStaticMarkup(
+      h(Glyph, { label: 'Named', className: 'x' }),
+    )
+    assert.match(root(labelled), /role="img" aria-label="Named"/, name)
+    assert.doesNotMatch(root(labelled), /aria-hidden/, name)
+    assert.match(root(labelled), /class="mc-icon x"/, name)
+  }
+  const two = renderToStaticMarkup(
+    h('div', null, h(ui.FundingGlyph), h(ui.FundingGlyph)),
+  )
+  const ids = [...two.matchAll(/<mask id="([^"]+)"/g)].map((m) => m[1])
+  assert.equal(ids.length, 2)
+  assert.notEqual(ids[0], ids[1])
+  for (const id of ids) assert.ok(two.includes(`mask="url(#${id})"`), id)
 })
 
 test('a ContributorCard renders its name at its level, with or without a bio', () => {
