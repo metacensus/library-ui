@@ -2367,7 +2367,10 @@ test('DisplayControls renders its button and a closed panel of theme and motion'
     /<button[^>]*aria-label="Display"[^>]*aria-expanded="false"/,
   )
   assert.match(html, /<svg[^>]*aria-hidden="true"/)
-  assert.match(html, /class="mc-float-panel" hidden/)
+  assert.match(
+    html,
+    /aria-controls="([^"]+)"[\s\S]*id="\1" class="mc-float-panel"/,
+  )
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
   assert.match(html, /Stop animations/)
 })

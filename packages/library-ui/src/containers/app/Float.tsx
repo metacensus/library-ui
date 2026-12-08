@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
 
-/** A round icon button fixed to the viewport, with a panel beside it. Hover,
- *  focus or a tap opens the panel; Escape, moving away or a tap elsewhere
- *  closes it, and Escape returns focus to the button. Where it sits is the
+/** A round icon button fixed to the viewport that grows into its panel when
+ *  pressed. Pressing the button again, Escape, a press elsewhere or Tab out
+ *  closes it; focus moves into the panel on open and back to the button on
+ *  Escape or a second press. Where it sits, and its panel's width, are the
  *  caller's class. */
 export function Float({
   className,
@@ -17,12 +18,21 @@ export function Float({
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const panelId = useId()
 
   useEffect(() => {
     if (!open) return
+    const first =
+      panel.current?.querySelector<HTMLElement>('input[type=radio]:checked') ??
+      panel.current?.querySelector<HTMLElement>(
+        'a[href], button, input, select, textarea',
+      )
+    first?.focus()
     const close = (e: PointerEvent) => {
-      if (!(e.target as Element).closest('.mc-float')) setOpen(false)
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
@@ -30,10 +40,9 @@ export function Float({
 
   return (
     <div
+      ref={root}
       className={cn('mc-float', className)}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
-      onFocus={() => setOpen(true)}
+      data-open={open || undefined}
       // Safari does not focus a control it is clicked on: no `relatedTarget`
       // means focus went nowhere a page can name, not that it left.
       onBlur={(e) => {
@@ -52,12 +61,16 @@ export function Float({
         className="mc-float-button"
         aria-label={label}
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        aria-controls={panelId}
+        onClick={() => {
+          if (open) button.current?.focus()
+          setOpen(!open)
+        }}
       >
         {icon}
       </button>
-      <div className="mc-float-panel" hidden={!open}>
-        {children}
+      <div ref={panel} id={panelId} className="mc-float-panel">
+        <div className="mc-float-body">{children}</div>
       </div>
     </div>
   )
