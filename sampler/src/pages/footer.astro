@@ -9,7 +9,7 @@ export const rule =
   'Footer closes a page with the lockup, a tagline and its own columns; a site that wants the MetaCensus columns and licence uses SiteFooter.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="homeHref, brand, tagline, children, className">
+<CataloguePage shows={shows} rule={rule} props="homeHref, brand, tagline, children, line, className">
   <Fragment slot="variants">
     <Example id="columns" title="With the site's columns">
       <div class="frame">
@@ -35,6 +35,17 @@ export const rule =
             <h2 class="mc-footer-heading">One column</h2>
             <a href="/x">A link</a>
           </nav>
+        </Footer>
+      </div>
+    </Example>
+    <Example id="line" title="A line across the foot, under both regions">
+      <div class="frame">
+        <Footer tagline="A tagline.">
+          <nav class="mc-footer-column">
+            <h2 class="mc-footer-heading">One column</h2>
+            <a href="/x">A link</a>
+          </nav>
+          <Fragment slot="line">A line of the app's own.</Fragment>
         </Footer>
       </div>
     </Example>

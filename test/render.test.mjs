@@ -432,6 +432,19 @@ test('SiteHeader and SiteFooter render with no script, the licence line inside t
   assert.match(inside, /<a href="[^"]+" rel="license">CC BY 4.0<\/a>/)
 })
 
+test('Footer and SiteFooter end with `line` when given, and render none without it', () => {
+  const line = h('a', { href: '/l', rel: 'license' }, 'AGPL-3.0')
+  const ends =
+    /<p class="mc-footer-line"><a href="\/l" rel="license">AGPL-3.0<\/a><\/p><\/footer>$/
+  assert.match(
+    renderToString(h(ui.Footer, { line }, h('a', { href: '/c' }, 'C'))),
+    ends,
+  )
+  assert.match(renderToString(h(ui.SiteFooter, { line })), ends)
+  assert.doesNotMatch(renderToString(h(ui.Footer)), /mc-footer-line/)
+  assert.doesNotMatch(renderToString(h(ui.SiteFooter)), /mc-footer-line/)
+})
+
 test('SiteHeader marks the link the current path falls under and drops Join us on its page', () => {
   const at = (currentPath) => renderToString(h(ui.SiteHeader, { currentPath }))
   assert.deepEqual(currentLinks(at('/blog/')), ['Blog'])
@@ -2091,6 +2104,82 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
   assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
+})
+
+test('a DataTable with a default facet renders only the chosen values, and counts them in its trigger', () => {
+  const html = table({
+    columns: [
+      { key: 'name', header: 'Name' },
+      { key: 'year', header: 'Year', facet: true },
+    ],
+    defaultFacets: { year: ['2003'] },
+  })
+  assert.deepEqual(rowHeaders(html), [
+    'Wave 4',
+    'Wave 11',
+    'Wave 18',
+    'Wave 25',
+  ])
+  assert.ok(text(html).includes('Year (1)'))
+  assert.ok(text(html).includes('Rows 1–4 of 4'))
+})
+
+test('a DataTable with onOpen describes Enter in a hidden span, and without it renders none', () => {
+  const html = table({ onOpen() {} })
+  const id = /<table [^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(
+    html,
+    new RegExp(`<span id="${id}" hidden="">Enter opens a row\\.</span>`),
+  )
+  assert.doesNotMatch(table(), /Enter opens a row/)
+  assert.match(
+    table({ onOpen() {}, selectable: true }),
+    /Enter opens a row while none is selected\./,
+  )
+})
+
+test('a DataTable with selectable renders its selected rows, a select-all header and the count', () => {
+  const html = table({ selectable: true, defaultSelected: [0, 2] })
+  const grid = /<table [^>]*>/.exec(html)[0]
+  assert.ok(grid.includes('aria-multiselectable="true"'))
+  const rows = [...outsideTemplates(html).matchAll(/<tr [^>]*>/g)].map(
+    (m) => m[0],
+  )
+  assert.equal(rows.filter((r) => r.includes('aria-selected="true"')).length, 2)
+  assert.match(html, /aria-label="Select All"/i)
+  assert.ok(text(html).includes('Rows 1–10 of 30, 2 selected'))
+})
+
+test('a DataTable renders its default page, clamped to the last', () => {
+  assert.equal(rowHeaders(table({ defaultPage: 1 }))[0], 'Wave 11')
+  const last = table({ defaultPage: 9 })
+  assert.equal(rowHeaders(last)[0], 'Wave 21')
+  assert.ok(text(last).includes('Rows 21–30 of 30'))
+})
+
+test('a DataTable given total shows its rows as given, paged by the total', () => {
+  const html = table({
+    rows: surveys.slice(0, 10).reverse(),
+    total: 30,
+    defaultPage: 2,
+    defaultSort: { column: 'year', direction: 'descending' },
+    defaultFilter: 'zzz',
+    columns: [
+      { key: 'name', header: 'Name' },
+      { key: 'year', header: 'Year', sortable: true, facet: ['2003'] },
+    ],
+    defaultFacets: { year: ['2003'] },
+  })
+  assert.equal(
+    rowHeaders(html).join(),
+    surveys
+      .slice(0, 10)
+      .reverse()
+      .map((s) => s.name)
+      .join(),
+  )
+  assert.ok(text(html).includes('Rows 21–30 of 30'))
 })
 
 const chart = (props) =>
