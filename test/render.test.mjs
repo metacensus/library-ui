@@ -116,6 +116,7 @@ const STATIC = {
   MetaCensusMark: { label: ['MetaCensus'] },
   MetaCensusLockup: { label: ['MetaCensus'] },
   MetaCensusWordmark: { label: ['MetaCensus'] },
+  EvidenceConsensus: { label: ['MetaCensus'] },
   MetaCensusArrow: { props: { title: 'Onward' }, label: ['Onward'] },
   LogoArrowMorph: {
     props: { progress: 0.5 },
@@ -435,6 +436,24 @@ test('SiteHeader and SiteFooter render with no script, the licence line inside t
     ),
   )
   assert.match(inside, /<a href="[^"]+" rel="license">CC BY 4.0<\/a>/)
+})
+
+test('SiteFooter renders EvidenceConsensus inside its home link, at rest and with no inline motion', () => {
+  const footer = renderToString(h(ui.SiteFooter))
+  const brand =
+    /<div class="mc-footer-brand">(.*?)<p class="mc-footer-tagline"/s.exec(
+      footer,
+    )[1]
+  assert.match(brand, /^<a href="\/"><span class="mc-evidence-consensus"/)
+  const art = renderToString(h(ui.EvidenceConsensus))
+  assert.doesNotMatch(art, /opacity|transform/)
+  const lines = [...art.matchAll(/<line ([^>]*)>/g)].map((m) => m[1])
+  assert.equal(lines.length, ui.BARS.length)
+  lines.forEach((attributes, i) => {
+    const { x1, y1, x2, y2 } = ui.barAt(i, 0)
+    for (const [name, value] of Object.entries({ x1, y1, x2, y2 }))
+      assert.match(attributes, new RegExp(`${name}="${value}"`))
+  })
 })
 
 test('Footer and SiteFooter end with `line` when given, and render none without it', () => {

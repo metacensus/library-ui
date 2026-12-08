@@ -120,6 +120,10 @@ export {
   type Audience,
 } from './glyphs/AudienceIcon.js'
 export {
+  EvidenceConsensus,
+  playEvidenceConsensus,
+} from './glyphs/EvidenceConsensus.js'
+export {
   CodeGlyph,
   FundingGlyph,
   PartnershipGlyph,

@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { organization } from './organization/facts.js'
 import { FOOTER_COLUMNS, TEXT_LICENCE } from './links.js'
 import { Footer } from '../layout/chrome/Footer.js'
+import { EvidenceConsensus } from '../glyphs/EvidenceConsensus.js'
 import { onOrigin } from './origin.js'
 
 export function SiteFooter({
@@ -16,6 +17,11 @@ export function SiteFooter({
     <Footer
       homeHref={onOrigin('/', origin)}
       line={line}
+      brand={
+        <a href={onOrigin('/', origin)}>
+          <EvidenceConsensus />
+        </a>
+      }
       tagline={
         <>
           {`© ${organization.copyrightYears} ${organization.name}.`} Text

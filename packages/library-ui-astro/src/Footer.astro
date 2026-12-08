@@ -16,3 +16,11 @@ const { origin } = Astro.props
     <SiteFooter origin={origin} />
   )
 }
+
+<script>
+  import { playEvidenceConsensus } from '@metacensus/library-ui'
+
+  document
+    .querySelectorAll<HTMLElement>('.mc-evidence-consensus')
+    .forEach(playEvidenceConsensus)
+</script>

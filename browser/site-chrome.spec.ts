@@ -146,7 +146,9 @@ for (const [name, render] of Object.entries(renderings)) {
             expect(gap(col, other)).toBeGreaterThan(0)
         })
         const lockup = await rect(footer.locator('.mc-footer-brand > a'))
-        const lockupArt = await rect(footer.locator('.mc-footer-brand > a svg'))
+        const lockupArt = await rect(
+          footer.locator('.mc-footer-brand > a > .mc-evidence-consensus'),
+        )
         const tagline = await rect(footer.locator('.mc-footer-tagline'))
         expect(Math.abs(lockup.width - lockupArt.width)).toBeLessThan(1)
         expect(Math.abs(lockup.x - tagline.x)).toBeLessThan(1)

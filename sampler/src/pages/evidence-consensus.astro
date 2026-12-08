@@ -1,0 +1,42 @@
+---
+import { EvidenceConsensus } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['EvidenceConsensus', 'playEvidenceConsensus']
+export const rule =
+  "EvidenceConsensus is the footer's lockup that plays once it scrolls into view; use MetaCensusLockup where the brand stands still."
+---
+
+<CataloguePage shows={shows} rule={rule}>
+  <Fragment slot="variants">
+    <Example id="scrolled" title="Scrolled into view">
+      <div class="box" tabindex="0" role="region" aria-label="Scrolled into view">
+        <p>Scroll down. A reload replays it.</p>
+        <div class="spacer"></div>
+        <EvidenceConsensus />
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<script>
+  import { playEvidenceConsensus } from '@metacensus/library-ui'
+
+  document
+    .querySelectorAll<HTMLElement>('.mc-evidence-consensus')
+    .forEach(playEvidenceConsensus)
+</script>
+
+<style>
+  .box {
+    height: 16rem;
+    overflow-y: auto;
+    padding: 1rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .spacer {
+    height: 100%;
+  }
+</style>
