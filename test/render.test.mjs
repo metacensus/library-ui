@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createElement as h } from 'react'
+import { createElement as h, Fragment } from 'react'
 import { compile } from 'tailwindcss'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
 // the composite controls import React Aria, and both probe for `window` as they
@@ -1673,8 +1673,37 @@ test('a Field puts its description between the label and the control, and before
       h(ui.Input, { 'aria-describedby': 'own' }),
     ).includes(`aria-describedby="${id}-description own"`),
   )
-  for (const none of [{}, { description: '' }, { description: false }])
+  for (const none of [
+    {},
+    { description: '' },
+    { description: false },
+    { description: [] },
+    { description: h(Fragment) },
+  ])
     assert.doesNotMatch(field(none), /-description|mc-field-description/)
+})
+
+test('a Choice group in a Field is described by the Field description', () => {
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+  ]
+  for (const group of [ui.RadioGroup, ui.SegmentedControl, ui.ToggleGroup]) {
+    const html = renderToString(
+      h(
+        ui.Field,
+        { description: 'Hint' },
+        h(ui.Label, null, 'N'),
+        h(group, { label: 'L', options, name: 'n' }),
+      ),
+    )
+    const id = /<p id="([^"]+)-description"/.exec(html)?.[1]
+    assert.ok(id)
+    assert.match(
+      html,
+      new RegExp(`<fieldset[^>]*aria-describedby="${id}-description"`),
+    )
+  }
 })
 
 test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {

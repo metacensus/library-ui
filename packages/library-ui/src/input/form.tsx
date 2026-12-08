@@ -1,7 +1,9 @@
 import {
   Children,
+  Fragment,
   createContext,
   forwardRef,
+  isValidElement,
   useContext,
   useId,
   type HTMLAttributes,
@@ -41,6 +43,13 @@ export function useControl(props: {
   }
 }
 
+const hasContent = (node: ReactNode): boolean =>
+  Children.toArray(node).some((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? hasContent(child.props.children)
+      : child !== '',
+  )
+
 /** One labelled control, its description and its error. Label and control find
  *  each other. The description sits after the first child, the label. */
 export function Field({
@@ -55,10 +64,7 @@ export function Field({
   children: ReactNode
 }) {
   const id = useId()
-  const described =
-    description != null &&
-    typeof description !== 'boolean' &&
-    description !== ''
+  const described = hasContent(description)
   const state = {
     id,
     errorId: `${id}-error`,

@@ -752,8 +752,14 @@ test('Tab stops at the filter, each facet, Columns, the grid once, then the page
       Boolean(document.activeElement!.closest('table')),
     ),
   ).toBe(true)
-  // WebKit's Alt+Tab goes on into the row's checkbox, which Tab leaves behind.
-  if (browserName === 'webkit') return
+  // WebKit's Alt+Tab goes on into a row's checkbox, which Tab leaves behind.
+  if (browserName === 'webkit') {
+    await page.keyboard.press(tab)
+    await expect(
+      page.locator('table input[type="checkbox"]:focus'),
+    ).toHaveCount(1)
+    return
+  }
   await page.keyboard.press(tab)
   await expect(page.getByLabel('Rows per page', { exact: true })).toBeFocused()
 })
