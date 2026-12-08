@@ -57,7 +57,7 @@ Within a family, each component is in one of two layers:
 
 A static component never imports an app component, and a lint rule fails one that does. The main entry exports both layers. A module that renders nothing, such as the PDF anchor, sits in the static layer.
 
-- Marks take `variant`: `auto` (the default: solid on every ground, over a Soft Lavender halo on dark that spills about one mark-height past its box, so its container must not clip it), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
+- Marks take `variant`: `auto` (the default: Deep Royal Purple on a light ground, Soft Lavender on dark, one flat colour), `solid` or `reversed`. Mark usage is in [TRADEMARKS.md](TRADEMARKS.md).
 - `LogoArrowMorph` is a pure function of `progress`, 0 the mark and 1 the arrow; whatever places it owns the timing. Keep it horizontal.
 - `Nav`'s mobile menu is a checkbox and CSS, so it works without JS.
 - A link that a client router handles takes the router's props as `LinkProps`: an item with an `href` takes `linkProps` beside it, and a named link with a `<name>Href` prop takes `<name>LinkProps` (`Header`'s and `NotFound`'s `homeLinkProps`). The element spreads them onto its anchor first, so its own `href`, `className` and children win. A router's active state goes to the element's `current`, which sets `aria-current="page"` and wins; where the element has no `current`, or `current` is unset, an `aria-current` in `linkProps` passes through.
@@ -92,7 +92,7 @@ A static component never imports an app component, and a lint rule fails one tha
 - `EntityRef` links a thing a sentence names to the app's page for it: `href`, `kind` (the app's word for it, such as Paper, Task or Person) and the name as `children`, a string. The kind opens the link's accessible name and is not shown: "Paper: Genotype-guided fluoropyrimidine dosing". With `facts`, its lines, or a `status`, `{ tone, label }` drawn as a `StatusChip`, the link previews them: hover or keyboard focus opens the preview after 600 ms, and a long press does on a touch screen. It shows the kind atop the name, each fact and the status, placed and drawn as a `Popover`'s panel, and while it is open it describes the link. The pointer may cross onto it, Escape closes it, and a click, a tap or Enter follows the link. With neither it is a plain link. `linkProps` reach the anchor, so an `onClick` there may prevent the navigation. Until hydrated it is the link alone.
 - `SplitView` lays two panes side by side, `start` and `end`, each a region named by `startLabel` and `endLabel` that scrolls on its own. It fills the block size its parent gives it, so the parent sets a height. The divider between them is named `startLabel` and sets the start pane's share, held between 30% and 75%: drag it; press it to step to the next of 30%, the default and 75%; or focus it and press ArrowLeft and ArrowRight (2%, with Shift 10%), Home and End (30% and 75%) or Enter (the default). `defaultShare` (0.5) is clamped into that range. The share is remembered under `storageKey`, which is required: pages sharing a layout share a key. The server renders `defaultShare`, and the remembered share applies once it hydrates (`client:visible`). Under 40rem of its own width the panes stack, `start` first, and the divider is not shown.
 - `Button` and `Notice` follow the guidelines' illustrated Actions and Callout patterns. Those patterns do not bind yet: the guidelines have yet to state their shape.
-- Display: inline `displayScript` in `<head>` so the stored choices are on `<html>` before first paint. It also marks a pointer press, so a radio a click focuses rings only where the browser grants `:focus-visible`; without it, such a radio rings until focus leaves. `DisplayControls` is a round icon button fixed at the viewport's bottom-left corner; hover, focus or a tap opens a panel with the theme (`system`, the OS, `light` or `dark`) and a switch that stops animations. Render it once, from the layout; the panel may cover content on a phone. `DisplayChoices` is the same theme and switch in flow, for an app that places them itself, and may be mounted beside `DisplayControls`. `useTheme` and `useStill` read and set the same choices. Stopped animations put `still` on `<html>`, whether the viewer chose it or the OS prefers reduced motion, so a page styles its own animations from `:root.still`, as the marks' halo does. With no stored choice the theme and `still` follow the system.
+- Display: inline `displayScript` in `<head>` so the stored choices are on `<html>` before first paint. It also marks a pointer press, so a radio a click focuses rings only where the browser grants `:focus-visible`; without it, such a radio rings until focus leaves. `DisplayControls` is a round icon button fixed at the viewport's bottom-left corner; hover, focus or a tap opens a panel with the theme (`system`, the OS, `light` or `dark`) and a switch that stops animations. Render it once, from the layout; the panel may cover content on a phone. `DisplayChoices` is the same theme and switch in flow, for an app that places them itself, and may be mounted beside `DisplayControls`. `useTheme` and `useStill` read and set the same choices. Stopped animations put `still` on `<html>`, whether the viewer chose it or the OS prefers reduced motion, so a page styles its own animations from `:root.still`. With no stored choice the theme and `still` follow the system.
 
 ```astro
 ---
@@ -303,39 +303,40 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 ### Roles
 
-| Role                      | Light        | Dark                        |
-| ------------------------- | ------------ | --------------------------- |
-| `--mc-ground`             | white        | night                       |
-| `--mc-card`               | white        | grey bold into the ground   |
-| `--mc-surface`            | grey tint    | grey bold, deeper           |
-| `--mc-hairline`           | grey tint    | grey bold, deepest          |
-| `--mc-ink`                | grey bold    | grey tint                   |
-| `--mc-ink-secondary`      | grey bold    | grey mid                    |
-| `--mc-line-input`         | grey mid     | grey mid                    |
-| `--mc-series`             | series 1     | series 1                    |
-| `--mc-series-1`           | `#125685`    | blue mid                    |
-| `--mc-series-2`           | purple mid   | purple mid                  |
-| `--mc-series-3`           | `#A87C2C`    | `#A87C2C`                   |
-| `--mc-ink-accent`         | purple bold  | purple tint                 |
-| `--mc-line-accent`        | purple mid   | purple mid                  |
-| `--mc-fill-solid`         | purple bold  | purple bold                 |
-| `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
-| `--mc-fill-check`         | purple bold  | purple mid                  |
-| `--mc-action`             | purple bold  | purple bold                 |
-| `--mc-action-risk`        | red bold     | red bold                    |
-| `--mc-ink-on-fill`        | white        | white                       |
-| `--mc-fill-inverse-hover` | purple tint  | purple tint                 |
-| `--mc-alert-fill`         | red tint     | red bold into the ground    |
-| `--mc-alert-ink`          | red bold     | red mid                     |
-| `--mc-alert-border`       | red bold     | red bold                    |
-| `--mc-signal`             | red mid      | red mid                     |
-| `--mc-scrim`              | night at 60% | night at 60%                |
-| `--mc-float-fill`         | white        | grey bold, above the card   |
-| `--mc-float-line`         | grey mid     | grey mid                    |
-| `--mc-mark-solid`         | purple bold  | purple bold                 |
-| `--mc-mark-reversed`      | white        | white                       |
-| `--mc-arrow-reversed`     | purple mid   | purple mid                  |
-| `--mc-mark-halo`          | purple tint  | purple tint                 |
+| Role                      | Light                        | Dark                        |
+| ------------------------- | ---------------------------- | --------------------------- |
+| `--mc-ground`             | white                        | night                       |
+| `--mc-card`               | white                        | grey bold into the ground   |
+| `--mc-surface`            | grey tint                    | grey bold, deeper           |
+| `--mc-hairline`           | grey tint                    | grey bold, deepest          |
+| `--mc-ink`                | grey bold                    | grey tint                   |
+| `--mc-ink-secondary`      | grey bold                    | grey mid                    |
+| `--mc-line-input`         | grey mid                     | grey mid                    |
+| `--mc-series`             | series 1                     | series 1                    |
+| `--mc-series-1`           | `#125685`                    | blue mid                    |
+| `--mc-series-2`           | purple mid                   | purple mid                  |
+| `--mc-series-3`           | `#A87C2C`                    | `#A87C2C`                   |
+| `--mc-ink-accent`         | purple bold                  | purple tint                 |
+| `--mc-line-accent`        | purple mid                   | purple mid                  |
+| `--mc-fill-solid`         | purple bold                  | purple bold                 |
+| `--mc-fill-emphasis`      | purple tint                  | purple bold into the ground |
+| `--mc-fill-check`         | purple bold                  | purple mid                  |
+| `--mc-action`             | purple bold                  | purple bold                 |
+| `--mc-action-risk`        | red bold                     | red bold                    |
+| `--mc-ink-on-fill`        | white                        | white                       |
+| `--mc-fill-inverse-hover` | purple tint                  | purple tint                 |
+| `--mc-alert-fill`         | red tint                     | red bold into the ground    |
+| `--mc-alert-ink`          | red bold                     | red mid                     |
+| `--mc-alert-border`       | red bold                     | red bold                    |
+| `--mc-signal`             | red mid                      | red mid                     |
+| `--mc-scrim`              | night at 60%                 | night at 60%                |
+| `--mc-float-fill`         | white                        | grey bold, above the card   |
+| `--mc-float-line`         | grey mid                     | grey mid                    |
+| `--mc-mark-auto`          | purple bold                  | purple tint                 |
+| `--mc-mark-solid`         | purple bold                  | purple bold                 |
+| `--mc-mark-reversed`      | white                        | white                       |
+| `--mc-arrow-reversed`     | purple mid                   | purple mid                  |
+| `--mc-mark-halo`          | deprecated: no mark draws it |                             |
 
 `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
 
@@ -348,6 +349,8 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 - Text in a chart, its ticks, labels, values and legend words, is never in a series colour: it is `--mc-ink` or `--mc-ink-secondary`.
 
 Release note: `--mc-series` now resolves to `--mc-series-1`, which moves its light value from `#0A4A78` to `#125685`; its dark value is unchanged.
+
+Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the halo. On dark the morph, white before, and the arrow, purple mid before, are lavender too. `--mc-mark-halo` is no longer drawn.
 
 `--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 

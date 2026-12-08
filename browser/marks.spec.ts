@@ -1,167 +1,155 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import type { ReactNode } from 'react'
+import { join } from 'node:path'
+import { contrast, drawn } from './rules/contrast'
 
-// On dark grounds the halo lifts an `auto` mark's median edge to 3:1 (WCAG
-// 1.4.11). Where glyphs nearly touch, the gap stays below it under every
-// tuning, so the median is what is judged.
-const PURPLE = [0x3b, 0x0e, 0x75] as const
-const GROUNDS = { page: '#121318', footer: '#262932' } as const
-const MARKS = [
-  'MetaCensusMark',
-  'MetaCensusLockup',
-  'MetaCensusWordmark',
+const LAVENDER = 'rgb(208, 181, 230)'
+const PURPLE = 'rgb(59, 14, 117)'
+const SIZES = [16, 24, 96]
+const SCHEMES = [
+  { name: 'dark from the OS', os: 'dark', ancestor: undefined, dark: true },
+  { name: '.dark under a light OS', os: 'light', ancestor: 'dark', dark: true },
+  { name: 'light from the OS', os: 'light', ancestor: undefined, dark: false },
+  {
+    name: '.light under a dark OS',
+    os: 'dark',
+    ancestor: 'light',
+    dark: false,
+  },
 ] as const
+const GROUNDS = ['var(--mc-ground)', 'var(--mc-surface)'] as const
 
-async function mount(page: Page, ground: string, scheme?: 'light' | 'dark') {
+async function mount(page: Page, ancestor: string | undefined, ground: string) {
   await page.goto('/')
   await page.evaluate(
-    ([ground, marks, scheme]) => {
+    ([ancestor, ground]) => {
       const { ui, h, mount } = window.harness
-      // As a consumer's <head> does, before the page draws.
       new Function(ui.displayScript)()
+      const each = (node: ReactNode, key: string) =>
+        h('div', { key, style: { padding: '8px' } }, node)
       return mount(
         h(
           'main',
           {
-            className: scheme,
-            style: { background: ground, padding: '48px' },
+            className: ancestor,
+            style: {
+              background: ground,
+              color: 'var(--mc-ink)',
+              padding: '24px',
+            },
           },
-          marks.map((name) =>
-            h(
-              'div',
-              { key: name, style: { padding: '24px' } },
-              h(ui[name], { className: 'tested' }),
+          h('h1', { key: 'h1' }, 'Marks'),
+          each(h(ui.MetaCensusMark, { className: 'tested' }), 'mark'),
+          each(h(ui.MetaCensusLockup, { className: 'tested' }), 'lockup'),
+          each(h(ui.MetaCensusWordmark, { className: 'tested' }), 'wordmark'),
+          each(
+            h(ui.MetaCensusArrow, {
+              className: 'tested arrow',
+              title: 'Arrow',
+            }),
+            'arrow',
+          ),
+          [0, 0.5, 1].map((progress) =>
+            each(
+              h(ui.LogoArrowMorph, { progress, className: 'tested morph' }),
+              `morph${progress}`,
             ),
           ),
         ),
       )
     },
-    [ground, MARKS, scheme] as const,
-  )
-  await page.addStyleTag({ content: '.tested { height: 96px }' })
-}
-
-/** The contrast between the mark's ink and the colour just outside it, at
- *  each edge pixel of a screenshot of `locator`. */
-async function edgeRatios(page: Page, locator: Locator) {
-  const png = (await locator.screenshot()).toString('base64')
-  return page.evaluate(
-    async ([png, purple]) => {
-      const bitmap = await createImageBitmap(
-        await (await fetch(`data:image/png;base64,${png}`)).blob(),
-      )
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-      const context = canvas.getContext('2d')!
-      context.drawImage(bitmap, 0, 0)
-      const { data, width, height } = context.getImageData(
-        0,
-        0,
-        bitmap.width,
-        bitmap.height,
-      )
-      const at = (x: number, y: number) => {
-        const i = 4 * (y * width + x)
-        return [data[i]!, data[i + 1]!, data[i + 2]!]
-      }
-      const ink = (x: number, y: number) =>
-        at(x, y).every((c, k) => Math.abs(c - purple[k]!) <= 2)
-      const luminance = (rgb: number[]) =>
-        rgb
-          .map((s) => s / 255)
-          .map((s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
-          .reduce((sum, c, k) => sum + c * [0.2126, 0.7152, 0.0722][k]!, 0)
-      const inkL = luminance([...purple])
-      const ratios: number[] = []
-      for (let y = 4; y < height - 4; y++)
-        for (let x = 4; x < width - 4; x++) {
-          if (!ink(x, y)) continue
-          for (const [dx, dy] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ] as const) {
-            if (ink(x + dx, y + dy)) continue
-            let L = 0
-            for (let d = 1; d <= 4; d++)
-              L = Math.max(L, luminance(at(x + dx * d, y + dy * d)))
-            ratios.push((L + 0.05) / (inkL + 0.05))
-          }
-        }
-      return ratios
-    },
-    [png, PURPLE] as const,
+    [ancestor, ground] as const,
   )
 }
 
-for (const [name, ground] of Object.entries(GROUNDS))
-  for (const reducedMotion of ['no-preference', 'reduce'] as const)
-    test(`auto marks clear 3:1 on the ${name} ground in dark, motion ${reducedMotion}`, async ({
+/** Every drawn shape's computed paint: `fill` of the filled marks, `stroke` of the lines. */
+const paints = (page: Page) =>
+  page.locator('.tested').evaluateAll((svgs) =>
+    svgs.flatMap((svg) => {
+      const stroked = svg.matches('.arrow, .morph')
+      return [...svg.querySelectorAll('rect, path, line')].map((shape) =>
+        getComputedStyle(shape).getPropertyValue(stroked ? 'stroke' : 'fill'),
+      )
+    }),
+  )
+
+for (const scheme of SCHEMES)
+  for (const ground of GROUNDS) {
+    const label = `${scheme.name} on ${ground}`
+    test(`every auto mark is ${scheme.dark ? 'lavender' : 'purple'}, legible and still: ${label}`, async ({
       page,
-    }) => {
-      await page.emulateMedia({ colorScheme: 'dark', reducedMotion })
-      await mount(page, ground)
-      const marks = page.locator('.tested')
-      // The moving halo is judged across its breathing and ring, its edges
-      // pooled from frames 1.2 s apart; screenshots of it are slow.
-      test.slow(reducedMotion === 'no-preference')
-      const frames = reducedMotion === 'reduce' ? 1 : 3
-      for (let i = 0; i < MARKS.length; i++) {
-        const ratios: number[] = []
-        for (let f = 0; f < frames; f++) {
-          if (f) await page.waitForTimeout(1200)
-          ratios.push(...(await edgeRatios(page, marks.nth(i).locator('..'))))
-        }
-        ratios.sort((a, b) => a - b)
-        const median = ratios[Math.floor(ratios.length / 2)]!
-        expect(median, MARKS[i]).toBeGreaterThanOrEqual(3)
-      }
-    })
-
-const haloShown = (page: Page) =>
-  page
-    .locator('.tested .mc-halo')
-    .evaluateAll((halos) =>
-      halos.map((halo) => getComputedStyle(halo).display !== 'none'),
-    )
-
-test('the halo renders on a dark scheme, from the OS or a .dark ancestor', async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: 'dark' })
-  await mount(page, GROUNDS.page)
-  expect(await haloShown(page)).toEqual(MARKS.map(() => true))
-  await page.emulateMedia({ colorScheme: 'light' })
-  await mount(page, GROUNDS.page, 'dark')
-  expect(await haloShown(page)).toEqual(MARKS.map(() => true))
-})
-
-test('the halo is not rendered on a light scheme, from the OS or a .light ancestor', async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: 'light' })
-  await mount(page, '#ffffff')
-  expect(await haloShown(page)).toEqual(MARKS.map(() => false))
-  await page.emulateMedia({ colorScheme: 'dark' })
-  await mount(page, '#ffffff', 'light')
-  expect(await haloShown(page)).toEqual(MARKS.map(() => false))
-})
-
-test('under reduced motion the still halo replaces the moving one', async ({
-  page,
-}) => {
-  const shown = (layer: string) =>
-    page
-      .locator(`.tested .${layer}`)
-      .evaluateAll((els) =>
-        els.map((el) => getComputedStyle(el).display !== 'none'),
+    }, testInfo) => {
+      await page.emulateMedia({ colorScheme: scheme.os })
+      await mount(page, scheme.ancestor, ground)
+      const shapes = await paints(page)
+      expect(shapes.length).toBeGreaterThan(0)
+      expect(new Set(shapes)).toEqual(
+        new Set([scheme.dark ? LAVENDER : PURPLE]),
       )
-  for (const [reducedMotion, still] of [
-    ['no-preference', false],
-    ['reduce', true],
+
+      const marks = page.locator('.tested')
+      for (const size of SIZES) {
+        await page.addStyleTag({
+          content: `.tested { height: ${size}px !important; min-height: 0 !important }`,
+        })
+        const [ink, back] = await drawn(marks.first(), [
+          scheme.dark ? LAVENDER : PURPLE,
+          ground,
+        ])
+        expect(
+          contrast(ink!, back!),
+          `${label} at ${size}px`,
+        ).toBeGreaterThanOrEqual(4.5)
+        await testInfo.attach(`${label} ${size}px`, {
+          body: await page.locator('main').screenshot(),
+          contentType: 'image/png',
+        })
+      }
+
+      // No fog and nothing that moves.
+      expect(
+        await marks.evaluateAll((svgs) =>
+          svgs.map((svg) => ({
+            filter: getComputedStyle(svg).filter,
+            parts: svg.querySelectorAll('filter, use, animate, .mc-halo')
+              .length,
+          })),
+        ),
+      ).toEqual((await marks.all()).map(() => ({ filter: 'none', parts: 0 })))
+      for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+        await page.emulateMedia({ colorScheme: scheme.os, reducedMotion })
+        expect(await page.evaluate(() => document.getAnimations().length)).toBe(
+          0,
+        )
+      }
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    })
+  }
+
+test('the favicon draws lavender on a dark browser and #3B0E75 on a light one', async ({
+  page,
+}) => {
+  const svg = readFileSync(
+    join(import.meta.dirname, '../packages/library-ui/marks/favicon.svg'),
+  )
+  await page.route('**/favicon.svg', (route) =>
+    route.fulfill({ body: svg, contentType: 'image/svg+xml' }),
+  )
+  for (const [colorScheme, fill] of [
+    ['dark', LAVENDER],
+    ['light', PURPLE],
   ] as const) {
-    await page.emulateMedia({ colorScheme: 'dark', reducedMotion })
-    await mount(page, GROUNDS.page)
-    expect(await shown('mc-halo-moving')).toEqual(MARKS.map(() => !still))
-    expect(await shown('mc-halo-still')).toEqual(MARKS.map(() => still))
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/favicon.svg')
+    const fills = await page
+      .locator('path')
+      .evaluateAll((paths) => paths.map((p) => getComputedStyle(p).fill))
+    expect(fills).toHaveLength(6)
+    expect(new Set(fills)).toEqual(new Set([fill]))
   }
 })

@@ -160,25 +160,6 @@ test('every control is reachable by Tab and its focus ring shows on both grounds
   }
 })
 
-test('under .still the moving halo is hidden and the still one shown', async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: 'dark' })
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    return mount(h('main', null, h(ui.MetaCensusMark), h(ui.DisplayControls)))
-  })
-  const shown = (layer: string) =>
-    page
-      .locator(`.${layer}`)
-      .evaluate((el) => getComputedStyle(el).display !== 'none')
-  expect(await shown('mc-halo-moving')).toBe(true)
-  await page.getByRole('button', { name: 'Display' }).focus()
-  await page.getByRole('checkbox', { name: 'Stop animations' }).check()
-  expect(await shown('mc-halo-moving')).toBe(false)
-  expect(await shown('mc-halo-still')).toBe(true)
-})
-
 const mountRail = (page: Page, corner: boolean) =>
   page.evaluate((corner) => {
     const { ui, h, mount } = window.harness
