@@ -92,6 +92,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   MetaCensusMark: 'glyphs',
   MetaCensusWordmark: 'glyphs',
   LogoArrowMorph: 'glyphs',
+  EvidenceConsensus: 'glyphs',
+  playEvidenceConsensus: 'glyphs',
   ARROW: 'glyphs',
   ARROW_SEGMENTS: 'glyphs',
   ARROW_VIEWBOX: 'glyphs',

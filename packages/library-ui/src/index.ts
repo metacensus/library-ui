@@ -119,6 +119,8 @@ export {
   AudienceIcon,
   type Audience,
 } from './glyphs/AudienceIcon.js'
+export { EvidenceConsensus } from './glyphs/EvidenceConsensus.js'
+export { playEvidenceConsensus } from './glyphs/playEvidenceConsensus.js'
 export {
   CodeGlyph,
   FundingGlyph,
