@@ -96,6 +96,10 @@ const violations = async (page: Page) => {
   return (await new AxeBuilder({ page }).analyze()).violations
 }
 
+/** The driver reports on a box that starts in view as one that was never out of it, so a test that scrolls waits for the arm. */
+const armed = (box: Locator) =>
+  expect(part(box, 'wordmark')).toHaveCSS('opacity', '0')
+
 const part = (box: Locator, name: string) =>
   box.locator(`.mc-evidence-consensus-${name}`)
 
@@ -156,7 +160,7 @@ for (const [name, render] of Object.entries(renderings)) {
           const sentence = part(box, 'sentence')
 
           // Armed out of view: the mark alone.
-          await expect(part(box, 'wordmark')).toHaveCSS('opacity', '0')
+          await armed(box)
           await expect(part(box, 'lead')).toHaveCSS('opacity', '0')
 
           await scrollIn(box)
@@ -242,6 +246,7 @@ for (const [name, render] of Object.entries(renderings)) {
 
     test('scrolling out and in plays it again', async ({ page }) => {
       const box = await open(page, render)
+      await armed(box)
       await scrollIn(box)
       await page.clock.runFor(RUN_MS + 100)
       expect(await inline(box)).toBe('')
@@ -256,6 +261,7 @@ for (const [name, render] of Object.entries(renderings)) {
       page,
     }) => {
       const box = await open(page, render)
+      await armed(box)
       await scrollIn(box)
       await page.clock.runFor(MORPH_MS + 100)
       expect(await opacity(part(box, 'lead'))).toBe('1')
