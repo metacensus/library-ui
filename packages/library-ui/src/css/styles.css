@@ -515,7 +515,7 @@
   /* The mark's own width, held open for it. */
   .mc-evidence-consensus-slot {
     flex: none;
-    inline-size: calc(1.5rem * 27 / 23);
+    inline-size: calc(max(1.5rem, 24px) * 27 / 23);
   }
   .mc-evidence-consensus-lead,
   .mc-evidence-consensus-trail {

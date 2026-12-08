@@ -54,6 +54,8 @@ const open = async (
   )
   await page.clock.install({ time: 0 })
   await render(page)
+  // The footer's script is a module: it has run, and made its observer, once the page has loaded.
+  await page.waitForLoadState('load')
   await page.clock.pauseAt(1000)
   const box = page.locator('.mc-evidence-consensus')
   await box.waitFor({ state: 'attached' })
@@ -154,8 +156,8 @@ for (const [name, render] of Object.entries(renderings)) {
           const sentence = part(box, 'sentence')
 
           // Armed out of view: the mark alone.
-          expect(await opacity(part(box, 'wordmark'))).toBe('0')
-          expect(await opacity(part(box, 'lead'))).toBe('0')
+          await expect(part(box, 'wordmark')).toHaveCSS('opacity', '0')
+          await expect(part(box, 'lead')).toHaveCSS('opacity', '0')
 
           await scrollIn(box)
           await page.clock.runFor(MORPH_MS + 100)
