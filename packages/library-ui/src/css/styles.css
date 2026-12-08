@@ -2504,7 +2504,6 @@
     justify-self: start;
     --mc-icon-size: 1.5rem;
   }
-  /* Hidden once the shrink ends, so it leaves the tab order and the tree. */
   .mc-float-panel {
     grid-row: 1;
     display: flex;

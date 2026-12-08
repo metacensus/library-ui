@@ -2371,6 +2371,7 @@ test('DisplayControls renders its button and a closed panel of theme and motion'
     html,
     /aria-controls="([^"]+)"[\s\S]*id="\1" class="mc-float-panel"/,
   )
+  assert.doesNotMatch(html, /data-open/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
   assert.match(html, /Stop animations/)
 })

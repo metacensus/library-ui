@@ -104,28 +104,36 @@ for (const { name, surface, first, side } of floats)
       await expect(panel(page)).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel(page)).toBeHidden()
+      await settle(page)
       await expect(button(page)).toBeFocused()
 
       await button(page).click()
       await expect(panel(page)).toBeVisible()
       await button(page).click()
       await expect(panel(page)).toBeHidden()
+      await settle(page)
       await expect(button(page)).toBeFocused()
 
       await button(page).click()
       await expect(panel(page)).toBeVisible()
       await page.mouse.click(page.viewportSize()!.width / 2, 100)
       await expect(panel(page)).toBeHidden()
+      await settle(page)
     })
 
     test('a click on a control outside leaves focus where it landed', async ({
       page,
+      browserName,
     }) => {
       await button(page).click()
       await expect(panel(page)).toBeVisible()
-      await page.getByRole('link', { name: 'Elsewhere' }).click()
+      const elsewhere = page.getByRole('link', { name: 'Elsewhere' })
+      await elsewhere.click()
       await expect(panel(page)).toBeHidden()
+      await settle(page)
       await expect(button(page)).not.toBeFocused()
+      // Safari does not focus a link it is clicked on.
+      if (browserName !== 'webkit') await expect(elsewhere).toBeFocused()
     })
 
     test('focus moves into the panel on open', async ({ page }) => {
@@ -151,17 +159,29 @@ for (const { name, surface, first, side } of floats)
     test('it moves, unless motion is stopped by the OS or by `still`', async ({
       page,
     }) => {
-      const duration = () =>
-        page
-          .locator(surface)
-          .evaluate((el) => getComputedStyle(el).transitionDuration)
-      expect(await duration()).not.toContain('0s,')
-      expect(await duration()).not.toBe('0s')
+      const timing = () =>
+        page.evaluate(
+          (selectors: string[]) =>
+            selectors.map((s) => {
+              const style = getComputedStyle(document.querySelector(s)!)
+              return [style.transitionDuration, style.transitionDelay]
+            }),
+          [surface, `${surface} .mc-float-panel`],
+        )
+      const [moving, hiding] = (await timing()) as [string[], string[]]
+      expect(moving[0]).not.toBe('0s')
+      expect(hiding[1]).not.toBe('0s')
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      expect(await duration()).toBe('0s')
+      expect(await timing()).toEqual([
+        ['0s', '0s'],
+        ['0s', '0s'],
+      ])
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.evaluate(() => document.documentElement.classList.add('still'))
-      expect(await duration()).toBe('0s')
+      expect(await timing()).toEqual([
+        ['0s', '0s'],
+        ['0s', '0s'],
+      ])
     })
 
     test('the open panel has no accessibility violations on both grounds', async ({

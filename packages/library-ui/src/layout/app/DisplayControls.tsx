@@ -34,9 +34,8 @@ export function DisplayChoices({ className }: { className?: string }) {
 }
 
 /** A round button fixed at the viewport's bottom-left corner. Pressing it
- *  grows the button into a panel with `DisplayChoices`; Escape, pressing it
- *  again or a press elsewhere closes it. Render it once per page, from the
- *  layout; hydrate it alone. */
+ *  grows the button into a panel with `DisplayChoices`, which closes as
+ *  `Float` says. Render it once per page, from the layout; hydrate it alone. */
 export function DisplayControls({ className }: { className?: string }) {
   return (
     <Float

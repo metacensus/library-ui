@@ -18,7 +18,6 @@ export function Float({
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const panelId = useId()
@@ -30,9 +29,10 @@ export function Float({
       panel.current?.querySelector<HTMLElement>(
         'a[href], button, input, select, textarea',
       )
-    first?.focus()
+    first?.focus({ preventScroll: true })
     const close = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
+      if (!button.current?.parentElement?.contains(e.target as Node))
+        setOpen(false)
     }
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
@@ -40,7 +40,6 @@ export function Float({
 
   return (
     <div
-      ref={root}
       className={cn('mc-float', className)}
       data-open={open || undefined}
       // Safari does not focus a control it is clicked on: no `relatedTarget`

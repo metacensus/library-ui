@@ -31,7 +31,7 @@ const classes = (page: Page) =>
     ),
   )
 
-test('the button sits at the bottom-left corner, 2.75rem square, panel closed', async ({
+test('the surface sits at the bottom-left corner, 2.75rem square, panel closed', async ({
   page,
 }) => {
   await mount(page)

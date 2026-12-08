@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 const button = (page: Page) =>
   page.getByRole('button', { name: 'Cite this page' })
 
-test('the button sits at the bottom-right corner, 2.75rem round, panel closed', async ({
+test('the surface sits at the bottom-right corner, 2.75rem round, panel closed', async ({
   page,
 }) => {
   const box = (await page.locator('.mc-cite').boundingBox())!
