@@ -17,42 +17,7 @@
     width: auto;
   }
   .mc-fill-auto {
-    fill: var(--mc-mark-solid);
-    overflow: visible;
-  }
-  /* The halo under an `auto` mark, rendered only on a dark ground: the OS
-     setting, or the nearest `.dark` or `.light` ancestor, as tokens.css
-     resolves the scheme. */
-  .mc-halo-flood {
-    flood-color: var(--mc-mark-halo);
-  }
-  .mc-halo {
-    display: none;
-  }
-  @media (prefers-color-scheme: dark) {
-    .mc-halo {
-      display: inline;
-    }
-  }
-  @scope (.dark) {
-    .mc-halo {
-      display: inline;
-    }
-  }
-  @scope (.light) {
-    .mc-halo {
-      display: none;
-    }
-  }
-  .mc-halo-still {
-    display: none;
-  }
-  /* `.still`: animations stopped, as displayScript sets it. */
-  :root.still .mc-halo-moving {
-    display: none;
-  }
-  :root.still .mc-halo-still {
-    display: inline;
+    fill: var(--mc-mark-auto);
   }
   .mc-fill-solid {
     fill: var(--mc-mark-solid);
@@ -61,16 +26,13 @@
     fill: var(--mc-mark-reversed);
   }
   .mc-stroke-auto {
-    stroke: light-dark(var(--mc-mark-solid), var(--mc-mark-reversed));
+    stroke: var(--mc-mark-auto);
   }
   .mc-stroke-solid {
     stroke: var(--mc-mark-solid);
   }
   .mc-stroke-reversed {
     stroke: var(--mc-mark-reversed);
-  }
-  .mc-arrow.mc-stroke-auto {
-    stroke: light-dark(var(--mc-mark-solid), var(--mc-arrow-reversed));
   }
   .mc-arrow.mc-stroke-reversed {
     stroke: var(--mc-arrow-reversed);

@@ -2667,6 +2667,30 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and draw no filter or animation', () => {
+  assert.match(styles, /\.mc-fill-auto \{\s*fill: var\(--mc-mark-auto\);/)
+  assert.match(styles, /\.mc-stroke-auto \{\s*stroke: var\(--mc-mark-auto\);/)
+  assert.doesNotMatch(styles, /mc-halo/)
+  assert.equal(resolve('var(--mc-mark-auto)'), '#3b0e75')
+  assert.equal(resolve('var(--mc-mark-auto)', true), '#d0b5e6')
+  for (const dark of [false, true])
+    for (const ground of ['ground', 'card', 'surface']) {
+      assert.ok(
+        contrast(
+          resolve('var(--mc-mark-auto)', dark),
+          resolve(`var(--mc-${ground})`, dark),
+        ) >= 4.5,
+        `${ground} ${dark ? 'dark' : 'light'}`,
+      )
+    }
+  for (const mark of [
+    ui.MetaCensusMark,
+    ui.MetaCensusLockup,
+    ui.MetaCensusWordmark,
+  ])
+    assert.doesNotMatch(renderToString(h(mark)), /<filter|<use|<animate/)
+})
+
 test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {
   const ink = resolve('var(--mc-ink-on-fill)')
   for (const variant of ['primary', 'danger']) {

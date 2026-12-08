@@ -122,6 +122,7 @@
   --mc-tone-neutral-ink: var(--mc-tint-grey-ink);
 
   /* Marks. */
+  --mc-mark-auto: light-dark(var(--mc-purple-bold), var(--mc-purple-tint));
   --mc-mark-solid: var(--mc-purple-bold);
   --mc-mark-reversed: var(--mc-white);
   --mc-arrow-reversed: var(--mc-purple-mid);

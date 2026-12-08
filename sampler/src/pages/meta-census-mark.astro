@@ -35,10 +35,6 @@ export const rule =
 <CataloguePage shows={shows} rule={rule} props={variantProp}>
   <Fragment slot="variants">
     <Example id="variants" title="Each variant on each ground">
-      <p class="note">
-        The <code>auto</code> halo spills about a mark-height past its box, so
-        each mark has room.
-      </p>
       <MarkGrid Mark={MetaCensusMark} />
     </Example>
     <Example id="geometry" title="Geometry">
@@ -86,6 +82,10 @@ export const rule =
       </div>
     </Example>
     <Example id="files" title="The package's marks/ files">
+      <p class="note">
+        <code>favicon.svg</code> turns lavender when the browser itself is dark;
+        these grounds do not switch it.
+      </p>
       <Files
         files={[
           { name: 'mark.svg', url: mark },
