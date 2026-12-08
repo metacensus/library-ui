@@ -8,12 +8,10 @@ export const JOIN_PATH = '/partner/'
 /** The legal pages' section, which has its own sub-navigation. */
 export const LEGAL_PATH = '/legal/'
 
-const BLOG_LINK: SiteLink = { label: 'Blog', href: '/blog/' }
-
 export const HEADER_LINKS: readonly SiteLink[] = [
   { label: 'Why', href: '/' },
   { label: 'Research', href: 'https://research.metacensus.org/' },
-  BLOG_LINK,
+  { label: 'Blog', href: '/blog/' },
 ]
 
 export const SECTION_LINKS: readonly SiteLink[] = [
@@ -28,14 +26,6 @@ export const FOOTER_COLUMNS: readonly {
   links: readonly SiteLink[]
 }[] = [
   {
-    label: 'Explore',
-    links: [
-      ...SECTION_LINKS,
-      BLOG_LINK,
-      { label: 'The full team', href: '/stewards/' },
-    ],
-  },
-  {
     label: 'Get involved',
     links: [
       { label: 'Join us', href: JOIN_PATH },
@@ -49,6 +39,7 @@ export const FOOTER_COLUMNS: readonly {
   {
     label: 'About',
     links: [
+      { label: 'The full team', href: '/stewards/' },
       { label: 'GitHub', href: 'https://github.com/metacensus' },
       { label: 'Legal', href: LEGAL_PATH },
     ],

@@ -1,9 +1,8 @@
 import { useId, type ReactNode } from 'react'
 import { icon } from './icons/icon.js'
 
-/** `</>` on a 24-unit square, as strokes: the engineering flavor's glyph and
- *  the engineers' symbol. Lucide's `code-xml`, under the ISC license in
- *  LICENSES/ISC.txt. */
+/** `</>` on a 24-unit square, as strokes. Lucide's `code-xml`, under the ISC
+ *  license in LICENSES/ISC.txt. */
 export const CODE_PATH = 'M18 16l4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16'
 
 export const rule = (d: string, width: number) => (
@@ -17,9 +16,8 @@ export const rule = (d: string, width: number) => (
   />
 )
 
-/** Each content type's symbol as AudienceIcon draws it beside the head, in its
- *  coordinates; `cut` is knocked out of it, and `dy` is 5 less the symbol's
- *  vertical centre, which the glyph's transform puts at 12. */
+/** Each content type's symbol in AudienceIcon's coordinates; `cut` is knocked
+ *  out of it. */
 export const CONTENT_SYMBOLS: Record<
   'code' | 'research' | 'regulation' | 'funding' | 'partnership',
   { symbol: ReactNode; cut?: ReactNode; dy: number }
@@ -69,14 +67,14 @@ export const CONTENT_SYMBOLS: Record<
 
 type Content = keyof typeof CONTENT_SYMBOLS
 
-/* One scale takes the symbol's 10 units of width to the icon box's 24, so
-   every glyph has the same weight. */
+const SCALE = 2.4
+
 function Placed({ of }: { of: Content }) {
   const id = `mc-glyph-${useId().replace(/:/g, '')}`
   const { symbol, cut, dy } = CONTENT_SYMBOLS[of]
   return (
     <g
-      transform={`scale(2.4) translate(17 ${dy})`}
+      transform={`scale(${SCALE}) translate(17 ${dy})`}
       fill="currentColor"
       stroke="none"
     >

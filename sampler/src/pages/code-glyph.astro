@@ -1,11 +1,5 @@
 ---
-import {
-  CodeGlyph,
-  FundingGlyph,
-  PartnershipGlyph,
-  RegulationGlyph,
-  ResearchGlyph,
-} from '@metacensus/library-ui'
+import * as library from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
@@ -19,13 +13,7 @@ export const shows = [
 export const rule =
   'A content glyph pictures what kind of content a thing is, code, research, regulation, funding or a partnership, at an icon size; use AudienceIcon for whom it is for, and an icon for an action.'
 
-const glyphs = [
-  { id: 'CodeGlyph', Glyph: CodeGlyph },
-  { id: 'ResearchGlyph', Glyph: ResearchGlyph },
-  { id: 'RegulationGlyph', Glyph: RegulationGlyph },
-  { id: 'FundingGlyph', Glyph: FundingGlyph },
-  { id: 'PartnershipGlyph', Glyph: PartnershipGlyph },
-]
+const glyphs = shows.map((id) => ({ id, Glyph: library[id] }))
 ---
 
 <CataloguePage shows={shows} rule={rule} props="label; className">
@@ -41,8 +29,7 @@ const glyphs = [
               <Glyph />
             </button>
             <Glyph label={`${id}, labelled`} />
-            <Glyph label={`${id}, large`} className="large" />
-            <span class="note">unlabelled beside text, in an icon-only control (1.5rem), labelled, at 3rem</span>
+            <Glyph label={`${id}, large`} className="glyph-large" />
           </div>
         </Example>
       ))
@@ -56,7 +43,7 @@ const glyphs = [
     align-items: center;
     gap: 0.5rem;
   }
-  .large {
+  .glyph-large {
     --mc-icon-size: 3rem;
   }
   .alone {
