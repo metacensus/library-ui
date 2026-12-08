@@ -10,7 +10,7 @@ export const FAMILIES = [
     id: 'glyphs',
     name: 'Glyphs and marks',
     holds:
-      'The pictures: icons, the MetaCensus marks and their geometry, and the audience and contributor pictograms.',
+      'The pictures: icons, the MetaCensus marks and their geometry, and the audience, content and contributor pictograms.',
   },
   {
     id: 'input',
@@ -110,6 +110,11 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   'marks/wordmark-lockup.svg': 'glyphs',
   'marks/wordmark.svg': 'glyphs',
   AudienceIcon: 'glyphs',
+  CodeGlyph: 'glyphs',
+  ResearchGlyph: 'glyphs',
+  RegulationGlyph: 'glyphs',
+  FundingGlyph: 'glyphs',
+  PartnershipGlyph: 'glyphs',
   AUDIENCES: 'glyphs',
   AUDIENCE_LABELS: 'glyphs',
   ContributorFlavorKey: 'glyphs',
