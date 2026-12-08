@@ -225,6 +225,7 @@ The shared layout is `SiteHeader` and `SiteFooter`: they read the site links (`@
 
 An app renders `SiteHeader`, then `SectionShell` with its `Rail`, then `SiteFooter`. It passes `current` itself, on the section in the rail and the link in the section: neither component reads the route. Under 48rem the rail folds under a Sections toggle above the section, with no JS.
 
+- `SiteHeader`'s links sit on the bar's centre line, the line a section bar under it centres on, and `FOOTER_COLUMNS` lists no link the header or the section bar shows.
 - Site links: `HEADER_LINKS`, `SECTION_LINKS`, `FOOTER_COLUMNS`, `JOIN_PATH`, `LEGAL_PATH`, and `TEXT_LICENCE`, the licence line `SiteFooter` renders.
 - The log-in route is reached by typing `/log-in`; no component links to it.
 
