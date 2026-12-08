@@ -244,14 +244,15 @@ test('a described Field names its control by its label and describes it by its h
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const field = (error?: string) =>
-      h(ui.Field, {
-        description: 'We reply here.',
-        error,
-        children: [
-          h(ui.Label, { key: 'label' }, 'Email address'),
-          h(ui.Input, { key: 'control', type: 'email' }),
-        ],
-      })
+      h(
+        ui.Field,
+        {
+          description: 'We reply here.',
+          error,
+        },
+        h(ui.Label, null, 'Email address'),
+        h(ui.Input, { type: 'email' }),
+      )
     return mount(
       h(
         'main',
@@ -300,13 +301,7 @@ test('turning a Field’s description on and off keeps the control’s value and
         h(
           'main',
           null,
-          h(ui.Field, {
-            description,
-            children: [
-              h(ui.Label, { key: 'label' }, 'Name'),
-              h(ui.Input, { key: 'control' }),
-            ],
-          }),
+          h(ui.Field, { description }, h(ui.Label, null, 'Name'), h(ui.Input)),
         ),
       )
     }, description)

@@ -265,3 +265,22 @@ test('a closed Dialog left busy does not take Escape from the page', async ({
     await page.evaluate(() => (window as unknown as { seen: boolean[] }).seen),
   ).toEqual([false])
 })
+
+test('while busy Escape is held after the focused control goes disabled', async ({
+  page,
+}) => {
+  await show(page, { open: true, title: 'Note', busy: true })
+  await page.evaluate(() => {
+    const b = document.createElement('button')
+    b.id = 'save'
+    b.textContent = 'Save'
+    document.querySelector('.mc-dialog-body')!.append(b)
+  })
+  await page.locator('#save').focus()
+  await page.evaluate(() => {
+    ;(document.querySelector('#save') as HTMLButtonElement).disabled = true
+  })
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeVisible()
+  await expect.poll(() => calls(page)).toBe(0)
+})

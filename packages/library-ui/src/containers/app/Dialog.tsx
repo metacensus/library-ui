@@ -68,6 +68,19 @@ export function Dialog({
     }
   }, [open])
 
+  // With focus out of the dialog (its focused control went `disabled` or was
+  // removed), no keydown reaches the handler below and Chromium ignores a
+  // repeated cancelled `cancel`; this bubble listener, which runs after React's
+  // root handlers so SearchInput clears first, holds Escape there.
+  useEffect(() => {
+    if (!open || !busy) return
+    const hold = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') e.preventDefault()
+    }
+    document.addEventListener('keydown', hold)
+    return () => document.removeEventListener('keydown', hold)
+  }, [open, busy])
+
   const closed = () => {
     const back = opener.current
     opener.current = null

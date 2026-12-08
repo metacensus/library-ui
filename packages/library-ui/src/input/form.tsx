@@ -55,7 +55,10 @@ export function Field({
   children: ReactNode
 }) {
   const id = useId()
-  const described = description != null && description !== false
+  const described =
+    description != null &&
+    typeof description !== 'boolean' &&
+    description !== ''
   const state = {
     id,
     errorId: `${id}-error`,
