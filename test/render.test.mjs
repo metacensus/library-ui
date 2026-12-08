@@ -21,7 +21,7 @@ import { compile } from 'tailwindcss'
 import 'react-dom'
 import 'react-aria-components/Menu'
 import 'react-aria-components/Table'
-import { renderToString } from 'react-dom/server'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { FAMILIES } from '@metacensus/library-ui/families'
 import { FOOTER_COLUMNS, HEADER_LINKS } from '@metacensus/library-ui/site-links'
 
@@ -2933,6 +2933,17 @@ test('each audience icon is a labelled image with a mask of its own', () => {
   assert.equal(ids.length, ui.AUDIENCES.length + 1)
   assert.equal(new Set(ids).size, ids.length)
   for (const id of ids) assert.ok(html.includes(`mask="url(#${id})"`), id)
+})
+
+test('each AudienceIcon is its golden markup', (t) => {
+  const markup = ui.AUDIENCES.map((audience) =>
+    renderToStaticMarkup(h(ui.AudienceIcon, { audience })),
+  )
+  t.assert.fileSnapshot(
+    `${markup.join('\n')}\n`,
+    join(import.meta.dirname, 'expected/audience-icons.html'),
+    { serializers: [(value) => value] },
+  )
 })
 
 test('a ContributorCard renders its name at its level, with or without a bio', () => {
