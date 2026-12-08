@@ -1,0 +1,64 @@
+---
+import * as library from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = [
+  'CodeGlyph',
+  'ResearchGlyph',
+  'RegulationGlyph',
+  'FundingGlyph',
+  'PartnershipGlyph',
+]
+export const rule =
+  'A content glyph pictures what kind of content a thing is, code, research, regulation, funding or a partnership, at an icon size; use AudienceIcon for whom it is for, and an icon for an action.'
+
+const glyphs = shows.map((id) => ({
+  id,
+  Glyph: (library as unknown as Record<string, typeof library.CodeGlyph>)[id]!,
+}))
+---
+
+<CataloguePage shows={shows} rule={rule} props="label; className">
+  <Fragment slot="variants">
+    {
+      glyphs.map(({ id, Glyph }) => (
+        <Example id={id} title={`${id}, from ${Glyph.source}`}>
+          <div class="row">
+            <span class="beside">
+              <Glyph /> Beside text, 1.25em
+            </span>
+            <button type="button" class="alone" aria-label={`${id}, icon-only`}>
+              <Glyph />
+            </button>
+            <Glyph label={`${id}, labelled`} />
+            <Glyph label={`${id}, large`} className="glyph-large" />
+          </div>
+        </Example>
+      ))
+    }
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .beside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .glyph-large {
+    --mc-icon-size: 3rem;
+  }
+  .alone {
+    --mc-icon-size: 1.5rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--mc-hairline);
+    border-radius: 999px;
+    background: var(--mc-card);
+    color: var(--mc-ink);
+  }
+</style>

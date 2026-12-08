@@ -9,3 +9,4 @@ browser/site/.astro
 browser/site/ROUTES.md
 sampler/public
 sampler/.astro
+test/expected/audience-icons.html
