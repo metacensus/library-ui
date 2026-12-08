@@ -13,7 +13,10 @@ export const shows = [
 export const rule =
   'A content glyph pictures what kind of content a thing is, code, research, regulation, funding or a partnership, at an icon size; use AudienceIcon for whom it is for, and an icon for an action.'
 
-const glyphs = shows.map((id) => ({ id, Glyph: library[id] }))
+const glyphs = shows.map((id) => ({
+  id,
+  Glyph: (library as unknown as Record<string, typeof library.CodeGlyph>)[id]!,
+}))
 ---
 
 <CataloguePage shows={shows} rule={rule} props="label; className">
