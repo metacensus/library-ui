@@ -68,17 +68,6 @@ export function Dialog({
     }
   }, [open])
 
-  // Chromium ignores a second cancelled `cancel` when the reader has done
-  // nothing in between, so while busy Escape is stopped before it gets there.
-  useEffect(() => {
-    if (!busy) return
-    const hold = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') event.preventDefault()
-    }
-    document.addEventListener('keydown', hold, true)
-    return () => document.removeEventListener('keydown', hold, true)
-  }, [busy])
-
   const closed = () => {
     const back = opener.current
     opener.current = null
@@ -108,6 +97,13 @@ export function Dialog({
       aria-labelledby={title !== undefined ? headingId : undefined}
       aria-label={label}
       aria-busy={busy || undefined}
+      // Chromium ignores a second cancelled `cancel` when the reader has done
+      // nothing in between, so while busy Escape's default is stopped here, on
+      // the way up: a handler inside, such as SearchInput's clear, runs first.
+      onKeyDown={(e) => {
+        props.onKeyDown?.(e)
+        if (busy && e.key === 'Escape') e.preventDefault()
+      }}
       onCancel={(e) => {
         props.onCancel?.(e)
         if (busy) e.preventDefault()

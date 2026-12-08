@@ -55,27 +55,24 @@ export function Field({
   children: ReactNode
 }) {
   const id = useId()
+  const described = description != null && description !== false
   const state = {
     id,
     errorId: `${id}-error`,
-    descriptionId: description ? `${id}-description` : undefined,
+    descriptionId: described ? `${id}-description` : undefined,
     invalid: Boolean(error),
   }
   const [first, ...rest] = Children.toArray(children)
   return (
     <FieldContext.Provider value={state}>
       <div className={cn('mc-field', className)}>
-        {description ? (
-          <>
-            {first}
-            <p id={state.descriptionId} className="mc-field-description">
-              {description}
-            </p>
-            {rest}
-          </>
-        ) : (
-          children
+        {first}
+        {described && (
+          <p id={state.descriptionId} className="mc-field-description">
+            {description}
+          </p>
         )}
+        {rest}
         {error && <FieldError id={state.errorId}>{error}</FieldError>}
       </div>
     </FieldContext.Provider>

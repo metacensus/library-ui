@@ -289,3 +289,34 @@ test('a described Field names its control by its label and describes it by its h
     ).toEqual([])
   }
 })
+
+test('turning a Field’s description on and off keeps the control’s value and focus', async ({
+  page,
+}) => {
+  const render = (description?: string) =>
+    page.evaluate((description) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h(ui.Field, {
+            description,
+            children: [
+              h(ui.Label, { key: 'label' }, 'Name'),
+              h(ui.Input, { key: 'control' }),
+            ],
+          }),
+        ),
+      )
+    }, description)
+  await render()
+  const name = page.getByLabel('Name')
+  await name.focus()
+  await page.keyboard.type('Ada')
+  for (const description of ['Hint', undefined]) {
+    await render(description)
+    await expect(name).toBeFocused()
+    await expect(name).toHaveValue('Ada')
+  }
+})

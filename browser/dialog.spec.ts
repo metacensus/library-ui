@@ -9,12 +9,13 @@ type Opts = {
   closeControl?: boolean
   backdropClose?: boolean
   busy?: boolean
+  search?: boolean
 }
 
 /** Mounts a page with a trigger and a Dialog whose `onClose` is logged and
  *  closes it, as a parent would. */
 async function show(page: Page, opts: Opts) {
-  await page.evaluate((opts) => {
+  await page.evaluate(({ search, ...opts }) => {
     const { ui, h, mount } = window.harness
     window.calls = []
     const render = (open: boolean, extra?: object) =>
@@ -41,6 +42,8 @@ async function show(page: Page, opts: Opts) {
             } as never,
             h('p', null, 'Body'),
             h('input', { id: 'inside', 'aria-label': 'Inside' }),
+            search &&
+              h(ui.SearchInput, { label: 'Filter', defaultValue: 'ab' }),
           ),
         ),
       )
@@ -232,3 +235,33 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(dialog(page)).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
+
+test('while busy a SearchInput inside still clears on Escape, then Escape is held', async ({
+  page,
+}) => {
+  await show(page, { open: true, title: 'Note', busy: true, search: true })
+  const filter = page.getByRole('searchbox', { name: 'Filter' })
+  await filter.focus()
+  await page.keyboard.press('Escape')
+  await expect(filter).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeVisible()
+  await expect.poll(() => calls(page)).toBe(0)
+})
+
+test('a closed Dialog left busy does not take Escape from the page', async ({
+  page,
+}) => {
+  await show(page, { open: false, title: 'Note', busy: true })
+  await page.evaluate(() => {
+    ;(window as unknown as { seen: boolean[] }).seen = []
+    document.addEventListener('keydown', (e) =>
+      (window as unknown as { seen: boolean[] }).seen.push(e.defaultPrevented),
+    )
+  })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Escape')
+  expect(
+    await page.evaluate(() => (window as unknown as { seen: boolean[] }).seen),
+  ).toEqual([false])
+})

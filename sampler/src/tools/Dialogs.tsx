@@ -60,6 +60,7 @@ export function Busy() {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const save = () => {
+    if (busy) return
     setBusy(true)
     setTimeout(() => setBusy(false), 2000)
   }
@@ -75,7 +76,7 @@ export function Busy() {
         onClose={() => setOpen(false)}
       >
         <p>While Save runs, nothing closes this.</p>
-        <Button onClick={save} disabled={busy}>
+        <Button onClick={save} aria-disabled={busy || undefined}>
           Save
         </Button>
       </Dialog>
