@@ -7,6 +7,8 @@ type Opts = {
   title?: string
   label?: string
   closeControl?: boolean
+  backdropClose?: boolean
+  busy?: boolean
 }
 
 /** Mounts a page with a trigger and a Dialog whose `onClose` is logged and
@@ -15,7 +17,7 @@ async function show(page: Page, opts: Opts) {
   await page.evaluate((opts) => {
     const { ui, h, mount } = window.harness
     window.calls = []
-    const render = (open: boolean) =>
+    const render = (open: boolean, extra?: object) =>
       mount(
         h(
           'main',
@@ -30,6 +32,7 @@ async function show(page: Page, opts: Opts) {
             ui.Dialog,
             {
               ...opts,
+              ...extra,
               open,
               onClose: () => {
                 window.calls.push(['close'])
@@ -158,4 +161,74 @@ for (const scheme of ['light', 'dark'] as const)
     )
     await show(page, { open: true, title: 'Note' })
     await expectFloats(dialog(page), scheme)
+  })
+
+const rerender = (page: Page, open: boolean, opts: Partial<Opts>) =>
+  page.evaluate(
+    ([o, x]) =>
+      (
+        window as unknown as {
+          rerender: (open: boolean, opts: object) => Promise<void>
+        }
+      ).rerender(o as boolean, x as object),
+    [open, opts] as const,
+  )
+
+test('with backdropClose false a press on the backdrop does nothing and Escape still closes it', async ({
+  page,
+}) => {
+  await show(page, { open: true, title: 'Note', backdropClose: false })
+  await page.mouse.click(2, 2)
+  await expect(dialog(page)).toBeVisible()
+  await expect.poll(() => calls(page)).toBe(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('while busy nothing the reader does closes it, and focus stays inside', async ({
+  page,
+}) => {
+  await show(page, { open: true, title: 'Note', busy: true })
+  await page.locator('#inside').focus()
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape')
+  await page.mouse.click(2, 2)
+  const close = page.getByRole('button', { name: 'Close' })
+  await close.click({ force: true })
+  await expect(dialog(page)).toBeVisible()
+  await expect.poll(() => calls(page)).toBe(0)
+  await expect(close).toHaveAttribute('aria-disabled', 'true')
+  await expect(dialog(page)).toHaveAttribute('aria-busy', 'true')
+  await close.focus()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#inside')).toBeFocused()
+  await expect(page.locator('#opener')).not.toBeFocused()
+})
+
+test('when busy ends the lock lifts and Escape closes it, returning focus to the opener', async ({
+  page,
+}) => {
+  await show(page, { open: false, title: 'Note' })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await rerender(page, true, { busy: true })
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeVisible()
+  await rerender(page, true, { busy: false })
+  await expect(dialog(page)).not.toHaveAttribute('aria-busy')
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`it passes axe while busy in ${scheme}`, async ({ page }) => {
+    await page.evaluate(
+      (s) => document.documentElement.classList.add(s),
+      scheme,
+    )
+    await show(page, { open: true, title: 'Note', busy: true })
+    await expect(dialog(page)).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })

@@ -483,6 +483,31 @@ test('a Dialog renders closed on the server, named by its title or label', () =>
   )
 })
 
+test('a busy Dialog is aria-busy with its close control aria-disabled, and neither shows otherwise', () => {
+  const busy = renderToString(
+    h(ui.Dialog, { open: false, onClose() {}, title: 'Note', busy: true }),
+  )
+  assert.match(busy, /<dialog[^>]* aria-busy="true"/)
+  assert.match(busy, /<button[^>]* aria-disabled="true"/)
+  const idle = renderToString(
+    h(ui.Dialog, { open: false, onClose() {}, title: 'Note' }),
+  )
+  assert.doesNotMatch(idle, /aria-busy|aria-disabled/)
+})
+
+test('a Dialog puts no attribute of its own for backdropClose or busy on the dialog', () => {
+  const html = renderToString(
+    h(ui.Dialog, {
+      open: false,
+      onClose() {},
+      title: 'Note',
+      backdropClose: false,
+      busy: false,
+    }),
+  )
+  assert.doesNotMatch(html, /backdrop|busy/i)
+})
+
 test('a ConfirmDialog renders closed on the server as an alertdialog named by its title and described by its body, with no close control', () => {
   const html = renderToString(
     h(
@@ -1595,6 +1620,33 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes(`for="${id}"`))
   assert.ok(html.includes(`aria-describedby="${id}-error"`))
   assert.ok(html.includes('aria-invalid="true"'))
+})
+
+test('a Field puts its description between the label and the control, and before the error', () => {
+  const field = (props, control = h(ui.Input)) =>
+    renderToString(h(ui.Field, props, h(ui.Label, null, 'N'), control))
+  const html = field({ description: 'Hint' })
+  const id = /<input[^>]* id="([^"]+)"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(
+    html,
+    new RegExp(
+      `</label><p id="${id}-description" class="mc-field-description">Hint</p><input`,
+    ),
+  )
+  assert.ok(html.includes(`aria-describedby="${id}-description"`))
+  assert.ok(
+    field({ description: 'Hint', error: 'Bad' }).includes(
+      `aria-describedby="${id}-description ${id}-error"`,
+    ),
+  )
+  assert.ok(
+    field(
+      { description: 'Hint' },
+      h(ui.Input, { 'aria-describedby': 'own' }),
+    ).includes(`aria-describedby="${id}-description own"`),
+  )
+  assert.doesNotMatch(field({}), /-description|mc-field-description/)
 })
 
 test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {

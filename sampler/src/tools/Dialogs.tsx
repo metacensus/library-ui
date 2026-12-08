@@ -13,6 +13,10 @@ const CASES = [
     props: { title: 'No close button', closeControl: false },
   },
   {
+    name: 'backdropClose false',
+    props: { title: 'Backdrop does nothing', backdropClose: false },
+  },
+  {
     name: 'sized by className',
     props: { title: 'Narrow', className: 'sampler-narrow' },
   },
@@ -48,6 +52,33 @@ export default function Dialogs() {
           <p>Escape or a press on the backdrop closes it.</p>
         </Dialog>
       ))}
+    </div>
+  )
+}
+
+export function Busy() {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const save = () => {
+    setBusy(true)
+    setTimeout(() => setBusy(false), 2000)
+  }
+  return (
+    <div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <Dialog
+        title="Save the record"
+        open={open}
+        busy={busy}
+        onClose={() => setOpen(false)}
+      >
+        <p>While Save runs, nothing closes this.</p>
+        <Button onClick={save} disabled={busy}>
+          Save
+        </Button>
+      </Dialog>
     </div>
   )
 }

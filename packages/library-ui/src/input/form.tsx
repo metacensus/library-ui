@@ -1,4 +1,5 @@
 import {
+  Children,
   createContext,
   forwardRef,
   useContext,
@@ -12,7 +13,12 @@ import {
 } from 'react'
 import { cn } from '../ground/cn.js'
 
-type FieldState = { id: string; errorId: string; invalid: boolean }
+type FieldState = {
+  id: string
+  errorId: string
+  descriptionId?: string
+  invalid: boolean
+}
 
 const FieldContext = createContext<FieldState | null>(null)
 
@@ -24,30 +30,52 @@ export function useControl(props: {
   'aria-invalid'?: InputHTMLAttributes<HTMLInputElement>['aria-invalid']
 }) {
   const field = useContext(FieldContext)
+  const own =
+    props['aria-describedby'] ?? (field?.invalid ? field.errorId : undefined)
   return {
     id: props.id ?? field?.id,
-    'aria-describedby':
-      props['aria-describedby'] ?? (field?.invalid ? field.errorId : undefined),
+    'aria-describedby': field?.descriptionId
+      ? [field.descriptionId, own].filter(Boolean).join(' ')
+      : own,
     'aria-invalid': props['aria-invalid'] ?? (field?.invalid || undefined),
   }
 }
 
-/** One labelled control and its error. Label and control find each other. */
+/** One labelled control, its description and its error. Label and control find
+ *  each other. The description sits after the first child, the label. */
 export function Field({
   error,
+  description,
   className,
   children,
 }: {
   error?: ReactNode
+  description?: ReactNode
   className?: string
   children: ReactNode
 }) {
   const id = useId()
-  const state = { id, errorId: `${id}-error`, invalid: Boolean(error) }
+  const state = {
+    id,
+    errorId: `${id}-error`,
+    descriptionId: description ? `${id}-description` : undefined,
+    invalid: Boolean(error),
+  }
+  const [first, ...rest] = Children.toArray(children)
   return (
     <FieldContext.Provider value={state}>
       <div className={cn('mc-field', className)}>
-        {children}
+        {description ? (
+          <>
+            {first}
+            <p id={state.descriptionId} className="mc-field-description">
+              {description}
+            </p>
+            {rest}
+          </>
+        ) : (
+          children
+        )}
         {error && <FieldError id={state.errorId}>{error}</FieldError>}
       </div>
     </FieldContext.Provider>

@@ -1846,6 +1846,11 @@
     color: var(--mc-ink);
     font-weight: 500;
   }
+  .mc-field-description {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
   .mc-control {
     box-sizing: border-box;
     width: 100%;
