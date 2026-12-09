@@ -1,13 +1,10 @@
 import { z } from 'zod'
 import type { ContributorFlavor } from '@metacensus/library-ui'
 import type { Person } from '../../../server/model'
+import { ROLES as SEED_ROLES } from '../../../server/seed'
 
-export const ROLES: Person['role'][] = [
-  'Lead reviewer',
-  'Extractor',
-  'Methodologist',
-  'Statistician',
-]
+/** The seed lists Extractor twice to weight it. */
+export const ROLES: Person['role'][] = [...new Set(SEED_ROLES)]
 
 export const FLAVORS: { value: ContributorFlavor; label: string }[] = [
   { value: 'quantitative', label: 'Quantitative science' },
@@ -24,7 +21,7 @@ export const inviteSchema = z.object({
     .toLowerCase()
     .pipe(z.email('Enter an email address, such as name@example.org.')),
   role: z.enum(ROLES),
-  flavor: z.enum(['quantitative', 'engineering', 'both']),
+  flavor: z.enum(FLAVORS.map(({ value }) => value)),
   bio: z.string().trim(),
 })
 

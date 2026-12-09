@@ -117,7 +117,12 @@ export type ProtocolVersion = Stamp & {
 }
 
 /** What the desk toasts when it happens. */
-export type Notify = 'threads' | 'disagreements'
+export const NOTIFY = ['threads', 'disagreements'] as const
+export type Notify = (typeof NOTIFY)[number]
+
+/** The kinds of a stored set that the desk knows. */
+export const known = (stored: string[]) =>
+  NOTIFY.filter((kind) => stored.includes(kind))
 
 export type Db = {
   me: Person['id']

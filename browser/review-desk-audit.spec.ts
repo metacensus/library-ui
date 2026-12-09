@@ -11,10 +11,12 @@ import {
 test.use({ baseURL })
 
 const first = 't-1'
-const card = (page: Page, text: string | RegExp) =>
-  page.getByRole('listitem').filter({ hasText: text })
 const showIn = (page: Page, text: string | RegExp) =>
-  card(page, text).getByRole('button', { name: 'Show in the paper' }).first()
+  page
+    .getByRole('listitem')
+    .filter({ hasText: text })
+    .getByRole('button', { name: 'Show in the paper' })
+    .first()
 
 test.describe('the audit screen', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))

@@ -293,34 +293,27 @@ const sources = (dir) =>
     .map((file) => join(root, dir, file))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-const OURS = String.raw`@metacensus\/library-ui(?:-astro)?(?:\/[^'"?]*)?`
+const OURS = String.raw`@metacensus\/library-ui(?:-astro)?(?=['"/?])(?:\/[^'"?]*)?`
 const USES = new RegExp(
-  String.raw`\b(import|export)\s+(type\s+)?(?:([^;'"]*?)\s+from\s+)?['"](${OURS})` +
-    String.raw`|\bimport\(\s*['"](${OURS})` +
-    String.raw`|@import\s+(?:url\()?['"](${OURS})`,
+  String.raw`\b(import|export)\s+(type\s+)?(?:([^;'"]*?)\s+from\s+)?['"](${OURS})`,
   'g',
 )
 
 /** What a source takes from either package, spelled as `published` spells it:
  *  `names` are bindings like `pdf/PdfReader` and files like `pdf.css`, and
- *  `wholes` are the entries imported as a namespace or at run time. Comments
- *  and type-only imports take nothing. */
+ *  `wholes` are the entries taken whole, by a `*` clause. Comments and
+ *  type-only imports take nothing. */
 function used(text) {
   const source = text
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:'"\w])\/\/.*$/gm, '$1')
   const names = new Set()
   const wholes = new Set()
-  for (const [, , type, clause = '', from, dynamic, css] of source.matchAll(
-    USES,
-  )) {
+  for (const [, , type, clause = '', from] of source.matchAll(USES)) {
     if (type) continue
-    const sub = (from ?? dynamic ?? css).replace(
-      /^@metacensus\/library-ui(?:-astro)?\/?/,
-      '',
-    )
+    const sub = from.replace(/^@metacensus\/library-ui(?:-astro)?\/?/, '')
     if (sub.includes('.')) names.add(sub)
-    else if (dynamic || css || /\*\s*as\b/.test(clause)) wholes.add(sub)
+    else if (clause.includes('*')) wholes.add(sub)
     for (const binding of clause.match(/\{([^}]*)\}/)?.[1].split(',') ?? []) {
       const bare = binding.trim()
       if (!bare || /^type\s/.test(bare)) continue
@@ -332,6 +325,34 @@ function used(text) {
   return { names, wholes }
 }
 
+test('used reads what a source takes from either package', () => {
+  const lib = '@metacensus/library-ui'
+  const take = (source) => {
+    const { names, wholes } = used(source)
+    return { names: [...names].sort(), wholes: [...wholes].sort() }
+  }
+  const cases = [
+    [`import { A, B as C } from '${lib}'`, ['A', 'B'], []],
+    [`import type { A } from '${lib}'`, [], []],
+    [`import { type A, B } from '${lib}'`, ['B'], []],
+    [`import { A } from "${lib}"`, ['A'], []],
+    [`import { PdfReader } from '${lib}/pdf'`, ['pdf/PdfReader'], []],
+    [`import '${lib}/pdf.css'`, ['pdf.css'], []],
+    [`import { A } from '${lib}-astro'`, ['A'], []],
+    [`export { X } from '${lib}'`, ['X'], []],
+    [`import * as x from '${lib}/pdf'`, [], ['pdf']],
+    [`export * from '${lib}/pdf'`, [], ['pdf']],
+    [`export * as x from '${lib}/pdf'`, [], ['pdf']],
+    [`import { A } from '${lib}x'`, [], []],
+    [`import { A } from '${lib}-astrox'`, [], []],
+    [`// import { A } from '${lib}'`, [], []],
+    [`/* import { A } from '${lib}' */`, [], []],
+  ]
+  for (const [source, names, wholes] of cases) {
+    assert.deepEqual(take(source), { names, wholes }, source)
+  }
+})
+
 test('every exported element is used by Review desk or listed as catalog-only', async () => {
   const exportedElements = new Set(
     (
@@ -341,12 +362,7 @@ test('every exported element is used by Review desk or listed as catalog-only', 
     ).flat(),
   )
   const app = [
-    ...[...sources('sampler/src/review-desk')].map(({ source }) => source),
-    ...readdirSync(join(root, 'sampler/src/review-desk'), { recursive: true })
-      .filter((file) => file.endsWith('.css'))
-      .map((file) =>
-        readFileSync(join(root, 'sampler/src/review-desk', file), 'utf8'),
-      ),
+    ...sources('sampler/src/review-desk').map(({ source }) => source),
     readFileSync(join(root, 'sampler/src/pages/app/index.astro'), 'utf8'),
   ].map(used)
   const entryOf = (name) => name.slice(0, Math.max(name.lastIndexOf('/'), 0))
