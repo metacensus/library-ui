@@ -33,8 +33,12 @@ async function mount(page: Page, opts: Opts = {}) {
             h('h1', null, 'People'),
             h(ui.Button, { variant: 'secondary' }, 'Plain'),
             h(
-              'button',
-              { id: 'drawer-opener', onClick: () => void render('drawer') },
+              ui.Button,
+              {
+                id: 'drawer-opener',
+                variant: 'secondary',
+                onClick: () => void render('drawer'),
+              },
               'Open drawer',
             ),
             h(
