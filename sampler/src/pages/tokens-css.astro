@@ -8,10 +8,10 @@ export const shows = ['tokens.css']
 export const rule =
   'tokens.css defines the --mc- custom properties every element reads, for light and dark; take a colour, shadow, radius or font from it, and treat a literal value as a token missing from it.'
 
-// The `:root` block of tokens.css, read as it is written: a comment on its own
+// The palette and the roles of tokens.css, up to the scope rules, read as written: a comment on its own
 // opens a group, and a declaration takes the comment that ends its line. A
 // declaration before any comment sits in a group with no title.
-const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n}'))
+const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n.dark {'))
 type Group = { title: string; tokens: { name: string; value: string; note?: string }[] }
 const groups: Group[] = []
 for (const [, title, name, value, note] of root.matchAll(
@@ -65,6 +65,23 @@ for (const [, title, name, value, note] of root.matchAll(
         </Example>
       ))
     }
+    <Example id="scope" title="A scope on the other ground">
+      <p class="note">
+        <code>.light</code> or <code>.dark</code> on an element gives its subtree
+        that scheme's roles, and it holds in this page, whose CSS a build has
+        lowered. A rule of your own that only sets <code>color-scheme</code> would
+        not.
+      </p>
+      {
+        (['dark', 'light'] as const).map((ground) => (
+          <Ground ground={ground}>
+            <div class={`scope ${ground === 'dark' ? 'light' : 'dark'}`}>
+              A {ground === 'dark' ? 'light' : 'dark'} scope on the {ground} ground
+            </div>
+          </Ground>
+        ))
+      }
+    </Example>
   </Fragment>
 </CataloguePage>
 
@@ -80,6 +97,12 @@ for (const [, title, name, value, note] of root.matchAll(
     gap: 0.125rem;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+  .scope {
+    padding: 1rem;
+    background: var(--mc-card);
+    color: var(--mc-ink);
+    border: 1px solid var(--mc-hairline);
   }
   .tile .swatch {
     height: 4rem;

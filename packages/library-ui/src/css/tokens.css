@@ -1,6 +1,8 @@
 /* MetaCensus brand tokens: the palette by name, the roles over it, the shapes.
    Roles resolve light or dark by `color-scheme`: the OS setting by default,
-   `.dark` or `.light` on any element to override its subtree. */
+   `.dark` or `.light` on any element to override its subtree, which holds after
+   a build lowers `light-dark()`; a rule of your own that sets `color-scheme`
+   does not. */
 
 :root {
   color-scheme: light dark;
@@ -24,7 +26,11 @@
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
   --mc-white: #fff;
   --mc-night: #121318; /* the dark ground */
+}
 
+:root,
+.dark,
+.light {
   /* Roles. */
   --mc-ground: light-dark(var(--mc-white), var(--mc-night));
   --mc-card: light-dark(
