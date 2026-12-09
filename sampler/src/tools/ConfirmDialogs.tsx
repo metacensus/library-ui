@@ -47,3 +47,22 @@ export function Step({ danger }: { danger?: boolean }) {
     </div>
   )
 }
+
+/** A step that cannot go ahead: a ConfirmDialog with no confirm, one button. */
+export function Refused() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Delete panel
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title="This panel can't be deleted"
+        onCancel={() => setOpen(false)}
+      >
+        <p>Two surveys still use it. Remove it from them first.</p>
+      </ConfirmDialog>
+    </>
+  )
+}

@@ -4,6 +4,13 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { LoadingState } from '@metacensus/library-ui'
 import { expectSaidInWords } from './rules/words'
+import type { RefObject } from 'react'
+
+/** Compile-only: `ref` is typed for Notice's div, which ErrorState is. */
+export function typeChecks(ui: typeof window.harness.ui) {
+  const divRef = { current: null } as RefObject<HTMLDivElement | null>
+  ui.Notice({ ref: divRef, children: 'Saved.' })
+}
 
 test.beforeEach(async ({ page, javaScriptEnabled }) => {
   if (!javaScriptEnabled) return

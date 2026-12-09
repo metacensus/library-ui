@@ -193,7 +193,8 @@
 
   /* PageHeader: a task page's crumbs, heading, status, description and
      actions. Below 36rem of its own width the actions drop under the
-     description and the status under the title. */
+     description and the status under the title; above it, actions too wide
+     to sit beside the title wrap under it. */
   .mc-page-header {
     container-type: inline-size;
   }
@@ -248,18 +249,19 @@
   @container (min-width: 36rem) {
     .mc-page-header-row {
       flex-direction: row;
+      flex-wrap: wrap;
       gap: 0.75rem 1.5rem;
       align-items: end;
       justify-content: space-between;
+    }
+    .mc-page-header-titles {
+      flex: 1 1 20rem;
     }
     .mc-page-header-title {
       flex-direction: row;
       flex-wrap: wrap;
       gap: 0.5rem 0.75rem;
       align-items: center;
-    }
-    .mc-page-header-actions {
-      flex-shrink: 0;
     }
   }
 

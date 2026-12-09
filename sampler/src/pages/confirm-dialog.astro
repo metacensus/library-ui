@@ -1,7 +1,7 @@
 ---
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import { Step } from '../tools/ConfirmDialogs.tsx'
+import { Refused, Step } from '../tools/ConfirmDialogs.tsx'
 
 export const shows = ['ConfirmDialog']
 export const rule =
@@ -19,6 +19,11 @@ export const rule =
     </Example>
     <Example id="danger" title="A step that cannot be undone, the confirm in danger">
       <Step danger client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="refused" title="A step that cannot go ahead, with one button">
+      <Refused client:load />
     </Example>
   </Fragment>
 </CataloguePage>

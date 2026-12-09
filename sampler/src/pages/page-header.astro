@@ -1,5 +1,5 @@
 ---
-import { Button, Chip, Menu, PageHeader } from '@metacensus/library-ui'
+import { Button, Chip, Menu, PageHeader, StatusLine } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import { Check } from '../controls/IconButtons.tsx'
 import { RoutedPageHeader } from '../controls/Routed.tsx'
@@ -91,6 +91,24 @@ const items = [
         </PageHeader>
       </div>
     </Example>
+    <Example id="wide-actions" title="With actions too wide to sit beside the title">
+      <div class="frame capped">
+        <PageHeader
+          level={2}
+          title="Severe toxicity by genotype"
+          breadcrumb={crumbs}
+          description="Check each genotype group against the paper, then approve."
+        >
+          <Chip slot="status" family="blue">In review</Chip>
+          <Fragment slot="actions">
+            <StatusLine state="done">Saved 2 minutes ago.</StatusLine>
+            <Button variant="secondary" href="#share">Share</Button>
+            <Button href="#approve">Approve</Button>
+            <span>3 of 12 checked</span>
+          </Fragment>
+        </PageHeader>
+      </div>
+    </Example>
   </Fragment>
 </CataloguePage>
 
@@ -102,5 +120,8 @@ const items = [
   }
   .narrow {
     max-width: 30rem;
+  }
+  .capped {
+    max-width: 42rem;
   }
 </style>

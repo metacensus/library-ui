@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
+import type { RefObject } from 'react'
+
+/** Compile-only: `ref` is typed for the outer div. */
+export function typeChecks(ui: typeof window.harness.ui) {
+  const divRef = { current: null } as RefObject<HTMLDivElement | null>
+  ui.StatusLine({ ref: divRef, state: 'idle', children: 'Saved.' })
+}
 
 type State = 'idle' | 'busy' | 'done' | 'failed'
 

@@ -5,31 +5,38 @@ import { Dialog } from './Dialog.js'
 
 type ConfirmDialogProps = {
   open: boolean
-  /** The question: "Send task 4 to QC?" It is the dialog's heading and name. */
+  /** The question, "Send task 4 to QC?", or, with no confirm, what cannot go
+   *  ahead: "This panel can't be deleted". The dialog's heading and name. */
   title: string
-  /** What will happen. It describes the dialog. */
+  /** What will happen, or why it cannot. It describes the dialog. */
   children: ReactNode
-  /** The step, in words: "Send to QC". */
-  confirmLabel: string
+  /** "Cancel" beside a confirm; "Close" when it is the only button. */
   cancelLabel?: string
-  /** The step destroys or discards: the confirm is Button's `danger`. */
-  danger?: boolean
-  onConfirm: () => void
-  /** Called by Cancel, Escape and a press on the backdrop. */
+  /** Called by Cancel (or the lone Close), Escape and a press on the backdrop. */
   onCancel: () => void
   className?: string
-}
+} & (
+  | {
+      /** The step, in words: "Send to QC". */
+      confirmLabel: string
+      /** The step destroys or discards: the confirm is Button's `danger`. */
+      danger?: boolean
+      onConfirm: () => void
+    }
+  | { confirmLabel?: undefined; danger?: undefined; onConfirm?: undefined }
+)
 
 /** A question before a step that cannot be taken back here: an `alertdialog`
- *  on `Dialog`, with Cancel and the confirm as its only buttons. Focus opens
- *  on Cancel, so a second Enter does not take the step. `open` is the
+ *  on `Dialog`, with Cancel and the confirm as its only buttons. With no
+ *  confirm it states a refusal, and Close is its only button. Focus opens on
+ *  the first button, so a second Enter does not take the step. `open` is the
  *  parent's truth: set it false in `onConfirm` and `onCancel`. */
 export function ConfirmDialog({
   open,
   title,
   children,
   confirmLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel = confirmLabel ? 'Cancel' : 'Close',
   danger = false,
   onConfirm,
   onCancel,
@@ -58,9 +65,11 @@ export function ConfirmDialog({
         <Button variant="secondary" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
+        {confirmLabel && (
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        )}
       </div>
     </Dialog>
   )

@@ -1,42 +1,60 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-const mount = async (page: Page, width?: string) => {
+const mount = async (page: Page, width?: string, wide = false) => {
   await page.goto('/')
-  await page.evaluate((width) => {
-    const { ui, h, mount } = window.harness
-    const header = h(ui.PageHeader, {
-      title: 'Severe toxicity by genotype',
-      breadcrumb: [
-        { href: '#studies', label: 'Studies' },
-        { href: '#task-list', label: 'Tasks' },
-      ],
-      status: h(ui.Chip, { family: 'blue' }, 'In review'),
-      description:
-        'Check each genotype group against the paper before you approve.',
-      actions: [
+  await page.evaluate(
+    ([width, wide]) => {
+      const { ui, h, mount } = window.harness
+      const header = h(ui.PageHeader, {
+        title: 'Severe toxicity by genotype',
+        breadcrumb: [
+          { href: '#studies', label: 'Studies' },
+          { href: '#task-list', label: 'Tasks' },
+        ],
+        status: h(ui.Chip, { family: 'blue' }, 'In review'),
+        description:
+          'Check each genotype group against the paper before you approve.',
+        actions: wide
+          ? [
+              h(ui.StatusLine, {
+                key: 's',
+                state: 'done',
+                children: 'Saved 2 minutes ago.',
+              }),
+              h(
+                ui.Button,
+                { key: 'a', variant: 'secondary', href: '#share' },
+                'Share',
+              ),
+              h(ui.Button, { key: 'p', href: '#approve' }, 'Approve'),
+              h('span', { key: 'c' }, '3 of 12 checked'),
+            ]
+          : [
+              h(
+                ui.Button,
+                { key: 'a', variant: 'secondary', href: '#share' },
+                'Share',
+              ),
+              h(ui.Menu, {
+                key: 'm',
+                trigger: 'More',
+                items: [{ id: 'archive', label: 'Archive' }],
+              }),
+              h(ui.Button, { key: 'p', href: '#approve' }, 'Approve'),
+            ],
+      })
+      return mount(
         h(
-          ui.Button,
-          { key: 'a', variant: 'secondary', href: '#share' },
-          'Share',
+          'main',
+          null,
+          width ? h('div', { style: { width } }, header) : header,
+          h('a', { href: '#after' }, 'After'),
         ),
-        h(ui.Menu, {
-          key: 'm',
-          trigger: 'More',
-          items: [{ id: 'archive', label: 'Archive' }],
-        }),
-        h(ui.Button, { key: 'p', href: '#approve' }, 'Approve'),
-      ],
-    })
-    return mount(
-      h(
-        'main',
-        null,
-        width ? h('div', { style: { width } }, header) : header,
-        h('a', { href: '#after' }, 'After'),
-      ),
-    )
-  }, width)
+      )
+    },
+    [width, wide] as const,
+  )
   await expect(page.locator('.mc-page-header')).toBeVisible()
 }
 
@@ -125,6 +143,42 @@ test('at 375 px the actions wrap under the description and the page does not scr
     document.documentElement.clientWidth,
   ])
   expect(scroll).toBeLessThanOrEqual(client)
+})
+
+const overflow = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector('.mc-page-header')!
+    const root = document.documentElement
+    return {
+      header: header.scrollWidth - header.clientWidth,
+      page: root.scrollWidth - root.clientWidth,
+    }
+  })
+
+test('in a 40rem wrapper, actions too wide to sit beside the title wrap under it and nothing overflows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mount(page, '40rem', true)
+  expect(await top(page, '.mc-page-header-actions')).toBeGreaterThanOrEqual(
+    await bottom(page, '.mc-page-header-titles'),
+  )
+  const { header, page: sideways } = await overflow(page)
+  expect(header).toBeLessThanOrEqual(0)
+  expect(sideways).toBeLessThanOrEqual(0)
+})
+
+test('at 1280 px wide actions sit beside the title and nothing overflows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mount(page, undefined, true)
+  expect(await top(page, '.mc-page-header-actions')).toBeLessThan(
+    await bottom(page, '.mc-page-header-titles'),
+  )
+  const { header, page: sideways } = await overflow(page)
+  expect(header).toBeLessThanOrEqual(0)
+  expect(sideways).toBeLessThanOrEqual(0)
 })
 
 test('axe finds nothing in light or dark, every slot filled', async ({
