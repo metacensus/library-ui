@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
 import { expectSteadyWidth } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
-const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
+const harnessPort = Number(process.env.HARNESS_PORT ?? 5919)
+const sitePort = harnessPort + 1
 
 // The site renders Nav through Header.astro.
 test.use({ baseURL: `http://localhost:${sitePort}` })
@@ -146,4 +147,64 @@ test('the current link Nav marks says it is the current page in words', async ({
   await expect(
     expectSaidInWords(link(page, 'Research'), 'current'),
   ).rejects.toThrow(/said in words/)
+})
+
+test.describe('with a router, on the harness', () => {
+  test.use({ baseURL: `http://localhost:${harnessPort}` })
+
+  test('below 48rem a followed link closes the open Menu, by click or Enter, and a modifier click leaves it open', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Nav'),
+          h(ui.Nav, {
+            links: ['Why', 'Research'].map((label) => ({
+              href: `#${label.toLowerCase()}`,
+              label,
+              linkProps: {
+                onClick: (event: { preventDefault(): void }) => {
+                  event.preventDefault()
+                  calls.push([label])
+                },
+              },
+            })),
+          }),
+        ),
+      )
+    })
+    let loads = 0
+    page.on('load', () => loads++)
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    const links = page.locator('.mc-nav-links')
+    const open = () => nav.getByText('Menu', { exact: true }).click()
+    await open()
+    await expect(links).toBeVisible()
+    for (const modifier of ['ControlOrMeta', 'Shift'] as const) {
+      await nav
+        .getByRole('link', { name: 'Why' })
+        .click({ modifiers: [modifier] })
+      await expect(links).toBeVisible()
+    }
+    await nav.getByRole('link', { name: 'Why' }).click()
+    await expect(links).toBeHidden()
+    await open()
+    await nav.getByRole('link', { name: 'Research' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(links).toBeHidden()
+    expect(await page.evaluate(() => window.calls)).toEqual([
+      ['Why'],
+      ['Why'],
+      ['Why'],
+      ['Research'],
+    ])
+    expect(loads).toBe(0)
+  })
 })

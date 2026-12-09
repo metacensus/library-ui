@@ -57,7 +57,7 @@ test('a plain href is followed and the current section marked', async ({
   await expect(nav.getByRole('link')).toHaveCount(3)
   await expect(nav.getByRole('link', { name: 'Section 2' })).toHaveAttribute(
     'aria-current',
-    'true',
+    'page',
   )
   await nav.getByRole('link', { name: 'Section 3' }).click()
   await expect(page).toHaveURL(/#section-3$/)
@@ -77,7 +77,7 @@ test('a section’s linkProps route its click, its own href and current win, and
   )
   await expect(nav.getByRole('link', { name: 'Section 2' })).toHaveAttribute(
     'aria-current',
-    'true',
+    'page',
   )
   await expect(nav.getByRole('link', { name: 'Section 3' })).toHaveAttribute(
     'aria-current',
@@ -223,4 +223,37 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
     expect(rows[2]!.wrapLeft, `${width}px`).toBe(rows[2]!.labelLeft)
     expect(rows[2]!.height, `${width}px`).toBeGreaterThan(rows[0]!.height)
   }
+})
+
+test('below 48rem a followed link closes the open fold, by click or Enter, and a modifier click leaves it open', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mount(page, 3, true)
+  let loads = 0
+  page.on('load', () => loads++)
+  const nav = page.getByRole('navigation', { name: 'Sections' })
+  const panel = page.locator('.mc-rail-panel')
+  const open = () => nav.getByText('Sections', { exact: true }).click()
+  await open()
+  await expect(panel).toBeVisible()
+  for (const modifier of ['ControlOrMeta', 'Shift'] as const) {
+    await nav
+      .getByRole('link', { name: 'Section 1' })
+      .click({ modifiers: [modifier] })
+    await expect(panel).toBeVisible()
+  }
+  await nav.getByRole('link', { name: 'Section 1' }).click()
+  await expect(panel).toBeHidden()
+  await open()
+  await nav.getByRole('link', { name: 'Section 3' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(panel).toBeHidden()
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['section-1'],
+    ['section-1'],
+    ['section-1'],
+    ['section-3'],
+  ])
+  expect(loads).toBe(0)
 })

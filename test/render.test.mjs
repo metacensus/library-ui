@@ -621,10 +621,10 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
-    /<nav[^>]*aria-label="Sections".*aria-current="true"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
   )
-  assert.equal(html.match(/aria-current="true"/g).length, 1)
-  assert.deepEqual(currentLinks(html), ['Invites'])
+  assert.equal(html.match(/aria-current="page"/g).length, 2)
+  assert.deepEqual(currentLinks(html), ['People', 'Invites'])
   assert.equal(html.match(/<main/g).length, 1)
 })
 
@@ -2890,7 +2890,7 @@ test('the success Notice reads the purple tint fill and the accent ink, 4.5:1 in
 })
 
 test("the rail's current section reads the purple tint fill and the accent ink, 4.5:1 in light and dark", () => {
-  const rule = /\.mc-rail-links a\[aria-current='true'\] \{([^}]*)\}/.exec(
+  const rule = /\.mc-rail-links a\[aria-current='page'\] \{([^}]*)\}/.exec(
     styles,
   )[1]
   const fill = /background:\s*([^;]+);/.exec(rule)[1]

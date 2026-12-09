@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type MouseEvent } from 'react'
 import { cn } from '../../ground/cn.js'
 import type { LinkProps } from '../../ground/link.js'
 import { SteadyText } from '../../ground/SteadyText.js'
@@ -7,8 +7,26 @@ export type NavLink = {
   href: string
   label: string
   current?: boolean
-  /** A client router's props for the link; see `LinkProps`. */
   linkProps?: LinkProps
+}
+
+/** Closes a folded Nav or Rail when one of its links is followed in this tab,
+ *  as the page load after a plain link does. A click with a modifier, which
+ *  opens another tab or window, leaves the fold as it was. */
+export function closeFold(event: MouseEvent<HTMLElement>) {
+  if (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  if (!(event.target as Element).closest('a')) return
+  const toggle = event.currentTarget.querySelector<HTMLInputElement>(
+    ':scope > .mc-nav-toggle',
+  )
+  if (toggle) toggle.checked = false
 }
 
 /** Links in a row; on a narrow screen a Menu button opens them. The disclosure
@@ -24,7 +42,11 @@ export function Nav({
 }) {
   const id = useId()
   return (
-    <nav aria-label={label} className={cn('mc-nav', className)}>
+    <nav
+      aria-label={label}
+      className={cn('mc-nav', className)}
+      onClick={closeFold}
+    >
       <input id={id} type="checkbox" className="mc-nav-toggle" />
       <label htmlFor={id} className="mc-nav-menu">
         Menu

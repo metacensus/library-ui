@@ -301,7 +301,7 @@
   .mc-rail-links a:hover {
     color: var(--mc-ink-accent);
   }
-  .mc-rail-links a[aria-current='true'] {
+  .mc-rail-links a[aria-current='page'] {
     border-inline-start-color: var(--mc-line-accent);
     background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
