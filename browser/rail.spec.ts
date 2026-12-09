@@ -87,15 +87,19 @@ test('a section’s linkProps route its click, its own href and current win, and
 
 test('at 375px the page does not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  for (const routed of [false, true]) {
-    await mount(page, 12, routed)
+  for (const [routed, icons] of [
+    [false, false],
+    [true, false],
+    [false, true],
+  ] as const) {
+    await mount(page, 12, routed, icons)
     expect(
       await page.evaluate(
         () =>
           document.documentElement.scrollWidth >
           document.documentElement.clientWidth,
       ),
-      `routed ${routed}`,
+      `routed ${routed}, icons ${icons}`,
     ).toBe(false)
   }
 })
@@ -141,18 +145,15 @@ test('an icon is hidden from readers, so each link is named by its label', async
 }) => {
   await mount(page, 3, false, true)
   const nav = page.getByRole('navigation', { name: 'Sections' })
-  for (const n of [1, 2, 3]) {
-    await expect(
-      nav.getByRole('link', { name: `Section ${n}`, exact: n < 3 }),
-    ).toHaveCount(1)
+  for (const name of [
+    'Section 1',
+    'Section 2',
+    'Section 3, whose long label wraps onto a second line',
+  ]) {
+    await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(1)
   }
   await expect(nav.getByRole('img')).toHaveCount(0)
-  await expect(nav.locator('.mc-rail-icon')).toHaveCount(3)
-  for (const hidden of await nav
-    .locator('.mc-rail-icon')
-    .evaluateAll((s) => s.map((e) => e.getAttribute('aria-hidden')))) {
-    expect(hidden).toBe('true')
-  }
+  await expect(nav.locator('.mc-rail-icon[aria-hidden="true"]')).toHaveCount(3)
 })
 
 test('an icon takes its link’s ink at rest, current and hovered, in light and dark', async ({
@@ -197,9 +198,13 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
         const link = a.getBoundingClientRect()
         const range = document.createRange()
         range.selectNodeContents(a.lastChild!)
-        const line = range.getClientRects()[0]!
+        const lines = range.getClientRects()
+        const line = lines[0]!
         return {
           left: icon.left,
+          right: icon.right,
+          labelLeft: line.left,
+          wrapLeft: lines[1]?.left,
           centre: icon.top + icon.height / 2,
           top: line.top,
           bottom: line.bottom,
@@ -212,20 +217,10 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
       expect(r.centre, `${width}px`).toBeGreaterThanOrEqual(r.top)
       expect(r.centre, `${width}px`).toBeLessThanOrEqual(r.bottom)
     }
+    for (const r of rows) {
+      expect(r.labelLeft, `${width}px`).toBeGreaterThanOrEqual(r.right)
+    }
+    expect(rows[2]!.wrapLeft, `${width}px`).toBe(rows[2]!.labelLeft)
     expect(rows[2]!.height, `${width}px`).toBeGreaterThan(rows[0]!.height)
   }
-})
-
-test('at 375px the page does not scroll sideways with icons', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 800 })
-  await mount(page, 12, false, true)
-  expect(
-    await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth,
-    ),
-  ).toBe(false)
 })
