@@ -2,6 +2,14 @@ import { useId, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
 import type { NavLink } from './Nav.js'
 
+/** A `NavLink` that can also carry an icon before its label. */
+export type RailSection = NavLink & {
+  /** Decoration before the label, such as a library icon or glyph; it draws
+   *  in `currentColor`, so it takes the link's ink. Hidden from readers.
+   *  Give every section an icon or none. */
+  icon?: ReactNode
+}
+
 /** An app's sections down the side; the app marks the `current` one.
  *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
 export function Rail({
@@ -10,7 +18,7 @@ export function Rail({
   footer,
   className,
 }: {
-  sections: NavLink[]
+  sections: RailSection[]
   label?: string
   footer?: ReactNode
   className?: string
@@ -33,6 +41,11 @@ export function Rail({
                   section.current ? 'true' : section.linkProps?.['aria-current']
                 }
               >
+                {section.icon != null && section.icon !== false && (
+                  <span className="mc-rail-icon" aria-hidden="true">
+                    {section.icon}
+                  </span>
+                )}
                 {section.label}
               </a>
             </li>

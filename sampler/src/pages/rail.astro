@@ -1,5 +1,14 @@
 ---
-import { DisplayChoices, Rail } from '@metacensus/library-ui'
+import {
+  CodeGlyph,
+  DisplayChoices,
+  FundingGlyph,
+  PartnershipGlyph,
+  Rail,
+  RegulationGlyph,
+  ResearchGlyph,
+} from '@metacensus/library-ui'
+import { createElement as h } from 'react'
 import Example from '../components/Example.astro'
 import { RoutedRail } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
@@ -11,13 +20,26 @@ export const rule =
 const sections = ['People', 'Studies', 'Datasets', 'Reviews', 'Settings'].map(
   (label, i) => ({ href: `#${label.toLowerCase()}`, label, current: i === 1 }),
 )
+// An icon is a prop, so it is a React node, not Astro markup.
+const withIcons = [
+  { label: 'Research', Glyph: ResearchGlyph },
+  { label: 'Code', Glyph: CodeGlyph },
+  { label: 'Regulation', Glyph: RegulationGlyph },
+  { label: 'Funding', Glyph: FundingGlyph },
+  { label: 'Partnership', Glyph: PartnershipGlyph },
+].map(({ label, Glyph }) => ({
+  href: `#${label.toLowerCase()}`,
+  label,
+  current: label === 'Code',
+  icon: h(Glyph),
+}))
 const many = Array.from({ length: 12 }, (_, i) => ({
   href: `#section-${i + 1}`,
   label: `Section ${i + 1}`,
 }))
 ---
 
-<CataloguePage shows={shows} rule={rule} props="sections, label, footer, className; section current, linkProps">
+<CataloguePage shows={shows} rule={rule} props="sections, label, footer, className; section current, linkProps, icon">
   <Fragment slot="variants">
     <Example id="footer" title="DisplayChoices as its footer">
       <div class="frame">
@@ -31,6 +53,9 @@ const many = Array.from({ length: 12 }, (_, i) => ({
     </Example>
     <Example id="router" title="With a router">
       <div class="frame"><RoutedRail client:load /></div>
+    </Example>
+    <Example id="icons" title="With icons">
+      <div class="frame"><Rail sections={withIcons} /></div>
     </Example>
   </Fragment>
   <Fragment slot="states">

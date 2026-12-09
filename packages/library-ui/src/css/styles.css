@@ -304,6 +304,16 @@
     background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
   }
+  .mc-rail-links a:has(> .mc-rail-icon) {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .mc-rail-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    block-size: 1lh;
+  }
   .mc-rail-footer {
     margin-inline: 0.5rem;
     padding: 1rem 0.75rem;
