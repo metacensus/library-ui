@@ -85,14 +85,19 @@ function PaperSource({
   paper: string
   children: ReactNode
 }) {
-  const { href } = link(
+  const { href, linkProps } = link(
     useLinkProps({
       to: '/topics/$topic/papers/$paper',
       params: { topic, paper },
     }),
   )
   return (
-    <SourceRef evidence={evidence} subject={subject} href={href}>
+    <SourceRef
+      evidence={evidence}
+      subject={subject}
+      href={href}
+      linkProps={linkProps}
+    >
       {children}
     </SourceRef>
   )
@@ -124,8 +129,9 @@ export default function Summary() {
       {
         onSuccess: () => {
           toast.show({ title: next!.label, body: next!.said, tone: 'done' })
-          // Publishing leaves no step, so the button's focus has nowhere to stay.
-          if (stage === 'signed-off') state.current?.focus()
+          // The step's button was disabled while it saved, so the dialog's
+          // focus return found nothing: focus goes to where the result shows.
+          state.current?.focus()
         },
       },
     )

@@ -116,7 +116,8 @@ export type ProtocolVersion = Stamp & {
   criteria: string[]
 }
 
-export type Notify = 'votes' | 'threads' | 'disagreements' | 'stages'
+/** What the desk toasts when it happens. */
+export type Notify = 'threads' | 'disagreements'
 
 export type Db = {
   me: Person['id']

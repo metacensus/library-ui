@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { answering, baseURL, expectAccessible, screen } from './review-desk'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  screen,
+  sideways,
+  wcagTags,
+} from './review-desk'
 
 /** Compile-only: what will happen is required. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -163,19 +170,12 @@ for (const scheme of ['light', 'dark'] as const)
       await show(page, { open: true, danger })
       await expect(dialog(page)).toBeVisible()
       expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
+        (await new AxeBuilder({ page }).withTags(wcagTags).analyze())
+          .violations,
       ).toEqual([])
       await page.setViewportSize({ width: 375, height: 812 })
       expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth -
-            document.documentElement.clientWidth,
-        ),
+        await sideways(page),
         'the page scrolls sideways at 375px',
       ).toBeLessThanOrEqual(0)
     })

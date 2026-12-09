@@ -66,10 +66,7 @@ test.describe('when the server answers at once', () => {
     await expect(rows(page).first()).toBeVisible()
     for (const stage of await stages(page).getByRole('radio').all())
       await expect(stage).toBeAttached()
-    const edge = await stages(page).evaluate(
-      (el) => el.getBoundingClientRect().right,
-    )
-    expect(edge).toBeLessThanOrEqual(375)
+    await expect(stages(page)).toBeInViewport({ ratio: 1 })
     await stages(page).getByText('Voting').click()
     await expect(page).toHaveURL(/[?&]stage=voting/)
     await expectAccessible(page)

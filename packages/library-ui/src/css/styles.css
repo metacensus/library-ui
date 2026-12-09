@@ -2248,7 +2248,6 @@
     padding: 0;
     border: 0;
   }
-  /* More segments than the width holds wrap onto a further row. */
   .mc-segments {
     display: inline-flex;
     flex-wrap: wrap;

@@ -4,35 +4,13 @@ import {
   baseURL,
   expectAccessible,
   failNext,
+  records,
+  type Records,
   screen,
   settled,
 } from './review-desk'
 
 test.use({ baseURL })
-
-type Records = {
-  topics: { id: string; stages: { stage: string }[] }[]
-  papers: { id: string; topic: string; file?: string }[]
-  disagreements: { paper: string; resolved?: Record<string, unknown> }[]
-}
-
-/** Opens the app so the fake server writes its records, and reads them: the
- *  specs find a paper by its state, not by an id the seed could renumber. */
-async function records(page: Page): Promise<Records> {
-  await page.goto('/app/#/topics')
-  await expect(screen(page, 'topics')).toBeVisible()
-  await page.waitForFunction(() =>
-    Object.keys(sessionStorage).some((k) =>
-      k.startsWith('review-desk:records:'),
-    ),
-  )
-  return page.evaluate(() => {
-    const name = Object.keys(sessionStorage).find((k) =>
-      k.startsWith('review-desk:records:'),
-    )!
-    return JSON.parse(sessionStorage.getItem(name)!)
-  })
-}
 
 /** The address of a paper that `wanted` picks from the records. */
 async function paperWhere(
@@ -245,6 +223,39 @@ test.describe('the paper screen', () => {
     const other = db.topics.find((t) => t.id !== paper.topic)!
     await page.goto(`/app/#/topics/${other.id}/papers/${paper.id}`)
     await expect(screen(page, 'missing')).toBeVisible()
+  })
+})
+
+test.describe('the paper screen at 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 } })
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('a value opens the paper in a Drawer, and closing it returns focus to the value', async ({
+    page,
+  }) => {
+    await page.goto(
+      await paperWhere(
+        page,
+        (_, p) => p.file === '/evidence/evidence-paper.pdf',
+      ),
+    )
+    await expect(screen(page, 'paper')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'The paper' })).toHaveCount(0)
+    const value = section(page, 'Values read')
+      .getByRole('group', { name: 'Participants', exact: true })
+      .getByRole('button', { name: '1,284' })
+    await value.click()
+    const drawer = page.getByRole('dialog', { name: 'The paper' })
+    await expect(drawer).toBeVisible()
+    await expect(drawer.getByRole('figure')).toContainText(
+      '1,284 patients treated with capecitabine or 5-FU',
+    )
+    await expectAccessible(page)
+    await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+    await expect(value).toBeFocused()
+    await settled(page)
+    await expectAccessible(page)
   })
 })
 

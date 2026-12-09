@@ -12,6 +12,7 @@ import {
   type Stage,
   type Stamp,
 } from '../../../server/model'
+import { useAnnounce } from '../../../announce'
 import { nameOf } from '../../../server/people'
 import { resolveDisagreement } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
@@ -45,6 +46,7 @@ export default function Disagreements({
   const resolve = useWrite((db, { id, value, by, at }: Kept) =>
     resolveDisagreement(db, id, { value, by, at }),
   )
+  const announce = useAnnounce()
   const pair = (d: Disagreement) =>
     d.extractions.map((id) => reads.find((x) => x.id === id)!) as [
       Extraction,
@@ -103,13 +105,23 @@ export default function Disagreements({
             const d = open.find((o) => o.id === id)
             if (!d || !side) return
             const [a, b] = pair(d)
-            resolve.mutate({
-              id: d.id,
-              side,
-              value: (side === 'a' ? a : b).value,
-              by: me,
-              at: new Date().toISOString(),
-            })
+            resolve.mutate(
+              {
+                id: d.id,
+                side,
+                value: (side === 'a' ? a : b).value,
+                by: me,
+                at: new Date().toISOString(),
+              },
+              {
+                onSuccess: () =>
+                  void announce('disagreements', {
+                    title: 'Disagreement settled',
+                    body: `${FIELDS[d.field]}: ${(side === 'a' ? a : b).value}`,
+                    tone: 'done',
+                  }),
+              },
+            )
           }}
         />
       ) : (

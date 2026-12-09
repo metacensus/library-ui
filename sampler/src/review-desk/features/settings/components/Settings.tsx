@@ -15,10 +15,8 @@ import { useWrite } from '../../../server/useWrite'
 import { notifyQuery } from '../data/notify'
 
 const OPTIONS: { value: Notify; label: string }[] = [
-  { value: 'votes', label: 'Votes' },
   { value: 'threads', label: 'Threads' },
   { value: 'disagreements', label: 'Disagreements' },
-  { value: 'stages', label: 'Stage changes' },
 ]
 
 export default function Settings() {
