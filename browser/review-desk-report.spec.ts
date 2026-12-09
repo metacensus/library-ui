@@ -174,9 +174,11 @@ test.describe('the audit', () => {
     page,
   }) => {
     await page.goto('/app/#/topics/t-2/report')
-    await cannot(page).getByRole('link').first().click()
+    const link = cannot(page).getByRole('link').first()
+    await expect(link).toHaveAttribute('href', /\/papers\/pa-5$/)
+    await link.click()
     const paper = page.url().split('#')[1]!
-    const form = page.getByRole('group', { name: 'Extract a value' })
+    const form = page.getByRole('region', { name: 'Extract a value' })
     await form
       .getByLabel('Field')
       .selectOption({ label: 'Participants with the outcome' })
@@ -212,12 +214,15 @@ test.describe('the audit', () => {
         name: 'Show in the paper',
       })
       await opener.click()
+      // Off the PDF toolbar, so Escape closes the Drawer, not a Zoom tooltip.
+      await page.mouse.move(0, 0)
       const drawer = page.getByRole('dialog', { name: 'The paper' })
       await expect(drawer).toBeVisible()
       await expect(drawer).toContainText(claim)
       await settled(page)
       await expectAccessible(page)
-      await drawer.getByRole('button', { name: 'Close' }).click()
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+      await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()
       await expect(opener).toBeFocused()
     })

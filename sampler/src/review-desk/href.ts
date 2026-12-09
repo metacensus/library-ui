@@ -7,7 +7,6 @@ export function useHref() {
     router.history.createHref(router.buildLocation(to).href)
 }
 
-/** Builds the breadcrumb of a screen under a topic: Topics, then the topic. */
 export function useTopicTrail() {
   const href = useHref()
   return (topic: { id: string; title: string }) => [

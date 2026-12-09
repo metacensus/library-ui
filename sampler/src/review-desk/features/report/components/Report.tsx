@@ -155,8 +155,11 @@ export default function Report() {
           </p>
           <h2>What the papers found</h2>
           {findings.map(({ paper, claims }) => (
-            <div key={paper.id}>
-              <h3>{paper.title}</h3>
+            <section
+              key={paper.id}
+              aria-labelledby={`report-paper-${paper.id}`}
+            >
+              <h3 id={`report-paper-${paper.id}`}>{paper.title}</h3>
               {claims.length ? (
                 <p>
                   {claims.map((claim) => {
@@ -181,7 +184,7 @@ export default function Report() {
               ) : (
                 <p>Nothing has been extracted from this paper yet.</p>
               )}
-            </div>
+            </section>
           ))}
           {protocol && (
             <>
