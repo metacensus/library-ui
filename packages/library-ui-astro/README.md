@@ -8,7 +8,7 @@ Astro adapters for [`@metacensus/library-ui`](../library-ui). Each `.astro` comp
 npm install @metacensus/library-ui @metacensus/library-ui-astro
 ```
 
-Add `@astrojs/react`, a peer: the adapters render React components at build, with no `client:` directive. `Footer.astro` adds one module script, which plays the footer's lockup. `@metacensus/library-ui` is a peer at this package's own version, so a site holds one copy of it, the one it imports its components and CSS from.
+Add `@astrojs/react`, a peer: the adapters render React components at build, with no `client:` directive. `Footer.astro` adds one module script, which plays the footer's lockup. The script fails safe: where `script-src 'self'` blocks it inline, the lockup stays still. `@metacensus/library-ui` is a peer at this package's own version, so a site holds one copy of it, the one it imports its components and CSS from.
 
 ## Layout
 

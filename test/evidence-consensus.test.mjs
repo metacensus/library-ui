@@ -93,12 +93,14 @@ test('the sequence ends on the logo: the mark and the wordmark, slid home', () =
   })
 })
 
-test('the wordmark only moves forward', () => {
-  let previous = -1
-  for (const t of grid(RESOLVE_AT, RUN_MS, 5)) {
-    const { logo } = derive(t)
-    assert.ok(logo >= previous, `at ${t}ms`)
-    previous = logo
+test('the wordmark and the slide only move forward', () => {
+  for (const key of ['logo', 'slide']) {
+    let previous = -1
+    for (const t of grid(RESOLVE_AT, RUN_MS, 5)) {
+      const value = derive(t)[key]
+      assert.ok(value >= previous, `${key} at ${t}ms`)
+      previous = value
+    }
   }
 })
 

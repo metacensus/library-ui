@@ -2,9 +2,7 @@ import { useEffect, useRef } from 'react'
 import { LogoArrowMorph, MetaCensusWordmark } from './marks/Marks.js'
 import { playEvidenceConsensus } from './playEvidenceConsensus.js'
 
-/** The footer's lockup, which plays evidence becoming consensus and settles back
- *  into the brand once it scrolls into view. It renders as the lockup, and
- *  `playEvidenceConsensus` runs the clock. */
+/** The footer's lockup: renders at rest, and `playEvidenceConsensus` plays it. */
 export function EvidenceConsensus() {
   const root = useRef<HTMLSpanElement>(null)
   useEffect(() => playEvidenceConsensus(root.current!), [])
