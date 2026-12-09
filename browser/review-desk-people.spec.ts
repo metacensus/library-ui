@@ -3,6 +3,7 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
   settled,
 } from './review-desk'
@@ -98,8 +99,74 @@ test.describe('when the server answers at once', () => {
     await expect(invite(page).getByRole('alert')).toHaveText(
       'ada@example.org is already invited.',
     )
+    // The same address in another case is the same address.
+    await invite(page).getByLabel('Email').fill(' Ada@Example.org ')
+    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await expect(invite(page).getByRole('alert')).toHaveText(
+      'ada@example.org is already invited.',
+    )
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+  })
+
+  test('an invite that fails says so and keeps the form', async ({ page }) => {
+    await page.goto('/app/#/people')
+    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await settled(page)
+    await page.getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByLabel('Name').fill('Iris Specimen')
+    await invite(page).getByLabel('Email').fill('iris@example.org')
+    await failNext(page)
+    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await expect(invite(page).getByRole('alert')).toBeVisible()
+    await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
+    await expect(invite(page).getByLabel('Email')).toHaveValue(
+      'iris@example.org',
+    )
+    await invite(page).getByRole('button', { name: 'Close' }).click()
+    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+  })
+
+  test('a failed Save says so and keeps the choices', async ({ page }) => {
+    await page.goto('/app/#/settings')
+    const save = page.getByRole('button', { name: 'Save' })
+    // Nothing changed, nothing to save.
+    await expect(save).toBeDisabled()
+    await tellMe(page).getByRole('button', { name: 'Votes' }).click()
+    await expect(save).toBeEnabled()
+    await settled(page)
+    await failNext(page)
+    await save.click()
+    await expect(page.getByRole('alert')).toContainText(/\S/)
+    await expect(
+      tellMe(page).getByRole('button', { pressed: true }),
+    ).toHaveText(['Votes', 'Threads', 'Disagreements'])
+    await expect(save).toBeEnabled()
+  })
+
+  test('an invite in flight keeps its dialog open against Escape', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await settled(page)
+    await page.getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByLabel('Name').fill('Iris Specimen')
+    await invite(page).getByLabel('Email').fill('iris@example.org')
+    // The people are in; now the server turns slow, so the write waits.
+    await page.evaluate(() =>
+      sessionStorage.setItem(
+        'review-desk:server',
+        JSON.stringify({ latency: 60_000, failures: 0 }),
+      ),
+    )
+    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await expect(
+      invite(page).getByRole('button', { name: 'Inviting' }),
+    ).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(invite(page)).toBeVisible()
+    await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
   })
 
   test('Settings shows the display and the notifications, with no axe violation in light and dark and no sideways scroll at 375px', async ({

@@ -43,7 +43,7 @@ export default function Settings() {
         actions={
           <>
             <Button
-              disabled={write.isPending}
+              disabled={write.isPending || edited === null}
               onClick={() =>
                 write.mutate(pressed, { onSuccess: () => setEdited(null) })
               }

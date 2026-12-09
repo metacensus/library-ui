@@ -47,9 +47,15 @@ export default function InviteDialog({
   }
 
   return (
-    <Dialog open={open} onClose={close} title="Invite a contributor">
+    <Dialog
+      open={open}
+      onClose={close}
+      busy={write.isPending}
+      title="Invite a contributor"
+    >
       <form
         noValidate
+        aria-busy={write.isPending}
         onSubmit={handleSubmit((person) =>
           write.mutate(person, { onSuccess: close }),
         )}

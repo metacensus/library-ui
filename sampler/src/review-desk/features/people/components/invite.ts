@@ -17,7 +17,11 @@ export const FLAVORS: { value: ContributorFlavor; label: string }[] = [
 
 export const inviteSchema = z.object({
   name: z.string().trim().min(1, 'Enter their name.'),
-  email: z.email('Enter an email address, such as name@example.org.'),
+  // The shared rule compares emails exactly, so the form folds the case.
+  email: z
+    .email('Enter an email address, such as name@example.org.')
+    .trim()
+    .toLowerCase(),
   role: z.enum(ROLES),
   flavor: z.enum(['quantitative', 'engineering', 'both']),
   bio: z.string().trim(),
