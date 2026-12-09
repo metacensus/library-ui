@@ -95,6 +95,14 @@ export function Checks() {
   )
 }
 
+export function LongCheck() {
+  return (
+    <div style={{ width: '12rem' }} data-long-check>
+      <Checkbox label="A label much longer than the narrow container it sits in, which wraps" />
+    </div>
+  )
+}
+
 export function Indeterminate() {
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {

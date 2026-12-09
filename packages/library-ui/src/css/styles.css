@@ -1946,6 +1946,9 @@
     color: var(--mc-ink);
     line-height: 1.5;
   }
+  .mc-choice > span {
+    min-width: 0;
+  }
   .mc-choice-input {
     display: inline-grid;
     flex: none;
