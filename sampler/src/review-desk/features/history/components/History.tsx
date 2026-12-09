@@ -66,12 +66,12 @@ export default function History() {
   return (
     <Screen id="history">
       <h2>History</h2>
-      <section>
-        <h3>What happened</h3>
+      <section aria-labelledby="history-events">
+        <h3 id="history-events">What happened</h3>
         <Timeline label="Topic events" events={events} order="newest" />
       </section>
-      <section>
-        <h3>Discussion</h3>
+      <section aria-labelledby="history-discussion">
+        <h3 id="history-discussion">Discussion</h3>
         {!data.closed && (
           <Notice tone={data.openCount ? 'info' : 'success'}>
             {data.openCount
