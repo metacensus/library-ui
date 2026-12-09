@@ -1,6 +1,7 @@
 ---
 import { Tabs } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
+import { RoutedTabs } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Tabs']
@@ -42,7 +43,7 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, className; links (href, label, current?), or panels (value, label, panel) with defaultValue, or value and onChange"
+  props="label, className; links (href, label, current?, linkProps), or panels (value, label, panel) with defaultValue, or value and onChange"
 >
   <Fragment slot="variants">
     <Example id="links" title="Link mode: an unframed bar of links, the page below changing">
@@ -58,6 +59,9 @@ const many = Array.from({ length: 9 }, (_, i) => ({
         Arrows, Home and End move and choose; Tab moves into the panel. The
         address never changes.
       </p>
+    </Example>
+    <Example id="router" title="Link mode with a router">
+      <RoutedTabs client:load />
     </Example>
   </Fragment>
   <Fragment slot="states">

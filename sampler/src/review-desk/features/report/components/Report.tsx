@@ -11,8 +11,8 @@ import {
 } from '@metacensus/library-ui'
 import { ReadingLayout } from '@metacensus/library-ui/pdf'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
-import { useHref, useTopicTrail } from '../../../href'
+import { getRouteApi, Link, useLinkProps } from '@tanstack/react-router'
+import { link, useTopicTrail } from '../../../link'
 import Missing from '../../../Missing'
 import Screen from '../../../Screen'
 import { STAGES, type Person } from '../../../server/model'
@@ -34,7 +34,6 @@ const download = (text: string) =>
   `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`
 
 function Publishing({ report }: { report: ReportData }) {
-  const href = useHref()
   const { topic, open, published, stage } = report
   const publishing = useWrite((db) =>
     publish(db, topic.id, { by: db.me, at: new Date().toISOString() }),
@@ -58,14 +57,12 @@ function Publishing({ report }: { report: ReportData }) {
         <ul>
           {open.map((d) => (
             <li key={d.id}>
-              <a
-                href={href({
-                  to: '/topics/$topic/papers/$paper',
-                  params: { topic: topic.id, paper: d.paper },
-                })}
+              <Link
+                to="/topics/$topic/papers/$paper"
+                params={{ topic: topic.id, paper: d.paper }}
               >
                 {d.name}
-              </a>
+              </Link>
               : read as {d.reads}.
             </li>
           ))}
@@ -106,8 +103,10 @@ function Publishing({ report }: { report: ReportData }) {
 
 export default function Report() {
   const { topic: id } = route.useParams()
-  const href = useHref()
-  const trail = useTopicTrail()
+  const trail = useTopicTrail(id)
+  const audit = link(
+    useLinkProps({ to: '/topics/$topic/audit', params: { topic: id } }),
+  )
   const { data } = useSuspenseQuery(reportQuery(id))
   if (!data) return <Missing />
   const { topic, stage, evidence, votes, protocol, findings } = data
@@ -127,7 +126,7 @@ export default function Report() {
   return (
     <Screen id="report">
       <PageHeader
-        breadcrumb={trail(topic)}
+        breadcrumb={trail(topic.title)}
         title="Report"
         status={
           <StatusChip tone={STAGES[stage].tone}>
@@ -135,10 +134,7 @@ export default function Report() {
           </StatusChip>
         }
         actions={
-          <Button
-            variant="secondary"
-            href={href({ to: '/topics/$topic/audit', params: { topic: id } })}
-          >
+          <Button variant="secondary" {...audit.linkProps} href={audit.href}>
             Audit the claims
           </Button>
         }

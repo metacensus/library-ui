@@ -9,7 +9,7 @@ import { ReviewLayout } from '@metacensus/library-ui/pdf'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { useTopicTrail } from '../../../href'
+import { useTopicTrail } from '../../../link'
 import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
 import { meQuery, peopleQuery } from '../../../server/people'
@@ -26,7 +26,7 @@ const route = getRouteApi('/topics/$topic/papers/$paper')
  *  lands, the disagreements between readers, and a form to read another. */
 export default function Paper() {
   const params = route.useParams()
-  const trail = useTopicTrail()
+  const trail = useTopicTrail(params.topic)
   const { data } = useQuery(paperQuery(params.topic, params.paper))
   const { data: me } = useQuery(meQuery)
   const { data: people } = useQuery(peopleQuery)
@@ -59,7 +59,7 @@ export default function Paper() {
   return (
     <Screen id="paper">
       <PageHeader
-        breadcrumb={trail(topic)}
+        breadcrumb={trail(topic.title)}
         title={paper.title}
         status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
         description={`${paper.cite}. Open a value to see where the paper says it.`}

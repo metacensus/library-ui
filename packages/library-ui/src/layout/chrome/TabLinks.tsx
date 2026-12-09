@@ -1,5 +1,6 @@
 import type { Ref } from 'react'
 import { cn } from '../../ground/cn.js'
+import type { LinkProps } from '../../ground/link.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from './Nav.js'
 
@@ -12,7 +13,7 @@ export function TabLinks({
   ref,
 }: {
   label: string
-  links: NavLink[]
+  links: (NavLink & { linkProps?: LinkProps })[]
   className?: string
   ref?: Ref<HTMLElement>
 }) {
@@ -21,8 +22,11 @@ export function TabLinks({
       {links.map((link) => (
         <a
           key={link.href}
+          {...link.linkProps}
           href={link.href}
-          aria-current={link.current ? 'page' : undefined}
+          aria-current={
+            link.current ? 'page' : link.linkProps?.['aria-current']
+          }
         >
           <SteadyText>{link.label}</SteadyText>
         </a>

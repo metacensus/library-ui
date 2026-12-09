@@ -78,6 +78,48 @@ test.describe('link mode', () => {
     )
   })
 
+  test('a link’s linkProps route its click, and its own href and current win', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      void mount(
+        h(ui.Tabs, {
+          label: 'Views',
+          links: [1, 2, 3].map((n) => ({
+            href: `#page-${n}`,
+            label: `Page ${n}`,
+            current: n === 2,
+            linkProps: {
+              onClick: (event: { preventDefault(): void }) => {
+                event.preventDefault()
+                calls.push([n])
+              },
+              'aria-current': n === 3 ? ('page' as const) : undefined,
+            },
+          })),
+        }),
+      )
+    })
+    const nav = page.getByRole('navigation', { name: 'Views' })
+    await nav.getByRole('link', { name: 'Page 1' }).click()
+    expect(await calls(page)).toEqual([[1]])
+    await expect(page).not.toHaveURL(/#page-1$/)
+    await expect(nav.getByRole('link', { name: 'Page 1' })).toHaveAttribute(
+      'href',
+      '#page-1',
+    )
+    await expect(nav.getByRole('link', { name: 'Page 2' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(nav.getByRole('link', { name: 'Page 3' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
   test.describe('with JS disabled', () => {
     test.use({ javaScriptEnabled: false })
 
