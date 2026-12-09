@@ -92,6 +92,7 @@ export default function Topics() {
       {(data || !isError) && (
         <DataTable
           label="Topics"
+          filterLabel="Filter topics"
           rows={rows}
           columns={columns}
           rowKey={(t) => t.id}

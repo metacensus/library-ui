@@ -1,6 +1,7 @@
 ---
 import { Button, Header, Nav } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
+import { RoutedHeader } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Header']
@@ -14,7 +15,7 @@ const links = [
 ]
 ---
 
-<CataloguePage shows={shows} rule={rule} props="homeHref, nav, actions, className">
+<CataloguePage shows={shows} rule={rule} props="homeHref, homeLinkProps, nav, actions, className">
   <Fragment slot="variants">
     <Example id="nav-and-actions" title="With a nav and an action">
       <p class="note">
@@ -36,6 +37,9 @@ const links = [
       <div class="frame">
         <Header><Nav slot="nav" links={links} /></Header>
       </div>
+    </Example>
+    <Example id="router" title="With a router">
+      <div class="frame"><RoutedHeader client:load /></div>
     </Example>
   </Fragment>
   <Fragment slot="states">

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createElement as h } from 'react'
+import { createElement as h, Fragment } from 'react'
 import { compile } from 'tailwindcss'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
 // the composite controls import React Aria, and both probe for `window` as they
@@ -21,7 +21,7 @@ import { compile } from 'tailwindcss'
 import 'react-dom'
 import 'react-aria-components/Menu'
 import 'react-aria-components/Table'
-import { renderToString } from 'react-dom/server'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { FAMILIES } from '@metacensus/library-ui/families'
 import { FOOTER_COLUMNS, HEADER_LINKS } from '@metacensus/library-ui/site-links'
 
@@ -101,12 +101,22 @@ const currentLinks = (html) =>
     ),
   ].map((m) => m[1])
 
+// What a client router's `useLinkProps` hands an anchor, its own `href` among
+// it, which the element must override.
+const routed = (href) => ({
+  href: '/wrong',
+  rel: 'next',
+  'data-router': href,
+  onClick() {},
+})
+
 // Each static component's props, and the content a reader with no JavaScript
 // must get: `text` in the markup's text, `label` as an `aria-label`.
 const STATIC = {
   MetaCensusMark: { label: ['MetaCensus'] },
   MetaCensusLockup: { label: ['MetaCensus'] },
   MetaCensusWordmark: { label: ['MetaCensus'] },
+  EvidenceConsensus: { label: ['MetaCensus'] },
   MetaCensusArrow: { props: { title: 'Onward' }, label: ['Onward'] },
   LogoArrowMorph: {
     props: { progress: 0.5 },
@@ -330,6 +340,11 @@ const STATIC = {
   },
   FieldError: { props: { children: 'Required' }, text: ['Required'] },
   AudienceIcon: { props: { audience: 'engineers' }, label: ['Engineers'] },
+  CodeGlyph: { props: { label: 'Code' }, label: ['Code'] },
+  ResearchGlyph: { props: { label: 'Research' }, label: ['Research'] },
+  RegulationGlyph: { props: { label: 'Regulation' }, label: ['Regulation'] },
+  FundingGlyph: { props: { label: 'Funding' }, label: ['Funding'] },
+  PartnershipGlyph: { props: { label: 'Partnership' }, label: ['Partnership'] },
   AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
@@ -423,6 +438,37 @@ test('SiteHeader and SiteFooter render with no script, the licence line inside t
   assert.match(inside, /<a href="[^"]+" rel="license">CC BY 4.0<\/a>/)
 })
 
+test('SiteFooter renders EvidenceConsensus inside its home link, at rest and with no inline motion', () => {
+  const footer = renderToString(h(ui.SiteFooter))
+  const brand =
+    /<div class="mc-footer-brand">(.*?)<p class="mc-footer-tagline"/s.exec(
+      footer,
+    )[1]
+  assert.match(brand, /^<a href="\/"><span class="mc-evidence-consensus"/)
+  const art = renderToString(h(ui.EvidenceConsensus))
+  assert.doesNotMatch(art, /opacity|transform/)
+  const lines = [...art.matchAll(/<line ([^>]*)>/g)].map((m) => m[1])
+  assert.equal(lines.length, ui.BARS.length)
+  lines.forEach((attributes, i) => {
+    const { x1, y1, x2, y2 } = ui.barAt(i, 0)
+    for (const [name, value] of Object.entries({ x1, y1, x2, y2 }))
+      assert.match(attributes, new RegExp(`${name}="${value}"`))
+  })
+})
+
+test('Footer and SiteFooter end with `line` when given, and render none without it', () => {
+  const line = h('a', { href: '/l', rel: 'license' }, 'AGPL-3.0')
+  const ends =
+    /<p class="mc-footer-line"><a href="\/l" rel="license">AGPL-3.0<\/a><\/p><\/footer>$/
+  assert.match(
+    renderToString(h(ui.Footer, { line }, h('a', { href: '/c' }, 'C'))),
+    ends,
+  )
+  assert.match(renderToString(h(ui.SiteFooter, { line })), ends)
+  assert.doesNotMatch(renderToString(h(ui.Footer)), /mc-footer-line/)
+  assert.doesNotMatch(renderToString(h(ui.SiteFooter)), /mc-footer-line/)
+})
+
 test('SiteHeader marks the link the current path falls under and drops Join us on its page', () => {
   const at = (currentPath) => renderToString(h(ui.SiteHeader, { currentPath }))
   assert.deepEqual(currentLinks(at('/blog/')), ['Blog'])
@@ -481,6 +527,31 @@ test('a Dialog renders closed on the server, named by its title or label', () =>
     ),
     /<dialog[^>]*aria-label="Source"/,
   )
+})
+
+test('a busy Dialog is aria-busy with its close control aria-disabled, and neither shows otherwise', () => {
+  const busy = renderToString(
+    h(ui.Dialog, { open: false, onClose() {}, title: 'Note', busy: true }),
+  )
+  assert.match(busy, /<dialog[^>]* aria-busy="true"/)
+  assert.match(busy, /<button[^>]* aria-disabled="true"/)
+  const idle = renderToString(
+    h(ui.Dialog, { open: false, onClose() {}, title: 'Note' }),
+  )
+  assert.doesNotMatch(idle, /aria-busy|aria-disabled/)
+})
+
+test('a Dialog puts no attribute of its own for backdropClose or busy on the dialog', () => {
+  const html = renderToString(
+    h(ui.Dialog, {
+      open: false,
+      onClose() {},
+      title: 'Note',
+      backdropClose: false,
+      busy: false,
+    }),
+  )
+  assert.doesNotMatch(html, /backdrop|busy/i)
 })
 
 test('a ConfirmDialog renders closed on the server as an alertdialog named by its title and described by its body, with no close control', () => {
@@ -1597,6 +1668,63 @@ test('a Field wires its label, control and error together', () => {
   assert.ok(html.includes('aria-invalid="true"'))
 })
 
+test('a Field puts its description between the label and the control, and before the error', () => {
+  const field = (props, control = h(ui.Input)) =>
+    renderToString(h(ui.Field, props, h(ui.Label, null, 'N'), control))
+  const html = field({ description: 'Hint' })
+  const id = /<input[^>]* id="([^"]+)"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(
+    html,
+    new RegExp(
+      `</label><p id="${id}-description" class="mc-field-description">Hint</p><input`,
+    ),
+  )
+  assert.ok(html.includes(`aria-describedby="${id}-description"`))
+  assert.ok(
+    field({ description: 'Hint', error: 'Bad' }).includes(
+      `aria-describedby="${id}-description ${id}-error"`,
+    ),
+  )
+  assert.ok(
+    field(
+      { description: 'Hint' },
+      h(ui.Input, { 'aria-describedby': 'own' }),
+    ).includes(`aria-describedby="${id}-description own"`),
+  )
+  for (const none of [
+    {},
+    { description: '' },
+    { description: false },
+    { description: [] },
+    { description: h(Fragment) },
+  ])
+    assert.doesNotMatch(field(none), /-description|mc-field-description/)
+})
+
+test('a Choice group in a Field is described by the Field description', () => {
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+  ]
+  for (const group of [ui.RadioGroup, ui.SegmentedControl, ui.ToggleGroup]) {
+    const html = renderToString(
+      h(
+        ui.Field,
+        { description: 'Hint' },
+        h(ui.Label, null, 'N'),
+        h(group, { label: 'L', options, name: 'n' }),
+      ),
+    )
+    const id = /<p id="([^"]+)-description"/.exec(html)?.[1]
+    assert.ok(id)
+    assert.match(
+      html,
+      new RegExp(`<fieldset[^>]*aria-describedby="${id}-description"`),
+    )
+  }
+})
+
 test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {
   const html = renderToString(
     h(ui.SegmentedControl, {
@@ -1969,6 +2097,15 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
   assert.doesNotMatch(html, /<script/)
 })
 
+test('a DataTable names its filter by filterLabel, else Filter rows, with no script', () => {
+  assert.match(table(), /aria-label="Filter rows"/)
+  assert.match(table({ filterLabel: '' }), /aria-label="Filter rows"/)
+  assert.match(
+    table({ filterLabel: 'Filter surveys' }),
+    /aria-label="Filter surveys"/,
+  )
+})
+
 test('a DataTable with a default filter renders only the matching rows', () => {
   const html = table({ defaultFilter: 'wave 2' })
   assert.deepEqual(rowHeaders(html), [
@@ -2021,6 +2158,82 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
   assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
+})
+
+test('a DataTable with a default facet renders only the chosen values, and counts them in its trigger', () => {
+  const html = table({
+    columns: [
+      { key: 'name', header: 'Name' },
+      { key: 'year', header: 'Year', facet: true },
+    ],
+    defaultFacets: { year: ['2003'] },
+  })
+  assert.deepEqual(rowHeaders(html), [
+    'Wave 4',
+    'Wave 11',
+    'Wave 18',
+    'Wave 25',
+  ])
+  assert.ok(text(html).includes('Year (1)'))
+  assert.ok(text(html).includes('Rows 1–4 of 4'))
+})
+
+test('a DataTable with onOpen describes Enter in a hidden span, and without it renders none', () => {
+  const html = table({ onOpen() {} })
+  const id = /<table [^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
+  assert.ok(id)
+  assert.match(
+    html,
+    new RegExp(`<span id="${id}" hidden="">Enter opens a row\\.</span>`),
+  )
+  assert.doesNotMatch(table(), /Enter opens a row/)
+  assert.match(
+    table({ onOpen() {}, selectable: true }),
+    /Enter opens a row while none is selected\./,
+  )
+})
+
+test('a DataTable with selectable renders its selected rows, a select-all header and the count', () => {
+  const html = table({ selectable: true, defaultSelected: [0, 2] })
+  const grid = /<table [^>]*>/.exec(html)[0]
+  assert.ok(grid.includes('aria-multiselectable="true"'))
+  const rows = [...outsideTemplates(html).matchAll(/<tr [^>]*>/g)].map(
+    (m) => m[0],
+  )
+  assert.equal(rows.filter((r) => r.includes('aria-selected="true"')).length, 2)
+  assert.match(html, /aria-label="Select All"/i)
+  assert.ok(text(html).includes('Rows 1–10 of 30, 2 selected'))
+})
+
+test('a DataTable renders its default page, clamped to the last', () => {
+  assert.equal(rowHeaders(table({ defaultPage: 1 }))[0], 'Wave 11')
+  const last = table({ defaultPage: 9 })
+  assert.equal(rowHeaders(last)[0], 'Wave 21')
+  assert.ok(text(last).includes('Rows 21–30 of 30'))
+})
+
+test('a DataTable given total shows its rows as given, paged by the total', () => {
+  const html = table({
+    rows: surveys.slice(0, 10).reverse(),
+    total: 30,
+    defaultPage: 2,
+    defaultSort: { column: 'year', direction: 'descending' },
+    defaultFilter: 'zzz',
+    columns: [
+      { key: 'name', header: 'Name' },
+      { key: 'year', header: 'Year', sortable: true, facet: ['2003'] },
+    ],
+    defaultFacets: { year: ['2003'] },
+  })
+  assert.equal(
+    rowHeaders(html).join(),
+    surveys
+      .slice(0, 10)
+      .reverse()
+      .map((s) => s.name)
+      .join(),
+  )
+  assert.ok(text(html).includes('Rows 21–30 of 30'))
 })
 
 const chart = (props) =>
@@ -2173,7 +2386,11 @@ test('DisplayControls renders its button and a closed panel of theme and motion'
     /<button[^>]*aria-label="Display"[^>]*aria-expanded="false"/,
   )
   assert.match(html, /<svg[^>]*aria-hidden="true"/)
-  assert.match(html, /class="mc-float-panel" hidden/)
+  assert.match(
+    html,
+    /aria-controls="([^"]+)"[\s\S]*id="\1" class="mc-float-panel"/,
+  )
+  assert.doesNotMatch(html, /data-open/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
   assert.match(html, /Stop animations/)
 })
@@ -2473,6 +2690,30 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and draw no filter or animation', () => {
+  assert.match(styles, /\.mc-fill-auto \{\s*fill: var\(--mc-mark-auto\);/)
+  assert.match(styles, /\.mc-stroke-auto \{\s*stroke: var\(--mc-mark-auto\);/)
+  assert.doesNotMatch(styles, /mc-halo/)
+  assert.equal(resolve('var(--mc-mark-auto)'), '#3b0e75')
+  assert.equal(resolve('var(--mc-mark-auto)', true), '#d0b5e6')
+  for (const dark of [false, true])
+    for (const ground of ['ground', 'card', 'surface']) {
+      assert.ok(
+        contrast(
+          resolve('var(--mc-mark-auto)', dark),
+          resolve(`var(--mc-${ground})`, dark),
+        ) >= 4.5,
+        `${ground} ${dark ? 'dark' : 'light'}`,
+      )
+    }
+  for (const mark of [
+    ui.MetaCensusMark,
+    ui.MetaCensusLockup,
+    ui.MetaCensusWordmark,
+  ])
+    assert.doesNotMatch(renderToString(h(mark)), /<filter|<use|<animate/)
+})
+
 test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {
   const ink = resolve('var(--mc-ink-on-fill)')
   for (const variant of ['primary', 'danger']) {
@@ -2714,6 +2955,41 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   assert.doesNotMatch(html, /<script|title=/)
 })
 
+test('ChoiceCards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
+  const html = renderToString(
+    h(ui.ChoiceCards, {
+      label: 'Verdict',
+      name: 'verdict',
+      multiple: true,
+      defaultValue: ['a b', 'no'],
+      options: [
+        { value: 'a b', label: 'A', description: 'What A says.' },
+        { value: 'no', label: 'B', description: 'What B says.' },
+      ],
+    }),
+  )
+  const inputs = html.match(/<input[^>]*>/g)
+  assert.equal(inputs.length, 2)
+  for (const input of inputs) {
+    assert.match(input, /type="checkbox"/)
+    assert.match(input, /name="verdict"/)
+    assert.match(input, /checked=""/)
+    const labelledby = /aria-labelledby="([^"]+)"/.exec(input)[1]
+    const describedby = /aria-describedby="([^"]+)"/.exec(input)[1]
+    assert.match(
+      html,
+      new RegExp(`<span id="${labelledby}" class="mc-choice-card-label">`),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `<span id="${describedby}" class="mc-choice-card-description">`,
+      ),
+    )
+  }
+  assert.doesNotMatch(html, /<script|type="radio"/)
+})
+
 test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
   const rule = (selector) =>
     new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(
@@ -2924,6 +3200,61 @@ test('each audience icon is a labelled image with a mask of its own', () => {
   assert.equal(ids.length, ui.AUDIENCES.length + 1)
   assert.equal(new Set(ids).size, ids.length)
   for (const id of ids) assert.ok(html.includes(`mask="url(#${id})"`), id)
+})
+
+test('each AudienceIcon is its golden markup', (t) => {
+  const markup = ui.AUDIENCES.map((audience) =>
+    renderToStaticMarkup(h(ui.AudienceIcon, { audience })),
+  )
+  t.assert.fileSnapshot(
+    `${markup.join('\n')}\n`,
+    join(import.meta.dirname, 'expected/audience-icons.html'),
+    { serializers: [(value) => value] },
+  )
+})
+
+test('each content glyph is a filled pictogram on the icon frame, hidden or labelled', () => {
+  const glyphs = {
+    CodeGlyph: 'Lucide code-xml',
+    ResearchGlyph: 'drawn here',
+    RegulationGlyph: 'drawn here',
+    FundingGlyph: 'drawn here',
+    PartnershipGlyph: 'drawn here',
+  }
+  const root = (html) => html.match(/^<svg([^>]*)>/)[1]
+  const frame = root(renderToStaticMarkup(h(ui.CheckIcon)))
+  for (const [name, source] of Object.entries(glyphs)) {
+    const Glyph = ui[name]
+    assert.equal(Glyph.displayName, name)
+    assert.equal(Glyph.source, source, name)
+    const html = renderToStaticMarkup(h(Glyph))
+    assert.equal(root(html), frame, name)
+    assert.match(root(html), /aria-hidden="true"/, name)
+    assert.match(root(html), /class="mc-icon"/, name)
+    assert.equal(
+      html.match(
+        /<g transform="scale\(2\.4\) translate\(17 [\d.]+\)" fill="currentColor" stroke="none">/g,
+      )?.length,
+      1,
+      name,
+    )
+    const outside = html.replace(/<mask\b.*?<\/mask>/gs, '')
+    for (const [, value] of outside.matchAll(/\b(?:fill|stroke)="([^"]*)"/g))
+      assert.match(value, /^(none|currentColor)$/, name)
+    const labelled = renderToStaticMarkup(
+      h(Glyph, { label: 'Named', className: 'x' }),
+    )
+    assert.match(root(labelled), /role="img" aria-label="Named"/, name)
+    assert.doesNotMatch(root(labelled), /aria-hidden/, name)
+    assert.match(root(labelled), /class="mc-icon x"/, name)
+  }
+  const two = renderToStaticMarkup(
+    h('div', null, h(ui.FundingGlyph), h(ui.FundingGlyph)),
+  )
+  const ids = [...two.matchAll(/<mask id="([^"]+)"/g)].map((m) => m[1])
+  assert.equal(ids.length, 2)
+  assert.notEqual(ids[0], ids[1])
+  for (const id of ids) assert.ok(two.includes(`mask="url(#${id})"`), id)
 })
 
 test('a ContributorCard renders its name at its level, with or without a bio', () => {
@@ -3217,4 +3548,60 @@ test('styles.css casts no shadow but --mc-float-shadow, besides none, inset and 
     )
   }
   assert.doesNotMatch(css, /var\(--mc-shadow\)/)
+})
+
+test("Nav's items spread their linkProps first, and `current` sets aria-current over theirs", () => {
+  const html = renderToString(
+    h(ui.Nav, {
+      links: [
+        { href: '/a', label: 'A', linkProps: routed('a') },
+        {
+          href: '/b',
+          label: 'B',
+          current: true,
+          linkProps: { ...routed('b'), 'aria-current': 'location' },
+        },
+        { href: '/c', label: 'C', linkProps: { 'aria-current': 'location' } },
+      ],
+    }),
+  )
+  assert.deepEqual(hrefs(html), ['/a', '/b', '/c'])
+  assert.match(
+    html,
+    /<a (?=[^>]*rel="next")(?=[^>]*data-router="a")(?=[^>]*href="\/a")/,
+  )
+  assert.deepEqual(currentLinks(html), ['B'])
+  assert.match(html, /aria-current="location"[^>]*>(?:<span[^>]*>)?C</)
+})
+
+test("PageHeader's crumbs take linkProps and keep their own href", () => {
+  const html = renderToString(
+    h(ui.PageHeader, {
+      title: 'T',
+      breadcrumb: [{ href: '/s', label: 'Studies', linkProps: routed('s') }],
+    }),
+  )
+  assert.deepEqual(hrefs(html), ['/s'])
+  assert.match(html, /<a (?=[^>]*rel="next")(?=[^>]*data-router="s")/)
+})
+
+test("Header's home link takes homeLinkProps and keeps its href and class", () => {
+  const html = renderToString(
+    h(ui.Header, { homeHref: '/h', homeLinkProps: routed('h') }),
+  )
+  assert.deepEqual(hrefs(html), ['/h'])
+  assert.match(
+    html,
+    /<a (?=[^>]*rel="next")(?=[^>]*data-router="h")(?=[^>]*class="mc-header-home")/,
+  )
+})
+
+test("NotFound's home link takes homeLinkProps and keeps its href and class", () => {
+  const html = renderToString(
+    h(ui.NotFound, { homeHref: '/h', homeLinkProps: routed('h') }),
+  )
+  assert.deepEqual(hrefs(html), ['/h'])
+  assert.match(html, /<a (?=[^>]*rel="next")(?=[^>]*data-router="h")/)
+  assert.match(html, /<a [^>]*class="mc-button mc-button-primary"/)
+  assert.doesNotMatch(html, /<div[^>]*data-router/)
 })

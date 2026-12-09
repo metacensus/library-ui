@@ -2,6 +2,25 @@
 import { SiteFooter } from '@metacensus/library-ui'
 
 type Props = { origin?: string }
+
+// Astro hands SiteFooter every slot it is given, an empty one too, so `line` goes only when the page fills it.
+const { origin } = Astro.props
 ---
 
-<SiteFooter origin={Astro.props.origin} />
+{
+  Astro.slots.has('line') ? (
+    <SiteFooter origin={origin}>
+      <slot name="line" slot="line" />
+    </SiteFooter>
+  ) : (
+    <SiteFooter origin={origin} />
+  )
+}
+
+<script>
+  import { playEvidenceConsensus } from '@metacensus/library-ui'
+
+  document
+    .querySelectorAll<HTMLElement>('.mc-footer .mc-evidence-consensus')
+    .forEach(playEvidenceConsensus)
+</script>

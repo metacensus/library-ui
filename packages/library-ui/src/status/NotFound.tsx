@@ -1,9 +1,11 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Button } from '../input/Button.js'
 import { cn } from '../ground/cn.js'
+import type { LinkProps } from '../ground/link.js'
 
 type NotFoundProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   homeHref?: string
+  homeLinkProps?: LinkProps
   homeLabel?: ReactNode
   title?: ReactNode
   actions?: ReactNode
@@ -14,6 +16,7 @@ type NotFoundProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
  *  fails on arrival from another site. */
 export function NotFound({
   homeHref = '/',
+  homeLinkProps,
   homeLabel = 'Go to the home page',
   title = 'Page not found',
   actions,
@@ -26,7 +29,9 @@ export function NotFound({
       <h1 className="mc-not-found-title">{title}</h1>
       {children}
       <div className="mc-not-found-actions">
-        <Button href={homeHref}>{homeLabel}</Button>
+        <Button {...homeLinkProps} href={homeHref}>
+          {homeLabel}
+        </Button>
         {actions}
       </div>
     </div>

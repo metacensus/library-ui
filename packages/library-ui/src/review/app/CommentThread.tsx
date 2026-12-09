@@ -32,6 +32,8 @@ type CommentThreadProps = Omit<ActorProps, 'toolLabel'> & {
   level: 2 | 3 | 4 | 5 | 6
   comments: ThreadComment[]
   resolved?: { by: PersonActor; at: Instant }
+  /** Ignored while the thread is open. */
+  defaultOpen?: boolean
   onResolve?: () => void | Promise<void>
   onReopen?: () => void | Promise<void>
   id?: string
@@ -61,6 +63,7 @@ export function CommentThread({
   level,
   comments,
   resolved,
+  defaultOpen,
   onResolve,
   onReopen,
   onReply,
@@ -181,6 +184,7 @@ export function CommentThread({
       {resolved ? (
         <Card
           collapsible
+          defaultOpen={defaultOpen}
           title={about}
           level={level}
           status={<StatusChip tone="positive">{resolvedLabel}</StatusChip>}

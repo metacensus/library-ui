@@ -23,6 +23,7 @@ export { Card } from './containers/Card.js'
 export { Checklist } from './records/Checklist.js'
 export { Chip } from './containers/Chip.js'
 export { cn } from './ground/cn.js'
+export { type LinkProps } from './ground/link.js'
 export { ConfirmDialog } from './containers/app/ConfirmDialog.js'
 export { Dialog } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
@@ -73,6 +74,7 @@ export { SearchInput } from './input/app/SearchInput.js'
 export {
   DataTable,
   type DataTableColumn,
+  type DataTableFacets,
   type DataTableSort,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
@@ -117,6 +119,15 @@ export {
   AudienceIcon,
   type Audience,
 } from './glyphs/AudienceIcon.js'
+export { EvidenceConsensus } from './glyphs/EvidenceConsensus.js'
+export { playEvidenceConsensus } from './glyphs/playEvidenceConsensus.js'
+export {
+  CodeGlyph,
+  FundingGlyph,
+  PartnershipGlyph,
+  RegulationGlyph,
+  ResearchGlyph,
+} from './glyphs/ContentGlyphs.js'
 export { ContributorCard } from './records/app/ContributorCard.js'
 export {
   ContributorFlavorKey,

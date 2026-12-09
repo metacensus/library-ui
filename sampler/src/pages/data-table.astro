@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { States, Static, Tracked } from '../data/Surveys.tsx'
+import { Faceted, Served, States, Static, Tracked } from '../data/Surveys.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['DataTable']
@@ -11,15 +11,21 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, rows, rowKey, columns (key, header, value, render, sortable, hidden); sort, filter, pageSize, visibleColumns, each with a default and an on…Change; pageSizes; loading; empty"
+  props="label, rows, rowKey, columns (key, header, value, render, sortable, hidden, facet); sort, filter, pageSize, visibleColumns, facets, selected (with selectable), page, each with a default and an on…Change; onOpen; total; filterLabel; pageSizes; loading; empty"
 >
   <Fragment slot="variants">
     <Example id="static" title="Rendered at build">
       <Static />
       <p class="note">No JS: its first page is in the HTML, and its controls work once it hydrates.</p>
     </Example>
-    <Example id="tracked" title="With its sort, filter, page size and columns tracked">
+    <Example id="tracked" title="With a labelled filter, and its sort, filter, page size and columns tracked">
       <Tracked client:load />
+    </Example>
+    <Example id="faceted" title="Faceted by country and licence, with rows that select and open">
+      <Faceted client:load />
+    </Example>
+    <Example id="served" title="Paged from a server">
+      <Served client:load />
     </Example>
   </Fragment>
   <Fragment slot="states">

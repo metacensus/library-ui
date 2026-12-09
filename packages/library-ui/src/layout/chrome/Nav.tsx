@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { cn } from '../../ground/cn.js'
+import type { LinkProps } from '../../ground/link.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 
 export type NavLink = { href: string; label: string; current?: boolean }
@@ -11,7 +12,7 @@ export function Nav({
   label = 'Main',
   className,
 }: {
-  links: NavLink[]
+  links: (NavLink & { linkProps?: LinkProps })[]
   label?: string
   className?: string
 }) {
@@ -26,8 +27,11 @@ export function Nav({
         {links.map((link) => (
           <li key={link.href}>
             <a
+              {...link.linkProps}
               href={link.href}
-              aria-current={link.current ? 'page' : undefined}
+              aria-current={
+                link.current ? 'page' : link.linkProps?.['aria-current']
+              }
             >
               <SteadyText>{link.label}</SteadyText>
             </a>

@@ -1,10 +1,115 @@
-import { PageHeader } from '@metacensus/library-ui'
+import {
+  LoadingState,
+  PageHeader,
+  StatusChip,
+  type Evidence,
+  type Resolution,
+} from '@metacensus/library-ui'
+import { configurePdf, ReviewLayout } from '@metacensus/library-ui/pdf'
+import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
+import { useHref } from '../../../href'
 import Screen from '../../../Screen'
+import { STAGES } from '../../../server/model'
+import { meQuery, peopleQuery } from '../../../server/people'
+import { paperQuery } from '../data/paper'
+import { evidenceOf } from '../model/evidence'
+import Disagreements from './Disagreements'
+import ExtractForm from './ExtractForm'
+import './Paper.css'
+import Values from './Values'
 
+configurePdf({ assets: '/pdf-assets/' })
+
+const route = getRouteApi('/topics/$topic/papers/$paper')
+
+/** A paper's PDF beside what is read from it: the values with where each
+ *  lands, the disagreements between readers, and a form to read another. */
 export default function Paper() {
+  const params = route.useParams()
+  const href = useHref()
+  const { data } = useQuery(paperQuery(params.topic, params.paper))
+  const { data: me } = useQuery(meQuery)
+  const { data: people } = useQuery(peopleQuery)
+  const evidence = useMemo(
+    () => data && people && evidenceOf(data.reads, data.file, people),
+    [data, people],
+  )
+
+  // Where the pane's reader found each place it has shown, for the list.
+  // It starts over with the evidence it was found for.
+  const [found, setFound] = useState<{
+    evidence?: Evidence
+    landed: Record<string, Resolution>
+  }>({ landed: {} })
+  const kept = (of: typeof found) => (of.evidence === evidence ? of.landed : {})
+  const landed = kept(found)
+
+  // Its loader has all three first, so this shows only while they reload.
+  if (!data || !me || !people || !evidence) {
+    return (
+      <Screen id="paper">
+        <LoadingState label="Loading the paper" />
+      </Screen>
+    )
+  }
+  const { paper, topic, reads, disagreements, held } = data
+  const settled = disagreements.filter((d) => d.resolved)
+  const open = disagreements.filter((d) => !d.resolved)
+  const stage = STAGES[topic.stage]
   return (
     <Screen id="paper">
-      <PageHeader title="Paper" />
+      <PageHeader
+        breadcrumb={[
+          { href: href({ to: '/topics' }), label: 'Topics' },
+          {
+            href: href({ to: '/topics/$topic', params: { topic: topic.id } }),
+            label: topic.title,
+          },
+        ]}
+        title={paper.title}
+        status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
+        description={`${paper.cite}. Open a value to see where the paper says it.`}
+      />
+      <ReviewLayout
+        className="paper-layout"
+        evidence={evidence}
+        label="Extraction"
+        storageKey="review-desk-paper"
+        onLanded={({ place, resolution }) =>
+          setFound((was) => {
+            const now = kept(was)
+            return now[place] === resolution
+              ? was
+              : { evidence, landed: { ...now, [place]: resolution } }
+          })
+        }
+      >
+        <div className="paper-work">
+          <Values
+            reads={reads}
+            settled={settled}
+            evidence={evidence}
+            landed={landed}
+            people={people}
+          />
+          <Disagreements
+            open={open}
+            reads={reads}
+            people={people}
+            me={me.id}
+            held={held}
+            stage={topic.stage}
+            settled={settled.length > 0}
+          />
+          {topic.stage === 'extracting' ? (
+            <ExtractForm paper={paper.id} me={me.id} />
+          ) : (
+            <p>Values are read while a topic is extracting.</p>
+          )}
+        </div>
+      </ReviewLayout>
     </Screen>
   )
 }

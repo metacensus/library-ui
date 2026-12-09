@@ -10,19 +10,19 @@ The marks are the primary mark, the wordmark lockup, the wordmark alone, the arr
 
 ## Files
 
-| File                  | Mark                                                                            |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `mark.svg`            | Primary mark: the horizontal bars. The default for app icons, UI and marketing. |
-| `wordmark-lockup.svg` | Mark and wordmark, horizontal. The wordmark is outlined Inter, never live text. |
-| `wordmark.svg`        | The wordmark alone, outlined Inter, without the bars. Solid and reversed only.  |
-| `arrow.svg`           | The arrow, built from the mark's own bars.                                      |
-| `favicon.svg`         | The mark for tab icons.                                                         |
+| File                  | Mark                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `mark.svg`            | Primary mark: the horizontal bars. The default for app icons, UI and marketing.          |
+| `wordmark-lockup.svg` | Mark and wordmark, horizontal. The wordmark is outlined Inter, never live text.          |
+| `wordmark.svg`        | The wordmark alone, outlined Inter, without the bars. Solid, lavender and reversed only. |
+| `arrow.svg`           | The arrow, built from the mark's own bars.                                               |
+| `favicon.svg`         | The mark for tab icons; lavender on a dark browser theme.                                |
 
 ## Rules
 
 - **Clear space:** keep the height of the smallest bar clear on all sides.
 - **Minimum size:** 24px tall on screen, 12mm in print, 16px for a favicon.
-- **Variants:** solid `#3B0E75`, reversed white on dark, grayscale. Use the reversed variant on dark or violet grounds.
+- **Variants:** solid `#3B0E75`; lavender `#D0B5E6`, the dark-mode variant; reversed white; grayscale. On a dark ground use lavender or reversed; on a violet ground, reversed.
 - **Scale** proportionally from these vector files.
 - **The arrow** may be rotated to follow reading direction. Nothing else may.
 

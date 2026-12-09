@@ -45,6 +45,11 @@ const replaced = <R extends { id: string }>(
 
 export const stageOf = (topic: Topic): Stage => topic.stages.at(-1)!.stage
 
+export const closed = (topic: Topic) => {
+  const stage = stageOf(topic)
+  return stage === 'signed-off' || stage === 'published'
+}
+
 function inStage(db: Db, id: Topic['id'], stage: Stage) {
   const now = stageOf(find(db.topics, id))
   if (now !== stage) throw new Held(`The topic is ${now}, not ${stage}.`)
@@ -108,18 +113,21 @@ export function comment(
   }
 }
 
-/** The topic of the record a thread's subject names, by its kind. */
 const TOPIC_OF: Record<
   NonNullable<Thread['subject']>['kind'],
-  (db: Db, id: string) => Topic['id']
+  (db: Db, id: string) => Topic['id'] | undefined
 > = {
-  paper: (db, id) => find(db.papers, id).topic,
-  extraction: (db, id) => find(db.papers, find(db.extractions, id).paper).topic,
-  protocol: (db, id) => find(db.protocols, id).topic,
+  paper: (db, id) => db.papers.find((p) => p.id === id)?.topic,
+  extraction: (db, id) => {
+    const paper = db.extractions.find((x) => x.id === id)?.paper
+    return db.papers.find((p) => p.id === paper)?.topic
+  },
+  protocol: (db, id) => db.protocols.find((p) => p.id === id)?.topic,
 }
 
 /** Opens a thread on a topic with its first comment; its subject, where it
- *  has one, is a record of that topic. */
+ *  has one, is a record of that topic, and one that is not, or is none, is
+ *  held. */
 export function openThread(
   db: Db,
   opened: Stamp &
@@ -161,13 +169,29 @@ const normal = (value: string) => {
     : plain.toLowerCase()
 }
 
-/** Records a value read from a paper of a topic in extracting. A read that
- *  differs makes a Disagreement, unless one on the field is open: once one is
- *  resolved, from the value it settled on; before, from another person's
- *  latest read. */
+/** The read a resolution kept: the one whose value it settled on, or the
+ *  first where it kept neither. */
+export function keptRead(db: Db, disagreement: Disagreement): Extraction {
+  const reads = disagreement.extractions.map((id) => find(db.extractions, id))
+  const { value } = disagreement.resolved!
+  return reads.find((x) => normal(x.value) === normal(value)) ?? reads[0]!
+}
+
+/** Records a value read from a paper of a topic in extracting, at a page its
+ *  file has. A read that differs makes a Disagreement, unless one on the field
+ *  is open: once one is resolved, from the value it settled on; before, from
+ *  another person's latest read. */
 export function extract(db: Db, read: Omit<Extraction, 'id'>): Db {
   find(db.people, read.by)
-  inStage(db, find(db.papers, read.paper).topic, 'extracting')
+  const paper = find(db.papers, read.paper)
+  inStage(db, paper.topic, 'extracting')
+  if (
+    read.page !== undefined &&
+    paper.pages !== undefined &&
+    (read.page < 1 || read.page > paper.pages)
+  ) {
+    throw new Held(`The paper has pages 1 to ${paper.pages}.`)
+  }
   const added: Extraction = { ...read, id: `x-${db.extractions.length + 1}` }
   const recorded = { ...db, extractions: [...db.extractions, added] }
   const same = (x: Pick<Extraction, 'paper' | 'field'>) =>
@@ -177,12 +201,9 @@ export function extract(db: Db, read: Omit<Extraction, 'id'>): Db {
   const settled = on.filter((d) => d.resolved).at(-1)
   let against: Extraction | undefined
   if (settled) {
-    // The read the resolution kept, or its first where it kept neither.
-    const reads = settled.extractions.map((id) => find(db.extractions, id))
-    const kept =
-      reads.find((x) => normal(x.value) === normal(settled.resolved!.value)) ??
-      reads[0]!
-    if (normal(read.value) !== normal(settled.resolved!.value)) against = kept
+    if (normal(read.value) !== normal(settled.resolved!.value)) {
+      against = keptRead(db, settled)
+    }
   } else {
     const latest = new Map<Person['id'], Extraction>()
     for (const x of db.extractions.filter(same)) latest.set(x.by, x)
@@ -240,13 +261,20 @@ export function publish(db: Db, id: Topic['id'], stamp: Stamp): Db {
   return moved(db, id, 'published', stamp)
 }
 
-export function advance(db: Db, id: Topic['id'], stamp: Stamp): Db {
+/** Moves a topic on from the stage `from`, which the caller saw it in; a
+ *  topic that has since moved is held, so a repeated call skips nothing. */
+export function advance(
+  db: Db,
+  id: Topic['id'],
+  stamp: Stamp,
+  from: Stage,
+): Db {
   find(db.people, stamp.by)
-  const now = stageOf(find(db.topics, id))
-  if (now === 'published') throw new Held('The topic is published.')
-  if (now === 'voting') return signOff(db, id, stamp)
-  if (now === 'signed-off') return publish(db, id, stamp)
-  return moved(db, id, NEXT[now], stamp)
+  inStage(db, id, from)
+  if (from === 'published') throw new Held('The topic is published.')
+  if (from === 'voting') return signOff(db, id, stamp)
+  if (from === 'signed-off') return publish(db, id, stamp)
+  return moved(db, id, NEXT[from], stamp)
 }
 
 /** Publishes the next version of a topic's protocol, until it is signed off. */
@@ -255,9 +283,9 @@ export function reviseProtocol(
   revised: Omit<ProtocolVersion, 'id' | 'version'>,
 ): Db {
   find(db.people, revised.by)
-  const now = stageOf(find(db.topics, revised.topic))
-  if (now === 'signed-off' || now === 'published') {
-    throw new Held(`The topic is ${now}, so its protocol is closed.`)
+  const topic = find(db.topics, revised.topic)
+  if (closed(topic)) {
+    throw new Held(`The topic is ${stageOf(topic)}, so its protocol is closed.`)
   }
   const version =
     Math.max(

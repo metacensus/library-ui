@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   DataTable,
   SegmentedControl,
   type DataTableColumn,
+  type DataTableFacets,
   type DataTableSort,
 } from '@metacensus/library-ui'
 
@@ -35,7 +36,7 @@ const SURVEYS: Survey[] = Array.from({ length: 60 }, (_, i) => ({
 
 const COLUMNS: DataTableColumn<Survey>[] = [
   { key: 'name', header: 'Name', sortable: true },
-  { key: 'country', header: 'Country', sortable: true },
+  { key: 'country', header: 'Country', sortable: true, facet: true },
   { key: 'year', header: 'Year', sortable: true },
   {
     key: 'responses',
@@ -43,7 +44,7 @@ const COLUMNS: DataTableColumn<Survey>[] = [
     sortable: true,
     render: (s) => s.responses.toLocaleString('en'),
   },
-  { key: 'licence', header: 'Licence', hidden: true },
+  { key: 'licence', header: 'Licence', hidden: true, facet: LICENCES },
 ]
 
 const table = {
@@ -71,6 +72,7 @@ export function Tracked() {
     <div>
       <DataTable
         label="Surveys"
+        filterLabel="Filter surveys"
         {...table}
         defaultSort={NEWEST}
         onSortChange={setSort}
@@ -84,6 +86,85 @@ export function Tracked() {
         {filter}”; page size: {size}; columns: {shown.join(', ')}
       </p>
     </div>
+  )
+}
+
+export function Faceted() {
+  const [facets, setFacets] = useState<DataTableFacets>({})
+  const [picked, setPicked] = useState<(string | number)[]>([])
+  const [opened, setOpened] = useState<Survey>()
+  return (
+    <div>
+      <DataTable
+        label="Surveys, faceted"
+        {...table}
+        defaultPageSize={10}
+        onFacetsChange={setFacets}
+        selectable
+        onSelectedChange={setPicked}
+        onOpen={setOpened}
+      />
+      <p className="note">
+        facets:{' '}
+        {Object.entries(facets)
+          .map(([key, values]) => `${key} ${values.join(' or ')}`)
+          .join('; ') || 'none'}
+        ; selected: {picked.length}; opened: {opened ? opened.name : 'none'}
+      </p>
+    </div>
+  )
+}
+
+/** Answers from SURVEYS after a short delay, as a server would. */
+export function Served() {
+  const [filter, setFilter] = useState('')
+  const [facets, setFacets] = useState<DataTableFacets>({})
+  const [sort, setSort] = useState<DataTableSort | undefined>()
+  const [at, setAt] = useState(0)
+  const [size, setSize] = useState(10)
+  const [answer, setAnswer] = useState<{ rows: Survey[]; total: number }>()
+  useEffect(() => {
+    const wait = setTimeout(() => {
+      const text = filter.toLowerCase()
+      const matched = SURVEYS.filter(
+        (s) =>
+          s.name.toLowerCase().includes(text) &&
+          (['country', 'licence'] as const).every(
+            (key) => !facets[key]?.length || facets[key].includes(s[key]),
+          ),
+      )
+      const key = sort?.column as keyof Survey | undefined
+      if (key)
+        matched.sort(
+          (a, b) =>
+            (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) *
+            (sort!.direction === 'descending' ? -1 : 1),
+        )
+      setAnswer({
+        rows: matched.slice(at * size, (at + 1) * size),
+        total: matched.length,
+      })
+    }, 400)
+    return () => clearTimeout(wait)
+  }, [filter, facets, sort, at, size])
+  return (
+    <DataTable
+      label="Surveys, from a server"
+      {...table}
+      rows={answer?.rows ?? []}
+      total={answer?.total ?? 0}
+      loading={!answer}
+      filter={filter}
+      onFilterChange={setFilter}
+      facets={facets}
+      onFacetsChange={setFacets}
+      sort={sort}
+      onSortChange={setSort}
+      page={at}
+      onPageChange={setAt}
+      pageSize={size}
+      onPageSizeChange={setSize}
+    />
   )
 }
 
