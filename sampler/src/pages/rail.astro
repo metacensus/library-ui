@@ -1,6 +1,7 @@
 ---
 import { DisplayChoices, Rail } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
+import { RoutedRail } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Rail']
@@ -16,7 +17,7 @@ const many = Array.from({ length: 12 }, (_, i) => ({
 }))
 ---
 
-<CataloguePage shows={shows} rule={rule} props="sections, label, footer, className; section current">
+<CataloguePage shows={shows} rule={rule} props="sections, label, footer, className; section current, linkProps">
   <Fragment slot="variants">
     <Example id="footer" title="DisplayChoices as its footer">
       <div class="frame">
@@ -27,6 +28,9 @@ const many = Array.from({ length: 12 }, (_, i) => ({
     </Example>
     <Example id="no-footer" title="No footer">
       <div class="frame"><Rail sections={sections} /></div>
+    </Example>
+    <Example id="router" title="With a router">
+      <div class="frame"><RoutedRail client:load /></div>
     </Example>
   </Fragment>
   <Fragment slot="states">

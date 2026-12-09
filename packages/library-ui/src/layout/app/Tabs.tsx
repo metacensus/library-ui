@@ -6,6 +6,7 @@ import {
   Tabs as AriaTabs,
 } from 'react-aria-components/Tabs'
 import { cn } from '../../ground/cn.js'
+import type { LinkProps } from '../../ground/link.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from '../chrome/Nav.js'
 import { TabLinks } from '../chrome/TabLinks.js'
@@ -14,7 +15,7 @@ type Panel<V extends string> = { value: V; label: string; panel: ReactNode }
 
 type TabsProps<V extends string> = { label: string; className?: string } & (
   | {
-      links: NavLink[]
+      links: (NavLink & { linkProps?: LinkProps })[]
       panels?: never
       value?: never
       defaultValue?: never
@@ -45,7 +46,8 @@ function useCurrentInView(bar: { current: HTMLElement | null }, at: unknown) {
 }
 
 /** Views named under `label`. With `links`, a bar of links to other addresses,
- *  which renders whole on the server and needs no JS. With `panels`, a
+ *  which renders whole on the server and needs no JS; a link's `linkProps` are a
+ *  client router's, for it to route the click. With `panels`, a
  *  tablist over a framed panel that swaps in place, never changing the
  *  address: controlled with `value`, else not. Every panel stays mounted, so
  *  what is typed in one survives a switch. */

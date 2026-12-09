@@ -13,9 +13,9 @@ import {
   useToast,
 } from '@metacensus/library-ui'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
-import { useHref } from '../../../href'
+import { getRouteApi, Link, useLinkProps } from '@tanstack/react-router'
+import { useRef, useState, type ReactNode } from 'react'
+import { link } from '../../../link'
 import Screen from '../../../Screen'
 import { FIELDS, STAGES, type Stage, type Topic } from '../../../server/model'
 import { advance, Held, publish, signOff } from '../../../server/rules'
@@ -71,9 +71,35 @@ const STEPS: Partial<
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
+/** A value's source, linked to its paper through the router. */
+function PaperSource({
+  evidence,
+  subject,
+  topic,
+  paper,
+  children,
+}: {
+  evidence: Evidence
+  subject: string
+  topic: string
+  paper: string
+  children: ReactNode
+}) {
+  const { href } = link(
+    useLinkProps({
+      to: '/topics/$topic/papers/$paper',
+      params: { topic, paper },
+    }),
+  )
+  return (
+    <SourceRef evidence={evidence} subject={subject} href={href}>
+      {children}
+    </SourceRef>
+  )
+}
+
 export default function Summary() {
   const params = route.useParams()
-  const href = useHref()
   const { data } = useSuspenseQuery(summaryQuery(params.topic))
   const sources = useQuery(sourcesQuery(params.topic))
   const move = useWrite((db, { rule, topic, stage, stamp }: Move) =>
@@ -84,8 +110,6 @@ export default function Summary() {
   const state = useRef<HTMLHeadingElement>(null)
   if (!data) return null
   const { stage, step, threads, disagreements } = data
-  const paperHref = (paper: string) =>
-    href({ to: '/topics/$topic/papers/$paper', params: { ...params, paper } })
   // A thread opened after sign-off waits on no sign-off.
   const unsigned = stage === 'signed-off' ? [] : threads
   const next = STEPS[stage]
@@ -128,15 +152,13 @@ export default function Summary() {
               <ul className="review-desk-holds">
                 {unsigned.map((t) => (
                   <li key={t.id}>
-                    <a
-                      href={href({
-                        to: '/topics/$topic/history',
-                        params,
-                        search: { thread: t.id },
-                      })}
+                    <Link
+                      to="/topics/$topic/history"
+                      params={params}
+                      search={{ thread: t.id }}
                     >
                       {t.about}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -151,7 +173,12 @@ export default function Summary() {
               <ul className="review-desk-holds">
                 {disagreements.map((d) => (
                   <li key={d.id}>
-                    <a href={paperHref(d.paper)}>{d.name}</a>
+                    <Link
+                      to="/topics/$topic/papers/$paper"
+                      params={{ ...params, paper: d.paper }}
+                    >
+                      {d.name}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -229,13 +256,14 @@ export default function Summary() {
                       ) : reading.value === null ? (
                         <Chip family="red">In dispute</Chip>
                       ) : (
-                        <SourceRef
+                        <PaperSource
                           evidence={sources.data ?? NONE}
                           subject={subjectOf(paper.id, field)}
-                          href={paperHref(paper.id)}
+                          topic={params.topic}
+                          paper={paper.id}
                         >
                           {reading.value}
-                        </SourceRef>
+                        </PaperSource>
                       )}
                     </li>
                   )

@@ -1,8 +1,10 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
+import type { LinkProps } from '../../ground/link.js'
 import type { NavLink } from './Nav.js'
 
-/** An app's sections down the side; the app marks the `current` one. On a
+/** An app's sections down the side; the app marks the `current` one.
+ *  A section's `linkProps` are a client router's, for it to route the click. On a
  *  narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
 export function Rail({
   sections,
@@ -10,7 +12,7 @@ export function Rail({
   footer,
   className,
 }: {
-  sections: NavLink[]
+  sections: (NavLink & { linkProps?: LinkProps })[]
   label?: string
   footer?: ReactNode
   className?: string
@@ -27,8 +29,11 @@ export function Rail({
           {sections.map((section) => (
             <li key={section.href}>
               <a
+                {...section.linkProps}
                 href={section.href}
-                aria-current={section.current ? 'true' : undefined}
+                aria-current={
+                  section.current ? 'true' : section.linkProps?.['aria-current']
+                }
               >
                 {section.label}
               </a>

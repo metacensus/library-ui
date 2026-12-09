@@ -1,13 +1,15 @@
 import { NotFound } from '@metacensus/library-ui'
-import { useHref } from './href'
+import { useLinkProps } from '@tanstack/react-router'
+import { link } from './link'
 import Screen from './Screen'
 
 export default function Missing() {
-  const href = useHref()
+  const topics = link(useLinkProps({ to: '/topics' }))
   return (
     <Screen id="missing">
       <NotFound
-        homeHref={href({ to: '/topics' })}
+        homeHref={topics.href}
+        homeLinkProps={topics.linkProps}
         homeLabel="Go to Topics"
         title="Screen not found"
       >

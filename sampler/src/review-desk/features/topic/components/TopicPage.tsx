@@ -7,8 +7,13 @@ import {
   Tabs,
 } from '@metacensus/library-ui'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Outlet, useMatchRoute } from '@tanstack/react-router'
-import { useHref } from '../../../href'
+import {
+  getRouteApi,
+  Outlet,
+  useLinkProps,
+  useMatchRoute,
+} from '@tanstack/react-router'
+import { link } from '../../../link'
 import Missing from '../../../Missing'
 import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
@@ -17,19 +22,40 @@ import { topicQuery } from '../data/topic'
 
 const route = getRouteApi('/topics/$topic')
 
-const TABS = [
-  { to: '/topics/$topic', label: 'Summary' },
-  { to: '/topics/$topic/evidence', label: 'Evidence' },
-  { to: '/topics/$topic/votes', label: 'Votes' },
-  { to: '/topics/$topic/protocol', label: 'Protocol' },
-  { to: '/topics/$topic/history', label: 'History' },
-] as const
-
 /** A topic's heading and tabs, over the tab its address names. */
 export default function TopicPage() {
   const params = route.useParams()
-  const href = useHref()
   const matches = useMatchRoute()
+  const topics = link(useLinkProps({ to: '/topics' }))
+  const report = link(useLinkProps({ to: '/topics/$topic/report', params }))
+  const audit = link(useLinkProps({ to: '/topics/$topic/audit', params }))
+  const tabs = [
+    {
+      ...link(useLinkProps({ to: '/topics/$topic', params })),
+      to: '/topics/$topic',
+      label: 'Summary',
+    },
+    {
+      ...link(useLinkProps({ to: '/topics/$topic/evidence', params })),
+      to: '/topics/$topic/evidence',
+      label: 'Evidence',
+    },
+    {
+      ...link(useLinkProps({ to: '/topics/$topic/votes', params })),
+      to: '/topics/$topic/votes',
+      label: 'Votes',
+    },
+    {
+      ...link(useLinkProps({ to: '/topics/$topic/protocol', params })),
+      to: '/topics/$topic/protocol',
+      label: 'Protocol',
+    },
+    {
+      ...link(useLinkProps({ to: '/topics/$topic/history', params })),
+      to: '/topics/$topic/history',
+      label: 'History',
+    },
+  ] as const
   const {
     data: topic,
     isPending,
@@ -56,7 +82,7 @@ export default function TopicPage() {
   return (
     <Screen id="topic">
       <PageHeader
-        breadcrumb={[{ href: href({ to: '/topics' }), label: 'Topics' }]}
+        breadcrumb={[{ ...topics, label: 'Topics' }]}
         title={topic.title}
         status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
         description={topic.question}
@@ -64,14 +90,12 @@ export default function TopicPage() {
           <>
             <Button
               variant="secondary"
-              href={href({ to: '/topics/$topic/report', params })}
+              {...report.linkProps}
+              href={report.href}
             >
               Report
             </Button>
-            <Button
-              variant="secondary"
-              href={href({ to: '/topics/$topic/audit', params })}
-            >
+            <Button variant="secondary" {...audit.linkProps} href={audit.href}>
               Audit
             </Button>
           </>
@@ -79,9 +103,8 @@ export default function TopicPage() {
       />
       <Tabs
         label="Topic"
-        links={TABS.map(({ to, label }) => ({
-          href: href({ to, params }),
-          label,
+        links={tabs.map(({ to, ...tab }) => ({
+          ...tab,
           current: Boolean(matches({ to, params })),
         }))}
       />

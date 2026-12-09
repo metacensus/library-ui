@@ -8,7 +8,7 @@ import {
   scaleBand,
   scaleLog,
 } from '@metacensus/library-ui'
-import { useHref } from '../../../href'
+import { Link } from '@tanstack/react-router'
 import type { Effect } from '../data/effects'
 
 const interval = ({ low, high }: Effect) => `${low} to ${high}`
@@ -20,7 +20,6 @@ export default function ForestPlot({
   effects: Effect[]
   topic: string
 }) {
-  const href = useHref()
   const reach = [1, ...effects.flatMap((e) => [e.low, e.high])]
   const domain: [number, number] = [
     Math.min(...reach) / 1.25,
@@ -47,14 +46,12 @@ export default function ForestPlot({
             {effects.map((e) => (
               <tr key={e.paper.id}>
                 <th scope="row">
-                  <a
-                    href={href({
-                      to: '/topics/$topic/papers/$paper',
-                      params: { topic, paper: e.paper.id },
-                    })}
+                  <Link
+                    to="/topics/$topic/papers/$paper"
+                    params={{ topic, paper: e.paper.id }}
                   >
                     {e.paper.cite}
-                  </a>
+                  </Link>
                 </th>
                 <td>{e.ratio}</td>
                 <td>{interval(e)}</td>

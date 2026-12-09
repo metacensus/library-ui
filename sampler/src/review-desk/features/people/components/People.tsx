@@ -5,18 +5,40 @@ import {
   PageHeader,
 } from '@metacensus/library-ui'
 import { useQuery } from '@tanstack/react-query'
+import { useLinkProps } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useHref } from '../../../href'
+import { link } from '../../../link'
 import Screen from '../../../Screen'
-import { STAGES } from '../../../server/model'
+import { STAGES, type Stage } from '../../../server/model'
 import { contributorsQuery } from '../data/contributors'
 import InviteDialog from './InviteDialog'
 import './People.css'
 
 const TOPICS_SHOWN = 3
 
+/** A topic a person works on, linked through the router. */
+function TopicRef({
+  topic,
+}: {
+  topic: { id: string; title: string; stage: Stage; led: boolean }
+}) {
+  const to = link(
+    useLinkProps({ to: '/topics/$topic', params: { topic: topic.id } }),
+  )
+  return (
+    <EntityRef
+      kind="Topic"
+      href={to.href}
+      linkProps={to.linkProps}
+      status={STAGES[topic.stage]}
+      facts={[topic.led ? 'Leads this topic.' : 'Extracts here.']}
+    >
+      {topic.title}
+    </EntityRef>
+  )
+}
+
 export default function People() {
-  const href = useHref()
   const { data: people = [] } = useQuery(contributorsQuery)
   const [inviting, setInviting] = useState(false)
 
@@ -45,19 +67,7 @@ export default function People() {
               >
                 {person.work.slice(0, TOPICS_SHOWN).map((topic) => (
                   <li key={topic.id}>
-                    <EntityRef
-                      kind="Topic"
-                      href={href({
-                        to: '/topics/$topic',
-                        params: { topic: topic.id },
-                      })}
-                      status={STAGES[topic.stage]}
-                      facts={[
-                        topic.led ? 'Leads this topic.' : 'Extracts here.',
-                      ]}
-                    >
-                      {topic.title}
-                    </EntityRef>
+                    <TopicRef topic={topic} />
                   </li>
                 ))}
                 {person.work.length > TOPICS_SHOWN && (

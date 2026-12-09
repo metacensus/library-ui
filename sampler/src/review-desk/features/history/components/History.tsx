@@ -5,9 +5,8 @@ import {
   type TimelineEvent,
 } from '@metacensus/library-ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
-import { useHref } from '../../../href'
 import Screen from '../../../Screen'
 import { meQuery } from '../../../server/people'
 import { comment, resolveThread } from '../../../server/rules'
@@ -21,7 +20,6 @@ const route = getRouteApi('/topics/$topic/history')
 export default function History() {
   const { topic } = route.useParams()
   const { thread } = route.useSearch()
-  const href = useHref()
   const { data: me } = useSuspenseQuery(meQuery)
   const { data } = useSuspenseQuery(historyQuery(topic))
   const reply = useWrite(
@@ -46,15 +44,13 @@ export default function History() {
       act: about ? (
         <>
           {act}{' '}
-          <a
-            href={href({
-              to: '/topics/$topic/history',
-              params: { topic },
-              search: { thread: about.id },
-            })}
+          <Link
+            to="/topics/$topic/history"
+            params={{ topic }}
+            search={{ thread: about.id }}
           >
             {about.about}
-          </a>
+          </Link>
         </>
       ) : (
         act

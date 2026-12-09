@@ -4,6 +4,8 @@ import {
   Nav,
   NotFound,
   PageHeader,
+  Rail,
+  Tabs,
   type LinkProps,
 } from '@metacensus/library-ui'
 
@@ -65,4 +67,41 @@ export function RoutedPageHeader() {
 export function RoutedNotFound() {
   const { linkProps } = useRouter()
   return <NotFound homeHref="?to=home" homeLinkProps={linkProps('?to=home')} />
+}
+
+const SECTIONS = [
+  { href: '?to=people', label: 'People' },
+  { href: '?to=studies', label: 'Studies' },
+  { href: '?to=datasets', label: 'Datasets' },
+]
+
+export function RoutedRail() {
+  const { at, linkProps } = useRouter()
+  return (
+    <Rail
+      sections={SECTIONS.map((section) => ({
+        ...section,
+        current: at === section.href,
+        linkProps: linkProps(section.href),
+      }))}
+    />
+  )
+}
+
+export function RoutedTabs() {
+  const { at, linkProps } = useRouter()
+  return (
+    <Tabs
+      label="Study views"
+      links={[
+        { href: '?to=summary', label: 'Summary' },
+        { href: '?to=questions', label: 'Questions' },
+        { href: '?to=history', label: 'History' },
+      ].map((tab) => ({
+        ...tab,
+        current: at === tab.href,
+        linkProps: linkProps(tab.href),
+      }))}
+    />
+  )
 }
