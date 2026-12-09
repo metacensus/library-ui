@@ -55,10 +55,10 @@ const table = {
   rowKey: (s: Survey) => s.id,
 }
 
-const COUNTRY_COUNTS = (rows: Survey[]) =>
+const COUNTS = (rows: Survey[], key: 'country' | 'licence', values: string[]) =>
   rows.reduce<Record<string, number>>(
-    (counts, s) => ({ ...counts, [s.country]: counts[s.country]! + 1 }),
-    Object.fromEntries(COUNTRIES.map((c) => [c, 0])),
+    (counts, s) => ({ ...counts, [s[key]]: counts[s[key]]! + 1 }),
+    Object.fromEntries(values.map((v) => [v, 0])),
   )
 
 export function Static() {
@@ -152,7 +152,7 @@ export function Served() {
   const [answer, setAnswer] = useState<{
     rows: Survey[]
     total: number
-    counts: Record<string, number>
+    counts: Record<'country' | 'licence', Record<string, number>>
   }>()
   useEffect(() => {
     const wait = setTimeout(() => {
@@ -181,7 +181,10 @@ export function Served() {
       setAnswer({
         rows: matched.slice(at * size, (at + 1) * size),
         total: matched.length,
-        counts: COUNTRY_COUNTS(passing('country')),
+        counts: {
+          country: COUNTS(passing('country'), 'country', COUNTRIES),
+          licence: COUNTS(passing('licence'), 'licence', LICENCES),
+        },
       })
     }, 400)
     return () => clearTimeout(wait)
@@ -191,8 +194,8 @@ export function Served() {
       label="Surveys, from a server"
       {...table}
       columns={COLUMNS.map((c) =>
-        c.key === 'country' && answer
-          ? { ...c, facetCounts: answer.counts }
+        answer && (c.key === 'country' || c.key === 'licence')
+          ? { ...c, facetCounts: answer.counts[c.key] }
           : c,
       )}
       rows={answer?.rows ?? []}

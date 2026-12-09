@@ -32,6 +32,14 @@ async function mount(page: Page, opts: Opts = {}) {
             null,
             h('h1', null, 'People'),
             h(ui.Button, { variant: 'secondary' }, 'Plain'),
+            h(ui.Menu, {
+              trigger: 'Open menu',
+              items: [{ id: 'rename', label: 'Rename' }],
+            }),
+            h(ui.Popover, {
+              trigger: 'Open popover',
+              children: h('p', null, 'Counts.'),
+            }),
             h(
               ui.Button,
               {
@@ -159,6 +167,11 @@ for (const scheme of ['light', 'dark'] as const)
         return [cs.outlineStyle, cs.outlineWidth]
       })
       expect(outline).toEqual(['solid', '2px'])
+      const [focused, accent] = await drawn(button, [
+        'outline-color',
+        'var(--mc-ink-accent)',
+      ])
+      expect(focused).toEqual(accent)
       const results = await new AxeBuilder({ page }).analyze()
       expect(results.violations).toEqual([])
     })
@@ -269,6 +282,22 @@ test.describe('it hides behind overlays', () => {
     await page.keyboard.press('Escape')
     await expect(control(page)).toBeVisible()
   })
+
+  // React Aria's modal popover marks everything outside it `inert`.
+  for (const [opener, role, name] of [
+    ['Open menu', 'menu', 'Open menu'],
+    ['Open popover', 'dialog', 'Open popover'],
+  ] as const)
+    test(`a ${role === 'menu' ? 'Menu' : 'Popover'} hides it, and closing shows it again`, async ({
+      page,
+    }) => {
+      await mount(page)
+      await page.getByRole('button', { name: opener }).click()
+      await expect(page.getByRole(role, { name })).toBeVisible()
+      await expect(control(page)).toBeHidden()
+      await page.keyboard.press('Escape')
+      await expect(control(page)).toBeVisible()
+    })
 
   test('a toast stacks above it', async ({ page }) => {
     await mount(page)

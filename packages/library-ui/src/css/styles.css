@@ -2775,7 +2775,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  @media (max-width: 35.999rem) {
+  @media (width < 36rem) {
     .mc-create-button-label {
       position: absolute;
       width: 1px;

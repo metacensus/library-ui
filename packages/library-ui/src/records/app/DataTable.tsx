@@ -265,6 +265,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const toFirst = () => {
     if (page !== 0) setPage(0)
   }
+  // A sort asks for the top of the new order, not an offset into it.
+  const sortTo = (next: DataTableSort | undefined) => {
+    setSort(next)
+    toFirst()
+  }
   const filterTo = (text: string) => {
     setFilter(text)
     toFirst()
@@ -319,7 +324,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
   }
   const show = (keys: string[]) => {
     setVisible(keys)
-    if (sort && !keys.includes(sort.column)) setSort(undefined)
+    if (sort && !keys.includes(sort.column)) sortTo(undefined)
     // A filtered column hidden takes its filter with it.
     const gone = visible.filter((k) => !keys.includes(k))
     const without = <T,>(held: Record<string, T>) =>
@@ -349,7 +354,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
               { value: 'descending', label: 'Descending' },
             ]}
             value={sort?.column === c.key ? sort.direction : null}
-            onChange={(direction) => setSort({ column: c.key, direction })}
+            onChange={(direction) => sortTo({ column: c.key, direction })}
           />
         )}
         {c.facet ? (
@@ -474,7 +479,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
           onRowAction={onOpen && open}
           sortDescriptor={sort}
           onSortChange={(d) =>
-            setSort({ column: String(d.column), direction: d.direction })
+            sortTo({ column: String(d.column), direction: d.direction })
           }
         >
           <TableHeader>
