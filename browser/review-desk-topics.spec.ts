@@ -4,6 +4,7 @@ import {
   baseURL,
   expectAccessible,
   failNext,
+  records,
   screen,
   settled,
 } from './review-desk'
@@ -39,11 +40,11 @@ test.describe('when the server answers at once', () => {
   })
 
   test('the stage filter shows only that stage’s topics', async ({ page }) => {
-    await page.goto('/app/#/topics')
-    // Every topic on one page, so the rows are all there are.
+    const { topics } = await records(page)
+    // Every topic on one page, counted once the table holds them all.
     await page.getByLabel('Rows per page').selectOption('100')
-    await expect(rows(page).first()).toBeVisible()
-    const all = await rows(page).count()
+    await expect(rows(page)).toHaveCount(topics.length)
+    const all = topics.length
     const inVoting = rows(page).filter({
       has: page.getByRole('gridcell', { name: 'Voting', exact: true }),
     })
