@@ -1,5 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  screen,
+  sideways,
+  wcagTags,
+} from './review-desk'
 
 /** Compile-only: what will happen is required. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -161,7 +169,15 @@ for (const scheme of ['light', 'dark'] as const)
       )
       await show(page, { open: true, danger })
       await expect(dialog(page)).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect(
+        (await new AxeBuilder({ page }).withTags(wcagTags).analyze())
+          .violations,
+      ).toEqual([])
+      await page.setViewportSize({ width: 375, height: 812 })
+      expect(
+        await sideways(page),
+        'the page scrolls sideways at 375px',
+      ).toBeLessThanOrEqual(0)
     })
 
 const notBody = (page: Page) =>
@@ -170,9 +186,7 @@ const notBody = (page: Page) =>
     .not.toBe('BODY')
 
 test.describe('in the sampler', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
+  test.use({ baseURL })
 
   test('the catalogue’s step leaves focus on its Button after the confirm', async ({
     page,
@@ -192,47 +206,25 @@ test.describe('in the sampler', () => {
     await expect(step).toHaveAttribute('aria-disabled', 'true')
   })
 
-  for (const [route, listed] of [
-    ['fielding', false],
-    ['', true],
-  ] as const)
-    test(`Survey desk’s step leaves focus off the body after the confirm, listing ${route || 'all'}`, async ({
-      page,
-    }) => {
-      await page.goto(`/apps/survey-desk/#/surveys/${route}`)
-      const close = page.getByRole('button', { name: /^Close /i }).first()
-      // Until the island hydrates the press does nothing, so press again.
-      await expect(async () => {
-        await close.focus()
-        await page.keyboard.press('Enter')
-        await expect(dialog(page)).toBeVisible({ timeout: 500 })
-      }).toPass()
-      // Enter on the confirm takes the step. (WebKit's Tab skips buttons.)
-      await dialog(page).getByRole('button', { name: 'Close survey' }).focus()
-      await page.keyboard.press('Enter')
-      await expect(dialog(page)).toBeHidden()
-      await notBody(page)
-      if (listed) await expect(close).toBeFocused()
-      else await expect(page.locator('#surveys-heading')).toBeFocused()
-    })
-
-  test('Survey desk leaves focus on the filter a reader changes after a step', async ({
+  test('Review desk’s vote leaves focus on the choice taken after the confirm', async ({
     page,
   }) => {
-    await page.goto('/apps/survey-desk/#/surveys/')
-    const close = page.getByRole('button', { name: /^Close /i }).first()
+    await answering(page, { latency: 0, failures: 0 })
+    await page.goto('/app/#/topics/t-1/votes')
+    const choice = screen(page, 'votes').getByRole('radio', { name: 'For' })
+    // Until the island hydrates the press does nothing, so press again.
     await expect(async () => {
-      await close.focus()
-      await page.keyboard.press('Enter')
+      await choice.focus()
+      await page.keyboard.press('Space')
       await expect(dialog(page)).toBeVisible({ timeout: 500 })
     }).toPass()
-    await dialog(page).getByRole('button', { name: 'Close survey' }).focus()
+    await expectAccessible(page)
+    // Enter on the confirm takes the step. (WebKit's Tab skips buttons.)
+    await dialog(page).getByRole('button', { name: 'Cast vote' }).focus()
     await page.keyboard.press('Enter')
     await expect(dialog(page)).toBeHidden()
-    const fielding = page.getByRole('link', { name: 'Fielding', exact: true })
-    await fielding.focus()
-    await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/#\/surveys\/fielding$/)
-    await expect(fielding).toBeFocused()
+    await notBody(page)
+    await expect(choice).toBeFocused()
+    await expect(choice).toBeChecked()
   })
 })

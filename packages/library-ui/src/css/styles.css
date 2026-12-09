@@ -428,6 +428,8 @@
     padding: 2rem 1rem;
     background: var(--mc-surface);
     color: var(--mc-ink);
+    /* Covers every Footer: the lockup's sentence is wider than its box, so under large text it must not scroll the page. */
+    overflow-x: clip;
   }
   .mc-footer-brand > a {
     display: block;
@@ -479,20 +481,30 @@
     color: var(--mc-ink);
   }
 
-  /* EvidenceConsensus: the lockup's box, with the sentence laid over it. */
+  /* EvidenceConsensus. */
   .mc-evidence-consensus {
     position: relative;
     display: block;
     height: 1.5rem;
     min-height: 24px;
-  }
-  /* The sentence is wider than the box and always laid out, so under large text it must not scroll the page. */
-  .mc-footer {
-    overflow-x: clip;
+    aspect-ratio: 159 / 23;
   }
   .mc-evidence-consensus-mark,
   .mc-evidence-consensus-wordmark {
     position: absolute;
+  }
+  /* Each box is a share of the lockup's viewBox, which test/evidence-consensus-css.test.mjs holds to marks/geometry. */
+  .mc-evidence-consensus-mark {
+    left: 0%;
+    top: 0%;
+    width: 16.981132%;
+    height: 97.826087%;
+  }
+  .mc-evidence-consensus-wordmark {
+    left: 21.657107%;
+    top: 0;
+    width: 78.342893%;
+    height: 100%;
   }
   .mc-evidence-consensus-mark > svg,
   .mc-evidence-consensus-wordmark > svg {
@@ -512,7 +524,7 @@
     font-size: 1rem;
     font-weight: 700;
   }
-  /* The mark's own width, held open for it. */
+  /* The mark box's width, 27 units, over the lockup's height, 23. */
   .mc-evidence-consensus-slot {
     flex: none;
     inline-size: calc(max(1.5rem, 24px) * 27 / 23);
@@ -526,6 +538,19 @@
   }
   .mc-evidence-consensus-trail {
     color: var(--mc-ink-accent);
+  }
+  /* The driver arms the lockup with inline styles that a printed page never gets a report to end, so print outranks them. */
+  @media print {
+    .mc-evidence-consensus-mark {
+      transform: none !important;
+    }
+    .mc-evidence-consensus-wordmark {
+      opacity: 1 !important;
+    }
+    .mc-evidence-consensus-lead,
+    .mc-evidence-consensus-trail {
+      opacity: 0 !important;
+    }
   }
 
   /* Button. */
@@ -2248,7 +2273,6 @@
     padding: 0;
     border: 0;
   }
-  /* More segments than the width holds wrap onto a further row. */
   .mc-segments {
     display: inline-flex;
     flex-wrap: wrap;
@@ -2513,12 +2537,8 @@
     border-inline-end: 2px solid currentColor;
   }
 
-  /* Floating controls: a round icon button fixed to the viewport that grows
-     into its panel. The float is the surface: 2.75rem closed, the panel's width
-     and height open, its radius unchanged. The panel's row grows from 0fr and
-     is clipped, laid out at its final width so text never rewraps.
-     DisplayControls sits at the bottom-left corner, CiteThisPage at the
-     bottom-right. */
+  /* Floating controls: the panel is laid out at its final width and clipped,
+     so text never rewraps as it grows. */
   .mc-float {
     position: fixed;
     z-index: 40;

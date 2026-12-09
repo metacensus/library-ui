@@ -7,8 +7,7 @@ import {
   type DataTableColumn,
 } from '@metacensus/library-ui'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
-import { useHref } from '../../../href'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import Screen from '../../../Screen'
 import { STAGES, type Stage } from '../../../server/model'
 import { topicsQuery, type TopicRow } from '../data/topics'
@@ -28,7 +27,6 @@ const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 export default function Topics() {
   const { q = '', stage } = route.useSearch()
   const navigate = route.useNavigate()
-  const href = useHref()
   const { data, isPending, isError, refetch } = useQuery(topicsQuery)
   const rows = (data ?? []).filter((t) => !stage || t.stage === stage)
 
@@ -38,9 +36,9 @@ export default function Topics() {
       header: 'Topic',
       sortable: true,
       render: (t) => (
-        <a href={href({ to: '/topics/$topic', params: { topic: t.id } })}>
+        <Link to="/topics/$topic" params={{ topic: t.id }}>
           {t.title}
-        </a>
+        </Link>
       ),
     },
     {

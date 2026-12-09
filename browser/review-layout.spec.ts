@@ -600,7 +600,6 @@ test.describe('in Review desk', () => {
   test.use({ baseURL })
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  // The paper route sets the review's values beside the paper.
   test('a value opens its place in the paper, with its Excerpt and the other reader’s value under "Also cited by"', async ({
     page,
   }) => {

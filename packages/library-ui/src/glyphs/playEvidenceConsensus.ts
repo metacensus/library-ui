@@ -2,12 +2,10 @@ import { barAt } from './marks/geometry.js'
 import { RUN_MS, derive, type LockupFrame } from './evidenceConsensusSteps.js'
 
 const PLAY_RATIO = 0.6
-const playing = new Map<HTMLElement, () => void>()
+const playing = new WeakMap<HTMLElement, () => void>()
 
-/** Plays the lockup in `root`, an `EvidenceConsensus`, each time it enters
- *  view, and returns what stops it and leaves the lockup; called again on a root it plays, it returns that same stop. It writes inline
- *  `opacity` and `transform` and the morph's line ends, and no more. With
- *  `:root.still` set it never leaves the lockup. */
+/** Plays the lockup in `root` each time it scrolls into view, never under `:root.still`.
+ *  Returns the stop, the same one on a second call. */
 export function playEvidenceConsensus(root: HTMLElement): () => void {
   const first = playing.get(root)
   if (first) return first

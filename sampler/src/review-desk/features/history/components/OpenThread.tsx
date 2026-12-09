@@ -56,8 +56,8 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
         : (['idle', `You open it as ${me.name}`] as const)
 
   return (
-    <section>
-      <h3>Open a thread</h3>
+    <section aria-labelledby="history-open">
+      <h3 id="history-open">Open a thread</h3>
       <form
         noValidate
         className="review-desk-opening"

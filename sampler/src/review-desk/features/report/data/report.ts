@@ -14,28 +14,40 @@ import {
   type Stamp,
   type Topic,
 } from '../../../server/model'
-import { openDisagreements, stageOf, tally } from '../../../server/rules'
+import { keptRead, stageOf, tally } from '../../../server/rules'
 
-// What the report and its audit say of a topic, derived from its records: a
-// claim for each value a paper's extractors read, set against the places they
-// read it, and what holds the report from publishing.
-
-/** A paper's file, as the server answers it. */
 type PaperFile = NonNullable<Awaited<ReturnType<typeof paperFile>>>
 
-/** The records a report is made of, as the server answers them. */
+/** What a paper's field stands on, by the reads it has and how its
+ *  disagreements stand. */
+type Standing = {
+  /** The reads a claim cites: all of the field's while it has an open
+   *  disagreement or none, else only the read its resolution kept. */
+  cited: Extraction[]
+  /** What the claim says: what was settled, else what was read; where the
+   *  extractors differ and none has settled it, both. */
+  value: string
+  /** The extractors have not settled it. */
+  held: boolean
+}
+
 type Records = {
   topic: Topic
   people: Person[]
   papers: Paper[]
   extractions: Extraction[]
-  /** Every disagreement over the topic's papers, settled or not. */
+  /** What stands for a paper's field. */
+  standing: (paper: Paper['id'], field: Field) => Standing
   disagreements: Db['disagreements']
-  /** Those still unresolved, which hold publishing. */
-  open: Db['disagreements']
   protocol: ProtocolVersion | undefined
   votes: Record<Choice, number>
 }
+
+/** The two values read, '1,284 or 1,248'. */
+const readsOf = (extractions: Extraction[], d: Db['disagreements'][number]) =>
+  d.extractions
+    .map((id) => extractions.find((x) => x.id === id)!.value)
+    .join(' or ')
 
 const recordsOf = (db: Db, id: Topic['id']): Records | null => {
   const topic = db.topics.find((t) => t.id === id)
@@ -45,13 +57,34 @@ const recordsOf = (db: Db, id: Topic['id']): Records | null => {
   const versions = db.protocols
     .filter((p) => p.topic === id)
     .sort((a, b) => a.version - b.version)
+  const extractions = db.extractions.filter((x) => own.has(x.paper))
+  const disagreements = db.disagreements.filter((d) => own.has(d.paper))
+  const standing = (paper: Paper['id'], field: Field): Standing => {
+    const reads = extractions.filter(
+      (x) => x.paper === paper && x.field === field,
+    )
+    const of = disagreements.filter(
+      (d) => d.paper === paper && d.field === field,
+    )
+    const open = of.find((d) => !d.resolved)
+    const last = of.at(-1)
+    if (open)
+      return { cited: reads, value: readsOf(extractions, open), held: true }
+    if (last)
+      return {
+        cited: [keptRead(db, last)],
+        value: last.resolved!.value,
+        held: false,
+      }
+    return { cited: reads, value: reads.at(-1)?.value ?? '', held: false }
+  }
   return {
     topic,
     people: db.people,
     papers,
-    extractions: db.extractions.filter((x) => own.has(x.paper)),
-    disagreements: db.disagreements.filter((d) => own.has(d.paper)),
-    open: openDisagreements(db, id),
+    extractions,
+    standing,
+    disagreements,
     protocol: versions.at(-1),
     votes: tally(db, id),
   }
@@ -61,13 +94,10 @@ export type Claim = {
   /** Its Subject's id in the evidence. */
   id: string
   text: string
-  /** Held by a value the extractors have not settled. */
-  disputed: boolean
   /** The places it cites; none, where its paper has no copy to point into. */
   cites: number
 }
 
-/** What a disagreement holds, in words that name it. */
 export type Dispute = {
   id: string
   paper: Paper['id']
@@ -93,80 +123,62 @@ export type Report = {
   evidence: Evidence
 }
 
-/** What an effect is read from. */
-const EFFECT = ['odds-ratio', 'ci-low', 'ci-high'] as const
-
-/** The sentence each field, or the effect's three together, makes. */
-const SENTENCES: Record<
+const CLAIMS: Record<
   string,
-  (cite: string, v: (f: Field) => string) => string
+  [Field[], (cite: string, v: (f: Field) => string) => string]
 > = {
-  participants: (cite, v) =>
-    `${cite} enrolled ${v('participants')} participants.`,
-  events: (cite, v) =>
-    `${cite} reports ${v('events')} participants with the outcome.`,
-  effect: (cite, v) =>
-    `${cite} found an odds ratio of ${v('odds-ratio')} (95% CI ${v('ci-low')} to ${v('ci-high')}).`,
+  participants: [
+    ['participants'],
+    (cite, v) => `${cite} enrolled ${v('participants')} participants.`,
+  ],
+  events: [
+    ['events'],
+    (cite, v) =>
+      `${cite} reports ${v('events')} participants with the outcome.`,
+  ],
+  effect: [
+    ['odds-ratio', 'ci-low', 'ci-high'],
+    (cite, v) =>
+      `${cite} found an odds ratio of ${v('odds-ratio')} (95% CI ${v('ci-low')} to ${v('ci-high')}).`,
+  ],
 }
 
-/** The report from the topic's records and each paper's file. */
 function reportOf(
   {
     topic,
     people,
     papers,
     extractions,
+    standing,
     disagreements,
-    open,
     protocol,
     votes,
   }: Records,
   files: Map<Paper['id'], PaperFile>,
 ): Report {
+  const open = disagreements.filter((d) => !d.resolved)
   const places = new Map<string, Place>()
   const subjects: Subject[] = []
   const links: Link[] = []
   const findings: Report['findings'] = []
 
   const person = (id: Person['id']) => people.find((p) => p.id === id)!
-  const reads = (paper: Paper, field: Field) =>
-    extractions.filter((x) => x.paper === paper.id && x.field === field)
 
   for (const paper of papers) {
     const file = files.get(paper.id)
-    const heldHere = (field: Field) =>
-      open.find((d) => d.paper === paper.id && d.field === field)
-    /** A field's value: what was settled, else what was read; where the
-     *  extractors differ and none has settled it, both. */
-    const value = (field: Field) => {
-      const held = heldHere(field)
-      if (held) {
-        return held.extractions
-          .map((id) => extractions.find((x) => x.id === id)!.value)
-          .join(' or ')
-      }
-      const settled = disagreements
-        .filter((d) => d.paper === paper.id && d.field === field && d.resolved)
-        .at(-1)
-      return settled?.resolved!.value ?? reads(paper, field).at(-1)?.value ?? ''
-    }
     const claims: Claim[] = []
-    const groups: [string, Field[]][] = [
-      ['participants', ['participants']],
-      ['events', ['events']],
-      ['effect', [...EFFECT]],
-    ]
-    for (const [name, fields] of groups) {
-      const read = fields.flatMap((f) => reads(paper, f))
-      if (fields.some((f) => reads(paper, f).length === 0)) continue
-      const disputed = fields.some(heldHere)
+    for (const [name, [fields, sentence]] of Object.entries(CLAIMS)) {
+      const stands = fields.map((f) => standing(paper.id, f))
+      const found = stands.map(({ cited }) => cited)
+      if (found.some((read) => read.length === 0)) continue
+      const disputed = stands.some(({ held }) => held)
       const id = `${paper.id}:${name}`
       const text =
-        SENTENCES[name]!(paper.cite, value) +
+        sentence(paper.cite, (f) => standing(paper.id, f).value) +
         (disputed ? ' The extractors have not settled every value.' : '')
       subjects.push({ id, text })
-      const cited = new Set<string>()
-      for (const x of read) {
+      const placed = new Set<string>()
+      for (const x of found.flat()) {
         const anchor = x.anchor && file?.anchors[x.anchor]
         const place: Place | undefined = !file
           ? undefined
@@ -183,12 +195,12 @@ function reportOf(
                   page: x.page,
                 }
               : undefined
-        if (!place || cited.has(place.id)) continue
-        cited.add(place.id)
+        if (!place || placed.has(place.id)) continue
+        placed.add(place.id)
         places.set(place.id, place)
         links.push({ subject: id, place: place.id, relation: 'reads' })
       }
-      claims.push({ id, text, disputed, cites: cited.size })
+      claims.push({ id, text, cites: placed.size })
     }
     findings.push({ paper, claims })
   }
@@ -212,9 +224,7 @@ function reportOf(
         id: d.id,
         paper: paper.id,
         name: `${FIELDS[d.field]} in ${paper.cite}`,
-        reads: d.extractions
-          .map((id) => extractions.find((x) => x.id === id)!.value)
-          .join(' or '),
+        reads: readsOf(extractions, d),
       }
     }),
     evidence: {
@@ -234,12 +244,9 @@ export const reportQuery = (id: Topic['id']) =>
     queryFn: async () => {
       const records = await read((db) => recordsOf(db, id))
       if (!records) return null
-      const files = new Map<Paper['id'], PaperFile>()
-      await Promise.all(
-        records.papers.map(async (paper) => {
-          const file = await paperFile(paper)
-          if (file) files.set(paper.id, file)
-        }),
+      const got = await Promise.all(records.papers.map(paperFile))
+      const files = new Map(
+        records.papers.flatMap((p, i) => (got[i] ? [[p.id, got[i]]] : [])),
       )
       return reportOf(records, files)
     },

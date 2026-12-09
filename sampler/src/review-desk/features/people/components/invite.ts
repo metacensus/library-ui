@@ -1,0 +1,31 @@
+import { z } from 'zod'
+import type { ContributorFlavor } from '@metacensus/library-ui'
+import type { Person } from '../../../server/model'
+
+export const ROLES: Person['role'][] = [
+  'Lead reviewer',
+  'Extractor',
+  'Methodologist',
+  'Statistician',
+]
+
+export const FLAVORS: { value: ContributorFlavor; label: string }[] = [
+  { value: 'quantitative', label: 'Quantitative science' },
+  { value: 'engineering', label: 'Engineering' },
+  { value: 'both', label: 'Both' },
+]
+
+export const inviteSchema = z.object({
+  name: z.string().trim().min(1, 'Enter their name.'),
+  // The shared rule compares emails exactly, so the form folds the case.
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Enter an email address, such as name@example.org.')),
+  role: z.enum(ROLES),
+  flavor: z.enum(['quantitative', 'engineering', 'both']),
+  bio: z.string().trim(),
+})
+
+export type Invite = z.infer<typeof inviteSchema>

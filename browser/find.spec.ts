@@ -40,9 +40,13 @@ async function show(
   },
 ) {
   await page.evaluate(
-    ({ source, marks, width, height }) => {
+    async ({ source, marks, width, height }) => {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
+      // A reader mounted over another keeps its toolbar until its effects run,
+      // so the field waited for can be the outgoing one. Unmounting first
+      // leaves only the new reader to find in.
+      await mount(null)
       return mount(
         h(
           'main',

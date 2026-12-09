@@ -293,41 +293,95 @@ const sources = (dir) =>
     .map((file) => join(root, dir, file))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-test('every app component is composed by the app, or the layout', async () => {
-  const core = join(root, 'packages/library-ui/dist')
-  const entries = new Set(
-    (
-      await Promise.all(
-        ['index.js', 'evidence/app/pdf/index.js'].map(
-          (entry) => import(join(core, entry)),
-        ),
+const OURS = String.raw`@metacensus\/library-ui(?:-astro)?(?:\/[^'"?]*)?`
+const USES = new RegExp(
+  String.raw`\b(import|export)\s+(type\s+)?(?:([^;'"]*?)\s+from\s+)?['"](${OURS})` +
+    String.raw`|\bimport\(\s*['"](${OURS})` +
+    String.raw`|@import\s+(?:url\()?['"](${OURS})`,
+  'g',
+)
+
+/** What a source takes from either package, spelled as `published` spells it:
+ *  `names` are bindings like `pdf/PdfReader` and files like `pdf.css`, and
+ *  `wholes` are the entries imported as a namespace or at run time. Comments
+ *  and type-only imports take nothing. */
+function used(text) {
+  const source = text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:'"\w])\/\/.*$/gm, '$1')
+  const names = new Set()
+  const wholes = new Set()
+  for (const [, , type, clause = '', from, dynamic, css] of source.matchAll(
+    USES,
+  )) {
+    if (type) continue
+    const sub = (from ?? dynamic ?? css).replace(
+      /^@metacensus\/library-ui(?:-astro)?\/?/,
+      '',
+    )
+    if (sub.includes('.')) names.add(sub)
+    else if (dynamic || css || /\*\s*as\b/.test(clause)) wholes.add(sub)
+    for (const binding of clause.match(/\{([^}]*)\}/)?.[1].split(',') ?? []) {
+      const bare = binding.trim()
+      if (!bare || /^type\s/.test(bare)) continue
+      names.add(
+        sub ? `${sub}/${bare.split(/\s+as\s+/)[0]}` : bare.split(/\s+as\s+/)[0],
       )
-    ).flatMap(Object.keys),
-  )
-  const modules = readdirSync(core, { recursive: true }).filter(
-    (file) => file.endsWith('.js') && file.split('/')[1] === 'app',
-  )
-  const components = new Set()
-  for (const file of modules) {
-    for (const name of Object.keys(await import(join(core, file)))) {
-      if (/^[A-Z][a-z]/.test(name) && entries.has(name)) components.add(name)
     }
   }
-  const imported = new Set(
-    [...sources('sampler/src/app'), ...sources('sampler/src/layouts')]
-      .flatMap(({ source }) => [
-        ...source.matchAll(
-          /import\s*\{([^}]*)\}\s*from\s*'@metacensus\/library-ui(?:\/pdf)?'/g,
-        ),
-      ])
-      .flatMap(([, names]) => names.split(',').map((name) => name.trim())),
+  return { names, wholes }
+}
+
+test('every exported element is used by Review desk or listed as catalog-only', async () => {
+  const exportedElements = new Set(
+    (
+      await Promise.all(
+        Object.entries(NOT_ELEMENTS).map(([dir, not]) => published(dir, not)),
+      )
+    ).flat(),
+  )
+  const app = [
+    ...[...sources('sampler/src/review-desk')].map(({ source }) => source),
+    ...readdirSync(join(root, 'sampler/src/review-desk'), { recursive: true })
+      .filter((file) => file.endsWith('.css'))
+      .map((file) =>
+        readFileSync(join(root, 'sampler/src/review-desk', file), 'utf8'),
+      ),
+    readFileSync(join(root, 'sampler/src/pages/app/index.astro'), 'utf8'),
+  ].map(used)
+  const entryOf = (name) => name.slice(0, Math.max(name.lastIndexOf('/'), 0))
+  const imported = (name) =>
+    app.some(
+      ({ names, wholes }) =>
+        names.has(name) || (!name.includes('.') && wholes.has(entryOf(name))),
+    )
+  const catalogOnly = JSON.parse(
+    readFileSync(join(root, 'sampler/src/catalog-only.json'), 'utf8'),
   )
 
-  assert.ok(components.has('DataTable'))
   assert.deepEqual(
-    [...components].filter((name) => !imported.has(name)),
+    [...exportedElements].filter(
+      (name) => !imported(name) && !Object.hasOwn(catalogOnly, name),
+    ),
     [],
-    'app components neither the app nor the layout imports',
+    'exported elements neither the app imports nor the catalog-only list names',
+  )
+  assert.deepEqual(
+    Object.keys(catalogOnly).filter((name) => imported(name)),
+    [],
+    'listed as catalog-only, yet the app imports it',
+  )
+  assert.deepEqual(
+    Object.keys(catalogOnly).filter((name) => !exportedElements.has(name)),
+    [],
+    'listed as catalog-only, yet no longer exported',
+  )
+  assert.deepEqual(
+    Object.entries(catalogOnly)
+      .filter(([, reason]) => typeof reason !== 'string' || !reason.trim())
+      .map(([name]) => name),
+    [],
+    'catalog-only entries with no reason',
   )
 })
 
@@ -354,57 +408,14 @@ function importers(dir) {
     .map(({ path }) => relative(root, path))
 }
 
-/** Each pretend app's page, with the sampler folders it imports besides the
- *  layouts and components every page uses. */
-function appFolders() {
-  const apps = join(root, 'sampler/src/pages/apps')
-  const shared = new Set(['components', 'layouts'])
-  return readdirSync(apps, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap(({ name }) => {
-      const page = join(apps, name, 'index.astro')
-      return (
-        specifiers(readFileSync(page, 'utf8'))
-          .map((specifier) => relative(root, join(dirname(page), specifier)))
-          .map((path) => path.split('/'))
-          // A module directly under sampler/src, such as pages.ts, is no folder.
-          .filter((parts) => parts[1] === 'src' && parts.length > 3)
-          .map((parts) => parts.slice(0, 3).join('/'))
-          .filter((dir) => !shared.has(dir.split('/')[2]))
-          .map((dir) => ({ dir, page: relative(root, page) }))
-      )
-    })
-}
-
-test('only an app’s own page imports the app’s folder, so no other page loads it', () => {
-  const folders = appFolders()
-  assert.ok(folders.some(({ dir }) => dir === 'sampler/src/app'))
-  for (const { dir, page } of folders) {
-    assert.deepEqual(importers(`${dir}/`), [page], dir)
-  }
-})
-
-test('every sketch and app page exports a non-empty title and summary', () => {
-  const pages = join(root, 'sampler/src/pages')
-  const files = [
-    ...readdirSync(join(pages, 'sketches'))
-      .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
-      .map((file) => join('sketches', file)),
-    ...readdirSync(join(pages, 'apps'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => join('apps', name, 'index.astro')),
-  ]
-  assert.notEqual(files.length, 0)
-  assert.deepEqual(
-    files.filter((file) => {
-      const source = readFileSync(join(pages, file), 'utf8')
-      return ['title', 'summary'].some(
-        (name) => !exported(source, name)?.trim(),
-      )
-    }),
-    [],
-    'pages with no title or summary string',
+test('the app’s page exports a non-empty title and summary', () => {
+  const source = readFileSync(
+    join(root, 'sampler/src/pages/app/index.astro'),
+    'utf8',
   )
+  for (const name of ['title', 'summary']) {
+    assert.ok(exported(source, name)?.trim(), `the app's ${name}`)
+  }
 })
 
 test('no layout imports a page, so each page hands the layout its own names', () => {

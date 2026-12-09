@@ -2714,6 +2714,14 @@ test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and 
     assert.doesNotMatch(renderToString(h(mark)), /<filter|<use|<animate/)
 })
 
+test('the deprecated --mc-mark-halo stays defined, as a token and a Tailwind colour', () => {
+  assert.equal(resolve('var(--mc-mark-halo)'), '#d0b5e6')
+  assert.match(
+    read('../packages/library-ui/src/css/theme.css'),
+    /--color-mc-mark-halo: var\(--mc-mark-halo\);/,
+  )
+})
+
 test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {
   const ink = resolve('var(--mc-ink-on-fill)')
   for (const variant of ['primary', 'danger']) {

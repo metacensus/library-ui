@@ -16,12 +16,8 @@ const count = (page: Page, choice: string) =>
     .locator('dt', { hasText: new RegExp(`^${choice}$`) })
     .locator('xpath=following-sibling::dd')
 
-/** A vote's radio, by its place in the group: Firefox crashes in axe on a page
- *  whose radios were found by name (#426). */
 const choice = (page: Page, label: 'For' | 'Against' | 'Abstain') =>
-  screen(page, 'votes')
-    .getByRole('radio')
-    .nth(['For', 'Against', 'Abstain'].indexOf(label))
+  screen(page, 'votes').getByRole('radio', { name: label })
 
 const open = async (page: Page, path: string, id: string) => {
   await page.goto(`/app/#/topics/${path}`)
@@ -108,6 +104,47 @@ test.describe('Summary', () => {
     await expect(page.getByText('1 place')).toBeVisible()
     await ratio.blur()
     await expectAccessible(page)
+  })
+
+  test('a rail link, a tab and a value’s source are routed: the router takes the click and the page is not loaded again', async ({
+    page,
+  }) => {
+    await open(page, 't-1', 'summary')
+    // The router takes a click by preventing the anchor's own navigation,
+    // which is read once the click has gone through every handler.
+    await page.evaluate(() => {
+      const w = window as unknown as { kept: boolean; routed: string[] }
+      w.kept = true
+      w.routed = []
+      addEventListener(
+        'click',
+        (e) => {
+          const name = (e.target as Element).closest('a')?.textContent
+          setTimeout(() => w.routed.push(`${name}: ${e.defaultPrevented}`))
+        },
+        true,
+      )
+    })
+    const tab = page
+      .getByRole('navigation', { name: 'Topic' })
+      .getByRole('link', { name: 'Votes' })
+    const rail = page
+      .getByRole('navigation', { name: 'Sections' })
+      .getByRole('link', { name: 'People' })
+    const value = screen(page, 'summary').getByRole('link', { name: '2.9' })
+    await value.click()
+    await expect(screen(page, 'paper')).toBeVisible()
+    await page.goBack()
+    await tab.click()
+    await expect(screen(page, 'votes')).toBeVisible()
+    await rail.click()
+    await expect(screen(page, 'people')).toBeVisible()
+    const { kept, routed: taken } = await page.evaluate(() => {
+      const w = window as unknown as { kept: boolean; routed: string[] }
+      return { kept: w.kept, routed: w.routed }
+    })
+    expect(kept).toBe(true)
+    expect(taken).toEqual(['2.9: true', 'Votes: true', 'People: true'])
   })
 
   test('shows a value in dispute as such, one with only a page by its page, and one with no place as plain words', async ({
@@ -277,6 +314,9 @@ test.describe('Summary steps', () => {
     await confirm(page, 'Open voting').click()
     await expect(stage(page, 'Voting')).toHaveAttribute('aria-current', 'step')
     await said('The topic is in voting')
+    await expect(
+      screen(page, 'summary').getByRole('heading', { name: 'State' }),
+    ).toBeFocused()
 
     // Nothing holds it once its threads and disagreements are settled.
     await reopened(page, 't-6', 'summary', (db) => {
@@ -512,9 +552,6 @@ test.describe('Votes', () => {
     await expect(votes.getByRole('alert')).toContainText(
       'Your vote was not recorded',
     )
-    // Firefox crashes in axe while the radio holds focus. We guess the closed
-    // dialog handed it back (#426); #441 tracks the cause.
-    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()

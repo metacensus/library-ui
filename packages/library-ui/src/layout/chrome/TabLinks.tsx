@@ -21,8 +21,11 @@ export function TabLinks({
       {links.map((link) => (
         <a
           key={link.href}
+          {...link.linkProps}
           href={link.href}
-          aria-current={link.current ? 'page' : undefined}
+          aria-current={
+            link.current ? 'page' : link.linkProps?.['aria-current']
+          }
         >
           <SteadyText>{link.label}</SteadyText>
         </a>

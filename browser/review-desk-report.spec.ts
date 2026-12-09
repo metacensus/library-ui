@@ -81,27 +81,22 @@ test.describe('the report', () => {
     ).toBeVisible()
   })
 
-  test('on a signed-off topic stays held until the disagreement is settled, then publishes', async ({
+  test('on a signed-off topic stays held until the disagreement is settled in the paper, then publishes', async ({
     page,
   }) => {
     await page.goto(`/app/#/topics/${signedOff}/report`)
-    await expect(cannot(page)).toBeVisible()
-    await page.evaluate(() => {
-      const records = JSON.parse(
-        sessionStorage.getItem('review-desk:records:v2')!,
-      )
-      for (const d of records.disagreements) {
-        d.resolved ??= {
-          by: records.me,
-          at: '2026-11-01T09:00:00.000Z',
-          value: '1',
-        }
-      }
-      sessionStorage.setItem('review-desk:records:v2', JSON.stringify(records))
-    })
-    await page.reload()
+    await cannot(page)
+      .getByRole('link', { name: 'Participants in Example et al. 2008' })
+      .click()
+    const keep = page.getByRole('group', { name: 'Keep for Participants' })
+    await keep.getByText('Keep the first').click()
+    await expect(page.getByText('No disagreement holds')).toBeVisible()
+    await page.goBack()
     await expect(cannot(page)).toHaveCount(0)
     await expect(page.getByText('Ready to publish')).toBeVisible()
+    await expect(screen(page, 'report')).toContainText(
+      'enrolled 2,093 participants',
+    )
     await settled(page)
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Publish the report' }).click()
@@ -129,10 +124,12 @@ test.describe('the report', () => {
     await expectAccessible(page)
   })
 
-  test('an unknown topic is not found', async ({ page }) => {
-    await page.goto('/app/#/topics/t-999/report')
-    await expect(screen(page, 'missing')).toBeVisible()
-  })
+  for (const route of ['report', 'audit']) {
+    test(`an unknown topic's ${route} is not found`, async ({ page }) => {
+      await page.goto(`/app/#/topics/t-999/${route}`)
+      await expect(screen(page, 'missing')).toBeVisible()
+    })
+  }
 })
 
 test.describe('the audit', () => {
@@ -148,20 +145,68 @@ test.describe('the audit', () => {
 
   test('shows a claim in the paper beside the cards', async ({ page }) => {
     await page.goto(`/app/#/topics/${held}/audit`)
-    await card(page, claim)
-      .getByRole('button', { name: 'Show in the paper' })
-      .click()
+    const opener = card(page, claim).getByRole('button', {
+      name: 'Show in the paper',
+    })
+    await opener.click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByText(claim).first()).toBeVisible()
+    await expect(opener).toHaveAttribute('aria-current', 'true')
+    await expect(
+      page.locator('[aria-live="polite"]').filter({ hasText: claim }),
+    ).toBeVisible()
     await expect(
       page.getByRole('button', { name: claim }).first(),
     ).toBeVisible()
   })
 
+  test('marks its claim whichever paper file answers first', async ({
+    page,
+  }) => {
+    await page.route('**/evidence/evidence-paper.json', async (route) => {
+      await new Promise((done) => setTimeout(done, 1000))
+      await route.continue()
+    })
+    await page.goto(`/app/#/topics/${held}/audit`)
+    await expect(page.getByRole('button', { name: claim })).toBeVisible()
+  })
+
+  test('cites every read while a disagreement is open, and only the kept one once it is settled', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/topics/t-2/report')
+    const link = cannot(page).getByRole('link').first()
+    await expect(link).toHaveAttribute('href', /\/papers\/pa-5$/)
+    await link.click()
+    const paper = page.url().split('#')[1]!
+    const form = page.getByRole('region', { name: 'Extract a value' })
+    await form
+      .getByLabel('Field')
+      .selectOption({ label: 'Participants with the outcome' })
+    await form.getByLabel('Value').fill('800')
+    await form.getByLabel('Page (optional)').fill('3')
+    await form.getByRole('button', { name: 'Record value' }).click()
+    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+
+    const events = card(page, 'with the outcome')
+    await page.goto('/app/#/topics/t-2/audit')
+    await expect(events.getByText('Page 1 only')).toBeVisible()
+    await expect(events.getByText('Page 3 only')).toBeVisible()
+
+    await page.goto(`/app/#${paper}`)
+    await page
+      .getByRole('group', { name: 'Keep for Participants with the outcome' })
+      .getByText('Keep the first')
+      .click()
+    await expect(page.getByText('Settled on')).toBeVisible()
+    await page.goto('/app/#/topics/t-2/audit')
+    await expect(events.getByText('Page 1 only')).toBeVisible()
+    await expect(events.getByText('Page 3 only')).toHaveCount(0)
+  })
+
   test.describe('at 375px', () => {
     test.use({ viewport: { width: 375, height: 812 } })
 
-    test('opens the paper in a Drawer, whose close returns focus to the card', async ({
+    test('opens the paper in a Drawer with no axe violation, whose close returns focus to the card', async ({
       page,
     }) => {
       await page.goto(`/app/#/topics/${held}/audit`)
@@ -169,29 +214,18 @@ test.describe('the audit', () => {
         name: 'Show in the paper',
       })
       await opener.click()
+      // Off the PDF toolbar, so Escape closes the Drawer, not a Zoom tooltip.
+      await page.mouse.move(0, 0)
       const drawer = page.getByRole('dialog', { name: 'The paper' })
       await expect(drawer).toBeVisible()
       await expect(drawer).toContainText(claim)
+      await settled(page)
+      await expectAccessible(page)
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()
       await expect(opener).toBeFocused()
     })
-
-    test('has no axe violation with the Drawer open', async ({ page }) => {
-      await page.goto(`/app/#/topics/${held}/audit`)
-      await card(page, claim)
-        .getByRole('button', { name: 'Show in the paper' })
-        .click()
-      await expect(
-        page.getByRole('dialog', { name: 'The paper' }),
-      ).toBeVisible()
-      await expectAccessible(page)
-    })
-  })
-
-  test('an unknown topic is not found', async ({ page }) => {
-    await page.goto('/app/#/topics/t-999/audit')
-    await expect(screen(page, 'missing')).toBeVisible()
   })
 })
 

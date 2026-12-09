@@ -2,8 +2,8 @@ import { useId, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
 import type { NavLink } from './Nav.js'
 
-/** An app's sections down the side; the app marks the `current` one. On a
- *  narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
+/** An app's sections down the side; the app marks the `current` one.
+ *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
 export function Rail({
   sections,
   label = 'Sections',
@@ -27,8 +27,11 @@ export function Rail({
           {sections.map((section) => (
             <li key={section.href}>
               <a
+                {...section.linkProps}
                 href={section.href}
-                aria-current={section.current ? 'true' : undefined}
+                aria-current={
+                  section.current ? 'true' : section.linkProps?.['aria-current']
+                }
               >
                 {section.label}
               </a>
