@@ -285,7 +285,7 @@ export const GET = () =>
 - `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). No type scale ships: the guidelines state none. Medium over bold.
 - `theme.css` maps the roles, the font and the shape into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
 
-Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element overrides its subtree, which is also how a light panel stays light on a dark page. Components read roles, never the palette.
+Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element makes a scope: its subtree gets that scheme's roles, which is also how a light panel stays light on a dark page. A scope holds after a build lowers `light-dark()`, as Vite does by default. A `color-scheme` set by a rule of your own re-schemes the roles only where `light-dark()` reaches the browser as written, so make a scope with the class. To override a role, font or radius for scopes too, or to alias a role in a custom property of your own (`--app-card: var(--mc-card)`), declare it on `:root, .dark, .light`: lowered, a property declared on `:root` stays fixed there. Components read roles, never the palette.
 
 ### Palette
 
