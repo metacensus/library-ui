@@ -293,64 +293,68 @@ const sources = (dir) =>
     .map((file) => join(root, dir, file))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-/** App components Review desk does not compose yet. */
-const NOT_COMPOSED = new Set([
-  'Backlinks',
-  'Drawer',
-  'IconButton',
-  'Menu',
-  'PdfPage',
-  'PdfReader',
-  'Popover',
-  'SearchInput',
-  'SplitView',
-  'Tooltip',
-])
-
-test('every app component is composed by Review desk, or the layout, or not yet', async () => {
-  const core = join(root, 'packages/library-ui/dist')
-  const entries = new Set(
-    (
-      await Promise.all(
-        ['index.js', 'evidence/app/pdf/index.js'].map(
-          (entry) => import(join(core, entry)),
-        ),
-      )
-    ).flatMap(Object.keys),
-  )
-  const modules = readdirSync(core, { recursive: true }).filter(
-    (file) => file.endsWith('.js') && file.split('/')[1] === 'app',
-  )
-  const components = new Set()
-  for (const file of modules) {
-    for (const name of Object.keys(await import(join(core, file)))) {
-      if (/^[A-Z][a-z]/.test(name) && entries.has(name)) components.add(name)
+/** The elements a source imports from either package, spelled as `published`
+ *  spells them: `pdf/PdfReader` for a binding, `pdf.css` for a file. */
+function used(source) {
+  const elements = new Set()
+  for (const [, clause = '', specifier] of source.matchAll(
+    /\bimport\s+([^'"]*?\s+from\s+)?'(@metacensus\/library-ui(?:-astro)?(?:\/[^'?]*)?)/g,
+  )) {
+    const sub = specifier.replace(/^@metacensus\/library-ui(?:-astro)?\/?/, '')
+    if (sub.includes('.')) elements.add(sub)
+    for (const binding of clause.match(/\{([^}]*)\}/)?.[1].split(',') ?? []) {
+      const bare = binding
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0]
+      if (bare) elements.add(sub ? `${sub}/${bare}` : bare)
     }
   }
-  const imported = new Set(
-    [...sources('sampler/src/review-desk'), ...sources('sampler/src/layouts')]
-      .flatMap(({ source }) => [
-        ...source.matchAll(
-          /import\s*\{([^}]*)\}\s*from\s*'@metacensus\/library-ui(?:\/pdf)?'/g,
-        ),
-      ])
-      .flatMap(([, names]) => names.split(',').map((name) => name.trim())),
+  return elements
+}
+
+test('every exported element is used by Review desk or listed as catalog-only', async () => {
+  const exportedElements = new Set(
+    (
+      await Promise.all(
+        Object.entries(NOT_ELEMENTS).map(([dir, not]) => published(dir, not)),
+      )
+    ).flat(),
+  )
+  const app = [
+    ...sources('sampler/src/review-desk'),
+    {
+      source: readFileSync(
+        join(root, 'sampler/src/pages/app/index.astro'),
+        'utf8',
+      ),
+    },
+  ]
+  const imported = new Set(app.flatMap(({ source }) => [...used(source)]))
+  const catalogOnly = JSON.parse(
+    readFileSync(join(root, 'sampler/src/catalog-only.json'), 'utf8'),
   )
 
-  assert.ok(components.has('DataTable'))
   assert.deepEqual(
-    [...components].filter(
-      (name) => !imported.has(name) && !NOT_COMPOSED.has(name),
+    [...exportedElements].filter(
+      (name) => !imported.has(name) && !(name in catalogOnly),
     ),
     [],
-    'app components neither the app nor the layout imports',
+    'exported elements neither the app imports nor the catalog-only list names',
   )
   assert.deepEqual(
-    [...NOT_COMPOSED].filter(
-      (name) => imported.has(name) || !components.has(name),
+    Object.keys(catalogOnly).filter(
+      (name) => imported.has(name) || !exportedElements.has(name),
     ),
     [],
-    'listed as not composed, yet composed or no longer an app component',
+    'listed as catalog-only, yet the app imports it or it no longer exports',
+  )
+  assert.deepEqual(
+    Object.entries(catalogOnly)
+      .filter(([, reason]) => typeof reason !== 'string' || !reason.trim())
+      .map(([name]) => name),
+    [],
+    'catalog-only entries with no reason',
   )
 })
 
