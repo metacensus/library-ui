@@ -6,25 +6,9 @@ import { sampleEvidence } from './sample'
 configurePdf({ assets: '/pdf-assets/' })
 
 /** A short report on the sample paper, in a layout, a numbered note after each
- *  claim. `paperless` strips every source of its file. */
-export default function ReadingSampler({
-  paperless = false,
-}: {
-  paperless?: boolean
-}) {
-  const evidence = useMemo(() => {
-    const all = sampleEvidence()
-    return paperless
-      ? {
-          ...all,
-          sources: all.sources.map(({ sha256, title, cite }) => ({
-            sha256,
-            title,
-            cite,
-          })),
-        }
-      : all
-  }, [paperless])
+ *  claim. */
+export default function ReadingSampler() {
+  const evidence = useMemo(sampleEvidence, [])
   const note = (subject: string, n: number) => (
     <SourceRef
       evidence={evidence}

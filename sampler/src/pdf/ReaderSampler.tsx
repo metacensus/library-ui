@@ -17,6 +17,7 @@ import {
   Snippet,
   sourceOf,
 } from './shared'
+import './sampler.css'
 
 const valid = new Ajv2020().compile(schema)
 

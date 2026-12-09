@@ -15,6 +15,7 @@ import {
   Snippet,
   sourceOf,
 } from './shared'
+import './sampler.css'
 
 type Fractions = { x: number; y: number; w: number; h: number }
 
