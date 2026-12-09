@@ -123,7 +123,7 @@ const require = createRequire(import.meta.url)
 
 async function engine() {
   try {
-    const { createWorker } = (await import('tesseract.js')).default
+    const { createWorker, PSM } = (await import('tesseract.js')).default
     // The private paths ocr-worker.cjs loads, which tesseract.js 7.0 lays out.
     const tesseract = createRequire(require.resolve('tesseract.js'))
     tesseract.resolve('./worker-script/index.js')
@@ -132,7 +132,7 @@ async function engine() {
     const { version } = JSON.parse(
       readFileSync(require.resolve('tesseract.js/package.json'), 'utf8'),
     ) as { version: string }
-    return { createWorker, data, version }
+    return { createWorker, PSM, data, version }
   } catch (cause) {
     throw new Error(
       'OCR needs the optional peers tesseract.js ~7.0.0 and @tesseract.js-data/eng ^1.0.0',
@@ -149,7 +149,7 @@ export async function ocr(
   pdf: Uint8Array,
   { pages: named }: { pages?: number[] } = {},
 ): Promise<Words> {
-  const { createWorker, data, version } = await engine()
+  const { createWorker, PSM, data, version } = await engine()
   const worker = await createWorker('eng', 1, {
     workerPath: fileURLToPath(new URL('./ocr-worker.cjs', import.meta.url)),
     langPath: join(data, model),
@@ -157,6 +157,11 @@ export async function ocr(
     cacheMethod: 'none',
   })
   try {
+    // Tesseract's API reads an image as one block unless told to find its layout.
+    await worker.setParameters({
+      tessedit_pageseg_mode: PSM.AUTO,
+      debug_file: '/dev/null',
+    })
     const loading = await open(pdf)
     try {
       const document = await loading.promise

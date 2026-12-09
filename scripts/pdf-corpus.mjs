@@ -216,14 +216,15 @@ const image = (page, ref, [x, y, width, height]) =>
   )
 
 // An image of `text` in capitals, `width` by `height` pt, and the rects of its
-// red pixels in those pt, as an OCR engine would bound them.
-const scanned = (doc, text, [width, height], x, y, size) => {
+// red pixels in those pt, as an OCR engine would bound them. `more` are further
+// lines [text, x, y] on the same image.
+const scanned = (doc, text, [width, height], x, y, size, more = []) => {
   const dpi = 2 // image pixels per pt
   const [w, h] = [width * dpi, height * dpi]
   const pixels = new Uint8Array(w * h * 3)
-  const rects = capitalRects(text, x, y, size).map((rect) =>
-    rect.map((v) => Math.round(v * dpi) / dpi),
-  )
+  const rects = [[text, x, y], ...more]
+    .flatMap(([line, lx, ly]) => capitalRects(line, lx, ly, size))
+    .map((rect) => rect.map((v) => Math.round(v * dpi) / dpi))
   for (const [x0, y0, x1, y1] of rects)
     for (let r = (height - y1) * dpi; r < (height - y0) * dpi; r++)
       for (let c = x0 * dpi; c < x1 * dpi; c++) pixels[(r * w + c) * 3] = 255
@@ -327,6 +328,23 @@ const files = {
     return [target(page, text, capitalRects(text, x, y, size))]
   },
   'scan.pdf': async (doc) => [scan(doc, 'TILE', [300, 200], 30, 100, 60)],
+  // A journal's two columns, baselines aligned across the gutter, as one image:
+  // OCR must read down the left column, then the right.
+  'columns.pdf': async (doc) => {
+    const columns = [
+      ['THE TILE FELL', 'LEFT IT', 'LIFT THE FILE', 'FEET', 'HELL FELT'],
+      ['FILE HEFT', 'LIFT IT', 'THE FEET', 'FELL IT', 'TILE LIFT'],
+    ]
+    const lines = columns.flatMap((column, c) =>
+      column.map((text, i) => [text, 30 + c * 274, 240 - i * 45]),
+    )
+    const [[text, x, y], ...more] = lines
+    const size = [540, 300]
+    const { ref, rects } = scanned(doc, text, size, x, y, 30, more)
+    const page = doc.addPage(size)
+    image(page, ref, [0, 0, ...size])
+    return [target(page, columns.flat().join('\n'), rects)]
+  },
   // The scan painted a quarter turn anticlockwise, its pixels upright; then
   // shown a quarter turn by /Rotate; then only as a stamp's appearance, which
   // OCR leaves unread.

@@ -11,7 +11,7 @@ import { locate } from '@metacensus/library-ui/pdf/locate'
 import { ocr, Words } from '@metacensus/library-ui/pdf/ocr'
 import { off, quarterEm } from './quads.mjs'
 
-let bytes, phrase, words, scans, stamped
+let bytes, phrase, words, scans, stamped, columns
 before(async () => {
   const corpus = mkdtempSync(join(tmpdir(), 'pdf-ocr-'))
   execFileSync(process.execPath, [
@@ -34,6 +34,11 @@ before(async () => {
     words: await ocr(stamp, { pages: [1, 2, 3] }),
     targets: JSON.parse(readFileSync(join(corpus, 'stamped.json'), 'utf8'))
       .targets,
+  }
+  columns = {
+    words: await ocr(new Uint8Array(readFileSync(join(corpus, 'columns.pdf')))),
+    target: JSON.parse(readFileSync(join(corpus, 'columns.json'), 'utf8'))
+      .targets[0],
   }
   rmSync(corpus, { recursive: true })
   words = await ocr(bytes)
@@ -113,6 +118,10 @@ test('a word only in the images of stamped pages is located through their words,
   assert.deepEqual(await locate(stamped.bytes, exact, { producer }), {
     reason: 'missing',
   })
+})
+
+test('a two-column scan is read down each column in turn, not across the gutter', () => {
+  assert.equal(columns.words.pages[1].text, `${columns.target.text}\n`)
 })
 
 test('a stored Words parses, and a malformed one does not', () => {
