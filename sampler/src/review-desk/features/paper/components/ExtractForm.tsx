@@ -66,7 +66,7 @@ export default function ExtractForm({
   })
 
   return (
-    <div className="paper-section" role="group" aria-labelledby="paper-extract">
+    <section className="paper-section" aria-labelledby="paper-extract">
       <h2 id="paper-extract">Extract a value</h2>
       <form
         className="paper-form"
@@ -110,6 +110,6 @@ export default function ExtractForm({
             ? 'Recorded'
             : 'Nothing recorded yet'}
       </StatusLine>
-    </div>
+    </section>
   )
 }
