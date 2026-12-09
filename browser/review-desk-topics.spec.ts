@@ -5,6 +5,7 @@ import {
   expectAccessible,
   failNext,
   screen,
+  settled,
 } from './review-desk'
 
 test.use({ baseURL })
@@ -89,10 +90,12 @@ test.describe('when the server answers at once', () => {
   test('a refresh that fails keeps the rows, and says so', async ({ page }) => {
     await page.goto('/app/#/topics')
     await expect(rows(page).first()).toBeVisible()
-    await failNext(page)
     const rail = page.getByRole('navigation', { name: 'Sections' })
     await rail.getByRole('link', { name: 'People' }).click()
     await expect(screen(page, 'people')).toBeVisible()
+    // People reads the server too, so the failure waits until it has.
+    await settled(page)
+    await failNext(page)
     await rail.getByRole('link', { name: 'Topics' }).click()
     await expect(page.getByRole('alert')).toContainText(
       'The topics did not refresh',
