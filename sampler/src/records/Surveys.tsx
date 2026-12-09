@@ -5,6 +5,7 @@ import {
   type DataTableColumn,
   type DataTableFacets,
   type DataTableSort,
+  type DataTableTextFilters,
 } from '@metacensus/library-ui'
 
 type Survey = {
@@ -35,12 +36,13 @@ const SURVEYS: Survey[] = Array.from({ length: 60 }, (_, i) => ({
 }))
 
 const COLUMNS: DataTableColumn<Survey>[] = [
-  { key: 'name', header: 'Name', sortable: true },
+  { key: 'name', header: 'Name', sortable: true, textFilter: true },
   { key: 'country', header: 'Country', sortable: true, facet: true },
   { key: 'year', header: 'Year', sortable: true },
   {
     key: 'responses',
     header: 'Responses',
+    description: 'Completed questionnaires the survey received.',
     sortable: true,
     render: (s) => s.responses.toLocaleString('en'),
   },
@@ -52,6 +54,12 @@ const table = {
   columns: COLUMNS,
   rowKey: (s: Survey) => s.id,
 }
+
+const COUNTRY_COUNTS = (rows: Survey[]) =>
+  rows.reduce<Record<string, number>>(
+    (counts, s) => ({ ...counts, [s.country]: counts[s.country]! + 1 }),
+    Object.fromEntries(COUNTRIES.map((c) => [c, 0])),
+  )
 
 export function Static() {
   return (
@@ -91,6 +99,7 @@ export function Tracked() {
 
 export function Faceted() {
   const [facets, setFacets] = useState<DataTableFacets>({})
+  const [texts, setTexts] = useState<DataTableTextFilters>({})
   const [picked, setPicked] = useState<(string | number)[]>([])
   const [opened, setOpened] = useState<Survey>()
   return (
@@ -100,6 +109,7 @@ export function Faceted() {
         {...table}
         defaultPageSize={10}
         onFacetsChange={setFacets}
+        onTextFiltersChange={setTexts}
         selectable
         onSelectedChange={setPicked}
         onOpen={setOpened}
@@ -109,9 +119,25 @@ export function Faceted() {
         {Object.entries(facets)
           .map(([key, values]) => `${key} ${values.join(' or ')}`)
           .join('; ') || 'none'}
+        ; text filters:{' '}
+        {Object.entries(texts)
+          .map(([key, text]) => `${key} “${text}”`)
+          .join('; ') || 'none'}
         ; selected: {picked.length}; opened: {opened ? opened.name : 'none'}
       </p>
     </div>
+  )
+}
+
+export function SortedAndFiltered() {
+  return (
+    <DataTable
+      label="Surveys, sorted and filtered"
+      {...table}
+      defaultPageSize={10}
+      defaultSort={{ column: 'country', direction: 'ascending' }}
+      defaultFacets={{ country: ['Chile', 'Perú'] }}
+    />
   )
 }
 
@@ -119,20 +145,32 @@ export function Faceted() {
 export function Served() {
   const [filter, setFilter] = useState('')
   const [facets, setFacets] = useState<DataTableFacets>({})
+  const [texts, setTexts] = useState<DataTableTextFilters>({})
   const [sort, setSort] = useState<DataTableSort | undefined>()
   const [at, setAt] = useState(0)
   const [size, setSize] = useState(10)
-  const [answer, setAnswer] = useState<{ rows: Survey[]; total: number }>()
+  const [answer, setAnswer] = useState<{
+    rows: Survey[]
+    total: number
+    counts: Record<string, number>
+  }>()
   useEffect(() => {
     const wait = setTimeout(() => {
       const text = filter.toLowerCase()
-      const matched = SURVEYS.filter(
-        (s) =>
-          s.name.toLowerCase().includes(text) &&
-          (['country', 'licence'] as const).every(
-            (key) => !facets[key]?.length || facets[key].includes(s[key]),
-          ),
-      )
+      const passing = (except?: string) =>
+        SURVEYS.filter(
+          (s) =>
+            s.name.toLowerCase().includes(text) &&
+            (!texts.name ||
+              s.name.toLowerCase().includes(texts.name.toLowerCase())) &&
+            (['country', 'licence'] as const).every(
+              (key) =>
+                key === except ||
+                !facets[key]?.length ||
+                facets[key].includes(s[key]),
+            ),
+        )
+      const matched = passing()
       const key = sort?.column as keyof Survey | undefined
       if (key)
         matched.sort(
@@ -143,14 +181,20 @@ export function Served() {
       setAnswer({
         rows: matched.slice(at * size, (at + 1) * size),
         total: matched.length,
+        counts: COUNTRY_COUNTS(passing('country')),
       })
     }, 400)
     return () => clearTimeout(wait)
-  }, [filter, facets, sort, at, size])
+  }, [filter, facets, texts, sort, at, size])
   return (
     <DataTable
       label="Surveys, from a server"
       {...table}
+      columns={COLUMNS.map((c) =>
+        c.key === 'country' && answer
+          ? { ...c, facetCounts: answer.counts }
+          : c,
+      )}
       rows={answer?.rows ?? []}
       total={answer?.total ?? 0}
       loading={!answer}
@@ -158,6 +202,8 @@ export function Served() {
       onFilterChange={setFilter}
       facets={facets}
       onFacetsChange={setFacets}
+      textFilters={texts}
+      onTextFiltersChange={setTexts}
       sort={sort}
       onSortChange={setSort}
       page={at}

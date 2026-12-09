@@ -2160,7 +2160,7 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
-test('a DataTable with a default facet renders only the chosen values, and counts them in its trigger', () => {
+test('a DataTable with a default facet renders only the chosen values, and its header says it is filtered, with no script', () => {
   const html = table({
     columns: [
       { key: 'name', header: 'Name' },
@@ -2174,8 +2174,56 @@ test('a DataTable with a default facet renders only the chosen values, and count
     'Wave 18',
     'Wave 25',
   ])
-  assert.ok(text(html).includes('Year (1)'))
+  const head = /<button [^>]*mc-data-table-head[^>]*>.*?<\/button>/s.exec(
+    html,
+  )?.[0]
+  assert.ok(head)
+  assert.match(head, /data-filtered/)
+  assert.match(head, /aria-haspopup="dialog"/)
+  assert.match(
+    head,
+    /^<button [^>]*>Year<span [^>]*aria-hidden="true">1<\/span>/,
+  )
+  assert.match(head, /class="mc-data-table-said">, filtered<\/span>/)
   assert.ok(text(html).includes('Rows 1–4 of 4'))
+})
+
+test('a DataTable with a default text filter renders only the rows that contain it, ignoring case and accents', () => {
+  const html = table({
+    columns: [
+      { key: 'name', header: 'Name', textFilter: true },
+      { key: 'year', header: 'Year' },
+    ],
+    defaultTextFilters: { name: 'WAVE 3' },
+  })
+  assert.deepEqual(rowHeaders(html), ['Wave 3', 'Wave 30'])
+  assert.match(html, /data-filtered/)
+  assert.ok(text(html).includes('Rows 1–2 of 2'))
+})
+
+test('a DataTable with a described column names its description in a hidden span, and its header button points at it, with no script', () => {
+  const html = table({
+    columns: [
+      { key: 'name', header: 'Name' },
+      {
+        key: 'year',
+        header: 'Year',
+        description: 'When the survey ran.',
+        sortable: true,
+      },
+    ],
+  })
+  const button = /<button [^>]*mc-data-table-head[^>]*>/.exec(html)?.[0]
+  assert.ok(button)
+  assert.match(button, /data-described/)
+  const id = /aria-describedby="([^"]+)"/.exec(button)?.[1]
+  assert.ok(id)
+  assert.match(
+    html,
+    new RegExp(`<span id="${id}" hidden="">When the survey ran\\.</span>`),
+  )
+  // The name has no panel of its own: it is plain text.
+  assert.match(html, /<th [^>]*>Name<\/th>/)
 })
 
 test('a DataTable with onOpen describes Enter in a hidden span, and without it renders none', () => {
