@@ -16,7 +16,6 @@ const contributors = (page: Page) =>
   page.getByRole('list', { name: 'Contributors' })
 const invite = (page: Page) =>
   page.getByRole('dialog', { name: 'Invite a contributor' })
-/** The topics a person works on: those they lead or extract in. */
 /** Replaces the stored notification setting, as a hand-edited store would. */
 const storeNotify = async (page: Page, notify: unknown) => {
   await records(page)
@@ -32,6 +31,7 @@ const openInvite = (page: Page) =>
   page.getByRole('button', { name: 'Invite' }).click()
 const expectListed = (page: Page, count: number) =>
   expect(contributors(page).getByRole('heading')).toHaveCount(count)
+/** The topics a person works on: those they lead or extract in. */
 const worksOn = (db: Records, person: string) =>
   db.topics.filter(
     (t) =>
@@ -325,12 +325,11 @@ test.describe('when the server answers at once', () => {
     ).toContainText('Thread resolved')
   })
 
-  test('Settings shows only the kinds the desk knows, and a Save writes back only those', async ({
+  test('a stored set holding unknown kinds shows its known ones, and a Save writes back only known kinds', async ({
     page,
   }) => {
     await storeNotify(page, ['votes', 'threads', 'stages'])
     await page.goto('/app/#/settings')
-    await page.reload()
     await expect(
       tellMe(page).getByRole('button', { pressed: true }),
     ).toHaveText(['Threads'])

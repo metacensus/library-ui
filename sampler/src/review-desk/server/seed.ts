@@ -24,7 +24,7 @@ export const ROLES: Person['role'][] = [
   'Methodologist',
   'Statistician',
 ]
-export const FLAVORS = ['quantitative', 'engineering', 'both'] as const
+const FLAVORS = ['quantitative', 'engineering', 'both'] as const
 const INTERVENTIONS = [
   'Early mobilisation',
   'Text-message reminders',

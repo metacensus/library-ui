@@ -93,7 +93,7 @@ test.describe('the report', () => {
       .getAttribute('href')
     const ris = decodeURIComponent(href!.slice(href!.indexOf(',') + 1))
     const address = /^UR {2}- (.*)$/m.exec(ris)![1]!.trim()
-    expect(address).toMatch(/#\/topics\/t-1\/report$/)
+    expect(address.endsWith(`#/topics/${held}/report`)).toBe(true)
     expect(address).not.toContain('thread=')
     await page.goto(address)
     await expect(screen(page, 'report')).toBeVisible()

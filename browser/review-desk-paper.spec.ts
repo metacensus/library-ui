@@ -300,7 +300,7 @@ test.describe('keeping a read another hand has settled', () => {
         (x: { id: string }) => x.id === open.extractions[1],
       )
       open.resolved = {
-        by: db.me,
+        by: db.people.find((p: { id: string }) => p.id !== db.me).id,
         at: new Date().toISOString(),
         value: read.value,
       }

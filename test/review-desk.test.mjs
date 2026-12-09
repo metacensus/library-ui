@@ -32,6 +32,7 @@ import {
   tally,
   vote,
 } from '../sampler/src/review-desk/server/rules.ts'
+import { known } from '../sampler/src/review-desk/server/model.ts'
 import { generate } from '../sampler/src/review-desk/server/seed.ts'
 import {
   createStore,
@@ -589,6 +590,16 @@ test('every query key starts with review-desk, and a write refreshes each desk q
     assert.equal(queryClient.getQueryState(k).isInvalidated, true, k.join())
   }
   assert.equal(queryClient.getQueryState(['elsewhere']).isInvalidated, false)
+})
+
+test('a stored notification set keeps only the kinds the desk knows', () => {
+  assert.deepEqual(known(['votes', 'disagreements', 'stages']), [
+    'disagreements',
+  ])
+  assert.deepEqual(known(['threads', 'disagreements']), [
+    'threads',
+    'disagreements',
+  ])
 })
 
 /** Answers fetch from `files`, by path, as the sampler serves them. */
