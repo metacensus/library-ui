@@ -83,7 +83,6 @@ test.describe('when the server answers at once', () => {
     await page.reload()
     await expect(iris).toBeVisible()
     await expect(contributors(page).getByRole('heading')).toHaveCount(9)
-    // The form starts empty again.
     await opener.click()
     await expect(invite(page).getByLabel('Name')).toHaveValue('')
   })
@@ -99,7 +98,11 @@ test.describe('when the server answers at once', () => {
     await expect(invite(page).getByRole('alert')).toHaveText(
       'ada@example.org is already invited.',
     )
-    // The same address in another case is the same address.
+    // A fresh form, so the alert below comes from this submit alone.
+    await invite(page).getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Invite' }).click()
+    await expect(invite(page).getByRole('alert')).toHaveCount(0)
+    await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill(' Ada@Example.org ')
     await invite(page).getByRole('button', { name: 'Invite' }).click()
     await expect(invite(page).getByRole('alert')).toHaveText(
@@ -130,7 +133,6 @@ test.describe('when the server answers at once', () => {
   test('a failed Save says so and keeps the choices', async ({ page }) => {
     await page.goto('/app/#/settings')
     const save = page.getByRole('button', { name: 'Save' })
-    // Nothing changed, nothing to save.
     await expect(save).toBeDisabled()
     await tellMe(page).getByRole('button', { name: 'Votes' }).click()
     await expect(save).toBeEnabled()
@@ -190,7 +192,6 @@ test.describe('when the server answers at once', () => {
     await tellMe(page).getByRole('button', { name: 'Votes' }).click()
     await tellMe(page).getByRole('button', { name: 'Threads' }).click()
     await page.reload()
-    // Not saved: the choices are as they were.
     await expect(
       tellMe(page).getByRole('button', { pressed: true }),
     ).toHaveText(['Threads', 'Disagreements'])

@@ -22,7 +22,6 @@ const EMPTY: Invite = {
   bio: '',
 }
 
-/** The form that adds a person to the contributors. */
 export default function InviteDialog({
   open,
   onClose,
@@ -39,7 +38,7 @@ export default function InviteDialog({
     resolver: zodResolver(inviteSchema),
     defaultValues: EMPTY,
   })
-  const write = useWrite((db, person: Invite) => invite(db, person))
+  const write = useWrite(invite)
   const close = () => {
     reset(EMPTY)
     write.reset()

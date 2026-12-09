@@ -27,6 +27,13 @@ export default function Settings() {
   const [edited, setEdited] = useState<Notify[] | null>(null)
   const write = useWrite(setNotify)
   const pressed = edited ?? saved
+  const [status, words] = write.isPending
+    ? (['busy', 'Saving'] as const)
+    : write.isError
+      ? (['failed', write.error.message] as const)
+      : write.isSuccess
+        ? (['done', 'Saved'] as const)
+        : (['idle', ''] as const)
 
   return (
     <Screen id="settings">
@@ -50,25 +57,7 @@ export default function Settings() {
             >
               Save
             </Button>
-            <StatusLine
-              state={
-                write.isPending
-                  ? 'busy'
-                  : write.isError
-                    ? 'failed'
-                    : write.isSuccess
-                      ? 'done'
-                      : 'idle'
-              }
-            >
-              {write.isPending
-                ? 'Saving'
-                : write.isError
-                  ? write.error.message
-                  : write.isSuccess
-                    ? 'Saved'
-                    : ''}
-            </StatusLine>
+            <StatusLine state={status}>{words}</StatusLine>
           </>
         }
       >

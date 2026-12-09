@@ -13,8 +13,7 @@ import { contributorsQuery } from '../data/contributors'
 import InviteDialog from './InviteDialog'
 import './People.css'
 
-/** How many of a person's topics show under their card. */
-const SHOWN = 3
+const TOPICS_SHOWN = 3
 
 export default function People() {
   const href = useHref()
@@ -44,7 +43,7 @@ export default function People() {
                 className="review-desk-work"
                 aria-label={`${person.name}’s work`}
               >
-                {person.work.slice(0, SHOWN).map((topic) => (
+                {person.work.slice(0, TOPICS_SHOWN).map((topic) => (
                   <li key={topic.id}>
                     <EntityRef
                       kind="Topic"
@@ -61,8 +60,8 @@ export default function People() {
                     </EntityRef>
                   </li>
                 ))}
-                {person.work.length > SHOWN && (
-                  <li>and {person.work.length - SHOWN} more</li>
+                {person.work.length > TOPICS_SHOWN && (
+                  <li>and {person.work.length - TOPICS_SHOWN} more</li>
                 )}
               </ul>
             )}
