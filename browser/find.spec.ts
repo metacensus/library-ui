@@ -28,7 +28,7 @@ async function lettered(pages: string[][]) {
 
 type Source = { url: string; sha256: string } | { bytes: number[] }
 
-/** Shows a new PdfReader of `source` in a frame `width` by `height` px, with
+/** Shows a PdfReader of `source` in a frame `width` by `height` px, with
  *  `marks`, and waits for its toolbar. */
 async function show(
   page: Page,
@@ -43,9 +43,9 @@ async function show(
     async ({ source, marks, width, height }) => {
       const { pdf, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
-      // A reader mounted over another is the same instance: until its effects
-      // run it still holds the last paper's query and count, so a fill could
-      // find against that paper and read its "No matches".
+      // A reader mounted over another is the same instance, holding the last
+      // paper's query and count; unmounting first gives each find a reader
+      // that starts empty.
       await mount(null)
       return mount(
         h(

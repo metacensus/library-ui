@@ -40,11 +40,9 @@ test.describe('when the server answers at once', () => {
   })
 
   test('the stage filter shows only that stage’s topics', async ({ page }) => {
-    const { topics } = await records(page)
-    // Every topic on one page, counted once the table holds them all.
+    const all = (await records(page)).topics.length
     await page.getByLabel('Rows per page').selectOption('100')
-    await expect(rows(page)).toHaveCount(topics.length)
-    const all = topics.length
+    await expect(rows(page)).toHaveCount(all)
     const inVoting = rows(page).filter({
       has: page.getByRole('gridcell', { name: 'Voting', exact: true }),
     })
