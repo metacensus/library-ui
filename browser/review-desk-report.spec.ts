@@ -61,6 +61,8 @@ test.describe('the report', () => {
     await expect(
       dialog.getByRole('button', { name: 'Open the paper here' }).first(),
     ).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
   })
 
   test('is cited in text, RIS and BibTeX', async ({ page }) => {
@@ -86,7 +88,7 @@ test.describe('the report', () => {
     await expect(cannot(page)).toBeVisible()
     await page.evaluate(() => {
       const records = JSON.parse(
-        sessionStorage.getItem('review-desk:records:v1')!,
+        sessionStorage.getItem('review-desk:records:v2')!,
       )
       for (const d of records.disagreements) {
         d.resolved ??= {
@@ -95,11 +97,13 @@ test.describe('the report', () => {
           value: '1',
         }
       }
-      sessionStorage.setItem('review-desk:records:v1', JSON.stringify(records))
+      sessionStorage.setItem('review-desk:records:v2', JSON.stringify(records))
     })
     await page.reload()
     await expect(cannot(page)).toHaveCount(0)
     await expect(page.getByText('Ready to publish')).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
     await page.getByRole('button', { name: 'Publish the report' }).click()
     await expect(
       page.getByRole('note').filter({ hasText: 'Published' }),
@@ -109,11 +113,14 @@ test.describe('the report', () => {
     await expect(screen(page, 'topic')).toContainText('Published')
   })
 
-  test('a topic not yet signed off says it is not ready, and a published one says who published it', async ({
-    page,
-  }) => {
+  test('a topic not yet signed off says it is not ready', async ({ page }) => {
     await page.goto('/app/#/topics/t-6/report')
     await expect(page.getByText('Not ready to publish')).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
+  })
+
+  test('a published report says who published it', async ({ page }) => {
     await page.goto(`/app/#/topics/${published}/report`)
     await expect(
       page.getByRole('note').filter({ hasText: 'published this report on' }),
@@ -146,7 +153,9 @@ test.describe('the audit', () => {
       .click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByText(claim).first()).toBeVisible()
-    await expect(page.locator('[data-mark]').first()).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: claim }).first(),
+    ).toBeVisible()
   })
 
   test.describe('at 375px', () => {

@@ -1,7 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Evidence, Link, Place, Subject } from '@metacensus/library-ui'
 import { key, paperFile, read } from '../../../server'
-import type { PaperFile } from '../../../server/files'
 import {
   FIELDS,
   STAGES,
@@ -20,6 +19,9 @@ import { openDisagreements, stageOf, tally } from '../../../server/rules'
 // What the report and its audit say of a topic, derived from its records: a
 // claim for each value a paper's extractors read, set against the places they
 // read it, and what holds the report from publishing.
+
+/** A paper's file, as the server answers it. */
+type PaperFile = NonNullable<Awaited<ReturnType<typeof paperFile>>>
 
 /** The records a report is made of, as the server answers them. */
 type Records = {
