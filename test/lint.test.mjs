@@ -18,7 +18,7 @@ const broken = async (path, source) => {
 const refused = [
   'packages/library-ui/src/input/X.tsx',
   'packages/library-ui/src/input/app/X.tsx',
-  'sampler/src/app/X.tsx',
+  'sampler/src/review-desk/X.tsx',
   'browser/X.tsx',
 ]
 
@@ -52,12 +52,5 @@ test('a component title prop, an iframe title and an SVG title element pass the 
     for (const [name, body] of passes) {
       assert.deepEqual(await broken(path, jsx(body)), [], `${name} in ${path}`)
     }
-  }
-})
-
-test('a file under sampler/src/sketches may carry a title attribute', async () => {
-  const path = 'sampler/src/sketches/X.tsx'
-  for (const [name, body] of attributes) {
-    assert.deepEqual(await broken(path, jsx(body)), [], `${name} in ${path}`)
   }
 })

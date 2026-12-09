@@ -94,14 +94,12 @@ export default tseslint.config(
   },
   {
     files: ['packages/**', 'sampler/src/**'],
-    ignores: ['sampler/src/sketches/**'],
     rules: restrict(peers),
   },
   // The browser specs build their fixtures with pdf-lib, in Node.
   { files: ['browser/**'], rules: restrict([engine]) },
   {
     files: ['sampler/src/**', 'browser/**'],
-    ignores: ['sampler/src/sketches/**'],
     rules: inBrowser,
   },
   {

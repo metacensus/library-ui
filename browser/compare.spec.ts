@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { CompareField } from '@metacensus/library-ui'
-import { fetchSample, savedFirst } from '../sampler/src/app/sample'
 
 const NOTE =
   'Severe toxicity was 46% in carriers against 22% in non-carriers. Table 1 gives the counts.'
@@ -252,82 +251,3 @@ for (const width of ['48rem', '30rem'])
       expect(violations, scheme).toEqual([])
     }
   })
-
-test.describe('Survey desk', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
-
-  /** Opens s-1's details, the sample's other steward having saved them first. */
-  const edit = async (page: Page) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
-    await page.getByRole('tab', { name: 'Edit details' }).click()
-  }
-  /** Runs axe over the page in light and dark. */
-  const axe = async (page: Page) => {
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(violations, scheme).toEqual([])
-    }
-  }
-  const save = (page: Page) =>
-    page.getByRole('button', { name: 'Save', exact: true }).click()
-  const said = (page: Page) => page.locator('.app-save [role="status"]')
-  const alert = (page: Page) => page.locator('.app-save [role="alert"]')
-
-  test('a refused save opens Compare in place of the form, yours first and its heading focused, holds until each field is kept, then is done; axe finds nothing on the way', async ({
-    page,
-  }) => {
-    await edit(page)
-    const note = page.getByRole('textbox', { name: 'Note' })
-    await note.fill(`${await note.inputValue()} Edited.`)
-    await save(page)
-    await expect(alert(page)).toHaveText(
-      'Not saved: Blair Sample 2 saved this survey at 10:41. Your edits are still here.',
-    )
-    await axe(page)
-    await page.getByRole('button', { name: 'Compare with theirs' }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Your save was refused' }),
-    ).toBeFocused()
-    await expect(note).toHaveCount(0)
-    await expect(page.locator('.mc-compare-head > span')).toHaveText([
-      'Yours, not saved',
-      'Blair Sample 2’s, saved at 10:41',
-    ])
-    await axe(page)
-    await save(page)
-    await expect(alert(page)).toHaveText(
-      'Not saved: keep a version of each field first. 2 still differ.',
-    )
-    await expect(
-      page.getByRole('button', { name: 'Compare with theirs' }),
-    ).toHaveCount(0)
-    await page.getByRole('button', { name: 'Keep all mine' }).click()
-    await save(page)
-    await expect(said(page)).toHaveText('Saved.')
-    await expect(page.locator('.app-save .mc-status-line')).toHaveClass(
-      /mc-status-line-done/,
-    )
-    await expect(note).toHaveValue(/ Edited\.$/)
-  })
-
-  test('a refused save with nothing differing saves without opening Compare', async ({
-    page,
-  }) => {
-    const { surveys } = await fetchSample()
-    const theirs = savedFirst(surveys[0]!).survey
-    await edit(page)
-    await page
-      .getByRole('combobox', { name: 'Licence' })
-      .selectOption(theirs.licence)
-    await page.getByRole('textbox', { name: 'Note' }).fill(theirs.note)
-    await save(page)
-    await expect(said(page)).toHaveText('Saved.')
-    await expect(alert(page)).toHaveText('')
-    await expect(page.locator('.mc-compare')).toHaveCount(0)
-  })
-})

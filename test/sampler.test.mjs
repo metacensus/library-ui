@@ -293,7 +293,22 @@ const sources = (dir) =>
     .map((file) => join(root, dir, file))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-test('every app component is composed by the app, or the layout', async () => {
+/** App components Review desk does not compose yet; the Measure replaces the
+ *  list with its catalog-only list, each with its reason. */
+const NOT_COMPOSED = new Set([
+  'Backlinks',
+  'Drawer',
+  'IconButton',
+  'Menu',
+  'PdfPage',
+  'PdfReader',
+  'Popover',
+  'SearchInput',
+  'SplitView',
+  'Tooltip',
+])
+
+test('every app component is composed by Review desk, or the layout, or not yet', async () => {
   const core = join(root, 'packages/library-ui/dist')
   const entries = new Set(
     (
@@ -314,7 +329,7 @@ test('every app component is composed by the app, or the layout', async () => {
     }
   }
   const imported = new Set(
-    [...sources('sampler/src/app'), ...sources('sampler/src/layouts')]
+    [...sources('sampler/src/review-desk'), ...sources('sampler/src/layouts')]
       .flatMap(({ source }) => [
         ...source.matchAll(
           /import\s*\{([^}]*)\}\s*from\s*'@metacensus\/library-ui(?:\/pdf)?'/g,
@@ -325,9 +340,18 @@ test('every app component is composed by the app, or the layout', async () => {
 
   assert.ok(components.has('DataTable'))
   assert.deepEqual(
-    [...components].filter((name) => !imported.has(name)),
+    [...components].filter(
+      (name) => !imported.has(name) && !NOT_COMPOSED.has(name),
+    ),
     [],
     'app components neither the app nor the layout imports',
+  )
+  assert.deepEqual(
+    [...NOT_COMPOSED].filter(
+      (name) => imported.has(name) || !components.has(name),
+    ),
+    [],
+    'listed as not composed, yet composed or no longer an app component',
   )
 })
 
@@ -354,57 +378,14 @@ function importers(dir) {
     .map(({ path }) => relative(root, path))
 }
 
-/** Each pretend app's page, with the sampler folders it imports besides the
- *  layouts and components every page uses. */
-function appFolders() {
-  const apps = join(root, 'sampler/src/pages/apps')
-  const shared = new Set(['components', 'layouts'])
-  return readdirSync(apps, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap(({ name }) => {
-      const page = join(apps, name, 'index.astro')
-      return (
-        specifiers(readFileSync(page, 'utf8'))
-          .map((specifier) => relative(root, join(dirname(page), specifier)))
-          .map((path) => path.split('/'))
-          // A module directly under sampler/src, such as pages.ts, is no folder.
-          .filter((parts) => parts[1] === 'src' && parts.length > 3)
-          .map((parts) => parts.slice(0, 3).join('/'))
-          .filter((dir) => !shared.has(dir.split('/')[2]))
-          .map((dir) => ({ dir, page: relative(root, page) }))
-      )
-    })
-}
-
-test('only an app’s own page imports the app’s folder, so no other page loads it', () => {
-  const folders = appFolders()
-  assert.ok(folders.some(({ dir }) => dir === 'sampler/src/app'))
-  for (const { dir, page } of folders) {
-    assert.deepEqual(importers(`${dir}/`), [page], dir)
-  }
-})
-
-test('every sketch and app page exports a non-empty title and summary', () => {
-  const pages = join(root, 'sampler/src/pages')
-  const files = [
-    ...readdirSync(join(pages, 'sketches'))
-      .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
-      .map((file) => join('sketches', file)),
-    ...readdirSync(join(pages, 'apps'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => join('apps', name, 'index.astro')),
-  ]
-  assert.notEqual(files.length, 0)
-  assert.deepEqual(
-    files.filter((file) => {
-      const source = readFileSync(join(pages, file), 'utf8')
-      return ['title', 'summary'].some(
-        (name) => !exported(source, name)?.trim(),
-      )
-    }),
-    [],
-    'pages with no title or summary string',
+test('the app’s page exports a non-empty title and summary', () => {
+  const source = readFileSync(
+    join(root, 'sampler/src/pages/app/index.astro'),
+    'utf8',
   )
+  for (const name of ['title', 'summary']) {
+    assert.ok(exported(source, name)?.trim(), `the app's ${name}`)
+  }
 })
 
 test('no layout imports a page, so each page hands the layout its own names', () => {

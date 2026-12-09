@@ -39,32 +39,3 @@ export const listed = (source: string) =>
       /'([^']+)'/g,
     ),
   ].map(([, name]) => name!)
-
-export type Mode = 'Catalogue' | 'Pretend app' | 'Sketch'
-
-/** The modes in banner order, each with the page that opens it. */
-export const modes: { mode: Mode; href: string; means: string }[] = [
-  {
-    mode: 'Catalogue',
-    href: '/',
-    means: 'Every library-ui element, one page each.',
-  },
-  {
-    mode: 'Pretend app',
-    href: '/apps/',
-    means: 'Fictional data: nothing is saved or sent.',
-  },
-  {
-    mode: 'Sketch',
-    href: '/sketches/',
-    means:
-      'A proposal to critique, not a shipped element: its data is fictional, and nothing saves or links anywhere.',
-  },
-]
-
-/** A page's mode comes from its path, so no page can forget or misstate it. */
-export function modeOf(path: string): Mode {
-  if (/^\/apps(\/|$)/.test(path)) return 'Pretend app'
-  if (/^\/sketches(\/|$)/.test(path)) return 'Sketch'
-  return 'Catalogue'
-}

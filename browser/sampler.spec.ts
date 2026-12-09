@@ -1,11 +1,10 @@
-import AxeBuilder from '@axe-core/playwright'
 import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 import { expect, test, type Page } from '@playwright/test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fetchSample, percent, regionRates } from '../sampler/src/app/sample'
-import { exported, listed, modeOf } from '../sampler/src/pages'
+import { exported, listed } from '../sampler/src/pages'
+import { expectAccessible, screen, settled } from './review-desk'
 import { expectSaidInWords } from './rules/words'
 
 test.use({
@@ -30,7 +29,7 @@ test('the sampler builds pages', () => {
 // island in a closed or hidden container, which nothing scrolls into view:
 // such an island wants `client:load`, or a deliberate exemption here.
 for (const [i, path] of pages.entries()) {
-  test(`${path} answers 200, hydrates every island, logs no error and names its mode, after another page`, async ({
+  test(`${path} answers 200, hydrates every island, logs no error and carries no mode banner, after another page`, async ({
     page,
   }) => {
     await page.goto(pages[(i + 1) % pages.length]!)
@@ -73,131 +72,76 @@ for (const [i, path] of pages.entries()) {
         ),
     ).toEqual([])
     // No `title` attribute: the lint cannot see `.astro` or what a library sets.
-    if (!path.startsWith('/sketches/')) {
-      expect(
-        await page
-          .locator('[title]:not(iframe)')
-          .evaluateAll((elements) =>
-            elements.map((element) => element.outerHTML.slice(0, 120)),
-          ),
-      ).toEqual([])
-    }
-
-    // The app brings its own chrome, and names no mode.
-    if (path !== '/app/') {
-      const mode = modeOf(path)
-      expect(await page.title()).toMatch(new RegExp(`^.+ · ${mode} · Sampler$`))
-      const banner = page.getByRole('region', { name: 'Sampler mode' })
-      await expect(banner).toHaveCount(1)
-      expect(
-        await banner.evaluate(
-          (element) =>
-            element ===
-            [...document.body.children].find(
-              (child) => !['SCRIPT', 'STYLE'].includes(child.tagName),
-            ),
+    expect(
+      await page
+        .locator('[title]:not(iframe)')
+        .evaluateAll((elements) =>
+          elements.map((element) => element.outerHTML.slice(0, 120)),
         ),
-        'the banner is the first content',
-      ).toBe(true)
-      await expect(banner.locator('strong')).toHaveText(mode)
-      const switcher = banner.getByRole('navigation', { name: 'Sampler modes' })
-      await expect(switcher.getByRole('link')).toHaveText([
-        'Catalogue',
-        'Pretend app',
-        'Sketch',
-      ])
-      await expect(switcher.locator('[aria-current]')).toHaveText(mode)
-      await expect(switcher.locator('[aria-current]')).toHaveCount(1)
-    }
+    ).toEqual([])
+
+    // The sampler has two surfaces, the catalogue and the app, and no banner
+    // to tell them apart.
+    expect(await page.title()).toMatch(/^.+ · Sampler$/)
+    await expect(
+      page.getByRole('region', { name: 'Sampler mode' }),
+    ).toHaveCount(0)
 
     await page.setViewportSize({ width: 375, height: 812 })
-    // Each control marked `data-sweep` is set, and a folded section opened,
-    // before the width is measured: what they show is on the page too.
+    // Each control marked `data-sweep` is a radio that sets what its page
+    // shows. The width is measured with the page as it comes and after each
+    // control is chosen, every folded section opened, since what they show is
+    // on the page too. The controls render in the browser after a fetch, so
+    // the sweep waits for them where a page has any.
     const sideways = () =>
       page.evaluate(
         () =>
           document.documentElement.scrollWidth -
           document.documentElement.clientWidth,
       )
-    for (const control of await page.locator('main [data-sweep]').all()) {
-      await control.check()
+    const unfold = () =>
+      page
+        .locator('main details:not([open]) > summary')
+        .evaluateAll((summaries) =>
+          summaries.forEach((summary) => (summary as HTMLElement).click()),
+        )
+    const controls = page.locator('main [data-sweep]')
+    if (path === '/pdf-reader/') {
+      await expect(controls.first()).toBeVisible()
+    }
+    const swept = await controls.all()
+    if (path === '/pdf-reader/') expect(swept).not.toHaveLength(0)
+    for (const control of [undefined, ...swept]) {
+      await control?.check()
+      await unfold()
       expect(
         await sideways(),
         'the page scrolls sideways at 375px',
       ).toBeLessThanOrEqual(0)
     }
-    await page
-      .locator('main details:not([open]) > summary')
-      .evaluateAll((summaries) =>
-        summaries.forEach((summary) => (summary as HTMLElement).click()),
-      )
-    expect(
-      await sideways(),
-      'the page scrolls sideways at 375px',
-    ).toBeLessThanOrEqual(0)
   })
 }
 
-// One page of each mode: the banner's own words meet WCAG in both schemes.
-for (const path of ['/button', '/apps/survey-desk/', '/sketches/']) {
-  test(`${path}'s banner has no axe violation in light and dark`, async ({
-    page,
-  }) => {
+// The sampler has two surfaces, and neither is a page of the other's modes.
+test('no built page is under /apps/ or /sketches/', () => {
+  expect(pages.filter((path) => /^\/(apps|sketches)\//.test(path))).toEqual([])
+})
+
+test('/ links Review desk at /app/', async ({ page }) => {
+  await page.goto('/')
+  await expect(
+    page.getByRole('link', { name: 'Review desk', exact: false }),
+  ).toHaveAttribute('href', '/app/')
+})
+
+// One page of the catalogue, the home page and the frames, apart from the
+// element pages their own specs check.
+for (const path of ['/', '/frames/section-shell/']) {
+  test(`${path} has no axe violation in light and dark`, async ({ page }) => {
     await page.goto(path)
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      const { violations } = await new AxeBuilder({ page })
-        .include('[aria-label="Sampler mode"]')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(violations, colorScheme).toEqual([])
-    }
+    await expectAccessible(page)
   })
 }
-
-// The index lists the sketches the build made, or says there is none.
-test('/sketches/ links each sketch page, or says there is none', async ({
-  page,
-}) => {
-  const built = pages
-    .filter((path) => path.startsWith('/sketches/') && path !== '/sketches/')
-    .map((path) => path.replace(/(\.html|\/)$/, ''))
-  await page.goto('/sketches/')
-  const links = page.locator('main li > a')
-  if (built.length === 0) {
-    await expect(links).toHaveCount(0)
-    await expect(page.locator('main')).toContainText(
-      'There is no sketch to critique right now.',
-    )
-  } else {
-    expect(
-      await links.evaluateAll((anchors) =>
-        anchors.map((a) => a.getAttribute('href')).sort(),
-      ),
-    ).toEqual(built)
-  }
-})
-
-// The three modes differ in fill and in edge, so none is mistaken for another.
-test('each mode’s banner differs in fill and in edge', async ({ page }) => {
-  const looks: { fill: string; edge: string }[] = []
-  for (const path of ['/button', '/apps/survey-desk/', '/sketches/']) {
-    await page.goto(path)
-    looks.push(
-      await page
-        .getByRole('region', { name: 'Sampler mode' })
-        .evaluate((banner) => {
-          const style = getComputedStyle(banner)
-          return {
-            fill: style.backgroundColor,
-            edge: style.borderBlockEndStyle,
-          }
-        }),
-    )
-  }
-  expect(new Set(looks.map(({ fill }) => fill)).size).toBe(3)
-  expect(new Set(looks.map(({ edge }) => edge)).size).toBe(3)
-})
 
 /** Each element's catalogue page, read from its source as the contract writes it. */
 const sources = join(import.meta.dirname, '../sampler/src/pages')
@@ -270,53 +214,41 @@ test('/ lists every catalogue page under its family, in FAMILIES order, by name'
   }
 })
 
-test.describe('Survey desk’s forest plot', () => {
-  const heading = 'Response rate by region, with 95% confidence interval'
-  const plot = (page: Page) => page.getByRole('group', { name: heading })
+test.describe('Review desk’s forest plot', () => {
+  const plot = (page: Page) =>
+    screen(page, 'evidence').getByRole('group', {
+      name: /Odds ratio of each paper/,
+    })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
+    await page.goto('/app/#/topics/t-1/evidence')
     await expect(plot(page)).toBeVisible()
+    await settled(page)
   })
 
-  test('lists every region’s rate and interval in its table, and says the same in each mark', async ({
+  test('lists every paper’s odds ratio and interval in its table, and says the same in each mark', async ({
     page,
   }) => {
-    const { regions, national } = regionRates((await fetchSample()).surveys[0]!)
-    const rows = [...regions, national]
     await page.getByText('Show the data as a table').click()
-    const table = page.locator('.mc-chart-table table')
-    await expect(table.locator('tbody th')).toHaveText(
-      rows.map((r) => r.region),
-    )
-    await expect(table.locator('tbody tr')).toHaveCount(rows.length)
+    const rows = page.locator('.mc-chart-table table tbody tr')
     const marks = plot(page).locator('.mc-chart-mark')
-    await expect(marks).toHaveCount(rows.length)
-    for (const [i, r] of rows.entries()) {
-      await expect(table.locator('tbody tr').nth(i)).toContainText(
-        `${percent(r.rate)}%${percent(r.low)}% to ${percent(r.high)}%`,
-      )
-      await expectSaidInWords(marks.nth(i), [
-        r.region,
-        `${percent(r.rate)}%`,
-        `${percent(r.low)}% to ${percent(r.high)}%`,
-      ])
+    const count = await rows.count()
+    expect(count).toBeGreaterThan(0)
+    await expect(marks).toHaveCount(count)
+    for (let i = 0; i < count; i++) {
+      const [paper, ratio, ci] = await rows
+        .nth(i)
+        .locator('th, td')
+        .allInnerTexts()
+      await expectSaidInWords(marks.nth(i), [paper!, ratio!, ci!])
     }
-    await expect(page.locator('.app-rate-value')).toHaveCount(rows.length)
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(violations, colorScheme).toEqual([])
-    }
+    await expectAccessible(page)
   })
 
-  test('drops the value column at 375px, keeps the plot 160px wide and the page from scrolling sideways', async ({
+  test('keeps the plot 160px wide at 375px, and the page from scrolling sideways', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 })
-    await expect(page.locator('.app-rate-value')).toHaveCount(0)
     const width = await plot(page)
       .locator('svg')
       .evaluate((svg) => (svg as SVGSVGElement).width.baseVal.value)

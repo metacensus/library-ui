@@ -36,10 +36,10 @@ const families = byFamily(
     </div>
   </section>
 
-  <a class="card feature" href="/apps/" aria-labelledby="card-apps">
-    <h2 id="card-apps">Pretend apps</h2>
+  <a class="card feature" href="/app/">
+    <h2>Review desk</h2>
     <p>
-      Apps composed from the library as a MetaCensus app is, on generated data. They render
+      An app composed from the library as a MetaCensus app is, on generated data. It renders
       only in the browser.
     </p>
   </a>
@@ -53,8 +53,8 @@ const families = byFamily(
           <ul class="grid">
             {elements.map(({ element, rule }) => (
               <li>
-                <a class="card" href={`/${slug(element)}`} aria-labelledby={`card-${slug(element)}`}>
-                  <h3 id={`card-${slug(element)}`}>{element}</h3>
+                <a class="card" href={`/${slug(element)}`}>
+                  <h3>{element}</h3>
                   <p>{rule}</p>
                 </a>
               </li>
