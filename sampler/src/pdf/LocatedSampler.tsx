@@ -9,6 +9,7 @@ import type { Words } from '@metacensus/library-ui/pdf/ocr'
 import { useEffect, useState } from 'react'
 import { papers } from './papers'
 import { firstPage, json, Snippet, sourceOf } from './shared'
+import './sampler.css'
 
 type Evidence = {
   words: Record<string, Words>

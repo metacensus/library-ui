@@ -1,8 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
-import { key } from './cache'
-import { read } from './index'
+import { key, read } from './index'
+import type { Person } from './model'
 
 // The reads every feature shares: who uses the app, and everyone.
+
+/** The name of the person with the id, among `people`. */
+export const nameOf = (people: Person[], id: Person['id']) =>
+  people.find((p) => p.id === id)!.name
 
 /** The person using the app. */
 export const meQuery = queryOptions({

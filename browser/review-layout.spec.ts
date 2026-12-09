@@ -4,6 +4,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
 import { annotation, corpus, sha256 } from './targets.js'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  screen,
+  settled,
+} from './review-desk'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -94,6 +101,13 @@ const evidence: Evidence = {
   ],
 }
 
+declare global {
+  interface Window {
+    /** What `onLanded` was told since the last `show`. */
+    landings: object[]
+  }
+}
+
 let mounts = 0
 
 /** Mounts a ReviewLayout over `evidence`, its work a list of refs in `width`
@@ -106,6 +120,7 @@ async function show(
     of = evidence,
     props = {},
     again = false,
+    typed = false,
   } = {} as {
     width?: number
     height?: number
@@ -113,10 +128,12 @@ async function show(
     props?: object
     /** Renders into the mount before, keeping its state. */
     again?: boolean
+    /** Adds a field to the work, for what a reader types there. */
+    typed?: boolean
   },
 ) {
   await page.evaluate(
-    ({ evidence, width, height, props, key }) => {
+    ({ evidence, width, height, props, key, typed }) => {
       const { pdf, ui, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       document.body.style.background = 'var(--mc-ground)'
@@ -130,6 +147,7 @@ async function show(
           ' in the paper.',
         ),
       )
+      const landings: object[] = (window.landings = [])
       return mount(
         h(
           'main',
@@ -138,13 +156,32 @@ async function show(
             evidence,
             label: 'The review',
             storageKey: `review-${key}`,
-            children: h('div', null, ...refs),
+            children: h(
+              'div',
+              null,
+              typed &&
+                h(
+                  'label',
+                  null,
+                  'Note ',
+                  h('input', { type: 'text', 'data-same': '' }),
+                ),
+              ...refs,
+            ),
+            onLanded: (landing: object) => landings.push(landing),
             ...props,
           }),
         ),
       )
     },
-    { evidence: of, width, height, props, key: again ? mounts : ++mounts },
+    {
+      evidence: of,
+      width,
+      height,
+      props,
+      key: again ? mounts : ++mounts,
+      typed,
+    },
   )
 }
 
@@ -404,6 +441,58 @@ test('a source with no pdf shows words in place of the paper', async ({
   await expect(position(page)).toHaveText('Place 1 of 3')
 })
 
+test('the work keeps what was typed in it, and the same field, across the breakpoint and back', async ({
+  page,
+}) => {
+  await show(page, { typed: true })
+  const note = work(page).getByRole('textbox', { name: 'Note' })
+  await note.fill('kept across')
+  await note.evaluate((el) => (el.dataset.same = 'yes'))
+  await ref(page, 'three places').click()
+  await expect(page.getByRole('region', { name: 'The paper' })).toBeVisible()
+  const width = (px: number) =>
+    page.evaluate((px) => {
+      document.querySelector('main')!.style.width = `${px}px`
+    }, px)
+  for (const [px, beside] of [
+    [343, false],
+    [1000, true],
+  ] as const) {
+    await width(px)
+    await expect(page.getByRole('region', { name: 'The paper' })).toHaveCount(
+      beside ? 1 : 0,
+    )
+    await expect(note).toHaveValue('kept across')
+    await expect(note).toHaveAttribute('data-same', 'yes')
+  }
+  await expect(page.locator('.mc-review-subject')).toHaveText(
+    'Many: three places',
+  )
+})
+
+test('it tells where the reader found the place shown, once its paper is read, never as the declared one', async ({
+  page,
+}) => {
+  const [first, second, third] = evidence.sources
+  await show(page, { of: { ...evidence, sources: [third!, first!, second!] } })
+  await open(page, 'a place that moved')
+  const told = (place: string) =>
+    page.evaluate(
+      (place) =>
+        window.landings.filter((l) => (l as { place: string }).place === place),
+      place,
+    )
+  // Declared exact; edition two's reader finds it approximately.
+  await expect
+    .poll(() => told('moved'))
+    .toEqual([{ subject: 'moves', place: 'moved', resolution: 'approximate' }])
+  await open(page, 'a page only')
+  await expect
+    .poll(() => told('page'))
+    .toEqual([{ subject: 'pager', place: 'page', resolution: 'page' }])
+  expect(await told('moved')).toHaveLength(1)
+})
+
 test.describe('at 375px', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
@@ -413,7 +502,8 @@ test.describe('at 375px', () => {
     page,
   }) => {
     await show(page, { width: 343, height: 600 })
-    await expect(page.locator('.mc-split')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'The paper' })).toHaveCount(0)
+    await expect(page.getByRole('separator')).toHaveCount(0)
     for (const activate of ['click', 'enter'] as const) {
       const opener = ref(page, 'three places')
       if (activate === 'click') await opener.click()
@@ -506,86 +596,26 @@ for (const scheme of ['light', 'dark'] as const)
     await axe()
   })
 
-test.describe('in Survey desk', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
+test.describe('in Review desk', () => {
+  test.use({ baseURL })
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  const refs = (page: Page) =>
-    page.locator('.mc-tab-panel').first().locator('.mc-source-ref')
-  const summary = (page: Page) => page.getByRole('tab', { name: 'Summary' })
-  const questionnaire = (page: Page) =>
-    page.getByRole('tab', { name: 'Questionnaire' })
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
-    // Country, Year, Responses and Weighted to, in the order the Summary lists them.
-    await expect(refs(page)).toHaveCount(4)
-  })
-
-  test('Country, Year and Responses are found in the paper, and Weighted to is not', async ({
+  // The paper route sets the review's values beside the paper.
+  test('a value opens its place in the paper, with its Excerpt and the other reader’s value under "Also cited by"', async ({
     page,
   }) => {
-    const states = await refs(page).evaluateAll((all) =>
-      all.map((el) => el.getAttribute('data-state')),
+    await page.goto('/app/#/topics/t-1/papers/pa-1')
+    await expect(screen(page, 'paper')).toBeVisible()
+    await page
+      .getByRole('group', { name: 'Participants', exact: true })
+      .getByRole('button', { name: '1,284' })
+      .click()
+    await expect(page.getByRole('figure')).toContainText(
+      '1,284 patients treated with capecitabine or 5-FU',
     )
-    expect(states).toEqual(['located', 'located', 'located', 'missing'])
-  })
-
-  test('Country and Year share the cover, so each lists the other under "Also cited by"', async ({
-    page,
-  }) => {
-    const also = page.getByRole('list', { name: 'Also cited by' })
-    await refs(page).nth(0).click()
-    await expect(position(page)).toHaveText('Place 1 of 1')
-    await expect(also).toContainText('Year')
-    await expect(also).not.toContainText('Country')
-    await expect(page.locator('.mc-pdf-mark')).toHaveCount(1)
-    await refs(page).nth(1).click()
-    await expect(also).toContainText('Country')
-    await expect(also).not.toContainText('Year')
-  })
-
-  test('Year steps from the cover to page 1, where it scrolls and marks no current place', async ({
-    page,
-  }) => {
-    await refs(page).nth(1).click()
-    await expect(position(page)).toHaveText('Place 1 of 2')
-    await expect(page.locator('.mc-pdf-mark')).toHaveCount(1)
-    await steps(page).getByRole('button', { name: 'Next' }).click()
-    await expect(position(page)).toHaveText('Place 2 of 2')
-    await expect(page.locator('.mc-pdf-mark[aria-current]')).toHaveCount(0)
-    await expect(page.locator('.mc-pdf-slot').first()).toBeInViewport()
-    await expect(strip(page).locator('.mc-status-chip')).toHaveText(
-      'Page 1 only',
-    )
-  })
-
-  test('Weighted to opens with no mark and nothing scrolled', async ({
-    page,
-  }) => {
-    await refs(page).nth(3).click()
-    await expect(strip(page).locator('.mc-excerpt')).toContainText(
-      'Nothing in this paper matches',
-    )
-    await expect(page.locator('.mc-pdf-mark')).toHaveCount(0)
-  })
-
-  test('a mark in the Questionnaire lists who cites it, and a row leads back to the Summary with that fact open and the tab focused', async ({
-    page,
-  }) => {
-    await questionnaire(page).click()
-    const cover = page.locator('[data-mark="questionnaire-cover"]')
-    await expect(cover).toHaveAccessibleName('Country, Year')
-    // A mark's hit area sits under the text layer, which a pointer reaches through.
-    const box = (await cover.boundingBox())!
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-    const cited = page.getByRole('list', { name: 'Cited by' })
-    await expect(cited).toContainText('Country')
-    await cited.getByRole('button', { name: /Year/ }).click()
-    await expect(summary(page)).toHaveAttribute('aria-selected', 'true')
-    await expect(summary(page)).toBeFocused()
-    await expect(strip(page).locator('.mc-review-subject')).toHaveText(/Year/)
-    await expect(position(page)).toHaveText('Place 1 of 2')
+    await expect(page.getByText('Also cited by')).toBeVisible()
+    await expect(page.getByText(/Participants \(\w+\): 1,248/)).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
   })
 })

@@ -1,0 +1,302 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  failNext,
+  screen,
+  settled,
+} from './review-desk'
+
+test.use({ baseURL })
+
+type Records = {
+  topics: { id: string; stages: { stage: string }[] }[]
+  papers: { id: string; topic: string; file?: string }[]
+  disagreements: { paper: string; resolved?: Record<string, unknown> }[]
+}
+
+/** Opens the app so the fake server writes its records, and reads them: the
+ *  specs find a paper by its state, not by an id the seed could renumber. */
+async function records(page: Page): Promise<Records> {
+  await page.goto('/app/#/topics')
+  await expect(screen(page, 'topics')).toBeVisible()
+  await page.waitForFunction(() =>
+    Object.keys(sessionStorage).some((k) =>
+      k.startsWith('review-desk:records:'),
+    ),
+  )
+  return page.evaluate(() => {
+    const name = Object.keys(sessionStorage).find((k) =>
+      k.startsWith('review-desk:records:'),
+    )!
+    return JSON.parse(sessionStorage.getItem(name)!)
+  })
+}
+
+/** The address of a paper that `wanted` picks from the records. */
+async function paperWhere(
+  page: Page,
+  wanted: (db: Records, paper: Records['papers'][number]) => boolean,
+) {
+  const db = await records(page)
+  const paper = db.papers.find((p) => wanted(db, p))!
+  expect(paper, 'the seed has such a paper').toBeDefined()
+  return `/app/#/topics/${paper.topic}/papers/${paper.id}`
+}
+
+const stageOf = (db: Records, topic: string) =>
+  db.topics.find((t) => t.id === topic)!.stages.at(-1)!.stage
+
+const hasOpen = (db: Records, paper: string) =>
+  db.disagreements.some((d) => d.paper === paper && !d.resolved)
+
+const inStage =
+  (stage: string) => (db: Records, paper: Records['papers'][number]) =>
+    stageOf(db, paper.topic) === stage &&
+    Boolean(paper.file) &&
+    hasOpen(db, paper.id)
+
+const finder = (page: Page) =>
+  page.getByRole('searchbox', { name: 'Find in this paper' })
+const section = (page: Page, name: string) =>
+  page.getByRole('group', { name, exact: true })
+
+test.describe('the paper screen', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('a paper shows its PDF with find beside what was read from it, and its places say where they land', async ({
+    page,
+  }) => {
+    await page.goto(
+      await paperWhere(
+        page,
+        (_, p) => p.file === '/evidence/evidence-paper.pdf',
+      ),
+    )
+    await expect(screen(page, 'paper')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Extraction' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'The paper' })).toBeVisible()
+
+    // The reader has loaded when find has text to search.
+    await finder(page).fill('capecitabine')
+    await expect(page.getByText(/^1 of \d+$/)).toBeVisible()
+    await finder(page).clear()
+
+    const participants = section(page, 'Values read').getByRole('group', {
+      name: 'Participants',
+      exact: true,
+    })
+    await expect(participants.getByText('Exact').first()).toBeVisible()
+    await participants.getByRole('button', { name: '1,284' }).click()
+    const excerpt = page.getByRole('figure')
+    await expect(excerpt).toContainText(
+      '1,284 patients treated with capecitabine or 5-FU',
+    )
+    await expect(excerpt).toContainText('Exact')
+    // The other reader's value cites the same place.
+    await expect(page.getByText('Also cited by')).toBeVisible()
+    await expect(page.getByText(/Participants \(\w+\): 1,248/)).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
+  })
+
+  test('a value’s badge in the list agrees with the pane’s Excerpt once it is opened', async ({
+    page,
+  }) => {
+    await page.goto(
+      await paperWhere(
+        page,
+        (_, p) => p.file === '/evidence/evidence-paper.pdf',
+      ),
+    )
+    const values = section(page, 'Values read')
+    for (const [field, value, declared, landed] of [
+      ['Participants', '1,284', 'Exact', 'Exact'],
+      ['Odds ratio', '2.9', 'Exact', 'Exact'],
+      ['95% CI, upper', '4.4', 'Approximate', 'Page 1 only'],
+    ] as const) {
+      const read = values
+        .getByRole('group', { name: field, exact: true })
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: value }) })
+        .first()
+      const landing = (within: Locator) =>
+        within.getByText(/^(Exact|Approximate|Page \d+ only|Not found)$/)
+      await expect(landing(read)).toHaveText(declared)
+      await read.getByRole('button', { name: value }).click()
+      await expect(landing(page.getByRole('figure'))).toHaveText(landed)
+      await expect(landing(read)).toHaveText(landed)
+    }
+    await settled(page)
+    await expectAccessible(page)
+  })
+
+  test('where two readers differ, Compare shows both, and keeping one settles it and lifts what held publishing', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('signed-off')))
+    const open = section(page, 'Disagreements')
+    await expect(open).toContainText(
+      /Publishing is held by 1 unresolved disagreement in this topic, 1 on this paper/,
+    )
+    await expect(open).toContainText(
+      /First read\s*[\d,]+ read by .+Second read\s*[\d,]+ read by/,
+    )
+    await expectAccessible(page)
+
+    await open
+      .getByRole('group', { name: 'Keep for Participants' })
+      .getByText('Keep the first')
+      .click()
+    await expect(open).toContainText('No disagreement holds this topic’s')
+    await expect(open).toContainText(
+      'Every disagreement on this paper is settled.',
+    )
+    await expect(
+      section(page, 'Values read').getByText('Settled on'),
+    ).toBeVisible()
+
+    await page.reload()
+    await expect(
+      section(page, 'Disagreements').getByText('No disagreement holds'),
+    ).toBeVisible()
+    await expectAccessible(page)
+  })
+
+  test('a value read while a topic is extracting is recorded, and one that differs opens a disagreement', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const form = section(page, 'Extract a value')
+    await expect(form).toBeVisible()
+    const heldBefore = Number(
+      (await section(page, 'Disagreements').textContent())?.match(
+        /held by (\d+) unresolved/,
+      )?.[1] ?? 0,
+    )
+
+    await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
+    await form.getByLabel('Value').fill('9.99')
+    await form.getByLabel('Page (optional)').fill('2')
+    await form.getByRole('button', { name: 'Record value' }).click()
+    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByLabel('Value')).toHaveValue('')
+
+    const odds = section(page, 'Values read').getByRole('group', {
+      name: 'Odds ratio',
+    })
+    await expect(odds.getByRole('button', { name: '9.99' })).toBeVisible()
+    await expect(odds.getByText('Page 2 only', { exact: true })).toBeVisible()
+    await expect(
+      section(page, 'Disagreements').getByRole('heading', {
+        name: 'Odds ratio',
+      }),
+    ).toBeVisible()
+    await expect(section(page, 'Disagreements')).toContainText(
+      `held by ${heldBefore + 1} unresolved disagreements`,
+    )
+
+    await expectAccessible(page)
+
+    // An empty value is refused where it was typed.
+    await form.getByRole('button', { name: 'Record value' }).click()
+    await expect(
+      form.getByText('Enter the value as the paper prints it.'),
+    ).toBeVisible()
+    await expect(form.getByLabel('Value')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expectAccessible(page)
+  })
+
+  test('a paper with no PDF shows an error whose retry asks again', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, (_, p) => !p.file))
+    const alert = page
+      .getByRole('alert')
+      .filter({ hasText: 'This paper has no PDF to read.' })
+    await expect(alert).toBeVisible()
+    await expectAccessible(page)
+    // The retry reaches the server again: it answers, or here, does not.
+    await failNext(page)
+    await alert.getByRole('button', { name: 'Try again' }).click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'The server did not answer.' }),
+    ).toBeVisible()
+    await expect(section(page, 'Values read')).toHaveCount(0)
+  })
+
+  test('a paper with no PDF under another topic is not found, not a missing PDF', async ({
+    page,
+  }) => {
+    const db = await records(page)
+    const paper = db.papers.find((p) => !p.file)!
+    const other = db.topics.find((t) => t.id !== paper.topic)!
+    await page.goto(`/app/#/topics/${other.id}/papers/${paper.id}`)
+    await expect(screen(page, 'missing')).toBeVisible()
+  })
+
+  test('a paper under another topic is not found', async ({ page }) => {
+    const db = await records(page)
+    const paper = db.papers[0]!
+    const other = db.topics.find((t) => t.id !== paper.topic)!
+    await page.goto(`/app/#/topics/${other.id}/papers/${paper.id}`)
+    await expect(screen(page, 'missing')).toBeVisible()
+  })
+})
+
+test.describe('the paper screen when its first request fails', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('the paper shows the error state, whose retry loads it', async ({
+    page,
+  }) => {
+    const address = await paperWhere(page, inStage('voting'))
+    await failNext(page)
+    await page.goto(address)
+    const alert = page
+      .getByRole('alert')
+      .filter({ hasText: 'The server did not answer.' })
+    await expect(alert).toBeVisible()
+    await alert.getByRole('button', { name: 'Try again' }).click()
+    await expect(section(page, 'Values read')).toBeVisible()
+    await expect(alert).toHaveCount(0)
+  })
+})
+
+test.describe('resolving a disagreement while the server is slow', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('a choice already on its way is not overtaken, and what is saved is the read, nothing more', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('signed-off')))
+    await expect(screen(page, 'paper')).toBeVisible()
+    await page.evaluate(() =>
+      sessionStorage.setItem(
+        'review-desk:server',
+        JSON.stringify({ latency: 600, failures: 0 }),
+      ),
+    )
+    const keep = section(page, 'Disagreements').getByRole('group', {
+      name: 'Keep for Participants',
+    })
+    await keep.getByText('Keep the first').click()
+    await keep.getByText('Keep the second').click()
+    await expect(
+      section(page, 'Disagreements').getByText('No disagreement holds'),
+    ).toBeVisible()
+    await expect(page.getByText('The choice was not saved')).toHaveCount(0)
+
+    const db = await records(page)
+    const [settled] = db.disagreements.filter((d) => d.resolved)
+    expect(Object.keys(settled!.resolved!).sort()).toEqual([
+      'at',
+      'by',
+      'value',
+    ])
+  })
+})

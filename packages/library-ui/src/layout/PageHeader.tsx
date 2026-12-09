@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
+import type { LinkProps } from '../ground/link.js'
 
 export type PageHeaderProps = {
   title: ReactNode
   /** 1 by default; 2 only where the page's h1 is elsewhere. */
   level?: 1 | 2
   /** The page's ancestors, outermost first. The page itself is the heading. */
-  breadcrumb?: { href: string; label: string }[]
+  breadcrumb?: { href: string; label: string; linkProps?: LinkProps }[]
   breadcrumbLabel?: string
   status?: ReactNode
   description?: ReactNode
@@ -33,9 +34,11 @@ export function PageHeader({
       {breadcrumb?.length ? (
         <nav aria-label={breadcrumbLabel} className="mc-page-header-crumbs">
           <ol role="list" className="mc-page-header-crumbs-list">
-            {breadcrumb.map(({ href, label }, i) => (
+            {breadcrumb.map(({ href, label, linkProps }, i) => (
               <li key={i}>
-                <a href={href}>{label}</a>
+                <a {...linkProps} href={href}>
+                  {label}
+                </a>
               </li>
             ))}
           </ol>

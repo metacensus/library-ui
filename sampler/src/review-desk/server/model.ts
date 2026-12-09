@@ -28,7 +28,6 @@ export type Person = {
 export type Topic = {
   id: string
   title: string
-  /** The review question. */
   question: string
   /** What its vote decides. */
   motion: string
@@ -46,6 +45,8 @@ export type Paper = {
   year: number
   /** Its PDF under the sampler's /papers/ or /evidence/; absent, it has none. */
   file?: string
+  /** How many pages its file has; absent with no file. */
+  pages?: number
 }
 
 /** What a paper reports that a review extracts, each by its label. */
@@ -71,8 +72,7 @@ export type Extraction = Stamp & {
   page?: number
 }
 
-/** Two extractions of one field that differ; it holds publishing until
- *  someone settles the value. */
+/** Two extractions of one field that differ. */
 export type Disagreement = {
   id: string
   paper: Paper['id']
@@ -94,7 +94,7 @@ export type Subject =
 
 export type Comment = Stamp & { id: string; body: string }
 
-/** A discussion on a topic; open, it holds the topic's sign-off. */
+/** A discussion on a topic. */
 export type Thread = {
   id: string
   topic: Topic['id']
@@ -110,9 +110,7 @@ export type ProtocolVersion = Stamp & {
   id: string
   topic: Topic['id']
   version: number
-  /** What changed, in a sentence. */
   note: string
-  /** The methods, as prose. */
   methods: string
   /** What a paper must meet to be included. */
   criteria: string[]
@@ -121,9 +119,7 @@ export type ProtocolVersion = Stamp & {
 export type Notify = 'votes' | 'threads' | 'disagreements' | 'stages'
 
 export type Db = {
-  /** The person using the app. */
   me: Person['id']
-  /** What they are told about. */
   notify: Notify[]
   people: Person[]
   topics: Topic[]

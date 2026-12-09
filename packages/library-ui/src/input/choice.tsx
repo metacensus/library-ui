@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useControl } from './form.js'
 
 type ChoiceOption<V extends string> = {
@@ -25,27 +25,34 @@ export type OneChoiceProps<V extends string> = {
   onChange?: (value: NoInfer<V>) => void
 }
 
-/** The ids that tie an option's label and description to its radio. */
+/** Any number picked, as checkboxes: controlled with `value`, `[]` checking
+ *  none, else not; `onChange` reports the checked values in the options' order. */
+export type ManyChoiceProps<V extends string> = {
+  multiple: true
+  value?: readonly NoInfer<V>[]
+  defaultValue?: readonly NoInfer<V>[]
+  onChange?: (value: NoInfer<V>[]) => void
+}
+
+/** The ids that tie an option's label and description to its control. */
 type OptionPart = 'label' | 'description'
 
-/** A fieldset of native radios under `label`, sharing one name. `children`
- *  lays the options out, placing the input `radio` makes for each; an option
- *  with a `description` has its radio named by the element given `id(i,
- *  'label')` and described by the one given `id(i, 'description')`. Internal. */
+/** A fieldset of native radios, or with `multiple` checkboxes, under `label`,
+ *  sharing one name. `children` lays the options out, placing the input
+ *  `control` makes for each; an option with a `description` has its control
+ *  named by the element given `id(i, 'label')` and described by the one given
+ *  `id(i, 'description')`. Internal. */
 export function ChoiceGroup<V extends string>({
   label,
   name,
   disabled,
   className,
-  value,
-  defaultValue,
-  onChange,
   children,
   ...props
 }: Omit<ChoiceProps<V>, 'options'> &
-  OneChoiceProps<V> & {
+  ((OneChoiceProps<V> & { multiple?: false }) | ManyChoiceProps<V>) & {
     children: (
-      radio: (
+      control: (
         option: ChoiceOption<V> & { description?: ReactNode },
         index: number,
         input?: InputHTMLAttributes<HTMLInputElement>,
@@ -54,12 +61,14 @@ export function ChoiceGroup<V extends string>({
     ) => ReactNode
   }) {
   const generated = useId()
+  const fieldset = useRef<HTMLFieldSetElement>(null)
   // The index, not the value, names the ids: a value may hold a space.
   const id = (index: number, part: OptionPart) =>
     `${generated}-${index}-${part}`
   const control = useControl(props)
   return (
     <fieldset
+      ref={fieldset}
       className={className}
       disabled={disabled}
       aria-describedby={control['aria-describedby']}
@@ -76,17 +85,38 @@ export function ChoiceGroup<V extends string>({
               option.description != null ? id(index, 'description') : undefined
             }
             aria-invalid={control['aria-invalid']}
-            type="radio"
             name={name ?? generated}
             value={option.value}
             disabled={option.disabled}
-            checked={value === undefined ? undefined : value === option.value}
-            defaultChecked={
-              defaultValue === undefined
-                ? undefined
-                : defaultValue === option.value
-            }
-            onChange={() => onChange?.(option.value)}
+            {...(props.multiple
+              ? {
+                  type: 'checkbox',
+                  checked: props.value?.includes(option.value),
+                  defaultChecked: props.defaultValue?.includes(option.value),
+                  // During the event the DOM holds the previous choice with
+                  // this card toggled, controlled or not, in the options' order.
+                  onChange: () =>
+                    props.onChange?.(
+                      Array.from(
+                        fieldset.current!.querySelectorAll<HTMLInputElement>(
+                          'input:checked',
+                        ),
+                        (checked) => checked.value as V,
+                      ),
+                    ),
+                }
+              : {
+                  type: 'radio',
+                  checked:
+                    props.value === undefined
+                      ? undefined
+                      : props.value === option.value,
+                  defaultChecked:
+                    props.defaultValue === undefined
+                      ? undefined
+                      : props.defaultValue === option.value,
+                  onChange: () => props.onChange?.(option.value),
+                })}
           />
         ),
         id,

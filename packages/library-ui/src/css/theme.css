@@ -48,6 +48,7 @@
   --color-mc-tone-problem-ink: var(--mc-tone-problem-ink);
   --color-mc-tone-neutral-fill: var(--mc-tone-neutral-fill);
   --color-mc-tone-neutral-ink: var(--mc-tone-neutral-ink);
+  --color-mc-mark-auto: var(--mc-mark-auto);
   --color-mc-mark-solid: var(--mc-mark-solid);
   --color-mc-mark-reversed: var(--mc-mark-reversed);
   --color-mc-arrow-reversed: var(--mc-arrow-reversed);

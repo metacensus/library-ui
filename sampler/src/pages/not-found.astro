@@ -1,6 +1,7 @@
 ---
 import { Button, NotFound } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
+import { RoutedNotFound } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['NotFound']
@@ -8,7 +9,7 @@ export const rule =
   'NotFound is the page for an address that leads nowhere, with a way home; a block that failed to load is an ErrorState.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="homeHref; homeLabel; title; actions; children">
+<CataloguePage shows={shows} rule={rule} props="homeHref; homeLinkProps; homeLabel; title; actions; children">
   <Fragment slot="variants">
     <Example id="plain" title="Default">
       <NotFound />
@@ -18,6 +19,9 @@ export const rule =
         It was withdrawn, or its address is wrong.
         <Button slot="actions" variant="secondary" href="#actions">Search papers</Button>
       </NotFound>
+    </Example>
+    <Example id="router" title="With a router">
+      <RoutedNotFound client:load />
     </Example>
     <p class="note">The host returns the 404 status, from <code>404.astro</code> or a router's catch-all route.</p>
   </Fragment>

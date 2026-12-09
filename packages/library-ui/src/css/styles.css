@@ -17,42 +17,7 @@
     width: auto;
   }
   .mc-fill-auto {
-    fill: var(--mc-mark-solid);
-    overflow: visible;
-  }
-  /* The halo under an `auto` mark, rendered only on a dark ground: the OS
-     setting, or the nearest `.dark` or `.light` ancestor, as tokens.css
-     resolves the scheme. */
-  .mc-halo-flood {
-    flood-color: var(--mc-mark-halo);
-  }
-  .mc-halo {
-    display: none;
-  }
-  @media (prefers-color-scheme: dark) {
-    .mc-halo {
-      display: inline;
-    }
-  }
-  @scope (.dark) {
-    .mc-halo {
-      display: inline;
-    }
-  }
-  @scope (.light) {
-    .mc-halo {
-      display: none;
-    }
-  }
-  .mc-halo-still {
-    display: none;
-  }
-  /* `.still`: animations stopped, as displayScript sets it. */
-  :root.still .mc-halo-moving {
-    display: none;
-  }
-  :root.still .mc-halo-still {
-    display: inline;
+    fill: var(--mc-mark-auto);
   }
   .mc-fill-solid {
     fill: var(--mc-mark-solid);
@@ -61,16 +26,13 @@
     fill: var(--mc-mark-reversed);
   }
   .mc-stroke-auto {
-    stroke: light-dark(var(--mc-mark-solid), var(--mc-mark-reversed));
+    stroke: var(--mc-mark-auto);
   }
   .mc-stroke-solid {
     stroke: var(--mc-mark-solid);
   }
   .mc-stroke-reversed {
     stroke: var(--mc-mark-reversed);
-  }
-  .mc-arrow.mc-stroke-auto {
-    stroke: light-dark(var(--mc-mark-solid), var(--mc-arrow-reversed));
   }
   .mc-arrow.mc-stroke-reversed {
     stroke: var(--mc-arrow-reversed);
@@ -98,23 +60,30 @@
     gap: 0.75rem;
   }
 
+  /* Three tracks put the links on the bar's centre line, the line a section bar centres on. */
   .mc-main-bar {
     z-index: 40;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     gap: 1rem;
   }
-  .mc-main-bar .mc-header-nav {
-    margin-inline: auto;
-  }
   .mc-main-bar .mc-header-home {
+    grid-column: 1;
+    justify-self: start;
     margin-inline-end: 0;
+  }
+  .mc-main-bar .mc-header-nav {
+    grid-column: 2;
+  }
+  .mc-main-bar .mc-header-actions {
+    grid-column: 3;
+    justify-self: end;
   }
   @media (width < 48rem) {
     .mc-main-bar {
       padding-block: 0.5rem;
     }
     .mc-main-bar .mc-header-home {
-      flex: none;
       width: calc(1.5rem * 27 / 23);
       overflow: hidden;
     }
@@ -142,6 +111,11 @@
   }
   .mc-section-bar a:hover {
     color: var(--mc-ink-accent);
+  }
+  @media (width < 48rem) {
+    .mc-section-bar {
+      padding-inline: 0.75rem;
+    }
   }
 
   /* Nav: a checkbox opens the list on a narrow screen, with no JS. */
@@ -449,25 +423,37 @@
 
   /* Footer. */
   .mc-footer {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 2rem;
-    justify-content: space-between;
     padding: 2rem 1rem;
     background: var(--mc-surface);
     color: var(--mc-ink);
   }
+  .mc-footer-brand > a {
+    display: block;
+    inline-size: fit-content;
+  }
   .mc-footer-tagline {
     margin: 0.75rem 0 0;
+    max-inline-size: 48ch;
   }
-  /* The columns share the row beside the brand in equal tracks, and wrap to as many as fit under it. */
   .mc-footer-columns {
     display: grid;
-    flex: 1 1 24rem;
-    min-width: 0;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 2rem;
-    max-width: 40rem;
+  }
+  /* From 48rem the columns sit flush right, in equal tracks set by the widest link. */
+  @media (min-width: 48rem) {
+    .mc-footer {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 4rem;
+      align-items: start;
+    }
+    .mc-footer-columns {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+    }
   }
   .mc-footer-column {
     display: flex;
@@ -476,11 +462,70 @@
   }
   .mc-footer-heading {
     margin: 0;
+    line-height: 1.5rem;
     font-size: 1rem;
     font-weight: 600;
   }
+  .mc-footer-line {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-block-start: 1.5rem;
+    /* --mc-hairline is the surface's own colour in light, so the rule takes the ground's. */
+    border-block-start: 1px solid var(--mc-ground);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
   .mc-footer a {
     color: var(--mc-ink);
+  }
+
+  /* EvidenceConsensus: the lockup's box, with the sentence laid over it. */
+  .mc-evidence-consensus {
+    position: relative;
+    display: block;
+    height: 1.5rem;
+    min-height: 24px;
+  }
+  /* The sentence is wider than the box and always laid out, so under large text it must not scroll the page. */
+  .mc-footer {
+    overflow-x: clip;
+  }
+  .mc-evidence-consensus-mark,
+  .mc-evidence-consensus-wordmark {
+    position: absolute;
+  }
+  .mc-evidence-consensus-mark > svg,
+  .mc-evidence-consensus-wordmark > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  /* Out of flow and left at the box's edge: the overflow past the box lands in the brand column's free space. */
+  .mc-evidence-consensus-sentence {
+    position: absolute;
+    inset: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.14em;
+    white-space: nowrap;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  /* The mark's own width, held open for it. */
+  .mc-evidence-consensus-slot {
+    flex: none;
+    inline-size: calc(max(1.5rem, 24px) * 27 / 23);
+  }
+  .mc-evidence-consensus-lead,
+  .mc-evidence-consensus-trail {
+    opacity: 0;
+  }
+  .mc-evidence-consensus-lead {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-evidence-consensus-trail {
+    color: var(--mc-ink-accent);
   }
 
   /* Button. */
@@ -1766,12 +1811,13 @@
   .mc-cite {
     inset-block-end: 1rem;
     inset-inline-end: 1rem;
+    --mc-float-width: min(18rem, calc(100vw - 2rem));
+  }
+  .mc-cite .mc-float-button {
+    justify-self: end;
   }
   .mc-cite .mc-float-panel {
-    inset-block-end: calc(100% + 0.5rem);
-    inset-inline-end: 0;
-    width: 18rem;
-    max-width: calc(100vw - 2rem);
+    justify-content: flex-end;
   }
   .mc-cite-text {
     margin: 0;
@@ -1846,6 +1892,11 @@
     color: var(--mc-ink);
     font-weight: 500;
   }
+  .mc-field-description {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+  }
   .mc-control {
     box-sizing: border-box;
     width: 100%;
@@ -1910,14 +1961,18 @@
     display: none;
   }
   .mc-choice-input:checked,
-  .mc-choice-input[type='checkbox']:indeterminate {
+  .mc-choice-input[type='checkbox']:indeterminate,
+  .mc-data-table-check[data-selected] > .mc-choice-input,
+  .mc-data-table-check[data-indeterminate] > .mc-choice-input {
     border-color: var(--mc-fill-check);
     background: var(--mc-fill-check);
   }
-  .mc-choice-input[type='checkbox']:checked::before {
+  .mc-choice-input[type='checkbox']:checked::before,
+  .mc-data-table-check[data-selected] > .mc-choice-input::before {
     transform: scale(1);
   }
-  .mc-choice-input[type='checkbox']:indeterminate::before {
+  .mc-choice-input[type='checkbox']:indeterminate::before,
+  .mc-data-table-check[data-indeterminate] > .mc-choice-input::before {
     block-size: 0.1875rem;
     clip-path: none;
     transform: scale(1);
@@ -1928,7 +1983,8 @@
   .mc-choice-input[aria-invalid='true'] {
     border-color: var(--mc-alert-ink);
   }
-  .mc-choice-input[type='checkbox']:focus-visible {
+  .mc-choice-input[type='checkbox']:focus-visible,
+  .mc-data-table-check[data-focus-visible] > .mc-choice-input {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
@@ -2046,6 +2102,12 @@
     flex: 1 1 14rem;
     max-width: 24rem;
   }
+  .mc-data-table-facets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-inline-end: auto;
+  }
   .mc-data-table-scroll {
     overflow-x: auto;
   }
@@ -2102,6 +2164,30 @@
   .mc-table [aria-sort='descending']::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
   }
+  .mc-table tbody tr[data-hovered] {
+    background: var(--mc-tint-grey-fill);
+    cursor: pointer;
+  }
+  .mc-table tbody tr[data-selected] {
+    background: var(--mc-tint-purple-fill);
+  }
+  .mc-table .mc-data-table-select {
+    inline-size: 2.75rem;
+  }
+  .mc-data-table-check {
+    display: inline-flex;
+  }
+  /* The box is a span, so forced colours and paper draw it from system colours. */
+  @media (forced-colors: active), print {
+    .mc-data-table .mc-data-table-check > .mc-choice-input {
+      border: 1.5px solid ButtonText;
+    }
+    .mc-data-table .mc-data-table-check[data-selected] > .mc-choice-input,
+    .mc-data-table .mc-data-table-check[data-indeterminate] > .mc-choice-input {
+      background: Highlight;
+      border-color: Highlight;
+    }
+  }
   .mc-table[data-focus-visible],
   .mc-table:focus-visible,
   .mc-table [data-focus-visible] {
@@ -2157,13 +2243,17 @@
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
+  /* More segments than the width holds wrap onto a further row. */
   .mc-segments {
     display: inline-flex;
+    flex-wrap: wrap;
     align-self: flex-start;
+    max-inline-size: 100%;
     border: 1px solid var(--mc-line-input);
     border-radius: var(--mc-radius);
     background: var(--mc-card);
@@ -2185,7 +2275,7 @@
     opacity: 0;
     pointer-events: none;
   }
-  .mc-segment:hover:not(:has(:disabled)) {
+  .mc-segment:hover:not(:has(:disabled, :checked)) {
     background: var(--mc-surface);
   }
   .mc-segment:has(:disabled) {
@@ -2212,7 +2302,7 @@
     outline: none;
   }
 
-  /* Choice cards: native radios as cards, each with its tone's bar, label ink
+  /* Choice cards: native radios, or checkboxes with `multiple`, as cards, each with its tone's bar, label ink
      and wash, read from that tone's roles. A chosen card swaps the wash's fade
      for its whole fill and adds an outline, which takes no room, so no card
      changes width. Below 24rem of the group's own width the cards stack. */
@@ -2423,50 +2513,82 @@
     border-inline-end: 2px solid currentColor;
   }
 
-  /* Floating controls: a round icon button fixed to the viewport, with a panel
-     beside it. DisplayControls sits at the bottom-left corner, the panel above;
-     CiteThisPage sits at the bottom-right. */
+  /* Floating controls: a round icon button fixed to the viewport that grows
+     into its panel. The float is the surface: 2.75rem closed, the panel's width
+     and height open, its radius unchanged. The panel's row grows from 0fr and
+     is clipped, laid out at its final width so text never rewraps.
+     DisplayControls sits at the bottom-left corner, CiteThisPage at the
+     bottom-right. */
   .mc-float {
     position: fixed;
     z-index: 40;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: 0fr 2.625rem;
+    width: 2.75rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: 1.375rem;
+    background: var(--mc-float-fill);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-float-shadow);
+    transition:
+      width 150ms ease-in,
+      grid-template-rows 150ms ease-in;
+  }
+  .mc-float[data-open] {
+    grid-template-rows: 1fr 2.625rem;
+    width: var(--mc-float-width);
+    transition:
+      width 200ms ease-out,
+      grid-template-rows 200ms ease-out;
   }
   .mc-float-button {
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.625rem;
+    height: 2.625rem;
     padding: 0;
-    border: 1px solid var(--mc-float-line);
+    border: 0;
     border-radius: 999px;
-    background: var(--mc-float-fill);
+    background: none;
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
     cursor: pointer;
+    grid-row: 2;
+    justify-self: start;
     --mc-icon-size: 1.5rem;
   }
   .mc-float-panel {
-    position: absolute;
+    grid-row: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transition: visibility 0s linear 150ms;
+  }
+  .mc-float[data-open] .mc-float-panel {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .mc-float-body {
     box-sizing: border-box;
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    width: calc(var(--mc-float-width) - 2px);
     padding: 0.75rem 1rem;
-    border: 1px solid var(--mc-float-line);
-    border-radius: var(--mc-radius);
-    background: var(--mc-float-fill);
-    color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
   }
-  /* Bridges the gap to the button so the pointer crosses it without leaving. */
-  .mc-float-panel::before {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: 100%;
-    height: 0.5rem;
+  @media (prefers-reduced-motion: reduce) {
+    .mc-float,
+    .mc-float[data-open],
+    .mc-float-panel {
+      transition: none;
+    }
   }
-  .mc-float-panel[hidden] {
-    display: none;
+  :root.still .mc-float,
+  :root.still .mc-float[data-open],
+  :root.still .mc-float-panel {
+    transition: none;
   }
   .mc-float-button:focus-visible,
   .mc-display-choices input:focus-visible {
@@ -2476,12 +2598,7 @@
   .mc-display {
     inset-block-end: 1rem;
     inset-inline-start: 1rem;
-  }
-  .mc-display .mc-float-panel {
-    inset-block-end: calc(100% + 0.5rem);
-    inset-inline-start: 0;
-    width: 14rem;
-    max-width: calc(100vw - 2rem);
+    --mc-float-width: min(14rem, calc(100vw - 2rem));
   }
   .mc-display-choices {
     display: flex;

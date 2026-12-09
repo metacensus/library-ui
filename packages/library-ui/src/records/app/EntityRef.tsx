@@ -1,8 +1,8 @@
-import type { AnchorHTMLAttributes } from 'react'
 import { Focusable } from 'react-aria-components/Focusable'
 import { Popover } from 'react-aria-components/Popover'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
 import { StatusChip } from '../../status/StatusChip.js'
+import type { LinkProps } from '../../ground/link.js'
 import type { Tone } from '../../ground/tone.js'
 import { panel } from '../../containers/app/Menu.js'
 
@@ -15,10 +15,7 @@ type EntityRefProps = {
   /** The preview's lines. With no facts and no status there is no preview. */
   facts?: string[]
   status?: { tone: Tone; label: string }
-  linkProps?: Omit<
-    AnchorHTMLAttributes<HTMLAnchorElement>,
-    'href' | 'children' | 'className'
-  >
+  linkProps?: LinkProps
 }
 
 /** An inline link to a thing the app has a page for, named by its kind and

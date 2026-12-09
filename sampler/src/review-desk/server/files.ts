@@ -4,7 +4,7 @@ import type { Paper } from './model'
 
 /** What the sampler's generator writes beside a PDF, `<file>.json`: its hash,
  *  and each phrase it placed, by key. Only the evidence paper has one. */
-export type Manifest = {
+type Manifest = {
   sha256: string
   anchors: Record<
     string,
@@ -20,13 +20,18 @@ export type Manifest = {
 
 /** A paper's PDF as a reader opens it, and the anchors an extraction's
  *  `anchor` names. */
-export type PaperFile = { source: Source; anchors: Record<string, PdfAnchor> }
+type PaperFile = { source: Source; anchors: Record<string, PdfAnchor> }
 
 const got = async (url: string) => {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${url} answered ${response.status}`)
   return response
 }
+
+/** The sha256 of an earlier edition of the evidence paper, whose odds-ratio
+ *  sentence called it a hazard ratio: a reader holding this edition's file
+ *  finds that quote nowhere and lowers the place. */
+const EARLIER = 'e'.repeat(64)
 
 /** Each file's hash, so the server downloads a PDF once however often it is
  *  asked; a failed download is forgotten, so a retry downloads again. */
@@ -81,6 +86,7 @@ export async function fileOf(paper: Paper): Promise<PaperFile | undefined> {
     ? await (await got(paper.file.replace(/\.pdf$/, '.json'))).json()
     : { sha256: await hash(paper.file), anchors: {} }
   const { sha256 } = manifest
+  const { or } = manifest.anchors
   return {
     source: {
       sha256,
@@ -88,11 +94,19 @@ export async function fileOf(paper: Paper): Promise<PaperFile | undefined> {
       cite: paper.cite,
       pdf: { url: paper.file, sha256 },
     },
-    anchors: Object.fromEntries(
-      Object.entries(manifest.anchors).map(([key, a]) => [
-        key,
-        anchorOf(sha256, a),
-      ]),
-    ),
+    anchors: {
+      ...Object.fromEntries(
+        Object.entries(manifest.anchors).map(([key, a]) => [
+          key,
+          anchorOf(sha256, a),
+        ]),
+      ),
+      ...(or?.quote && {
+        'or-earlier': anchorOf(EARLIER, {
+          ...or,
+          quote: or.quote.replace('odds ratio', 'hazard ratio'),
+        }),
+      }),
+    },
   }
 }

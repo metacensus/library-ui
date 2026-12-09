@@ -8,11 +8,11 @@ Astro adapters for [`@metacensus/library-ui`](../library-ui). Each `.astro` comp
 npm install @metacensus/library-ui @metacensus/library-ui-astro
 ```
 
-Add `@astrojs/react`, a peer: the adapters render React components at build, with no `client:` directive and no JS. `@metacensus/library-ui` is a peer at this package's own version, so a site holds one copy of it, the one it imports its components and CSS from.
+Add `@astrojs/react`, a peer: the adapters render React components at build, with no `client:` directive. `Footer.astro` adds one module script, which plays the footer's lockup. `@metacensus/library-ui` is a peer at this package's own version, so a site holds one copy of it, the one it imports its components and CSS from.
 
 ## Layout
 
-`Header.astro` renders `SiteHeader` with the route as `currentPath`, then its slot. `Footer.astro` renders `SiteFooter`, and `SectionShell.astro` renders `SectionShell` with its `rail` as a slot. Each passes on `origin`, its one prop, for a site served apart from the public site. A site's layout composes them with the display controls and passes only what is its own.
+`Header.astro` renders `SiteHeader` with the route as `currentPath`, then its slot. `Footer.astro` renders `SiteFooter`, passing its `line` slot, phrasing content such as `<Fragment slot="line">`, to `SiteFooter`'s `line` and rendering none when the page gives none, and `SectionShell.astro` renders `SectionShell` with its `rail` as a slot. Each passes on `origin`, its one prop, for a site served apart from the public site. A site's layout composes them with the display controls and passes only what is its own.
 
 ```astro
 ---

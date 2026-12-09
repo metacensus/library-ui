@@ -3,6 +3,7 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
   settled,
 } from './review-desk'
@@ -40,9 +41,7 @@ test('/app/ opens on the topics', async ({ page }) => {
 })
 
 for (const [path, id] of ROUTES) {
-  test(`${path} opens on ${id}, with no axe violation in light and dark and no sideways scroll at 375px`, async ({
-    page,
-  }) => {
+  test(`${path} opens on ${id}, accessible`, async ({ page }) => {
     await page.goto(`/app/${path}`)
     await expect(screen(page, id)).toBeVisible()
     await settled(page)
@@ -73,19 +72,34 @@ test('the rail marks People on its pages', async ({ page }) => {
   )
 })
 
+test('a route whose loader is slow shows the pending screen', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics')
+  await expect(screen(page, 'topics')).toBeVisible()
+  await page.evaluate(() => {
+    sessionStorage.setItem(
+      'review-desk:server',
+      JSON.stringify({ latency: 60_000, failures: 0 }),
+    )
+    location.hash = '#/topics/t-1'
+  })
+  // The router shows its pending screen after its 500 ms defaultPendingMs.
+  await expect(screen(page, 'pending').getByRole('status')).toBeVisible({
+    timeout: 5_000,
+  })
+})
+
 test('a loader that fails shows the router’s error state, whose retry loads the screen', async ({
   page,
 }) => {
   await page.goto('/app/#/topics')
   await expect(screen(page, 'topics')).toBeVisible()
   // The topic's loader is the next request; this one fails.
-  await page.evaluate(() =>
-    sessionStorage.setItem(
-      'review-desk:server',
-      JSON.stringify({ latency: 0, failures: 1 }),
-    ),
-  )
-  await page.goto('/app/#/topics/t-1')
+  await failNext(page)
+  await page.evaluate(() => {
+    location.hash = '#/topics/t-1'
+  })
   const failed = screen(page, 'failed')
   await expect(failed.getByRole('alert')).toContainText('did not load')
   await expectAccessible(page)

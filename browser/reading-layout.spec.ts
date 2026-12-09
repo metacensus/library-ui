@@ -4,6 +4,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
 import { annotation, corpus, sha256 } from './targets.js'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  screen,
+  settled,
+} from './review-desk'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -428,31 +435,25 @@ for (const scheme of ['light', 'dark'] as const)
     await axe()
   })
 
-test.describe('in Survey desk', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
+test.describe('in Review desk', () => {
+  test.use({ baseURL })
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  test('the Report tab carries three notes: Year found, Responses found, Weighted to not', async ({
+  // The report route keeps the report clean, its notes opening the claim.
+  test('a numbered note opens its claim and a way into the paper', async ({
     page,
   }) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
-    await page.getByRole('tab', { name: 'Report' }).click()
-    const report = page.locator('.mc-tab-panel').nth(1)
-    await expect(report.locator('.mc-source-ref')).toHaveCount(3)
+    await page.goto('/app/#/topics/t-1/report')
+    await expect(screen(page, 'report')).toBeVisible()
+    await page.getByRole('button', { name: 'Note 1', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Note 1' })
+    await expect(dialog).toContainText(
+      /Example et al\. 2026 enrolled 1,284 or 1,248 participants/,
+    )
     await expect(
-      report
-        .locator('.mc-source-ref')
-        .evaluateAll((all) => all.map((el) => el.getAttribute('data-state'))),
-    ).resolves.toEqual(['located', 'located', 'missing'])
-    await report.getByRole('button', { name: 'Note 1' }).click()
-    await expect(page.getByRole('dialog', { name: 'Note 1' })).toContainText(
-      'Year',
-    )
-    await page.keyboard.press('Escape')
-    await report.getByRole('button', { name: 'Note 3' }).click()
-    await expect(page.getByRole('dialog', { name: 'Note 3' })).toContainText(
-      'Nothing in this paper matches',
-    )
+      dialog.getByRole('button', { name: 'Open the paper here' }).first(),
+    ).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
   })
 })

@@ -3,33 +3,23 @@ import {
   answering,
   baseURL,
   expectAccessible,
+  failNext,
   screen,
-  settled,
 } from './review-desk'
 
 test.use({ baseURL })
 
 const table = (page: Page) => page.getByRole('grid', { name: 'Topics' })
-/** The topics' rows: each is headed by its topic. */
 const rows = (page: Page) =>
   table(page)
     .getByRole('row')
     .filter({ has: page.getByRole('rowheader') })
 const stages = (page: Page) => page.getByRole('group', { name: 'Stage' })
 const search = (page: Page) =>
-  page.getByRole('searchbox', { name: 'Filter rows' })
+  page.getByRole('searchbox', { name: 'Filter topics' })
 
 test.describe('when the server answers at once', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
-
-  test('the topics show their rows, with no axe violation in light and dark and no sideways scroll at 375px', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/topics')
-    await expect(rows(page).first()).toBeVisible()
-    await settled(page)
-    await expectAccessible(page)
-  })
 
   test('search finds a topic by its words, and keeps them in the address', async ({
     page,
@@ -67,6 +57,23 @@ test.describe('when the server answers at once', () => {
     await expect(rows(page)).toHaveCount(all)
   })
 
+  test('at 375px the stage filter stays inside the page, every stage in reach', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto('/app/#/topics')
+    await expect(rows(page).first()).toBeVisible()
+    for (const stage of await stages(page).getByRole('radio').all())
+      await expect(stage).toBeAttached()
+    const edge = await stages(page).evaluate(
+      (el) => el.getBoundingClientRect().right,
+    )
+    expect(edge).toBeLessThanOrEqual(375)
+    await stages(page).getByText('Voting').click()
+    await expect(page).toHaveURL(/[?&]stage=voting/)
+    await expectAccessible(page)
+  })
+
   test('a search nothing matches shows the empty state, and clears', async ({
     page,
   }) => {
@@ -82,12 +89,7 @@ test.describe('when the server answers at once', () => {
   test('a refresh that fails keeps the rows, and says so', async ({ page }) => {
     await page.goto('/app/#/topics')
     await expect(rows(page).first()).toBeVisible()
-    await page.evaluate(() =>
-      sessionStorage.setItem(
-        'review-desk:server',
-        JSON.stringify({ latency: 0, failures: 1 }),
-      ),
-    )
+    await failNext(page)
     const rail = page.getByRole('navigation', { name: 'Sections' })
     await rail.getByRole('link', { name: 'People' }).click()
     await expect(screen(page, 'people')).toBeVisible()
