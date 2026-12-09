@@ -225,7 +225,10 @@ export function DataTable<R>(props: DataTableProps<R>) {
     [locale],
   )
   const chosen = columns.filter((c) => facets[c.key]?.length)
-  const texted = columns.filter((c) => texts[c.key])
+  const filters = (c: DataTableColumn<R>) => c.facet || c.textFilter
+  const texted = columns.filter((c) => c.textFilter && !c.facet && texts[c.key])
+  const isFiltered = (c: DataTableColumn<R>) =>
+    Boolean(facets[c.key]?.length || texted.includes(c))
   const text = (c: DataTableColumn<R>, row: R) => String(value(c, row) ?? '')
   /** Whether a row passes the row search, the text filters and every facet
    *  but that of the column `except`. */
@@ -331,10 +334,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
     onClick: () => can && setPage(to),
   })
 
-  /** A column's panel: its description, Sort and filter. */
   const body = (c: DataTableColumn<R>) => {
     const counts = c.facet ? countsOf(c) : undefined
-    const filtered = Boolean(facets[c.key]?.length || texts[c.key])
     return (
       <>
         {c.description && (
@@ -356,7 +357,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
             label="Filter"
             multiple
             value={facets[c.key] ?? []}
-            onChange={(values) => facetTo(c.key, values)}
+            onChange={(values) =>
+              // Held values outside the options stay, as the menu kept them.
+              facetTo(c.key, [
+                ...values,
+                ...(facets[c.key] ?? []).filter((v) => !options(c).includes(v)),
+              ])
+            }
           >
             {(control, id) => (
               <div className="mc-data-table-values">
@@ -368,7 +375,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                         {
                           value: v,
                           label: v,
-                          description: n === undefined ? undefined : n,
+                          description: n,
                         },
                         i,
                         { className: 'mc-choice-input' },
@@ -397,11 +404,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
             />
           )
         )}
-        {(c.facet || c.textFilter) && (
+        {filters(c) && (
           <Button
             variant="secondary"
-            aria-disabled={!filtered || undefined}
-            onClick={() => filtered && clearColumn(c.key)}
+            aria-disabled={!isFiltered(c) || undefined}
+            onClick={() => isFiltered(c) && clearColumn(c.key)}
           >
             Clear filter
           </Button>
@@ -483,7 +490,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                 isRowHeader={i === 0}
                 allowsSorting={c.sortable}
               >
-                {c.facet || c.textFilter || c.description ? (
+                {filters(c) || c.description ? (
                   <DialogTrigger>
                     <AriaButton
                       className="mc-data-table-head"
@@ -492,17 +499,15 @@ export function DataTable<R>(props: DataTableProps<R>) {
                         c.description ? describedBy(c) : undefined
                       }
                       data-described={c.description ? '' : undefined}
-                      data-filtered={
-                        facets[c.key]?.length || texts[c.key] ? '' : undefined
-                      }
+                      data-filtered={isFiltered(c) ? '' : undefined}
                     >
                       {c.header}
-                      {(c.facet || c.textFilter) && (
+                      {filters(c) && (
                         <span className="mc-data-table-chosen" aria-hidden>
                           {facets[c.key]?.length || null}
                         </span>
                       )}
-                      {(facets[c.key]?.length || texts[c.key]) && (
+                      {isFiltered(c) && (
                         <span className="mc-data-table-said">, filtered</span>
                       )}
                     </AriaButton>

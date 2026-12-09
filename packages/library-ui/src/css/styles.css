@@ -1113,8 +1113,7 @@
   .mc-diff-said,
   .mc-entity-ref-kind,
   .mc-source-ref-said,
-  .mc-compare-said,
-  .mc-data-table-said {
+  .mc-compare-said {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2159,6 +2158,9 @@
   .mc-table th:has(> .mc-data-table-head) {
     padding: 0;
   }
+  .mc-table th:has(> .mc-data-table-head)::after {
+    content: none;
+  }
   .mc-data-table-head {
     display: block;
     inline-size: 100%;
@@ -2180,6 +2182,11 @@
     text-underline-offset: 0.25em;
   }
   /* The filter mark, beside the name, and the count of chosen values. */
+  /* Hidden words that stay inline, so the name reads "Country, filtered". */
+  .mc-data-table-said {
+    font-size: 0;
+    line-height: 0;
+  }
   .mc-data-table-chosen {
     margin-inline-start: 0.375rem;
     color: var(--mc-ink-secondary);
@@ -2227,7 +2234,7 @@
     font-variant-numeric: tabular-nums;
   }
   /* The sort arrows: a muted pair, or one arrow for the sorted direction. */
-  .mc-table [data-allows-sorting]:not(:has(> .mc-data-table-head))::after,
+  .mc-table [data-allows-sorting]::after,
   .mc-table [data-allows-sorting] > .mc-data-table-head::after {
     content: '';
     display: inline-block;
@@ -2249,14 +2256,14 @@
       0 40%
     );
   }
-  .mc-table [aria-sort='ascending']:not(:has(> .mc-data-table-head))::after,
+  .mc-table [aria-sort='ascending']::after,
   .mc-table [aria-sort='ascending'] > .mc-data-table-head::after,
-  .mc-table [aria-sort='descending']:not(:has(> .mc-data-table-head))::after,
+  .mc-table [aria-sort='descending']::after,
   .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
     opacity: 1;
     clip-path: polygon(50% 20%, 100% 70%, 0 70%);
   }
-  .mc-table [aria-sort='descending']:not(:has(> .mc-data-table-head))::after,
+  .mc-table [aria-sort='descending']::after,
   .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
   }

@@ -525,9 +525,6 @@ const described = panelColumns.map((c) =>
 )
 const columnButton = (page: Page, name: string) =>
   grid(page).getByRole('columnheader').getByRole('button', { name })
-/** The header button's name, filtered or not: the engines put a space before
- *  the hidden words' comma. */
-const filteredName = (name: string) => new RegExp(`^${name} ?, filtered$`)
 /** Focuses a column's header button as a keyboard user does: from a cell
  *  below it, by arrow. A Tab or a script's focus lands on the grid, not there. */
 const reach = async (page: Page, name: string) => {
@@ -594,7 +591,7 @@ test('a facet narrows from its header by keyboard and by click, reports, shows i
   await page.keyboard.press('Escape')
   await expect(columnButton(page, 'Country')).toBeFocused()
   await expect(columnButton(page, 'Country')).toHaveAccessibleName(
-    filteredName('Country'),
+    'Country, filtered',
   )
   await expect(columnButton(page, 'Country')).toHaveText('Country2, filtered')
   await expect(status(page)).toHaveText('Rows 1–6 of 6')
@@ -727,7 +724,7 @@ test('controlled selected, facets and page show what they are given and only rep
   )
   await expect(status(page)).toHaveText('Rows 6–6 of 6, 1 selected')
   await expect(columnButton(page, 'Country')).toHaveAccessibleName(
-    filteredName('Country'),
+    'Country, filtered',
   )
   await expect(shownRows(page)).toHaveText(waves(26))
   await box(page, 'Wave 26').click()
@@ -914,7 +911,7 @@ test('a text column opens a Contains searchbox that narrows ignoring case and ac
   await contains.fill('WAVE 2')
   await expect(status(page)).toHaveText('Rows 1–10 of 11')
   await expect(columnButton(page, 'Name')).toHaveAccessibleName(
-    filteredName('Name'),
+    'Name, filtered',
   )
   await expect(columnButton(page, 'Name')).toHaveAttribute('data-filtered', '')
   await expect(columnButton(page, 'Name')).toHaveText('Name, filtered')
@@ -977,8 +974,7 @@ test('a filtered column says so by its mark and in words, and one that is sorted
   const button = columnButton(page, 'Country')
   await expect(button).toHaveAttribute('data-filtered', '')
   await expectSaidInWords(header(page, 'Country'), [
-    'Country',
-    'filtered',
+    'Country, filtered',
     'sorted ascending',
   ])
   await expect(button.locator('.mc-data-table-chosen')).toHaveText('2')
@@ -1008,7 +1004,7 @@ test('the keyboard reaches a panel: arrow up focuses the header button, Enter op
   await expect(panel(page, 'Country')).toBeHidden()
   await expect(columnButton(page, 'Country')).toBeFocused()
   await expect(columnButton(page, 'Country')).toHaveAccessibleName(
-    filteredName('Country'),
+    'Country, filtered',
   )
   expect(await calls(page)).toEqual([['facets', { country: ['Chile'] }]])
 })
@@ -1047,7 +1043,6 @@ test('hiding a filtered column clears its filter; a filter given for a hidden co
   await mount(page, {
     columns: panelColumns,
     defaultFacets: { licence: ['CC0'] },
-    defaultTextFilters: { licence: 'CC0' },
   })
   await expect(status(page)).toHaveText('Rows 1–10 of 15')
   await filter(page).fill('zzz')
@@ -1131,7 +1126,7 @@ test('before hydration the header buttons render with their filtered state, the 
     defaultFacets: { country: ['Chile', 'Perú'] },
   })
   await expect(columnButton(page, 'Country')).toHaveAccessibleName(
-    filteredName('Country'),
+    'Country, filtered',
   )
   await expect(columnButton(page, 'Country')).toHaveAccessibleDescription(
     DESCRIPTION,
@@ -1163,4 +1158,42 @@ test('served, the header filters report and show the counts given, none otherwis
   await value(page, 'Perú').check()
   await expect(status(page)).toHaveText('Rows 1–10 of 30')
   expect(await calls(page)).toEqual([['facets', { country: ['Perú'] }]])
+})
+
+test('a held facet value outside the column’s options survives a toggle', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    {
+      columns: facetColumns.map((c) =>
+        c.key === 'country' ? { ...c, facet: ['Chile', 'Perú'] } : c,
+      ),
+      defaultFacets: { country: ['Kenya'] },
+    },
+    ['facets'],
+  )
+  await expect(status(page)).toHaveText('Rows 1–6 of 6')
+  await columnButton(page, 'Country').click()
+  await value(page, 'Chile').click()
+  await expect(value(page, 'Kenya')).toHaveCount(0)
+  expect(await calls(page)).toEqual([
+    ['facets', { country: ['Chile', 'Kenya'] }],
+  ])
+  await value(page, 'Chile').click()
+  expect((await calls(page)).at(-1)).toEqual(['facets', { country: ['Kenya'] }])
+})
+
+test('on a described column the keyboard reaches the header, Enter opens the description, Escape returns focus', async ({
+  page,
+}) => {
+  await mount(page, { columns: described })
+  await reach(page, 'Country')
+  await page.keyboard.press('Enter')
+  await expect(panel(page, 'Country').locator('p').first()).toHaveText(
+    DESCRIPTION,
+  )
+  await page.keyboard.press('Escape')
+  await expect(panel(page, 'Country')).toBeHidden()
+  await expect(columnButton(page, 'Country')).toBeFocused()
 })

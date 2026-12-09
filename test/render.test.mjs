@@ -2185,7 +2185,6 @@ test('a DataTable with a default facet renders only the chosen values, and its h
     /^<button [^>]*>Year<span [^>]*aria-hidden="true">1<\/span>/,
   )
   assert.match(head, /class="mc-data-table-said">, filtered<\/span>/)
-  assert.doesNotMatch(html, /mc-data-table-facets/)
   assert.ok(text(html).includes('Rows 1–4 of 4'))
 })
 

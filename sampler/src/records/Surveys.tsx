@@ -56,10 +56,10 @@ const table = {
 }
 
 const COUNTRY_COUNTS = (rows: Survey[]) =>
-  rows.reduce<Record<string, number>>((counts, s) => {
-    counts[s.country] = (counts[s.country] ?? 0) + 1
-    return counts
-  }, {})
+  rows.reduce<Record<string, number>>(
+    (counts, s) => ({ ...counts, [s.country]: counts[s.country]! + 1 }),
+    Object.fromEntries(COUNTRIES.map((c) => [c, 0])),
+  )
 
 export function Static() {
   return (
