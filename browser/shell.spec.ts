@@ -174,11 +174,7 @@ test('moving the current link in the rail and the section links changes no eleme
     page.evaluate((index) => {
       for (const list of ['.mc-rail-links', '.mc-section-links'])
         document.querySelectorAll(`${list} a`).forEach((a, i) => {
-          if (i === index)
-            a.setAttribute(
-              'aria-current',
-              list === '.mc-rail-links' ? 'true' : 'page',
-            )
+          if (i === index) a.setAttribute('aria-current', 'page')
           else a.removeAttribute('aria-current')
         })
     }, index)
@@ -210,7 +206,7 @@ test('the current link in the rail and in the section links says so in words', a
   await open(page)
   const rail = page.locator('.mc-rail-links a')
   const links = page.locator('.mc-section-links a')
-  await expectSaidInWords(rail.nth(1), ['Section 2', 'current'])
+  await expectSaidInWords(rail.nth(1), ['Section 2', 'current page'])
   await expectSaidInWords(links.nth(1), ['Directory page 2', 'current page'])
   await expect(expectSaidInWords(rail.nth(0), 'current')).rejects.toThrow(
     /said in words/,

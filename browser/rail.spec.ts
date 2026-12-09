@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFoldCloses } from './rules/fold.js'
 
 /** Mounts Rail; with `routed`, each section's `linkProps` routes its click to
  *  `window.calls` and keeps the page where it is, as a client router does.
@@ -57,7 +58,7 @@ test('a plain href is followed and the current section marked', async ({
   await expect(nav.getByRole('link')).toHaveCount(3)
   await expect(nav.getByRole('link', { name: 'Section 2' })).toHaveAttribute(
     'aria-current',
-    'true',
+    'page',
   )
   await nav.getByRole('link', { name: 'Section 3' }).click()
   await expect(page).toHaveURL(/#section-3$/)
@@ -77,7 +78,7 @@ test('a section’s linkProps route its click, its own href and current win, and
   )
   await expect(nav.getByRole('link', { name: 'Section 2' })).toHaveAttribute(
     'aria-current',
-    'true',
+    'page',
   )
   await expect(nav.getByRole('link', { name: 'Section 3' })).toHaveAttribute(
     'aria-current',
@@ -223,4 +224,19 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
     expect(rows[2]!.wrapLeft, `${width}px`).toBe(rows[2]!.labelLeft)
     expect(rows[2]!.height, `${width}px`).toBeGreaterThan(rows[0]!.height)
   }
+})
+
+test('below 48rem a followed link closes the open fold, by click or Enter, and a modifier click leaves it open', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mount(page, 3, true)
+  await expectFoldCloses(
+    page,
+    page.getByRole('navigation', { name: 'Sections' }),
+    'Sections',
+    page.locator('.mc-rail-panel'),
+    ['Section 1', 'Section 3'],
+    ['section-1', 'section-3'],
+  )
 })

@@ -37,7 +37,7 @@ test('/app/ opens on the topics', async ({ page }) => {
     page.getByRole('navigation', { name: 'Sections' }).getByRole('link', {
       name: 'Topics',
     }),
-  ).toHaveAttribute('aria-current', 'true')
+  ).toHaveAttribute('aria-current', 'page')
 })
 
 for (const [path, id] of ROUTES) {
@@ -64,11 +64,11 @@ test('the rail marks People on its pages', async ({ page }) => {
   const rail = page.getByRole('navigation', { name: 'Sections' })
   await expect(rail.getByRole('link', { name: 'People' })).toHaveAttribute(
     'aria-current',
-    'true',
+    'page',
   )
   await expect(rail.getByRole('link', { name: 'Topics' })).not.toHaveAttribute(
     'aria-current',
-    'true',
+    'page',
   )
 })
 

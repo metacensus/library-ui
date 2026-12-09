@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
-import type { NavLink } from './Nav.js'
+import { closeFold, type NavLink } from './Nav.js'
 
 /** A `NavLink` that can also carry an icon before its label. */
 export type RailSection = NavLink & {
@@ -11,7 +11,8 @@ export type RailSection = NavLink & {
 }
 
 /** An app's sections down the side; the app marks the `current` one.
- *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
+ *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`, and following a link closes it
+ *  once hydrated. */
 export function Rail({
   sections,
   label = 'Sections',
@@ -25,7 +26,11 @@ export function Rail({
 }) {
   const id = useId()
   return (
-    <nav aria-label={label} className={cn('mc-rail', className)}>
+    <nav
+      aria-label={label}
+      className={cn('mc-rail', className)}
+      onClick={closeFold}
+    >
       <input id={id} type="checkbox" className="mc-nav-toggle" />
       <label htmlFor={id} className="mc-nav-menu">
         {label}
@@ -38,7 +43,7 @@ export function Rail({
                 {...section.linkProps}
                 href={section.href}
                 aria-current={
-                  section.current ? 'true' : section.linkProps?.['aria-current']
+                  section.current ? 'page' : section.linkProps?.['aria-current']
                 }
               >
                 {section.icon != null && section.icon !== false && (
