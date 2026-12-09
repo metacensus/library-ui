@@ -11,7 +11,8 @@ export type RailSection = NavLink & {
 }
 
 /** An app's sections down the side; the app marks the `current` one.
- *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
+ *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`, and following a link closes it
+ *  once hydrated. */
 export function Rail({
   sections,
   label = 'Sections',

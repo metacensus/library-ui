@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFoldCloses } from './rules/fold.js'
 
 /** Mounts Rail; with `routed`, each section's `linkProps` routes its click to
  *  `window.calls` and keeps the page where it is, as a client router does.
@@ -230,30 +231,12 @@ test('below 48rem a followed link closes the open fold, by click or Enter, and a
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await mount(page, 3, true)
-  let loads = 0
-  page.on('load', () => loads++)
-  const nav = page.getByRole('navigation', { name: 'Sections' })
-  const panel = page.locator('.mc-rail-panel')
-  const open = () => nav.getByText('Sections', { exact: true }).click()
-  await open()
-  await expect(panel).toBeVisible()
-  for (const modifier of ['ControlOrMeta', 'Shift'] as const) {
-    await nav
-      .getByRole('link', { name: 'Section 1' })
-      .click({ modifiers: [modifier] })
-    await expect(panel).toBeVisible()
-  }
-  await nav.getByRole('link', { name: 'Section 1' }).click()
-  await expect(panel).toBeHidden()
-  await open()
-  await nav.getByRole('link', { name: 'Section 3' }).focus()
-  await page.keyboard.press('Enter')
-  await expect(panel).toBeHidden()
-  expect(await page.evaluate(() => window.calls)).toEqual([
-    ['section-1'],
-    ['section-1'],
-    ['section-1'],
-    ['section-3'],
-  ])
-  expect(loads).toBe(0)
+  await expectFoldCloses(
+    page,
+    page.getByRole('navigation', { name: 'Sections' }),
+    'Sections',
+    page.locator('.mc-rail-panel'),
+    ['Section 1', 'Section 3'],
+    ['section-1', 'section-3'],
+  )
 })

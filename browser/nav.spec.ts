@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
+import { expectFoldCloses } from './rules/fold.js'
 import { expectSteadyWidth } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 const harnessPort = Number(process.env.HARNESS_PORT ?? 5919)
@@ -180,31 +181,13 @@ test.describe('with a router, on the harness', () => {
         ),
       )
     })
-    let loads = 0
-    page.on('load', () => loads++)
-    const nav = page.getByRole('navigation', { name: 'Main' })
-    const links = page.locator('.mc-nav-links')
-    const open = () => nav.getByText('Menu', { exact: true }).click()
-    await open()
-    await expect(links).toBeVisible()
-    for (const modifier of ['ControlOrMeta', 'Shift'] as const) {
-      await nav
-        .getByRole('link', { name: 'Why' })
-        .click({ modifiers: [modifier] })
-      await expect(links).toBeVisible()
-    }
-    await nav.getByRole('link', { name: 'Why' }).click()
-    await expect(links).toBeHidden()
-    await open()
-    await nav.getByRole('link', { name: 'Research' }).focus()
-    await page.keyboard.press('Enter')
-    await expect(links).toBeHidden()
-    expect(await page.evaluate(() => window.calls)).toEqual([
-      ['Why'],
-      ['Why'],
-      ['Why'],
-      ['Research'],
-    ])
-    expect(loads).toBe(0)
+    await expectFoldCloses(
+      page,
+      page.getByRole('navigation', { name: 'Main' }),
+      'Menu',
+      page.locator('.mc-nav-links'),
+      ['Why', 'Research'],
+      ['Why', 'Research'],
+    )
   })
 })

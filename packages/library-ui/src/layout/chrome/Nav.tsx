@@ -10,9 +10,8 @@ export type NavLink = {
   linkProps?: LinkProps
 }
 
-/** Closes a folded Nav or Rail when one of its links is followed in this tab,
- *  as the page load after a plain link does. A click with a modifier, which
- *  opens another tab or window, leaves the fold as it was. */
+/** A client router routes a link without a page load, so nothing else closes
+ *  the fold; a click it leaves to the browser (a modifier) keeps it open. */
 export function closeFold(event: MouseEvent<HTMLElement>) {
   if (
     event.button !== 0 ||
@@ -30,7 +29,8 @@ export function closeFold(event: MouseEvent<HTMLElement>) {
 }
 
 /** Links in a row; on a narrow screen a Menu button opens them. The disclosure
- *  is a checkbox and CSS, so it works without JS. */
+ *  is a checkbox and CSS, so it works without JS; once hydrated, following a
+ *  link closes it. */
 export function Nav({
   links,
   label = 'Main',
