@@ -1,13 +1,12 @@
 ---
 import { SectionShell } from '@metacensus/library-ui'
 
-type Shell = typeof SectionShell
-type Props = Omit<Parameters<Shell>[0], 'rail' | 'children'>
-
 // Astro passes the `rail` slot as the component's `rail` prop, which its checker cannot see.
 const Slotted = SectionShell as unknown as (
-  props: Props & { children?: unknown },
-) => ReturnType<Shell>
+  props: Omit<Parameters<typeof SectionShell>[0], 'rail' | 'children'> & {
+    children?: unknown
+  },
+) => ReturnType<typeof SectionShell>
 ---
 
 <Slotted {...Astro.props}>

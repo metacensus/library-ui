@@ -12,7 +12,7 @@ Add `@astrojs/react`, a peer: the adapters render React components at build, wit
 
 ## Layout
 
-`Header.astro` renders `SiteHeader` with the route as `currentPath`, then its slot. `Footer.astro` renders `SiteFooter`, passing its `line` slot, phrasing content such as `<Fragment slot="line">`, to `SiteFooter`'s `line` and rendering none when the page gives none, and `SectionShell.astro` renders `SectionShell` with its `rail` as a slot. Each passes on `origin`, its one prop, for a site served apart from the public site. A site's layout composes them with the display controls and passes only what is its own.
+`Header.astro` renders `SiteHeader` with the route as `currentPath`, then its slot. `Footer.astro` renders `SiteFooter`, passing its `line` slot, phrasing content such as `<Fragment slot="line">`, to `SiteFooter`'s `line` and rendering none when the page gives none, and `SectionShell.astro` renders `SectionShell` with its `rail` as a slot. `Header.astro` and `Footer.astro` each pass on `origin`, their one prop, for a site served apart from the public site; `SectionShell.astro` takes `SectionShell`'s props, its `rail` as the slot. A site's layout composes them with the display controls and passes only what is its own.
 
 ```astro
 ---

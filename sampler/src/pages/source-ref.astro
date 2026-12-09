@@ -11,8 +11,7 @@ export const rule =
 const evidence = sampleEvidence()
 const text = (id: string) => evidence.subjects.find((s) => s.id === id)!.text
 // The words go as `children`, a prop: an island's slot reaches React as
-// markup, and SourceRef's words are a string. `onOpen` cannot cross into an
-// island either: Survey desk shows it.
+// markup, and SourceRef's words are a string.
 // A subject with no place has no element for an island to watch, so it takes no
 // directive.
 ---
