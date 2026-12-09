@@ -1,0 +1,17 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import CreateButtons from '../tools/CreateButtons.tsx'
+
+export const shows = ['CreateButton']
+export const rule =
+  "CreateButton is a page's one create action, fixed at the bottom-end corner; render it once, last in the page's main content, and use a Button in the PageHeader's actions for any other action."
+---
+
+<CataloguePage shows={shows} rule={rule} props="label, onPress | href, linkProps, icon, className">
+  <Fragment slot="variants">
+    <Example id="corner" title="The page's create action, hidden while a dialog or drawer is open">
+      <CreateButtons client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

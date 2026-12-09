@@ -122,6 +122,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ContributorFlavorKey: 'glyphs',
 
   Button: 'input',
+  CreateButton: 'input',
   Checkbox: 'input',
   ChoiceCards: 'input',
   Field: 'input',

@@ -1,6 +1,6 @@
 import {
-  Button,
   ContributorCard,
+  CreateButton,
   EntityRef,
   PageHeader,
 } from '@metacensus/library-ui'
@@ -47,7 +47,6 @@ export default function People() {
       <PageHeader
         title="People"
         description="Everyone who contributes to these reviews, and the topics they work on."
-        actions={<Button onClick={() => setInviting(true)}>Invite</Button>}
       />
       <ul className="review-desk-people" aria-label="Contributors">
         {people.map((person) => (
@@ -78,6 +77,7 @@ export default function People() {
           </li>
         ))}
       </ul>
+      <CreateButton label="Invite person" onPress={() => setInviting(true)} />
       <InviteDialog open={inviting} onClose={() => setInviting(false)} />
     </Screen>
   )

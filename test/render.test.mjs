@@ -174,6 +174,10 @@ const STATIC = {
   },
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
+  CreateButton: {
+    props: { label: 'New person', href: '/new' },
+    text: ['New person'],
+  },
   Card: {
     props: { title: 'Wave 3', level: 3, children: 'Detail' },
     text: ['Wave 3', 'Detail'],
