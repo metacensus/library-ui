@@ -20,17 +20,9 @@ export const rule =
         Hover a card to fill its places. "Show in the paper" scrolls to its first place; one card has only a page and one has nothing. Activate a mark and the line above the paper says what it is and how many cite it.
       </p>
       <AuditSampler client:only="react" />
-    </Example>
-  </Fragment>
-  <Fragment slot="states">
-    <Example id="narrow" title="Narrow, the paper in a Drawer">
-      <p class="note">In 22rem the cards stand alone, and "Show in the paper" opens the paper in a Drawer.</p>
-      <div class="audit-narrow">
-        <AuditSampler client:only="react" />
-      </div>
-    </Example>
-    <Example id="no-paper" title="A source with no copy to show">
-      <AuditSampler client:only="react" paperless />
+      <p class="note">
+        In use, with narrow screens and papers that have no copy to show: <a href="/app/#/topics/t-1/audit">Review desk's audit</a>.
+      </p>
     </Example>
   </Fragment>
 </CataloguePage>
@@ -38,9 +30,5 @@ export const rule =
 <style is:global>
   .audit-sampler {
     height: 32rem;
-  }
-  .audit-narrow {
-    width: 22rem;
-    max-width: 100%;
   }
 </style>

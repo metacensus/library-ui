@@ -4,6 +4,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
 import { annotation, corpus, sha256 } from './targets.js'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  screen,
+  settled,
+} from './review-desk'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -589,86 +596,26 @@ for (const scheme of ['light', 'dark'] as const)
     await axe()
   })
 
-test.describe('in Survey desk', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
+test.describe('in Review desk', () => {
+  test.use({ baseURL })
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  const refs = (page: Page) =>
-    page.locator('.mc-tab-panel').first().locator('.mc-source-ref')
-  const summary = (page: Page) => page.getByRole('tab', { name: 'Summary' })
-  const questionnaire = (page: Page) =>
-    page.getByRole('tab', { name: 'Questionnaire' })
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
-    // Country, Year, Responses and Weighted to, in the order the Summary lists them.
-    await expect(refs(page)).toHaveCount(4)
-  })
-
-  test('Country, Year and Responses are found in the paper, and Weighted to is not', async ({
+  // The paper route sets the review's values beside the paper.
+  test('a value opens its place in the paper, with its Excerpt and the other reader’s value under "Also cited by"', async ({
     page,
   }) => {
-    const states = await refs(page).evaluateAll((all) =>
-      all.map((el) => el.getAttribute('data-state')),
+    await page.goto('/app/#/topics/t-1/papers/pa-1')
+    await expect(screen(page, 'paper')).toBeVisible()
+    await page
+      .getByRole('group', { name: 'Participants', exact: true })
+      .getByRole('button', { name: '1,284' })
+      .click()
+    await expect(page.getByRole('figure')).toContainText(
+      '1,284 patients treated with capecitabine or 5-FU',
     )
-    expect(states).toEqual(['located', 'located', 'located', 'missing'])
-  })
-
-  test('Country and Year share the cover, so each lists the other under "Also cited by"', async ({
-    page,
-  }) => {
-    const also = page.getByRole('list', { name: 'Also cited by' })
-    await refs(page).nth(0).click()
-    await expect(position(page)).toHaveText('Place 1 of 1')
-    await expect(also).toContainText('Year')
-    await expect(also).not.toContainText('Country')
-    await expect(page.locator('.mc-pdf-mark')).toHaveCount(1)
-    await refs(page).nth(1).click()
-    await expect(also).toContainText('Country')
-    await expect(also).not.toContainText('Year')
-  })
-
-  test('Year steps from the cover to page 1, where it scrolls and marks no current place', async ({
-    page,
-  }) => {
-    await refs(page).nth(1).click()
-    await expect(position(page)).toHaveText('Place 1 of 2')
-    await expect(page.locator('.mc-pdf-mark')).toHaveCount(1)
-    await steps(page).getByRole('button', { name: 'Next' }).click()
-    await expect(position(page)).toHaveText('Place 2 of 2')
-    await expect(page.locator('.mc-pdf-mark[aria-current]')).toHaveCount(0)
-    await expect(page.locator('.mc-pdf-slot').first()).toBeInViewport()
-    await expect(strip(page).locator('.mc-status-chip')).toHaveText(
-      'Page 1 only',
-    )
-  })
-
-  test('Weighted to opens with no mark and nothing scrolled', async ({
-    page,
-  }) => {
-    await refs(page).nth(3).click()
-    await expect(strip(page).locator('.mc-excerpt')).toContainText(
-      'Nothing in this paper matches',
-    )
-    await expect(page.locator('.mc-pdf-mark')).toHaveCount(0)
-  })
-
-  test('a mark in the Questionnaire lists who cites it, and a row leads back to the Summary with that fact open and the tab focused', async ({
-    page,
-  }) => {
-    await questionnaire(page).click()
-    const cover = page.locator('[data-mark="questionnaire-cover"]')
-    await expect(cover).toHaveAccessibleName('Country, Year')
-    // A mark's hit area sits under the text layer, which a pointer reaches through.
-    const box = (await cover.boundingBox())!
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-    const cited = page.getByRole('list', { name: 'Cited by' })
-    await expect(cited).toContainText('Country')
-    await cited.getByRole('button', { name: /Year/ }).click()
-    await expect(summary(page)).toHaveAttribute('aria-selected', 'true')
-    await expect(summary(page)).toBeFocused()
-    await expect(strip(page).locator('.mc-review-subject')).toHaveText(/Year/)
-    await expect(position(page)).toHaveText('Place 1 of 2')
+    await expect(page.getByText('Also cited by')).toBeVisible()
+    await expect(page.getByText(/Participants \(\w+\): 1,248/)).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
   })
 })

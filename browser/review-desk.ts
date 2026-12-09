@@ -37,6 +37,19 @@ export const settled = async (page: Page) => {
 /** No axe violation in light and dark, and no sideways scroll at 375px; it
  *  leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
+  // Firefox 159 (Playwright 1.65) crashes the tab when Playwright and the page
+  // both read an element's ariaLabelledByElements (Mozilla bug 2090055), so axe
+  // reads the attributes instead. Remove when Playwright ships Firefox r1575
+  // or later (1.66).
+  if (page.context().browser()?.browserType().name() === 'firefox')
+    await page.evaluate(() => {
+      for (const prop of Object.getOwnPropertyNames(Element.prototype))
+        if (/^aria\w+Elements?$/.test(prop))
+          Object.defineProperty(Element.prototype, prop, {
+            configurable: true,
+            get: () => null,
+          })
+    })
   const size = page.viewportSize()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })

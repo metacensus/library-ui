@@ -5,6 +5,13 @@ import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
 import { expectSaidInWords } from './rules/words.js'
 import { annotation, anchor, corpus, sha256 } from './targets.js'
+import {
+  answering,
+  baseURL,
+  expectAccessible,
+  screen,
+  settled,
+} from './review-desk'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -654,65 +661,27 @@ for (const scheme of ['light', 'dark'] as const)
     await axe(page)
   })
 
-test.describe('in Survey desk', () => {
-  test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
-  })
+test.describe('in Review desk', () => {
+  test.use({ baseURL })
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/apps/survey-desk/#/surveys/s-1')
-    await page.getByRole('tab', { name: 'Audit' }).click()
-    await expect(cards(page)).toHaveCount(4)
-  })
-
-  test('each fact’s badges say where the questionnaire has it', async ({
-    page,
-  }) => {
-    await expect(card(page, 'Country').locator('.mc-status-chip')).toHaveText(
-      'Exact',
-    )
-    await expect(card(page, 'Year').locator('.mc-status-chip')).toHaveText([
-      'Exact',
-      'Page 1 only',
-    ])
+  // The audit route sets each claim against its places in the paper.
+  test('a claim shows in the paper beside its card', async ({ page }) => {
+    await page.goto('/app/#/topics/t-1/audit')
+    await expect(screen(page, 'audit')).toBeVisible()
+    const claim = /Example et al\. 2026 enrolled 1,284 or 1,248 participants/
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: claim })
+      .filter({ has: page.getByRole('button', { name: 'Show in the paper' }) })
+      .first()
+      .getByRole('button', { name: 'Show in the paper' })
+      .click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(
-      card(page, 'Weighted to').locator('.mc-status-chip'),
-    ).toHaveText('Not found')
-  })
-
-  test('Country and Year share the cover, so activating it outlines both', async ({
-    page,
-  }) => {
-    await showIn(page, 'Country').click()
-    const cover = mark(page, 'questionnaire-cover')
-    await expect(cover).toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('.mc-audit-cited')).toHaveCount(2)
-    await expect(cited(page)).toContainText('Year')
-    await press(page, 'questionnaire-responses', 'enter')
-    await expect(page.locator('.mc-audit-cited')).toHaveCount(1)
-    await expect(card(page, 'Responses')).toHaveClass(/mc-audit-cited/)
-  })
-
-  for (const scheme of ['light', 'dark'] as const)
-    test(`axe finds nothing on the Audit tab in ${scheme}, with a fact open`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ colorScheme: scheme })
-      await axe(page)
-      await showIn(page, 'Country').click()
-      await expect(mark(page, 'questionnaire-cover')).toHaveAttribute(
-        'aria-current',
-        'true',
-      )
-      await axe(page)
-    })
-
-  test('Weighted to has nothing in the paper, and says so', async ({
-    page,
-  }) => {
-    await showIn(page, 'Weighted to').click()
-    await expect(strip(page)).toContainText(
-      'Nothing in the paper is known for Weighted to',
-    )
+      page.getByRole('button', { name: claim }).first(),
+    ).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
   })
 })

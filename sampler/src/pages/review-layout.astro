@@ -20,17 +20,9 @@ export const rule =
         Open a reference: its places are marked in the paper, the current one heavier, and the line above the references says where the reader found it. The first claim has a place in a second paper; Next steps there.
       </p>
       <ReviewSampler client:only="react" />
-    </Example>
-  </Fragment>
-  <Fragment slot="states">
-    <Example id="narrow" title="Narrow, the paper in a Drawer">
-      <p class="note">In 22rem the work stands alone, and opening a reference opens the paper in a Drawer. Widen or narrow the window with text typed in the Note field: the field keeps it.</p>
-      <div class="review-narrow">
-        <ReviewSampler client:only="react" />
-      </div>
-    </Example>
-    <Example id="no-paper" title="A source with no copy to show">
-      <ReviewSampler client:only="react" paperless />
+      <p class="note">
+        In use, with narrow screens and papers that have no copy to show: <a href="/app/#/topics/t-1/papers/pa-1">Review desk's paper</a>.
+      </p>
     </Example>
   </Fragment>
 </CataloguePage>
@@ -38,10 +30,6 @@ export const rule =
 <style is:global>
   .review-sampler {
     height: 32rem;
-  }
-  .review-narrow {
-    width: 22rem;
-    max-width: 100%;
   }
   .review-work {
     padding: 0.75rem;

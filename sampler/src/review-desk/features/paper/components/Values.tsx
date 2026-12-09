@@ -32,7 +32,7 @@ export default function Values({
   people: Person[]
 }) {
   return (
-    <div className="paper-section" role="group" aria-labelledby="paper-values">
+    <section className="paper-section" aria-labelledby="paper-values">
       <h2 id="paper-values">Values read</h2>
       {!reads.length && <p>No value has been read from this paper yet.</p>}
       {Object.entries(FIELDS).map(([field, label]) => {
@@ -85,6 +85,6 @@ export default function Values({
           </div>
         )
       })}
-    </div>
+    </section>
   )
 }

@@ -73,11 +73,7 @@ export default function Disagreements({
     : {}
 
   return (
-    <div
-      className="paper-section"
-      role="group"
-      aria-labelledby="paper-disagreements"
-    >
+    <section className="paper-section" aria-labelledby="paper-disagreements">
       <h2 id="paper-disagreements">Disagreements</h2>
       {stage !== 'published' && (
         <Notice tone={held ? 'info' : 'success'}>
@@ -123,6 +119,6 @@ export default function Disagreements({
             : 'No two readers differ on this paper.'}
         </p>
       )}
-    </div>
+    </section>
   )
 }

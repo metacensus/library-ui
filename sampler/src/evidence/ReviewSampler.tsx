@@ -39,26 +39,9 @@ function reviewEvidence(): Evidence {
   }
 }
 
-/** A short review of the sample paper, in a layout. `paperless` strips every
- *  source of its file. */
-export default function ReviewSampler({
-  paperless = false,
-}: {
-  paperless?: boolean
-}) {
-  const evidence = useMemo(() => {
-    const all = reviewEvidence()
-    return paperless
-      ? {
-          ...all,
-          sources: all.sources.map(({ sha256, title, cite }) => ({
-            sha256,
-            title,
-            cite,
-          })),
-        }
-      : all
-  }, [paperless])
+/** A short review of the sample paper, in a layout. */
+export default function ReviewSampler() {
+  const evidence = useMemo(reviewEvidence, [])
   const [landing, setLanding] = useState('')
   const ref = (subject: string) => (
     <SourceRef evidence={evidence} subject={subject}>
@@ -69,7 +52,7 @@ export default function ReviewSampler({
     <ReviewLayout
       evidence={evidence}
       label="The review"
-      storageKey={`review-sampler${paperless ? '-paperless' : ''}`}
+      storageKey="review-sampler"
       className="review-sampler"
       onLanded={({ place, resolution }) =>
         setLanding(`${place}: ${resolution}`)
