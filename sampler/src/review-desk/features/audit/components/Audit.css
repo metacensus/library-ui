@@ -1,0 +1,4 @@
+/* The layout is as tall as it is given: a screen's worth, not the page's. */
+.review-desk-audit {
+  height: 36rem;
+}
