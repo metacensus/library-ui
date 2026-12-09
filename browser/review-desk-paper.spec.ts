@@ -287,11 +287,11 @@ test.describe('keeping a read another hand has settled', () => {
     await page.goto(await paperWhere(page, inStage('signed-off')))
     await expect(screen(page, 'paper')).toBeVisible()
     await settled(page)
+    const paper = new URL(page.url()).hash.split('/').pop()
     // Another tab settles it, keeping the second read.
-    const second = await page.evaluate(() => {
+    const second = await page.evaluate((paper) => {
       const key = 'review-desk:records:v2'
       const db = JSON.parse(sessionStorage.getItem(key)!)
-      const paper = location.hash.split('/').pop()
       const open = db.disagreements.find(
         (d: { paper: string; resolved?: unknown }) =>
           d.paper === paper && !d.resolved,
@@ -306,7 +306,7 @@ test.describe('keeping a read another hand has settled', () => {
       }
       sessionStorage.setItem(key, JSON.stringify(db))
       return read.value as string
-    })
+    }, paper)
     await section(page, 'Disagreements')
       .getByRole('group', { name: 'Keep for Participants' })
       .getByText('Keep the first')
@@ -317,7 +317,7 @@ test.describe('keeping a read another hand has settled', () => {
         .filter({ hasText: 'not saved' }),
     ).toContainText('The choice was not saved: The disagreement is resolved.')
     const db = await records(page)
-    const kept = db.disagreements.filter((d) => d.resolved)
+    const kept = db.disagreements.filter((d) => d.paper === paper && d.resolved)
     expect(kept).toHaveLength(1)
     expect(kept[0]!.resolved!.value).toBe(second)
   })
