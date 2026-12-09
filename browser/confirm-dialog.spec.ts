@@ -21,11 +21,25 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.ConfirmDialog({ ...props, children: 'It stops collecting.' })
   // @ts-expect-error a question that says nothing of what will happen
   ui.ConfirmDialog(props)
+  const refusal = {
+    open: true,
+    title: 'This panel can’t be deleted',
+    children: 'Two surveys still use it.',
+    onCancel() {},
+  }
+  ui.ConfirmDialog(refusal)
+  // @ts-expect-error a confirm label with no step to take
+  ui.ConfirmDialog({ ...refusal, confirmLabel: 'Delete' })
+  // @ts-expect-error danger with no confirm
+  ui.ConfirmDialog({ ...refusal, danger: true })
 }
 
 /** Mounts a trigger and a ConfirmDialog whose `onCancel` and `onConfirm` are
  *  logged to `window.calls` and close it, as a parent would. */
-async function show(page: Page, opts: { open: boolean; danger?: boolean }) {
+async function show(
+  page: Page,
+  opts: { open: boolean; danger?: boolean; refused?: boolean },
+) {
   await page.evaluate((opts) => {
     const { ui, h, mount } = window.harness
     window.calls = []
@@ -49,17 +63,21 @@ async function show(page: Page, opts: { open: boolean; danger?: boolean }) {
               ' It stops collecting responses, and cannot reopen.',
             ),
             open,
-            danger: opts.danger,
-            title: 'Close this survey?',
-            confirmLabel: 'Close survey',
-            onConfirm: () => {
-              window.calls.push(['confirm'])
-              void render(false)
-            },
             onCancel: () => {
               window.calls.push(['cancel'])
               void render(false)
             },
+            ...(opts.refused
+              ? { title: 'This panel can’t be deleted' }
+              : {
+                  title: 'Close this survey?',
+                  danger: opts.danger,
+                  confirmLabel: 'Close survey',
+                  onConfirm: () => {
+                    window.calls.push(['confirm'])
+                    void render(false)
+                  },
+                }),
           }),
         ),
       )
@@ -158,16 +176,54 @@ test('the confirm is Button’s danger variant only when danger is set', async (
   await expect(confirm).toHaveClass(/mc-button-danger/)
 })
 
+test('refused, it is the alertdialog named by its title and described by its body, its only button Close, with focus on it', async ({
+  page,
+}) => {
+  await show(page, { open: false, refused: true })
+  await open(page)
+  await expect(
+    page.getByRole('alertdialog', { name: 'This panel can’t be deleted' }),
+  ).toBeVisible()
+  await expect(dialog(page)).toHaveAccessibleDescription(
+    'Terms It stops collecting responses, and cannot reopen.',
+  )
+  await expect(dialog(page).getByRole('button')).toHaveText(['Close'])
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+})
+
+test('refused, Close calls onCancel once and returns focus to the opener', async ({
+  page,
+}) => {
+  await show(page, { open: false, refused: true })
+  await open(page)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  await expect.poll(() => calls(page)).toEqual(['cancel'])
+})
+
+test('refused, Escape calls onCancel once and returns focus to the opener', async ({
+  page,
+}) => {
+  await show(page, { open: false, refused: true })
+  await open(page)
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  await expect.poll(() => calls(page)).toEqual(['cancel'])
+})
+
 for (const scheme of ['light', 'dark'] as const)
-  for (const danger of [false, true])
-    test(`it passes axe open in ${scheme}${danger ? ', danger' : ''}`, async ({
-      page,
-    }) => {
+  for (const form of ['', ', danger', ', refused'])
+    test(`it passes axe open in ${scheme}${form}`, async ({ page }) => {
+      const danger = form === ', danger'
+      const refused = form === ', refused'
       await page.evaluate(
         (s) => document.documentElement.classList.add(s),
         scheme,
       )
-      await show(page, { open: true, danger })
+      await show(page, { open: true, danger, refused })
       await expect(dialog(page)).toBeVisible()
       expect(
         (await new AxeBuilder({ page }).withTags(wcagTags).analyze())

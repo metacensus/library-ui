@@ -1,7 +1,7 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 
-type NoticeProps = HTMLAttributes<HTMLDivElement> & {
+type NoticeProps = ComponentProps<'div'> & {
   title?: ReactNode
   tone?: 'alert' | 'info' | 'success'
 }

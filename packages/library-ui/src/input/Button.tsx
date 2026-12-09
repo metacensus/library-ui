@@ -1,12 +1,12 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '../ground/cn.js'
 
 type Own = { variant?: 'primary' | 'secondary' | 'text' | 'danger' | 'inverse' }
 
 type ButtonProps = Own &
   (
-    | ({ href?: undefined } & ButtonHTMLAttributes<HTMLButtonElement>)
-    | ({ href: string } & AnchorHTMLAttributes<HTMLAnchorElement>)
+    | ({ href?: undefined } & ComponentProps<'button'>)
+    | ({ href: string } & ComponentProps<'a'>)
   )
 
 /** An action: Royal Purple solid for the primary, a Charcoal outline for the

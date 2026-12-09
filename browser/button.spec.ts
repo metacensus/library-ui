@@ -1,5 +1,17 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import type { RefObject } from 'react'
+
+/** Compile-only: `ref` is typed for the element Button renders. */
+export function typeChecks(ui: typeof window.harness.ui) {
+  const buttonRef = { current: null } as RefObject<HTMLButtonElement | null>
+  const anchorRef = { current: null } as RefObject<HTMLAnchorElement | null>
+  const divRef = { current: null } as RefObject<HTMLDivElement | null>
+  ui.Button({ ref: buttonRef, children: 'Save' })
+  ui.Button({ href: '/x', ref: anchorRef, children: 'Open' })
+  // @ts-expect-error a div's ref on a button
+  ui.Button({ ref: divRef, children: 'Save' })
+}
 
 const actions = ['primary', 'secondary', 'text', 'danger'] as const
 

@@ -1,10 +1,10 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
 import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
 import { ProgressIcon } from '../glyphs/icons/ProgressIcon.js'
 
-type StatusLineProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+type StatusLineProps = Omit<ComponentProps<'div'>, 'children'> & {
   state: 'idle' | 'busy' | 'done' | 'failed'
   /** The words: the state, said in a sentence. */
   children: ReactNode
