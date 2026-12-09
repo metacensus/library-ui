@@ -2,7 +2,6 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
 
-// Display and Cite are one `Float`: the same assertions run for both.
 const floats = [
   { name: 'Display', surface: '.mc-display', first: 'radio', side: 'left' },
   { name: 'Cite this page', surface: '.mc-cite', first: 'link', side: 'right' },
@@ -94,6 +93,7 @@ for (const { name, surface, first, side } of floats)
         await expectFloats(page.locator(surface), scheme)
         await button(page).click()
         await expect(panel(page)).toBeHidden()
+        await settle(page)
       }
     })
 

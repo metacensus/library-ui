@@ -15,9 +15,10 @@ type CiteThisPageProps = {
 
 /** A round `Cite this page` button fixed at the viewport's bottom-right
  *  corner. Pressing it grows the button into a panel with the citation as
- *  text and a download link to each file, which closes as `Float` says. It
- *  formats what the page gives it and renders nothing without a url. Render it
- *  once per page, from the layout; hydrate it alone. */
+ *  text and a download link to each file. Pressing the button again, Escape, a
+ *  press elsewhere or Tab out closes it. It formats what the page gives it and
+ *  renders nothing without a url. Render it once per page, from the layout;
+ *  hydrate it alone. */
 export function CiteThisPage({
   citation,
   risHref,

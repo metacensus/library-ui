@@ -108,7 +108,7 @@ import { Header, Nav, Button, displayScript } from '@metacensus/library-ui'
 <Button variant="danger">Delete account</Button>
 ```
 
-`CiteThisPage` takes a `citation` (`title`, `authors` as `Family, Given`, an ISO `date`, `publisher` and `url`) plus `risHref` and `bibHref`, and renders a round `Cite this page` button fixed at the viewport's bottom-right corner, mirroring `DisplayControls` at the bottom-left. Pressing opens a panel with the citation as text and a download link to each file. Render it once per page, from the layout, and hydrate it alone (`client:load`); it renders nothing when `citation.url` is empty. The page owns the URL and its permanence. The formatters are pure functions: a page writes the two files at build and links to them.
+`CiteThisPage` takes a `citation` (`title`, `authors` as `Family, Given`, an ISO `date`, `publisher` and `url`) plus `risHref` and `bibHref`, and renders a round `Cite this page` button fixed at the viewport's bottom-right corner, mirroring `DisplayControls` at the bottom-left. Pressing opens a panel above it with the citation as text and a download link to each file. Render it once per page, from the layout, and hydrate it alone (`client:load`); it renders nothing when `citation.url` is empty. The page owns the URL and its permanence. The formatters are pure functions: a page writes the two files at build and links to them.
 
 ```astro
 ---
@@ -303,40 +303,40 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 ### Roles
 
-| Role                      | Light                        | Dark                        |
-| ------------------------- | ---------------------------- | --------------------------- |
-| `--mc-ground`             | white                        | night                       |
-| `--mc-card`               | white                        | grey bold into the ground   |
-| `--mc-surface`            | grey tint                    | grey bold, deeper           |
-| `--mc-hairline`           | grey tint                    | grey bold, deepest          |
-| `--mc-ink`                | grey bold                    | grey tint                   |
-| `--mc-ink-secondary`      | grey bold                    | grey mid                    |
-| `--mc-line-input`         | grey mid                     | grey mid                    |
-| `--mc-series`             | series 1                     | series 1                    |
-| `--mc-series-1`           | `#125685`                    | blue mid                    |
-| `--mc-series-2`           | purple mid                   | purple mid                  |
-| `--mc-series-3`           | `#A87C2C`                    | `#A87C2C`                   |
-| `--mc-ink-accent`         | purple bold                  | purple tint                 |
-| `--mc-line-accent`        | purple mid                   | purple mid                  |
-| `--mc-fill-solid`         | purple bold                  | purple bold                 |
-| `--mc-fill-emphasis`      | purple tint                  | purple bold into the ground |
-| `--mc-fill-check`         | purple bold                  | purple mid                  |
-| `--mc-action`             | purple bold                  | purple bold                 |
-| `--mc-action-risk`        | red bold                     | red bold                    |
-| `--mc-ink-on-fill`        | white                        | white                       |
-| `--mc-fill-inverse-hover` | purple tint                  | purple tint                 |
-| `--mc-alert-fill`         | red tint                     | red bold into the ground    |
-| `--mc-alert-ink`          | red bold                     | red mid                     |
-| `--mc-alert-border`       | red bold                     | red bold                    |
-| `--mc-signal`             | red mid                      | red mid                     |
-| `--mc-scrim`              | night at 60%                 | night at 60%                |
-| `--mc-float-fill`         | white                        | grey bold, above the card   |
-| `--mc-float-line`         | grey mid                     | grey mid                    |
-| `--mc-mark-auto`          | purple bold                  | purple tint                 |
-| `--mc-mark-solid`         | purple bold                  | purple bold                 |
-| `--mc-mark-reversed`      | white                        | white                       |
-| `--mc-arrow-reversed`     | purple mid                   | purple mid                  |
-| `--mc-mark-halo`          | deprecated: no mark draws it |                             |
+| Role                      | Light        | Dark                        |
+| ------------------------- | ------------ | --------------------------- |
+| `--mc-ground`             | white        | night                       |
+| `--mc-card`               | white        | grey bold into the ground   |
+| `--mc-surface`            | grey tint    | grey bold, deeper           |
+| `--mc-hairline`           | grey tint    | grey bold, deepest          |
+| `--mc-ink`                | grey bold    | grey tint                   |
+| `--mc-ink-secondary`      | grey bold    | grey mid                    |
+| `--mc-line-input`         | grey mid     | grey mid                    |
+| `--mc-series`             | series 1     | series 1                    |
+| `--mc-series-1`           | `#125685`    | blue mid                    |
+| `--mc-series-2`           | purple mid   | purple mid                  |
+| `--mc-series-3`           | `#A87C2C`    | `#A87C2C`                   |
+| `--mc-ink-accent`         | purple bold  | purple tint                 |
+| `--mc-line-accent`        | purple mid   | purple mid                  |
+| `--mc-fill-solid`         | purple bold  | purple bold                 |
+| `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
+| `--mc-fill-check`         | purple bold  | purple mid                  |
+| `--mc-action`             | purple bold  | purple bold                 |
+| `--mc-action-risk`        | red bold     | red bold                    |
+| `--mc-ink-on-fill`        | white        | white                       |
+| `--mc-fill-inverse-hover` | purple tint  | purple tint                 |
+| `--mc-alert-fill`         | red tint     | red bold into the ground    |
+| `--mc-alert-ink`          | red bold     | red mid                     |
+| `--mc-alert-border`       | red bold     | red bold                    |
+| `--mc-signal`             | red mid      | red mid                     |
+| `--mc-scrim`              | night at 60% | night at 60%                |
+| `--mc-float-fill`         | white        | grey bold, above the card   |
+| `--mc-float-line`         | grey mid     | grey mid                    |
+| `--mc-mark-auto`          | purple bold  | purple tint                 |
+| `--mc-mark-solid`         | purple bold  | purple bold                 |
+| `--mc-mark-reversed`      | white        | white                       |
+| `--mc-arrow-reversed`     | purple mid   | purple mid                  |
+| `--mc-mark-halo`          | purple tint  | purple tint                 |
 
 `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
 
@@ -350,11 +350,11 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 Release note: `--mc-series` now resolves to `--mc-series-1`, which moves its light value from `#0A4A78` to `#125685`; its dark value is unchanged.
 
-Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the halo. On dark the morph, white before, and the arrow, purple mid before, are lavender too. `--mc-mark-halo` is no longer drawn.
+Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the halo. On dark the morph, white before, and the arrow, purple mid before, are lavender too.
 
 `--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 
-`--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
+`--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them. `--mc-mark-halo` is deprecated: no mark reads it.
 
 `--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
 

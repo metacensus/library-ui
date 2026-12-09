@@ -2526,12 +2526,8 @@
     border-inline-end: 2px solid currentColor;
   }
 
-  /* Floating controls: a round icon button fixed to the viewport that grows
-     into its panel. The float is the surface: 2.75rem closed, the panel's width
-     and height open, its radius unchanged. The panel's row grows from 0fr and
-     is clipped, laid out at its final width so text never rewraps.
-     DisplayControls sits at the bottom-left corner, CiteThisPage at the
-     bottom-right. */
+  /* Floating controls: the panel is laid out at its final width and clipped,
+     so text never rewraps as it grows. */
   .mc-float {
     position: fixed;
     z-index: 40;

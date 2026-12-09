@@ -47,6 +47,9 @@ test('the panel stays inside a 320 px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await mount(page)
   await page.getByRole('button', { name: 'Display' }).click()
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished)),
+  )
   const box = (await page.locator('.mc-float-panel').boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(320)

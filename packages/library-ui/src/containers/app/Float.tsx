@@ -31,6 +31,7 @@ export function Float({
       )
     first?.focus({ preventScroll: true })
     const close = (e: PointerEvent) => {
+      // The button's parent is the whole float.
       if (!button.current?.parentElement?.contains(e.target as Node))
         setOpen(false)
     }
