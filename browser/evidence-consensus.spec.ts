@@ -13,27 +13,30 @@ const schemes = ['light', 'dark'] as const
 /** A viewport short enough that the footer starts below the fold. */
 const height = 600
 
+/** The harness's `SiteFooter`, below a spacer unless it is to start in view. */
+const mountReact = (spacer: boolean) => async (page: Page) => {
+  await page.goto('/')
+  await page.evaluate((spacer) => {
+    const { ui, h, mount } = window.harness
+    document.body.style.margin = '0'
+    document.body.style.background = 'var(--mc-ground)'
+    document.body.style.color = 'var(--mc-ink)'
+    return mount(
+      h(
+        'div',
+        null,
+        h('main', null, h('h1', null, 'A page')),
+        spacer ? h('div', { style: { height: '200vh' } }) : null,
+        h(ui.SiteFooter),
+      ),
+    )
+  }, spacer)
+}
+
 /** The Astro site's `Footer.astro` on `/`, then the React harness's `SiteFooter`. */
 const renderings = {
   astro: (page: Page) => page.goto(`http://localhost:${sitePort}/`),
-  react: async (page: Page) => {
-    await page.goto('/')
-    await page.evaluate(() => {
-      const { ui, h, mount } = window.harness
-      document.body.style.margin = '0'
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-      return mount(
-        h(
-          'div',
-          null,
-          h('main', null, h('h1', null, 'A page')),
-          h('div', { style: { height: '200vh' } }),
-          h(ui.SiteFooter),
-        ),
-      )
-    })
-  },
+  react: mountReact(true),
 }
 
 type Open = { width?: number; scheme?: 'light' | 'dark'; still?: 'stored' }
@@ -54,8 +57,6 @@ const open = async (
   )
   await page.clock.install({ time: 0 })
   await render(page)
-  // The footer's script is a module: it has run, and made its observer, once the page has loaded.
-  await page.waitForLoadState('load')
   await page.clock.pauseAt(1000)
   const box = page.locator('.mc-evidence-consensus')
   await box.waitFor({ state: 'attached' })
@@ -77,6 +78,18 @@ const scroll = (box: Locator, to: 'box' | 'top') =>
         else scrollTo(0, 0)
       }),
     to,
+  )
+/** Resolves once the driver has reported on the box, wherever the page is. */
+const reported = (box: Locator) =>
+  box.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        const observer = new IntersectionObserver(() => {
+          observer.disconnect()
+          resolve()
+        })
+        observer.observe(el)
+      }),
   )
 const scrollIn = (box: Locator) => scroll(box, 'box')
 const scrollOut = (box: Locator) => scroll(box, 'top')
@@ -102,6 +115,20 @@ const armed = (box: Locator) =>
 
 const part = (box: Locator, name: string) =>
   box.locator(`.mc-evidence-consensus-${name}`)
+
+/** Records each attribute written inside the lockup, from before the page's own scripts, so no write can precede it. */
+const recordWrites = (page: Page) =>
+  page.addInitScript(() => {
+    const writes: string[] = []
+    ;(window as unknown as { writes: string[] }).writes = writes
+    new MutationObserver((records) => {
+      for (const r of records)
+        if ((r.target as Element).closest('.mc-evidence-consensus'))
+          writes.push(r.attributeName!)
+    }).observe(document, { attributes: true, subtree: true })
+  })
+const writes = (page: Page) =>
+  page.evaluate(() => (window as unknown as { writes: string[] }).writes)
 
 type Rect = { x: number; y: number; width: number; height: number }
 /** In the document's coordinates, so it is the same wherever the page is scrolled. */
@@ -244,6 +271,45 @@ for (const [name, render] of Object.entries(renderings)) {
       }
     }
 
+    test('it prints as the lockup, armed or mid-play', async ({
+      page,
+    }, testInfo) => {
+      const box = await open(page, render)
+      const footer = page.locator('footer.mc-footer')
+      const printed = async () => {
+        await page.emulateMedia({ media: 'print' })
+        expect([
+          await opacity(part(box, 'wordmark')),
+          await opacity(part(box, 'lead')),
+          await opacity(part(box, 'trail')),
+          await part(box, 'mark').evaluate(
+            (el) => getComputedStyle(el).transform,
+          ),
+        ]).toEqual(['1', '0', '0', 'none'])
+        const shot = await footer.screenshot()
+        await page.emulateMedia({ media: 'screen' })
+        return shot
+      }
+
+      await armed(box)
+      await testInfo.attach('print', {
+        body: await printed(),
+        contentType: 'image/png',
+      })
+      // On screen it is still armed: the mark offset, the wordmark hidden.
+      await expect(part(box, 'wordmark')).toHaveCSS('opacity', '0')
+      expect(
+        await part(box, 'mark').evaluate(
+          (el) => getComputedStyle(el).transform,
+        ),
+      ).not.toBe('none')
+
+      await scrollIn(box)
+      await page.clock.runFor(MORPH_MS + 100)
+      expect(await opacity(part(box, 'lead'))).toBe('1')
+      await printed()
+    })
+
     test('scrolling out and in plays it again', async ({ page }) => {
       const box = await open(page, render)
       await armed(box)
@@ -282,29 +348,56 @@ for (const [name, render] of Object.entries(renderings)) {
               viewport: { width: 1280, height },
             })
         const target = context ? await context.newPage() : page
-        // Before the page's own scripts, so no write can precede it.
-        await target.addInitScript(() => {
-          const writes: string[] = []
-          ;(window as unknown as { writes: string[] }).writes = writes
-          new MutationObserver((records) => {
-            for (const r of records)
-              if ((r.target as Element).closest('.mc-evidence-consensus'))
-                writes.push(r.attributeName!)
-          }).observe(document, { attributes: true, subtree: true })
-        })
+        await recordWrites(target)
         const box = await open(target, render, { still })
         await scrollIn(box)
         await scrollOut(box)
         await scrollIn(box)
         await target.clock.runFor(RUN_MS)
-        expect(
-          await target.evaluate(
-            () => (window as unknown as { writes: string[] }).writes,
-          ),
-        ).toEqual([])
+        expect(await writes(target)).toEqual([])
         expect(await opacity(part(box, 'wordmark'))).toBe('1')
         await context?.close()
       })
     }
   })
 }
+
+test.describe('react', () => {
+  test('a footer in view at load stays the lockup until it leaves view', async ({
+    page,
+  }) => {
+    await recordWrites(page)
+    const box = await open(page, mountReact(false))
+    await reported(box)
+    await page.clock.runFor(RUN_MS)
+    expect(await writes(page)).toEqual([])
+    expect(await opacity(part(box, 'wordmark'))).toBe('1')
+    // The driver was running: out of view, it arms.
+    await page.setViewportSize({ width: 1280, height: 50 })
+    await armed(box)
+  })
+
+  test('a second claim on a root returns the held stop, and a claim after its release drives it again', async ({
+    page,
+  }) => {
+    const box = await open(page, renderings.react)
+    await armed(box)
+    const claims = await box.evaluate((node) => {
+      const el = node as HTMLElement
+      const { playEvidenceConsensus } = window.harness.ui
+      const held = playEvidenceConsensus(el)
+      const again = playEvidenceConsensus(el)
+      held()
+      const next = playEvidenceConsensus(el)
+      return { same: held === again, renewed: next !== held }
+    })
+    expect(claims).toEqual({ same: true, renewed: true })
+    // Released, then claimed again out of view: it arms, plays and settles.
+    await armed(box)
+    await scrollIn(box)
+    await page.clock.runFor(MORPH_MS + 100)
+    expect(await opacity(part(box, 'lead'))).toBe('1')
+    await page.clock.runFor(RUN_MS)
+    expect(await inline(box)).toBe('')
+  })
+})
