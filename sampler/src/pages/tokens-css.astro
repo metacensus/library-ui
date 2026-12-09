@@ -8,7 +8,7 @@ export const shows = ['tokens.css']
 export const rule =
   'tokens.css defines the --mc- custom properties every element reads, for light and dark; take a colour, shadow, radius or font from it, and treat a literal value as a token missing from it.'
 
-// The palette and the roles of tokens.css, up to the scope rules, read as written: a comment on its own
+// The palette and roles of tokens.css, read as written: a comment on its own
 // opens a group, and a declaration takes the comment that ends its line. A
 // declaration before any comment sits in a group with no title.
 const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n.dark {'))
@@ -73,13 +73,16 @@ for (const [, title, name, value, note] of root.matchAll(
         not.
       </p>
       {
-        (['dark', 'light'] as const).map((ground) => (
+        (['dark', 'light'] as const).map((ground) => {
+          const other = ground === 'dark' ? 'light' : 'dark'
+          return (
           <Ground ground={ground}>
-            <div class={`scope ${ground === 'dark' ? 'light' : 'dark'}`}>
-              A {ground === 'dark' ? 'light' : 'dark'} scope on the {ground} ground
+            <div class={`scope ${other}`}>
+              A {other} scope on the {ground} ground
             </div>
           </Ground>
-        ))
+          )
+        })
       }
     </Example>
   </Fragment>

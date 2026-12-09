@@ -1,8 +1,7 @@
 /* MetaCensus brand tokens: the palette by name, the roles over it, the shapes.
    Roles resolve light or dark by `color-scheme`: the OS setting by default,
-   `.dark` or `.light` on any element to override its subtree, which holds after
-   a build lowers `light-dark()`; a rule of your own that sets `color-scheme`
-   does not. */
+   `.dark` or `.light` on any element to override its subtree; the README
+   says how that holds after a build lowers `light-dark()`. */
 
 :root {
   color-scheme: light dark;

@@ -5,7 +5,7 @@ import { Features, transform } from 'lightningcss'
 const source = readFileSync(
   new URL('../packages/library-ui/src/css/tokens.css', import.meta.url),
 )
-// `include` forces the lowering a consumer's build does, whatever its targets.
+// `include` lowers whatever the targets.
 const lowered = transform({
   filename: 'tokens.css',
   code: source,
@@ -24,7 +24,6 @@ const paint = names
   .join('\n')
 const tiles = names.map((_, i) => `<i id="t${i}"></i>`).join('')
 
-// The computed paint of every token, on the root and inside a scope.
 const paintOf = async (
   page: Page,
   css: string,
@@ -69,13 +68,45 @@ for (const [title, root, scope] of cases) {
   })
 }
 
-for (const [name, css] of Object.entries(sheets)) {
-  test(`${name}: a scope gets its own scheme's --mc-card`, async ({ page }) => {
-    const card = names.indexOf('--mc-card')
-    const on = async (root: string, scope: string) =>
-      (await paintOf(page, css, root, scope))[card]
-    expect(await on('dark', 'light')).toBe(await on('light', ''))
-    expect(await on('light', 'dark')).toBe(await on('dark', ''))
-    expect(await on('light', '')).not.toBe(await on('dark', ''))
+test("a scope gets its own scheme's --mc-card once lowered", async ({
+  page,
+}) => {
+  const card = names.indexOf('--mc-card')
+  const on = async (root: string, scope: string) =>
+    (await paintOf(page, sheets.lowered, root, scope))[card]
+  expect(await on('dark', 'light')).toBe(await on('light', ''))
+  expect(await on('light', 'dark')).toBe(await on('dark', ''))
+  expect(await on('light', '')).not.toBe(await on('dark', ''))
+})
+
+test.describe('the built sampler, whose CSS a build lowered', () => {
+  test.use({
+    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
   })
-}
+
+  test('its scopes paint their own scheme', async ({ page }) => {
+    const card = names.indexOf('--mc-card')
+    const light = (await paintOf(page, sheets.native, 'light', ''))[card]!
+    const dark = (await paintOf(page, sheets.native, 'dark', ''))[card]!
+    await page.goto('/tokens-css/')
+    // Colours compared as the bytes they paint, whatever their spelling.
+    const bytes = (selector: string, colour?: string) =>
+      page.locator(selector).evaluate((e, colour) => {
+        const context = document.createElement('canvas').getContext('2d')!
+        context.fillStyle = colour ?? getComputedStyle(e).backgroundColor
+        context.fillRect(0, 0, 1, 1)
+        return [...context.getImageData(0, 0, 1, 1).data]
+      }, colour)
+    // WebKit rounds a mixed colour a step either way.
+    for (const [scope, root] of [
+      ['.scope.light', light],
+      ['.scope.dark', dark],
+    ] as const) {
+      const got = await bytes(scope)
+      const want = await bytes(scope, root.split(' | ')[0])
+      got.forEach((v, i) =>
+        expect(Math.abs(v - want[i]!)).toBeLessThanOrEqual(1),
+      )
+    }
+  })
+})
