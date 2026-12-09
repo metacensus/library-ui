@@ -10,6 +10,7 @@ import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
 import { panel } from '../../containers/app/Menu.js'
+import type { LinkProps } from '../../ground/link.js'
 import { Excerpt, type ExcerptWords } from '../Excerpt.js'
 import {
   pageOf,
@@ -40,6 +41,8 @@ type SourceRefProps = SourceRefWords & {
   onOpen?: (subject: string) => void
   /** A link in place of a button. */
   href?: string
+  /** A client router's props for the link, spread first so `href` wins. */
+  linkProps?: LinkProps
 } & (
     | { look?: 'words'; label?: never }
     // A bare number names nothing, so a note says what it is: 'Note 1'.
@@ -83,6 +86,7 @@ export function SourceRef({
   children,
   onOpen,
   href,
+  linkProps,
   look = 'words',
   label,
   summaryOneLabel = '1 place',
@@ -156,6 +160,9 @@ export function SourceRef({
           }
         >
           <Trigger
+            // An anchor's `type` is a MIME type, a button's is not: the Trigger's
+            // props type both.
+            {...(href === undefined ? undefined : (linkProps as object))}
             said={said}
             href={href}
             className="mc-source-ref"

@@ -1,6 +1,5 @@
 import type { Ref } from 'react'
 import { cn } from '../../ground/cn.js'
-import type { LinkProps } from '../../ground/link.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from './Nav.js'
 
@@ -13,7 +12,7 @@ export function TabLinks({
   ref,
 }: {
   label: string
-  links: (NavLink & { linkProps?: LinkProps })[]
+  links: NavLink[]
   className?: string
   ref?: Ref<HTMLElement>
 }) {

@@ -7,6 +7,7 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
+import { useAnnounce } from '../../../announce'
 import Screen from '../../../Screen'
 import { meQuery } from '../../../server/people'
 import { comment, resolveThread } from '../../../server/rules'
@@ -29,6 +30,7 @@ export default function History() {
   const resolve = useWrite((db, thread: string) =>
     resolveThread(db, thread, { by: me.id, at: new Date().toISOString() }),
   )
+  const announce = useAnnounce()
 
   const linked = useRef<HTMLLIElement>(null)
   useEffect(() => {
@@ -105,6 +107,11 @@ export default function History() {
                 }}
                 onResolve={async () => {
                   await resolve.mutateAsync(t.id)
+                  void announce('threads', {
+                    title: 'Thread resolved',
+                    body: t.about,
+                    tone: 'done',
+                  })
                 }}
               />
             </li>

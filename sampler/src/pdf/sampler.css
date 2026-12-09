@@ -1,5 +1,4 @@
-/* The PDF samplers' layout, shared by the reader, page and located examples and
- * the find example beside the reader. */
+/* The PDF samplers' layout. */
 
 /* The examples' plain buttons read the roles, not the engine's own button,
  * which WebKit on Linux draws white on light grey in dark mode. */

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exported, listed } from '../sampler/src/pages'
-import { expectAccessible, screen, settled } from './review-desk'
+import { expectAccessible, screen, settled, sideways } from './review-desk'
 import { expectSaidInWords } from './rules/words'
 
 test.use({
@@ -80,7 +80,6 @@ for (const [i, path] of pages.entries()) {
         ),
     ).toEqual([])
 
-    // The two surfaces, the catalogue and the app, carry no mode banner.
     expect(await page.title()).toMatch(/^.+ · Sampler$/)
     await expect(
       page.getByRole('region', { name: 'Sampler mode' }),
@@ -92,12 +91,6 @@ for (const [i, path] of pages.entries()) {
     // control is chosen, every folded section opened, since what they show is
     // on the page too. The controls render in the browser after a fetch, so
     // the sweep waits for them where a page has any.
-    const sideways = () =>
-      page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      )
     const unfold = () =>
       page
         .locator('main details:not([open]) > summary')
@@ -111,7 +104,7 @@ for (const [i, path] of pages.entries()) {
       await control?.check()
       await unfold()
       expect(
-        await sideways(),
+        await sideways(page),
         'the page scrolls sideways at 375px',
       ).toBeLessThanOrEqual(0)
     }
@@ -249,13 +242,7 @@ test.describe('Review desk’s forest plot', () => {
       .locator('svg')
       .evaluate((svg) => (svg as SVGSVGElement).width.baseVal.value)
     expect(width).toBeGreaterThanOrEqual(160)
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      ),
-    ).toBeLessThanOrEqual(0)
+    expect(await sideways(page)).toBeLessThanOrEqual(0)
   })
 })
 
