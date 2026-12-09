@@ -31,6 +31,7 @@ const metrics = (page: Page) =>
     }
   })
 
+const word = 'Averyveryveryverylongnamewithnospacestobreakat'
 const long =
   'A label much longer than the narrow container it sits in, which wraps'
 
@@ -46,7 +47,9 @@ test('a long label wraps and the container does not scroll sideways', async ({
   page,
 }) => {
   await page.goto('/')
-  await mount(page, long)
+  // `break-word`, unlike `anywhere`, leaves the word's min-content width
+  // whole, so only the label's `min-width: 0` lets it shrink and wrap.
+  await mount(page, word, { overflowWrap: 'break-word' })
   const m = await metrics(page)
   expect(m.scrolls).toBe(false)
   expect(m.height).toBeGreaterThan(40)

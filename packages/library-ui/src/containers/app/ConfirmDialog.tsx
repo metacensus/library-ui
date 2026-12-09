@@ -3,7 +3,7 @@ import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
 import { Dialog } from './Dialog.js'
 
-type ConfirmDialogProps = {
+type ConfirmDialogProps<L extends string> = {
   open: boolean
   /** The question, "Send task 4 to QC?", or, with no confirm, what cannot go
    *  ahead: "This panel can't be deleted". The dialog's heading and name. */
@@ -17,8 +17,9 @@ type ConfirmDialogProps = {
   className?: string
 } & (
   | {
-      /** The step, in words: "Send to QC". */
-      confirmLabel: string
+      /** The step, in words: "Send to QC". Not empty: no name made up for the
+       *  button would be the step. */
+      confirmLabel: L extends '' ? never : L
       /** The step destroys or discards: the confirm is Button's `danger`. */
       danger?: boolean
       onConfirm: () => void
@@ -31,7 +32,7 @@ type ConfirmDialogProps = {
  *  confirm it states a refusal, and Close is its only button. Focus opens on
  *  the first button, so a second Enter does not take the step. `open` is the
  *  parent's truth: set it false in `onConfirm` and `onCancel`. */
-export function ConfirmDialog({
+export function ConfirmDialog<L extends string = string>({
   open,
   title,
   children,
@@ -41,7 +42,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   className,
-}: ConfirmDialogProps) {
+}: ConfirmDialogProps<L>) {
   const actions = useRef<HTMLDivElement>(null)
   const bodyId = useId()
 

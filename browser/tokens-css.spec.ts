@@ -41,7 +41,7 @@ const paintOf = async (
       // browser serializes as `color(srgb …)` when it mixes: one colour, two spellings.
       const srgb = (v: string) =>
         v.replace(
-          /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/g,
+          /color\(srgb ([-+\d.eE]+) ([-+\d.eE]+) ([-+\d.eE]+)(?: \/ ([-+\d.eE]+))?\)/g,
           (_, r, g, b, a = 1) =>
             `rgba(${[r, g, b].map((c) => Math.round(c * 255)).join(', ')}, ${a})`,
         )

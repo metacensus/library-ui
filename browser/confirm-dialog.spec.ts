@@ -30,6 +30,8 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.ConfirmDialog(refusal)
   // @ts-expect-error a confirm label with no step to take
   ui.ConfirmDialog({ ...refusal, confirmLabel: 'Delete' })
+  // @ts-expect-error an empty confirm names no step
+  ui.ConfirmDialog({ ...refusal, confirmLabel: '', onConfirm() {} })
   // @ts-expect-error danger with no confirm
   ui.ConfirmDialog({ ...refusal, danger: true })
 }
@@ -260,6 +262,28 @@ test.describe('in the sampler', () => {
     await expect(dialog(page)).toBeHidden()
     await expect(step).toBeFocused()
     await expect(step).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('the catalogue’s refusal has Close as its only button, and Enter returns focus to the step', async ({
+    page,
+  }) => {
+    await page.goto('/confirm-dialog/')
+    const step = page.getByRole('button', { name: 'Delete panel' })
+    const refusal = page.getByRole('alertdialog', {
+      name: "This panel can't be deleted",
+    })
+    // Until the island hydrates the press does nothing, so press again.
+    await expect(async () => {
+      await step.focus()
+      await page.keyboard.press('Enter')
+      await expect(refusal).toBeVisible({ timeout: 500 })
+    }).toPass()
+    await expect(refusal.getByRole('button')).toHaveCount(1)
+    const close = refusal.getByRole('button', { name: 'Close' })
+    await expect(close).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(refusal).toBeHidden()
+    await expect(step).toBeFocused()
   })
 
   test('Review desk’s vote leaves focus on the choice taken after the confirm', async ({

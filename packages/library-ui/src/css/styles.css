@@ -551,7 +551,7 @@
   .mc-evidence-consensus-trail {
     color: var(--mc-ink-accent);
   }
-  /* The driver arms the lockup with inline styles that a printed page never gets a report to end, so print outranks them. */
+  /* The driver arms the lockup with inline styles that only an IntersectionObserver report ends, and a printed page gets none, so print outranks them. */
   @media print {
     .mc-evidence-consensus-mark {
       transform: none !important;
@@ -2775,7 +2775,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  @media (max-width: 35.999rem) {
+  @media (width < 36rem) {
     .mc-create-button-label {
       position: absolute;
       width: 1px;

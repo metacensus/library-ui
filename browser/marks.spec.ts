@@ -101,6 +101,8 @@ for (const scheme of SCHEMES)
       await mount(page, scheme.ancestor, ground)
       const marks = await paints(page)
       expect(marks.length).toBeGreaterThan(0)
+      for (const [i, shapes] of marks.entries())
+        expect(shapes.length, `${label}, mark ${i}`).toBeGreaterThan(0)
       expect(new Set(marks.flat())).toEqual(
         new Set([scheme.dark ? LAVENDER : PURPLE]),
       )
@@ -148,7 +150,7 @@ test('no mark has a filter or moves, in any scheme', async ({ page }) => {
   }
 })
 
-test('solid is purple and reversed is the same, in every scheme', async ({
+test('solid and reversed each paint the same in every scheme, solid purple', async ({
   page,
 }) => {
   for (const variant of ['solid', 'reversed'] as const) {
@@ -158,7 +160,9 @@ test('solid is purple and reversed is the same, in every scheme', async ({
       await mount(page, scheme.ancestor, GROUNDS[0], variant)
       seen.push([...new Set((await paints(page)).flat())].sort())
     }
-    for (const colours of seen) expect(colours, variant).toEqual(seen[0])
+    expect(seen[0]!.length, variant).toBeGreaterThan(0)
+    for (const colours of seen.slice(1))
+      expect(colours, variant).toEqual(seen[0])
     if (variant === 'solid') expect(seen[0]).toEqual([PURPLE])
   }
 })
