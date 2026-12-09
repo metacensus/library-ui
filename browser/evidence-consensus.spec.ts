@@ -41,7 +41,7 @@ const renderings = {
 
 type Open = { width?: number; scheme?: 'light' | 'dark'; still?: 'stored' }
 
-/** The page with a clock that only the test moves, the footer below the fold and armed. */
+/** The page with a clock only the test moves, and its lockup attached. */
 const open = async (
   page: Page,
   render: (typeof renderings)[keyof typeof renderings],
@@ -55,6 +55,16 @@ const open = async (
   await page.addInitScript(
     `const run = () => { ${displayScript} }; if (document.documentElement) run(); else new MutationObserver((_, observer) => { if (!document.documentElement) return; observer.disconnect(); run() }).observe(document, { childList: true })`,
   )
+  // Each element observed, so a test can tell the driver has claimed it.
+  await page.addInitScript(() => {
+    const observed = new WeakSet<Element>()
+    ;(window as unknown as { observed: WeakSet<Element> }).observed = observed
+    const observe = IntersectionObserver.prototype.observe
+    IntersectionObserver.prototype.observe = function (el) {
+      observed.add(el)
+      return observe.call(this, el)
+    }
+  })
   await page.clock.install({ time: 0 })
   await render(page)
   await page.clock.pauseAt(1000)
@@ -79,9 +89,18 @@ const scroll = (box: Locator, to: 'box' | 'top') =>
       }),
     to,
   )
-/** Resolves once the driver has reported on the box, wherever the page is. */
-const reported = (box: Locator) =>
-  box.evaluate(
+/** Resolves once the driver, which claims the box first, has reported on it,
+ *  wherever the page is. */
+const reported = async (box: Locator) => {
+  // Observers report in the order they were made: wait for the driver's.
+  await expect
+    .poll(() =>
+      box.evaluate((el) =>
+        (window as unknown as { observed: WeakSet<Element> }).observed.has(el),
+      ),
+    )
+    .toBe(true)
+  await box.evaluate(
     (el) =>
       new Promise<void>((resolve) => {
         const observer = new IntersectionObserver(() => {
@@ -91,6 +110,7 @@ const reported = (box: Locator) =>
         observer.observe(el)
       }),
   )
+}
 const scrollIn = (box: Locator) => scroll(box, 'box')
 const scrollOut = (box: Locator) => scroll(box, 'top')
 
@@ -362,7 +382,7 @@ for (const [name, render] of Object.entries(renderings)) {
   })
 }
 
-test.describe('react', () => {
+test.describe('react driver', () => {
   test('a footer in view at load stays the lockup until it leaves view', async ({
     page,
   }) => {
@@ -381,6 +401,7 @@ test.describe('react', () => {
     page,
   }) => {
     const box = await open(page, renderings.react)
+    // Armed, so the component has claimed the box: `held` is its stop.
     await armed(box)
     const claims = await box.evaluate((node) => {
       const el = node as HTMLElement
