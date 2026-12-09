@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Checks, DescribedCheck, Indeterminate, InvalidChoice } from '../forms/Kit.tsx'
+import { Checks, DescribedCheck, Indeterminate, InvalidChoice, LongCheck } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Checkbox']
@@ -15,6 +15,13 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="long-label" title="A long label in a narrow container">
+      <LongCheck />
+      <p class="note">
+        The label wraps and the container does not scroll sideways; an app that sets
+        <code>white-space: nowrap; text-overflow: ellipsis</code> on it gets an ellipsis.
+      </p>
+    </Example>
     <Example id="drawn" title="A drawn checkbox, indeterminate, invalid and described">
       <div class="row">
         <Indeterminate client:load />
