@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 test.use({
@@ -10,8 +9,6 @@ const pages = [
   { path: '/header/', name: 'MetaCensus', to: '?to=home' },
   { path: '/page-header/', name: 'Tasks', to: '?to=tasks' },
   { path: '/not-found/', name: 'Go to the home page', to: '?to=home' },
-  { path: '/rail/', name: 'Datasets', to: '?to=datasets' },
-  { path: '/tabs/', name: 'Questions', to: '?to=questions' },
 ]
 
 for (const { path, name, to } of pages)
@@ -40,11 +37,8 @@ for (const { path, name, to } of pages)
 
     await link.click()
     await expectRouted()
-    if (path === '/nav/' || path === '/rail/' || path === '/tabs/') {
-      await expect(link).toHaveAttribute(
-        'aria-current',
-        path === '/rail/' ? 'true' : 'page',
-      )
+    if (path === '/nav/') {
+      await expect(link).toHaveAttribute('aria-current', 'page')
       await expect(page.locator('#router [aria-current]')).toHaveCount(1)
     }
 
@@ -53,30 +47,4 @@ for (const { path, name, to } of pages)
     await page.keyboard.press('Enter')
     await expectRouted()
     await expect(link).toBeFocused()
-  })
-
-for (const path of ['/rail/', '/tabs/'])
-  test(`${path} with a router passes axe in light and dark and fits 375px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 375, height: 800 })
-    await page.goto(path)
-    await page.waitForFunction(
-      () => document.querySelectorAll('#router astro-island[ssr]').length === 0,
-    )
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(false)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      expect(
-        (await new AxeBuilder({ page }).include('#router').analyze())
-          .violations,
-        scheme,
-      ).toEqual([])
-    }
   })

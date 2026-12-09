@@ -439,7 +439,6 @@ test.describe('in Review desk', () => {
   test.use({ baseURL })
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  // The report route keeps the report clean, its notes opening the claim.
   test('a numbered note opens its claim and a way into the paper', async ({
     page,
   }) => {

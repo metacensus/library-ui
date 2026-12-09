@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement, type ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -242,22 +241,7 @@ test.describe('with six options at 375px', () => {
   })
 
   test('axe passes in light and dark', async ({ page }) => {
-    await choice.mount(page, six)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
-        scheme,
-      ).toEqual([])
-    }
+    await expectChoiceAxe(page, { ...choice, states: [['six options', six]] })
   })
 })
 
@@ -378,18 +362,12 @@ test('the chosen option says it is checked in words, and the others do not', asy
 })
 
 test('hovering the chosen segment keeps its fill', async ({ page }) => {
-  await mount(page)
+  await mount(page, { defaultValue: 'week' })
+  const fill = () =>
+    page
+      .locator('.mc-segment:has(:checked)')
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  const before = await fill()
   await page.getByText('Week').hover()
-  const [chosen, fill] = await page.evaluate(() => {
-    const probe = document.body.appendChild(document.createElement('i'))
-    probe.style.background = 'var(--mc-fill-solid)'
-    const fill = getComputedStyle(probe).backgroundColor
-    probe.remove()
-    return [
-      getComputedStyle(document.querySelector('.mc-segment:has(:checked)')!)
-        .backgroundColor,
-      fill,
-    ]
-  })
-  expect(chosen).toBe(fill)
+  expect(await fill()).toBe(before)
 })

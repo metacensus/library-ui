@@ -665,18 +665,17 @@ test.describe('in Review desk', () => {
   test.use({ baseURL })
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
-  // The audit route sets each claim against its places in the paper.
   test('a claim shows in the paper beside its card', async ({ page }) => {
     await page.goto('/app/#/topics/t-1/audit')
     await expect(screen(page, 'audit')).toBeVisible()
     const claim = /Example et al\. 2026 enrolled 1,284 or 1,248 participants/
-    await page
+    const showing = page
       .getByRole('listitem')
       .filter({ hasText: claim })
-      .filter({ has: page.getByRole('button', { name: 'Show in the paper' }) })
-      .first()
       .getByRole('button', { name: 'Show in the paper' })
-      .click()
+      .first()
+    await showing.click()
+    await expect(showing).toHaveAttribute('aria-current', 'true')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(
       page.getByRole('button', { name: claim }).first(),

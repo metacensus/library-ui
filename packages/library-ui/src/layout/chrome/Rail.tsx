@@ -1,18 +1,16 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
-import type { LinkProps } from '../../ground/link.js'
 import type { NavLink } from './Nav.js'
 
 /** An app's sections down the side; the app marks the `current` one.
- *  A section's `linkProps` are a client router's, for it to route the click. On a
- *  narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
+ *  On a narrow screen they fold under a toggle, a checkbox and CSS as in `Nav`. */
 export function Rail({
   sections,
   label = 'Sections',
   footer,
   className,
 }: {
-  sections: (NavLink & { linkProps?: LinkProps })[]
+  sections: NavLink[]
   label?: string
   footer?: ReactNode
   className?: string

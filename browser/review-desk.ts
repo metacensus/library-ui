@@ -34,6 +34,50 @@ export const settled = async (page: Page) => {
   ).toHaveCount(0)
 }
 
+/** The fake server's records, as the specs read them. */
+export type Records = {
+  people: { id: string; name: string; role: string }[]
+  topics: {
+    id: string
+    title: string
+    lead: string
+    stages: { stage: string }[]
+  }[]
+  papers: { id: string; topic: string; cite: string; file?: string }[]
+  extractions: { paper: string; by: string }[]
+  disagreements: { paper: string; resolved?: Record<string, unknown> }[]
+}
+
+/** Opens the app so the fake server writes its records, and reads them: the
+ *  specs find what they need by its state, not by an id or a count the seed
+ *  could change. */
+export async function records(page: Page): Promise<Records> {
+  await page.goto('/app/#/topics')
+  await expect(screen(page, 'topics')).toBeVisible()
+  await page.waitForFunction(() =>
+    Object.keys(sessionStorage).some((k) =>
+      k.startsWith('review-desk:records:'),
+    ),
+  )
+  return page.evaluate(() => {
+    const name = Object.keys(sessionStorage).find((k) =>
+      k.startsWith('review-desk:records:'),
+    )!
+    return JSON.parse(sessionStorage.getItem(name)!)
+  })
+}
+
+/** The WCAG tags every axe run checks. */
+export const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+/** How far the page scrolls sideways, in pixels. */
+export const sideways = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  )
+
 /** No axe violation in light and dark, and no sideways scroll at 375px; it
  *  leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
@@ -54,17 +98,13 @@ export async function expectAccessible(page: Page) {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .withTags(wcagTags)
       .analyze()
     expect(violations, colorScheme).toEqual([])
   }
   await page.setViewportSize({ width: 375, height: 812 })
   expect(
-    await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    ),
+    await sideways(page),
     'the page scrolls sideways at 375px',
   ).toBeLessThanOrEqual(0)
   await page.emulateMedia({ colorScheme: 'light' })

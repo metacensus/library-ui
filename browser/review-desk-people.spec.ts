@@ -4,6 +4,8 @@ import {
   baseURL,
   expectAccessible,
   failNext,
+  type Records,
+  records,
   screen,
   settled,
 } from './review-desk'
@@ -14,6 +16,18 @@ const contributors = (page: Page) =>
   page.getByRole('list', { name: 'Contributors' })
 const invite = (page: Page) =>
   page.getByRole('dialog', { name: 'Invite a contributor' })
+/** How many topics a person works on: those they lead or extract in. */
+const worksOn = (db: Records, person: string) =>
+  db.topics.filter(
+    (t) =>
+      t.lead === person ||
+      db.extractions.some(
+        (x) =>
+          x.by === person &&
+          db.papers.find((p) => p.id === x.paper)!.topic === t.id,
+      ),
+  )
+
 const tellMe = (page: Page) =>
   page.getByRole('group', { name: 'Tell me about' })
 
@@ -23,13 +37,43 @@ test.describe('when the server answers at once', () => {
   test('People shows each contributor with their work linked, with no axe violation in light and dark and no sideways scroll at 375px', async ({
     page,
   }) => {
+    const { people } = await records(page)
     await page.goto('/app/#/people')
     await expect(
       contributors(page).getByRole('heading', { name: 'Ada Example' }),
     ).toBeVisible()
-    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length,
+    )
     await settled(page)
     await expectAccessible(page)
+  })
+
+  test('a person on more topics than it lists says how many more, and a topic’s link previews what they do there', async ({
+    page,
+  }) => {
+    const db = await records(page)
+    const busy = db.people.find(
+      (p) => p.role === 'Extractor' && worksOn(db, p.id).length > 3,
+    )!
+    expect(busy, 'the seed has someone on more than three topics').toBeDefined()
+    await page.goto('/app/#/people')
+    const work = page.getByRole('list', { name: `${busy.name}’s work` })
+    await expect(work.getByRole('listitem').last()).toHaveText(
+      `and ${worksOn(db, busy.id).length - 3} more`,
+    )
+    await expect(work.getByRole('link')).toHaveCount(3)
+
+    const lead = db.people.find((p) => p.id === db.topics[0]!.lead)!
+    await page
+      .getByRole('list', { name: `${lead.name}’s work` })
+      .getByRole('link')
+      .first()
+      .focus()
+    const preview = page.locator('.mc-entity-ref-preview')
+    await expect(preview).toContainText('Leads this topic.')
+    await work.getByRole('link').first().focus()
+    await expect(preview).toContainText('Extracts here.')
   })
 
   test('a contributor’s topic is a link to it', async ({ page }) => {
@@ -62,6 +106,7 @@ test.describe('when the server answers at once', () => {
   test('an invited person joins the list, and a reload keeps them', async ({
     page,
   }) => {
+    const { people } = await records(page)
     await page.goto('/app/#/people')
     const opener = page.getByRole('button', { name: 'Invite' })
     // By key: a click does not focus a button in WebKit.
@@ -79,10 +124,14 @@ test.describe('when the server answers at once', () => {
       name: 'Iris Specimen',
     })
     await expect(iris).toBeVisible()
-    await expect(contributors(page).getByRole('heading')).toHaveCount(9)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length + 1,
+    )
     await page.reload()
     await expect(iris).toBeVisible()
-    await expect(contributors(page).getByRole('heading')).toHaveCount(9)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length + 1,
+    )
     await opener.click()
     await expect(invite(page).getByLabel('Name')).toHaveValue('')
   })
@@ -90,6 +139,7 @@ test.describe('when the server answers at once', () => {
   test('inviting an email already on the list says so and adds no one', async ({
     page,
   }) => {
+    const { people } = await records(page)
     await page.goto('/app/#/people')
     await page.getByRole('button', { name: 'Invite' }).click()
     await invite(page).getByLabel('Name').fill('Another Ada')
@@ -109,12 +159,17 @@ test.describe('when the server answers at once', () => {
       'ada@example.org is already invited.',
     )
     await invite(page).getByRole('button', { name: 'Close' }).click()
-    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length,
+    )
   })
 
   test('an invite that fails says so and keeps the form', async ({ page }) => {
+    const { people } = await records(page)
     await page.goto('/app/#/people')
-    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length,
+    )
     await settled(page)
     await page.getByRole('button', { name: 'Invite' }).click()
     await invite(page).getByLabel('Name').fill('Iris Specimen')
@@ -127,14 +182,16 @@ test.describe('when the server answers at once', () => {
       'iris@example.org',
     )
     await invite(page).getByRole('button', { name: 'Close' }).click()
-    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length,
+    )
   })
 
   test('a failed Save says so and keeps the choices', async ({ page }) => {
     await page.goto('/app/#/settings')
     const save = page.getByRole('button', { name: 'Save' })
     await expect(save).toBeDisabled()
-    await tellMe(page).getByRole('button', { name: 'Votes' }).click()
+    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
     await expect(save).toBeEnabled()
     await settled(page)
     await failNext(page)
@@ -142,15 +199,18 @@ test.describe('when the server answers at once', () => {
     await expect(page.getByRole('alert')).toContainText(/\S/)
     await expect(
       tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Votes', 'Threads', 'Disagreements'])
+    ).toHaveText(['Disagreements'])
     await expect(save).toBeEnabled()
   })
 
   test('an invite in flight keeps its dialog open against Escape', async ({
     page,
   }) => {
+    const { people } = await records(page)
     await page.goto('/app/#/people')
-    await expect(contributors(page).getByRole('heading')).toHaveCount(8)
+    await expect(contributors(page).getByRole('heading')).toHaveCount(
+      people.length,
+    )
     await settled(page)
     await page.getByRole('button', { name: 'Invite' }).click()
     await invite(page).getByLabel('Name').fill('Iris Specimen')
@@ -189,13 +249,11 @@ test.describe('when the server answers at once', () => {
     page,
   }) => {
     await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Votes' }).click()
     await tellMe(page).getByRole('button', { name: 'Threads' }).click()
     await page.reload()
     await expect(
       tellMe(page).getByRole('button', { pressed: true }),
     ).toHaveText(['Threads', 'Disagreements'])
-    await tellMe(page).getByRole('button', { name: 'Votes' }).click()
     await tellMe(page).getByRole('button', { name: 'Threads' }).click()
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(
@@ -204,7 +262,51 @@ test.describe('when the server answers at once', () => {
     await page.reload()
     await expect(
       tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Votes', 'Disagreements'])
+    ).toHaveText(['Disagreements'])
+  })
+
+  test('a kind of notification the setting leaves out is not toasted when it happens, and the others still are', async ({
+    page,
+  }) => {
+    const toasts = page.getByRole('region', { name: 'Notifications' })
+    await page.goto('/app/#/settings')
+    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Saved' }),
+    ).toBeVisible()
+
+    await page.goto('/app/#/topics/t-1/history')
+    await page
+      .locator('[data-thread="t-1-th-2"]')
+      .getByRole('button', { name: 'Resolve' })
+      .click()
+    await expect(
+      page
+        .locator('[data-thread="t-1-th-2"]')
+        .getByText('Resolved', { exact: true }),
+    ).toBeVisible()
+
+    await page.goto('/app/#/topics/t-1/papers/pa-1')
+    await page
+      .getByRole('group', { name: 'Keep for Participants' })
+      .getByText('Keep the first')
+      .click()
+    await expect(toasts).toContainText('Disagreement settled')
+    await expect(toasts).not.toContainText('Thread resolved')
+  })
+
+  test('a resolved thread is toasted while the setting has Threads', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/topics/t-1/history')
+    await page
+      .locator('[data-thread="t-1-th-2"]')
+      .getByRole('button', { name: 'Resolve' })
+      .click()
+    await expect(
+      page.getByRole('region', { name: 'Notifications' }),
+    ).toContainText('Thread resolved')
   })
 
   test('the display choice applies and a reload keeps it', async ({ page }) => {

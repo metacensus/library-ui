@@ -3,7 +3,13 @@ import { cn } from '../../ground/cn.js'
 import type { LinkProps } from '../../ground/link.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 
-export type NavLink = { href: string; label: string; current?: boolean }
+export type NavLink = {
+  href: string
+  label: string
+  current?: boolean
+  /** A client router's props for the link; see `LinkProps`. */
+  linkProps?: LinkProps
+}
 
 /** Links in a row; on a narrow screen a Menu button opens them. The disclosure
  *  is a checkbox and CSS, so it works without JS. */
@@ -12,7 +18,7 @@ export function Nav({
   label = 'Main',
   className,
 }: {
-  links: (NavLink & { linkProps?: LinkProps })[]
+  links: NavLink[]
   label?: string
   className?: string
 }) {
