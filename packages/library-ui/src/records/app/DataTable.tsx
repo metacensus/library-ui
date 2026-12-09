@@ -1,7 +1,9 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFilter } from 'react-aria-components/Autocomplete'
 import { useLocale } from 'react-aria-components/I18nProvider'
+import { Button as AriaButton } from 'react-aria-components/Button'
 import { Checkbox } from 'react-aria-components/Checkbox'
+import { Dialog, DialogTrigger, Popover } from 'react-aria-components/Popover'
 import {
   Cell,
   Column,
@@ -13,7 +15,9 @@ import {
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
 import { Field, Label, Select } from '../../input/form.js'
-import { Menu } from '../../containers/app/Menu.js'
+import { Menu, panel } from '../../containers/app/Menu.js'
+import { ChoiceGroup } from '../../input/choice.js'
+import { SegmentedControl } from '../../input/SegmentedControl.js'
 import { SearchInput } from '../../input/app/SearchInput.js'
 import { EmptyState, LoadingState } from '../../status/states.js'
 
@@ -30,14 +34,27 @@ export type DataTableColumn<R> = {
   sortable?: boolean
   /** Hidden until the column menu shows it. */
   hidden?: boolean
-  /** Offers a filter by this column's values in the toolbar: `true` derives
-   *  them from `rows`, an array gives them (in server mode, give them). */
+  /** What the column holds, shown from its header and read as its header's
+   *  description. */
+  description?: string
+  /** Filters from its header by its values: `true` derives them from `rows`,
+   *  an array gives them (in server mode, give them). */
   facet?: true | string[]
+  /** Each facet value's row count, shown beside it. DataTable counts rows in
+   *  memory; with `total`, give them, or none show. */
+  facetCounts?: Record<string, number>
+  /** Filters from its header by text its value contains, ignoring case and
+   *  accents. A column with `facet` filters by its values instead. */
+  textFilter?: boolean
 }
 
 /** Each faceted column's chosen values; a row passes when its value is one of
  *  them, for every column with a choice. */
 export type DataTableFacets = Record<string, string[]>
+
+/** Each text-filtered column's text; a row passes when its value contains it,
+ *  for every column with text. */
+export type DataTableTextFilters = Record<string, string>
 
 export type DataTableSort = {
   column: string
@@ -68,6 +85,9 @@ type DataTableProps<R> = {
   facets?: DataTableFacets
   defaultFacets?: DataTableFacets
   onFacetsChange?: (facets: DataTableFacets) => void
+  textFilters?: DataTableTextFilters
+  defaultTextFilters?: DataTableTextFilters
+  onTextFiltersChange?: (filters: DataTableTextFilters) => void
   /** Rows select, by a checkbox column. */
   selectable?: boolean
   selected?: Value[]
@@ -118,9 +138,11 @@ const selectBox = (
 )
 
 /** Rows held in memory, or paged from a server (`total`), filtered by one text
- *  match across the visible columns and by each faceted column's values,
- *  sorted from a header, selected, opened, and paged, with a menu that shows
- *  and hides columns. Each state is controlled with its prop, else not. */
+ *  match across the visible columns and, from each column's header, by its
+ *  values or its text, sorted from a header, selected, opened, and paged, with
+ *  a menu that shows and hides columns. A column that filters or describes
+ *  itself opens a panel from its header. Each state is controlled with its
+ *  prop, else not. */
 export function DataTable<R>(props: DataTableProps<R>) {
   const {
     label,
@@ -163,6 +185,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
     props.defaultFacets ?? {},
     props.onFacetsChange,
   )
+  const [texts, setTexts] = useHeld(
+    props.textFilters,
+    props.defaultTextFilters ?? {},
+    props.onTextFiltersChange,
+  )
   const [selected, setSelected] = useHeld(
     props.selected,
     props.defaultSelected ?? [],
@@ -184,6 +211,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
       : new Set(selected)
   const filterId = useId()
   const hintId = useId()
+  const describedBy = (c: DataTableColumn<R>) =>
+    `${hintId}-${columns.indexOf(c)}`
   const { locale } = useLocale()
   const { contains } = useFilter({ sensitivity: 'base' })
 
@@ -196,20 +225,17 @@ export function DataTable<R>(props: DataTableProps<R>) {
     [locale],
   )
   const chosen = columns.filter((c) => facets[c.key]?.length)
-  const faceted =
-    !served && chosen.length
-      ? rows.filter((row) =>
-          chosen.every((c) =>
-            facets[c.key]!.includes(String(value(c, row) ?? '')),
-          ),
-        )
-      : rows
-  const matched =
-    !served && filter
-      ? faceted.filter((row) =>
-          shown.some((c) => contains(String(value(c, row) ?? ''), filter)),
-        )
-      : faceted
+  const texted = columns.filter((c) => texts[c.key])
+  const text = (c: DataTableColumn<R>, row: R) => String(value(c, row) ?? '')
+  /** Whether a row passes the row search, the text filters and every facet
+   *  but that of the column `except`. */
+  const passes = (row: R, except?: string) =>
+    chosen.every(
+      (c) => c.key === except || facets[c.key]!.includes(text(c, row)),
+    ) &&
+    texted.every((c) => contains(text(c, row), texts[c.key]!)) &&
+    (!filter || shown.some((c) => contains(text(c, row), filter)))
+  const matched = served ? rows : rows.filter((row) => passes(row))
   const by = sort && columns.find((c) => c.key === sort.column)
   const sorted =
     !served && sort && by
@@ -230,7 +256,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const at = Math.min(page, last)
   const first = at * pageSize
   const paged = served ? rows : sorted.slice(first, first + pageSize)
-  const narrowed = Boolean(filter) || chosen.length > 0
+  const byColumn = chosen.length > 0 || texted.length > 0
+  const narrowed = Boolean(filter) || byColumn
 
   const toFirst = () => {
     if (page !== 0) setPage(0)
@@ -249,6 +276,18 @@ export function DataTable<R>(props: DataTableProps<R>) {
     )
     toFirst()
   }
+  const textTo = (key: string, text: string) => {
+    setTexts(
+      Object.fromEntries(
+        Object.entries({ ...texts, [key]: text }).filter(([, v]) => v),
+      ),
+    )
+    toFirst()
+  }
+  const clearColumn = (key: string) => {
+    if (facets[key]?.length) facetTo(key, [])
+    if (texts[key]) textTo(key, '')
+  }
   const options = (c: DataTableColumn<R>) =>
     c.facet === true
       ? [
@@ -257,6 +296,20 @@ export function DataTable<R>(props: DataTableProps<R>) {
           ),
         ].sort(collator.compare)
       : (c.facet ?? [])
+  /** A facet value's rows: counted in memory, else as given, if at all. */
+  const countsOf = (
+    c: DataTableColumn<R>,
+  ): Record<string, number> | undefined => {
+    if (served) return c.facetCounts
+    const tally: Record<string, number> = {}
+    for (const v of options(c)) tally[v] = 0
+    for (const row of rows)
+      if (passes(row, c.key)) {
+        const v = text(c, row)
+        if (v in tally) tally[v]!++
+      }
+    return tally
+  }
   const open = (key: Value) => {
     const row = rows.find((r) => rowKey(r) === key)
     if (row) onOpen?.(row)
@@ -264,11 +317,98 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const show = (keys: string[]) => {
     setVisible(keys)
     if (sort && !keys.includes(sort.column)) setSort(undefined)
+    // A filtered column hidden takes its filter with it.
+    const gone = visible.filter((k) => !keys.includes(k))
+    const without = <T,>(held: Record<string, T>) =>
+      Object.fromEntries(
+        Object.entries(held).filter(([k]) => !gone.includes(k)),
+      )
+    if (gone.some((k) => facets[k]?.length)) setFacets(without(facets))
+    if (gone.some((k) => texts[k])) setTexts(without(texts))
   }
   const turn = (to: number, can: boolean) => ({
     'aria-disabled': !can || undefined,
     onClick: () => can && setPage(to),
   })
+
+  /** A column's panel: its description, Sort and filter. */
+  const body = (c: DataTableColumn<R>) => {
+    const counts = c.facet ? countsOf(c) : undefined
+    const filtered = Boolean(facets[c.key]?.length || texts[c.key])
+    return (
+      <>
+        {c.description && (
+          <p className="mc-data-table-description">{c.description}</p>
+        )}
+        {c.sortable && (
+          <SegmentedControl
+            label="Sort"
+            options={[
+              { value: 'ascending', label: 'Ascending' },
+              { value: 'descending', label: 'Descending' },
+            ]}
+            value={sort?.column === c.key ? sort.direction : null}
+            onChange={(direction) => setSort({ column: c.key, direction })}
+          />
+        )}
+        {c.facet ? (
+          <ChoiceGroup<string>
+            label="Filter"
+            multiple
+            value={facets[c.key] ?? []}
+            onChange={(values) => facetTo(c.key, values)}
+          >
+            {(control, id) => (
+              <div className="mc-data-table-values">
+                {options(c).map((v, i) => {
+                  const n = counts?.[v]
+                  return (
+                    <label key={v} className="mc-choice">
+                      {control(
+                        {
+                          value: v,
+                          label: v,
+                          description: n === undefined ? undefined : n,
+                        },
+                        i,
+                        { className: 'mc-choice-input' },
+                      )}
+                      <span id={id(i, 'label')}>{v}</span>
+                      {n !== undefined && (
+                        <span
+                          id={id(i, 'description')}
+                          className="mc-data-table-count"
+                        >
+                          {n}
+                        </span>
+                      )}
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+          </ChoiceGroup>
+        ) : (
+          c.textFilter && (
+            <SearchInput
+              label="Contains"
+              value={texts[c.key] ?? ''}
+              onChange={(text) => textTo(c.key, text)}
+            />
+          )
+        )}
+        {(c.facet || c.textFilter) && (
+          <Button
+            variant="secondary"
+            aria-disabled={!filtered || undefined}
+            onClick={() => filtered && clearColumn(c.key)}
+          >
+            Clear filter
+          </Button>
+        )}
+      </>
+    )
+  }
 
   return (
     <div
@@ -282,25 +422,6 @@ export function DataTable<R>(props: DataTableProps<R>) {
           value={filter}
           onChange={filterTo}
         />
-        {columns.some((c) => c.facet) && (
-          <div className="mc-data-table-facets">
-            {columns
-              .filter((c) => c.facet)
-              .map((c) => (
-                <Menu
-                  key={c.key}
-                  trigger={
-                    facets[c.key]?.length
-                      ? `${c.header} (${facets[c.key]!.length})`
-                      : c.header
-                  }
-                  items={options(c).map((v) => ({ id: v, label: v }))}
-                  selected={facets[c.key] ?? []}
-                  onSelectionChange={(values) => facetTo(c.key, values)}
-                />
-              ))}
-          </div>
-        )}
         <Menu
           trigger="Columns"
           align="end"
@@ -320,6 +441,14 @@ export function DataTable<R>(props: DataTableProps<R>) {
               ? 'Enter opens a row while none is selected.'
               : 'Enter opens a row.'}
           </span>
+        )}
+        {shown.map(
+          (c) =>
+            c.description && (
+              <span key={c.key} id={describedBy(c)} hidden>
+                {c.description}
+              </span>
+            ),
         )}
         <Table
           aria-label={label}
@@ -354,7 +483,36 @@ export function DataTable<R>(props: DataTableProps<R>) {
                 isRowHeader={i === 0}
                 allowsSorting={c.sortable}
               >
-                {c.header}
+                {c.facet || c.textFilter || c.description ? (
+                  <DialogTrigger>
+                    <AriaButton
+                      className="mc-data-table-head"
+                      aria-haspopup="dialog"
+                      aria-describedby={
+                        c.description ? describedBy(c) : undefined
+                      }
+                      data-described={c.description ? '' : undefined}
+                      data-filtered={
+                        facets[c.key]?.length || texts[c.key] ? '' : undefined
+                      }
+                    >
+                      {c.header}
+                      {(c.facet || c.textFilter) && (
+                        <span className="mc-data-table-chosen" aria-hidden>
+                          {facets[c.key]?.length || null}
+                        </span>
+                      )}
+                      {(facets[c.key]?.length || texts[c.key]) && (
+                        <span className="mc-data-table-said">, filtered</span>
+                      )}
+                    </AriaButton>
+                    <Popover {...panel({ className: 'mc-data-table-panel' })}>
+                      <Dialog aria-label={c.header}>{() => body(c)}</Dialog>
+                    </Popover>
+                  </DialogTrigger>
+                ) : (
+                  c.header
+                )}
               </Column>
             ))}
           </TableHeader>
@@ -372,15 +530,16 @@ export function DataTable<R>(props: DataTableProps<R>) {
                       onClick={() => {
                         setFilter('')
                         if (chosen.length) setFacets({})
+                        if (texted.length) setTexts({})
                         toFirst()
                         document.getElementById(filterId)?.focus()
                       }}
                     >
-                      {chosen.length ? 'Clear filters' : 'Clear filter'}
+                      {byColumn ? 'Clear filters' : 'Clear filter'}
                     </Button>
                   }
                 >
-                  {chosen.length
+                  {byColumn
                     ? 'No rows match the filters.'
                     : `No rows match “${filter}”.`}
                 </EmptyState>

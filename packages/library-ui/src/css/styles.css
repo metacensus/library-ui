@@ -1113,7 +1113,8 @@
   .mc-diff-said,
   .mc-entity-ref-kind,
   .mc-source-ref-said,
-  .mc-compare-said {
+  .mc-compare-said,
+  .mc-data-table-said {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2127,12 +2128,6 @@
     flex: 1 1 14rem;
     max-width: 24rem;
   }
-  .mc-data-table-facets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-inline-end: auto;
-  }
   .mc-data-table-scroll {
     overflow-x: auto;
   }
@@ -2159,8 +2154,81 @@
   .mc-table [data-allows-sorting][data-hovered] {
     color: var(--mc-ink);
   }
+  /* A column with a panel: its name is one button that fills the cell and
+     opens the panel; the sort arrows move inside it. */
+  .mc-table th:has(> .mc-data-table-head) {
+    padding: 0;
+  }
+  .mc-data-table-head {
+    display: block;
+    inline-size: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mc-data-table-head:where([data-hovered]) {
+    color: var(--mc-ink);
+  }
+  .mc-data-table-head[data-described] {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.25em;
+  }
+  /* The filter mark, beside the name, and the count of chosen values. */
+  .mc-data-table-chosen {
+    margin-inline-start: 0.375rem;
+    color: var(--mc-ink-secondary);
+    font-size: 0.8125rem;
+  }
+  .mc-data-table-chosen::before {
+    content: '';
+    display: inline-block;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    margin-inline-end: 0.25rem;
+    vertical-align: -0.0625rem;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 0, 60% 50%, 60% 100%, 40% 85%, 40% 50%);
+  }
+  .mc-data-table-head[data-filtered] > .mc-data-table-chosen {
+    color: var(--mc-ink-accent);
+    font-weight: 600;
+  }
+  .mc-data-table-panel [role='dialog'] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-inline-size: 14rem;
+    max-inline-size: 22rem;
+  }
+  .mc-data-table-description {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-data-table-values {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-block-size: 14rem;
+    overflow-y: auto;
+  }
+  .mc-data-table-values .mc-choice {
+    gap: 0.5rem;
+  }
+  .mc-data-table-count {
+    margin-inline-start: auto;
+    padding-inline-start: 0.75rem;
+    color: var(--mc-ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
   /* The sort arrows: a muted pair, or one arrow for the sorted direction. */
-  .mc-table [data-allows-sorting]::after {
+  .mc-table [data-allows-sorting]:not(:has(> .mc-data-table-head))::after,
+  .mc-table [data-allows-sorting] > .mc-data-table-head::after {
     content: '';
     display: inline-block;
     width: 0.5rem;
@@ -2181,12 +2249,15 @@
       0 40%
     );
   }
-  .mc-table [aria-sort='ascending']::after,
-  .mc-table [aria-sort='descending']::after {
+  .mc-table [aria-sort='ascending']:not(:has(> .mc-data-table-head))::after,
+  .mc-table [aria-sort='ascending'] > .mc-data-table-head::after,
+  .mc-table [aria-sort='descending']:not(:has(> .mc-data-table-head))::after,
+  .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
     opacity: 1;
     clip-path: polygon(50% 20%, 100% 70%, 0 70%);
   }
-  .mc-table [aria-sort='descending']::after {
+  .mc-table [aria-sort='descending']:not(:has(> .mc-data-table-head))::after,
+  .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
   }
   .mc-table tbody tr[data-hovered] {

@@ -76,6 +76,7 @@ export {
   type DataTableColumn,
   type DataTableFacets,
   type DataTableSort,
+  type DataTableTextFilters,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export {
