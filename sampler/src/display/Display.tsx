@@ -44,7 +44,7 @@ export default function Display() {
         <span className="spinner" aria-hidden />
       </div>
       <p className="note">
-        On a dark theme the mark's halo ripples; the square turns until `still`.
+        On a dark theme the mark turns lavender; the square turns until `still`.
       </p>
     </div>
   )

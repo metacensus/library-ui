@@ -10,7 +10,7 @@ export { findInPdf } from './find.js'
 export { PdfPage } from './PdfPage.js'
 export { PdfReader } from './PdfReader.js'
 export { ReadingLayout } from './ReadingLayout.js'
-export { ReviewLayout } from './ReviewLayout.js'
+export { ReviewLayout, type ReviewLanding } from './ReviewLayout.js'
 
 export type PdfMark = {
   id: string

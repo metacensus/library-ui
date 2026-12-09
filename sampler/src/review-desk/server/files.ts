@@ -28,6 +28,11 @@ const got = async (url: string) => {
   return response
 }
 
+/** The sha256 of an earlier edition of the evidence paper, whose odds-ratio
+ *  sentence called it a hazard ratio: a reader holding this edition's file
+ *  finds that quote nowhere and lowers the place. */
+const EARLIER = 'e'.repeat(64)
+
 /** Each file's hash, so the server downloads a PDF once however often it is
  *  asked; a failed download is forgotten, so a retry downloads again. */
 const hashes = new Map<string, Promise<string>>()
@@ -81,6 +86,7 @@ export async function fileOf(paper: Paper): Promise<PaperFile | undefined> {
     ? await (await got(paper.file.replace(/\.pdf$/, '.json'))).json()
     : { sha256: await hash(paper.file), anchors: {} }
   const { sha256 } = manifest
+  const { or } = manifest.anchors
   return {
     source: {
       sha256,
@@ -88,11 +94,19 @@ export async function fileOf(paper: Paper): Promise<PaperFile | undefined> {
       cite: paper.cite,
       pdf: { url: paper.file, sha256 },
     },
-    anchors: Object.fromEntries(
-      Object.entries(manifest.anchors).map(([key, a]) => [
-        key,
-        anchorOf(sha256, a),
-      ]),
-    ),
+    anchors: {
+      ...Object.fromEntries(
+        Object.entries(manifest.anchors).map(([key, a]) => [
+          key,
+          anchorOf(sha256, a),
+        ]),
+      ),
+      ...(or?.quote && {
+        'or-earlier': anchorOf(EARLIER, {
+          ...or,
+          quote: or.quote.replace('odds ratio', 'hazard ratio'),
+        }),
+      }),
+    },
   }
 }

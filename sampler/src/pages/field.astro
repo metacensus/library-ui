@@ -1,6 +1,12 @@
 ---
 import Example from '../components/Example.astro'
-import { ErrorAlone, Invalid, Plain } from '../forms/Kit.tsx'
+import {
+  DescribedField,
+  DescribedInvalid,
+  ErrorAlone,
+  Invalid,
+  Plain,
+} from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Field', 'Label', 'FieldError']
@@ -8,15 +14,21 @@ export const rule =
   'Field pairs one control with its label and its error, so each finds the other; a bare Input, Textarea or Select beside no label is not a form.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="Field: error; Label and Input find each other">
+<CataloguePage shows={shows} rule={rule} props="Field: error, description; Label and Input find each other">
   <Fragment slot="variants">
     <Example id="plain" title="Field, Label, Input">
       <Plain />
+    </Example>
+    <Example id="described" title="With a description">
+      <DescribedField />
     </Example>
   </Fragment>
   <Fragment slot="states">
     <Example id="invalid" title="With an error">
       <Invalid />
+    </Example>
+    <Example id="described-invalid" title="With a description and an error">
+      <DescribedInvalid />
     </Example>
     <Example id="field-error" title="FieldError alone">
       <ErrorAlone />

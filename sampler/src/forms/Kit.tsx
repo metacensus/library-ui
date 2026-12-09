@@ -34,6 +34,24 @@ export function Invalid() {
   )
 }
 
+export function DescribedField() {
+  return (
+    <Field description="We reply here.">
+      <Label>Email address</Label>
+      <Input type="email" />
+    </Field>
+  )
+}
+
+export function DescribedInvalid() {
+  return (
+    <Field description="We reply here." error="Enter an email">
+      <Label>Email address</Label>
+      <Input type="email" />
+    </Field>
+  )
+}
+
 export function Disabled() {
   return (
     <Field>

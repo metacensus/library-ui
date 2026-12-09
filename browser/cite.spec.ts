@@ -35,10 +35,10 @@ test.beforeEach(async ({ page }) => {
 const button = (page: Page) =>
   page.getByRole('button', { name: 'Cite this page' })
 
-test('the button sits at the bottom-right corner, 2.75rem round, panel closed', async ({
+test('the surface sits at the bottom-right corner, 2.75rem round, panel closed', async ({
   page,
 }) => {
-  const box = (await button(page).boundingBox())!
+  const box = (await page.locator('.mc-cite').boundingBox())!
   const view = page.viewportSize()!
   expect(box.width).toBe(44)
   expect(box.height).toBe(44)
@@ -47,41 +47,13 @@ test('the button sits at the bottom-right corner, 2.75rem round, panel closed', 
   await expect(page.getByRole('link', { name: 'Download RIS' })).toBeHidden()
 })
 
-test('hover, focus or a tap opens the panel; Escape, leaving or a tap elsewhere closes it', async ({
-  page,
-}) => {
-  const ris = page.getByRole('link', { name: 'Download RIS' })
-  await expect(page.getByText('Doe, Jane (2026-11-10)')).toBeHidden()
-
-  await button(page).hover()
-  await expect(ris).toBeVisible()
-  await expect(page.getByText('Doe, Jane (2026-11-10)')).toBeVisible()
-  await ris.hover()
-  await expect(ris).toBeVisible()
-  await page.mouse.move(600, 100)
-  await expect(ris).toBeHidden()
-
-  await button(page).focus()
-  await expect(ris).toBeVisible()
-  await ris.focus()
-  await page.keyboard.press('Escape')
-  await expect(ris).toBeHidden()
-  await expect(button(page)).toBeFocused()
-  await page.getByRole('link', { name: 'Elsewhere' }).focus()
-  await expect(ris).toBeHidden()
-
-  await button(page).dispatchEvent('click')
-  await expect(ris).toBeVisible()
-  await page.mouse.click(600, 100)
-  await expect(ris).toBeHidden()
-})
-
 test('Tab from the button reaches the RIS link, then the BibTeX link, the panel open', async ({
   page,
   browserName,
 }) => {
   // WebKit tabs to links only with Alt.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await button(page).click()
   await button(page).focus()
   for (const name of ['Download RIS', 'Download BibTeX']) {
     await page.keyboard.press(tab)
@@ -94,7 +66,10 @@ test('the open panel sits above the button, inside a 320 px viewport', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await button(page).focus()
+  await button(page).click()
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished)),
+  )
   const panel = (await page.locator('.mc-cite .mc-float-panel').boundingBox())!
   const btn = (await button(page).boundingBox())!
   expect(panel.x).toBeGreaterThanOrEqual(0)
@@ -106,7 +81,7 @@ test('the open panel sits above the button, inside a 320 px viewport', async ({
 test('the open panel has no accessibility violations in light and dark', async ({
   page,
 }) => {
-  await button(page).focus()
+  await button(page).click()
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     await page.evaluate(() => {
@@ -132,14 +107,12 @@ test('the button draws its icon 24px, in the ink, hidden from a reader', async (
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`its button and panel float on the float tokens in ${scheme}`, async ({
+  test(`its surface floats on the float tokens in ${scheme}`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
-    await expectFloats(button(page), scheme)
+    const surface = page.locator('.mc-cite')
+    await expectFloats(surface, scheme)
     await button(page).click()
-    await expectFloats(
-      page.locator('.mc-float-panel').filter({ hasText: 'Download RIS' }),
-      scheme,
-    )
+    await expectFloats(surface, scheme)
   })

@@ -1,0 +1,23 @@
+.review-desk-plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-desk-voters {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.review-desk-voters li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Links stacked in a Notice stay 24px apart, as WCAG 2.2 target size asks. */
+.review-desk-holds a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}

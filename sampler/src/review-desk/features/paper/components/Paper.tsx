@@ -1,8 +1,14 @@
-import { LoadingState, PageHeader, StatusChip } from '@metacensus/library-ui'
+import {
+  LoadingState,
+  PageHeader,
+  StatusChip,
+  type Evidence,
+  type Resolution,
+} from '@metacensus/library-ui'
 import { configurePdf, ReviewLayout } from '@metacensus/library-ui/pdf'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useHref } from '../../../href'
 import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
@@ -31,6 +37,15 @@ export default function Paper() {
     [data, people],
   )
 
+  // Where the pane's reader found each place it has shown, for the list.
+  // It starts over with the evidence it was found for.
+  const [found, setFound] = useState<{
+    evidence?: Evidence
+    landed: Record<string, Resolution>
+  }>({ landed: {} })
+  const kept = (of: typeof found) => (of.evidence === evidence ? of.landed : {})
+  const landed = kept(found)
+
   // Its loader has all three first, so this shows only while they reload.
   if (!data || !me || !people || !evidence) {
     return (
@@ -40,6 +55,8 @@ export default function Paper() {
     )
   }
   const { paper, topic, reads, disagreements, held } = data
+  const settled = disagreements.filter((d) => d.resolved)
+  const open = disagreements.filter((d) => !d.resolved)
   const stage = STAGES[topic.stage]
   return (
     <Screen id="paper">
@@ -60,22 +77,31 @@ export default function Paper() {
         evidence={evidence}
         label="Extraction"
         storageKey="review-desk-paper"
+        onLanded={({ place, resolution }) =>
+          setFound((was) => {
+            const now = kept(was)
+            return now[place] === resolution
+              ? was
+              : { evidence, landed: { ...now, [place]: resolution } }
+          })
+        }
       >
         <div className="paper-work">
           <Values
             reads={reads}
-            settled={disagreements.filter((d) => d.resolved)}
+            settled={settled}
             evidence={evidence}
+            landed={landed}
             people={people}
           />
           <Disagreements
-            open={disagreements.filter((d) => !d.resolved)}
+            open={open}
             reads={reads}
             people={people}
             me={me.id}
             held={held}
             stage={topic.stage}
-            settledCount={disagreements.filter((d) => d.resolved).length}
+            settled={settled.length > 0}
           />
           {topic.stage === 'extracting' ? (
             <ExtractForm paper={paper.id} me={me.id} />

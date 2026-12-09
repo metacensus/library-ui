@@ -3,7 +3,12 @@ import { Button } from '../../../input/Button.js'
 import { cn } from '../../../ground/cn.js'
 import { SplitView } from '../../../layout/app/SplitView.js'
 import { Excerpt } from '../../Excerpt.js'
-import { resolutionOf, type Evidence, type Place } from '../../model.js'
+import {
+  resolutionOf,
+  type Evidence,
+  type Place,
+  type Resolution,
+} from '../../model.js'
 import { Backlinks } from '../Backlinks.js'
 import { LayoutContext, type Layout, type Opening } from '../context.js'
 import type { SourceRefWords } from '../SourceRef.js'
@@ -18,6 +23,13 @@ import {
 } from './pane.js'
 import type { PdfMark } from './index.js'
 
+/** Where the reader found a place of the subject open. */
+export type ReviewLanding = {
+  subject: string
+  place: string
+  resolution: Resolution
+}
+
 type ReviewLayoutProps = SourceRefWords & {
   evidence: Evidence
   /** The work; its SourceRefs open here. */
@@ -29,6 +41,11 @@ type ReviewLayoutProps = SourceRefWords & {
   /** A subject, controlled when given, `undefined` too; with `onOpenChange`. */
   open?: string
   onOpenChange?: (subject: string) => void
+  /** Told where the paper's reader found the place the pane shows, once the
+   *  paper is read, so a list beside it can show the same landing. A place
+   *  whose paper cannot be read is not reported: the list keeps the declared
+   *  one. */
+  onLanded?: (landing: ReviewLanding) => void
   /** On its root, to size it. */
   className?: string
   /** The paper pane's name, and its Drawer's. */
@@ -58,6 +75,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
     storageKey,
     open,
     onOpenChange,
+    onLanded,
     className,
     paperLabel = 'The paper',
     hintLabel = 'Open an underlined reference to see where the paper says it.',
@@ -108,6 +126,18 @@ export function ReviewLayout(props: ReviewLayoutProps) {
       ? [{ id: place.id, anchor: place.anchor, label: position(place) }]
       : [],
   )
+
+  const told = useRef(onLanded)
+  told.current = onLanded
+  // Only once the reader has read the paper, or the place has no anchor to
+  // find: before, the resolution is the declared one.
+  const found =
+    current &&
+    (landed[current.id] !== undefined || current.anchor === undefined)
+  useEffect(() => {
+    if (subject && current && resolution && found)
+      told.current?.({ subject: subject.id, place: current.id, resolution })
+  }, [subject?.id, current?.id, resolution, found])
 
   const layout = useMemo<Layout>(
     () => ({
@@ -210,29 +240,27 @@ export function ReviewLayout(props: ReviewLayoutProps) {
 
   return (
     <LayoutContext value={layout}>
-      <div ref={root} className={cn('mc-review-layout', className)}>
-        {narrow ? (
-          <>
-            <section aria-label={label} tabIndex={0} className="mc-review-work">
-              {children}
-            </section>
-            <PaperDrawer
-              opener={opener}
-              onClose={() => setOpener(undefined)}
-              label={paperLabel}
-              closeLabel={closeLabel}
-            >
-              {paper}
-            </PaperDrawer>
-          </>
-        ) : (
-          <SplitView
-            start={children}
-            end={paper}
-            startLabel={label}
-            endLabel={paperLabel}
-            storageKey={storageKey}
-          />
+      <div
+        ref={root}
+        data-narrow={narrow || undefined}
+        className={cn('mc-review-layout', className)}
+      >
+        <SplitView
+          start={children}
+          end={narrow ? null : paper}
+          startLabel={label}
+          endLabel={paperLabel}
+          storageKey={storageKey}
+        />
+        {narrow && (
+          <PaperDrawer
+            opener={opener}
+            onClose={() => setOpener(undefined)}
+            label={paperLabel}
+            closeLabel={closeLabel}
+          >
+            {paper}
+          </PaperDrawer>
         )}
       </div>
     </LayoutContext>

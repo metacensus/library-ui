@@ -12,6 +12,7 @@ import {
   type Stage,
   type Stamp,
 } from '../../../server/model'
+import { nameOf } from '../../../server/people'
 import { resolveDisagreement } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 
@@ -30,7 +31,7 @@ export default function Disagreements({
   me,
   held,
   stage,
-  settledCount,
+  settled,
 }: {
   open: Disagreement[]
   reads: Extraction[]
@@ -39,13 +40,11 @@ export default function Disagreements({
   /** Unresolved disagreements across the whole topic. */
   held: number
   stage: Stage
-  /** Disagreements on this paper already settled. */
-  settledCount: number
+  settled: boolean
 }) {
   const resolve = useWrite((db, { id, value, by, at }: Kept) =>
     resolveDisagreement(db, id, { value, by, at }),
   )
-  const name = (id: Person['id']) => people.find((p) => p.id === id)!.name
   const pair = (d: Disagreement) =>
     d.extractions.map((id) => reads.find((x) => x.id === id)!) as [
       Extraction,
@@ -63,7 +62,7 @@ export default function Disagreements({
         <>
           {value}{' '}
           <span className="paper-by">
-            read by {name(value === a.value ? a.by : b.by)}
+            read by {nameOf(people, value === a.value ? a.by : b.by)}
           </span>
         </>
       ),
@@ -119,7 +118,7 @@ export default function Disagreements({
         />
       ) : (
         <p>
-          {settledCount
+          {settled
             ? 'Every disagreement on this paper is settled.'
             : 'No two readers differ on this paper.'}
         </p>

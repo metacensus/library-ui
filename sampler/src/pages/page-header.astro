@@ -2,6 +2,7 @@
 import { Button, Chip, Menu, PageHeader } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import { Check } from '../controls/IconButtons.tsx'
+import { RoutedPageHeader } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['PageHeader']
@@ -21,7 +22,7 @@ const items = [
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="title, level, breadcrumb, breadcrumbLabel, status, description, actions, className"
+  props="title, level, breadcrumb (href, label, linkProps), breadcrumbLabel, status, description, actions, className"
 >
   <Fragment slot="variants">
     <p class="note">Each is shown at level 2: this page's h1 is the element's name above.</p>
@@ -68,6 +69,9 @@ const items = [
           </Fragment>
         </PageHeader>
       </div>
+    </Example>
+    <Example id="router" title="With a router">
+      <div class="frame"><RoutedPageHeader client:load /></div>
     </Example>
   </Fragment>
   <Fragment slot="states">
