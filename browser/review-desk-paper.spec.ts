@@ -60,7 +60,7 @@ const inStage =
 const finder = (page: Page) =>
   page.getByRole('searchbox', { name: 'Find in this paper' })
 const section = (page: Page, name: string) =>
-  page.getByRole('group', { name, exact: true })
+  page.getByRole('region', { name, exact: true })
 
 test.describe('the paper screen', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))

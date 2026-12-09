@@ -16,12 +16,8 @@ const count = (page: Page, choice: string) =>
     .locator('dt', { hasText: new RegExp(`^${choice}$`) })
     .locator('xpath=following-sibling::dd')
 
-/** A vote's radio, by its place in the group: Firefox crashes in axe on a page
- *  whose radios were found by name (#426). */
 const choice = (page: Page, label: 'For' | 'Against' | 'Abstain') =>
-  screen(page, 'votes')
-    .getByRole('radio')
-    .nth(['For', 'Against', 'Abstain'].indexOf(label))
+  screen(page, 'votes').getByRole('radio', { name: label })
 
 const open = async (page: Page, path: string, id: string) => {
   await page.goto(`/app/#/topics/${path}`)
@@ -512,9 +508,6 @@ test.describe('Votes', () => {
     await expect(votes.getByRole('alert')).toContainText(
       'Your vote was not recorded',
     )
-    // Firefox crashes in axe while the radio holds focus. We guess the closed
-    // dialog handed it back (#426); #441 tracks the cause.
-    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()
