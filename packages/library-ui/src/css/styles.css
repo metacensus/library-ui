@@ -485,6 +485,7 @@
     display: block;
     height: 1.5rem;
     min-height: 24px;
+    aspect-ratio: 159 / 23;
   }
   /* The sentence is wider than the box and always laid out, so under large text it must not scroll the page. */
   .mc-footer {
@@ -493,6 +494,19 @@
   .mc-evidence-consensus-mark,
   .mc-evidence-consensus-wordmark {
     position: absolute;
+  }
+  /* Each box is a share of the lockup's viewBox, which test/evidence-consensus-css.test.mjs holds to marks/geometry. */
+  .mc-evidence-consensus-mark {
+    left: 0%;
+    top: 0%;
+    width: 16.981132%;
+    height: 97.826087%;
+  }
+  .mc-evidence-consensus-wordmark {
+    left: 21.657107%;
+    top: 0;
+    width: 78.342893%;
+    height: 100%;
   }
   .mc-evidence-consensus-mark > svg,
   .mc-evidence-consensus-wordmark > svg {
