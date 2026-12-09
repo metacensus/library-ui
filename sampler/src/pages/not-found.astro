@@ -9,13 +9,14 @@ export const rule =
   'NotFound is the page for an address that leads nowhere, with a way home; a block that failed to load is an ErrorState.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="homeHref; homeLinkProps; homeLabel; title; actions; children">
+<CataloguePage shows={shows} rule={rule} props="homeHref; homeLinkProps; homeLabel; title; level; actions; children">
   <Fragment slot="variants">
+    <p class="note">Each is shown at level 2: this page's h1 is the element's name above.</p>
     <Example id="plain" title="Default">
-      <NotFound />
+      <NotFound level={2} />
     </Example>
     <Example id="actions" title="With its own title, home and action">
-      <NotFound title="This paper is not here" homeHref="/pdf-reader" homeLabel="Go to the reader">
+      <NotFound level={2} title="This paper is not here" homeHref="/pdf-reader" homeLabel="Go to the reader">
         It was withdrawn, or its address is wrong.
         <Button slot="actions" variant="secondary" href="#actions">Search papers</Button>
       </NotFound>

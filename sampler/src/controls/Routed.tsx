@@ -66,7 +66,13 @@ export function RoutedPageHeader() {
 
 export function RoutedNotFound() {
   const { linkProps } = useRouter()
-  return <NotFound homeHref="?to=home" homeLinkProps={linkProps('?to=home')} />
+  return (
+    <NotFound
+      level={2}
+      homeHref="?to=home"
+      homeLinkProps={linkProps('?to=home')}
+    />
+  )
 }
 
 const SECTIONS = [
