@@ -9,18 +9,16 @@ import {
   formatRis,
   type Citation,
 } from '@metacensus/library-ui'
-import { configurePdf, ReadingLayout } from '@metacensus/library-ui/pdf'
+import { ReadingLayout } from '@metacensus/library-ui/pdf'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useHref } from '../../../href'
+import { useHref, useTopicTrail } from '../../../href'
 import Missing from '../../../Missing'
 import Screen from '../../../Screen'
 import { STAGES, type Person } from '../../../server/model'
 import { Held, publish } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { reportQuery, type Report as ReportData } from '../data/report'
-
-configurePdf({ assets: '/pdf-assets/' })
 
 const route = getRouteApi('/topics/$topic/report')
 
@@ -35,7 +33,6 @@ const surname = ({ name }: Person) => {
 const download = (text: string) =>
   `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`
 
-/** Why the report is, or is not, ready to publish; and the way to do it. */
 function Publishing({ report }: { report: ReportData }) {
   const href = useHref()
   const { topic, open, published, stage } = report
@@ -107,13 +104,10 @@ function Publishing({ report }: { report: ReportData }) {
   )
 }
 
-/** A topic's report: the question, the motion and its votes, what each paper
- *  found with a note on every claim that opens its places, and the protocol it
- *  followed. */
 export default function Report() {
   const { topic: id } = route.useParams()
   const href = useHref()
-  // Its loader has the report first.
+  const trail = useTopicTrail()
   const { data } = useSuspenseQuery(reportQuery(id))
   if (!data) return <Missing />
   const { topic, stage, evidence, votes, protocol, findings } = data
@@ -124,24 +118,22 @@ export default function Report() {
     publisher: 'Review desk',
     url: window.location.href,
   }
-  let note = 0
+  const notes = new Map<string, number>()
+  for (const { claims } of findings) {
+    for (const claim of claims) {
+      if (claim.cites) notes.set(claim.id, notes.size + 1)
+    }
+  }
   return (
     <Screen id="report">
       <PageHeader
-        breadcrumb={[
-          { href: href({ to: '/topics' }), label: 'Topics' },
-          {
-            href: href({ to: '/topics/$topic', params: { topic: id } }),
-            label: topic.title,
-          },
-        ]}
+        breadcrumb={trail(topic)}
         title="Report"
         status={
           <StatusChip tone={STAGES[stage].tone}>
             {STAGES[stage].label}
           </StatusChip>
         }
-        description={topic.title}
         actions={
           <Button
             variant="secondary"
@@ -163,16 +155,19 @@ export default function Report() {
           </p>
           <h2>What the papers found</h2>
           {findings.map(({ paper, claims }) => (
-            <div key={paper.id}>
-              <h3>{paper.title}</h3>
+            <section
+              key={paper.id}
+              aria-labelledby={`report-paper-${paper.id}`}
+            >
+              <h3 id={`report-paper-${paper.id}`}>{paper.title}</h3>
               {claims.length ? (
                 <p>
                   {claims.map((claim) => {
-                    note += claim.cites ? 1 : 0
+                    const note = notes.get(claim.id)
                     return (
                       <span key={claim.id}>
                         {claim.text}
-                        {claim.cites > 0 && (
+                        {note && (
                           <SourceRef
                             evidence={evidence}
                             subject={claim.id}
@@ -189,7 +184,7 @@ export default function Report() {
               ) : (
                 <p>Nothing has been extracted from this paper yet.</p>
               )}
-            </div>
+            </section>
           ))}
           {protocol && (
             <>

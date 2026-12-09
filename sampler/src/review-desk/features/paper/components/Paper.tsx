@@ -5,11 +5,11 @@ import {
   type Evidence,
   type Resolution,
 } from '@metacensus/library-ui'
-import { configurePdf, ReviewLayout } from '@metacensus/library-ui/pdf'
+import { ReviewLayout } from '@metacensus/library-ui/pdf'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { useHref } from '../../../href'
+import { useTopicTrail } from '../../../href'
 import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
 import { meQuery, peopleQuery } from '../../../server/people'
@@ -20,15 +20,13 @@ import ExtractForm from './ExtractForm'
 import './Paper.css'
 import Values from './Values'
 
-configurePdf({ assets: '/pdf-assets/' })
-
 const route = getRouteApi('/topics/$topic/papers/$paper')
 
 /** A paper's PDF beside what is read from it: the values with where each
  *  lands, the disagreements between readers, and a form to read another. */
 export default function Paper() {
   const params = route.useParams()
-  const href = useHref()
+  const trail = useTopicTrail()
   const { data } = useQuery(paperQuery(params.topic, params.paper))
   const { data: me } = useQuery(meQuery)
   const { data: people } = useQuery(peopleQuery)
@@ -61,13 +59,7 @@ export default function Paper() {
   return (
     <Screen id="paper">
       <PageHeader
-        breadcrumb={[
-          { href: href({ to: '/topics' }), label: 'Topics' },
-          {
-            href: href({ to: '/topics/$topic', params: { topic: topic.id } }),
-            label: topic.title,
-          },
-        ]}
+        breadcrumb={trail(topic)}
         title={paper.title}
         status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
         description={`${paper.cite}. Open a value to see where the paper says it.`}

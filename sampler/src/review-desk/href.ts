@@ -6,3 +6,14 @@ export function useHref() {
   return (to: ToOptions) =>
     router.history.createHref(router.buildLocation(to).href)
 }
+
+export function useTopicTrail() {
+  const href = useHref()
+  return (topic: { id: string; title: string }) => [
+    { href: href({ to: '/topics' }), label: 'Topics' },
+    {
+      href: href({ to: '/topics/$topic', params: { topic: topic.id } }),
+      label: topic.title,
+    },
+  ]
+}
