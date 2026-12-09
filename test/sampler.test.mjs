@@ -293,24 +293,43 @@ const sources = (dir) =>
     .map((file) => join(root, dir, file))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-/** The elements a source imports from either package, spelled as `published`
- *  spells them: `pdf/PdfReader` for a binding, `pdf.css` for a file. */
-function used(source) {
-  const elements = new Set()
-  for (const [, clause = '', specifier] of source.matchAll(
-    /\bimport\s+([^'"]*?\s+from\s+)?'(@metacensus\/library-ui(?:-astro)?(?:\/[^'?]*)?)/g,
+const OURS = String.raw`@metacensus\/library-ui(?:-astro)?(?:\/[^'"?]*)?`
+const USES = new RegExp(
+  String.raw`\b(import|export)\s+(type\s+)?(?:([^;'"]*?)\s+from\s+)?['"](${OURS})` +
+    String.raw`|\bimport\(\s*['"](${OURS})` +
+    String.raw`|@import\s+(?:url\()?['"](${OURS})`,
+  'g',
+)
+
+/** What a source takes from either package, spelled as `published` spells it:
+ *  `names` are bindings like `pdf/PdfReader` and files like `pdf.css`, and
+ *  `wholes` are the entries imported as a namespace or at run time. Comments
+ *  and type-only imports take nothing. */
+function used(text) {
+  const source = text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:'"\w])\/\/.*$/gm, '$1')
+  const names = new Set()
+  const wholes = new Set()
+  for (const [, , type, clause = '', from, dynamic, css] of source.matchAll(
+    USES,
   )) {
-    const sub = specifier.replace(/^@metacensus\/library-ui(?:-astro)?\/?/, '')
-    if (sub.includes('.')) elements.add(sub)
+    if (type) continue
+    const sub = (from ?? dynamic ?? css).replace(
+      /^@metacensus\/library-ui(?:-astro)?\/?/,
+      '',
+    )
+    if (sub.includes('.')) names.add(sub)
+    else if (dynamic || css || /\*\s*as\b/.test(clause)) wholes.add(sub)
     for (const binding of clause.match(/\{([^}]*)\}/)?.[1].split(',') ?? []) {
-      const bare = binding
-        .trim()
-        .replace(/^type\s+/, '')
-        .split(/\s+as\s+/)[0]
-      if (bare) elements.add(sub ? `${sub}/${bare}` : bare)
+      const bare = binding.trim()
+      if (!bare || /^type\s/.test(bare)) continue
+      names.add(
+        sub ? `${sub}/${bare.split(/\s+as\s+/)[0]}` : bare.split(/\s+as\s+/)[0],
+      )
     }
   }
-  return elements
+  return { names, wholes }
 }
 
 test('every exported element is used by Review desk or listed as catalog-only', async () => {
@@ -322,32 +341,40 @@ test('every exported element is used by Review desk or listed as catalog-only', 
     ).flat(),
   )
   const app = [
-    ...sources('sampler/src/review-desk'),
-    {
-      source: readFileSync(
-        join(root, 'sampler/src/pages/app/index.astro'),
-        'utf8',
+    ...[...sources('sampler/src/review-desk')].map(({ source }) => source),
+    ...readdirSync(join(root, 'sampler/src/review-desk'), { recursive: true })
+      .filter((file) => file.endsWith('.css'))
+      .map((file) =>
+        readFileSync(join(root, 'sampler/src/review-desk', file), 'utf8'),
       ),
-    },
-  ]
-  const imported = new Set(app.flatMap(({ source }) => [...used(source)]))
+    readFileSync(join(root, 'sampler/src/pages/app/index.astro'), 'utf8'),
+  ].map(used)
+  const entryOf = (name) => name.slice(0, Math.max(name.lastIndexOf('/'), 0))
+  const imported = (name) =>
+    app.some(
+      ({ names, wholes }) =>
+        names.has(name) || (!name.includes('.') && wholes.has(entryOf(name))),
+    )
   const catalogOnly = JSON.parse(
     readFileSync(join(root, 'sampler/src/catalog-only.json'), 'utf8'),
   )
 
   assert.deepEqual(
     [...exportedElements].filter(
-      (name) => !imported.has(name) && !(name in catalogOnly),
+      (name) => !imported(name) && !Object.hasOwn(catalogOnly, name),
     ),
     [],
     'exported elements neither the app imports nor the catalog-only list names',
   )
   assert.deepEqual(
-    Object.keys(catalogOnly).filter(
-      (name) => imported.has(name) || !exportedElements.has(name),
-    ),
+    Object.keys(catalogOnly).filter((name) => imported(name)),
     [],
-    'listed as catalog-only, yet the app imports it or it no longer exports',
+    'listed as catalog-only, yet the app imports it',
+  )
+  assert.deepEqual(
+    Object.keys(catalogOnly).filter((name) => !exportedElements.has(name)),
+    [],
+    'listed as catalog-only, yet no longer exported',
   )
   assert.deepEqual(
     Object.entries(catalogOnly)
