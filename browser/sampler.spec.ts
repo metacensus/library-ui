@@ -80,8 +80,7 @@ for (const [i, path] of pages.entries()) {
         ),
     ).toEqual([])
 
-    // The sampler has two surfaces, the catalogue and the app, and no banner
-    // to tell them apart.
+    // The two surfaces, the catalogue and the app, carry no mode banner.
     expect(await page.title()).toMatch(/^.+ · Sampler$/)
     await expect(
       page.getByRole('region', { name: 'Sampler mode' }),
@@ -106,11 +105,8 @@ for (const [i, path] of pages.entries()) {
           summaries.forEach((summary) => (summary as HTMLElement).click()),
         )
     const controls = page.locator('main [data-sweep]')
-    if (path === '/pdf-reader/') {
-      await expect(controls.first()).toBeVisible()
-    }
+    if (path === '/pdf-reader/') await expect(controls.first()).toBeVisible()
     const swept = await controls.all()
-    if (path === '/pdf-reader/') expect(swept).not.toHaveLength(0)
     for (const control of [undefined, ...swept]) {
       await control?.check()
       await unfold()
@@ -122,16 +118,16 @@ for (const [i, path] of pages.entries()) {
   })
 }
 
-// The sampler has two surfaces, and neither is a page of the other's modes.
 test('no built page is under /apps/ or /sketches/', () => {
   expect(pages.filter((path) => /^\/(apps|sketches)\//.test(path))).toEqual([])
 })
 
 test('/ links Review desk at /app/', async ({ page }) => {
   await page.goto('/')
-  await expect(
-    page.getByRole('link', { name: 'Review desk', exact: false }),
-  ).toHaveAttribute('href', '/app/')
+  await expect(page.getByRole('link', { name: 'Review desk' })).toHaveAttribute(
+    'href',
+    '/app/',
+  )
 })
 
 // One page of the catalogue, the home page and the frames, apart from the

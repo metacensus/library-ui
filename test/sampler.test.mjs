@@ -293,8 +293,7 @@ const sources = (dir) =>
     .map((file) => join(root, dir, file))
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-/** App components Review desk does not compose yet; the Measure replaces the
- *  list with its catalog-only list, each with its reason. */
+/** App components Review desk does not compose yet. */
 const NOT_COMPOSED = new Set([
   'Backlinks',
   'Drawer',
