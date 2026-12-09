@@ -6,7 +6,8 @@ import { LoadingState } from '@metacensus/library-ui'
 import { expectSaidInWords } from './rules/words'
 import type { RefObject } from 'react'
 
-/** Compile-only: `ref` is typed for Notice's div, which ErrorState is. */
+/** Compile-only: `ref` is typed for Notice's div. (ErrorState's `ref` is not
+ *  tested here.) */
 export function typeChecks(ui: typeof window.harness.ui) {
   const divRef = { current: null } as RefObject<HTMLDivElement | null>
   ui.Notice({ ref: divRef, children: 'Saved.' })

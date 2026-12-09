@@ -36,7 +36,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
-  cancelLabel = confirmLabel ? 'Cancel' : 'Close',
+  cancelLabel = confirmLabel !== undefined ? 'Cancel' : 'Close',
   danger = false,
   onConfirm,
   onCancel,
@@ -65,7 +65,7 @@ export function ConfirmDialog({
         <Button variant="secondary" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        {confirmLabel && (
+        {confirmLabel !== undefined && (
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
             {confirmLabel}
           </Button>
