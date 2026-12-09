@@ -41,7 +41,7 @@ type SourceRefProps = SourceRefWords & {
   onOpen?: (subject: string) => void
   /** A link in place of a button. */
   href?: string
-  /** A client router's props for the link, spread first so `href` wins. */
+  /** Read only with `href`. */
   linkProps?: LinkProps
 } & (
     | { look?: 'words'; label?: never }

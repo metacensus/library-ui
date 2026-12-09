@@ -18,8 +18,6 @@ import { keptRead, stageOf, tally } from '../../../server/rules'
 
 type PaperFile = NonNullable<Awaited<ReturnType<typeof paperFile>>>
 
-/** What a paper's field stands on, by the reads it has and how its
- *  disagreements stand. */
 type Standing = {
   /** The reads a claim cites: all of the field's while it has an open
    *  disagreement or none, else only the read its resolution kept. */
@@ -36,7 +34,6 @@ type Records = {
   people: Person[]
   papers: Paper[]
   extractions: Extraction[]
-  /** What stands for a paper's field. */
   standing: (paper: Paper['id'], field: Field) => Standing
   disagreements: Db['disagreements']
   protocol: ProtocolVersion | undefined
@@ -168,13 +165,13 @@ function reportOf(
     const file = files.get(paper.id)
     const claims: Claim[] = []
     for (const [name, [fields, sentence]] of Object.entries(CLAIMS)) {
-      const stands = fields.map((f) => standing(paper.id, f))
-      const found = stands.map(({ cited }) => cited)
+      const stands = new Map(fields.map((f) => [f, standing(paper.id, f)]))
+      const found = [...stands.values()].map(({ cited }) => cited)
       if (found.some((read) => read.length === 0)) continue
-      const disputed = stands.some(({ held }) => held)
+      const disputed = [...stands.values()].some(({ held }) => held)
       const id = `${paper.id}:${name}`
       const text =
-        sentence(paper.cite, (f) => standing(paper.id, f).value) +
+        sentence(paper.cite, (f) => stands.get(f)!.value) +
         (disputed ? ' The extractors have not settled every value.' : '')
       subjects.push({ id, text })
       const placed = new Set<string>()

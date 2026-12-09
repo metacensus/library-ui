@@ -479,10 +479,10 @@ test('an invitation adds a person once by their email, and notices are set as ch
     id: `pe-${db.people.length + 1}`,
   })
   assert.throws(() => invite(invited, person), Held)
-  assert.deepEqual(setNotify(db, ['votes', 'votes', 'stages']).notify, [
-    'votes',
-    'stages',
-  ])
+  assert.deepEqual(
+    setNotify(db, ['threads', 'threads', 'disagreements']).notify,
+    ['threads', 'disagreements'],
+  )
 })
 
 /** A store over a Map, which records each delay it waits. */
@@ -505,7 +505,7 @@ test('the store seeds once under its versioned key, keeps what a write saves, an
   assert.match(RECORDS, /:v\d+$/)
   const topics = await store.read((db) => db.topics.length)
   assert.equal(JSON.parse(items.get(RECORDS)).topics.length, topics)
-  const notify = ['stages']
+  const notify = ['disagreements']
   await store.write((db) => setNotify(db, notify))
   assert.deepEqual(await store.read((db) => db.notify), notify)
   const before = items.get(RECORDS)
@@ -582,8 +582,8 @@ test('every query key starts with review-desk, and a write refreshes each desk q
     },
     (d, notify) => setNotify(d, notify),
   )
-  await options.mutationFn(['votes'])
-  assert.deepEqual(written[0].notify, ['votes'])
+  await options.mutationFn(['threads'])
+  assert.deepEqual(written[0].notify, ['threads'])
   await options.onSuccess()
   for (const k of desk) {
     assert.equal(queryClient.getQueryState(k).isInvalidated, true, k.join())

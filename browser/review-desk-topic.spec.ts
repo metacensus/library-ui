@@ -8,6 +8,13 @@ import {
   settled,
 } from './review-desk'
 
+declare global {
+  interface Window {
+    kept: boolean
+    routed: string[]
+  }
+}
+
 test.use({ baseURL })
 test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
@@ -113,14 +120,13 @@ test.describe('Summary', () => {
     // The router takes a click by preventing the anchor's own navigation,
     // which is read once the click has gone through every handler.
     await page.evaluate(() => {
-      const w = window as unknown as { kept: boolean; routed: string[] }
-      w.kept = true
-      w.routed = []
+      window.kept = true
+      window.routed = []
       addEventListener(
         'click',
         (e) => {
           const name = (e.target as Element).closest('a')?.textContent
-          setTimeout(() => w.routed.push(`${name}: ${e.defaultPrevented}`))
+          setTimeout(() => window.routed.push(`${name}: ${e.defaultPrevented}`))
         },
         true,
       )
@@ -139,10 +145,10 @@ test.describe('Summary', () => {
     await expect(screen(page, 'votes')).toBeVisible()
     await rail.click()
     await expect(screen(page, 'people')).toBeVisible()
-    const { kept, routed: taken } = await page.evaluate(() => {
-      const w = window as unknown as { kept: boolean; routed: string[] }
-      return { kept: w.kept, routed: w.routed }
-    })
+    const { kept, routed: taken } = await page.evaluate(() => ({
+      kept: window.kept,
+      routed: window.routed,
+    }))
     expect(kept).toBe(true)
     expect(taken).toEqual(['2.9: true', 'Votes: true', 'People: true'])
   })

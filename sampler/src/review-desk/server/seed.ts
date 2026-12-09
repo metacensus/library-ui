@@ -17,14 +17,14 @@ import type {
 
 const GIVEN = ['Ada', 'Bram', 'Cleo', 'Dev', 'Esme', 'Farid', 'Greta', 'Hugo']
 const FAMILY = ['Example', 'Sample', 'Placeholder', 'Specimen', 'Fixture']
-const ROLES: Person['role'][] = [
+export const ROLES: Person['role'][] = [
   'Lead reviewer',
   'Extractor',
   'Extractor',
   'Methodologist',
   'Statistician',
 ]
-const FLAVORS = ['quantitative', 'engineering', 'both'] as const
+export const FLAVORS = ['quantitative', 'engineering', 'both'] as const
 const INTERVENTIONS = [
   'Early mobilisation',
   'Text-message reminders',

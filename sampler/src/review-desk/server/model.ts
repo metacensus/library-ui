@@ -117,7 +117,8 @@ export type ProtocolVersion = Stamp & {
 }
 
 /** What the desk toasts when it happens. */
-export type Notify = 'threads' | 'disagreements'
+export const NOTIFY = ['threads', 'disagreements'] as const
+export type Notify = (typeof NOTIFY)[number]
 
 export type Db = {
   me: Person['id']

@@ -81,6 +81,24 @@ test.describe('the report', () => {
     ).toBeVisible()
   })
 
+  test('reached from a thread in History, cites the report’s own address, which opens it', async ({
+    page,
+  }) => {
+    await page.goto(`/app/#/topics/${held}/history?thread=${held}-th-1`)
+    await page.getByRole('link', { name: 'Report', exact: true }).click()
+    await expect(screen(page, 'report')).toBeVisible()
+    await page.getByRole('button', { name: 'Cite this page' }).click()
+    const href = await page
+      .getByRole('link', { name: 'Download RIS' })
+      .getAttribute('href')
+    const ris = decodeURIComponent(href!.slice(href!.indexOf(',') + 1))
+    const address = /^UR {2}- (.*)$/m.exec(ris)![1]!.trim()
+    expect(address).toMatch(/#\/topics\/t-1\/report$/)
+    expect(address).not.toContain('thread=')
+    await page.goto(address)
+    await expect(screen(page, 'report')).toBeVisible()
+  })
+
   test('on a signed-off topic stays held until the disagreement is settled in the paper, then publishes', async ({
     page,
   }) => {

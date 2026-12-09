@@ -278,6 +278,51 @@ test.describe('the paper screen when its first request fails', () => {
   })
 })
 
+test.describe('keeping a read another hand has settled', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('keeping a read another hand has already settled is refused, says why, and leaves their read standing', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('signed-off')))
+    await expect(screen(page, 'paper')).toBeVisible()
+    await settled(page)
+    // Another tab settles it, keeping the second read.
+    const second = await page.evaluate(() => {
+      const key = 'review-desk:records:v2'
+      const db = JSON.parse(sessionStorage.getItem(key)!)
+      const paper = location.hash.split('/').pop()
+      const open = db.disagreements.find(
+        (d: { paper: string; resolved?: unknown }) =>
+          d.paper === paper && !d.resolved,
+      )
+      const read = db.extractions.find(
+        (x: { id: string }) => x.id === open.extractions[1],
+      )
+      open.resolved = {
+        by: db.me,
+        at: new Date().toISOString(),
+        value: read.value,
+      }
+      sessionStorage.setItem(key, JSON.stringify(db))
+      return read.value as string
+    })
+    await section(page, 'Disagreements')
+      .getByRole('group', { name: 'Keep for Participants' })
+      .getByText('Keep the first')
+      .click()
+    await expect(
+      section(page, 'Disagreements')
+        .getByRole('alert')
+        .filter({ hasText: 'not saved' }),
+    ).toContainText('The choice was not saved: The disagreement is resolved.')
+    const db = await records(page)
+    const kept = db.disagreements.filter((d) => d.resolved)
+    expect(kept).toHaveLength(1)
+    expect(kept[0]!.resolved!.value).toBe(second)
+  })
+})
+
 test.describe('resolving a disagreement while the server is slow', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
