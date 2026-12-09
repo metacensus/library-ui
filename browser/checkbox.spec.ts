@@ -31,7 +31,6 @@ const metrics = (page: Page) =>
     }
   })
 
-/** One word, so the only way for the label to fit is to break inside it. */
 const word = 'Averyveryveryverylongnamewithnospacestobreakat'
 const long =
   'A label much longer than the narrow container it sits in, which wraps'

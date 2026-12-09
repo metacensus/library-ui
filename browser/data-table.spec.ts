@@ -349,7 +349,6 @@ test('a sort from a panel or a header returns to the first page and reports it',
 }) => {
   await mount(page, { columns: panelColumns }, ['page'])
   const next = page.getByRole('button', { name: 'Next page' })
-  const last = async () => (await calls(page)).at(-1)
   for (const sortBy of [
     async () => {
       await columnButton(page, 'Country').click()
@@ -363,8 +362,10 @@ test('a sort from a panel or a header returns to the first page and reports it',
     await expect(status(page)).toHaveText('Rows 21–30 of 30')
     await sortBy()
     await expect(status(page)).toHaveText('Rows 1–10 of 30')
-    expect(await last()).toEqual(['page', 0])
-    expect(await calls(page)).toContainEqual(['sort', expect.anything()])
+    expect((await calls(page)).slice(-2)).toEqual([
+      ['sort', expect.anything()],
+      ['page', 0],
+    ])
   }
 })
 
@@ -562,6 +563,9 @@ const reach = async (page: Page, name: string) => {
     .locator('[role="gridcell"], [role="rowheader"]')
     .nth(at)
     .click()
+  // WebKit focuses the cell after the click returns: an arrow sent before
+  // then moves nothing.
+  await expect(grid(page).locator('tbody :focus')).toHaveCount(1)
   await page.keyboard.press('ArrowUp')
   await expect(columnButton(page, name)).toBeFocused()
 }

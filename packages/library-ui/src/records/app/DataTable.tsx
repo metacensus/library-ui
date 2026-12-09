@@ -265,7 +265,6 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const toFirst = () => {
     if (page !== 0) setPage(0)
   }
-  // A sort asks for the top of the new order, not an offset into it.
   const sortTo = (next: DataTableSort | undefined) => {
     setSort(next)
     toFirst()
