@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectRingInside } from './rules/ring'
 
 /** Mounts a SplitView `width` wide and 20rem tall, under `storageKey`, at a
  *  default share of 0.45, each pane holding more lines than it shows. */
@@ -285,3 +286,44 @@ for (const width of ['50rem', '30rem']) {
     }
   })
 }
+
+test('a full-width field and an edge-flush button keep their whole focus ring inside a pane, at a 12px root font', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '12px'
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          'div',
+          { style: { width: '50rem', height: '20rem' } },
+          h(ui.SplitView, {
+            start: [
+              h(ui.Field, {
+                key: 'f',
+                children: [
+                  h(ui.Label, { key: 'l' }, 'Name'),
+                  h(ui.Input, { key: 'i' }),
+                ],
+              }),
+              h(ui.Button, { key: 'b' }, 'Save'),
+            ],
+            end: h('p', null, 'Paper'),
+            startLabel: 'The task',
+            endLabel: 'The paper',
+            storageKey: 'ring',
+          }),
+        ),
+      ),
+    )
+  })
+  const start = region(page, 'The task')
+  for (const control of [
+    start.getByRole('textbox', { name: 'Name' }),
+    start.getByRole('button', { name: 'Save' }),
+  ])
+    await expectRingInside(control, '.mc-split-pane')
+})

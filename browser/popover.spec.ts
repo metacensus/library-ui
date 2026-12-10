@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectRingInside } from './rules/ring'
 
 type Mount = {
   /** Draws the trigger as an icon; give it a `label`. */
@@ -248,3 +249,38 @@ for (const scheme of ['light', 'dark'] as const)
     await trigger(page).click()
     await expectFloats(page.locator('.mc-popover'), scheme)
   })
+
+test('a full-width field and an edge-flush button keep their whole focus ring inside the panel, at a 12px root font', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '12px'
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'About',
+          children: [
+            h(ui.Field, {
+              key: 'f',
+              children: [
+                h(ui.Label, { key: 'l' }, 'Name'),
+                h(ui.Input, { key: 'i' }),
+              ],
+            }),
+            h(ui.Button, { key: 'b' }, 'Save'),
+          ],
+        }),
+      ),
+    )
+  })
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  for (const control of [
+    dialog(page).getByRole('textbox', { name: 'Name' }),
+    dialog(page).getByRole('button', { name: 'Save' }),
+  ])
+    await expectRingInside(control, '.mc-popover')
+})

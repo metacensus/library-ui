@@ -288,15 +288,22 @@ test('while busy Escape is held after the focused control goes disabled', async 
 const sampler = Number(process.env.HARNESS_PORT ?? 5919) + 2
 
 for (const scheme of ['light', 'dark'] as const)
-  for (const width of [375, 1280])
-    test(`a full-width field and an edge-flush button keep their whole focus ring inside the body in ${scheme} at ${width}px`, async ({
+  for (const [width, root] of [
+    [375, 16],
+    [1280, 16],
+    [1280, 12],
+  ] as const)
+    test(`a full-width field and an edge-flush button keep their whole focus ring inside the body in ${scheme} at ${width}px with a ${root}px root font`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`http://localhost:${sampler}/dialog/`)
       await page.evaluate(
-        (s) => document.documentElement.classList.add(s),
-        scheme,
+        ([s, root]) => {
+          document.documentElement.classList.add(s as string)
+          document.documentElement.style.fontSize = `${root}px`
+        },
+        [scheme, root],
       )
       await page
         .locator('#edges')

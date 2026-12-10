@@ -43,6 +43,10 @@ async function mount(page: Page, opts: { display?: boolean } = {}) {
             )
         }
       }
+      const Toaster = () => {
+        window.toast = ui.useToast()
+        return null
+      }
       return mount(
         h(
           'main',
@@ -57,14 +61,7 @@ async function mount(page: Page, opts: { display?: boolean } = {}) {
               null,
               h(
                 'nav',
-                {
-                  'aria-label': 'Steps',
-                  style: {
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '0.75rem 1rem',
-                  },
-                },
+                { 'aria-label': 'Steps' },
                 ...['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map((s) =>
                   h(ui.Button, { key: s, variant: 'secondary' }, `Step ${s}`),
                 ),
@@ -88,11 +85,27 @@ async function mount(page: Page, opts: { display?: boolean } = {}) {
           ),
           h('a', { href: '#after' }, 'After'),
           display && h(ui.DisplayControls),
+          display &&
+            h(ui.CiteThisPage, {
+              citation: {
+                title: 'A page',
+                authors: ['Doe, Jane'],
+                date: '2026-11-10',
+                publisher: 'MetaCensus',
+                url: 'https://metacensus.org/c/abc',
+              },
+              risHref: '/a.ris',
+              bibHref: '/a.bib',
+            }),
+          display && h(ui.CreateButton, { label: 'New', href: '/new' }),
+          display && h(ui.ToastProvider, null, h(Toaster)),
         ),
       )
     },
     { ...opts, count: CONTROLS },
   )
+  if (opts.display)
+    await page.evaluate(() => window.toast.show({ id: 'lift', title: 'Saved' }))
   // The bars publish their heights once the observer first reports.
   await page.waitForFunction(() =>
     ['top', 'bottom'].every((side) =>
@@ -332,19 +345,50 @@ test('unmounting removes both variables', async ({ page }) => {
   await expect.poll(read).toEqual(['', ''])
 })
 
-test('a float rises above the bottom bar', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await mount(page, { display: true })
-  await page.evaluate(() => scrollTo(0, 400))
-  const got = await page.evaluate(() => ({
-    float: document.querySelector('.mc-display')!.getBoundingClientRect()
-      .bottom,
-    bar: document
-      .querySelector('.mc-sticky-bar-bottom')!
-      .getBoundingClientRect().top,
-  }))
-  expect(got.float).toBeLessThanOrEqual(got.bar)
+test('the steps of a nav in a bar do not touch', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await mount(page)
+  const boxes = await page
+    .locator('.mc-sticky-bar-top nav button')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      }),
+    )
+  expect(boxes).toHaveLength(6)
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) {
+      const apartX = Math.max(b.left - a.right, a.left - b.right)
+      const apartY = Math.max(b.top - a.bottom, a.top - b.bottom)
+      expect(Math.max(apartX, apartY)).toBeGreaterThanOrEqual(11)
+    }
 })
+
+for (const [name, surface] of [
+  ['DisplayControls', '.mc-display'],
+  ['CiteThisPage', '.mc-cite'],
+  ['CreateButton', '.mc-create-button-action'],
+  ['a toast', '.mc-toasts'],
+] as const)
+  test(`${name} rises above the bottom bar`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await mount(page, { display: true })
+    await page.evaluate(() => scrollTo(0, 400))
+    const toast = page.locator('.mc-toast-title')
+    if (surface === '.mc-toasts') await expect(toast).toBeVisible()
+    const got = await page.evaluate((surface) => {
+      const el = document.querySelector(surface)!
+      const kid = el.firstElementChild ?? el
+      return {
+        float: kid.getBoundingClientRect().bottom,
+        bar: document
+          .querySelector('.mc-sticky-bar-bottom')!
+          .getBoundingClientRect().top,
+      }
+    }, surface)
+    expect(got.float).toBeLessThanOrEqual(got.bar)
+  })
 
 for (const scheme of ['light', 'dark'] as const)
   test(`axe finds no violation in ${scheme}`, async ({ page }) => {
