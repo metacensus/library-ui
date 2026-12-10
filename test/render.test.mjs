@@ -3181,7 +3181,7 @@ test('an inverse Button is white on Purple ink, 3:1 on Purple and night, label 4
   const reads = [
     /background:\s*([^;]+);/.exec(rule)[1],
     /color:\s*([^;]+);/.exec(rule)[1],
-    /\.mc-button-inverse:hover:not\(:disabled\) \{[^}]*background:\s*([^;]+);/.exec(
+    /\.mc-button-inverse:hover:not\(:disabled, \[aria-disabled=.true.\]\) \{[^}]*background:\s*([^;]+);/.exec(
       styles,
     )[1],
     /\.mc-button-inverse:focus-visible \{[^}]*outline-color:\s*([^;]+);/.exec(

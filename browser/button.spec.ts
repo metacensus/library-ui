@@ -110,3 +110,57 @@ test('the buttons have no accessibility violations in light and dark', async ({
     ).toEqual([])
   }
 })
+
+test('an aria-disabled button looks like a disabled one, at rest and on hover, in every variant', async ({
+  page,
+}) => {
+  const variants = [...actions, 'inverse'] as const
+  await page.evaluate((variants) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Unavailable'),
+        ...variants.flatMap((variant) => [
+          h(ui.Button, { variant, disabled: true }, `${variant} disabled`),
+          h(ui.Button, { variant, 'aria-disabled': true }, `${variant} aria`),
+        ]),
+        h(ui.IconButton, {
+          icon: h(ui.CloseIcon),
+          label: 'icon disabled',
+          variant: 'text',
+          disabled: true,
+        }),
+        h(ui.IconButton, {
+          icon: h(ui.CloseIcon),
+          label: 'icon aria',
+          variant: 'text',
+          'aria-disabled': true,
+        }),
+      ),
+    )
+  }, variants)
+  const look = (name: string) =>
+    page.getByRole('button', { name, exact: true }).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.backgroundColor, s.opacity, s.cursor, s.textDecorationLine]
+    })
+  const pairs: [string, string][] = [
+    ...variants.map((v): [string, string] => [`${v} disabled`, `${v} aria`]),
+    ['icon disabled', 'icon aria'],
+  ]
+  for (const [disabled, aria] of pairs) {
+    expect(await look(aria), `${aria} at rest`).toEqual(await look(disabled))
+    // Use the page's own pointer: a disabled button takes no hover in Playwright's check.
+    const rest = await look(aria)
+    await page.getByRole('button', { name: aria, exact: true }).hover({
+      force: true,
+    })
+    expect(await look(aria), `${aria} on hover`).toEqual(rest)
+    await page.getByRole('button', { name: disabled, exact: true }).hover({
+      force: true,
+    })
+    expect(await look(disabled), `${disabled} on hover`).toEqual(rest)
+  }
+})
