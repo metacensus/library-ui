@@ -90,5 +90,6 @@
   "cn": "Joins class names for a consumer's own elements; the desk's styles are in its own sheets.",
   "useStill": "Whether animations are stopped, for the elements that play them; the desk plays none.",
   "useTheme": "Reads and sets the theme; the desk takes its theme from DisplayChoices.",
+  "StickyBar": "Not composed yet: no desk screen is a long form with steps at its top or actions at its foot.",
   "Tooltip": "Not composed yet: no desk control is an icon alone that needs a name on hover."
 }

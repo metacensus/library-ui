@@ -166,6 +166,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   DisplayChoices: 'layout',
   DisplayControls: 'layout',
   SplitView: 'layout',
+  StickyBar: 'layout',
   Tabs: 'layout',
 
   DescriptionList: 'records',
