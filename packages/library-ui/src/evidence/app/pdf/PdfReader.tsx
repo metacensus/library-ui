@@ -201,6 +201,8 @@ export function PdfReader({
 
   const go = (page: number, mark?: string, anchor?: PdfAnchor) => {
     if (!loaded || !fetch) return
+    // A scroll not yet followed came first, so it must not supersede this.
+    follow()
     const n = Math.min(loaded.document.numPages, Math.max(1, page))
     fetch(n)
     wanted.current = { page: n, mark, anchor }
@@ -520,7 +522,13 @@ function useRoving(
 
   return {
     isStop: (id, page) => id === stop?.id && page === stop.page,
-    focused: setFocused,
+    // The reader shows a focused mark itself: WebKit reveals one a task
+    // later, and not at all if a script scrolls first, as restoring the
+    // place does when a page lands.
+    focused: (id, page) => {
+      setFocused(id)
+      if (!inside(markOn(page, id), box!)) go(page, id)
+    },
     move: (from, key) => {
       const to = step(
         key,
@@ -538,6 +546,18 @@ function useRoving(
       return true
     },
   }
+}
+
+/** Whether all of `element` shows in `box`. */
+function inside(element: Element, box: Element) {
+  const shown = element.getBoundingClientRect()
+  const view = box.getBoundingClientRect()
+  return (
+    shown.top >= view.top &&
+    shown.bottom <= view.bottom &&
+    shown.left >= view.left &&
+    shown.right <= view.right
+  )
 }
 
 /** Where the view goes for `goal`: a mark's or a match's centre to the

@@ -644,6 +644,36 @@ test('one tab stop covers every page, and arrows cross pages in reading order', 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
+test('a mark focused by Tab or an arrow shows though a scroll lands first', async ({
+  page,
+}) => {
+  await show(page, { ...thousand, marks: await crossMarks() })
+  await expect(page.locator('[data-mark="1"]')).toHaveCount(2)
+  // WebKit reveals a focused element a task later, and not at all if a
+  // script scrolls before then, as the reader does when a page lands.
+  await page
+    .locator('.mc-pdf-scroll')
+    .evaluate((view) =>
+      view.addEventListener('focusin', () =>
+        setTimeout(() => view.scrollTo(view.scrollLeft, view.scrollTop + 0.9)),
+      ),
+    )
+  const one = page.locator('[data-mark="1"]:focus')
+  const tabIn = async () => {
+    await page.locator('.mc-pdf-scroll').focus()
+    await page.keyboard.press('Tab')
+  }
+
+  await tabIn()
+  await page.keyboard.press('End')
+  await expect(page.locator('[data-mark="1000b"]:focus')).toBeInViewport()
+  await page.keyboard.press('Home')
+  await expect(one).toBeInViewport()
+  await scrollTo(page, 300, 0.5)
+  await tabIn()
+  await expect(one).toBeInViewport()
+})
+
 test('a scroll drops an arrow move still waiting for its page', async ({
   page,
 }) => {
