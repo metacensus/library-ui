@@ -328,7 +328,8 @@ test('unmounting removes both variables', async ({ page }) => {
     ])
   expect((await read()).every(Boolean)).toBe(true)
   await page.evaluate(() => window.harness.mount(null))
-  expect(await read()).toEqual(['', ''])
+  // React commits the unmount, and runs the bars' cleanup, on its own time.
+  await expect.poll(read).toEqual(['', ''])
 })
 
 test('a float rises above the bottom bar', async ({ page }) => {
