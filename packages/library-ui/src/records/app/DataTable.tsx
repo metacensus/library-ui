@@ -330,8 +330,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
       Object.fromEntries(
         Object.entries(held).filter(([k]) => !gone.includes(k)),
       )
-    if (gone.some((k) => facets[k]?.length)) setFacets(without(facets))
-    if (gone.some((k) => texts[k])) setTexts(without(texts))
+    const facetGone = gone.some((k) => facets[k]?.length)
+    const textGone = gone.some((k) => texts[k])
+    if (facetGone) setFacets(without(facets))
+    if (textGone) setTexts(without(texts))
+    if (facetGone || textGone) toFirst()
   }
   const turn = (to: number, can: boolean) => ({
     'aria-disabled': !can || undefined,

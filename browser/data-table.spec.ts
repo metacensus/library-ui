@@ -871,7 +871,7 @@ test('axe passes in light and dark with a column panel open, rows selected, and 
     columns: described,
     selectable: true,
     defaultSelected: [0],
-    defaultFacets: { country: ['Chile'] },
+    facets: { country: ['Chile'] },
   })
   await schemes(page, (scheme) => axe(page, scheme))
 })
@@ -1076,6 +1076,57 @@ test('hiding a filtered column clears its filter; a filter given for a hidden co
   await filter(page).fill('zzz')
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(status(page)).toHaveText('Rows 1–10 of 30')
+})
+
+const reported = async (page: Page) =>
+  (await calls(page)).filter((c) => c[0] !== 'columns')
+
+test('hiding a filtered column returns to the first page and reports it after the cleared filter; hiding an unfiltered one keeps the page', async ({
+  page,
+}) => {
+  const next = page.getByRole('button', { name: 'Next page' })
+  await mount(page, { columns: panelColumns }, ['page', 'texts'])
+  await columnButton(page, 'Name').click()
+  await panel(page, 'Name')
+    .getByRole('searchbox', { name: 'Contains' })
+    .fill('Wave 1')
+  await dismiss(page)
+  await next.click()
+  await expect(status(page)).toHaveText('Rows 11–11 of 11')
+  await columnsTrigger(page).click()
+  await item(page, 'Year').click()
+  await page.keyboard.press('Escape')
+  await expect(status(page)).toHaveText('Rows 11–11 of 11')
+  await columnsTrigger(page).click()
+  await item(page, 'Name').click()
+  await page.keyboard.press('Escape')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  expect((await calls(page)).slice(-2)).toEqual([
+    ['texts', {}],
+    ['page', 0],
+  ])
+  await mount(
+    page,
+    {
+      rows: rows.slice(0, 10),
+      total: 30,
+      columns: panelColumns,
+      page: 1,
+      facets: { country: ['Chile'] },
+    },
+    ['page', 'facets'],
+  )
+  await columnsTrigger(page).click()
+  await item(page, 'Year').click()
+  await page.keyboard.press('Escape')
+  expect(await reported(page)).toEqual([])
+  await columnsTrigger(page).click()
+  await item(page, 'Country').click()
+  await page.keyboard.press('Escape')
+  expect(await reported(page)).toEqual([
+    ['facets', {}],
+    ['page', 0],
+  ])
 })
 
 test('a described header exposes its text as its button’s description, dotted, and opens it at the top of its panel', async ({
