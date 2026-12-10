@@ -557,15 +557,15 @@ const reach = async (page: Page, name: string) => {
     (ths, name) => ths.findIndex((th) => th.textContent!.startsWith(name)),
     name,
   )
-  await grid(page)
+  const cell = grid(page)
     .locator('tbody tr')
     .first()
     .locator('[role="gridcell"], [role="rowheader"]')
     .nth(at)
-    .click()
-  // WebKit focuses the cell after the click returns: an arrow sent before
-  // then moves nothing.
-  await expect(grid(page).locator('tbody :focus')).toHaveCount(1)
+  await cell.click()
+  // WebKit focuses the cell after the click returns, and the row may hold
+  // focus until then: an arrow sent from the row moves no header into focus.
+  await expect(cell).toBeFocused()
   await page.keyboard.press('ArrowUp')
   await expect(columnButton(page, name)).toBeFocused()
 }
