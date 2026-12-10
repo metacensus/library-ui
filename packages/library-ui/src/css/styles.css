@@ -355,7 +355,8 @@
 
   /* Tabs. Both bars scroll themselves when they outgrow their row, so each
      rings a focused tab inside it, and each marks the current or chosen tab
-     with the accent ink and a 3px bar. Link mode, and SectionShell's links:
+     with the accent ink and a bar, 3px in the primary tier and 2px in the
+     secondary. Link mode, and SectionShell's links:
      an unframed bar, since the whole page below is what changes. */
   .mc-tab-links {
     display: flex;
@@ -1714,12 +1715,13 @@
     font-size: 1.25rem;
   }
   /* The padding and the negative margin cancel, so the body's scrolling box
-     reaches 0.25rem past its content: the widest focus ring, a Button's 4px,
-     is not clipped. */
+     reaches 4px past its content: the widest focus ring, a 2px outline at a
+     2px offset, is not clipped. In px, since a ring does not scale with the
+     root font. */
   .mc-dialog-body {
     min-height: 0;
-    margin: -0.25rem;
-    padding: 0.25rem;
+    margin: -4px;
+    padding: 4px;
     overflow: auto;
   }
   /* ConfirmDialog: the question's two buttons, the step last. */
@@ -1899,7 +1901,10 @@
     grid-template-rows: minmax(0, 1fr);
     block-size: 100%;
   }
+  /* No negative margin here: it would widen the pane past its track. */
   .mc-split-pane {
+    box-sizing: border-box;
+    padding: 4px;
     overflow: auto;
   }
   .mc-split-pane:focus-visible,
@@ -2836,6 +2841,12 @@
     inset-block-end: 0;
     padding-block: 1.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-block-start: 1px solid var(--mc-hairline);
+  }
+  /* A nav of steps lays out as the bar does. */
+  .mc-sticky-bar > nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: inherit;
   }
   /* The 0.25rem is room for the focus ring. */
   :root:has(.mc-sticky-bar) {

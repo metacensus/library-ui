@@ -577,10 +577,7 @@ const tabTo = async (page: Page, target: Locator) => {
   }
   await expect(target).toBeFocused()
 }
-/** Closes the open panel by a click outside it, which leaves its text be, and
- *  waits for the focus to come back to its header button: the table returns
- *  it after the panel is gone, and takes it from whatever the page focused in
- *  between, as a fill into the table filter does. */
+/** Closes the open panel by a click outside it, then waits for the focus to return to its header button. */
 const dismiss = async (page: Page) => {
   await page.mouse.click(1, 1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
