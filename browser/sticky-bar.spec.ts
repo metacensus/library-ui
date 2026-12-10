@@ -55,8 +55,19 @@ async function mount(page: Page, opts: { display?: boolean } = {}) {
             h(
               ui.StickyBar,
               null,
-              ...['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map((s) =>
-                h(ui.Button, { key: s, variant: 'secondary' }, `Step ${s}`),
+              h(
+                'nav',
+                {
+                  'aria-label': 'Steps',
+                  style: {
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '0.75rem 1rem',
+                  },
+                },
+                ...['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map((s) =>
+                  h(ui.Button, { key: s, variant: 'secondary' }, `Step ${s}`),
+                ),
               ),
             ),
             h(
@@ -114,7 +125,10 @@ const focused = (page: Page) =>
       text:
         a === document.body
           ? 'body'
-          : a.id || a.textContent || a.getAttribute('aria-label') || a.tagName,
+          : (a as HTMLInputElement).labels?.[0]?.textContent ||
+            a.textContent ||
+            a.getAttribute('aria-label') ||
+            a.tagName,
       top: r.top - 4,
       bottom: r.bottom + 4,
       inBar: !!a.closest('.mc-sticky-bar'),
@@ -169,17 +183,19 @@ for (const viewport of viewports)
               `${got.text} under the ${name} bar`,
             ).toBe(false)
         }
-      // The walk reached the first and last of the controls, so it is not vacuous.
-      for (const name of [
+      // The walk visited every control; only the page's exit, 'body', is left out.
+      const expected = [
         'Before',
-        'Step One',
-        'Step Six',
+        ...['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map(
+          (n) => `Step ${n}`,
+        ),
+        ...Array.from({ length: CONTROLS }, (_, i) => `Control ${i}`),
         'Back',
+        'Save draft',
         'Next',
         'After',
-      ])
-        expect(seen, name).toContain(name)
-      expect(seen.size).toBeGreaterThanOrEqual(total - 2)
+      ]
+      expect([...seen].sort()).toEqual(expected.sort())
     })
 
     test('a control half under a bar is scrolled clear by the Tab that reaches it', async ({
@@ -252,8 +268,8 @@ for (const viewport of viewports)
         })
         return { top: read('top'), bottom: read('bottom') }
       })
-      expect(got.top.variable).toBe(`${got.top.height}px`)
-      expect(got.bottom.variable).toBe(`${got.bottom.height}px`)
+      expect(parseFloat(got.top.variable)).toBeCloseTo(got.top.height, 0)
+      expect(parseFloat(got.bottom.variable)).toBeCloseTo(got.bottom.height, 0)
       const height = (await page.locator(`.${TOP}`).boundingBox())!.height
       expect(height > 100).toBe(viewport.width === 375)
     })

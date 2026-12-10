@@ -9,7 +9,10 @@ export default function StickyBars() {
   return (
     <div>
       <StickyBar>
-        <nav aria-label="Steps" className="steps">
+        <nav
+          aria-label="Steps"
+          style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem 1rem' }}
+        >
           {STEPS.map((step) => (
             <Button key={step} variant="secondary">
               {step}
