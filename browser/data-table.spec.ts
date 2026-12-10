@@ -553,6 +553,9 @@ const columnButton = (page: Page, name: string) =>
 /** Focuses a column's header button as a keyboard user does: from a cell
  *  below it, by arrow. A Tab or a script's focus lands on the grid, not there. */
 const reach = async (page: Page, name: string) => {
+  // `evaluateAll` does not wait. Before the headers render it finds none, -1
+  // picks the last cell, and its ArrowUp reaches the last header, not `name`.
+  await expect(columnButton(page, name)).toBeVisible()
   const at = await headers(page).evaluateAll(
     (ths, name) => ths.findIndex((th) => th.textContent!.startsWith(name)),
     name,
@@ -1024,7 +1027,11 @@ test('the keyboard reaches a panel: arrow up focuses the header button, Enter op
   page,
 }) => {
   await mount(page, { columns: panelColumns }, ['facets'])
-  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  const cell = page.getByRole('gridcell', { name: 'Perú' }).first()
+  await cell.click()
+  // WebKit focuses the cell after the click returns; an arrow sent before
+  // that moves no header into focus.
+  await expect(cell).toBeFocused()
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowUp')
   // React Aria hands a header's focus to its first focusable child.
