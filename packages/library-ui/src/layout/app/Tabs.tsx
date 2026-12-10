@@ -15,6 +15,9 @@ type Panel<V extends string> = { value: V; label: string; panel: ReactNode }
 type TabsProps<V extends string> = { label: string; className?: string } & (
   | {
       links: NavLink[]
+      /** `secondary` for a bar of sub-views under a primary bar: smaller and
+       *  tighter, a 2px marker, and no hairline of its own. */
+      variant?: 'primary' | 'secondary'
       panels?: never
       value?: never
       defaultValue?: never
@@ -23,6 +26,7 @@ type TabsProps<V extends string> = { label: string; className?: string } & (
   | {
       panels: readonly Panel<V>[]
       links?: never
+      variant?: never
       value?: NoInfer<V>
       defaultValue?: NoInfer<V>
       onChange?: (value: NoInfer<V>) => void
@@ -53,6 +57,7 @@ export function Tabs<V extends string>({
   label,
   className,
   links,
+  variant,
   panels,
   value,
   defaultValue,
@@ -65,7 +70,15 @@ export function Tabs<V extends string>({
 
   if (links) {
     return (
-      <TabLinks ref={bar} label={label} links={links} className={className} />
+      <TabLinks
+        ref={bar}
+        label={label}
+        links={links}
+        className={cn(
+          variant === 'secondary' && 'mc-tab-links-secondary',
+          className,
+        )}
+      />
     )
   }
   return (

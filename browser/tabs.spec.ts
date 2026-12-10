@@ -16,6 +16,9 @@ const pages = (count: number, current: number) =>
     current: i === current,
   }))
 
+// @ts-expect-error: `variant` is for link mode, never with panels.
+h(Tabs, { label: 'Both', panels: [], variant: 'secondary' })
+
 const views = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
     value: `view-${i + 1}`,
@@ -147,6 +150,34 @@ test.describe('link mode', () => {
     await expect(
       page.locator('.mc-tab-links a[aria-current="page"] .mc-steady'),
     ).toHaveCSS('font-weight', '700')
+  })
+})
+
+test.describe('secondary bar', () => {
+  test('keeps its class, aria-current, the focus ring and steady widths', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { links: pages(3, 1), variant: 'secondary' })
+    const nav = page.getByRole('navigation', { name: 'Views' })
+    await expect(nav).toHaveClass('mc-tab-links mc-tab-links-secondary')
+    const links = nav.getByRole('link')
+    await expect(links.nth(1)).toHaveAttribute('aria-current', 'page')
+    await expectSaidInWords(links.nth(1), ['Page 2', 'current page'])
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.getByRole('link', { name: 'Before' }).focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      const ring = await page.evaluate(() => {
+        const s = getComputedStyle(document.activeElement!)
+        return [s.outlineStyle, s.outlineWidth]
+      })
+      expect(ring, scheme).toEqual(['solid', '2px'])
+    }
+    await expectSteadyWidth(
+      page.locator('.mc-tab-links, .mc-tab-links a'),
+      () => mount(page, { links: pages(3, 2), variant: 'secondary' }),
+    )
   })
 })
 
@@ -295,6 +326,63 @@ test('panel mode joins the chosen tab to its panel, and link mode frames nothing
   }
 })
 
+test('a secondary bar under a primary reads apart, with one hairline, in light and dark', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Tabs, {
+          label: 'Primary',
+          links: [
+            { href: '#a', label: 'A', current: true },
+            { href: '#b', label: 'B' },
+          ],
+        }),
+        h(ui.Tabs, {
+          label: 'Secondary',
+          variant: 'secondary',
+          links: [
+            { href: '#c', label: 'C', current: true },
+            { href: '#d', label: 'D' },
+          ],
+        }),
+      ),
+    )
+  })
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const read = await page.evaluate(() => {
+      const bar = (name: string) => {
+        const nav = document.querySelector(`nav[aria-label="${name}"]`)!
+        const link = nav.querySelector('a[aria-current="page"]')!
+        const n = getComputedStyle(nav)
+        const l = getComputedStyle(link)
+        return {
+          size: parseFloat(n.fontSize),
+          marker: l.borderBottomWidth,
+          pad: parseFloat(l.paddingTop),
+          line: n.borderBottomWidth,
+        }
+      }
+      return { primary: bar('Primary'), secondary: bar('Secondary') }
+    })
+    expect(read.secondary.size, scheme).toBeLessThan(read.primary.size)
+    expect([read.primary.marker, read.secondary.marker], scheme).toEqual([
+      '3px',
+      '2px',
+    ])
+    expect(read.secondary.pad, scheme).toBeLessThan(read.primary.pad)
+    expect([read.primary.line, read.secondary.line], scheme).toEqual([
+      '1px',
+      '0px',
+    ])
+  }
+})
+
 test('at 375px a bar wider than its row scrolls itself, the page does not, and the current or chosen tab is in view', async ({
   page,
 }) => {
@@ -344,11 +432,12 @@ test('re-rendering a link bar with the same links leaves a scrolled bar where th
   expect(await bar.evaluate((el) => el.scrollLeft)).toBe(0)
 })
 
-test('axe passes in link and panel mode, in light and dark', async ({
+test('axe passes in link, secondary and panel mode, in light and dark', async ({
   page,
 }) => {
   for (const [mode, props] of [
     ['links', { links: pages(3, 1) }],
+    ['secondary', { links: pages(3, 1), variant: 'secondary' }],
     ['panels', { panels: views(3), defaultValue: 'view-2' }],
   ] as const) {
     await mount(page, props)
