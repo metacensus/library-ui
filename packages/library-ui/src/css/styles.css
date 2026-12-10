@@ -1901,9 +1901,7 @@
     grid-template-rows: minmax(0, 1fr);
     block-size: 100%;
   }
-  /* 4px of room inside the pane, so a control flush with its content edge
-     keeps its focus ring. A margin to cancel it would widen the pane past its
-     track. */
+  /* No negative margin here: it would widen the pane past its track. */
   .mc-split-pane {
     box-sizing: border-box;
     padding: 4px;

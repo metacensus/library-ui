@@ -7,9 +7,12 @@ const BOTTOM = 'mc-sticky-bar-bottom'
 
 /** Mounts a link, a top bar of six steps, 40 controls, a bottom bar of three
  *  actions and a link, on a page the document scrolls. */
-async function mount(page: Page, opts: { display?: boolean } = {}) {
+async function mount(
+  page: Page,
+  opts: { display?: boolean; create?: boolean } = {},
+) {
   await page.evaluate(
-    ({ display, count }) => {
+    ({ display, create, count }) => {
       const { ui, h, mount } = window.harness
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
@@ -97,7 +100,7 @@ async function mount(page: Page, opts: { display?: boolean } = {}) {
               risHref: '/a.ris',
               bibHref: '/a.bib',
             }),
-          display && h(ui.CreateButton, { label: 'New', href: '/new' }),
+          create && h(ui.CreateButton, { label: 'New', href: '/new' }),
           display && h(ui.ToastProvider, null, h(Toaster)),
         ),
       )
@@ -369,19 +372,20 @@ for (const [name, surface] of [
   ['DisplayControls', '.mc-display'],
   ['CiteThisPage', '.mc-cite'],
   ['CreateButton', '.mc-create-button-action'],
-  ['a toast', '.mc-toasts'],
+  ['a toast', '.mc-toast'],
 ] as const)
   test(`${name} rises above the bottom bar`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await mount(page, { display: true })
+    // A CreateButton lifts the toasts on its own, so only its case mounts one.
+    await mount(page, {
+      display: true,
+      create: surface === '.mc-create-button-action',
+    })
     await page.evaluate(() => scrollTo(0, 400))
-    const toast = page.locator('.mc-toast-title')
-    if (surface === '.mc-toasts') await expect(toast).toBeVisible()
+    await expect(page.locator(surface)).toBeVisible()
     const got = await page.evaluate((surface) => {
-      const el = document.querySelector(surface)!
-      const kid = el.firstElementChild ?? el
       return {
-        float: kid.getBoundingClientRect().bottom,
+        float: document.querySelector(surface)!.getBoundingClientRect().bottom,
         bar: document
           .querySelector('.mc-sticky-bar-bottom')!
           .getBoundingClientRect().top,
