@@ -387,6 +387,17 @@
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
+  /* A secondary bar, under a primary one: smaller and tighter, a 2px
+     marker, and no hairline of its own, the primary's being the one line. */
+  .mc-tab-links-secondary {
+    gap: 1rem;
+    border-bottom: 0;
+    font-size: 0.875rem;
+  }
+  .mc-tab-links-secondary a {
+    padding-block: 0.5rem;
+    border-bottom-width: 2px;
+  }
   /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
      border the panel's, with no line between them. The line under the other
      tabs runs on to the row's end. */

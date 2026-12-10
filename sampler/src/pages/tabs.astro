@@ -14,6 +14,18 @@ const pages = [
   { href: '/section-shell', label: 'SectionShell' },
 ]
 
+const sections = [
+  { href: '#people', label: 'People', current: true },
+  { href: '#teams', label: 'Teams' },
+  { href: '#invites', label: 'Invites' },
+]
+
+const peopleViews = [
+  { href: '#everyone', label: 'Everyone', current: true },
+  { href: '#active', label: 'Active' },
+  { href: '#invited', label: 'Invited' },
+]
+
 // Text, not markup: an island's props cross to the browser as data.
 const views = [
   {
@@ -43,7 +55,7 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, className; links (href, label, current?, linkProps), or panels (value, label, panel) with defaultValue, or value and onChange"
+  props="label, className; links (href, label, current?, linkProps) with variant (primary or secondary), or panels (value, label, panel) with defaultValue, or value and onChange"
 >
   <Fragment slot="variants">
     <Example id="links" title="Link mode: an unframed bar of links, the page below changing">
@@ -52,6 +64,10 @@ const many = Array.from({ length: 9 }, (_, i) => ({
         Renders whole with no directive and no JS; the current link carries
         aria-current="page".
       </p>
+    </Example>
+    <Example id="tiers" title="Two tiers: a secondary bar of sub-views under the section's bar">
+      <Tabs label="Directory sections" links={sections} />
+      <Tabs label="People views" variant="secondary" links={peopleViews} />
     </Example>
     <Example id="panels" title="Panel mode: the chosen tab joins the panel it shows">
       <Tabs client:load label="Survey views" panels={views} />
