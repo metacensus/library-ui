@@ -871,7 +871,7 @@ test('axe passes in light and dark with a column panel open, rows selected, and 
     columns: described,
     selectable: true,
     defaultSelected: [0],
-    facets: { country: ['Chile'] },
+    defaultFacets: { country: ['Chile'] },
   })
   await schemes(page, (scheme) => axe(page, scheme))
 })
@@ -1105,6 +1105,7 @@ test('hiding a filtered column returns to the first page and reports it after th
     ['texts', {}],
     ['page', 0],
   ])
+  await page.goto('/')
   await mount(
     page,
     {
@@ -1112,7 +1113,8 @@ test('hiding a filtered column returns to the first page and reports it after th
       total: 30,
       columns: panelColumns,
       page: 1,
-      facets: { country: ['Chile'] },
+      defaultFacets: { country: ['Chile'] },
+      defaultSort: { column: 'country', direction: 'ascending' },
     },
     ['page', 'facets'],
   )
@@ -1123,7 +1125,9 @@ test('hiding a filtered column returns to the first page and reports it after th
   await columnsTrigger(page).click()
   await item(page, 'Country').click()
   await page.keyboard.press('Escape')
+  // Sorted and filtered, Country takes both with it and reports the page once.
   expect(await reported(page)).toEqual([
+    ['sort', undefined],
     ['facets', {}],
     ['page', 0],
   ])

@@ -323,7 +323,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
   }
   const show = (keys: string[]) => {
     setVisible(keys)
-    if (sort && !keys.includes(sort.column)) sortTo(undefined)
+    const sortGone = sort && !keys.includes(sort.column)
+    if (sortGone) setSort(undefined)
     // A filtered column hidden takes its filter with it.
     const gone = visible.filter((k) => !keys.includes(k))
     const without = <T,>(held: Record<string, T>) =>
@@ -334,7 +335,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
     const textGone = gone.some((k) => texts[k])
     if (facetGone) setFacets(without(facets))
     if (textGone) setTexts(without(texts))
-    if (facetGone || textGone) toFirst()
+    if (sortGone || facetGone || textGone) toFirst()
   }
   const turn = (to: number, can: boolean) => ({
     'aria-disabled': !can || undefined,
