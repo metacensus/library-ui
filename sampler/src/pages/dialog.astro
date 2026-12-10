@@ -1,7 +1,7 @@
 ---
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import Dialogs, { Busy } from '../tools/Dialogs.tsx'
+import Dialogs, { Busy, Edges } from '../tools/Dialogs.tsx'
 
 export const shows = ['Dialog']
 export const rule =
@@ -15,6 +15,9 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="edges" title="A full-width field first and a button last, each focus ring whole">
+      <Edges client:load />
+    </Example>
     <Example id="busy" title="Busy while Save runs">
       <Busy client:load />
     </Example>

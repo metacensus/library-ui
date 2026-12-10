@@ -1702,8 +1702,13 @@
     margin: 0;
     font-size: 1.25rem;
   }
+  /* The padding and the negative margin cancel, so the body's scrolling box
+     reaches 0.25rem past its content: the widest focus ring, a Button's 4px,
+     is not clipped. */
   .mc-dialog-body {
     min-height: 0;
+    margin: -0.25rem;
+    padding: 0.25rem;
     overflow: auto;
   }
   /* ConfirmDialog: the question's two buttons, the step last. */
