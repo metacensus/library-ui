@@ -2415,6 +2415,20 @@ test('a SplitView renders two named regions at its default share, the divider be
   assert.doesNotMatch(html, /<script/)
 })
 
+test('a StickyBar renders its children in a top or bottom bar on the server, with no script', () => {
+  for (const side of [undefined, 'top', 'bottom']) {
+    const html = renderToString(
+      h(ui.StickyBar, { side, className: 'mine' }, h('a', null, 'Next')),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `^<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>$`,
+      ),
+    )
+  }
+})
+
 test('a browser global read outside React Aria, or not as a probe, still throws', async () => {
   assert.throws(() => renderToString(h(() => typeof window)), /window read/)
   const dir = join(mkdtempSync(join(tmpdir(), 'mc guard-')), 'node_modules')

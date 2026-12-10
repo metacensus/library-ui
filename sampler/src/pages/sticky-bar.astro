@@ -1,0 +1,17 @@
+---
+import Example from '../components/Example.astro'
+import StickyBars from '../controls/StickyBars.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['StickyBar']
+export const rule =
+  "StickyBar pins a long page's steps to the top or its actions to the bottom and scrolls a focused control clear of it; use PageHeader for a heading that scrolls away, and CreateButton for a lone create action."
+---
+
+<CataloguePage shows={shows} rule={rule} props="side ('top' or 'bottom'), children, className">
+  <Fragment slot="variants">
+    <Example id="long-form" title="Steps at the top, actions at the bottom, over a long form">
+      <StickyBars client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

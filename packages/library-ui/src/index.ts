@@ -38,6 +38,7 @@ export {
 } from './site/cite.js'
 export { CiteThisPage } from './site/app/CiteThisPage.js'
 export { SplitView } from './layout/app/SplitView.js'
+export { StickyBar } from './layout/app/StickyBar.js'
 export { Tabs } from './layout/app/Tabs.js'
 export {
   Checkbox,

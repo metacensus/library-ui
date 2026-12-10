@@ -2798,6 +2798,43 @@
     inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Sticky bar: steps pinned to the top of a long page, or its actions to the
+     bottom. The element publishes each bar's height; the page's scroll padding
+     keeps a focused control clear of both, and drops to 0 while focus is in a
+     bar. The side facing the content ends in a strip no control enters. */
+  .mc-sticky-bar {
+    position: sticky;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    padding-inline: 1rem;
+    background: var(--mc-ground);
+  }
+  .mc-sticky-bar-top {
+    inset-block-start: 0;
+    padding-block: 0.75rem 1.5rem;
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .mc-sticky-bar-bottom {
+    inset-block-end: 0;
+    padding-block: 1.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    border-block-start: 1px solid var(--mc-hairline);
+  }
+  /* The 0.25rem is room for the focus ring. */
+  :root:has(.mc-sticky-bar) {
+    scroll-padding-block: calc(var(--mc-sticky-bar-top, 0px) + 0.25rem)
+      calc(var(--mc-sticky-bar-bottom, 0px) + 0.25rem);
+  }
+  :root:has(.mc-sticky-bar:focus-within) {
+    scroll-padding-block: 0;
+  }
+  /* The corner floats rise above a bottom bar. */
+  :root:has(.mc-sticky-bar-bottom)
+    :is(.mc-float, .mc-create-button-action, .mc-toasts) {
+    translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
+  }
+
   /* Audience icon. */
   .mc-audience-icon {
     display: inline-block;
