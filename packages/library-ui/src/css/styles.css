@@ -595,7 +595,8 @@
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  .mc-button:disabled {
+  .mc-button:disabled,
+  .mc-button[aria-disabled='true'] {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -603,14 +604,14 @@
     background: var(--mc-action);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-primary:hover:not(:disabled) {
+  .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
     background: color-mix(in srgb, var(--mc-action) 85%, black);
   }
   .mc-button-danger {
     background: var(--mc-action-risk);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-danger:hover:not(:disabled) {
+  .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
     background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
   }
   /* For a Purple or night ground, where primary vanishes. */
@@ -618,7 +619,7 @@
     background: var(--mc-ink-on-fill);
     color: var(--mc-action);
   }
-  .mc-button-inverse:hover:not(:disabled) {
+  .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--mc-fill-inverse-hover);
   }
   /* The accent ring is Purple in light: 1:1 on a Purple ground. */
@@ -630,14 +631,14 @@
     background: transparent;
     color: var(--mc-ink);
   }
-  .mc-button-secondary:hover:not(:disabled) {
+  .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--mc-surface);
   }
   .mc-button-text {
     background: transparent;
     color: var(--mc-ink-accent);
   }
-  .mc-button-text:hover:not(:disabled) {
+  .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
     text-decoration: underline;
   }
 
@@ -649,11 +650,14 @@
     block-size: 2.5rem;
     padding: 0;
   }
-  .mc-icon-button.mc-button-text:hover:not(:disabled) {
+  .mc-icon-button.mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--mc-surface);
   }
   .mc-icon-button[aria-pressed='true'],
-  .mc-icon-button[aria-pressed='true']:hover:not(:disabled) {
+  .mc-icon-button[aria-pressed='true']:hover:not(
+      :disabled,
+      [aria-disabled='true']
+    ) {
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
   }
@@ -2350,11 +2354,6 @@
     margin-block: 0;
     margin-inline: 0 auto;
     color: var(--mc-ink-secondary);
-  }
-  .mc-button[aria-disabled='true'] {
-    background: transparent;
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   /* Steady width: a label that turns bold keeps its width. The hidden bold
