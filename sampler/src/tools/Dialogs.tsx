@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Dialog } from '@metacensus/library-ui'
+import { Button, Dialog, Field, Input, Label } from '@metacensus/library-ui'
 
 const CASES = [
   { name: 'title', props: { title: 'A titled dialog' } },
@@ -79,6 +79,24 @@ export function Busy() {
         <Button onClick={save} aria-disabled={busy || undefined}>
           Save
         </Button>
+      </Dialog>
+    </div>
+  )
+}
+
+export function Edges() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <Dialog title="Edit the name" open={open} onClose={() => setOpen(false)}>
+        <Field>
+          <Label>Name</Label>
+          <Input defaultValue="Jane Doe" />
+        </Field>
+        <Button onClick={() => setOpen(false)}>Save</Button>
       </Dialog>
     </div>
   )

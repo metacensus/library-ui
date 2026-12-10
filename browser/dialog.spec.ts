@@ -284,3 +284,62 @@ test('while busy Escape is held after the focused control goes disabled', async 
   await expect(dialog(page)).toBeVisible()
   await expect.poll(() => calls(page)).toBe(0)
 })
+
+const sampler = Number(process.env.HARNESS_PORT ?? 5919) + 2
+
+for (const scheme of ['light', 'dark'] as const)
+  for (const width of [375, 1280])
+    test(`a full-width field and an edge-flush button keep their whole focus ring inside the body in ${scheme} at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`http://localhost:${sampler}/dialog/`)
+      await page.evaluate(
+        (s) => document.documentElement.classList.add(s),
+        scheme,
+      )
+      await page
+        .locator('#edges')
+        .getByRole('button', { name: 'Open', exact: true })
+        .click()
+      const open = page.getByRole('dialog', { name: 'Edit the name' })
+      await expect(open).toBeVisible()
+      for (const [name, control] of [
+        ['field', open.getByRole('textbox', { name: 'Name' })],
+        ['button', open.getByRole('button', { name: 'Save' })],
+      ] as const) {
+        // Arrive by keyboard, so :focus-visible draws the ring.
+        await page.keyboard.press('Shift')
+        await control.focus()
+        await expect(control).toBeFocused()
+        const { out, ring, view } = await control.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const c = getComputedStyle(el)
+          const out = parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset)
+          const b = el.closest('.mc-dialog-body')!
+          const v = b.getBoundingClientRect()
+          const x = v.left + b.clientLeft
+          const y = v.top + b.clientTop
+          return {
+            out,
+            ring: {
+              left: r.left - out,
+              top: r.top - out,
+              right: r.right + out,
+              bottom: r.bottom + out,
+            },
+            view: {
+              left: x,
+              top: y,
+              right: x + b.clientWidth,
+              bottom: y + b.clientHeight,
+            },
+          }
+        })
+        expect(out, `${name} has a ring`).toBeGreaterThan(0)
+        expect(ring.left, `${name} left`).toBeGreaterThanOrEqual(view.left)
+        expect(ring.top, `${name} top`).toBeGreaterThanOrEqual(view.top)
+        expect(ring.right, `${name} right`).toBeLessThanOrEqual(view.right)
+        expect(ring.bottom, `${name} bottom`).toBeLessThanOrEqual(view.bottom)
+      }
+    })
