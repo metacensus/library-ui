@@ -34,8 +34,8 @@ type Also = 'facets' | 'texts' | 'selected' | 'page' | 'open'
 
 /** Mounts Surveys with `props` between two links, each change logged to
  *  `window.calls`, and those of `also` too. */
-const mount = (page: Page, props: object = {}, also: Also[] = []) =>
-  page.evaluate(
+const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
+  await page.evaluate(
     ({ surveys, props, also }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
@@ -69,6 +69,9 @@ const mount = (page: Page, props: object = {}, also: Also[] = []) =>
     },
     { surveys, props, also },
   )
+  // The harness resolves at React's first commit, before the table's rows.
+  await expect(headers(page).first()).toBeVisible()
+}
 
 const unhydrated = (page: Page, props: object = {}) =>
   page.evaluate(
@@ -177,7 +180,7 @@ test('arrow keys move among the cells and up to a header, where Enter sorts', as
   page,
 }) => {
   await mount(page)
-  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  await clickCell(page.getByRole('gridcell', { name: 'Perú' }).first())
   await page.keyboard.press('ArrowDown')
   await expect(
     page.getByRole('gridcell', { name: 'Kenya' }).first(),
@@ -497,7 +500,7 @@ test('hydrated, axe passes in light and dark with the ring on a cell, a header a
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await mount(page)
   await schemes(page, async (scheme) => {
-    await page.getByRole('gridcell', { name: 'Chile' }).first().click()
+    await clickCell(page.getByRole('gridcell', { name: 'Chile' }).first())
     await page.keyboard.press('ArrowDown')
     expect(await ring(page), scheme).toEqual(['solid', '2px'])
     await page.keyboard.press('ArrowUp')
@@ -550,22 +553,24 @@ const described = panelColumns.map((c) =>
 )
 const columnButton = (page: Page, name: string) =>
   grid(page).getByRole('columnheader').getByRole('button', { name })
+/** Clicks a cell and waits for the grid's own state to hold it, which an arrow needs. */
+const clickCell = async (cell: Locator) => {
+  await cell.click()
+  await expect(cell).toBeFocused()
+  await expect(cell).toHaveAttribute('data-focused', 'true')
+}
 /** Focuses a column's header button as a keyboard user does: from a cell
  *  below it, by arrow. A Tab or a script's focus lands on the grid, not there. */
 const reach = async (page: Page, name: string) => {
-  const at = await headers(page).evaluateAll(
-    (ths, name) => ths.findIndex((th) => th.textContent!.startsWith(name)),
-    name,
-  )
+  const at = await headers(page)
+    .filter({ has: page.getByRole('button', { name }) })
+    .evaluate((th) => (th as HTMLTableCellElement).cellIndex)
   const cell = grid(page)
     .locator('tbody tr')
     .first()
     .locator('[role="gridcell"], [role="rowheader"]')
     .nth(at)
-  await cell.click()
-  // WebKit focuses the cell after the click returns, and the row may hold
-  // focus until then: an arrow sent from the row moves no header into focus.
-  await expect(cell).toBeFocused()
+  await clickCell(cell)
   await page.keyboard.press('ArrowUp')
   await expect(columnButton(page, name)).toBeFocused()
 }
@@ -671,7 +676,7 @@ test('onOpen opens a row by click and by Enter, a header still sorts, and the gr
 }) => {
   await mount(page, {}, ['open'])
   await expect(grid(page)).toHaveAccessibleDescription(/Enter opens a row\./)
-  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  await clickCell(page.getByRole('gridcell', { name: 'Perú' }).first())
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await header(page, 'Country').focus()
@@ -703,7 +708,7 @@ test('selecting: Space selects without opening, a checkbox toggles, Shift extend
   await expect(status(page)).toHaveText('Rows 1–10 of 30, 2 selected')
   await page.keyboard.press('Escape')
   await expect(status(page)).toHaveText('Rows 1–10 of 30')
-  await shownRows(page).first().click()
+  await clickCell(shownRows(page).first())
   await page.keyboard.press('Shift+ArrowDown')
   await page.keyboard.press('Shift+ArrowDown')
   await expect(status(page)).toHaveText('Rows 1–10 of 30, 3 selected')
@@ -1024,7 +1029,7 @@ test('the keyboard reaches a panel: arrow up focuses the header button, Enter op
   page,
 }) => {
   await mount(page, { columns: panelColumns }, ['facets'])
-  await page.getByRole('gridcell', { name: 'Perú' }).first().click()
+  await clickCell(page.getByRole('gridcell', { name: 'Perú' }).first())
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowUp')
   // React Aria hands a header's focus to its first focusable child.
