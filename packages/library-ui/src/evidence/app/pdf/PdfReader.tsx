@@ -508,6 +508,13 @@ function useRoving(
     const slot = box!.querySelectorAll('.mc-pdf-slot')[page - 1]!
     return slot.querySelector<SVGGElement>(`[data-mark="${CSS.escape(id)}"]`)!
   }
+  // The reader shows a mark a key focuses: WebKit reveals one a task later,
+  // and not at all if a script scrolls first, as restoring the place does
+  // when a page lands. Chromium and Firefox reveal it at once, and follow()
+  // takes that as the person's scroll.
+  const reveal = (mark: SVGElement, page: number) => {
+    if (!shown(mark, box!)) go(page, mark.dataset.mark)
+  }
 
   useLayoutEffect(() => {
     if (!seek || !fetched[seek.goal.page]) return
@@ -522,12 +529,12 @@ function useRoving(
 
   return {
     isStop: (id, page) => id === stop?.id && page === stop.page,
-    // The reader shows a focused mark itself: WebKit reveals one a task
-    // later, and not at all if a script scrolls first, as restoring the
-    // place does when a page lands.
-    focused: (id, page) => {
-      setFocused(id)
-      if (!inside(markOn(page, id), box!)) go(page, id)
+    // Focus from outside the marks, as by Tab, is revealed; a move reveals
+    // its own, and focus from nowhere, as on coming back to the window,
+    // keeps the place.
+    focused: (mark, page, from) => {
+      setFocused(mark.dataset.mark)
+      if (from && !from.matches('.mc-pdf-mark')) reveal(mark, page)
     },
     move: (from, key) => {
       const to = step(
@@ -537,8 +544,11 @@ function useRoving(
       )
       if (to === undefined) return false
       const { id, page } = order[to]!
-      if (fetched[page]) markOn(page, id).focus()
-      else {
+      if (fetched[page]) {
+        const mark = markOn(page, id)
+        mark.focus()
+        reveal(mark, page)
+      } else {
         const goal = go(page, id)
         const last = order[to - 1]?.page === page
         if (goal) setSeek({ goal, last, from: document.activeElement })
@@ -548,15 +558,16 @@ function useRoving(
   }
 }
 
-/** Whether all of `element` shows in `box`. */
-function inside(element: Element, box: Element) {
-  const shown = element.getBoundingClientRect()
+/** Whether `element` shows in `box`: all of it, or on an axis it is longer
+ *  than the box on, some of it. */
+function shown(element: Element, box: Element) {
+  const at = element.getBoundingClientRect()
   const view = box.getBoundingClientRect()
+  const along = (low: number, high: number, from: number, to: number) =>
+    high - low > to - from ? high > from && low < to : low >= from && high <= to
   return (
-    shown.top >= view.top &&
-    shown.bottom <= view.bottom &&
-    shown.left >= view.left &&
-    shown.right <= view.right
+    along(at.top, at.bottom, view.top, view.bottom) &&
+    along(at.left, at.right, view.left, view.right)
   )
 }
 
