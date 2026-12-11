@@ -582,10 +582,16 @@ const tabTo = async (page: Page, target: Locator) => {
   }
   await expect(target).toBeFocused()
 }
+/** Waits for the page's next animation frame, in which React Aria returns
+ *  focus to a closed panel's header button. Headless WebKit on a loaded Linux
+ *  host can hold frames back for longer than an assertion waits. */
+const nextFrame = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
 /** Closes the open panel by a click outside it, then waits for the focus to return to its header button. */
 const dismiss = async (page: Page) => {
   await page.mouse.click(1, 1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await nextFrame(page)
   await expect(
     grid(page).getByRole('columnheader').locator('button:focus'),
   ).toHaveCount(1)
@@ -628,6 +634,7 @@ test('a facet narrows from its header by keyboard and by click, reports, shows i
   await expect(panel(page, 'Country').getByRole('checkbox')).toHaveCount(5)
   await value(page, 'Perú').click()
   await page.keyboard.press('Escape')
+  await nextFrame(page)
   await expect(columnButton(page, 'Country')).toBeFocused()
   await expect(columnButton(page, 'Country')).toHaveAccessibleName(
     'Country, filtered',
@@ -1041,6 +1048,7 @@ test('the keyboard reaches a panel: arrow up focuses the header button, Enter op
   await expect(value(page, 'Chile')).toBeChecked()
   await page.keyboard.press('Escape')
   await expect(panel(page, 'Country')).toBeHidden()
+  await nextFrame(page)
   await expect(columnButton(page, 'Country')).toBeFocused()
   await expect(columnButton(page, 'Country')).toHaveAccessibleName(
     'Country, filtered',
@@ -1062,6 +1070,7 @@ test('in Contains, the first Escape empties the input and the second closes the 
   await expect(panel(page, 'Name')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel(page, 'Name')).toBeHidden()
+  await nextFrame(page)
   await expect(columnButton(page, 'Name')).toBeFocused()
 })
 
@@ -1289,5 +1298,6 @@ test('on a described column the keyboard reaches the header, Enter opens the des
   )
   await page.keyboard.press('Escape')
   await expect(panel(page, 'Country')).toBeHidden()
+  await nextFrame(page)
   await expect(columnButton(page, 'Country')).toBeFocused()
 })
