@@ -650,12 +650,16 @@ test('a mark focused by Tab or an arrow shows though a scroll lands first', asyn
   await show(page, { ...thousand, marks: await crossMarks() })
   await expect(page.locator('[data-mark="1"]')).toHaveCount(2)
   // WebKit reveals a focused element a task later, and not at all if a
-  // script scrolls before then, as the reader does when a page lands.
+  // script scrolls before then, as the reader does when a page lands. The
+  // scroll stays within a pixel of a whole one, so however many land they
+  // never add up to a person's scroll, which drops a move waiting for its page.
   await page
     .locator('.mc-pdf-scroll')
     .evaluate((view) =>
       view.addEventListener('focusin', () =>
-        setTimeout(() => view.scrollTo(view.scrollLeft, view.scrollTop + 0.9)),
+        setTimeout(() =>
+          view.scrollTo(view.scrollLeft, Math.round(view.scrollTop) + 0.4),
+        ),
       ),
     )
   const one = page.locator('[data-mark="1"]:focus')
