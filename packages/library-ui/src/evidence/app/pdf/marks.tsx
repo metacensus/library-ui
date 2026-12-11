@@ -151,7 +151,8 @@ export function readingOrder(
 
 export type Roving = {
   isStop: (id: string, page: number) => boolean
-  focused: (id: string) => void
+  /** `from` is the element focus left, if any. */
+  focused: (mark: SVGElement, page: number, from: Element | null) => void
   /** False for a key that is no move. */
   move: (id: string, key: string) => boolean
 }
@@ -180,7 +181,7 @@ function usePageRoving(
   const stop = [focused, current].find((id) => id && ids.includes(id)) ?? ids[0]
   return {
     isStop: (id) => id === stop,
-    focused: setFocused,
+    focused: (mark) => setFocused(mark.dataset.mark),
     move: (from, key) => {
       const to = step(key, ids.indexOf(from), ids.length)
       if (to === undefined) return false
@@ -235,7 +236,12 @@ export function Marks({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         onKeyDown={key}
-        onFocus={(event) => focused((event.target as SVGElement).dataset.mark!)}
+        onFocus={(event) => {
+          const mark = event.target as SVGElement
+          const id = mark.dataset.mark
+          const { page } = placed.find(({ mark }) => mark.id === id)!
+          focused(mark, page, event.relatedTarget as Element | null)
+        }}
       >
         {placed.map(({ mark, page, shape, ring }) => (
           <g
