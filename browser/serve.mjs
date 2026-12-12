@@ -14,6 +14,7 @@ const types = {
   '.js': 'text/javascript',
   '.mjs': 'text/javascript',
   '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2',
 }
 
 const { outputFiles } = await build({
@@ -70,7 +71,13 @@ serve(
   (path) =>
     path.startsWith('/pdf-assets/')
       ? join(import.meta.dirname, '../packages/library-ui/dist', path)
-      : join(import.meta.dirname, path),
+      : path.startsWith('/inter/')
+        ? join(
+            import.meta.dirname,
+            '../node_modules/@fontsource/inter/files',
+            path.slice('/inter/'.length),
+          )
+        : join(import.meta.dirname, path),
   bundle,
 )
 serve(port + 1, (path) => join(import.meta.dirname, 'site/dist', path))

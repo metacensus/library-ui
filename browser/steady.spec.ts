@@ -39,7 +39,14 @@ const weigh = (page: Page, selector: string, bold: boolean) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await page.addStyleTag({ url: '/steady.css' })
   await mount(page)
+  // Loaded before any measure, for each weight the specs turn between.
+  await page.evaluate(() =>
+    Promise.all(
+      [400, 700].map((weight) => document.fonts.load(`${weight} 1em Inter`)),
+    ),
+  )
 })
 
 test('bold or regular, a SteadyText measures the same width', async ({
