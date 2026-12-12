@@ -1,4 +1,4 @@
-import { createElement, useLayoutEffect, type ReactNode } from 'react'
+import { createElement, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as ui from '../packages/library-ui/src/index.js'
 import * as documents from '../packages/library-ui/src/evidence/app/pdf/document.js'
@@ -26,7 +26,8 @@ const root = createRoot(document.getElementById('root')!, {
   },
 })
 
-/** Renders `children`, calling `committed` once React commits them. */
+/** Renders `children`, calling `committed` once their effects have run: a
+ *  parent's effects run after its children's. */
 function Committed({
   children,
   committed,
@@ -34,7 +35,7 @@ function Committed({
   children: ReactNode
   committed: () => void
 }) {
-  useLayoutEffect(committed)
+  useEffect(committed)
   return children
 }
 
@@ -45,11 +46,12 @@ const harness = {
   ink,
   pdfjs: () => import('pdfjs-dist'),
   h: createElement,
-  /** Renders `node`, resolving once React commits it: `root.render` only
-   *  schedules the render, and WebKit can run the next evaluate first. It
-   *  rejects on an uncaught render error. A Suspense boundary inside `node`
-   *  resolves it on its fallback, and of several mounts not awaited, only the
-   *  latest settles. */
+  /** Renders `node`, resolving once React commits it and runs its effects:
+   *  `root.render` only schedules the render, and WebKit can run the next
+   *  evaluate before it, or before an effect adds a listener, as React Aria's
+   *  focus-visible tracking does. It rejects on an uncaught render error. A
+   *  Suspense boundary inside `node` resolves it on its fallback, and of
+   *  several mounts not awaited, only the latest settles. */
   mount: (node: ReactNode) =>
     new Promise<void>((resolve, reject) => {
       failed = reject
