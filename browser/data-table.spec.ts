@@ -865,16 +865,20 @@ test('Tab stops at the filter, Columns, the grid once, then the pager', async ({
   await expect(page.getByLabel('Rows per page', { exact: true })).toBeFocused()
 })
 
-test('axe passes in light and dark with a column panel open, rows selected, and before hydration with selectable and a facet', async ({
-  page,
-}) => {
-  await mount(page, {
-    columns: described,
-    selectable: true,
-    defaultSelected: [0, 1],
-  })
-  await schemes(page, async (scheme) => {
-    for (const name of ['Country', 'Name']) {
+/** Each axe check below is its own test: eight runs in one test took half the
+ *  30s budget on a loaded WebKit, and a few held-back frames spent the rest. */
+const selected = {
+  columns: described,
+  selectable: true,
+  defaultSelected: [0, 1],
+}
+
+for (const name of ['Country', 'Name']) {
+  test(`axe passes in light and dark with the ${name} column panel open and rows selected`, async ({
+    page,
+  }) => {
+    await mount(page, selected)
+    await schemes(page, async (scheme) => {
       await columnButton(page, name).click()
       await expect(panel(page, name)).toBeVisible()
       // `region` flags the portal that holds the open dialog outside the
@@ -882,9 +886,20 @@ test('axe passes in light and dark with a column panel open, rows selected, and 
       await axe(page, scheme, ['region'])
       await page.keyboard.press('Escape')
       await expect(panel(page, name)).toBeHidden()
-    }
-    await axe(page, scheme)
+    })
   })
+}
+
+test('axe passes in light and dark with rows selected and every panel closed', async ({
+  page,
+}) => {
+  await mount(page, selected)
+  await schemes(page, (scheme) => axe(page, scheme))
+})
+
+test('axe passes in light and dark before hydration with selectable and a facet', async ({
+  page,
+}) => {
   await unhydrated(page, {
     columns: described,
     selectable: true,
