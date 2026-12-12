@@ -9,6 +9,11 @@
 }
 @font-face {
   font-family: 'Inter';
+  font-weight: 500;
+  src: url('/inter/inter-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
   font-weight: 700;
   src: url('/inter/inter-latin-700-normal.woff2') format('woff2');
 }

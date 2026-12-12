@@ -162,7 +162,8 @@
     display: block;
     padding: 0.5rem 0;
     color: var(--mc-ink);
-    font-weight: 500;
+    --mc-rest-weight: 500;
+    font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
   .mc-nav-links a:hover,
@@ -369,7 +370,8 @@
     padding-block: 0.75rem;
     border-bottom: 3px solid transparent;
     color: var(--mc-ink);
-    font-weight: 500;
+    --mc-rest-weight: 500;
+    font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
   .mc-tab-links a:hover {
@@ -418,7 +420,8 @@
     border-top-width: 3px;
     border-bottom-color: var(--mc-hairline);
     color: var(--mc-ink);
-    font-weight: 500;
+    --mc-rest-weight: 500;
+    font-weight: var(--mc-rest-weight);
     cursor: pointer;
   }
   .mc-tab[data-hovered]:not([data-selected]) {
@@ -2356,9 +2359,14 @@
     color: var(--mc-ink-secondary);
   }
 
-  /* Steady width: a label that turns bold keeps its width. The hidden bold
-     copy, silent to screen readers and left out of a selection, holds the
-     bold width either way. */
+  /* Steady width: a label that changes weight keeps its width. Two hidden
+     copies, one at the rest weight and one bold, silent to screen readers and
+     left out of a selection, hold the wider of the two widths either way:
+     whole-pixel advances can round the rest text wider than the bold. A caller
+     sets `--mc-rest-weight` to its rest weight. `overflow: clip`, unlike
+     `hidden`, leaves the baseline with the label's own text; the zero
+     minimum width keeps what `hidden` gave a flex item, which may shrink
+     past the copies' width. */
   .mc-steady {
     display: inline-grid;
     justify-items: start;
@@ -2366,13 +2374,18 @@
   .mc-segment .mc-steady {
     justify-items: center;
   }
+  .mc-steady::before,
   .mc-steady::after {
     content: attr(data-label) / '';
     block-size: 0;
-    overflow: hidden;
+    min-inline-size: 0;
+    overflow: clip;
     font-weight: 700;
     visibility: hidden;
     user-select: none;
+  }
+  .mc-steady::before {
+    font-weight: var(--mc-rest-weight, 400);
   }
 
   /* Segmented control: a row of native radios, each hidden inside its
@@ -2401,7 +2414,8 @@
     border: 1px solid transparent;
     border-radius: var(--mc-radius);
     color: var(--mc-ink);
-    font-weight: 500;
+    --mc-rest-weight: 500;
+    font-weight: var(--mc-rest-weight);
     white-space: nowrap;
     cursor: pointer;
   }
