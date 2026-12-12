@@ -65,19 +65,29 @@ const serve = (port, fileFor, bundle = new Map()) =>
     createReadStream(file, { start, end }).pipe(res)
   }).listen(port, 'localhost')
 
+// The faces `withRealBold` loads, answered on every port a spec may measure on.
+const faceFor = (path) =>
+  path === '/steady.css'
+    ? join(import.meta.dirname, 'steady.css')
+    : path.startsWith('/inter/')
+      ? join(
+          import.meta.dirname,
+          '../node_modules/@fontsource/inter/files',
+          path.slice('/inter/'.length),
+        )
+      : undefined
+
 const port = Number(process.argv[2])
 serve(
   port,
   (path) =>
-    path.startsWith('/pdf-assets/')
+    faceFor(path) ??
+    (path.startsWith('/pdf-assets/')
       ? join(import.meta.dirname, '../packages/library-ui/dist', path)
-      : path.startsWith('/inter/')
-        ? join(
-            import.meta.dirname,
-            '../node_modules/@fontsource/inter/files',
-            path.slice('/inter/'.length),
-          )
-        : join(import.meta.dirname, path),
+      : join(import.meta.dirname, path)),
   bundle,
 )
-serve(port + 1, (path) => join(import.meta.dirname, 'site/dist', path))
+serve(
+  port + 1,
+  (path) => faceFor(path) ?? join(import.meta.dirname, 'site/dist', path),
+)

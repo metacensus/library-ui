@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { expectSteadyWidth } from './rules/steady.js'
+import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
 const only = {
@@ -133,6 +133,7 @@ test('a disabled option or group cannot be pressed', async ({ page }) => {
 
 test('pressing changes no element width', async ({ page }) => {
   await mount(page)
+  await withRealBold(page)
   const everything = page.locator('.mc-toggle-row, .mc-toggle')
   await expectSteadyWidth(everything, () => pill(page, 'Flagged').click())
   await expectSteadyWidth(everything, () => pill(page, 'Flagged').click())

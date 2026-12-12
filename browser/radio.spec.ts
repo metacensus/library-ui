@@ -10,7 +10,7 @@ import {
   expectNullAndUndefinedValue,
   type ChoiceHarness,
 } from './rules/choice'
-import { expectSteadyWidth } from './rules/steady'
+import { expectSteadyWidth, withRealBold } from './rules/steady'
 import { expectSaidInWords } from './rules/words'
 
 /** Mounts a group mixing described and undescribed options, a plain group
@@ -289,6 +289,7 @@ test('hydrated, onChange fires once per change, arrows skip a disabled option, a
     ],
   })
   await option(page, 'Basic').focus()
+  await withRealBold(page)
   await expectSteadyWidth(page.locator('fieldset, label'), () =>
     page.keyboard.press('ArrowDown'),
   )
