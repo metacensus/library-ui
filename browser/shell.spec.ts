@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Button, Rail, SectionShell } from '@metacensus/library-ui'
-import { expectSteadyWidth } from './rules/steady.js'
+import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
 const numbered = (count: number, label: string) =>
@@ -178,6 +178,7 @@ test('moving the current link in the rail and the section links changes no eleme
           else a.removeAttribute('aria-current')
         })
     }, index)
+  await withRealBold(page)
   await moveTo(0)
   const everything = page.locator(
     '.mc-rail, .mc-rail-links a, .mc-section-links, .mc-section-links a, .mc-section-links .mc-steady',

@@ -7,7 +7,7 @@ import {
   expectNullAndUndefinedValue,
   type ChoiceHarness,
 } from './rules/choice'
-import { expectSteadyWidth } from './rules/steady'
+import { expectSteadyWidth, withRealBold } from './rules/steady'
 
 type ChoiceCardsProps = ComponentProps<typeof ChoiceCards>
 
@@ -144,6 +144,7 @@ test('each tone draws its bar, its label’s ink and its wash from its own roles
       expect(drawn.unchosen, at).toContain('linear-gradient')
     }
   }
+  await withRealBold(page)
   const everything = page.locator(
     '.mc-choice-cards-body, .mc-choice-cards-grid, .mc-choice-card',
   )
