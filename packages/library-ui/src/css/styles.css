@@ -2364,7 +2364,9 @@
      left out of a selection, hold the wider of the two widths either way:
      whole-pixel advances can round the rest text wider than the bold. A caller
      sets `--mc-rest-weight` to its rest weight. `overflow: clip`, unlike
-     `hidden`, leaves the baseline with the label's own text. */
+     `hidden`, leaves the baseline with the label's own text; the zero
+     minimum width keeps what `hidden` gave a flex item, which may shrink
+     past the copies' width. */
   .mc-steady {
     display: inline-grid;
     justify-items: start;
@@ -2376,6 +2378,7 @@
   .mc-steady::after {
     content: attr(data-label) / '';
     block-size: 0;
+    min-inline-size: 0;
     overflow: clip;
     font-weight: 700;
     visibility: hidden;

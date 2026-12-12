@@ -126,6 +126,44 @@ test('the hidden copies move no label: its anchor and text sit as they do withou
   expect(withCopy).toEqual(await metrics())
 })
 
+test('a bar too narrow for its links shrinks them as it did before the regular copy', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const links = Array.from({ length: 8 }, (_, i) => ({
+      href: `#${i}`,
+      label: `Page number ${i + 1}`,
+      current: i === 5,
+    }))
+    return mount(
+      h(
+        'main',
+        { style: { width: '300px' } },
+        h(ui.Tabs, { label: 'Views', links }),
+      ),
+    )
+  })
+  const bar = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready
+      const nav = document.querySelector('.mc-tab-links')!
+      return [
+        nav.scrollWidth,
+        ...[...nav.querySelectorAll('a')].map(
+          (a) => a.getBoundingClientRect().width,
+        ),
+      ]
+    })
+  await bar() // a face loads when text first uses it
+  const withCopy = await bar()
+  await page.addStyleTag({
+    content: `.mc-steady::before { content: none; }
+      .mc-steady::after { min-inline-size: auto; overflow: hidden; }`,
+  })
+  expect(withCopy).toEqual(await bar())
+})
+
 test('the helper fails a bare label, which changes width when it turns bold', async ({
   page,
 }) => {
