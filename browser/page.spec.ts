@@ -97,13 +97,13 @@ for (const dpr of [1, 2, 3]) {
   test.describe(`DPR ${dpr}`, () => {
     test.use({ deviceScaleFactor: dpr })
 
-    test('every mark lands on its truth, cropped, whole and expanded', async ({
-      page,
-    }) => {
-      test.setTimeout(120_000)
-      const all = await targets()
-      await page.goto('/')
-      for (const width of [360, 800, 1600]) {
+    for (const width of [360, 800, 1600])
+      test(`every mark lands on its truth at ${width} px, cropped, whole and expanded`, async ({
+        page,
+      }) => {
+        test.setTimeout(120_000)
+        const all = await targets()
+        await page.goto('/')
         const cards = all.flatMap((t) => {
           const at = anchor(t.sha256, t.page, t.points)
           const mark = { id: t.text, anchor: at, label: t.text }
@@ -177,8 +177,7 @@ for (const dpr of [1, 2, 3]) {
             .soft(off(expanded[2 * i]!.marks[0]!, mark), `${where}, expanded`)
             .toBeLessThanOrEqual(1),
         )
-      }
-    })
+      })
   })
 }
 
