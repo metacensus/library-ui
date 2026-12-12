@@ -58,6 +58,21 @@ test('bold or regular, a SteadyText measures the same width', async ({
   await expectSteadyWidth(steady, () => weigh(page, '.mc-steady', false))
 })
 
+test('a label whose regular text is wider than its bold keeps one width', async ({
+  page,
+}) => {
+  // Letter-spacing at 400 only, and in the regular copy, makes the regular
+  // text the wider, as whole-pixel advances can in Linux Chromium.
+  await page.addStyleTag({
+    content: `.mc-steady[style*='400'], .mc-steady::before { letter-spacing: 2px; }
+      .mc-steady::after { letter-spacing: 0; }`,
+  })
+  const steady = page.locator('.mc-steady')
+  await weigh(page, '.mc-steady', false)
+  await expectSteadyWidth(steady, () => weigh(page, '.mc-steady', true))
+  await expectSteadyWidth(steady, () => weigh(page, '.mc-steady', false))
+})
+
 test('the helper fails a bare label, which changes width when it turns bold', async ({
   page,
 }) => {
@@ -92,4 +107,12 @@ test('its string reaches the accessibility tree once, and a selection copies it 
       return [style.userSelect, style.visibility, style.height]
     })
   expect(copy).toEqual(['none', 'hidden', '0px'])
+  const before = await page
+    .locator('.mc-steady')
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el, '::before')
+      return [style.userSelect, style.visibility, style.height]
+    })
+  expect(before).toEqual(['none', 'hidden', '0px'])
 })

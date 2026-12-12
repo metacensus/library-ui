@@ -2356,9 +2356,10 @@
     color: var(--mc-ink-secondary);
   }
 
-  /* Steady width: a label that turns bold keeps its width. The hidden bold
-     copy, silent to screen readers and left out of a selection, holds the
-     bold width either way. */
+  /* Steady width: a label that changes weight keeps its width. Two hidden
+     copies, one regular and one bold, silent to screen readers and left out
+     of a selection, hold the wider of the two widths either way: whole-pixel
+     advances can round the regular text wider than the bold. */
   .mc-steady {
     display: inline-grid;
     justify-items: start;
@@ -2366,6 +2367,7 @@
   .mc-segment .mc-steady {
     justify-items: center;
   }
+  .mc-steady::before,
   .mc-steady::after {
     content: attr(data-label) / '';
     block-size: 0;
@@ -2373,6 +2375,9 @@
     font-weight: 700;
     visibility: hidden;
     user-select: none;
+  }
+  .mc-steady::before {
+    font-weight: 400;
   }
 
   /* Segmented control: a row of native radios, each hidden inside its
