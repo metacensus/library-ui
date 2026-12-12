@@ -35,15 +35,52 @@ const widths = async (locator: Locator) => {
   )
 }
 
-/** Fails if any element `locator` matches changes width across `select`. */
-export async function expectSteadyWidth(
+/** The width of each run of text under each element `locator` matches, in
+ *  document order: a range over the text, which no stretch of its box moves. */
+const textWidths = async (locator: Locator) => {
+  await settled(locator)
+  return locator.evaluateAll((els) =>
+    els.flatMap((el) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      const out: number[] = []
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent!.trim()) continue
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        out.push(range.getBoundingClientRect().width)
+      }
+      return out
+    }),
+  )
+}
+
+/** Fails if any element `locator` matches changes width across `select`. A
+ *  box a layout stretches keeps its width whatever its text does: measure that
+ *  text with `expectSteadyText`. */
+export const expectSteadyWidth = (
+  locator: Locator,
+  select: () => Promise<unknown>,
+) => expectSteady(widths, locator, select)
+
+/** Fails if any text under an element `locator` matches changes width across
+ *  `select`. */
+export const expectSteadyText = (
+  locator: Locator,
+  select: () => Promise<unknown>,
+) => expectSteady(textWidths, locator, select)
+
+async function expectSteady(
+  measure: (locator: Locator) => Promise<number[]>,
   locator: Locator,
   select: () => Promise<unknown>,
 ) {
-  const before = await widths(locator)
-  expect(before.length, 'the locator matches no element').toBeGreaterThan(0)
+  const before = await measure(locator)
+  expect(
+    before.length,
+    'the locator matches nothing to measure',
+  ).toBeGreaterThan(0)
   await select()
-  const after = await widths(locator)
+  const after = await measure(locator)
   expect(after).toHaveLength(before.length)
   after.forEach((width, i) =>
     expect(width, `element ${i}`).toBeCloseTo(before[i]!, 2),
