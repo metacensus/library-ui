@@ -7,7 +7,11 @@ import {
   expectNullAndUndefinedValue,
   type ChoiceHarness,
 } from './rules/choice'
-import { expectSteadyWidth, withRealBold } from './rules/steady'
+import {
+  expectSteadyText,
+  expectSteadyWidth,
+  withRealBold,
+} from './rules/steady'
 
 type ChoiceCardsProps = ComponentProps<typeof ChoiceCards>
 
@@ -148,8 +152,11 @@ test('each tone draws its bar, its label’s ink and its wash from its own roles
   const everything = page.locator(
     '.mc-choice-cards-body, .mc-choice-cards-grid, .mc-choice-card',
   )
-  await expectSteadyWidth(everything, () => page.getByText('Qualifies').click())
-  await expectSteadyWidth(everything, () => page.getByText('Supports').click())
+  const labels = page.locator('.mc-choice-card-label')
+  for (const name of ['Qualifies', 'Supports'])
+    await expectSteadyText(labels, () =>
+      expectSteadyWidth(everything, () => page.getByText(name).click()),
+    )
 })
 
 test('before hydration, a click and an arrow key check a card, Tab leaves, and the form submits it', async ({
