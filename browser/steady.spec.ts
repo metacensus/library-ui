@@ -44,7 +44,9 @@ test.beforeEach(async ({ page }) => {
   // Loaded before any measure, for each weight the specs turn between.
   await page.evaluate(() =>
     Promise.all(
-      [400, 700].map((weight) => document.fonts.load(`${weight} 1em Inter`)),
+      [400, 500, 700].map((weight) =>
+        document.fonts.load(`${weight} 1em Inter`),
+      ),
     ),
   )
 })
@@ -71,6 +73,57 @@ test('a label whose regular text is wider than its bold keeps one width', async 
   await weigh(page, '.mc-steady', false)
   await expectSteadyWidth(steady, () => weigh(page, '.mc-steady', true))
   await expectSteadyWidth(steady, () => weigh(page, '.mc-steady', false))
+})
+
+test('the hidden copies move no label: its anchor and text sit as they do without the regular copy', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const links = ['Why', 'Research'].map((label, i) => ({
+      href: `#${label}`,
+      label,
+      current: i === 0,
+    }))
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Nav, { links }),
+        h(ui.Tabs, { label: 'Views', links }),
+        h(ui.SegmentedControl, {
+          label: 'Span',
+          name: 'span',
+          defaultValue: 'week',
+          options: [
+            { value: 'day', label: 'Day' },
+            { value: 'week', label: 'Week' },
+          ],
+        }),
+      ),
+    )
+  })
+  const metrics = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready
+      return [
+        ...document.querySelectorAll<HTMLElement>(
+          '.mc-nav-links a, .mc-tab-links a, .mc-segment',
+        ),
+      ].map((box) => {
+        const text = document.createRange()
+        text.selectNodeContents(box.querySelector('.mc-steady')!.firstChild!)
+        return [
+          box.getBoundingClientRect().height,
+          text.getBoundingClientRect().top,
+        ]
+      })
+    })
+  await metrics() // a face loads when text first uses it
+  const withCopy = await metrics()
+  expect(withCopy.length).toBeGreaterThan(4)
+  await page.addStyleTag({ content: '.mc-steady::before { content: none; }' })
+  expect(withCopy).toEqual(await metrics())
 })
 
 test('the helper fails a bare label, which changes width when it turns bold', async ({
