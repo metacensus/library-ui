@@ -7,7 +7,7 @@ import {
   expectNullAndUndefinedValue,
   type ChoiceHarness,
 } from './rules/choice'
-import { expectSteadyWidth } from './rules/steady.js'
+import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
 const span = {
@@ -316,6 +316,7 @@ test('the label sits 0.375rem above the row, its text at the row’s start', asy
 
 test('choosing a segment changes no element width', async ({ page }) => {
   await mount(page)
+  await withRealBold(page)
   const everything = page.locator('.mc-segments, .mc-segment, .mc-steady')
   await expectSteadyWidth(everything, () => page.getByText('Month').click())
   await expectSteadyWidth(everything, () => page.getByText('Day').click())

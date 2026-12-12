@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
 import { expectFoldCloses } from './rules/fold.js'
-import { expectSteadyWidth } from './rules/steady.js'
+import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 const harnessPort = Number(process.env.HARNESS_PORT ?? 5919)
 const sitePort = harnessPort + 1
@@ -101,6 +101,7 @@ test('moving the current link changes no element width', async ({ page }) => {
         else a.removeAttribute('aria-current')
       })
     }, index)
+  await withRealBold(page)
   await moveTo(0)
   const everything = header(page).locator(
     '.mc-nav-links, .mc-nav-links li, .mc-nav-links a, .mc-nav-links .mc-steady',
