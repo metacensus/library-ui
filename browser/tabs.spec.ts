@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
-import { expectSteadyWidth } from './rules/steady.js'
+import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
 // @ts-expect-error: a Tabs takes links or panels, never both.
@@ -143,6 +143,7 @@ test.describe('link mode', () => {
 
   test('moving the current link changes no tab’s width', async ({ page }) => {
     await mount(page, { links: pages(3, 0) })
+    await withRealBold(page)
     const everything = page.locator('.mc-tab-links, .mc-tab-links a')
     await expectSteadyWidth(everything, () =>
       mount(page, { links: pages(3, 2) }),
@@ -174,6 +175,7 @@ test.describe('secondary bar', () => {
       })
       expect(ring, scheme).toEqual(['solid', '2px'])
     }
+    await withRealBold(page)
     await expectSteadyWidth(
       page.locator('.mc-tab-links, .mc-tab-links a'),
       () => mount(page, { links: pages(3, 2), variant: 'secondary' }),
@@ -256,6 +258,7 @@ test.describe('panel mode', () => {
 
   test('choosing a tab changes no tab’s width', async ({ page }) => {
     await mount(page, { panels: views(3) })
+    await withRealBold(page)
     const everything = page.locator('.mc-tab-list, .mc-tab')
     await expectSteadyWidth(everything, () => tab(page, 'View 3').click())
     await expectSteadyWidth(everything, () => tab(page, 'View 1').click())

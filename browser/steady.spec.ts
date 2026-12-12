@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SteadyText } from '../packages/library-ui/src/ground/SteadyText.js'
-import { expectSteadyWidth } from './rules/steady.js'
+import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 
 const labels = ['Week', 'Mmmm wide label', 'iii']
 
@@ -39,14 +39,8 @@ const weigh = (page: Page, selector: string, bold: boolean) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await page.addStyleTag({ url: '/steady.css' })
   await mount(page)
-  // Loaded before any measure, for each weight the specs turn between.
-  await page.evaluate(() =>
-    Promise.all(
-      [400, 700].map((weight) => document.fonts.load(`${weight} 1em Inter`)),
-    ),
-  )
+  await withRealBold(page)
 })
 
 test('bold or regular, a SteadyText measures the same width', async ({
