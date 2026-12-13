@@ -156,12 +156,10 @@ test('a hover shows the summary, two Excerpts and "and 1 more", and the descript
 
 test('keyboard focus shows it, Escape closes it keeping focus, and Enter and Space each call onOpen once', async ({
   page,
-  browserName,
 }) => {
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await mount(page)
   await page.getByRole('link', { name: 'Before' }).focus()
-  await page.keyboard.press(tab)
+  await page.keyboard.press('Tab')
   await expect(ref(page)).toBeFocused()
   await expect(preview(page)).toBeVisible()
   await page.keyboard.press('Escape')
