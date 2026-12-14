@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { expectSaidInWords } from './rules/words.js'
 
 /** Compile-only: a plot needs its label, measure and studies; a row, its interval. */
@@ -496,7 +497,7 @@ for (const scheme of ['light', 'dark'] as const)
 
 test.describe('the catalogue page', () => {
   test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+    baseURL: sampler,
   })
 
   test('draws its plots with no horizontal scroll at 375px, in both schemes', async ({
