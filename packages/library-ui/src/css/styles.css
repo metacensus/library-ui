@@ -2659,6 +2659,12 @@
     font-weight: 600;
     white-space: nowrap;
   }
+  /* A numeric column: end-aligned, in tabular numerals. */
+  .mc-table .mc-data-table-numeric,
+  .mc-data-table-numeric > .mc-data-table-head {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
   .mc-table [data-allows-sorting] {
     cursor: pointer;
   }
@@ -2778,6 +2784,14 @@
   .mc-table [aria-sort='descending']::after,
   .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
+  }
+  /* A numeric column's arrow hangs in the end padding, so its name ends
+     where its digits do. */
+  .mc-table .mc-data-table-numeric[data-allows-sorting]::after,
+  .mc-table
+    .mc-data-table-numeric[data-allows-sorting]
+    > .mc-data-table-head::after {
+    margin-inline: 0.25rem -0.75rem;
   }
   .mc-table tbody tr[data-hovered] {
     background: var(--mc-tint-grey-fill);

@@ -38,10 +38,11 @@ const SURVEYS: Survey[] = Array.from({ length: 60 }, (_, i) => ({
 const COLUMNS: DataTableColumn<Survey>[] = [
   { key: 'name', header: 'Name', sortable: true, textFilter: true },
   { key: 'country', header: 'Country', sortable: true, facet: true },
-  { key: 'year', header: 'Year', sortable: true },
+  { key: 'year', header: 'Year', sortable: true, numeric: true },
   {
     key: 'responses',
     header: 'Responses',
+    numeric: true,
     description: 'Completed questionnaires the survey received.',
     sortable: true,
     render: (s) => s.responses.toLocaleString('en'),

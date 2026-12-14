@@ -1329,3 +1329,55 @@ test('on a described column the keyboard reaches the header, Enter opens the des
   await nextFrame(page)
   await expect(columnButton(page, 'Country')).toBeFocused()
 })
+
+test('a numeric column aligns its header, its header button and its cells to the end in tabular numerals; the others stay at the start', async ({
+  page,
+}) => {
+  await mount(page, {
+    columns: columns.map((c) =>
+      c.key === 'year'
+        ? { ...c, numeric: true, description: 'The year it ran.' }
+        : c.key === 'id'
+          ? { ...c, numeric: true, sortable: true }
+          : c,
+    ),
+  })
+  const set = (cells: Locator) =>
+    cells.evaluateAll((els) =>
+      els.map((el) => {
+        const c = getComputedStyle(el)
+        return `${c.textAlign} ${c.fontVariantNumeric}`
+      }),
+    )
+  const column = (n: number) =>
+    page.locator(
+      `.mc-table tr > :nth-child(${n}), .mc-table th:nth-child(${n}) > .mc-data-table-head`,
+    )
+  for (const n of [3, 4])
+    expect(new Set(await set(column(n)))).toEqual(new Set(['end tabular-nums']))
+  expect(new Set(await set(column(1)))).toEqual(new Set(['start normal']))
+  // The name ends where the digits do, its sort arrow in the end padding.
+  const ends = await page.evaluate(() =>
+    [3, 4].map((n) => {
+      const end = (el: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect().right
+      }
+      const head = document.querySelector(`.mc-table th:nth-child(${n})`)!
+      const text = [...head.querySelectorAll('*'), head].find((el) =>
+        [...el.childNodes].some(
+          (c) => c.nodeType === Node.TEXT_NODE && c.textContent!.trim(),
+        ),
+      )!
+      const words = [...text.childNodes].find(
+        (c) => c.nodeType === Node.TEXT_NODE && c.textContent!.trim(),
+      )!
+      const range = document.createRange()
+      range.selectNodeContents(words)
+      const cell = document.querySelector(`.mc-table td:nth-child(${n})`)!
+      return [range.getBoundingClientRect().right, end(cell)]
+    }),
+  )
+  for (const [name, digits] of ends) expect(name).toBeCloseTo(digits!, 0)
+})

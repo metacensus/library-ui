@@ -47,6 +47,9 @@ export type DataTableColumn<R> = {
   /** Filters from its header by text its value contains, ignoring case and
    *  accents. A column with `facet` filters by its values instead. */
   textFilter?: boolean
+  /** Holds numbers: its header and cells align to the end, in tabular
+   *  numerals, so a place's digits line up down the column. */
+  numeric?: boolean
 }
 
 /** Each faceted column's chosen values; a row passes when its value is one of
@@ -127,6 +130,7 @@ function useHeld<T>(
 const blank = (v: Value | undefined) => v === undefined || v === ''
 
 const SELECT = 'mc-select'
+const NUMERIC = 'mc-data-table-numeric'
 // `aria` validation: native mode sets an empty `title` on the input.
 const selectBox = (
   <Checkbox
@@ -498,6 +502,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                 id={c.key}
                 isRowHeader={i === 0}
                 allowsSorting={c.sortable}
+                className={c.numeric ? NUMERIC : undefined}
               >
                 {filters(c) || c.description ? (
                   <DialogTrigger>
@@ -566,7 +571,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
                   <Cell className="mc-data-table-select">{selectBox}</Cell>
                 )}
                 {shown.map((c) => (
-                  <Cell key={c.key}>{c.render?.(row) ?? value(c, row)}</Cell>
+                  <Cell key={c.key} className={c.numeric ? NUMERIC : undefined}>
+                    {c.render?.(row) ?? value(c, row)}
+                  </Cell>
                 ))}
               </Row>
             ))}
