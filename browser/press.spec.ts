@@ -29,14 +29,25 @@ const mount = (page: Page) =>
 const scale = (control: Locator) =>
   control.evaluate((el) => getComputedStyle(el).scale)
 
-/** Presses `control` and resolves with its scale once it has had time to
- *  reach `expected`, the button still held. */
+/** Resolves once every transition running on `control` has finished, so a
+ *  scale read after it is where the transition settled, not a frame on its
+ *  way there. */
+const transitioned = (control: Locator) =>
+  control.evaluate((el) =>
+    Promise.all(el.getAnimations().map(({ finished }) => finished)).then(
+      () => {},
+    ),
+  )
+
+/** Presses `control` and resolves with its scale once its transition has
+ *  settled, the button still held. */
 const held = async (page: Page, control: Locator, expected: string) => {
   const box = (await control.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
+  await transitioned(control)
   await expect
-    .poll(() => scale(control), { timeout: 1000 })
+    .poll(() => scale(control), { timeout: 2000 })
     .toBe(expected)
     .catch(() => {})
   // A scale that should stay put gets the transition's time to move.

@@ -7,11 +7,26 @@ import Sheet from '../../ux-overhaul/Sheet'
   <div class="ux-sheet">
     <h1>UX overhaul</h1>
     <p class="ux-lede">
-      Each place library-ui departs from a rule of the <a
-        href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux">ux skill</a
-      >, grouped by the Task that makes the change, highest impact first. Each finding
-      links the sampler page that shows it; its outcome is filled in as its Task lands.
+      The review sheet for the <code>ux-overhaul</code> branch: each place library-ui departed
+      from a rule of the <a href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux"
+        >ux skill</a
+      >, what changed, and what keeping or reverting it takes.
     </p>
+    <h2 id="how-to-review">How to review</h2>
+    <ol class="ux-list">
+      <li>Run <code>make sampler</code> and open <code>/ux-overhaul/</code>.</li>
+      <li>
+        Walk the changes in order. Each links where it shows in the sampler; the Review desk is
+        at <a href="/app/">/app/</a>.
+      </li>
+      <li>See each in light and dark with the sampler’s display controls, bottom corner.</li>
+      <li>
+        Keep or revert each change. Its last line names the commits a revert takes on
+        <code>ux-overhaul</code>, newest first, and says whether <code>git revert</code> applies
+        cleanly or stops on later commits’ edits in the files it names. To resolve those, keep the
+        later commits’ side.
+      </li>
+    </ol>
     <Sheet />
   </div>
 </Sampler>
@@ -26,29 +41,29 @@ import Sheet from '../../ux-overhaul/Sheet'
   .ux-sheet :global(.ux-holds) {
     max-width: 40rem;
     color: var(--mc-ink-secondary);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
   }
   .ux-sheet :global(h2) {
     margin-block: 2.5rem 0.5rem;
   }
-  .ux-sheet :global(:is(.ux-findings, .ux-groups)) {
+  .ux-sheet :global(:is(.ux-cards, .ux-toc)) {
     display: grid;
     gap: 1rem;
     padding: 0;
     list-style: none;
   }
-  .ux-sheet :global(.ux-groups) {
+  .ux-sheet :global(.ux-toc) {
     gap: 0.25rem;
   }
-  .ux-sheet :global(.ux-findings > li) {
+  .ux-sheet :global(.ux-cards > li) {
     scroll-margin-top: 1rem;
   }
-  .ux-sheet :global(.ux-narrative) {
+  .ux-sheet :global(.ux-stack) {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 1rem;
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
   }
-  .ux-sheet :global(.ux-see) {
+  .ux-sheet :global(.ux-links) {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.75rem;
@@ -64,6 +79,6 @@ import Sheet from '../../ux-overhaul/Sheet'
     display: grid;
     gap: 0.5rem;
     padding-inline-start: 1.25rem;
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
   }
 </style>
