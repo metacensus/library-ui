@@ -15,6 +15,10 @@ export const isQuote = (s: Selector): s is TextQuoteSelector =>
 export const quadsOf = (anchor: PdfAnchor): Quad[] =>
   anchor.target.selector.flatMap((s) => (isQuads(s) ? s.quads : []))
 
+/** pdf.js's page box in user space, [x0, y0, x1, y1], and its rotation (0,
+ *  90, 180 or 270). A PDFPageProxy satisfies it. */
+export type PdfPageGeometry = { view: number[]; rotate: number }
+
 /** The rect is in PDF user space. */
 export function quadFromRect([x0, y0, x1, y1]: Rect): number[] {
   return [x0, y0, x1, y0, x1, y1, x0, y1].map(round)
@@ -23,7 +27,7 @@ export function quadFromRect([x0, y0, x1, y1]: Rect): number[] {
 /** Fractions of the displayed page, origin top-left, and pdf.js's page. */
 export function quadsFromFractions(
   rects: { x: number; y: number; w: number; h: number }[],
-  { view, rotate }: { view: number[]; rotate: number },
+  { view, rotate }: PdfPageGeometry,
 ): number[][] {
   const [x0, y0, x1, y1] = view as Rect
   // The unrotated page's corners, clockwise from its top-left. Turning the

@@ -3,11 +3,11 @@ import '@metacensus/library-ui/pdf.css'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 import LocatedSampler from '../pdf/LocatedSampler'
-import ReaderSampler from '../pdf/ReaderSampler'
+import ReaderSampler, { FractionsSampler } from '../pdf/ReaderSampler'
 import { papers } from '../pdf/papers'
 import '../pdf/sampler.css'
 
-export const shows = ['pdf/PdfReader', 'pdf/configurePdf', 'pdf/findInPdf', 'pdf.css']
+export const shows = ['pdf/PdfReader', 'pdf/configurePdf', 'pdf/findInPdf', 'pdf/pdfPageGeometry', 'pdf.css']
 export const rule =
   'PdfReader shows a paper with marks anchored to its text, and says what a reader selects as an anchor; one page or a crop of one is a PdfPage.'
 ---
@@ -42,6 +42,12 @@ export const rule =
         <p class="pdf-find-said" aria-live="polite"></p>
         <ol class="pdf-find-pages"></ol>
       </div>
+    </Example>
+    <Example id="fractions" title="Mark a passage given in page fractions">
+      <p class="note">
+        A passage an extractor gives as fractions of its page: the reader opens at that page at once, and pdfPageGeometry reads the page's box from the document the reader holds, so quadsFromFractions turns the fractions into the mark's quads with no second parse.
+      </p>
+      <FractionsSampler client:only="react" />
     </Example>
     <Example id="located" title="Anchors located in Node, and what was not found">
       <p class="note">
