@@ -1,12 +1,15 @@
 export const REDUCE = '(prefers-reduced-motion: reduce)'
 export const MOTION_KEY = 'mc-motion'
 
-/** The value stored at `key`, or none where storage is blocked. */
+// Where storage is blocked, a choice lasts the page here.
+const kept = new Map<string, string>()
+
+/** The value stored at `key`, or the page's own where storage is blocked. */
 export function stored(key: string): string | null {
   try {
     return localStorage.getItem(key)
   } catch {
-    return null
+    return kept.get(key) ?? null
   }
 }
 
@@ -16,7 +19,8 @@ export function store(key: string, value: string | null) {
     if (value === null) localStorage.removeItem(key)
     else localStorage.setItem(key, value)
   } catch {
-    // Blocked storage: the choice lasts the page.
+    if (value === null) kept.delete(key)
+    else kept.set(key, value)
   }
 }
 

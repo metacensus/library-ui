@@ -354,40 +354,64 @@ test('a glide re-aims as the pages it passes grow from their placeholders', asyn
   glided(await travel(page, undefined, 'far', file))
 })
 
-test('a press mid-glide stops it where it is', async ({ page }) => {
+/** Goes from mark 100 to mark 900, and at the glide's second scroll away
+ *  from where it starts sends `event` to the view; returns the view's top
+ *  then, once it settles, and its height. */
+async function interrupt(page: Page, event: 'press' | 'PageDown') {
   const marks = await thousandMarks()
   await show(page, { ...thousand, marks, target: { mark: '100' } })
   await expect.poll(() => fromMiddle(page, shape('100'))).toBeLessThanOrEqual(1)
   const view = page.locator('.mc-pdf-scroll')
-  // Presses at the glide's second scroll away from where it starts,
-  // wherever the view then is.
-  await view.evaluate((view) => {
+  await view.evaluate((view, event) => {
     const start = view.scrollTop
     let seen = 0
-    const press = () => {
+    const send = () => {
       if (Math.abs(view.scrollTop - start) <= 1 || ++seen < 2) return
-      view.removeEventListener('scroll', press)
-      Object.assign(window, { pressed: view.scrollTop })
-      view.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      view.removeEventListener('scroll', send)
+      Object.assign(window, { sent: view.scrollTop })
+      view.dispatchEvent(
+        event === 'press'
+          ? new PointerEvent('pointerdown', { bubbles: true })
+          : new KeyboardEvent('keydown', {
+              key: event,
+              bubbles: true,
+              cancelable: true,
+            }),
+      )
     }
-    view.addEventListener('scroll', press)
-  })
+    view.addEventListener('scroll', send)
+  }, event)
   await show(page, { ...thousand, marks, target: { mark: '900' } })
-  const pressed = await page
-    .waitForFunction(() => (window as unknown as { pressed?: number }).pressed)
-    .then((handle) => handle.jsonValue())
-  // Settled: two reads a frame apart agree.
-  const settled = await page.evaluate(async () => {
-    const view = document.querySelector('.mc-pdf-scroll')!
-    const frame = () => new Promise(requestAnimationFrame)
-    for (let last = NaN; ; await frame()) {
-      if (view.scrollTop === last) return last
+  const sent = (await page
+    .waitForFunction(() => (window as unknown as { sent?: number }).sent)
+    .then((handle) => handle.jsonValue()))!
+  // Settled: two reads a few frames apart agree.
+  const { settled, height } = await view.evaluate(async (view) => {
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
+    }
+    for (let last = NaN; ;) {
+      await frames(3)
+      if (view.scrollTop === last)
+        return { settled: last, height: view.clientHeight }
       last = view.scrollTop
-      await frame()
     }
   })
-  expect(Math.abs(settled - pressed!)).toBeLessThan(100)
+  return { sent, settled, height }
+}
+
+test('a press mid-glide stops it where it is', async ({ page }) => {
+  const { sent, settled } = await interrupt(page, 'press')
+  expect(Math.abs(settled - sent)).toBeLessThan(100)
   expect(await fromMiddle(page, shape('900'))).toBeGreaterThan(1000)
+})
+
+test('PageDown mid-glide stops it and scrolls a page on from there', async ({
+  page,
+}) => {
+  const { sent, settled, height } = await interrupt(page, 'PageDown')
+  expect(settled - sent).toBeGreaterThan(height * 0.5)
+  expect(settled - sent).toBeLessThan(height * 1.2)
 })
 
 test('a viewer who chose full motion sees the glide under prefers-reduced-motion', async ({

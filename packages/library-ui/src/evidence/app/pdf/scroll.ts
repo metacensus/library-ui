@@ -70,7 +70,7 @@ export const offset = (box: Element): Offset => ({
   top: box.scrollTop,
 })
 
-type Offset = { left: number; top: number }
+export type Offset = { left: number; top: number }
 
 /** How far apart two scroll offsets are, on the axis they differ most on. */
 export const apart = (a: Offset, b: Offset) =>

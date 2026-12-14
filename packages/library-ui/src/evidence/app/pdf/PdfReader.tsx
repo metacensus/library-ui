@@ -41,6 +41,7 @@ import {
   placeOf,
   restore,
   spot,
+  type Offset,
   type Place,
 } from './scroll.js'
 import { useSelect } from './select.js'
@@ -138,16 +139,25 @@ export function PdfReader({
   // Ends a glide. One under way stops where it is: a smooth scroll to the
   // offset it is at is the one stop all three engines honour, though Firefox
   // still coasts on, so the next frame puts the view back where it is `held`.
-  const stop = () => {
+  // A scrollbar takes over the scroll itself, so it stops with no hold;
+  // `then` runs from where the hold put the view back.
+  const stop = ({
+    hold = true,
+    then,
+  }: { hold?: boolean; then?: (at: Offset) => void } = {}) => {
     if (glide.current?.run && box) {
       const at = offset(box)
       box.scrollTo({ ...at, behavior: 'smooth' })
-      held.current = at
-      requestAnimationFrame(() => {
-        const to = held.current
-        held.current = undefined
-        if (to) box.scrollTo(to.left, to.top)
-      })
+      if (hold) {
+        held.current = at
+        requestAnimationFrame(() => {
+          const to = held.current
+          held.current = undefined
+          if (!to) return
+          box.scrollTo(to.left, to.top)
+          then?.(to)
+        })
+      }
     }
     glide.current = undefined
   }
@@ -451,12 +461,37 @@ export function PdfReader({
       glide.current = undefined
       held.current = undefined
     }
-    const presses = ['pointerdown', 'keydown']
+    const press = (event: PointerEvent) =>
+      stop({
+        hold:
+          event.target !== box ||
+          (event.offsetX < box.clientWidth && event.offsetY < box.clientHeight),
+      })
+    // A key that scrolls the view, pressed mid-glide, scrolls from where the
+    // glide stops, as it would have from a still view.
+    const key = (event: KeyboardEvent) => {
+      const by =
+        glide.current?.run && !event.defaultPrevented && !owned(event)
+          ? keyScroll(event, box)
+          : undefined
+      if (!by) return stop()
+      event.preventDefault()
+      stop({
+        then: (at) =>
+          box.scrollTo({
+            left: at.left + by.left,
+            top: at.top + by.top,
+            behavior: stillNow() ? 'instant' : 'smooth',
+          }),
+      })
+    }
     const scrolls = ['wheel', 'touchstart']
-    for (const type of presses) box.addEventListener(type, stop)
+    box.addEventListener('pointerdown', press)
+    box.addEventListener('keydown', key)
     for (const type of scrolls) box.addEventListener(type, drop)
     return () => {
-      for (const type of presses) box.removeEventListener(type, stop)
+      box.removeEventListener('pointerdown', press)
+      box.removeEventListener('keydown', key)
       for (const type of scrolls) box.removeEventListener(type, drop)
     }
   }, [box])
@@ -769,4 +804,36 @@ function Slot({
       )}
     </div>
   )
+}
+
+/** Whether a key goes to what handles it itself: a field the person types
+ *  in, or a mark, whose arrows move between marks. React hears it after the
+ *  view does, so its handling has not yet prevented the scroll. */
+const owned = ({ target }: Event) =>
+  target instanceof Element &&
+  ((target instanceof HTMLElement && target.isContentEditable) ||
+    target.closest('input, textarea, select, .mc-pdf-mark') !== null)
+
+/** How far a key scrolls `box` by default, or nothing for a key that does
+ *  not scroll it. */
+function keyScroll(
+  { key, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent,
+  box: Element,
+): Offset | undefined {
+  if (altKey || ctrlKey || metaKey) return
+  const line = 40
+  const page = box.clientHeight * 0.875
+  const end = box.scrollHeight
+  const by: Record<string, Offset> = {
+    ArrowDown: { left: 0, top: line },
+    ArrowUp: { left: 0, top: -line },
+    ArrowRight: { left: line, top: 0 },
+    ArrowLeft: { left: -line, top: 0 },
+    PageDown: { left: 0, top: page },
+    PageUp: { left: 0, top: -page },
+    ' ': { left: 0, top: shiftKey ? -page : page },
+    End: { left: 0, top: end },
+    Home: { left: 0, top: -end },
+  }
+  return by[key]
 }
