@@ -42,6 +42,19 @@ const POOLED = {
   high: 1.3,
 }
 
+/** Waits until every plot has redrawn at its box's width, as the server drew it at another. */
+const settled = (page: Page) =>
+  expect
+    .poll(() =>
+      page.locator('figure').evaluateAll((all) =>
+        all.every((f) => {
+          const svg = f.querySelector('svg')!
+          return svg.viewBox.baseVal.width === f.getBoundingClientRect().width
+        }),
+      ),
+    )
+    .toBe(true)
+
 /** Plot A and plot B, side by side in boxes of one width, on one domain and one order. */
 const mountPair = async (page: Page) => {
   await page.goto('/')
@@ -86,17 +99,7 @@ const mountPair = async (page: Page) => {
     [A, B, POOLED] as const,
   )
   await expect(page.locator('.mc-chart-mark')).toHaveCount(4 + 3)
-  // Both plots redraw at their box's width before anything is measured.
-  await expect
-    .poll(() =>
-      page.locator('figure').evaluateAll((all) =>
-        all.every((f) => {
-          const svg = f.querySelector('svg')!
-          return svg.viewBox.baseVal.width === f.getBoundingClientRect().width
-        }),
-      ),
-    )
-    .toBe(true)
+  await settled(page)
 }
 
 const figure = (page: Page, i: number) => page.locator('figure').nth(i)
@@ -280,6 +283,7 @@ test('two linear plots of all-positive intervals on one domain draw the null lin
   })
   const [fa, fb] = [figure(page, 0), figure(page, 1)]
   await expect(page.locator('.mc-chart-reference line')).toHaveCount(2)
+  await settled(page)
   const [nullA, nullB] = await Promise.all(
     [fa, fb].map(
       async (f) => (await offset(f.locator('.mc-chart-reference line'), f)).x,
