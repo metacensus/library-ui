@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  Button,
   DataTable,
   SegmentedControl,
   type DataTableColumn,
@@ -124,6 +125,50 @@ export function Faceted() {
           .map(([key, text]) => `${key} “${text}”`)
           .join('; ') || 'none'}
         ; selected: {picked.length}; opened: {opened ? opened.name : 'none'}
+      </p>
+    </div>
+  )
+}
+
+export function Expanding() {
+  const [flagged, setFlagged] = useState<string>()
+  const [opened, setOpened] = useState<Survey>()
+  return (
+    <div>
+      <DataTable
+        label="Surveys, with detail"
+        {...table}
+        columns={[
+          ...COLUMNS,
+          {
+            key: 'flag',
+            header: 'Flag',
+            render: (s) => (
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => setFlagged(s.name)}
+              >
+                Flag
+                <span className="note"> {s.name}</span>
+              </Button>
+            ),
+          },
+        ]}
+        defaultPageSize={5}
+        selectable
+        onOpen={setOpened}
+        detail={(s) =>
+          s.year % 2 ? (
+            <p>
+              {s.name}: {s.responses.toLocaleString('en')} responses in{' '}
+              {s.country}, {s.year}, licensed {s.licence}.
+            </p>
+          ) : null
+        }
+      />
+      <p className="note">
+        flagged: {flagged ?? 'none'}; opened: {opened ? opened.name : 'none'}
       </p>
     </div>
   )

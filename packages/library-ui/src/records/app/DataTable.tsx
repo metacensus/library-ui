@@ -1,4 +1,11 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react'
 import { useFilter } from 'react-aria-components/Autocomplete'
 import { useLocale } from 'react-aria-components/I18nProvider'
 import { Button as AriaButton } from 'react-aria-components/Button'
@@ -14,6 +21,7 @@ import {
 } from 'react-aria-components/Table'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
+import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { Field, Label, Select } from '../../input/form.js'
 import { Menu } from '../../containers/app/Menu.js'
 import { panel } from '../../input/app/panel.js'
@@ -96,6 +104,15 @@ type DataTableProps<R> = {
   onSelectedChange?: (keys: Value[]) => void
   /** A click on a row, or Enter, opens it. */
   onOpen?: (row: R) => void
+  /** What a row's band shows beneath it when expanded; a row it returns
+   *  `null` for has no toggle. */
+  detail?: (row: R) => ReactNode | null
+  /** The keys of the rows whose band is open. */
+  expanded?: Value[]
+  defaultExpanded?: Value[]
+  onExpandedChange?: (keys: Value[]) => void
+  /** The toggle's name; `Show detail for <first column's value>` unless set. */
+  detailLabel?: (row: R) => string
   /** Zero-based. */
   page?: number
   defaultPage?: number
@@ -127,6 +144,15 @@ function useHeld<T>(
 const blank = (v: Value | undefined) => v === undefined || v === ''
 
 const SELECT = 'mc-select'
+const EXPAND = 'mc-expand'
+/** A band's row key, which no row key equals. */
+const bandKey = (key: Value) => `${key}\u0000detail`
+/** A press or key on a control inside a cell is the control's: it does not
+ *  open or select the row. */
+const own = (e: SyntheticEvent) => {
+  if ((e.target as Element).closest('button, a[href], input, select, textarea'))
+    e.stopPropagation()
+}
 // `aria` validation: native mode sets an empty `title` on the input.
 const selectBox = (
   <Checkbox
@@ -157,6 +183,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
     className,
     selectable,
     onOpen,
+    detail,
+    detailLabel,
     total,
   } = props
   const served = total !== undefined
@@ -195,6 +223,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
     props.selected,
     props.defaultSelected ?? [],
     props.onSelectedChange,
+  )
+  const [expanded, setExpanded] = useHeld(
+    props.expanded,
+    props.defaultExpanded ?? [],
+    props.onExpandedChange,
   )
   const [page, setPage] = useHeld(
     props.page,
@@ -338,10 +371,27 @@ export function DataTable<R>(props: DataTableProps<R>) {
     if (textGone) setTexts(without(texts))
     if (sortGone || facetGone || textGone) toFirst()
   }
+  const flip = (key: Value) =>
+    setExpanded(
+      expanded.includes(key)
+        ? expanded.filter((k) => k !== key)
+        : [...expanded, key],
+    )
   const turn = (to: number, can: boolean) => ({
     'aria-disabled': !can || undefined,
     onClick: () => can && setPage(to),
   })
+
+  const toggleName = (row: R) =>
+    detailLabel
+      ? detailLabel(row)
+      : `Show detail for ${shown[0] ? text(shown[0], row) : rowKey(row)}`
+  const bandSpan = shown.length + (selectable ? 1 : 0) + 1
+  const bands = (loading ? [] : paged).flatMap((row) =>
+    detail && expanded.includes(rowKey(row)) && detail(row) !== null
+      ? [bandKey(rowKey(row))]
+      : [],
+  )
 
   const body = (c: DataTableColumn<R>) => {
     const counts = c.facet ? countsOf(c) : undefined
@@ -471,6 +521,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
           aria-describedby={onOpen ? hintId : undefined}
           className="mc-table"
           selectionMode={selectable ? 'multiple' : 'none'}
+          disabledKeys={bands}
+          disabledBehavior="selection"
           selectedKeys={keys}
           onSelectionChange={(next) => {
             reported.current = next === 'all' ? undefined : (next as Set<Value>)
@@ -487,6 +539,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
           }
         >
           <TableHeader>
+            {detail && (
+              <Column id={EXPAND} className="mc-data-table-expand">
+                <span className="mc-data-table-said">Detail</span>
+              </Column>
+            )}
             {selectable && (
               <Column id={SELECT} className="mc-data-table-select">
                 {selectBox}
@@ -560,16 +617,81 @@ export function DataTable<R>(props: DataTableProps<R>) {
               )
             }
           >
-            {(loading ? [] : paged).map((row) => (
-              <Row key={rowKey(row)} id={rowKey(row)}>
-                {selectable && (
-                  <Cell className="mc-data-table-select">{selectBox}</Cell>
-                )}
-                {shown.map((c) => (
-                  <Cell key={c.key}>{c.render?.(row) ?? value(c, row)}</Cell>
-                ))}
-              </Row>
-            ))}
+            {(loading ? [] : paged).flatMap((row) => {
+              const key = rowKey(row)
+              const band = detail?.(row) ?? null
+              const open = band !== null && expanded.includes(key)
+              const rowEl = (
+                <Row key={key} id={key}>
+                  {detail && (
+                    <Cell className="mc-data-table-expand">
+                      {band !== null && (
+                        <span
+                          className="mc-data-table-cell"
+                          onPointerDown={own}
+                          onClick={own}
+                          onKeyDown={own}
+                          onKeyUp={own}
+                        >
+                          <button
+                            type="button"
+                            className="mc-data-table-toggle"
+                            aria-label={toggleName(row)}
+                            aria-expanded={open}
+                            aria-controls={
+                              open ? `${hintId}-${key}` : undefined
+                            }
+                            onClick={() => flip(key)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                flip(key)
+                              }
+                            }}
+                          >
+                            <ChevronRightIcon />
+                          </button>
+                        </span>
+                      )}
+                    </Cell>
+                  )}
+                  {selectable && (
+                    <Cell className="mc-data-table-select">{selectBox}</Cell>
+                  )}
+                  {shown.map((c) => (
+                    <Cell key={c.key}>
+                      {c.render ? (
+                        <span
+                          className="mc-data-table-cell"
+                          onPointerDown={own}
+                          onClick={own}
+                          onKeyDown={own}
+                          onKeyUp={own}
+                        >
+                          {c.render(row)}
+                        </span>
+                      ) : (
+                        value(c, row)
+                      )}
+                    </Cell>
+                  ))}
+                </Row>
+              )
+              return open
+                ? [
+                    rowEl,
+                    <Row
+                      key={bandKey(key)}
+                      id={bandKey(key)}
+                      className="mc-data-table-band"
+                    >
+                      <Cell colSpan={bandSpan} className="mc-data-table-detail">
+                        <div id={`${hintId}-${key}`}>{band}</div>
+                      </Cell>
+                    </Row>,
+                  ]
+                : [rowEl]
+            })}
           </TableBody>
         </Table>
       </div>
