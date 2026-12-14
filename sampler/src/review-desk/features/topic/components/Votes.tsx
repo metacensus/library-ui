@@ -6,7 +6,6 @@ import {
   Meter,
   Notice,
   StatusLine,
-  useToast,
 } from '@metacensus/library-ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
@@ -53,7 +52,6 @@ export default function Votes() {
   const { topic } = route.useParams()
   const { data } = useSuspenseQuery(votesQuery(topic))
   const cast = useWrite(vote)
-  const toast = useToast()
   // The card chosen, held from the click until the vote is read back, so it
   // stays checked while it is recorded; a failure lets it go.
   const [chosen, setChosen] = useState<{ topic: string; choice: Choice }>()
@@ -66,15 +64,7 @@ export default function Votes() {
     setChosen({ topic, choice })
     cast.mutate(
       { topic, by: data.me, at: new Date().toISOString(), choice },
-      {
-        onSuccess: () =>
-          toast.show({
-            title: 'Vote recorded',
-            body: `${choiceOf(choice).said}: ${motion}`,
-            tone: 'done',
-          }),
-        onError: () => setChosen(undefined),
-      },
+      { onError: () => setChosen(undefined) },
     )
   }
 

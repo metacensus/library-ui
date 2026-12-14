@@ -522,8 +522,9 @@ test.describe('Votes', () => {
     await expect(votes.getByText('You voted for.')).toBeVisible()
     await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
     await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Vote recorded')
+      page.getByText('Vote recorded'),
+      'the StatusLine alone says it',
+    ).toHaveCount(0)
     await expect(
       votes.getByRole('listitem').filter({ hasText: 'Ada Example' }),
     ).toContainText('for')
@@ -570,9 +571,6 @@ test.describe('Votes', () => {
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Vote recorded')
     await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
   })
 
