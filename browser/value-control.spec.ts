@@ -84,6 +84,39 @@ test('previewing is named by the proposal and described "Proposed, was …", wit
   expect(await was.evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px')
 })
 
+test('previewing inside an overflow-hidden box keeps the fill and the ring within the trigger', async ({
+  page,
+}) => {
+  const bounds = await page.evaluate(async () => {
+    const { ui, h, mount } = window.harness
+    await mount(
+      h(
+        'div',
+        { style: { overflow: 'hidden', inlineSize: 'fit-content' } },
+        h(ui.ValueControl, {
+          name: 'Scope',
+          value: 'Whole study',
+          proposal: 'Phase 2 only',
+          previewing: true,
+          children: h('p', null, 'Pick a scope.'),
+        }),
+      ),
+    )
+    const rect = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect()
+    return {
+      trigger: rect('.mc-value-control-trigger'),
+      fill: rect('.mc-value-control-proposal'),
+    }
+  })
+  // The ring's peak is 3px beyond the fill, as the keyframes draw it.
+  const spread = 3
+  expect(bounds.fill.left - spread).toBeGreaterThanOrEqual(bounds.trigger.left)
+  expect(bounds.fill.right + spread).toBeLessThanOrEqual(bounds.trigger.right)
+  expect(bounds.fill.top - spread).toBeGreaterThanOrEqual(bounds.trigger.top)
+  expect(bounds.fill.bottom + spread).toBeLessThanOrEqual(bounds.trigger.bottom)
+})
+
 test('a previewing flag without a proposal shows the value alone', async ({
   page,
 }) => {

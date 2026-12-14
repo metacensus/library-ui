@@ -85,8 +85,8 @@ async function show(
  *  slow runner's own time would otherwise count against a toast. */
 async function stopClock(page: Page) {
   await page.clock.install({ time: 0 })
-  await page.goto('/')
   await page.clock.pauseAt(1_000)
+  await page.goto('/')
 }
 
 const region = (page: Page, name = 'Notifications') =>

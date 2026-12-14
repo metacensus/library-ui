@@ -258,6 +258,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       ? reported.current
       : new Set(selected)
   const filterId = useId()
+  const filterName = filterLabel || 'Filter rows'
   const hintId = useId()
   const bandId = useId()
   const describedBy = (c: DataTableColumn<R>) =>
@@ -499,7 +500,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
     >
       <div className="mc-data-table-toolbar">
         <SearchInput
-          aria-label={filterLabel || 'Filter rows'}
+          aria-label={filterName}
+          placeholder={filterName}
           id={filterId}
           value={filter}
           onChange={filterTo}
