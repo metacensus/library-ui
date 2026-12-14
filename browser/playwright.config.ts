@@ -29,7 +29,7 @@ const taken = async (port: number) => {
   return false
 }
 
-// Unset, HARNESS_PORT becomes the first of three free ports, scanning up from one this checkout's path picks, so worktrees started at once start apart; workers inherit it.
+// Unset, HARNESS_PORT becomes the first run of three consecutive free ports, scanning in steps of 3 from a start this checkout's path hashes to, so worktrees started at once start apart; workers inherit it.
 if (process.env.HARNESS_PORT === undefined) {
   const hash = createHash('sha256')
     .update(import.meta.dirname)
