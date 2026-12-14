@@ -147,12 +147,25 @@ const SELECT = 'mc-select'
 const EXPAND = 'mc-expand'
 /** A band's row key, which no row key equals. */
 const bandKey = (key: Value) => `${key}\u0000detail`
-/** A press or key on a control inside a cell is the control's: it does not
- *  open or select the row. */
 const own = (e: SyntheticEvent) => {
   if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
   if ((e.target as Element).closest('button, a[href], input, select, textarea'))
     e.stopPropagation()
+}
+/** A press or key on a control inside a cell is the control's: it does not
+ *  open or select the row. */
+function Own({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="mc-data-table-cell"
+      onPointerDown={own}
+      onClick={own}
+      onKeyDown={own}
+      onKeyUp={own}
+    >
+      {children}
+    </span>
+  )
 }
 // `aria` validation: native mode sets an empty `title` on the input.
 const selectBox = (
@@ -388,12 +401,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
     detailLabel
       ? detailLabel(row)
       : `Show detail for ${shown[0] ? text(shown[0], row) : rowKey(row)}`
-  const bandSpan = shown.length + (selectable ? 1 : 0) + 1
-  const bands = (loading ? [] : paged).flatMap((row) =>
-    detail && expanded.includes(rowKey(row)) && detail(row) !== null
-      ? [bandKey(rowKey(row))]
-      : [],
+  const bandSpan = shown.length + (selectable ? 1 : 0) + (detail ? 1 : 0)
+  const details = new Map(
+    (detail && !loading ? paged : []).map((row) => [rowKey(row), detail!(row)]),
   )
+  const bands = [...details]
+    .filter(([key, band]) => band !== null && expanded.includes(key))
+    .map(([key]) => bandKey(key))
 
   const body = (c: DataTableColumn<R>) => {
     const counts = c.facet ? countsOf(c) : undefined
@@ -621,20 +635,14 @@ export function DataTable<R>(props: DataTableProps<R>) {
           >
             {(loading ? [] : paged).flatMap((row, index) => {
               const key = rowKey(row)
-              const band = detail?.(row) ?? null
+              const band = details.get(key) ?? null
               const open = band !== null && expanded.includes(key)
               const rowEl = (
                 <Row key={key} id={key}>
                   {detail && (
                     <Cell className="mc-data-table-expand">
                       {band !== null && (
-                        <span
-                          className="mc-data-table-cell"
-                          onPointerDown={own}
-                          onClick={own}
-                          onKeyDown={own}
-                          onKeyUp={own}
-                        >
+                        <Own>
                           <AriaButton
                             className="mc-data-table-toggle"
                             aria-label={toggleName(row)}
@@ -646,7 +654,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                           >
                             <ChevronRightIcon />
                           </AriaButton>
-                        </span>
+                        </Own>
                       )}
                     </Cell>
                   )}
@@ -655,19 +663,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                   )}
                   {shown.map((c) => (
                     <Cell key={c.key}>
-                      {c.render ? (
-                        <span
-                          className="mc-data-table-cell"
-                          onPointerDown={own}
-                          onClick={own}
-                          onKeyDown={own}
-                          onKeyUp={own}
-                        >
-                          {c.render(row)}
-                        </span>
-                      ) : (
-                        value(c, row)
-                      )}
+                      {c.render ? <Own>{c.render(row)}</Own> : value(c, row)}
                     </Cell>
                   ))}
                 </Row>

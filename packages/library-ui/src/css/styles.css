@@ -2707,7 +2707,7 @@
     background: none;
     color: inherit;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--mc-radius);
   }
   .mc-data-table-toggle[aria-expanded='true'] > .mc-icon {
     rotate: 90deg;

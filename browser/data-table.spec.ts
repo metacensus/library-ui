@@ -46,7 +46,6 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
         selected: { onSelectedChange: log('selected') },
         page: { onPageChange: log('page') },
         open: { onOpen: (r: { id: number }) => calls.push(['open', r.id]) },
-        // Odd rows have a band; every row has an action.
         detail: {
           onExpandedChange: log('expanded'),
           detail: (r: { id: number; name: string }) =>
@@ -1358,7 +1357,6 @@ test('a row with detail expands and collapses from the keyboard, aria-expanded s
   await expect(wave).not.toHaveAttribute('aria-controls')
   await toToggle(page)
   await expect(wave).toBeFocused()
-  // The click that began the path opened its row.
   await page.evaluate(() => (window.calls.length = 0))
   await page.keyboard.press('Enter')
   await expect(wave).toHaveAttribute('aria-expanded', 'true')
