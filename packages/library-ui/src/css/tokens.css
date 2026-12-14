@@ -159,10 +159,18 @@
   /* Deprecated: no mark reads it. */
   --mc-mark-halo: var(--mc-purple-tint);
 
-  /* Type: the face only, no scale. */
+  /* Type: the face, a scale every size sits on, and a leading for body text
+     and one for headings. */
   --mc-font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     sans-serif;
+  --mc-text-xs: 0.75rem;
+  --mc-text-sm: 0.875rem;
+  --mc-text-base: 1rem;
+  --mc-text-lg: 1.25rem;
+  --mc-text-xl: 1.5rem;
+  --mc-leading-body: 1.5;
+  --mc-leading-heading: 1.2;
 
   /* Shape: provisional, from the public site. */
   --mc-radius: 6px;

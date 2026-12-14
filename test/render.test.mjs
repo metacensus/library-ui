@@ -2797,6 +2797,24 @@ test('styles.css wraps the Header and keeps control labels on one line', () => {
   assert.ok(declares('mc-button', 'white-space: nowrap'))
 })
 
+test('theme.css names the type scale, the leadings and the curves for Tailwind', () => {
+  const theme = read('../packages/library-ui/src/css/theme.css')
+  const names = {
+    text: ['xs', 'sm', 'base', 'lg', 'xl'],
+    leading: ['body', 'heading'],
+    ease: ['out', 'in-out'],
+  }
+  for (const [kind, steps] of Object.entries(names))
+    for (const step of steps) {
+      const token = `--mc-${kind}-${step}`
+      assert.match(tokens, new RegExp(`${token}: [^;]+;`))
+      assert.ok(
+        theme.includes(`--${kind}-mc-${step}: var(${token});`),
+        `theme.css has no --${kind}-mc-${step}`,
+      )
+    }
+})
+
 test('every role in tokens.css has a Tailwind colour in theme.css', () => {
   const roles = [
     ...read('../packages/library-ui/src/css/tokens.css')

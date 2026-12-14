@@ -288,8 +288,8 @@ export const GET = () =>
 ```
 
 - `tokens.css` holds every `--mc-*` property below.
-- `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). No type scale ships: the guidelines state none. Medium over bold.
-- `theme.css` maps the roles, the font, the shape and the curves into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
+- `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). Medium over bold.
+- `theme.css` maps the roles, the font, the type scale, the shape and the curves into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
 
 Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element makes a scope: its subtree gets that scheme's roles, which is also how a light panel stays light on a dark page. A scope holds after a build lowers `light-dark()`, as Vite does by default. A `color-scheme` set by a rule of your own re-schemes the roles only where `light-dark()` reaches the browser as written, so make a scope with the class. To override a role, font or radius for scopes too, or to alias a role in a custom property of your own (`--app-card: var(--mc-card)`), declare it on `:root, .dark, .light`: lowered, a property declared on `:root` stays fixed there. Components read roles, never the palette.
 
@@ -389,6 +389,10 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 ### Slate Mist
 
 `--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Copy that is merely secondary starts in Charcoal, which is `--mc-ink`. `--mc-ink-secondary` is Charcoal in light, where Slate Mist is about 3.2:1 on white, and Slate Mist in dark, where it clears 4.5:1 on the night ground, so it holds small text in both. For an outline, use `--mc-line-input`.
+
+### Type
+
+Every size sits on the scale: `--mc-text-xs` 0.75rem, `--mc-text-sm` 0.875rem, `--mc-text-base` 1rem, `--mc-text-lg` 1.25rem and `--mc-text-xl` 1.5rem. Body text takes `--mc-leading-body`, 1.5, and a heading `--mc-leading-heading`, 1.2, so a wrapped heading reads as one line and a paragraph leaves room to find each next line. In Tailwind they are `text-mc-sm` and `leading-mc-body`.
 
 ### Shape (provisional)
 

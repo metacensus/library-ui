@@ -57,6 +57,13 @@
   /* Deprecated: no mark reads it. */
   --color-mc-mark-halo: var(--mc-mark-halo);
   --font-sans: var(--mc-font-sans);
+  --text-mc-xs: var(--mc-text-xs);
+  --text-mc-sm: var(--mc-text-sm);
+  --text-mc-base: var(--mc-text-base);
+  --text-mc-lg: var(--mc-text-lg);
+  --text-mc-xl: var(--mc-text-xl);
+  --leading-mc-body: var(--mc-leading-body);
+  --leading-mc-heading: var(--mc-leading-heading);
   --radius-mc: var(--mc-radius);
   --shadow-mc: var(--mc-shadow);
   --shadow-mc-float: var(--mc-float-shadow);
