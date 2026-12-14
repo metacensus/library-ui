@@ -39,18 +39,26 @@ const renderings = {
   react: mountReact(true),
 }
 
-type Open = { width?: number; scheme?: 'light' | 'dark'; still?: 'stored' }
+/** `motion`, the viewer's stored choice: `still`, or `full` over the OS's. */
+type Open = {
+  width?: number
+  scheme?: 'light' | 'dark'
+  motion?: 'still' | 'full'
+}
 
 /** The page with a clock only the test moves, and its lockup attached. */
 const open = async (
   page: Page,
   render: (typeof renderings)[keyof typeof renderings],
-  { width = 1280, scheme = 'light', still }: Open = {},
+  { width = 1280, scheme = 'light', motion }: Open = {},
 ) => {
   await page.setViewportSize({ width, height })
   await page.emulateMedia({ colorScheme: scheme })
-  if (still)
-    await page.addInitScript(() => localStorage.setItem('mc-motion', 'still'))
+  if (motion)
+    await page.addInitScript(
+      (motion) => localStorage.setItem('mc-motion', motion),
+      motion,
+    )
   // As a consumer's <head> does, before the page draws. An init script, as the site's CSP bars an inline one, run as soon as the document has its root.
   await page.addInitScript(
     `const run = () => { ${displayScript} }; if (document.documentElement) run(); else new MutationObserver((_, observer) => { if (!document.documentElement) return; observer.disconnect(); run() }).observe(document, { childList: true })`,
@@ -65,9 +73,14 @@ const open = async (
       return observe.call(this, el)
     }
   })
+  // The browser's own timers, kept for axe before the clock replaces them.
+  await page.context().addInitScript(() => {
+    ;(window as unknown as Held).heldTimers = { setTimeout, clearTimeout }
+  })
+  // Paused before the page loads, as the clock replays both in the document it loads.
   await page.clock.install({ time: 0 })
-  await render(page)
   await page.clock.pauseAt(1000)
+  await render(page)
   const box = page.locator('.mc-evidence-consensus')
   await box.waitFor({ state: 'attached' })
   return box
@@ -123,10 +136,26 @@ const inline = (box: Locator) =>
       .join(''),
   )
 
-/** Axe waits on timers, so the clock runs on while it does. */
+type Timers = Pick<typeof window, 'setTimeout' | 'clearTimeout'>
+/** The window, with the timers it is not using held aside. */
+type Held = Timers & { heldTimers: Timers }
+
+/** Axe waits on timers, so it runs on the browser's own; the clock stays paused. */
 const violations = async (page: Page) => {
-  await page.clock.resume()
-  return (await new AxeBuilder({ page }).analyze()).violations
+  // Puts the held timers in the window's place, and holds the window's.
+  const swap = () =>
+    page.evaluate(() => {
+      const w = window as unknown as Held
+      const { setTimeout, clearTimeout } = w
+      Object.assign(w, w.heldTimers)
+      w.heldTimers = { setTimeout, clearTimeout }
+    })
+  await swap()
+  try {
+    return (await new AxeBuilder({ page }).analyze()).violations
+  } finally {
+    await swap()
+  }
 }
 
 /** The driver reports on a box that starts in view as one that was never out of it, so a test that scrolls waits for the arm. */
@@ -360,8 +389,8 @@ for (const [name, render] of Object.entries(renderings)) {
 
     for (const how of ['reduced motion', 'a stored choice'] as const) {
       test(`it stays the lockup under ${how}`, async ({ page, browser }) => {
-        const still = how === 'a stored choice' ? 'stored' : undefined
-        const context = still
+        const motion = how === 'a stored choice' ? 'still' : undefined
+        const context = motion
           ? undefined
           : await browser.newContext({
               reducedMotion: 'reduce',
@@ -369,7 +398,7 @@ for (const [name, render] of Object.entries(renderings)) {
             })
         const target = context ? await context.newPage() : page
         await recordWrites(target)
-        const box = await open(target, render, { still })
+        const box = await open(target, render, { motion })
         await scrollIn(box)
         await scrollOut(box)
         await scrollIn(box)
@@ -379,6 +408,22 @@ for (const [name, render] of Object.entries(renderings)) {
         await context?.close()
       })
     }
+
+    test('it plays under reduced motion when the viewer chose full motion', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        reducedMotion: 'reduce',
+        viewport: { width: 1280, height },
+      })
+      const page = await context.newPage()
+      const box = await open(page, render, { motion: 'full' })
+      await armed(box)
+      await scrollIn(box)
+      await page.clock.runFor(MORPH_MS + 100)
+      expect(await opacity(part(box, 'lead'))).toBe('1')
+      await context.close()
+    })
   })
 }
 

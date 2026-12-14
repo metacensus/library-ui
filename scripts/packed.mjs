@@ -72,6 +72,7 @@ try {
       ]),
     }),
   )
+  cpSync(join(root, '.npmrc'), join(tmp, '.npmrc'))
   run('npm', ['install', '--no-audit', '--no-fund'], tmp)
 
   // The repository's options, without the paths that point at the source,

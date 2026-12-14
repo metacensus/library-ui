@@ -1,10 +1,11 @@
+import { stillNow } from '../ground/still.js'
 import { barAt } from './marks/geometry.js'
 import { RUN_MS, derive, type LockupFrame } from './evidenceConsensusSteps.js'
 
 const PLAY_RATIO = 0.6
 const playing = new WeakMap<HTMLElement, () => void>()
 
-/** Plays the lockup in `root` each time it scrolls into view, never under `:root.still`.
+/** Plays the lockup in `root` each time it scrolls into view, never while motion is stopped.
  *  Returns the stop, the same one on a second call. */
 export function playEvidenceConsensus(root: HTMLElement): () => void {
   const first = playing.get(root)
@@ -17,7 +18,6 @@ export function playEvidenceConsensus(root: HTMLElement): () => void {
   const mark = part('mark')
   const wordmark = part('wordmark')
   const lines = [...mark.querySelectorAll('line')]
-  const still = () => document.documentElement.classList.contains('still')
 
   const setLines = (progress: number) =>
     lines.forEach((line, i) => {
@@ -51,7 +51,7 @@ export function playEvidenceConsensus(root: HTMLElement): () => void {
     const distance = slot.offsetLeft
     let start: number | undefined
     const step = (now: number) => {
-      if (still()) return rest()
+      if (stillNow()) return rest()
       start ??= now
       const t = now - start
       if (t >= RUN_MS) return rest()
@@ -67,7 +67,7 @@ export function playEvidenceConsensus(root: HTMLElement): () => void {
   const observer = new IntersectionObserver(
     (entries) => {
       const entry = entries.at(-1)!
-      if (still()) {
+      if (stillNow()) {
         armed = false
         return rest()
       }
