@@ -332,6 +332,126 @@ for (const dir of ['ltr', 'rtl'] as const)
       }
   })
 
+test("the key lies inside the button's padding box and off its label, in every variant and size, on one line and wrapped", async ({
+  page,
+}) => {
+  const variants = [...actions, 'inverse'] as const
+  const words = 'Request to join this organisation and wait for approval'
+  await page.evaluate(
+    ({ variants, words }) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          ...(['default', 'compact'] as const).map((size) =>
+            h(
+              ui.Button,
+              { size, signs: true, id: `icon-${size}`, key: `icon-${size}` },
+              h('span', {
+                style: {
+                  display: 'inline-block',
+                  inlineSize: '1rem',
+                  blockSize: '1rem',
+                },
+              }),
+              'Upload',
+            ),
+          ),
+          ...variants.flatMap((variant) =>
+            (['default', 'compact'] as const).flatMap((size) => [
+              h(
+                ui.Button,
+                { variant, size, signs: true, key: `${variant}-${size}` },
+                `${variant} ${size}`,
+              ),
+              h(
+                'div',
+                {
+                  key: `${variant}-${size}-wrapped`,
+                  style: { inlineSize: '9rem' },
+                },
+                h(
+                  ui.Button,
+                  {
+                    variant,
+                    size,
+                    signs: true,
+                    id: `wrapped-${variant}-${size}`,
+                    style: { whiteSpace: 'normal', maxInlineSize: '100%' },
+                  },
+                  words,
+                ),
+              ),
+            ]),
+          ),
+        ),
+      )
+    },
+    { variants, words },
+  )
+  const measure = (el: Element) => {
+    const box = el.getBoundingClientRect()
+    const pad = {
+      left: box.left + el.clientLeft,
+      top: box.top + el.clientTop,
+      right: box.left + el.clientLeft + el.clientWidth,
+      bottom: box.top + el.clientTop + el.clientHeight,
+    }
+    const mark = el.querySelector('.mc-button-key')!.getBoundingClientRect()
+    const lines = [...el.childNodes]
+      .filter(
+        (n) =>
+          n !== el.querySelector('.mc-button-key') &&
+          !(n instanceof HTMLElement && n.hidden),
+      )
+      .flatMap((n) => {
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        return [...range.getClientRects()]
+      })
+      .filter((r) => r.width > 0)
+    return {
+      inside:
+        mark.left >= pad.left - 0.01 &&
+        mark.right <= pad.right + 0.01 &&
+        mark.top >= pad.top - 0.01 &&
+        mark.bottom <= pad.bottom + 0.01,
+      size: mark.width,
+      lines: lines.length,
+      hits: lines.filter(
+        (r) =>
+          r.left < mark.right &&
+          r.right > mark.left &&
+          r.top < mark.bottom &&
+          r.bottom > mark.top,
+      ).length,
+    }
+  }
+  for (const size of ['default', 'compact'] as const) {
+    const icon = await page.locator(`#icon-${size}`).evaluate(measure)
+    expect(icon.inside, `icon ${size}`).toBe(true)
+    expect(icon.hits, `icon ${size}`).toBe(0)
+  }
+  for (const variant of variants)
+    for (const size of ['default', 'compact'] as const) {
+      const one = await page
+        .getByRole('button', { name: `${variant} ${size}`, exact: true })
+        .evaluate(measure)
+      expect(one.inside, `${variant} ${size}`).toBe(true)
+      expect(one.hits, `${variant} ${size}`).toBe(0)
+      expect(one.size, `${variant} ${size}`).toBeGreaterThanOrEqual(
+        size === 'compact' ? 10 : 12,
+      )
+      const wrapped = await page
+        .locator(`#wrapped-${variant}-${size}`)
+        .evaluate(measure)
+      expect(wrapped.lines, `${variant} ${size} wrapped`).toBeGreaterThan(1)
+      expect(wrapped.inside, `${variant} ${size} wrapped`).toBe(true)
+      expect(wrapped.hits, `${variant} ${size} wrapped`).toBe(0)
+    }
+})
+
 test('signing buttons have no accessibility violations in light and dark', async ({
   page,
 }) => {
