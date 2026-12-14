@@ -11,6 +11,9 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.Button({ href: '/x', ref: anchorRef, children: 'Open' })
   // @ts-expect-error a div's ref on a button
   ui.Button({ ref: divRef, children: 'Save' })
+  ui.Button({ signs: true, signsLabel: 'Signs it', children: 'Record' })
+  // @ts-expect-error a link never signs
+  ui.Button({ href: '/x', signs: true, children: 'Open' })
 }
 
 const actions = ['primary', 'secondary', 'text', 'danger'] as const
@@ -226,5 +229,128 @@ test('a compact button is at least 24px in every variant, rings like the default
     if (variant === 'inverse') expect(colour).toBe('rgb(255, 255, 255)')
     else expect(colour, variant).not.toBe('rgb(255, 255, 255)')
     await page.keyboard.press(tab)
+  }
+})
+
+test('a signing button keeps its words as its name, is described as signing after its own description, and hides its key', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Signs'),
+        h('p', { id: 'hint' }, 'Saves the value.'),
+        h(ui.Button, { signs: true }, 'Record value'),
+        h(
+          ui.Button,
+          { signs: true, signsLabel: 'Signs it', 'aria-describedby': 'hint' },
+          'Publish',
+        ),
+      ),
+    )
+  })
+  const record = page.getByRole('button', { name: 'Record value' })
+  await expect(record).toHaveAccessibleName('Record value')
+  await expect(record).toHaveAccessibleDescription('Signs with your passkey')
+  await expect(
+    page.getByRole('button', { name: 'Publish' }),
+  ).toHaveAccessibleDescription('Saves the value. Signs it')
+  await expect(record.locator('.mc-button-key')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  )
+  expect(await record.ariaSnapshot()).toBe('- button "Record value"')
+})
+
+for (const dir of ['ltr', 'rtl'] as const)
+  test(`in ${dir} the key sits inside the top-end corner, clear of the words, in every variant and size`, async ({
+    page,
+  }) => {
+    const variants = [...actions, 'inverse'] as const
+    await page.evaluate(
+      ({ variants, dir }) => {
+        document.documentElement.dir = dir
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            ...variants.flatMap((variant) =>
+              (['default', 'compact'] as const).map((size) =>
+                h(
+                  ui.Button,
+                  { variant, size, signs: true, key: `${variant}-${size}` },
+                  `${variant} ${size}`,
+                ),
+              ),
+            ),
+          ),
+        )
+      },
+      { variants, dir },
+    )
+    for (const variant of variants)
+      for (const size of ['default', 'compact'] as const) {
+        const name = `${variant} ${size}`
+        const at = await page
+          .getByRole('button', { name, exact: true })
+          .evaluate((el, dir) => {
+            const box = el.getBoundingClientRect()
+            const key = el.querySelector('.mc-button-key')!
+            const mark = key.getBoundingClientRect()
+            const words = document.createRange()
+            words.selectNodeContents(el.firstChild!)
+            const text = words.getBoundingClientRect()
+            const end =
+              dir === 'ltr' ? box.right - mark.right : mark.left - box.left
+            return {
+              top: mark.top - box.top,
+              end,
+              clear:
+                dir === 'ltr' ? mark.left - text.right : text.left - mark.right,
+              inside: mark.bottom <= box.bottom && mark.width > 0,
+              ink: getComputedStyle(el).color,
+              stroke: getComputedStyle(key).stroke,
+            }
+          }, dir)
+        expect(at.top, name).toBeGreaterThan(0)
+        // 4px inside the padding edge, plus a 1px border on the outlined variants.
+        expect(at.top, name).toBeLessThanOrEqual(6)
+        expect(at.end, name).toBeGreaterThan(0)
+        expect(at.end, name).toBeLessThanOrEqual(6)
+        expect(at.clear, name).toBeGreaterThanOrEqual(2)
+        expect(at.inside, name).toBe(true)
+        expect(at.stroke, name).toBe(at.ink)
+      }
+  })
+
+test('signing buttons have no accessibility violations in light and dark', async ({
+  page,
+}) => {
+  await page.evaluate((actions) => {
+    const { ui, h, mount } = window.harness
+    document.body.style.background = 'var(--mc-ground)'
+    document.body.style.color = 'var(--mc-ink)'
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Signs'),
+        ...actions.map((variant) =>
+          h(ui.Button, { variant, signs: true, key: variant }, variant),
+        ),
+        h(ui.Button, { size: 'compact', signs: true }, 'compact'),
+      ),
+    )
+  }, actions)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations,
+      scheme,
+    ).toEqual([])
   }
 })

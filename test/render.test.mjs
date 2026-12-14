@@ -363,6 +363,7 @@ const STATIC = {
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
@@ -1862,6 +1863,47 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   for (const attribute of ['type="button"', 'aria-label="Clear search"'])
     assert.ok(button.includes(attribute), attribute)
   assert.doesNotMatch(labelled + named, /<script/)
+})
+
+test('a signing Button draws a hidden key and is described, not named, by its signsLabel, after a description of its own', () => {
+  const render = (props) =>
+    renderToString(h(ui.Button, { signs: true, ...props }, 'Record value'))
+  const html = render()
+  const said =
+    /<span id="([^"]+)" hidden="">Signs with your passkey<\/span>/.exec(
+      html,
+    )?.[1]
+  assert.ok(said, 'the description is a hidden span')
+  assert.match(
+    html,
+    /^<button type="button" class="mc-button mc-button-primary mc-button-signs"/,
+  )
+  assert.ok(html.includes(`aria-describedby="${said}"`))
+  assert.match(
+    html,
+    /Record value<svg[^>]* aria-hidden="true" class="mc-icon mc-button-key"/,
+  )
+  assert.doesNotMatch(html, /aria-label/)
+  const joined = render({ 'aria-describedby': 'hint', signsLabel: 'Signs it' })
+  assert.match(joined, /aria-describedby="hint [^"]+"/)
+  assert.match(joined, /hidden="">Signs it<\/span>/)
+  const plain = renderToString(h(ui.Button, null, 'Save'))
+  assert.doesNotMatch(plain, /mc-button-signs|aria-describedby|<svg/)
+})
+
+test('a KeyControl renders its pill, named by its state, with no script and its explanation closed', () => {
+  const render = (props) =>
+    renderToString(
+      h(ui.KeyControl, { state: 'ready', href: '/signing', ...props }),
+    )
+  const ready = render()
+  assert.match(ready, /class="mc-key-control" data-state="ready"/)
+  assert.match(ready, /<button[^>]* class="mc-key-control-trigger"/)
+  assert.ok(text(ready).includes('Key set up'))
+  assert.doesNotMatch(ready, /<script|role="dialog"|How signing works/)
+  const unset = render({ state: 'unset', unsetLabel: 'No key here' })
+  assert.match(unset, /data-state="unset"/)
+  assert.ok(text(unset).includes('No key here'))
 })
 
 test('an IconButton renders a button, or with href a link, named by its label, its icon hidden and its tooltip closed', () => {

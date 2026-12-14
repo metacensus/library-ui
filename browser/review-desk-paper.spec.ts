@@ -283,6 +283,29 @@ test.describe('the paper screen', () => {
     await expect(form).not.toContainText('Cites “')
   })
 
+  test('Record value signs: it says so, and hovering it lights the key control, whose explanation links to signing', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const record = section(page, 'Extract a value').getByRole('button', {
+      name: 'Record value',
+    })
+    await expect(record).toHaveAccessibleDescription('Signs with your passkey')
+    const key = page.getByRole('button', { name: 'Key set up' })
+    const shadow = () => key.evaluate((el) => getComputedStyle(el).boxShadow)
+    await page.mouse.move(1, 1)
+    const unlit = await shadow()
+    await record.hover()
+    await expect.poll(shadow).not.toBe(unlit)
+    await key.hover()
+    const explained = page.getByRole('dialog', { name: 'Your passkey' })
+    await expect(explained).toBeVisible()
+    await expect(
+      explained.getByRole('link', { name: 'How signing works' }),
+    ).toHaveAttribute('href', '/key-control')
+    await expectAccessible(page)
+  })
+
   test('a paper with no PDF shows an error whose retry asks again', async ({
     page,
   }) => {

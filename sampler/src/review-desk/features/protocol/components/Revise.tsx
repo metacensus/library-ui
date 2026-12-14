@@ -104,7 +104,9 @@ export default function Revise({ current }: { current: Edition }) {
           <Textarea rows={5} {...register('criteria')} />
         </Field>
         <div className="review-desk-revise-send">
-          <Button type="submit">Publish version {current.version + 1}</Button>
+          <Button type="submit" signs>
+            Publish version {current.version + 1}
+          </Button>
           <StatusLine state={status[0]}>{status[1]}</StatusLine>
         </div>
       </form>

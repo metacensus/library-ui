@@ -149,7 +149,9 @@ export default function ExtractForm({
           </p>
         </div>
         <div>
-          <Button type="submit">Record value</Button>
+          <Button type="submit" signs>
+            Record value
+          </Button>
         </div>
       </form>
       {write.isError && (

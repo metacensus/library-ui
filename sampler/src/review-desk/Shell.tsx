@@ -1,4 +1,4 @@
-import { Header, Rail, SectionShell } from '@metacensus/library-ui'
+import { Header, KeyControl, Rail, SectionShell } from '@metacensus/library-ui'
 import { Outlet, useLinkProps, useLocation } from '@tanstack/react-router'
 import { link } from './link'
 
@@ -37,6 +37,7 @@ export default function Shell() {
       >
         <Outlet />
       </SectionShell>
+      <KeyControl state="ready" href="/key-control" />
     </>
   )
 }

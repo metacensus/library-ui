@@ -19,7 +19,7 @@ const calls = [
 ] as const
 ---
 
-<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; size: 'default' | 'compact'; href; disabled`}>
+<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; size: 'default' | 'compact'; href; disabled; signs, signsLabel (without href)`}>
   <Fragment slot="variants">
     <Example id="variants" title="Each variant, as a button and as a link">
       <table class="sampler">
@@ -62,6 +62,31 @@ const calls = [
         Papers you upload appear here.
         <Button slot="action" size="compact" href="#compact">Upload a paper</Button>
       </EmptyState>
+    </Example>
+    <Example id="signs" title="Signs: a key marks a press that makes a passkey signature">
+      <p class="note">
+        Its name stays its words, and it is described as signing. Hovering or
+        focusing one lights the page's <a href="/key-control">KeyControl</a>.
+      </p>
+      <table class="sampler">
+        <tr><th></th><th>default</th><th>compact</th><th>disabled</th></tr>
+        {
+          onLight.map((variant) => (
+            <tr>
+              <th>{variant}</th>
+              <td><Button variant={variant} signs>Record value</Button></td>
+              <td><Button variant={variant} size="compact" signs>Record value</Button></td>
+              <td><Button variant={variant} signs disabled>Record value</Button></td>
+            </tr>
+          ))
+        }
+      </table>
+      <Ground ground="brand">
+        <div class="row">
+          <Button variant="inverse" signs>Publish version 3</Button>
+          <Button variant="inverse" size="compact" signs>Publish version 3</Button>
+        </div>
+      </Ground>
     </Example>
     <Example id="inverse" title="Inverse, on the brand and dark grounds">
       <p class="note">
