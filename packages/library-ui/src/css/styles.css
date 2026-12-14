@@ -2285,10 +2285,12 @@
     line-height: 0;
   }
 
-  /* StatusChip: a state in words with its tone's glyph, in the tone's roles. */
+  /* StatusChip: a state in words with its tone's glyph, in the tone's roles.
+     Its words give the chip its baseline, so it sits on a title's line; the
+     glyph, which has none, centres on them. */
   .mc-status-chip {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 0.25rem;
     padding: 0.125rem 0.5rem;
     border: 1px solid currentColor;
@@ -2297,6 +2299,9 @@
     font-weight: 500;
     line-height: var(--mc-leading-body);
     --mc-icon-size: 1em;
+  }
+  .mc-status-chip > .mc-icon {
+    align-self: center;
   }
   .mc-status-chip-positive {
     background: var(--mc-tone-positive-fill);
