@@ -10,6 +10,8 @@ Before a pull request:
 make check
 ```
 
+Two worktrees run `make check` at once with nothing set: the browser harness serves on three free ports, scanned up from one each checkout's path picks, and every build starts from an empty `dist`. `HARNESS_PORT=<n>` pins the harness to `n` and the two ports after it.
+
 ## An element's catalogue page
 
 Each element has one page in the sampler, `sampler/src/pages/<slug>.astro`, directly in `pages/`, and the sampler's home lists it with its rule. An element's family is declared once, by its line in `FAMILY_OF` in `packages/library-ui/src/families.ts`, which a newly published element of `@metacensus/library-ui` also needs; the page does not repeat it, and the sampler files the page under that family on the home page and in the catalogue's nav, and names it under the `h1`. The slug is the element's published name in kebab case: its path prefix dropped before a capital and kept before a lowercase name, each slash, dot and underscore a hyphen, and a hyphen before each word, a run of capitals counting as one: `DataTable` is `data-table`, `pdf/PdfReader` is `pdf-reader`, `tokens.css` is `tokens-css`, `PDFReader` is `pdf-reader`, `organization/organizationJsonLd` is `organization-organization-json-ld`.

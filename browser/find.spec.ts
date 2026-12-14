@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
@@ -385,8 +386,7 @@ test('at 375px the reader with its find does not scroll sideways, and axe finds 
 test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code, a passage in page fractions is marked, and axe finds nothing in light or dark", async ({
   page,
 }) => {
-  const port = Number(process.env.HARNESS_PORT ?? 5919) + 2
-  await page.goto(`http://localhost:${port}/pdf-reader/`)
+  await page.goto(`${sampler}/pdf-reader/`)
   const reader = page.locator('#reader')
   await reader.scrollIntoViewIfNeeded()
   await reader

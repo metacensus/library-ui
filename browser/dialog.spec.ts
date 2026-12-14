@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
 
@@ -302,8 +303,6 @@ test('while busy Escape is held after the focused control goes disabled', async 
   await expect.poll(() => calls(page)).toBe(0)
 })
 
-const sampler = Number(process.env.HARNESS_PORT ?? 5919) + 2
-
 for (const scheme of ['light', 'dark'] as const)
   for (const [width, root] of [
     [375, 16],
@@ -314,7 +313,7 @@ for (const scheme of ['light', 'dark'] as const)
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto(`http://localhost:${sampler}/dialog/`)
+      await page.goto(`${sampler}/dialog/`)
       await page.evaluate(
         ([s, root]) => {
           document.documentElement.classList.add(s as string)

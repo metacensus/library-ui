@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { site } from './origins'
 import {
   MORPH_MS,
   RUN_MS,
@@ -7,7 +8,6 @@ import {
 import { displayScript } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
 
-const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
 const widths = [375, 768, 1280]
 const schemes = ['light', 'dark'] as const
 /** A viewport short enough that the footer starts below the fold. */
@@ -35,7 +35,7 @@ const mountReact = (spacer: boolean) => async (page: Page) => {
 
 /** The Astro site's `Footer.astro` on `/`, then the React harness's `SiteFooter`. */
 const renderings = {
-  astro: (page: Page) => page.goto(`http://localhost:${sitePort}/`),
+  astro: (page: Page) => page.goto(`${site}/`),
   react: mountReact(true),
 }
 

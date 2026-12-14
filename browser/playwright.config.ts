@@ -1,6 +1,35 @@
 import { defineConfig, devices } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import { createServer } from 'node:net'
 
-const port = Number(process.env.HARNESS_PORT ?? 5919)
+/** Whether a server listens on `port` at either address `localhost` names. */
+const taken = (port: number) =>
+  Promise.all(
+    ['127.0.0.1', '::1'].map(
+      (host) =>
+        new Promise<boolean>((resolve) => {
+          const probe = createServer()
+            .once('error', (error: NodeJS.ErrnoException) =>
+              resolve(error.code === 'EADDRINUSE'),
+            )
+            .listen(port, host, () => probe.close(() => resolve(false)))
+        }),
+    ),
+  ).then((hosts) => hosts.includes(true))
+
+// Unset, HARNESS_PORT becomes the first of three free ports, scanning up from one this checkout's path picks, so worktrees started at once start apart; workers inherit it.
+if (process.env.HARNESS_PORT === undefined) {
+  const hash = createHash('sha256')
+    .update(import.meta.dirname)
+    .digest()
+  let port = 10_000 + 3 * (hash.readUInt32BE() % 6_000)
+  while (
+    (await Promise.all([0, 1, 2].map((n) => taken(port + n)))).some(Boolean)
+  )
+    port += 3
+  process.env.HARNESS_PORT = String(port)
+}
+const port = Number(process.env.HARNESS_PORT)
 
 export default defineConfig({
   use: { baseURL: `http://localhost:${port}` },
@@ -13,13 +42,13 @@ export default defineConfig({
     {
       // The next port serves the layout components composed in an Astro site, as the README shows.
       command: `node ../scripts/pdf-corpus.mjs && astro build --root site && node serve.mjs ${port}`,
-      url: `http://localhost:${port}`,
+      port,
     },
     {
       // The port after that serves the built sampler, never its dev server; `--ignore-lock` keeps `astro preview` in the foreground, which backgrounds itself when it detects an agent.
       command: `npm run -s sampler:assets --prefix .. && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
       timeout: 180_000,
-      url: `http://localhost:${port + 2}`,
+      port: port + 2,
     },
   ],
 })

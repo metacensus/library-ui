@@ -1,8 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
-
-test.use({ baseURL: `http://localhost:${sitePort}` })
+import { site } from './origins'
+test.use({ baseURL: site })
 
 test('the main bar has the brand at the left, links centred, actions at the right', async ({
   page,
