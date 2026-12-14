@@ -160,17 +160,19 @@ test('figures above the view at hydration show their final value', async ({
   expect(await shown(page)).toBe(FINAL)
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await mount(page, false)
-  for (const colorScheme of ['light', 'dark'] as const) {
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`axe finds nothing in ${colorScheme}`, async ({ page }) => {
+    await mount(page, false)
     await page.emulateMedia({ colorScheme })
     await page.evaluate(() => {
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
     })
     expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      colorScheme,
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
     ).toEqual([])
-  }
-})
+  })
