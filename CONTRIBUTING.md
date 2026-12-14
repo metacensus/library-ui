@@ -10,7 +10,7 @@ Before a pull request:
 make check
 ```
 
-Two worktrees run `make check` at once with nothing set: the browser harness serves on three free ports, scanned up from one each checkout's path picks, and every build starts from an empty `dist`. `HARNESS_PORT=<n>` pins the harness to `n` and the two ports after it.
+Two worktrees can run `make check` at once: the browser harness picks its own free ports. `HARNESS_PORT=<n>` pins it to `n` and the two ports after it.
 
 ## An element's catalogue page
 

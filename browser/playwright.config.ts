@@ -2,7 +2,6 @@ import { defineConfig, devices } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { connect, createServer } from 'node:net'
 
-/** Whether a connection to `port` at `host` is accepted. */
 const answers = (port: number, host: string) =>
   new Promise<boolean>((resolve) => {
     const socket = connect(port, host)
@@ -13,8 +12,7 @@ const answers = (port: number, host: string) =>
       .once('error', () => resolve(false))
   })
 
-/** Whether `port` cannot be bound at `host`. */
-const bound = (port: number, host: string) =>
+const cannotBind = (port: number, host: string) =>
   new Promise<boolean>((resolve) => {
     const probe = createServer()
       .once('error', (error: NodeJS.ErrnoException) =>
@@ -23,11 +21,11 @@ const bound = (port: number, host: string) =>
       .listen(port, host, () => probe.close(() => resolve(false)))
   })
 
-/** Whether a server holds `port` at either address `localhost` names: a bind alone misses a wildcard listener where SO_REUSEADDR lets the bind through. */
+/** Whether a server holds `port` at either address `localhost` names; the bind catches a port bound but not yet listening, such as a server mid-start. */
 const taken = async (port: number) => {
   for (const host of ['127.0.0.1', '::1'])
-    // A connect first, so it never reaches the bind's own probe.
-    if ((await answers(port, host)) || (await bound(port, host))) return true
+    if ((await answers(port, host)) || (await cannotBind(port, host)))
+      return true
   return false
 }
 

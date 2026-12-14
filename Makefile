@@ -19,7 +19,7 @@ typecheck: ## — tsc without emit
 format: ## — prettier check
 	npm run -s format:check
 
-build: ## — compile to dist, from an empty one so nothing a deleted source built survives
+build: ## — compile to an empty dist
 	rm -rf packages/library-ui/dist
 	npm run -s build
 
