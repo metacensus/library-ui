@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
-export const baseURL = `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`
+export { sampler as baseURL } from './origins'
 
 /** Sets the fake server's switches once, before the app first asks it. */
 export const answering = (

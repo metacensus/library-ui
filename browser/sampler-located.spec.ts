@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { sampler } from './origins'
 
 test.use({
-  baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+  baseURL: sampler,
 })
 
 test('/pdf-reader lists what Node located, the words OCR read, and both misses', async ({

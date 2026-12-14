@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { site } from './origins'
 
 /** Compile-only: the three modes exclude one another, and the level is the page's. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -256,7 +257,7 @@ test.describe('a collapsible card', () => {
 test.describe('with JS disabled', () => {
   test.use({
     javaScriptEnabled: false,
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 1}`,
+    baseURL: site,
   })
 
   test('a click on the server-rendered card opens it', async ({ page }) => {

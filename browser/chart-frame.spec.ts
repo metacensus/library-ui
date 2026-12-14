@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { expectSaidInWords } from './rules/words.js'
 
 /** Compile-only: a chart always carries its table. */
@@ -300,7 +301,7 @@ test('axe finds nothing in light or dark, the table closed or open', async ({
 
 test.describe('the catalogue page', () => {
   test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+    baseURL: sampler,
   })
 
   test('draws both charts with no horizontal scroll at 375px', async ({
