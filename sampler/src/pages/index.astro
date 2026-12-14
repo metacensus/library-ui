@@ -44,6 +44,14 @@ const families = byFamily(
     </p>
   </a>
 
+  <a class="card feature" href="/ux-overhaul/">
+    <h2>UX overhaul</h2>
+    <p>
+      The review sheet: each place the library departs from the ux skill, the change it
+      calls for, and where to see it.
+    </p>
+  </a>
+
   <div id="elements">
     {
       families.map(({ id, name, holds, elements }) => (
@@ -122,6 +130,9 @@ const families = byFamily(
   .card p {
     color: var(--mc-ink-secondary);
     max-width: 40rem;
+  }
+  .feature + .feature {
+    margin-top: 1rem;
   }
   .family {
     margin-top: 2.5rem;

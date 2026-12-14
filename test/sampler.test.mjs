@@ -442,3 +442,37 @@ test('no layout imports a page, so each page hands the layout its own names', ()
     [],
   )
 })
+
+test('the UX overhaul’s findings each sit under their id’s group, once, highest impact first', async () => {
+  const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
+  const rank = { high: 0, medium: 1, low: 2 }
+  const ids = Object.entries(FINDINGS).flatMap(([group, findings]) => {
+    const ranks = findings.map(({ impact }) => rank[impact])
+    assert.deepEqual(ranks, ranks.toSorted(), `${group} by impact`)
+    for (const { id } of findings)
+      assert.match(id, new RegExp(`^${group}-\\d+$`))
+    return findings.map(({ id }) => id)
+  })
+  assert.equal(new Set(ids).size, ids.length)
+})
+
+test('each UX overhaul finding’s sampler paths name a page and its example, or a Review desk route', async () => {
+  const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
+  const route =
+    /^\/app\/#\/(topics(\/t-\d+(\/(evidence|votes|protocol|history|report|audit|papers\/pa-\d+))?)?|people|settings)$/
+  for (const { id, see } of Object.values(FINDINGS).flat()) {
+    for (const path of see) {
+      if (path.startsWith('/app/')) {
+        assert.match(path, route, `${id}: ${path}`)
+        continue
+      }
+      const [, page, example] = /^\/([a-z0-9-]+)#(.+)$/.exec(path) ?? []
+      assert.ok(page, `${id}: ${path} is /<page>#<example>`)
+      const source = readFileSync(
+        join(root, `sampler/src/pages/${page}.astro`),
+        'utf8',
+      )
+      assert.ok(source.includes(`id="${example}"`), `${id}: ${path}`)
+    }
+  }
+})

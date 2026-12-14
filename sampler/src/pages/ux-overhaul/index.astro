@@ -1,0 +1,69 @@
+---
+import Sampler from '../../layouts/Sampler.astro'
+import Sheet from '../../ux-overhaul/Sheet'
+---
+
+<Sampler title="UX overhaul">
+  <div class="ux-sheet">
+    <h1>UX overhaul</h1>
+    <p class="ux-lede">
+      Each place library-ui departs from a rule of the <a
+        href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux">ux skill</a
+      >, grouped by the Task that makes the change, highest impact first. Each finding
+      links the sampler page that shows it; its outcome is filled in as its Task lands.
+    </p>
+    <Sheet />
+  </div>
+</Sampler>
+
+<style>
+  .ux-sheet {
+    max-width: 60rem;
+    margin-inline: auto;
+    overflow-wrap: break-word;
+  }
+  .ux-lede,
+  .ux-sheet :global(.ux-holds) {
+    max-width: 40rem;
+    color: var(--mc-ink-secondary);
+    line-height: 1.5;
+  }
+  .ux-sheet :global(h2) {
+    margin-block: 2.5rem 0.5rem;
+  }
+  .ux-sheet :global(:is(.ux-findings, .ux-groups)) {
+    display: grid;
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .ux-sheet :global(.ux-groups) {
+    gap: 0.25rem;
+  }
+  .ux-sheet :global(.ux-findings > li) {
+    scroll-margin-top: 1rem;
+  }
+  .ux-sheet :global(.ux-narrative) {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1rem;
+    line-height: 1.5;
+  }
+  .ux-sheet :global(.ux-see) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+  .ux-sheet :global(code) {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    font-size: 0.875em;
+  }
+  .ux-sheet :global(a) {
+    color: var(--mc-ink-accent);
+  }
+  .ux-sheet :global(.ux-list) {
+    display: grid;
+    gap: 0.5rem;
+    padding-inline-start: 1.25rem;
+    line-height: 1.5;
+  }
+</style>
