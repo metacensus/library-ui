@@ -1,21 +1,35 @@
 import { defineConfig, devices } from '@playwright/test'
 import { createHash } from 'node:crypto'
-import { createServer } from 'node:net'
+import { connect, createServer } from 'node:net'
 
-/** Whether a server listens on `port` at either address `localhost` names. */
-const taken = (port: number) =>
-  Promise.all(
-    ['127.0.0.1', '::1'].map(
-      (host) =>
-        new Promise<boolean>((resolve) => {
-          const probe = createServer()
-            .once('error', (error: NodeJS.ErrnoException) =>
-              resolve(error.code === 'EADDRINUSE'),
-            )
-            .listen(port, host, () => probe.close(() => resolve(false)))
-        }),
-    ),
-  ).then((hosts) => hosts.includes(true))
+/** Whether a connection to `port` at `host` is accepted. */
+const answers = (port: number, host: string) =>
+  new Promise<boolean>((resolve) => {
+    const socket = connect(port, host)
+      .once('connect', () => {
+        socket.destroy()
+        resolve(true)
+      })
+      .once('error', () => resolve(false))
+  })
+
+/** Whether `port` cannot be bound at `host`. */
+const bound = (port: number, host: string) =>
+  new Promise<boolean>((resolve) => {
+    const probe = createServer()
+      .once('error', (error: NodeJS.ErrnoException) =>
+        resolve(error.code === 'EADDRINUSE'),
+      )
+      .listen(port, host, () => probe.close(() => resolve(false)))
+  })
+
+/** Whether a server holds `port` at either address `localhost` names: a bind alone misses a wildcard listener where SO_REUSEADDR lets the bind through. */
+const taken = async (port: number) => {
+  for (const host of ['127.0.0.1', '::1'])
+    // A connect first, so it never reaches the bind's own probe.
+    if ((await answers(port, host)) || (await bound(port, host))) return true
+  return false
+}
 
 // Unset, HARNESS_PORT becomes the first of three free ports, scanning up from one this checkout's path picks, so worktrees started at once start apart; workers inherit it.
 if (process.env.HARNESS_PORT === undefined) {
