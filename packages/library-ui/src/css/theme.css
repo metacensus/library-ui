@@ -60,4 +60,6 @@
   --radius-mc: var(--mc-radius);
   --shadow-mc: var(--mc-shadow);
   --shadow-mc-float: var(--mc-float-shadow);
+  --ease-mc-out: var(--mc-ease-out);
+  --ease-mc-in-out: var(--mc-ease-in-out);
 }

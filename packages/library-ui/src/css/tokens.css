@@ -178,6 +178,14 @@
         color-mix(in srgb, var(--mc-night) 30%, transparent),
         color-mix(in srgb, black 75%, transparent)
       );
+
+  /* Motion: the curves and durations every transition reads. Ease out to
+     enter and leave, ease in and out to move what is already on screen. */
+  --mc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mc-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --mc-duration-press: 120ms; /* a press, and a control's own state */
+  --mc-duration: 200ms;
+  --mc-duration-exit: 150ms;
 }
 
 .dark {

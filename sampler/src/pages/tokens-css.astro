@@ -65,6 +65,32 @@ for (const [, title, name, value, note] of root.matchAll(
         </Example>
       ))
     }
+    <Example id="motion" title="Motion: each curve over its duration">
+      <p class="note">
+        Tick to run each dot on its pair, and untick to run it back over its
+        exit, <code>--mc-duration-exit</code>. Under reduced motion the dots jump.
+      </p>
+      <div class="motion">
+        <label><input type="checkbox" /> Moved</label>
+        {
+          [
+            ['--mc-ease-out', '--mc-duration'],
+            ['--mc-ease-in-out', '--mc-duration'],
+            ['--mc-ease-out', '--mc-duration-press'],
+          ].map(([ease, duration]) => (
+            <div class="track">
+              <span
+                class="dot"
+                style={`--ease: var(${ease}); --duration: var(${duration});`}
+              />
+              <code>
+                {ease}, {duration}
+              </code>
+            </div>
+          ))
+        }
+      </div>
+    </Example>
     <Example id="scope" title="A scope on the other ground">
       <p class="note">
         <code>.light</code> or <code>.dark</code> on an element gives its subtree
@@ -106,6 +132,35 @@ for (const [, title, name, value, note] of root.matchAll(
     background: var(--mc-card);
     color: var(--mc-ink);
     border: 1px solid var(--mc-hairline);
+  }
+  .motion {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .track {
+    display: grid;
+    gap: 0.25rem;
+    max-inline-size: 20rem;
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .dot {
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: 50%;
+    background: var(--mc-action);
+    transition: translate var(--mc-duration-exit) var(--ease);
+  }
+  .motion:has(:checked) .dot {
+    translate: 19rem 0;
+    transition-duration: var(--duration);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot {
+      transition: none;
+    }
+  }
+  :root.still .dot {
+    transition: none;
   }
   .tile .swatch {
     height: 4rem;

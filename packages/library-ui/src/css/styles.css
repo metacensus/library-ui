@@ -1013,7 +1013,7 @@
     grid-row: 1;
     grid-column: 2;
     align-self: center;
-    transition: transform 150ms;
+    transition: transform var(--mc-duration) var(--mc-ease-in-out);
   }
   @container (min-width: 24rem) {
     .mc-card-head > .mc-card-status {
@@ -1655,7 +1655,7 @@
   .mc-comment-thread {
     border-radius: var(--mc-radius);
     outline-offset: 0.5rem;
-    transition: outline-offset 200ms;
+    transition: outline-offset var(--mc-duration) var(--mc-ease-out);
   }
   .mc-comment-thread:target {
     outline: 2px solid var(--mc-ink-accent);
@@ -1904,16 +1904,16 @@
     padding: 1rem;
   }
   .mc-drawer[data-entering] {
-    animation: mc-drawer-in 200ms ease-out;
+    animation: mc-drawer-in var(--mc-duration) var(--mc-ease-out);
   }
   .mc-drawer[data-exiting] {
-    animation: mc-drawer-in 150ms ease-in reverse;
+    animation: mc-drawer-in var(--mc-duration-exit) ease-in reverse;
   }
   .mc-drawer-overlay[data-entering] {
-    animation: mc-fade-in 200ms ease-out;
+    animation: mc-fade-in var(--mc-duration) var(--mc-ease-out);
   }
   .mc-drawer-overlay[data-exiting] {
-    animation: mc-fade-in 150ms ease-in reverse;
+    animation: mc-fade-in var(--mc-duration-exit) ease-in reverse;
   }
   :root.still .mc-drawer-overlay,
   :root.still .mc-drawer {
@@ -2300,8 +2300,8 @@
     cursor: pointer;
     appearance: none;
     transition:
-      background-color 120ms,
-      border-color 120ms;
+      background-color var(--mc-duration-press) var(--mc-ease-out),
+      border-color var(--mc-duration-press) var(--mc-ease-out);
   }
   .mc-choice > .mc-choice-input {
     margin-block-start: calc((1lh - 1.125rem) / 2);
@@ -2319,7 +2319,7 @@
     background: var(--mc-ink-on-fill);
     clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
     transform: scale(0);
-    transition: transform 120ms;
+    transition: transform var(--mc-duration-press) var(--mc-ease-out);
   }
   .mc-choice-input[type='radio']::before {
     display: none;
@@ -3121,15 +3121,15 @@
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
     transition:
-      width 150ms ease-in,
-      grid-template-rows 150ms ease-in;
+      width var(--mc-duration-exit) ease-in,
+      grid-template-rows var(--mc-duration-exit) ease-in;
   }
   .mc-float[data-open] {
     grid-template-rows: 1fr 2.625rem;
     width: var(--mc-float-width);
     transition:
-      width 200ms ease-out,
-      grid-template-rows 200ms ease-out;
+      width var(--mc-duration) var(--mc-ease-out),
+      grid-template-rows var(--mc-duration) var(--mc-ease-out);
   }
   .mc-float-button {
     display: grid;
@@ -3152,7 +3152,7 @@
     min-height: 0;
     overflow: hidden;
     visibility: hidden;
-    transition: visibility 0s linear 150ms;
+    transition: visibility 0s linear var(--mc-duration-exit);
   }
   .mc-float[data-open] .mc-float-panel {
     visibility: visible;

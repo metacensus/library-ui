@@ -289,7 +289,7 @@ export const GET = () =>
 
 - `tokens.css` holds every `--mc-*` property below.
 - `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). No type scale ships: the guidelines state none. Medium over bold.
-- `theme.css` maps the roles, the font and the shape into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
+- `theme.css` maps the roles, the font, the shape and the curves into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
 
 Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element makes a scope: its subtree gets that scheme's roles, which is also how a light panel stays light on a dark page. A scope holds after a build lowers `light-dark()`, as Vite does by default. A `color-scheme` set by a rule of your own re-schemes the roles only where `light-dark()` reaches the browser as written, so make a scope with the class. To override a role, font or radius for scopes too, or to alias a role in a custom property of your own (`--app-card: var(--mc-card)`), declare it on `:root, .dark, .light`: lowered, a property declared on `:root` stays fixed there. Components read roles, never the palette.
 
@@ -397,6 +397,16 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 - `--mc-float-shadow`: a tight layer for the edge and a wide one for the lift, deeper in dark
 
 `--mc-radius` and `--mc-shadow` are the public site's values. The guidelines state no shape yet; the pending shape decision settles them. No element reads `--mc-shadow`: it stays for consumers, and every overlay casts `--mc-float-shadow`.
+
+### Motion
+
+- `--mc-ease-out: cubic-bezier(0.23, 1, 0.32, 1)`: what enters or leaves
+- `--mc-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`: what moves while on screen
+- `--mc-duration-press: 120ms`: a press, and a control's own state
+- `--mc-duration: 200ms`: an enter
+- `--mc-duration-exit: 150ms`: an exit
+
+Every transition reads them. In Tailwind the curves are `ease-mc-out` and `ease-mc-in-out`; Tailwind 4 has no duration theme, so a duration is `duration-(--mc-duration)`.
 
 ## Upgrading
 

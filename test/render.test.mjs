@@ -2728,6 +2728,26 @@ test('styles.css is one `@layer mc` block', () => {
   assert.match(top[0], /^@layer mc \{/)
 })
 
+test('each transition and animation reads the motion tokens; a loop and the Reveal keep their own', () => {
+  const timed = [
+    ...styles.matchAll(/\n {4}(?:transition|animation):([^;]*\d+m?s[^;]*);/g),
+  ].map((m) => m[1].replace(/\s+/g, ' ').trim())
+  assert.deepEqual(timed, [
+    'mc-spin 1s linear infinite',
+    'opacity 600ms ease-out var(--mc-reveal-delay), transform 600ms ease-out var(--mc-reveal-delay)',
+    'mc-pulse 1.5s ease-in-out infinite',
+    'visibility 0s linear var(--mc-duration-exit)',
+  ])
+  for (const name of [
+    '--mc-ease-out',
+    '--mc-ease-in-out',
+    '--mc-duration-press',
+    '--mc-duration',
+    '--mc-duration-exit',
+  ])
+    assert.match(tokens, new RegExp(`${name}: [^;]+;`))
+})
+
 test('a primary Button fills Purple and a danger Button Garnet, in light', () => {
   const tokens = read('../packages/library-ui/src/css/tokens.css')
   const styles = read('../packages/library-ui/src/css/styles.css')
