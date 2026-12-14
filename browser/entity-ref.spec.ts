@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { EntityRef } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 
 const name = 'Check the toxicity table'
@@ -192,6 +193,15 @@ for (const scheme of ['light', 'dark'] as const)
     await page.mouse.move(1, 1)
     await link(page).hover()
     await expectFloats(preview(page), scheme)
+  })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its link is drawn as Prose draws one, in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await expectProseLink(link(page))
   })
 
 test('axe passes with the preview open, in light and dark', async ({

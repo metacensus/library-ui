@@ -2018,7 +2018,7 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
   const plain = ref({ linkProps: { rel: 'next', 'data-probe': 'x' } })
   assert.match(
     plain,
-    /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
+    /^<a rel="next" data-probe="x" href="\/papers\/1" class="mc-entity-ref"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
   )
 })
 

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { Evidence } from '@metacensus/library-ui'
+import { expectProseLink } from './rules/link'
 
 const sha = 'f'.repeat(64)
 
@@ -88,6 +89,16 @@ test('each row says its relations’ words, the distinct ones joined by a comma,
   await expect(relation(1)).toHaveText('supports, locates')
   await expect(relation(2)).toHaveCount(0)
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`each row is drawn as Prose draws a link, in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    for (const ref of await rows(page).locator('.mc-source-ref').all())
+      await expectProseLink(ref)
+  })
 
 test('`except` leaves out the subject already open', async ({ page }) => {
   await mount(page, { except: 'size' })

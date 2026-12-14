@@ -1854,7 +1854,19 @@
   }
 
   /* EntityRef: the kind opens the link's name, heard and not seen; its
-     preview sits on the Popover's surface, the kind atop the name. */
+     preview sits on the Popover's surface, the kind atop the name. It and a
+     Backlinks row are links to another page, drawn as Prose draws one. */
+  .mc-entity-ref,
+  .mc-backlinks .mc-source-ref {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
+  .mc-entity-ref:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
   .mc-entity-ref-preview {
     display: flex;
     flex-direction: column;
