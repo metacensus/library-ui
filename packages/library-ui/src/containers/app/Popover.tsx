@@ -4,7 +4,8 @@ import {
   DialogTrigger,
   Popover as AriaPopover,
 } from 'react-aria-components/Popover'
-import { panel, triggerButton, type TriggerProps } from './Menu.js'
+import { panel } from '../../input/app/panel.js'
+import { triggerButton, type TriggerProps } from './Menu.js'
 
 /** Any content in a dialog opened from a trigger, which names it. */
 export function Popover({

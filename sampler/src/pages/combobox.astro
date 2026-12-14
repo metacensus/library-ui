@@ -1,0 +1,45 @@
+---
+import Example from '../components/Example.astro'
+import {
+  Described,
+  Disabled,
+  Fetched,
+  Invalid,
+  NoMatches,
+  Sectioned,
+} from '../forms/Comboboxes.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Combobox']
+export const rule =
+  'Combobox picks one record from a list too long to scroll by typing to filter it, inside a Field; a short list is a Select, and many picks are a Combobox whose picks become removable Chips.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="items or sections (title, items), itemKey, itemLabel, renderItem, itemDisabled; defaultValue, or value and onChange (key, item); inputValue and onInputChange; filter (true), openOn ('input' or 'focus'), name, placeholder, disabled, emptyLabel ('No matches'); aria-label outside a Field"
+>
+  <Fragment slot="variants">
+    <Example id="field" title="In a Field with a description">
+      <Described client:load />
+    </Example>
+    <Example id="sections" title="With sections, opened on focus">
+      <Sectioned client:load />
+    </Example>
+    <Example id="fetched" title="Matches fetched: filter={false}">
+      <Fetched client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="empty" title="No matches">
+      <NoMatches client:load />
+    </Example>
+    <Example id="error" title="With an error">
+      <Invalid client:load />
+    </Example>
+    <Example id="disabled" title="Disabled">
+      <Disabled client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
