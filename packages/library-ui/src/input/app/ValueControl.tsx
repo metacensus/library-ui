@@ -8,25 +8,20 @@ import { panel } from './panel.js'
 type ValueControlProps = {
   /** What the value is: shown small above it, and the trigger's name. */
   name: string
-  /** The value now. */
   value: string
   /** A value another party proposes: marked at rest by a dot, and shown in
    *  place of `value` while `previewing`. */
   proposal?: string
   /** Shows `proposal` on the agent's fill, with "was" `value` beneath. */
   previewing?: boolean
-  /** The panel the trigger opens, where the value is changed. */
   children: ReactNode
   /** On the panel, to size it. */
   className?: string
 }
 
-/** A labelled value: its name over its value, with a caret that opens a
- *  panel, as a Popover does. With a `proposal` an 8px dot marks it pending;
- *  `previewing` shows the proposal on a solid agent fill, its ring pulsing
- *  once as it turns on, with "was" the value beneath. The trigger is named
- *  "name: value" and described by the proposal, in words. Its width holds
- *  whichever of the value and the proposal shows. */
+/** A name over a value, with a caret that opens its children in a panel, as a
+ *  Popover does; a `proposal` is marked and, `previewing`, shown in the
+ *  value's place. */
 export function ValueControl({
   name,
   value,
@@ -53,7 +48,7 @@ export function ValueControl({
           aria-describedby={description ? said : undefined}
           data-previewing={preview ? '' : undefined}
         >
-          <span className="mc-value-control-name">{name}</span>{' '}
+          <span className="mc-value-control-name">{name}</span>
           <span className="mc-value-control-slot">
             <span
               className="mc-value-control-value"

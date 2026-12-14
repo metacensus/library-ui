@@ -8,6 +8,13 @@ type Props = {
   className?: string
 }
 
+const scan = async (page: Page) =>
+  (
+    await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+  ).violations
+
 /** Mounts a ValueControl named Scope holding a paragraph. */
 const mount = (page: Page, props: Props = {}) =>
   page.evaluate((props) => {
@@ -90,7 +97,7 @@ test('a previewing flag without a proposal shows the value alone', async ({
 test('className lands on the panel and the wrapper keeps its own class', async ({
   page,
 }) => {
-  await mount(page, { className: 'probe' } as Props)
+  await mount(page, { className: 'probe' })
   await expect(page.locator('.mc-value-control')).not.toHaveClass(/probe/)
   await trigger(page).click()
   await expect(page.locator('.mc-popover')).toHaveClass(/probe/)
@@ -190,24 +197,10 @@ for (const scheme of ['light', 'dark'] as const) {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
-        JSON.stringify(props),
-      ).toEqual([])
+      expect(await scan(page), JSON.stringify(props)).toEqual([])
     }
     await trigger(page).click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    expect(
-      (
-        await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-          .analyze()
-      ).violations,
-      'open',
-    ).toEqual([])
+    expect(await scan(page), 'open').toEqual([])
   })
 }
