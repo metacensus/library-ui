@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Evidence, Place, Source } from '@metacensus/library-ui'
-import { key, paperFile, read } from '../../../server'
+import { citedAnchor, key, paperFile, read } from '../../../server'
 import {
   FIELDS,
   type Field,
@@ -37,7 +37,7 @@ export const sourcesQuery = (topic: Topic['id']) =>
           const reading = readings[field]
           if (!reading || reading.value === null) continue
           const { value, extraction: x } = reading
-          const anchor = x.anchor && file.anchors[x.anchor]
+          const anchor = citedAnchor(x, file)?.anchor
           if (!anchor && x.page === undefined) continue
           const place: Place = {
             id: x.id,

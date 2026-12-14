@@ -11,7 +11,7 @@ import type {
 import { pageOf } from '../../model.js'
 import { open } from './document.js'
 import { PdfReader } from './PdfReader.js'
-import type { PdfMark, PdfTarget } from './index.js'
+import type { PdfAnchor, PdfMark, PdfTarget } from './index.js'
 import { resolve } from './resolve.js'
 
 /** The places a subject links to, once each, in link order. */
@@ -112,6 +112,7 @@ export function Paper({
   target,
   jump,
   onMarkActivate,
+  onSelect,
   noPaperLabel,
 }: {
   source?: Source
@@ -121,6 +122,8 @@ export function Paper({
   jump?: number
   /** Makes the marks buttons. */
   onMarkActivate?: (id: string) => void
+  /** PdfReader's. */
+  onSelect?: (anchor: PdfAnchor | null) => void
   /** Said in place of a paper that has no file; without it, nothing is. */
   noPaperLabel?: string
 }) {
@@ -140,6 +143,7 @@ export function Paper({
           target={target}
           jump={jump}
           onMarkActivate={onMarkActivate}
+          onSelect={onSelect}
           className="mc-paper-reader"
         />
       ) : (

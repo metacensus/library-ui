@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Evidence, Link, Place, Subject } from '@metacensus/library-ui'
-import { key, paperFile, read } from '../../../server'
+import { citedAnchor, key, paperFile, read } from '../../../server'
 import {
   FIELDS,
   STAGES,
@@ -176,14 +176,14 @@ function reportOf(
       subjects.push({ id, text })
       const placed = new Set<string>()
       for (const x of found.flat()) {
-        const anchor = x.anchor && file?.anchors[x.anchor]
+        const cited = file && citedAnchor(x, file)
         const place: Place | undefined = !file
           ? undefined
-          : anchor
+          : cited
             ? {
-                id: `${paper.id}:${x.anchor}`,
+                id: `${paper.id}:${cited.key}`,
                 source: file.source.sha256,
-                anchor,
+                anchor: cited.anchor,
               }
             : x.page
               ? {

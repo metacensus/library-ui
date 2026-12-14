@@ -38,3 +38,13 @@
   gap: 0.75rem;
   max-inline-size: 24rem;
 }
+.paper-cite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.paper-cite p {
+  margin: 0;
+  color: var(--mc-ink-secondary);
+}

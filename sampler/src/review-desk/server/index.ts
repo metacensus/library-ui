@@ -4,6 +4,7 @@ import { generate } from './seed'
 import { createStore } from './store'
 
 export { key } from './cache'
+export { citedAnchor } from './files'
 
 const store = createStore({
   storage: sessionStorage,

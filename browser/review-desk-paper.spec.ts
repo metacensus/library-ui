@@ -216,6 +216,73 @@ test.describe('the paper screen', () => {
     await expectAccessible(page)
   })
 
+  test('a value citing the passage selected in the paper records it there, at its page', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const form = section(page, 'Extract a value')
+    const cite = form.getByRole('button', { name: 'Cite the selection' })
+    await expect(cite).toBeDisabled()
+
+    // Two words of the paper's text layer, selected.
+    const found = await page.waitForFunction(() => {
+      for (const span of document.querySelectorAll('.mc-pdf-text > span')) {
+        const node = span.firstChild!
+        const match = /[a-z]{4,} [a-z]{4,}/.exec(node.textContent!)
+        if (!match) continue
+        getSelection()!.setBaseAndExtent(
+          node,
+          match.index,
+          node,
+          match.index + match[0].length,
+        )
+        const { page } = (span.parentElement as HTMLElement).dataset
+        return { words: match[0], page }
+      }
+    })
+    const { words, page: at } = (await found.jsonValue()) as {
+      words: string
+      page: string
+    }
+    await expect(cite).toBeEnabled()
+    await cite.click()
+    await expect(form).toContainText(`Cites “${words}”`)
+    await expect(form.getByLabel('Page (optional)')).toHaveValue(at)
+
+    await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
+    await form.getByLabel('Value').fill('7.77')
+    await form.getByRole('button', { name: 'Record value' }).click()
+    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByLabel('Page (optional)')).toHaveValue('')
+    await expect(form).not.toContainText('Cites')
+
+    await section(page, 'Values read')
+      .getByRole('group', { name: 'Odds ratio' })
+      .getByRole('button', { name: '7.77' })
+      .click()
+    const excerpt = page.getByRole('figure')
+    await expect(excerpt).toContainText(words)
+    await expect(excerpt).toContainText('Exact')
+    await expectAccessible(page)
+  })
+
+  test('typing another page over the cited one leaves the passage', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const form = section(page, 'Extract a value')
+    await page.waitForFunction(() => {
+      const node = document.querySelector('.mc-pdf-text > span')?.firstChild
+      if (!node?.textContent) return false
+      getSelection()!.setBaseAndExtent(node, 0, node, node.textContent.length)
+      return true
+    })
+    await form.getByRole('button', { name: 'Cite the selection' }).click()
+    await expect(form).toContainText('Cites “')
+    await form.getByLabel('Page (optional)').fill('2')
+    await expect(form).not.toContainText('Cites “')
+  })
+
   test('a paper with no PDF shows an error whose retry asks again', async ({
     page,
   }) => {
