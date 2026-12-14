@@ -78,8 +78,14 @@ type Goal = {
 }
 
 /** A smooth scroll under way: the place it ends at, the offset last asked
- *  of the browser for it, and how far off that the last scroll left it. */
-type Glide = { place: Place; to?: { left: number; top: number }; gap?: number }
+ *  of the browser for it, and how far off that it was when asked and at
+ *  its closest since. */
+type Glide = {
+  place: Place
+  to?: { left: number; top: number }
+  from?: number
+  least?: number
+}
 
 type Match = { page: number; anchor: PdfAnchor }
 
@@ -297,7 +303,7 @@ export function PdfReader({
       const gap = apart(offset(box), to)
       if (gap < 1) landed()
       else if (stopped || !glided.to || apart(glided.to, to) >= 0.5) {
-        Object.assign(glided, { to, gap })
+        Object.assign(glided, { to, from: gap, least: gap })
         box.scrollTo({ ...to, behavior: 'smooth' })
       }
     }
@@ -313,12 +319,14 @@ export function PdfReader({
       const gap = apart(offset(box), glided.to)
       // A browser may land a smooth scroll on a whole px.
       if (gap < 1) landed()
-      // A scroll away from the end is another's: the glide stops for it,
-      // which in Firefox only a smooth scroll to where it is does.
-      else if (gap > glided.gap! + 1) {
+      // Once it has closed in, a scroll away from the end is another's: the
+      // glide stops for it, which in Firefox only a smooth scroll to where
+      // it is does. Before, Firefox may still carry a superseded glide's
+      // speed.
+      else if (glided.least! < glided.from! && gap > glided.least! + 1) {
         glide.current = undefined
         box.scrollTo({ ...offset(box), behavior: 'smooth' })
-      } else glided.gap = gap
+      } else glided.least = Math.min(glided.least!, gap)
     }
     setShown(pageAt(box, box.clientHeight / 2))
   }
