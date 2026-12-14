@@ -17,7 +17,7 @@ const mount = (page: Page, lines = 0, folded?: boolean) =>
           'main',
           null,
           h('h1', null, 'Survey'),
-          h('button', null, 'Outside'),
+          folded === undefined ? null : h('button', null, 'Outside'),
           h(
             'div',
             { style: { height: '30rem' } },
