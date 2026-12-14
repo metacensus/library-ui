@@ -23,6 +23,9 @@ export type ToastInput = {
   id?: string
   title: string
   body?: string
+  /** `failed` is for a failure that needs nothing more of the reader. One
+   *  that needs action is never a toast: it stays beside what it concerns,
+   *  as an `ErrorState` or an alert `Notice`, until it is resolved. */
   tone?: 'info' | 'done' | 'failed'
   /** A shortcut to something reachable in the page; the toast then stays
    *  until it is dismissed, acted on or replaced. */

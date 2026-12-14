@@ -9,8 +9,8 @@ const TONES = [
   { tone: 'done', title: 'Export ready', body: 'responses.csv is written.' },
   {
     tone: 'failed',
-    title: 'Export failed',
-    body: 'The server did not answer. The export page says what to try.',
+    title: 'Draft not synced',
+    body: 'It is saved here, and syncs once you are back online.',
   },
 ] as const
 
