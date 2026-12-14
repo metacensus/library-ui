@@ -19,7 +19,7 @@
   --mc-blue-bold: #0a4a78; /* Deep Ocean */
   --mc-blue-mid: #3d9bd1; /* Azure */
   --mc-blue-tint: #dcedf7; /* Azure Wash */
-  /* Gold: the caution tint pair only; Chip has no gold. */
+  /* Gold: the caution tint pair, series 3 and the member's confirmed mark; Chip has no gold. */
   --mc-gold-bold: #c28e2f; /* Ochre Gold */
   --mc-gold-mid: #e0d3a8; /* Champagne Sand */
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
@@ -46,6 +46,10 @@
   );
   --mc-ink: light-dark(var(--mc-grey-bold), var(--mc-grey-tint));
   --mc-ink-secondary: light-dark(var(--mc-grey-bold), var(--mc-grey-mid));
+  --mc-ink-placeholder: light-dark(
+    color-mix(in srgb, var(--mc-grey-bold) 50%, var(--mc-grey-mid)),
+    var(--mc-grey-mid)
+  );
   --mc-line-input: var(--mc-grey-mid);
   --mc-series: var(--mc-series-1);
   --mc-series-1: light-dark(
@@ -64,6 +68,19 @@
   --mc-fill-check: light-dark(var(--mc-purple-bold), var(--mc-purple-mid));
   --mc-action: var(--mc-purple-bold);
   --mc-action-risk: var(--mc-red-bold);
+
+  /* Chat roles: the agent's colour, the member's confirmed gold, and code. */
+  --mc-agent: light-dark(
+    color-mix(in srgb, var(--mc-purple-bold) 50%, var(--mc-purple-mid)),
+    color-mix(in srgb, var(--mc-purple-mid) 80%, var(--mc-purple-tint))
+  );
+  --mc-chat-surface: color-mix(in srgb, var(--mc-agent) 4%, var(--mc-ground));
+  --mc-ink-on-agent: light-dark(var(--mc-white), var(--mc-night));
+  --mc-confirmed: light-dark(
+    color-mix(in srgb, var(--mc-gold-bold) 65%, var(--mc-night)),
+    var(--mc-gold-mid)
+  );
+  --mc-code: var(--mc-series-1);
   --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */
   --mc-fill-inverse-hover: var(--mc-purple-tint);
   --mc-alert-fill: light-dark(
