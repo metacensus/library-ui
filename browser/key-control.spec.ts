@@ -103,6 +103,30 @@ test('keyboard focus opens it, Tab reaches the link, Escape closes it back on th
   await expect(panel(page)).toBeHidden()
 })
 
+test("its id lands on the pill, and a signing Button described by it has the pill's words", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Button,
+          { signs: true, 'aria-describedby': 'key-state' },
+          'Record value',
+        ),
+        h(ui.KeyControl, { state: 'unset', id: 'key-state' }),
+      ),
+    )
+  })
+  await expect(trigger(page)).toHaveAttribute('id', 'key-state')
+  await expect(
+    page.getByRole('button', { name: 'Record value' }),
+  ).toHaveAccessibleDescription(/No key on this device/)
+})
+
 test('a click with no pointer, as a screen reader sends, opens it', async ({
   page,
 }) => {
