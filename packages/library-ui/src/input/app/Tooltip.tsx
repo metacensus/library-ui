@@ -4,6 +4,7 @@ import {
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components/Tooltip'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type TooltipProps = {
   label: string
@@ -16,6 +17,7 @@ type TooltipProps = {
  *  heard once, from `aria-label`: the trigger is described by nothing, and the
  *  words shown are hidden from assistive technology. */
 export function Tooltip({ label, children }: TooltipProps) {
+  usePressableStyle()
   const child = children as ReactElement<HTMLAttributes<Element>, string>
   return (
     <TooltipTrigger delay={500}>

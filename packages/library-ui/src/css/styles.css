@@ -2,6 +2,12 @@
    tokens.css, which a page imports first, and needs no Tailwind. */
 
 @layer mc {
+  /* React Aria's pressables: no double-tap zoom to delay a click. First, so a
+     component's own `touch-action` wins. */
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
   /* Marks. Minimum height 24px on screen. */
   .mc-mark,
   .mc-lockup,
