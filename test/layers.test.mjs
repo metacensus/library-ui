@@ -31,9 +31,17 @@ test('every module built on React Aria calls usePressableStyle', () => {
     .filter((path) => /\.tsx?$/.test(path))
     .filter((path) => {
       const source = readFileSync(join(src, path), 'utf8')
+      const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
       return (
         /from 'react-aria(-components)?[/']/.test(source) &&
-        !source.includes('usePressableStyle()')
+        !(
+          /import\s*\{[^}]*\busePressableStyle\b[^}]*\}\s*from\s*'[^']*ground\/app\/pressable\.js'/.test(
+            code,
+          ) &&
+          /\busePressableStyle\(\)/.test(
+            code.replace(/^import[\s\S]*?from\s*'[^']*'/gm, ''),
+          )
+        )
       )
     })
   assert.deepEqual(missing, [])
