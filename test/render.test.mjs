@@ -2706,6 +2706,28 @@ test('styles.css prefixes every class and scopes nothing to a site', () => {
   assert.doesNotMatch(css, /marketing-site/)
 })
 
+test('every :hover rule in styles.css applies only where a pointer hovers', () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const open = []
+  const loose = []
+  let from = 0
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      const prelude = css.slice(from, i).trim()
+      if (prelude.includes(':hover') && !prelude.startsWith('@'))
+        if (!open.some((p) => p.includes('(hover: hover) and (pointer: fine)')))
+          loose.push(prelude)
+      open.push(prelude)
+      from = i + 1
+    } else if (css[i] === '}') {
+      open.pop()
+      from = i + 1
+    } else if (css[i] === ';') from = i + 1
+  }
+  assert.ok(styles.includes(':hover'))
+  assert.deepEqual(loose, [])
+})
+
 test('styles.css is one `@layer mc` block', () => {
   const css = read('../packages/library-ui/src/css/styles.css').replace(
     /\/\*[\s\S]*?\*\//g,

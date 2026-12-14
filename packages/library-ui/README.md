@@ -412,6 +412,8 @@ Every size sits on the scale: `--mc-text-xs` 0.75rem, `--mc-text-sm` 0.875rem, `
 
 Every transition reads them. In Tailwind the curves are `ease-mc-out` and `ease-mc-in-out`; Tailwind 4 has no duration theme, so a duration is `duration-(--mc-duration)`.
 
+A hover style applies only under `@media (hover: hover) and (pointer: fine)`, so a tap on a touch screen leaves none behind; focus and pressed states apply everywhere.
+
 ## Upgrading
 
 ### 0.28.0

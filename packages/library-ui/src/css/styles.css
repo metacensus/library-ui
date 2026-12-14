@@ -109,8 +109,10 @@
     color: var(--mc-ink);
     text-decoration: none;
   }
-  .mc-section-bar a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-section-bar a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   @media (width < 48rem) {
     .mc-section-bar {
@@ -166,9 +168,13 @@
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-nav-links a:hover,
   .mc-nav-links a[aria-current='page'] {
     color: var(--mc-ink-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-nav-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   @media (min-width: 48rem) {
     .mc-nav-toggle,
@@ -299,8 +305,10 @@
     font-weight: 500;
     text-decoration: none;
   }
-  .mc-rail-links a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-rail-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-rail-links a[aria-current='page'] {
     border-inline-start-color: var(--mc-line-accent);
@@ -374,8 +382,10 @@
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-tab-links a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tab-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-tab-links a[aria-current='page'] {
     border-bottom-color: var(--mc-line-accent);
@@ -607,23 +617,29 @@
     background: var(--mc-action);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action) 85%, black);
+    }
   }
   .mc-button-danger {
     background: var(--mc-action-risk);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+    }
   }
   /* For a Purple or night ground, where primary vanishes. */
   .mc-button-inverse {
     background: var(--mc-fill-inverse);
     color: var(--mc-ink-inverse);
   }
-  .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-fill-inverse-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
+      background: var(--mc-fill-inverse-hover);
+    }
   }
   /* The accent ring is Purple in light: 1:1 on a Purple ground. */
   .mc-button-inverse:focus-visible {
@@ -634,15 +650,19 @@
     background: transparent;
     color: var(--mc-ink);
   }
-  .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
+      background: var(--mc-surface);
+    }
   }
   .mc-button-text {
     background: transparent;
     color: var(--mc-ink-accent);
   }
-  .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
+      text-decoration: underline;
+    }
   }
   /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
   .mc-button-compact {
@@ -681,16 +701,23 @@
     block-size: 2.5rem;
     padding: 0;
   }
-  .mc-icon-button.mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-surface);
-  }
-  .mc-icon-button[aria-pressed='true'],
-  .mc-icon-button[aria-pressed='true']:hover:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
+  .mc-icon-button[aria-pressed='true'] {
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-icon-button.mc-button-text:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-surface);
+    }
+    .mc-icon-button[aria-pressed='true']:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-fill-solid);
+    }
   }
 
   /* Tooltip: a name portalled to the end of the body, where React Aria sets
@@ -1069,9 +1096,11 @@
     position: absolute;
     inset: 0;
   }
-  .mc-card-link:hover {
-    color: var(--mc-ink-accent);
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-link:hover {
+      color: var(--mc-ink-accent);
+      text-decoration: underline;
+    }
   }
   .mc-card-linked
     :is(a[href], button, input, select, textarea, summary, [tabindex]):not(
@@ -1080,8 +1109,10 @@
     position: relative;
     z-index: 1;
   }
-  .mc-card-linked:has(.mc-card-link:hover) {
-    border-color: var(--mc-line-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-linked:has(.mc-card-link:hover) {
+      border-color: var(--mc-line-accent);
+    }
   }
   /* The current card: colour and a bar inside the border, so its width holds. */
   .mc-card-current {
@@ -1118,8 +1149,10 @@
   .mc-card-fold > .mc-card-head::-webkit-details-marker {
     display: none;
   }
-  .mc-card-fold > .mc-card-head:hover > .mc-card-title {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-fold > .mc-card-head:hover > .mc-card-title {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-marker {
     transform: rotate(180deg);
@@ -1295,8 +1328,10 @@
     fill: transparent;
     stroke-width: 2;
   }
-  .mc-chart-mark:hover .mc-chart-hit {
-    fill: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-chart-mark:hover .mc-chart-hit {
+      fill: var(--mc-surface);
+    }
   }
   .mc-chart-mark:focus-visible .mc-chart-hit {
     stroke: currentColor;
@@ -2024,8 +2059,10 @@
     block-size: 1.5rem;
     transform: translate(-50%, -50%);
   }
-  .mc-chip-remove:hover {
-    background: color-mix(in srgb, currentColor 18%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-chip-remove:hover {
+      background: color-mix(in srgb, currentColor 18%, transparent);
+    }
   }
   .mc-chip-remove:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -2269,9 +2306,13 @@
     border-radius: 2px;
     background: var(--mc-line-input);
   }
-  .mc-split-divider:hover::before,
   .mc-split-divider:focus-visible::before {
     background: var(--mc-ink-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-split-divider:hover::before {
+      background: var(--mc-ink-accent);
+    }
   }
   @container mc-split (width < 40rem) {
     .mc-split-panes {
@@ -2350,8 +2391,10 @@
   .mc-choice-input[type='radio'] {
     border-radius: 50%;
   }
-  .mc-choice-input:where(:hover:not(:disabled)) {
-    border-color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-choice-input:where(:hover:not(:disabled)) {
+      border-color: var(--mc-ink-accent);
+    }
   }
   .mc-choice-input::before {
     content: '';
@@ -2549,8 +2592,10 @@
     border: 0;
     color: var(--mc-ink-secondary);
   }
-  .mc-search-clear:hover {
-    color: var(--mc-ink);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-search-clear:hover {
+      color: var(--mc-ink);
+    }
   }
   .mc-search-clear:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -2791,11 +2836,13 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .mc-tree-item:hover {
-    background: var(--mc-tint-grey-fill);
-  }
-  a.mc-tree-item:hover .mc-tree-label {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tree-item:hover {
+      background: var(--mc-tint-grey-fill);
+    }
+    a.mc-tree-item:hover .mc-tree-label {
+      text-decoration: underline;
+    }
   }
   .mc-tree-item[aria-selected='true'] {
     background: var(--mc-tint-purple-fill);
@@ -2908,8 +2955,10 @@
     opacity: 0;
     pointer-events: none;
   }
-  .mc-segment:hover:not(:has(:disabled, :checked)) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-segment:hover:not(:has(:disabled, :checked)) {
+      background: var(--mc-surface);
+    }
   }
   .mc-segment:has(:disabled) {
     cursor: not-allowed;
@@ -3054,8 +3103,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .mc-toggle:hover:not(:disabled, [aria-pressed='true']) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-toggle:hover:not(:disabled, [aria-pressed='true']) {
+      background: var(--mc-surface);
+    }
   }
   .mc-toggle:disabled {
     cursor: not-allowed;
@@ -3272,8 +3323,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .mc-create-button-action:hover {
-    background: color-mix(in srgb, var(--mc-action) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-create-button-action:hover {
+      background: color-mix(in srgb, var(--mc-action) 85%, black);
+    }
   }
   .mc-create-button-action:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -3353,26 +3406,36 @@
     background: var(--mc-tone-caution-fill);
     color: var(--mc-tone-caution-ink);
   }
-  .mc-key-control-trigger:hover,
-  :root:has(.mc-button-signs:is(:hover, :focus-visible))
-    .mc-key-control-trigger {
+  :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger {
     background: var(--mc-fill-emphasis);
     color: var(--mc-ink);
     box-shadow:
       0 0 0 2px var(--mc-line-accent),
       var(--mc-float-shadow);
   }
-  .mc-key-control-trigger:hover > svg,
-  :root:has(.mc-button-signs:is(:hover, :focus-visible))
-    .mc-key-control-trigger
-    > svg {
+  :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger > svg {
     color: var(--mc-ink-accent);
   }
-  :root:has(
-      .mc-key-control-trigger:is(:hover, :focus-visible, [aria-expanded='true'])
-    )
+  :root:has(.mc-key-control-trigger:is(:focus-visible, [aria-expanded='true']))
     .mc-button-signs {
     box-shadow: 0 0 0 2px var(--mc-line-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-key-control-trigger:hover,
+    :root:has(.mc-button-signs:hover) .mc-key-control-trigger {
+      background: var(--mc-fill-emphasis);
+      color: var(--mc-ink);
+      box-shadow:
+        0 0 0 2px var(--mc-line-accent),
+        var(--mc-float-shadow);
+    }
+    .mc-key-control-trigger:hover > svg,
+    :root:has(.mc-button-signs:hover) .mc-key-control-trigger > svg {
+      color: var(--mc-ink-accent);
+    }
+    :root:has(.mc-key-control-trigger:hover) .mc-button-signs {
+      box-shadow: 0 0 0 2px var(--mc-line-accent);
+    }
   }
   .mc-key-control-trigger:focus-visible,
   .mc-key-control-panel a:focus-visible {
@@ -3381,16 +3444,19 @@
   }
   /* Forced colours drop the shadow: a dashed outline lights each instead. */
   @media (forced-colors: active) {
-    .mc-key-control-trigger:hover,
-    :root:has(.mc-button-signs:is(:hover, :focus-visible))
-      .mc-key-control-trigger,
+    :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger,
     :root:has(
-        .mc-key-control-trigger:is(
-          :hover,
-          :focus-visible,
-          [aria-expanded='true']
-        )
+        .mc-key-control-trigger:is(:focus-visible, [aria-expanded='true'])
       )
+      .mc-button-signs:not(:focus-visible) {
+      outline: 2px dashed Highlight;
+      outline-offset: 2px;
+    }
+  }
+  @media (forced-colors: active) and (hover: hover) and (pointer: fine) {
+    .mc-key-control-trigger:hover,
+    :root:has(.mc-button-signs:hover) .mc-key-control-trigger,
+    :root:has(.mc-key-control-trigger:hover)
       .mc-button-signs:not(:focus-visible) {
       outline: 2px dashed Highlight;
       outline-offset: 2px;
@@ -3577,8 +3643,10 @@
     text-decoration: none;
     text-underline-offset: 4px;
   }
-  .mc-contributor-name a:hover {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-contributor-name a:hover {
+      text-decoration: underline;
+    }
   }
   .mc-contributor-role {
     margin: 0.125rem 0 0;
