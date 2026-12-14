@@ -75,6 +75,7 @@
   "pdf/PdfPage": "Not composed yet: the desk reads a paper through ReviewLayout, AuditLayout and ReadingLayout, which draw their own pages.",
   "pdf/PdfReader": "Not composed yet: the desk's paper views are the layouts built on it, not the reader itself.",
   "pdf/findInPdf": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
+  "pdf/pdfPageGeometry": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
   "pdf/quadFromRect": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
   "pdf/quadsFromFractions": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
   "Checkbox": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",

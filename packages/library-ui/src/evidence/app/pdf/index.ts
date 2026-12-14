@@ -2,11 +2,16 @@ import type { PdfAnchor } from '../../pdf/anchor.js'
 import type { Landing } from '../../pdf/source.js'
 
 export type { PdfAnchor } from '../../pdf/anchor.js'
-export { quadFromRect, quadsFromFractions } from '../../pdf/geometry.js'
+export {
+  quadFromRect,
+  quadsFromFractions,
+  type PdfPageGeometry,
+} from '../../pdf/geometry.js'
 export type { PdfSource } from '../../pdf/source.js'
 export { configurePdf } from './assets.js'
 export { AuditLayout } from './AuditLayout.js'
 export { findInPdf } from './find.js'
+export { pdfPageGeometry } from './pages.js'
 export { PdfPage } from './PdfPage.js'
 export { PdfReader } from './PdfReader.js'
 export { ReadingLayout } from './ReadingLayout.js'

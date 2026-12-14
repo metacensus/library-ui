@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { PdfMark } from '@metacensus/library-ui/pdf'
-import { annotation, corpus, sha256 } from './targets.js'
+import { annotation, corpus, quadsOff, sha256, targets } from './targets.js'
 
 // Edition 2's pages: "Second edition"; "Revised: the ﬁnal count held, as the
 // ledger shows."; "Its “held” ratio rose."; "See pages 3–5 for the notes on
@@ -276,6 +276,88 @@ test('an aborted findInPdf yields nothing more', async ({ page }) => {
   expect(pages).toEqual({ whole: [2, 4], aborted: [2] })
 })
 
+const turned = {
+  url: '/corpus/rotate.pdf',
+  sha256: sha256(readFileSync(join(corpus, 'rotate.pdf'))),
+}
+
+test("pdfPageGeometry reads each page's box from the document the reader holds, opening it once, and undefined past the end", async ({
+  page,
+}) => {
+  const opened: string[] = []
+  page.on('request', (request) => {
+    if (
+      request.url().endsWith(turned.url) &&
+      request.headers().range?.startsWith('bytes=0-')
+    )
+      opened.push(request.url())
+  })
+  await show(page, turned)
+  await page.locator('.mc-pdf-slot canvas').first().waitFor()
+  expect(opened).toHaveLength(1)
+  const pages = (
+    await PDFDocument.load(readFileSync(join(corpus, 'rotate.pdf')))
+  ).getPages()
+  const read = await page.evaluate(
+    ({ source, count }) =>
+      Promise.all(
+        Array.from({ length: count + 1 }, (_, i) =>
+          window.harness.pdf.pdfPageGeometry(source, i + 1),
+        ),
+      ),
+    { source: turned, count: pages.length },
+  )
+  expect(opened).toHaveLength(1)
+  expect(read).toEqual([
+    ...pages.map((p) => {
+      const { x, y, width, height } = p.getCropBox()
+      return {
+        view: [x, y, x + width, y + height],
+        rotate: p.getRotation().angle,
+      }
+    }),
+    undefined,
+  ])
+})
+
+test("a fraction of a turned page, converted through pdfPageGeometry, lands on that page's glyphs", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    window.harness.pdf.configurePdf({ assets: '/pdf-assets/' }),
+  )
+  const truths = (await targets()).filter(({ url }) => url === turned.url)
+  expect(truths.map(({ text }) => text)).toEqual([
+    'turned0',
+    'turned90',
+    'turned180',
+    'turned270',
+  ])
+  for (const t of truths) {
+    const { left, top, right, bottom } = t.screen
+    const rect = {
+      x: left / t.width,
+      y: top / t.height,
+      w: (right - left) / t.width,
+      h: (bottom - top) / t.height,
+    }
+    const quads = await page.evaluate(
+      async ({ source, n, rect }) => {
+        const { pdf } = window.harness
+        const geometry = await pdf.pdfPageGeometry(source, n)
+        return pdf
+          .quadsFromFractions([rect], geometry!)
+          .map((points) => ({ page: n, points }))
+      },
+      { source: turned, n: t.page, rect },
+    )
+    expect(
+      quadsOff(quads, [{ page: t.page, points: t.points }]),
+      t.text,
+    ).toBeLessThanOrEqual(0.5)
+  }
+})
+
 test('at 375px the reader with its find does not scroll sideways, and axe finds nothing in light or dark', async ({
   page,
 }) => {
@@ -300,7 +382,7 @@ test('at 375px the reader with its find does not scroll sideways, and axe finds 
   }
 })
 
-test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code, and axe finds nothing in light or dark", async ({
+test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code, a passage in page fractions is marked, and axe finds nothing in light or dark", async ({
   page,
 }) => {
   const port = Number(process.env.HARNESS_PORT ?? 5919) + 2
@@ -320,6 +402,14 @@ test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code
   await expect(example.getByRole('listitem')).toHaveText([
     /^Page 1: ….*\[kasba\strot\].*…$/s,
   ])
+
+  const fractions = page.locator('#fractions')
+  await fractions.scrollIntoViewIfNeeded()
+  await fractions.getByRole('button', { name: 'Mark these fractions' }).click()
+  await expect(fractions.getByText(/^Page 3: view/)).toHaveText(
+    'Page 3: view [0, 0, 612, 792], rotate 90',
+  )
+  await expect(fractions.locator('.mc-pdf-mark')).toHaveCount(1)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     const { violations } = await new AxeBuilder({ page })

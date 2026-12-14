@@ -1,8 +1,11 @@
 import {
   PdfReader,
+  pdfPageGeometry,
+  quadsFromFractions,
   type PdfAnchor,
   type PdfError,
   type PdfMark,
+  type PdfPageGeometry,
   type PdfResolution,
 } from '@metacensus/library-ui/pdf'
 import Ajv2020 from 'ajv/dist/2020.js'
@@ -12,6 +15,7 @@ import { papers, type Paper } from './papers'
 import {
   firstPage,
   json,
+  PageInput,
   PaperChoice,
   skeleton,
   Snippet,
@@ -200,6 +204,100 @@ export default function ReaderSampler() {
           <Selection paper={paper} anchor={selection} />
         </div>
       </div>
+    </div>
+  )
+}
+
+type Fractions = { x: number; y: number; w: number; h: number }
+
+/** A passage given in fractions of its page, as an extractor reports one:
+ *  the reader opens at its page, then marks it once that page's geometry is read. */
+export function FractionsSampler() {
+  const paper = papers.find((p) => p.id === 'single-column')!
+  const source = sourceOf(paper)
+  const [page, setPage] = useState(3)
+  const [fractions, setFractions] = useState<Fractions>({
+    x: 0.1,
+    y: 0.1,
+    w: 0.4,
+    h: 0.1,
+  })
+  const [read, setRead] = useState<{ page: number } & PdfPageGeometry>()
+  const [marks, setMarks] = useState<PdfMark[]>([])
+  const [jump, setJump] = useState(0)
+  const [error, setError] = useState<PdfError>()
+  const mark = async () => {
+    const geometry = await pdfPageGeometry(source, page).catch(setError)
+    if (!geometry) return
+    setRead({ page, ...geometry })
+    setMarks([
+      {
+        id: 'passage',
+        label: `The passage on page ${page}`,
+        look: 'outline',
+        anchor: {
+          '@context': 'http://www.w3.org/ns/anno.jsonld',
+          type: 'Annotation',
+          target: {
+            source: { sha256: paper.sha256 },
+            selector: [
+              {
+                type: 'PdfQuadSelector',
+                quads: quadsFromFractions([fractions], geometry).map(
+                  (points) => ({ page, points }),
+                ),
+              },
+            ],
+          },
+        },
+      },
+    ])
+    setJump((n) => n + 1)
+  }
+  const field = (key: keyof Fractions) => (
+    <label key={key}>
+      {key}{' '}
+      <input
+        type="number"
+        min={0}
+        max={1}
+        step={0.05}
+        value={fractions[key]}
+        onChange={(e) =>
+          setFractions({ ...fractions, [key]: Number(e.target.value) })
+        }
+      />
+    </label>
+  )
+  return (
+    <div className="pdf-sampler">
+      <div className="fractions">
+        <label>
+          page{' '}
+          <PageInput value={page} max={paper.pages.length} onChange={setPage} />
+        </label>
+        {(['x', 'y', 'w', 'h'] as const).map(field)}
+        <button type="button" onClick={() => void mark()}>
+          Mark these fractions
+        </button>
+      </div>
+      <p aria-live="polite">
+        {read &&
+          `Page ${read.page}: view [${read.view.join(', ')}], rotate ${read.rotate}`}
+      </p>
+      {error && (
+        <p role="alert">
+          {error.kind}: {error.message}
+        </p>
+      )}
+      <PdfReader
+        className="reader"
+        source={source}
+        marks={marks}
+        target={marks.length ? { mark: 'passage' } : { page }}
+        jump={jump}
+        onError={setError}
+      />
     </div>
   )
 }
