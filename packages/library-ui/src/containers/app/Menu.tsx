@@ -10,7 +10,7 @@ import {
 } from 'react-aria-components/Menu'
 import type { Button as McButton } from '../../input/Button.js'
 import { Tooltip } from '../../input/app/Tooltip.js'
-import { panel } from '../../input/app/panel.js'
+import { panel, type Align } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
@@ -20,8 +20,7 @@ export type TriggerProps = {
    *  icon alone. */
   label?: string
   variant?: ComponentProps<typeof McButton>['variant']
-  /** The trigger's edge the panel lines up with. */
-  align?: 'start' | 'end'
+  align?: Align
   /** On the panel, to size it. */
   className?: string
 }

@@ -95,12 +95,14 @@ export function Field({
 
 export function Label({
   className,
+  id,
   ...props
 }: LabelHTMLAttributes<HTMLLabelElement>) {
   const field = useContext(FieldContext)
   return (
     <label
-      id={field?.labelId}
+      // Inside a Field, its id is the one the control is named by.
+      id={field?.labelId ?? id}
       className={cn('mc-label', className)}
       htmlFor={props.htmlFor ?? field?.id}
       {...props}

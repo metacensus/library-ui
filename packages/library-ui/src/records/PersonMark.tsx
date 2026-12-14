@@ -7,7 +7,8 @@ type PersonMarkProps = Omit<
 > & {
   /** Its accessible name, and the source of its initials. */
   name: string
-  /** A photo URL; initials draw under it, so a failed load still shows them. */
+  /** A photo URL, drawn over the initials as a background, so a failed load
+   *  draws nothing and leaves them. */
   image?: string
   /** 'compact' 1.25rem, 'default' 2rem, 'large' 3rem. */
   size?: 'compact' | 'default' | 'large'
@@ -41,7 +42,12 @@ export function PersonMark({
       {...props}
     >
       {initials(name)}
-      {image && <img src={image} alt="" loading="lazy" />}
+      {image && (
+        <span
+          className="mc-person-mark-photo"
+          style={{ backgroundImage: `url(${JSON.stringify(image)})` }}
+        />
+      )}
     </span>
   )
 }

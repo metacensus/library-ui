@@ -76,18 +76,27 @@ export function Combobox<T, K extends string = string>({
   const labelId = useLabelId()
   // A modal `<dialog>` sits in the top layer, above anything portalled to the
   // body and with the rest inert, and clips what overflows it. So inside one
-  // the list portals into it, and the list shows in the top layer too.
-  const [layer, setLayer] = useState<Element>()
+  // the list portals into a layer in it, an empty box at the viewport's
+  // corner that shows in the top layer while the list is open. React Aria
+  // places the list within that box, which every engine reports as the
+  // list's offset parent.
+  const [inDialog, setInDialog] = useState(false)
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null)
   const place = useCallback(
     (combobox: HTMLDivElement | null) =>
-      setLayer(combobox?.closest('dialog') ?? undefined),
+      setInDialog(Boolean(combobox?.closest('dialog'))),
     [],
   )
-  const raise = useCallback((panel: HTMLElement | null) => {
-    if (!panel?.closest('dialog')) return
-    panel.popover = 'manual'
-    panel.showPopover()
-  }, [])
+  const raise = useCallback(
+    (panel: HTMLElement | null) => {
+      if (!layer) return
+      layer.popover = 'manual'
+      const shown = layer.matches(':popover-open')
+      if (panel && !shown) layer.showPopover()
+      else if (!panel && shown) layer.hidePopover()
+    },
+    [layer],
+  )
   const all = sections ? sections.flatMap((s) => s.items) : items
   const option = (item: T) => (
     <ListBoxItem
@@ -136,8 +145,10 @@ export function Combobox<T, K extends string = string>({
         className="mc-control"
         placeholder={placeholder}
         aria-describedby={control['aria-describedby']}
-        // Escape that closes the list goes no further, so a Dialog stays.
+        // Escape that closes the list goes no further, so a Dialog stays; one
+        // that ends an IME composition is the IME's, as in SearchInput.
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           if (
             e.key === 'Escape' &&
             e.currentTarget.getAttribute('aria-expanded') === 'true'
@@ -148,7 +159,7 @@ export function Combobox<T, K extends string = string>({
       <Popover
         ref={raise}
         {...panel({ className: 'mc-combobox-panel' })}
-        UNSTABLE_portalContainer={layer}
+        UNSTABLE_portalContainer={layer ?? undefined}
       >
         <ListBox
           className="mc-combobox-list"
@@ -168,6 +179,7 @@ export function Combobox<T, K extends string = string>({
             : items.map(option)}
         </ListBox>
       </Popover>
+      {inDialog && <div ref={setLayer} className="mc-combobox-layer" />}
     </ComboBox>
   )
 }

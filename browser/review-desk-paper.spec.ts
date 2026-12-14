@@ -129,6 +129,10 @@ test.describe('the paper screen', () => {
       value.getByRole('heading', { name: 'Participants: 1,284' }),
     ).toBeVisible()
     await expect(
+      value.getByRole('region'),
+      'the pane is its one region',
+    ).toHaveCount(0)
+    await expect(
       value.getByRole('list', { name: 'Who read this value' }),
     ).toContainText(/Read by .+: 1,284/)
     await expect(value).toContainText(/Differ(s|ed) from\s*1,248, read by \w+/)

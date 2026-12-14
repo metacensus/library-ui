@@ -2,35 +2,45 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
 
-// A 1x1 transparent PNG.
-const photo =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+// An opaque photo, so it shows in a screenshot.
+const photo = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3a6"/></svg>',
+)}`
+// A data URL that is no image: it fails without a request.
+const broken = 'data:image/png,'
 
 const mount = (page: Page) =>
-  page.evaluate((photo) => {
-    const { ui, h, mount } = window.harness
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Members'),
-        h(ui.PersonMark, { name: 'Ada B. Lovelace', size: 'compact' }),
-        h(ui.PersonMark, { name: 'Plato' }),
-        h(ui.PersonMark, { name: 'Casey Sample', image: photo, size: 'large' }),
-        h(ui.PersonMark, { name: 'Failing Photo', image: '/missing.png' }),
+  page.evaluate(
+    ({ photo, broken }) => {
+      const { ui, h, mount } = window.harness
+      return mount(
         h(
-          'ul',
+          'main',
           null,
+          h('h1', null, 'Members'),
+          h(ui.PersonMark, { name: 'Ada B. Lovelace', size: 'compact' }),
+          h(ui.PersonMark, { name: 'Plato' }),
+          h(ui.PersonMark, {
+            name: 'Casey Sample',
+            image: photo,
+            size: 'large',
+          }),
+          h(ui.PersonMark, { name: 'Failing Photo', image: broken }),
           h(
-            'li',
+            'ul',
             null,
-            h(ui.PersonMark, { name: 'Hidden Beside', 'aria-hidden': true }),
-            'Hidden Beside',
+            h(
+              'li',
+              null,
+              h(ui.PersonMark, { name: 'Hidden Beside', 'aria-hidden': true }),
+              'Hidden Beside',
+            ),
           ),
         ),
-      ),
-    )
-  }, photo)
+      )
+    },
+    { photo, broken },
+  )
 
 test('a mark says its name, and the initials are the first and last words', async ({
   page,
@@ -64,19 +74,44 @@ test('each size is drawn at its own width', async ({ page }) => {
   expect(await width('Casey Sample')).toBe(48)
 })
 
-test('a photo lies over the initials, and a photo that fails leaves them', async ({
+test('a photo lies over the initials, and a photo that fails draws nothing over them', async ({
   page,
 }) => {
   await page.goto('/')
   await mount(page)
+  /** The mark as drawn, and as drawn with no photo. */
+  const withAndWithout = async (name: string) => {
+    const mark = page.getByRole('img', { name })
+    const drawn = await mark.screenshot()
+    await mark
+      .locator('.mc-person-mark-photo')
+      .evaluate((el: HTMLElement) => (el.style.backgroundImage = 'none'))
+    return [drawn, await mark.screenshot()]
+  }
   const casey = page.getByRole('img', { name: 'Casey Sample' })
-  await expect(casey.locator('img')).toHaveAttribute('alt', '')
   await expect(casey).toContainText('CS')
-  const box = await casey.boundingBox()
-  expect(await casey.locator('img').boundingBox()).toEqual(box)
-  const failing = page.getByRole('img', { name: 'Failing Photo' })
-  await expect(failing).toContainText('FP')
-  await expect(failing).toBeVisible()
+  expect(await casey.locator('.mc-person-mark-photo').boundingBox()).toEqual(
+    await casey.boundingBox(),
+  )
+  const [shown, bare] = await withAndWithout('Casey Sample')
+  expect(shown, 'the photo is drawn').not.toEqual(bare)
+
+  const failed = await page.evaluate(
+    (src) =>
+      new Promise((done) => {
+        const img = new Image()
+        img.onload = () => done(false)
+        img.onerror = () => done(true)
+        img.src = src
+      }),
+    broken,
+  )
+  expect(failed, 'the photo fails to load').toBe(true)
+  await expect(page.getByRole('img', { name: 'Failing Photo' })).toContainText(
+    'FP',
+  )
+  const [failing, initials] = await withAndWithout('Failing Photo')
+  expect(failing, 'the failed photo draws nothing').toEqual(initials)
 })
 
 test('the initials read at 4.5 to 1 in light and dark', async ({ page }) => {

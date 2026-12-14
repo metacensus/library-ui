@@ -55,11 +55,8 @@ export default function Value({
       value: kept.value,
     })
   return (
-    <section
-      className="paper-section paper-value"
-      aria-labelledby="paper-value"
-    >
-      <h2 id="paper-value">
+    <div className="paper-section paper-value">
+      <h2>
         {FIELDS[read.field]}: {read.value}
       </h2>
       <Attribution label="Who read this value" steps={steps} />
@@ -79,6 +76,6 @@ export default function Value({
             : []),
         ]}
       />
-    </section>
+    </div>
   )
 }

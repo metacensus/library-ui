@@ -14,7 +14,7 @@ type Own = {
 }
 
 type Rest<P> = P extends unknown
-  ? Omit<P, keyof Own | 'children' | 'aria-label' | 'aria-pressed'>
+  ? Omit<P, keyof Own | 'children' | 'aria-label' | 'aria-pressed' | 'size'>
   : never
 
 /** A `Button` showing only an icon, whose `label` is its name and the

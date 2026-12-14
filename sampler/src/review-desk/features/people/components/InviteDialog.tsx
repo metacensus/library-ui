@@ -12,7 +12,7 @@ import {
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { invite } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
@@ -51,6 +51,10 @@ export default function InviteDialog({
   const chosen = watch('topics')
   const picker = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
+  const [picks, setPicks] = useState(0)
+  useEffect(() => {
+    if (picks) picker.current?.focus()
+  }, [picks])
   const close = () => {
     reset(EMPTY)
     setQuery('')
@@ -101,6 +105,9 @@ export default function InviteDialog({
         <Field>
           <Label>Topics (optional)</Label>
           <Combobox
+            // Emptied while focused, the list would open again over the
+            // Chips: a pick mounts a fresh picker, which takes focus closed.
+            key={picks}
             ref={picker}
             items={topics.filter((topic) => !chosen.includes(topic.id))}
             itemKey={(topic) => topic.id}
@@ -113,6 +120,7 @@ export default function InviteDialog({
               if (!id) return
               setValue('topics', [...chosen, id])
               setQuery('')
+              setPicks((n) => n + 1)
             }}
           />
         </Field>
