@@ -75,12 +75,9 @@ const open = async (
   })
   // The browser's own timers, kept for axe before the clock replaces them.
   await page.context().addInitScript(() => {
-    ;(window as unknown as { timers: Timers }).timers = {
-      setTimeout,
-      clearTimeout,
-    }
+    ;(window as unknown as Held).heldTimers = { setTimeout, clearTimeout }
   })
-  // Paused before the page loads, so no load is too slow for the time it is paused at.
+  // Paused before the page loads, as the clock replays both in the document it loads.
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(1000)
   await render(page)
@@ -140,15 +137,18 @@ const inline = (box: Locator) =>
   )
 
 type Timers = Pick<typeof window, 'setTimeout' | 'clearTimeout'>
+/** The window, with the timers it is not using held aside. */
+type Held = Timers & { heldTimers: Timers }
 
-/** Axe waits on timers, so it runs on the browser's own while the clock, and the lockup, stay where the test put them. */
+/** Axe waits on timers, so it runs on the browser's own; the clock stays paused. */
 const violations = async (page: Page) => {
+  // Puts the held timers in the window's place, and holds the window's.
   const swap = () =>
     page.evaluate(() => {
-      const w = window as unknown as Timers & { timers: Timers }
+      const w = window as unknown as Held
       const { setTimeout, clearTimeout } = w
-      Object.assign(w, w.timers)
-      w.timers = { setTimeout, clearTimeout }
+      Object.assign(w, w.heldTimers)
+      w.heldTimers = { setTimeout, clearTimeout }
     })
   await swap()
   try {
