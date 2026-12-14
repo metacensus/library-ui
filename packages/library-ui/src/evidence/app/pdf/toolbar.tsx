@@ -92,6 +92,7 @@ export function Toolbar({
       <div className="mc-pdf-find">
         <SearchInput
           aria-label="Find in this paper"
+          placeholder="Find in this paper"
           value={query}
           onChange={onQuery}
           onKeyDown={(event) => {

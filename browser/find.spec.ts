@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { PdfMark } from '@metacensus/library-ui/pdf'
+import { contrast, drawn as drawnColours } from './rules/contrast.js'
 import { annotation, corpus, quadsOff, sha256, targets } from './targets.js'
 
 // Edition 2's pages: "Second edition"; "Revised: the ﬁnal count held, as the
@@ -102,6 +103,41 @@ test("the reader's toolbar holds the find field and a polite count beside it, an
   }, edition)
   await page.locator('.mc-pdf-page canvas').waitFor()
   await expect(page.getByRole('searchbox')).toHaveCount(0)
+})
+
+test('the find field shows its name as a placeholder that holds 4.5:1 in light and dark and fits at 375px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await show(page, edition, { width: 375 })
+  await expect(field(page)).toHaveAttribute('placeholder', 'Find in this paper')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const ink = await field(page).evaluate(
+      (el) => getComputedStyle(el, '::placeholder').color,
+    )
+    const [ground] = await drawnColours(field(page).locator('xpath=..'), [
+      'var(--mc-card)',
+    ])
+    const text = ink.match(/\d+/g)!.slice(0, 3).map(Number) as [
+      number,
+      number,
+      number,
+    ]
+    expect(contrast(text!, ground!), scheme).toBeGreaterThanOrEqual(4.5)
+  }
+  const { text, box } = await field(page).evaluate((el: HTMLInputElement) => {
+    const probe = document.createElement('span')
+    const style = getComputedStyle(el)
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${style.font}`
+    probe.textContent = el.placeholder
+    document.body.append(probe)
+    const text = probe.getBoundingClientRect().width
+    probe.remove()
+    const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+    return { text, box: el.clientWidth - pad }
+  })
+  expect(text).toBeLessThanOrEqual(box)
 })
 
 test('a query matches across case, accents, whitespace, a line break and a hyphen ending a line', async ({
