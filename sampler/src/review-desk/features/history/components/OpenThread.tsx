@@ -8,8 +8,8 @@ import {
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { useDeskForm } from '../../../form'
 import type { Topic } from '../../../server/model'
 import { meQuery } from '../../../server/people'
 import { openThread } from '../../../server/rules'
@@ -30,7 +30,9 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<Opening>({ resolver: zodResolver(Opening) })
+  } = useDeskForm<Opening>({
+    resolver: zodResolver(Opening),
+  })
 
   const submit = handleSubmit(async ({ about, body }) => {
     try {
@@ -60,7 +62,7 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
       <h3 id="history-open">Open a thread</h3>
       <form
         noValidate
-        className="review-desk-opening"
+        className="mc-form"
         onSubmit={submit}
         aria-busy={open.isPending}
       >

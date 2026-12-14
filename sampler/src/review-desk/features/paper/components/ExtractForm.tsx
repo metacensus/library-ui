@@ -10,8 +10,8 @@ import {
 import type { PdfAnchor } from '@metacensus/library-ui/pdf'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { useDeskForm } from '../../../form'
 import { FIELDS, type Paper, type Person } from '../../../server/model'
 import { extract } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
@@ -61,38 +61,43 @@ export default function ExtractForm({
     reset,
     setValue,
     formState: { errors },
-  } = useForm<Reading>({
+  } = useDeskForm<Reading>({
     resolver: zodResolver(schema),
     defaultValues: { field: 'participants', value: '', page: '' },
   })
 
-  const submit = handleSubmit(async ({ field, value, page }) => {
+  /** Sends one reading, and on success empties the form for the next. */
+  const record = async (reading: Parameters<typeof write.mutateAsync>[0]) => {
     if (sending.current) return
     sending.current = true
     try {
-      await write.mutateAsync({
-        paper,
-        field,
-        value,
-        ...(page && { page: Number(page) }),
-        ...(cited && { anchor: cited }),
-        by: me,
-        at: new Date().toISOString(),
-      })
-      reset({ field, value: '', page: '' })
+      await write.mutateAsync(reading)
+      reset({ field: reading.field, value: '', page: '' })
       setCited(undefined)
     } catch {
       // Shown below.
     } finally {
       sending.current = false
     }
-  })
+  }
+
+  const submit = handleSubmit(({ field, value, page }) =>
+    record({
+      paper,
+      field,
+      value,
+      ...(page && { page: Number(page) }),
+      ...(cited && { anchor: cited }),
+      by: me,
+      at: new Date().toISOString(),
+    }),
+  )
 
   return (
     <section className="paper-section" aria-labelledby="paper-extract">
       <h2 id="paper-extract">Extract a value</h2>
       <form
-        className="paper-form"
+        className="mc-form paper-form"
         noValidate
         aria-busy={write.isPending}
         onSubmit={submit}
@@ -148,14 +153,14 @@ export default function ExtractForm({
               : 'Select the value in the paper to cite where it says so.'}
           </p>
         </div>
-        <div>
+        <div className="mc-form-actions">
           <Button type="submit" signs>
             Record value
           </Button>
         </div>
       </form>
       {write.isError && (
-        <ErrorState>
+        <ErrorState onRetry={() => record(write.variables)}>
           The value was not recorded: {write.error.message}
         </ErrorState>
       )}

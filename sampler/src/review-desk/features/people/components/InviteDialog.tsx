@@ -13,7 +13,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useDeskForm } from '../../../form'
 import { invite } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { topicsQuery } from '../../topics/data/topics'
@@ -42,7 +42,7 @@ export default function InviteDialog({
     setValue,
     watch,
     formState: { errors },
-  } = useForm<Invite>({
+  } = useDeskForm<Invite>({
     resolver: zodResolver(inviteSchema),
     defaultValues: EMPTY,
   })
@@ -71,6 +71,7 @@ export default function InviteDialog({
     >
       <form
         noValidate
+        className="mc-form"
         aria-busy={write.isPending}
         onSubmit={handleSubmit((person) =>
           write.mutate(person, { onSuccess: close }),
@@ -123,30 +124,30 @@ export default function InviteDialog({
               setPicks((n) => n + 1)
             }}
           />
+          {chosen.length > 0 && (
+            <div
+              role="group"
+              aria-label="Chosen topics"
+              className="review-desk-chips"
+            >
+              {chosen.map((id) => (
+                <Chip
+                  key={id}
+                  removeLabel="Remove topic"
+                  onRemove={() => {
+                    setValue(
+                      'topics',
+                      chosen.filter((topic) => topic !== id),
+                    )
+                    if (chosen.length === 1) picker.current?.focus()
+                  }}
+                >
+                  {topics.find((topic) => topic.id === id)?.title ?? id}
+                </Chip>
+              ))}
+            </div>
+          )}
         </Field>
-        {chosen.length > 0 && (
-          <div
-            role="group"
-            aria-label="Chosen topics"
-            className="review-desk-chips"
-          >
-            {chosen.map((id) => (
-              <Chip
-                key={id}
-                removeLabel="Remove topic"
-                onRemove={() => {
-                  setValue(
-                    'topics',
-                    chosen.filter((topic) => topic !== id),
-                  )
-                  if (chosen.length === 1) picker.current?.focus()
-                }}
-              >
-                {topics.find((topic) => topic.id === id)?.title ?? id}
-              </Chip>
-            ))}
-          </div>
-        )}
         <Field>
           <Label>Bio (optional)</Label>
           <Textarea rows={3} {...register('bio')} />
@@ -154,9 +155,9 @@ export default function InviteDialog({
         {write.error && (
           <FieldError role="alert">{write.error.message}</FieldError>
         )}
-        <div className="review-desk-form-actions">
+        <div className="mc-form-actions review-desk-form-actions">
           <Button type="submit" disabled={write.isPending}>
-            {write.isPending ? 'Inviting' : 'Invite'}
+            {write.isPending ? 'Sending invite' : 'Send invite'}
           </Button>
         </div>
       </form>
