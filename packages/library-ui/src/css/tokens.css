@@ -46,6 +46,10 @@
   );
   --mc-ink: light-dark(var(--mc-grey-bold), var(--mc-grey-tint));
   --mc-ink-secondary: light-dark(var(--mc-grey-bold), var(--mc-grey-mid));
+  --mc-ink-placeholder: light-dark(
+    color-mix(in srgb, var(--mc-grey-bold) 50%, var(--mc-grey-mid)),
+    var(--mc-grey-mid)
+  );
   --mc-line-input: var(--mc-grey-mid);
   --mc-series: var(--mc-series-1);
   --mc-series-1: light-dark(

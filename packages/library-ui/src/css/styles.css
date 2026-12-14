@@ -724,25 +724,30 @@
     padding: 0.25rem 0.625rem;
     font-size: 0.875rem;
   }
-  /* A Button that signs: a key inside its top-end corner, in its own ink, with
-     room kept for it after the words. */
+  /* A Button that signs: a key inside its top-end corner, in its own ink. A
+     spacer after the words reserves the key's room (its size and its inset on
+     both sides) inside the content, so a consumer's padding only adds to it. */
   .mc-button-signs {
+    --mc-button-key-size: 0.75rem;
+    --mc-button-key-inset: 0.25rem;
     position: relative;
-    padding-inline-end: 1.25rem;
+  }
+  .mc-button-signs::after {
+    content: '';
+    flex: none;
+    inline-size: calc(
+      var(--mc-button-key-size) + 2 * var(--mc-button-key-inset)
+    );
   }
   .mc-button-signs.mc-button-compact {
-    padding-inline-end: 1rem;
+    --mc-button-key-size: 0.625rem;
+    --mc-button-key-inset: 0.1875rem;
   }
   .mc-button-key {
-    --mc-icon-size: 0.75rem;
+    --mc-icon-size: var(--mc-button-key-size);
     position: absolute;
-    inset-block-start: 0.25rem;
-    inset-inline-end: 0.25rem;
-  }
-  .mc-button-compact .mc-button-key {
-    --mc-icon-size: 0.625rem;
-    inset-block-start: 0.1875rem;
-    inset-inline-end: 0.1875rem;
+    inset-block-start: var(--mc-button-key-inset);
+    inset-inline-end: var(--mc-button-key-inset);
   }
 
   /* IconButton: a 1.5rem icon in a 2.5rem square, filled while pressed. */
@@ -2381,6 +2386,10 @@
     background: var(--mc-card);
     color: var(--mc-ink);
     font: inherit;
+  }
+  .mc-control::placeholder {
+    color: var(--mc-ink-placeholder);
+    opacity: 1;
   }
   .mc-control:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
