@@ -216,6 +216,10 @@ const STATIC = {
     props: { label: 'Progress', steps: ['Draft', 'Ship'], current: 1 },
     text: ['Draft', 'done', 'Ship', 'current'],
   },
+  Meter: {
+    props: { label: 'Votes', value: 5, max: 12, valueText: '5 of 12 votes' },
+    text: ['Votes', '5 of 12 votes'],
+  },
   TextDiff: {
     props: { before: 'counts.', after: 'counts by starting dose.' },
     text: ['counts', 'added: by starting dose'],
@@ -3400,6 +3404,29 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   assert.match(
     renderToString(h(ui.ContributorFlavorKey)),
     /<ul role="list" aria-label="Contributor flavors" class="mc-flavor-key">/,
+  )
+})
+
+test('a Meter renders its role, values and text on the server, and refuses a range or value that does not hold', () => {
+  const html = renderToStaticMarkup(
+    h(ui.Meter, { label: 'For', value: 5, max: 12 }),
+  )
+  assert.match(html, /role="meter"/)
+  assert.match(html, /aria-valuenow="5"/)
+  assert.match(html, /aria-valuemin="0"/)
+  assert.match(html, /aria-valuemax="12"/)
+  assert.match(html, /aria-valuetext="42%"/)
+  assert.match(html, /aria-labelledby="/)
+  assert.throws(
+    () => renderToStaticMarkup(h(ui.Meter, { label: 'x', value: 2 })),
+    RangeError,
+  )
+  assert.throws(
+    () =>
+      renderToStaticMarkup(
+        h(ui.Meter, { label: 'x', value: 0, min: 1, max: 1 }),
+      ),
+    RangeError,
   )
 })
 

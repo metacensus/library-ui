@@ -3,7 +3,8 @@ import {
   Chip,
   ChoiceCards,
   ConfirmDialog,
-  DescriptionList,
+  EmptyState,
+  Meter,
   Notice,
   StatusLine,
   useToast,
@@ -61,6 +62,7 @@ export default function Votes() {
   if (!data) return null
   const { motion, stage, mine, tally, voters } = data
   const open = stage === 'voting'
+  const counted = tally.for + tally.against + tally.abstain
 
   const record = (choice: Choice) =>
     cast.mutate(
@@ -134,12 +136,20 @@ export default function Votes() {
       </ConfirmDialog>
 
       <h2>Tally</h2>
-      <DescriptionList
-        items={CHOICES.map(({ value, label }) => ({
-          label,
-          value: tally[value],
-        }))}
-      />
+      {counted === 0 ? (
+        <EmptyState>No votes have been cast yet.</EmptyState>
+      ) : (
+        CHOICES.map(({ value, label, tone }) => (
+          <Meter
+            key={value}
+            label={label}
+            value={tally[value]}
+            max={counted}
+            valueText={`${tally[value]} of ${counted} ${counted === 1 ? 'vote' : 'votes'}`}
+            tone={tone}
+          />
+        ))
+      )}
       {voters.length > 0 && (
         <ul className="review-desk-plain review-desk-voters">
           {voters.map(({ id, name, choice }) => (

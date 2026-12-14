@@ -1,0 +1,67 @@
+---
+import { Meter } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Meter']
+export const rule =
+  'Meter shows a value within a known range, such as a share of votes; a record’s place in an ordered process is a Stepper.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label or aria-label, value, min (0), max (1), valueText, tone: 'positive' | 'progress' | 'caution' | 'problem' | 'neutral'"
+>
+  <Fragment slot="variants">
+    <Example id="tones" title="Each tone">
+      <Meter label="Positive" value={0.7} tone="positive" />
+      <Meter label="Progress" value={0.5} tone="progress" />
+      <Meter label="Caution" value={0.35} tone="caution" />
+      <Meter label="Problem" value={0.2} tone="problem" />
+      <Meter label="Neutral" value={0.6} tone="neutral" />
+    </Example>
+    <Example id="votes" title="A share of votes">
+      <Meter
+        label="For"
+        value={5}
+        max={12}
+        valueText="5 of 12 votes"
+        tone="positive"
+      />
+      <Meter
+        label="Against"
+        value={4}
+        max={12}
+        valueText="4 of 12 votes"
+        tone="problem"
+      />
+      <Meter
+        label="Abstain"
+        value={3}
+        max={12}
+        valueText="3 of 12 votes"
+        tone="neutral"
+      />
+    </Example>
+    <Example id="threshold" title="Progress toward a threshold">
+      <Meter
+        label="Sign-offs needed to publish"
+        value={2}
+        max={3}
+        valueText="2 of 3 sign-offs"
+      />
+    </Example>
+    <Example id="aria-label" title="Named by aria-label, with no visible label">
+      <Meter aria-label="Storage used" value={42} min={0} max={100} />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="empty" title="Empty">
+      <Meter label="No votes yet" value={0} max={12} valueText="0 of 12 votes" />
+    </Example>
+    <Example id="full" title="Full">
+      <Meter label="Every vote cast" value={12} max={12} valueText="12 of 12 votes" tone="positive" />
+    </Example>
+  </Fragment>
+</CataloguePage>
