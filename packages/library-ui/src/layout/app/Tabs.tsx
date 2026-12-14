@@ -9,6 +9,7 @@ import { cn } from '../../ground/cn.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from '../chrome/Nav.js'
 import { TabLinks } from '../chrome/TabLinks.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type Panel<V extends string> = { value: V; label: string; panel: ReactNode }
 
@@ -63,6 +64,7 @@ export function Tabs<V extends string>({
   defaultValue,
   onChange,
 }: TabsProps<V>) {
+  usePressableStyle()
   const bar = useRef<HTMLDivElement>(null)
   const [own, setOwn] = useState(defaultValue ?? panels?.[0]?.value)
   const chosen = value ?? own

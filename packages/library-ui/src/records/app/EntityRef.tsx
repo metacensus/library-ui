@@ -5,6 +5,7 @@ import { StatusChip } from '../../status/StatusChip.js'
 import type { LinkProps } from '../../ground/link.js'
 import type { Tone } from '../../ground/tone.js'
 import { panel } from '../../input/app/panel.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type EntityRefProps = {
   href: string
@@ -29,6 +30,7 @@ export function EntityRef({
   status,
   linkProps,
 }: EntityRefProps) {
+  usePressableStyle()
   const link = (
     <a {...linkProps} href={href}>
       <span className="mc-entity-ref-kind">{`${kind}: `}</span>
