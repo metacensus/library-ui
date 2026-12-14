@@ -374,6 +374,7 @@ const STATIC = {
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  InfoIcon: { props: { label: 'Note' }, label: ['Note'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
@@ -856,6 +857,21 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   const ok = renderToString(h(ui.Notice, { tone: 'success' }, 'Body'))
   assert.ok(ok.includes('mc-notice mc-notice-success'))
   assert.ok(!ok.includes('mc-notice-info'))
+})
+
+test("a Notice leads with its tone's glyph, hidden from assistive technology", () => {
+  const glyph = (tone) =>
+    renderToStaticMarkup(h(ui.Notice, { tone }, 'Body')).match(
+      /^<div [^>]*>(<svg[^>]*>.*?<\/svg>)<div class="mc-notice-body">Body<\/div><\/div>$/,
+    )?.[1]
+  for (const [tone, Icon] of [
+    ['alert', ui.AlertIcon],
+    ['info', ui.InfoIcon],
+    ['success', ui.CheckIcon],
+  ]) {
+    assert.equal(glyph(tone), renderToStaticMarkup(h(Icon)), tone)
+    assert.match(glyph(tone), /aria-hidden="true"/, tone)
+  }
 })
 
 test('a Reveal renders shown: its element, mc-reveal alone and its delay, with no script', () => {
