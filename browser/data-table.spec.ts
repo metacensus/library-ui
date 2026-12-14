@@ -1460,3 +1460,37 @@ for (const scheme of ['light', 'dark'] as const)
       if (s === scheme) await axe(page, s)
     })
   })
+
+test('Tab is not held by a toggle or a cell Button: focus reaches the pager', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const out = async () => {
+    // Some engines tab through every control in the grid first.
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press(tab)
+      if (await page.evaluate(() => !document.activeElement!.closest('table')))
+        return true
+    }
+    return false
+  }
+  await mount(page, { selectable: true }, ['detail'])
+  await toToggle(page)
+  await expect(toggle(page, 'Wave 2')).toBeFocused()
+  expect(await out()).toBe(true)
+  await grid(page).getByRole('button', { name: 'Act Wave 3' }).focus()
+  expect(await out()).toBe(true)
+})
+
+test('a toggle clicked beside a selected row leaves the selection and reports the expansion; a click shows no ring', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await box(page, 'Wave 1').click()
+  await page.evaluate(() => (window.calls.length = 0))
+  await toggle(page, 'Wave 4').click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 1 selected')
+  expect(await calls(page)).toEqual([['expanded', [3]]])
+  expect(await ring(page)).toEqual(['none', expect.any(String)])
+})

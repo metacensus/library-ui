@@ -150,6 +150,7 @@ const bandKey = (key: Value) => `${key}\u0000detail`
 /** A press or key on a control inside a cell is the control's: it does not
  *  open or select the row. */
 const own = (e: SyntheticEvent) => {
+  if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
   if ((e.target as Element).closest('button, a[href], input, select, textarea'))
     e.stopPropagation()
 }
@@ -245,6 +246,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       : new Set(selected)
   const filterId = useId()
   const hintId = useId()
+  const bandId = useId()
   const describedBy = (c: DataTableColumn<R>) =>
     `${hintId}-${columns.indexOf(c)}`
   const { locale } = useLocale()
@@ -617,7 +619,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
               )
             }
           >
-            {(loading ? [] : paged).flatMap((row) => {
+            {(loading ? [] : paged).flatMap((row, index) => {
               const key = rowKey(row)
               const band = detail?.(row) ?? null
               const open = band !== null && expanded.includes(key)
@@ -633,24 +635,17 @@ export function DataTable<R>(props: DataTableProps<R>) {
                           onKeyDown={own}
                           onKeyUp={own}
                         >
-                          <button
-                            type="button"
+                          <AriaButton
                             className="mc-data-table-toggle"
                             aria-label={toggleName(row)}
                             aria-expanded={open}
                             aria-controls={
-                              open ? `${hintId}-${key}` : undefined
+                              open ? `${bandId}-${index}` : undefined
                             }
-                            onClick={() => flip(key)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault()
-                                flip(key)
-                              }
-                            }}
+                            onPress={() => flip(key)}
                           >
                             <ChevronRightIcon />
-                          </button>
+                          </AriaButton>
                         </span>
                       )}
                     </Cell>
@@ -686,7 +681,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                       className="mc-data-table-band"
                     >
                       <Cell colSpan={bandSpan} className="mc-data-table-detail">
-                        <div id={`${hintId}-${key}`}>{band}</div>
+                        <div id={`${bandId}-${index}`}>{band}</div>
                       </Cell>
                     </Row>,
                   ]
