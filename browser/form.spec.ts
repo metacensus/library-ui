@@ -333,3 +333,55 @@ test('turning a Field’s description on and off keeps the control’s value and
     await expect(name).toHaveValue('Ada')
   }
 })
+
+test('in `.mc-form` the Fields sit 1rem apart, more than a label sits from its control, and the actions row is last', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const field = (label: string) =>
+      h(ui.Field, {
+        children: [
+          h(ui.Label, { key: 'label' }, label),
+          h(ui.Input, { key: 'control' }),
+        ],
+      })
+    return mount(
+      h(
+        'form',
+        { className: 'mc-form' },
+        field('Name'),
+        field('Email'),
+        h(
+          'div',
+          { className: 'mc-form-actions' },
+          h(ui.Button, { type: 'submit' }, 'Send message'),
+          h(ui.Button, { variant: 'text', type: 'reset' }, 'Clear'),
+        ),
+      ),
+    )
+  })
+  const rect = (name: string) =>
+    page.getByLabel(name, { exact: true }).evaluate((el) => {
+      const field = el.closest('.mc-field')!.getBoundingClientRect()
+      const label = (el as HTMLInputElement).labels![0]!.getBoundingClientRect()
+      return {
+        within: el.getBoundingClientRect().top - label.bottom,
+        top: field.top,
+        bottom: field.bottom,
+      }
+    })
+  const name = await rect('Name')
+  const email = await rect('Email')
+  expect(name.within).toBeCloseTo(6, 1)
+  expect(email.top - name.bottom).toBeCloseTo(16, 1)
+  const send = (await page
+    .getByRole('button', { name: 'Send message' })
+    .boundingBox())!
+  const clear = (await page
+    .getByRole('button', { name: 'Clear' })
+    .boundingBox())!
+  expect(send.y - email.bottom).toBeCloseTo(16, 1)
+  // The actions keep their own width, side by side.
+  expect(clear.x - (send.x + send.width)).toBeCloseTo(8, 1)
+})

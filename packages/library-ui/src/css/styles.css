@@ -2449,6 +2449,20 @@
     flex-direction: column;
     gap: 0.375rem;
   }
+  /* A form's Fields 1rem apart, more than the 0.375rem inside each, so a label
+     binds to its own control; `.mc-form-actions` is its last row. */
+  .mc-form {
+    display: grid;
+    /* In a box taller than its fields, the rows keep their height. */
+    align-content: start;
+    gap: 1rem;
+  }
+  .mc-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .mc-label {
     color: var(--mc-ink);
     font-weight: 500;

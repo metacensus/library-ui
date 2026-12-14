@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
+  Button,
   Checkbox,
   Field,
   FieldError,
@@ -191,6 +192,34 @@ export function InvalidGroup() {
     <Field error="Choose one to go on.">
       <RadioGroup label="Invalid" name="i" options={OPTIONS} />
     </Field>
+  )
+}
+
+/** A whole form in `.mc-form`: its fields 1rem apart, each label 0.375rem
+ *  over its own control, and its actions the last row. */
+export function Form() {
+  return (
+    <form className="mc-form" onSubmit={(e) => e.preventDefault()}>
+      <Field>
+        <Label>Name</Label>
+        <Input autoComplete="name" />
+      </Field>
+      <Field description="We reply here.">
+        <Label>Email address</Label>
+        <Input type="email" autoComplete="email" />
+      </Field>
+      <Field>
+        <Label>Message</Label>
+        <Textarea rows={3} />
+      </Field>
+      <Checkbox label="Send me a copy" />
+      <div className="mc-form-actions">
+        <Button type="submit">Send message</Button>
+        <Button variant="text" type="reset">
+          Clear
+        </Button>
+      </div>
+    </form>
   )
 }
 

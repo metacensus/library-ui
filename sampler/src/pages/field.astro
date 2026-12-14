@@ -4,6 +4,7 @@ import {
   DescribedField,
   DescribedInvalid,
   ErrorAlone,
+  Form,
   Invalid,
   Plain,
 } from '../forms/Kit.tsx'
@@ -14,13 +15,16 @@ export const rule =
   'Field pairs one control with its label and its error, so each finds the other; a bare Input, Textarea or Select beside no label is not a form.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="Field: error, description; Label and Input find each other">
+<CataloguePage shows={shows} rule={rule} props="Field: error, description; Label and Input find each other; .mc-form round a form's Fields, .mc-form-actions its last row">
   <Fragment slot="variants">
     <Example id="plain" title="Field, Label, Input">
       <Plain />
     </Example>
     <Example id="described" title="With a description">
       <DescribedField />
+    </Example>
+    <Example id="form" title="A whole form, .mc-form: fields 1rem apart, each label 0.375rem over its own control, the actions last">
+      <Form />
     </Example>
   </Fragment>
   <Fragment slot="states">
