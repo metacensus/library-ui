@@ -1053,7 +1053,7 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--mc-leading-heading);
   }
   .mc-card-meta,
   .mc-card-folded {
@@ -1813,7 +1813,7 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--mc-leading-heading);
   }
   .mc-compare-status {
     justify-self: start;
@@ -2125,7 +2125,7 @@
   }
   :where(.mc-prose) :where(h2, h3, h4) {
     margin-block: 1.75em 0.5em;
-    line-height: 1.25;
+    line-height: var(--mc-leading-heading);
   }
   :where(.mc-prose) h2 {
     color: var(--mc-ink-accent);

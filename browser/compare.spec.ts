@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { CompareField } from '@metacensus/library-ui'
+import { expectLeading } from './rules/leading'
 
 const NOTE =
   'Severe toxicity was 46% in carriers against 22% in non-carriers. Table 1 gives the counts.'
@@ -134,6 +135,11 @@ test('from 40rem of its width each differing field shows its versions in a row u
   await expect(field(page, 'Note').locator('.mc-compare-version')).toHaveCount(
     0,
   )
+})
+
+test('each field’s label is set at the heading leading', async ({ page }) => {
+  await mount(page)
+  await expectLeading(page.locator('.mc-compare-label'), 'heading')
 })
 
 test('below 40rem each field stacks, each version under its name, and at 375px nothing scrolls sideways', async ({
