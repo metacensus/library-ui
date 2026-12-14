@@ -33,7 +33,10 @@ const mount = (page: Page, props: object) =>
     const calls: unknown[][] = (window.calls = [])
     const given = props as {
       panels?: { value: string; label: string }[]
+      checked?: string[]
+      pick?: string
     }
+    const { pick, ...rest } = given
     return mount(
       h(
         'main',
@@ -42,7 +45,11 @@ const mount = (page: Page, props: object) =>
         h('a', { href: '#' }, 'Before'),
         h(ui.Tabs, {
           label: 'Views',
-          ...props,
+          ...rest,
+          ...(given.checked && {
+            onCheckedChange: (v: string[]) => calls.push(['checked', v]),
+            ...(pick && { checkLabel: (l: string) => `${pick} ${l}` }),
+          }),
           ...(given.panels && {
             panels: given.panels.map((p) => ({
               ...p,
@@ -184,6 +191,123 @@ test.describe('secondary bar', () => {
 })
 
 test.describe('panel mode', () => {
+  const rich = () =>
+    views(3).map((v, i) => ({
+      ...v,
+      detail: `${i + 1} of 3 checked`,
+      ...(i === 0 && { progress: 0.4 }),
+      ...(i === 1 && { progress: true }),
+    }))
+
+  test('a tab holds its title over a value line, and is described while in progress', async ({
+    page,
+  }) => {
+    await mount(page, { panels: rich() })
+    await expect(tab(page, 'View 1 1 of 3 checked')).toBeVisible()
+    await expect(page.locator('.mc-tab-detail').first()).toHaveText(
+      '1 of 3 checked',
+    )
+    const described = (name: string) =>
+      page
+        .getByRole('tab', { name })
+        .evaluate(
+          (el) =>
+            document.getElementById(el.getAttribute('aria-describedby') ?? '')
+              ?.textContent ?? null,
+        )
+    expect(await described('View 1 1 of 3 checked')).toBe('In progress, 40%')
+    expect(await described('View 2 2 of 3 checked')).toBe('In progress')
+    expect(await described('View 3 3 of 3 checked')).toBeNull()
+    await expect(page.locator('.mc-tab-progress')).toHaveCount(2)
+    await expect(page.locator('.mc-tab-progress').first()).toHaveCSS(
+      'height',
+      '2px',
+    )
+    expect(
+      await page
+        .locator('.mc-tab-progress-fill')
+        .first()
+        .evaluate(
+          (el) =>
+            el.getBoundingClientRect().width /
+            el.parentElement!.getBoundingClientRect().width,
+        ),
+    ).toBeCloseTo(0.4, 2)
+  })
+
+  test('a running progress line moves, and holds still under reduced motion', async ({
+    page,
+  }) => {
+    await mount(page, { panels: rich() })
+    const run = page.locator('.mc-tab-progress-fill[data-running]')
+    await expect(run).not.toHaveCSS('animation-name', 'none')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(run).toHaveCSS('animation-name', 'none')
+  })
+
+  test('checkboxes sit outside the tablist, Tab reaches them, and checking one never chooses its tab', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, {
+      panels: views(3),
+      defaultValue: 'view-1',
+      checked: ['view-3'],
+    })
+    const next = () =>
+      page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(page.getByRole('tablist').getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByRole('tablist').locator('input')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Before' }).focus()
+    await next()
+    await expect(tab(page, 'View 1')).toBeFocused()
+    await next()
+    const first = page.getByRole('checkbox', { name: 'Compare View 1' })
+    await expect(first).toBeFocused()
+    await expect(first).toBeVisible()
+    await expect(page.locator('.mc-tab-check').first()).toHaveCSS(
+      'opacity',
+      '1',
+    )
+    await page.keyboard.press('Space')
+    expect(await calls(page)).toEqual([['checked', ['view-3', 'view-1']]])
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    await next()
+    await expect(
+      page.getByRole('checkbox', { name: 'Compare View 2' }),
+    ).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    expect((await calls(page)).map((c) => c[0])).toEqual(['checked', 'checked'])
+    await expect(
+      page.getByRole('checkbox', { name: 'Compare View 3' }),
+    ).toBeChecked()
+  })
+
+  test('a checkbox shows on its tab’s hover and while checked, and checkLabel names it', async ({
+    page,
+  }) => {
+    await mount(page, {
+      panels: views(3),
+      checked: ['view-3'],
+    })
+    const box = (n: number) => page.locator('.mc-tab-check').nth(n)
+    await expect(box(0)).toHaveCSS('opacity', '0')
+    await expect(box(2)).toHaveCSS('opacity', '1')
+    await tab(page, 'View 1').hover()
+    await expect(box(0)).toHaveCSS('opacity', '1')
+    await page.mouse.move(0, 400)
+    await expect(box(0)).toHaveCSS('opacity', '0')
+    await mount(page, {
+      panels: views(2),
+      checked: [],
+      pick: 'Pick',
+    })
+    await expect(
+      page.getByRole('checkbox', { name: 'Pick View 1' }),
+    ).toHaveCount(1)
+  })
+
   test('a named tablist and one tabpanel, labelled by the chosen tab', async ({
     page,
   }) => {
@@ -402,7 +526,7 @@ test('at 375px a bar wider than its row scrolls itself, the page does not, and t
     const seen = () =>
       page.evaluate((current) => {
         const tab = document.querySelector(current)!
-        const bar = tab.parentElement!
+        const bar = tab.closest('.mc-tab-links, .mc-tab-bar')!
         const outer = bar.getBoundingClientRect()
         const inner = tab.getBoundingClientRect()
         return {
@@ -442,6 +566,17 @@ test('axe passes in link, secondary and panel mode, in light and dark', async ({
     ['links', { links: pages(3, 1) }],
     ['secondary', { links: pages(3, 1), variant: 'secondary' }],
     ['panels', { panels: views(3), defaultValue: 'view-2' }],
+    [
+      'panels with detail, checks and progress',
+      {
+        panels: views(3).map((v, i) => ({
+          ...v,
+          detail: 'A value',
+          progress: i === 0 ? 0.5 : i === 1 ? true : undefined,
+        })),
+        checked: ['view-2'],
+      },
+    ],
   ] as const) {
     await mount(page, props)
     for (const scheme of ['light', 'dark'] as const) {

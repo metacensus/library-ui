@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import {
   Tab,
   TabList,
@@ -10,7 +17,16 @@ import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from '../chrome/Nav.js'
 import { TabLinks } from '../chrome/TabLinks.js'
 
-type Panel<V extends string> = { value: V; label: string; panel: ReactNode }
+type Panel<V extends string> = {
+  value: V
+  label: string
+  panel: ReactNode
+  /** A value line under the title. */
+  detail?: string
+  /** A 2px line beneath the tab: a share from 0 to 1 filled, or `true`
+   *  running with no share. The tab is described as in progress. */
+  progress?: number | true
+}
 
 type TabsProps<V extends string> = { label: string; className?: string } & (
   | {
@@ -22,6 +38,9 @@ type TabsProps<V extends string> = { label: string; className?: string } & (
       value?: never
       defaultValue?: never
       onChange?: never
+      checked?: never
+      onCheckedChange?: never
+      checkLabel?: never
     }
   | {
       panels: readonly Panel<V>[]
@@ -30,6 +49,14 @@ type TabsProps<V extends string> = { label: string; className?: string } & (
       value?: NoInfer<V>
       defaultValue?: NoInfer<V>
       onChange?: (value: NoInfer<V>) => void
+      /** The views whose checkbox is checked. Giving `onCheckedChange` puts a
+       *  checkbox on each tab's corner, shown on its tab's hover or focus and
+       *  kept shown while checked. It sits outside the tablist, so checking
+       *  one never chooses its tab. */
+      checked?: readonly NoInfer<V>[]
+      onCheckedChange?: (values: NoInfer<V>[]) => void
+      /** Names a tab's checkbox; `Compare <label>` by default. */
+      checkLabel?: (label: string) => string
     }
 )
 
@@ -48,6 +75,43 @@ function useCurrentInView(bar: { current: HTMLElement | null }, at: unknown) {
   }, [bar, at])
 }
 
+/** A tab: its title over an optional value line, and its progress line. */
+function TabBody({
+  panel,
+  describedBy,
+}: {
+  panel: Panel<string>
+  describedBy: string
+}) {
+  const { progress } = panel
+  const share =
+    typeof progress === 'number' ? Math.min(1, Math.max(0, progress)) : null
+  return (
+    <>
+      <SteadyText>{panel.label}</SteadyText>
+      {panel.detail && <span className="mc-tab-detail">{panel.detail}</span>}
+      {progress !== undefined && (
+        <>
+          <span className="mc-tab-progress" aria-hidden>
+            <span
+              className="mc-tab-progress-fill"
+              data-running={share === null || undefined}
+              style={
+                share === null ? undefined : { inlineSize: `${share * 100}%` }
+              }
+            />
+          </span>
+          <span id={describedBy} hidden>
+            {share === null
+              ? 'In progress'
+              : `In progress, ${Math.round(share * 100)}%`}
+          </span>
+        </>
+      )}
+    </>
+  )
+}
+
 /** Views named under `label`. With `links`, a bar of links to other addresses,
  *  which renders whole on the server and needs no JS. With `panels`, a
  *  tablist over a framed panel that swaps in place, never changing the
@@ -62,11 +126,44 @@ export function Tabs<V extends string>({
   value,
   defaultValue,
   onChange,
+  checked,
+  onCheckedChange,
+  checkLabel = (name) => `Compare ${name}`,
 }: TabsProps<V>) {
   const bar = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const ids = useId()
+  const [hot, setHot] = useState<V | null>(null)
+  const [spots, setSpots] = useState<{ left: number; top: number }[]>([])
+  const checkable = onCheckedChange !== undefined
   const [own, setOwn] = useState(defaultValue ?? panels?.[0]?.value)
   const chosen = value ?? own
   useCurrentInView(bar, links ? links.find((l) => l.current)?.href : chosen)
+
+  // Each checkbox sits on its tab's corner, so it is placed from the tab.
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!checkable || !el) return
+    const place = () => {
+      const next = [...el.querySelectorAll<HTMLElement>('[role="tab"]')].map(
+        (t) => ({
+          left: t.offsetLeft + t.offsetWidth - 28,
+          top: t.offsetTop + 8,
+        }),
+      )
+      setSpots((was) =>
+        was.length === next.length &&
+        was.every((w, i) => w.left === next[i]?.left && w.top === next[i]?.top)
+          ? was
+          : next,
+      )
+    }
+    place()
+    const watch = new ResizeObserver(place)
+    watch.observe(el)
+    el.querySelectorAll('[role="tab"]').forEach((t) => watch.observe(t))
+    return () => watch.disconnect()
+  })
 
   if (links) {
     return (
@@ -91,13 +188,57 @@ export function Tabs<V extends string>({
         onChange?.(key as V)
       }}
     >
-      <TabList ref={bar} aria-label={label} className="mc-tab-list">
-        {panels.map((p) => (
-          <Tab key={p.value} id={p.value} className="mc-tab">
-            <SteadyText>{p.label}</SteadyText>
-          </Tab>
-        ))}
-      </TabList>
+      <div ref={bar} className="mc-tab-bar">
+        <TabList ref={list} aria-label={label} className="mc-tab-list">
+          {panels.map((p) => {
+            const note = `${ids}-${p.value}-note`
+            const focusOrHover = (on: boolean) =>
+              setHot((was) => (on ? p.value : was === p.value ? null : was))
+            return (
+              <Tab
+                key={p.value}
+                id={p.value}
+                className="mc-tab"
+                data-checkable={checkable || undefined}
+                aria-describedby={p.progress === undefined ? undefined : note}
+                onHoverChange={focusOrHover}
+                onFocusChange={focusOrHover}
+              >
+                <TabBody panel={p} describedBy={note} />
+              </Tab>
+            )
+          })}
+        </TabList>
+        {checkable && (
+          <div className="mc-tab-checks">
+            {panels.map((p, i) => {
+              const on = checked?.includes(p.value) ?? false
+              return (
+                <span
+                  key={p.value}
+                  className="mc-tab-check"
+                  data-shown={on || hot === p.value || undefined}
+                  style={spots[i]}
+                >
+                  <input
+                    type="checkbox"
+                    className="mc-choice-input"
+                    aria-label={checkLabel(p.label)}
+                    checked={on}
+                    onChange={() =>
+                      onCheckedChange(
+                        on
+                          ? (checked ?? []).filter((v) => v !== p.value)
+                          : [...(checked ?? []), p.value],
+                      )
+                    }
+                  />
+                </span>
+              )
+            })}
+          </div>
+        )}
+      </div>
       {panels.map((p) => (
         <TabPanel
           key={p.value}

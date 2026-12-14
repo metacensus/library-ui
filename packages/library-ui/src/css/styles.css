@@ -404,10 +404,15 @@
   /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
      border the panel's, with no line between them. The line under the other
      tabs runs on to the row's end. */
+  .mc-tab-bar {
+    position: relative;
+    overflow-x: auto;
+  }
   .mc-tab-list {
     display: flex;
+    inline-size: max-content;
+    min-inline-size: 100%;
     white-space: nowrap;
-    overflow-x: auto;
   }
   .mc-tab-list::after {
     content: '';
@@ -415,6 +420,9 @@
     border-bottom: 1px solid var(--mc-hairline);
   }
   .mc-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     padding: 0.5rem 1rem;
     border: 1px solid transparent;
     border-top-width: 3px;
@@ -433,6 +441,67 @@
     border-bottom-color: transparent;
     background: var(--mc-card);
     color: var(--mc-ink-accent);
+  }
+  .mc-tab[data-checkable] {
+    padding-inline-end: 2.25rem;
+  }
+  .mc-tab-detail {
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    --mc-rest-weight: 400;
+    font-weight: 400;
+  }
+  /* A line along the tab's foot: a share filled, or a stretch sliding
+     across while the work has no share. */
+  .mc-tab-progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 2px;
+    overflow: hidden;
+    background: var(--mc-hairline);
+  }
+  .mc-tab-progress-fill {
+    display: block;
+    block-size: 100%;
+    background: var(--mc-line-accent);
+  }
+  .mc-tab-progress-fill[data-running] {
+    inline-size: 40%;
+    animation: mc-tab-run 1.5s ease-in-out infinite;
+  }
+  @keyframes mc-tab-run {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-tab-progress-fill[data-running] {
+      animation: none;
+    }
+  }
+  :root.still .mc-tab-progress-fill[data-running] {
+    animation: none;
+  }
+  /* Checkboxes are placed over their tabs' corners from outside the tablist,
+     which may hold only tabs. */
+  .mc-tab-checks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .mc-tab-check {
+    position: absolute;
+    display: flex;
+    opacity: 0;
+  }
+  .mc-tab-check[data-shown],
+  .mc-tab-check:focus-within {
+    opacity: 1;
+    pointer-events: auto;
   }
   .mc-tab-panel {
     padding: 1rem;
