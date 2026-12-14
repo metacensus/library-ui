@@ -11,6 +11,7 @@ type Shown = {
   sha256?: string
   bytes?: number[]
   marks?: PdfMark[]
+  current?: string
   target?: PdfTarget
   jump?: number
   /** A CSS length of space above the frame. */
@@ -268,6 +269,82 @@ test('a target scrolls to its mark or page, again on jump, and never on resize o
   await show(page, { ...thousand, marks, target: { page: 700 }, jump: 1 }, 600)
   await page.waitForTimeout(500)
   expect((await top(page)).page).toBe(20)
+})
+
+/** Logs the view's scrollTop at each of its scroll events from now on. */
+const logScrolls = (page: Page) =>
+  page.evaluate(() => {
+    const view = document.querySelector('.mc-pdf-scroll')!
+    const scrolls: number[] = []
+    Object.assign(window, { scrolls })
+    view.addEventListener('scroll', () => scrolls.push(view.scrollTop))
+    return view.scrollTop
+  })
+
+const scrolls = (page: Page) =>
+  page.evaluate(() => (window as unknown as { scrolls: number[] }).scrolls)
+
+/** Shows the thousand pages at mark `from`, highlighted, then goes to mark
+ *  `to`, and returns the scrollTops it passed, those it started and ended at
+ *  left out. */
+async function travel(page: Page, from: string, to: string) {
+  const marks = await thousandMarks()
+  const shape = (id: string) => `[data-mark="${id}"] .mc-pdf-shape`
+  await show(page, {
+    ...thousand,
+    marks,
+    target: { mark: from },
+    current: from,
+  })
+  await expect.poll(() => fromMiddle(page, shape(from))).toBeLessThanOrEqual(1)
+  const start = await logScrolls(page)
+  await show(page, { ...thousand, marks, target: { mark: to }, current: to })
+  await expect.poll(() => fromMiddle(page, shape(to))).toBeLessThanOrEqual(1)
+  await expect(page.locator(`[data-mark="${to}"]`)).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  const end = await page.evaluate(
+    () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
+  )
+  return (await scrolls(page)).filter(
+    (top) => Math.abs(top - start) > 1 && Math.abs(top - end) > 1,
+  )
+}
+
+test('a target in the open document scrolls there smoothly, through the pages between, and ends on its highlighted mark', async ({
+  page,
+}) => {
+  const passed = await travel(page, '100', '200')
+  expect(passed.length).toBeGreaterThan(1)
+  expect(new Set(passed).size).toBeGreaterThan(1)
+})
+
+test('under prefers-reduced-motion a target in the open document is reached at once', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await travel(page, '100', '200')).toEqual([])
+})
+
+test('a target in another document opens there, with no scroll through it', async ({
+  page,
+}) => {
+  const marks = await thousandMarks()
+  const edition = (await targets()).find(({ url }) =>
+    url.endsWith('/edition-1.pdf'),
+  )!
+  await show(page, { url: edition.url, sha256: edition.sha256 })
+  await logScrolls(page)
+  await show(page, { ...thousand, marks, target: { mark: '500' } })
+  await expect
+    .poll(() => fromMiddle(page, '[data-mark="500"] .mc-pdf-shape'))
+    .toBeLessThanOrEqual(1)
+  const end = await page.evaluate(
+    () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
+  )
+  for (const top of await scrolls(page))
+    expect(Math.min(top, Math.abs(top - end))).toBeLessThanOrEqual(1)
 })
 
 test('the toolbar works by keyboard, and the page is reported and announced', async ({
@@ -958,6 +1035,8 @@ for (const zoom of [50, 100, 400]) {
       const turned = (await targets()).filter(({ url }) =>
         url.endsWith('rotate.pdf'),
       )
+      // It scrolls the view itself, so the reader goes to each page at once.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await show(page, turned[0]!)
       await zoomTo(page, zoom)
       for (const t of turned) {

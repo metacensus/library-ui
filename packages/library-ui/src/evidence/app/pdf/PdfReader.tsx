@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import { cn } from '../../../ground/cn.js'
+import { stillNow } from '../../../ground/app/display.js'
 import type { PdfAnchor } from '../../pdf/anchor.js'
 import { pageTexts } from '../../pdf/text.js'
 import { open } from './document.js'
@@ -33,7 +34,15 @@ import {
 } from './page.js'
 import { watch } from './queue.js'
 import { quadsOn } from './resolve.js'
-import { pageAt, placeOf, restore, type Place } from './scroll.js'
+import {
+  apart,
+  offset,
+  pageAt,
+  placeOf,
+  restore,
+  spot,
+  type Place,
+} from './scroll.js'
 import { useSelect } from './select.js'
 import { Toolbar, within } from './toolbar.js'
 
@@ -41,7 +50,8 @@ type Props = Omit<
   ComponentProps<typeof PdfPage>,
   'page' | 'crop' | 'label' | 'className'
 > & {
-  /** Scrolled to on load, when its page or mark changes, and when `jump` does. */
+  /** Scrolled to on load, when its page or mark changes, and when `jump` does:
+   *  at once on opening a document, else smoothly unless motion is stopped. */
   target?: PdfTarget
   jump?: number
   /** The page under the middle of the view. */
@@ -58,8 +68,18 @@ type Loaded = {
   live: () => boolean
 }
 
-/** A page, else a mark on it, or an anchor find matched there. */
-type Goal = { page: number; mark?: string; anchor?: PdfAnchor }
+/** A page, else a mark on it, or an anchor find matched there, reached
+ *  smoothly where it `glides`. */
+type Goal = {
+  page: number
+  mark?: string
+  anchor?: PdfAnchor
+  glides?: boolean
+}
+
+/** A smooth scroll under way: the place it ends at, the offset last asked
+ *  of the browser for it, and how far off that the last scroll left it. */
+type Glide = { place: Place; to?: { left: number; top: number }; gap?: number }
 
 type Match = { page: number; anchor: PdfAnchor }
 
@@ -103,6 +123,9 @@ export function PdfReader({
   const scrolledTo = useRef<{ top: number; left: number } | undefined>(
     undefined,
   )
+  const glide = useRef<Glide | undefined>(undefined)
+  // The document a target was last gone to in; a target in another opens there.
+  const opened = useRef<Loaded | undefined>(undefined)
 
   const failOpen = (error: unknown) => loaded?.live() && fail(error)
 
@@ -127,6 +150,7 @@ export function PdfReader({
       live = false
       lease.release()
       place.current = undefined
+      glide.current = undefined
       setLoaded(undefined)
       setFetched({})
     }
@@ -163,7 +187,8 @@ export function PdfReader({
     if (!box || !now.current.scale) return
     place.current = placeOf(box, now.current.scale, at)
     scrolledTo.current = { top: box.scrollTop, left: box.scrollLeft }
-    reached.current = wanted.current
+    // A glide's own scrolling leaves a newer goal waiting for its page.
+    if (!glide.current) reached.current = wanted.current
   }
   // A scroll the reader did not make sets the place, even one whose event has
   // yet to fire, so it is read here, before this render changes any size.
@@ -199,13 +224,18 @@ export function PdfReader({
     return () => observer.disconnect()
   }, [box])
 
-  const go = (page: number, mark?: string, anchor?: PdfAnchor) => {
+  const go = (
+    page: number,
+    mark?: string,
+    anchor?: PdfAnchor,
+    glides?: boolean,
+  ) => {
     if (!loaded || !fetch) return
     // A scroll not yet followed came first, so it must not supersede this.
     follow()
     const n = Math.min(loaded.document.numPages, Math.max(1, page))
     fetch(n)
-    wanted.current = { page: n, mark, anchor }
+    wanted.current = { page: n, mark, anchor, glides }
     setGoal(wanted.current)
     return wanted.current
   }
@@ -217,7 +247,9 @@ export function PdfReader({
       ? target.page
       : firstPage(drawn?.find(({ id }) => id === mark))
   useEffect(() => {
-    if (loaded && to) go(to, mark)
+    if (!loaded || !to) return
+    go(to, mark, undefined, opened.current === loaded)
+    opened.current = loaded
   }, [loaded, mark, to, jump])
 
   // Ahead of the effect below, which marks its goal reached.
@@ -230,8 +262,16 @@ export function PdfReader({
     (goal) => goal === wanted.current && goal !== reached.current,
   )
 
+  // A glide ends where it was going, which is the reader's place from then on.
+  const landed = () => {
+    place.current = glide.current!.place
+    glide.current = undefined
+  }
+
   // Before paint, after every change of size: to a goal, once its mark's page
-  // is fetched, else back to the reader's place.
+  // is fetched, else back to the reader's place. A glide keeps the place it
+  // passes, so a page drawn on the way shifts nothing, and is asked again
+  // whenever that place's restoring stops it or its end moves.
   useLayoutEffect(() => {
     if (!box || !scale || (gesture.current && !gesture.current.done)) return
     const page = goal && fetched[goal.page]
@@ -241,14 +281,26 @@ export function PdfReader({
       (page || !(goal.mark || goal.anchor))
     ) {
       reached.current = goal
-      place.current = aim(box, goal, scale, drawn ?? [], page)
+      const end = aim(box, goal, scale, drawn ?? [], page)
+      glide.current = goal.glides && !stillNow() ? { place: end } : undefined
+      if (!glide.current) place.current = end
     }
     if (gesture.current) {
       sheet.current!.style.transform = ''
       gesture.current = undefined
     }
-    if (place.current) restore(box, place.current, scale)
+    const stopped = place.current && restore(box, place.current, scale)
     place.current ??= placeOf(box, scale)
+    const glided = glide.current
+    if (glided) {
+      const to = spot(box, glided.place, scale)
+      const gap = apart(offset(box), to)
+      if (gap < 1) landed()
+      else if (stopped || !glided.to || apart(glided.to, to) >= 0.5) {
+        Object.assign(glided, { to, gap })
+        box.scrollTo({ ...to, behavior: 'smooth' })
+      }
+    }
     scrolledTo.current = { top: box.scrollTop, left: box.scrollLeft }
     setShown(pageAt(box, box.clientHeight / 2))
   }, [box, scale, fetched, goal])
@@ -256,6 +308,18 @@ export function PdfReader({
   const scrolled = () => {
     if (!box || !scale || gesture.current) return
     follow()
+    const glided = glide.current
+    if (glided?.to) {
+      const gap = apart(offset(box), glided.to)
+      // A browser may land a smooth scroll on a whole px.
+      if (gap < 1) landed()
+      // A scroll away from the end is another's: the glide stops for it,
+      // which in Firefox only a smooth scroll to where it is does.
+      else if (gap > glided.gap! + 1) {
+        glide.current = undefined
+        box.scrollTo({ ...offset(box), behavior: 'smooth' })
+      } else glided.gap = gap
+    }
     setShown(pageAt(box, box.clientHeight / 2))
   }
 
@@ -301,7 +365,7 @@ export function PdfReader({
 
   const matched = found?.matches[at]
   useEffect(() => {
-    if (matched) go(matched.page, undefined, matched.anchor)
+    if (matched) go(matched.page, undefined, matched.anchor, true)
   }, [matched])
   const step = (by: number) => {
     const count = found?.matches.length
@@ -345,9 +409,21 @@ export function PdfReader({
   }, [])
 
   const zoomTo = (to: number) => {
+    glide.current = undefined
     capture()
     setZoom(within(to))
   }
+
+  // A person's own scroll or press ends a glide where it is.
+  useEffect(() => {
+    if (!box) return
+    const halt = () => (glide.current = undefined)
+    const takes = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+    for (const type of takes) box.addEventListener(type, halt)
+    return () => {
+      for (const type of takes) box.removeEventListener(type, halt)
+    }
+  }, [box])
 
   // Pinch and ctrl+wheel scale the pages by a transform, from the view's top,
   // then zoom once the gesture ends.
