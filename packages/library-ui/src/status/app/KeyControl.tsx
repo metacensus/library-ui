@@ -6,6 +6,7 @@ import { panel } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 import type { LinkProps } from '../../ground/link.js'
 import { KeyIcon } from '../../glyphs/icons/KeyIcon.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type KeyControlProps = {
   /** 'ready': signed in, and this device holds the account's passkey.
@@ -56,6 +57,7 @@ export function KeyControl({
   className,
   id,
 }: KeyControlProps) {
+  usePressableStyle()
   const [open, setOpen] = useState(false)
   const titleId = useId()
   return (

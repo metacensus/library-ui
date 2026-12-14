@@ -40,6 +40,7 @@ export {
   type Citation,
 } from './site/cite.js'
 export { CiteThisPage } from './site/app/CiteThisPage.js'
+export { ChatPane, ChatMessage, ChatBlock } from './layout/app/ChatPane.js'
 export { SplitView } from './layout/app/SplitView.js'
 export { StickyBar } from './layout/app/StickyBar.js'
 export { Tabs } from './layout/app/Tabs.js'
@@ -81,6 +82,7 @@ export { NotFound } from './status/NotFound.js'
 export { IconButton } from './input/app/IconButton.js'
 export { SearchInput } from './input/app/SearchInput.js'
 export { Combobox, type ComboboxSection } from './input/app/Combobox.js'
+export { ValueControl } from './input/app/ValueControl.js'
 export {
   DataTable,
   type DataTableColumn,
@@ -119,6 +121,12 @@ export {
   type Shape,
 } from './charts/marks.js'
 export { ChartFrame, ChartMark } from './charts/app/ChartFrame.js'
+export {
+  ForestPlot,
+  forestDomain,
+  type ForestPlotProps,
+  type ForestRow,
+} from './charts/app/ForestPlot.js'
 export { SegmentedControl } from './input/SegmentedControl.js'
 export { ToggleGroup } from './input/app/ToggleGroup.js'
 export { Tooltip } from './input/app/Tooltip.js'

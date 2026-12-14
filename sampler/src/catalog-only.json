@@ -81,6 +81,8 @@
   "pdf/quadsFromFractions": "The desk stores quads, so it has no page fractions to convert.",
   "Checkbox": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
   "RadioGroup": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
+  "ForestPlot": "Not composed yet: the desk draws its forest plot from ChartFrame and the marks.",
+  "forestDomain": "Not composed yet: the desk draws its forest plot from ChartFrame and the marks.",
   "Legend": "Not composed yet: the desk's one chart, the forest plot, draws its key in its own words.",
   "Excerpt": "Not composed yet: Audit reads each claim's places through AuditLayout, and the desk composes no Excerpt of its own.",
   "EstimateHeadline": "Not composed yet: the desk shows no estimate as a headline figure.",
@@ -93,6 +95,10 @@
   "cn": "Joins class names for a consumer's own elements; the desk's styles are in its own sheets.",
   "useStill": "Whether animations are stopped, for the elements that play them; the desk plays none.",
   "useTheme": "Reads and sets the theme; the desk takes its theme from DisplayChoices.",
+  "ChatPane": "Not composed yet: the Review desk holds no conversation with an agent.",
+  "ChatMessage": "Not composed yet: the Review desk holds no conversation with an agent.",
+  "ChatBlock": "Not composed yet: the Review desk holds no conversation with an agent.",
   "StickyBar": "Not composed yet: no desk screen is a long form with steps at its top or actions at its foot.",
-  "Tooltip": "Not composed yet: no desk control is an icon alone that needs a name on hover."
+  "Tooltip": "Not composed yet: no desk control is an icon alone that needs a name on hover.",
+  "ValueControl": "Not composed yet: no desk control is a named value another party proposes a change to."
 }

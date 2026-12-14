@@ -140,6 +140,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ToggleGroup: 'input',
   Tooltip: 'input',
   Combobox: 'input',
+  ValueControl: 'input',
 
   Card: 'containers',
   Chip: 'containers',
@@ -171,6 +172,9 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   SectionShell: 'layout',
   DisplayChoices: 'layout',
   DisplayControls: 'layout',
+  ChatPane: 'layout',
+  ChatMessage: 'layout',
+  ChatBlock: 'layout',
   SplitView: 'layout',
   StickyBar: 'layout',
   Tabs: 'layout',
@@ -203,6 +207,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Legend: 'charts',
   ChartFrame: 'charts',
   ChartMark: 'charts',
+  ForestPlot: 'charts',
+  forestDomain: 'charts',
 
   MatchBadge: 'evidence',
   Excerpt: 'evidence',
