@@ -13,7 +13,9 @@ type SplitViewProps = {
   end: ReactNode
   /** Names the start pane's region, and the divider. */
   startLabel: string
-  endLabel: string
+  /** Names the end pane's region. Without it the end pane is no region and no
+   *  stop, for an end that holds named panes of its own, a SplitView's. */
+  endLabel?: string
   /** Where the share is remembered: one key per layout. */
   storageKey: string
   /** The start pane's share, clamped to 0.3..0.75. */
@@ -158,9 +160,13 @@ export function SplitView({
             drag.current = undefined
           }}
         />
-        <section aria-label={endLabel} tabIndex={0} className="mc-split-pane">
-          {end}
-        </section>
+        {endLabel === undefined ? (
+          <div className="mc-split-pane">{end}</div>
+        ) : (
+          <section aria-label={endLabel} tabIndex={0} className="mc-split-pane">
+            {end}
+          </section>
+        )}
       </div>
     </div>
   )

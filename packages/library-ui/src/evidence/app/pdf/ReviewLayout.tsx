@@ -30,6 +30,10 @@ export type ReviewLanding = {
   resolution: Resolution
 }
 
+/** What the aside draws for: the place open now, as far as the reader has
+ *  found it, or `undefined` while nothing is open. */
+export type ReviewAside = (open: ReviewLanding | undefined) => ReactNode
+
 type ReviewLayoutProps = SourceRefWords & {
   evidence: Evidence
   /** The work; its SourceRefs open here. */
@@ -58,15 +62,25 @@ type ReviewLayoutProps = SourceRefWords & {
   alsoCitedLabel?: string
   noPaperLabel?: string
   closeLabel?: string
-}
+} & (
+    | { aside?: undefined; asideLabel?: undefined }
+    | {
+        /** A second pane after the paper, drawn for the place open. */
+        aside: ReviewAside
+        /** Names the aside's pane. */
+        asideLabel: string
+      }
+  )
 
 /** A review beside its paper: the work on the start side, and on the end side
  *  the paper at the place of the subject open, with that place's Excerpt and
  *  what else cites it. A SourceRef in the work with no `onOpen` opens its
  *  subject here, marks all its places in the paper of the first, and Previous
  *  and Next step through them, switching paper where a place is in another
- *  source. Under 40rem of its own width the work stands alone and the paper
- *  opens in a Drawer. */
+ *  source. An `aside` sits after the paper, each pane scrolling on its own,
+ *  and stacks under it where the two share under 40rem. Under 40rem of its
+ *  own width the work stands alone and the paper, with its aside, opens in a
+ *  Drawer. */
 export function ReviewLayout(props: ReviewLayoutProps) {
   const {
     evidence,
@@ -85,10 +99,13 @@ export function ReviewLayout(props: ReviewLayoutProps) {
     alsoCitedLabel = 'Also cited by',
     noPaperLabel = 'No copy of this paper to show',
     closeLabel = 'Close',
+    aside,
+    asideLabel,
     ...words
   } = props
   const root = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLDivElement>(null)
+  const side = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLParagraphElement>(null)
   const narrow = useNarrow(root)
   const [own, setOwn] = useState<string>()
@@ -146,7 +163,8 @@ export function ReviewLayout(props: ReviewLayoutProps) {
         setPlaceId(placesOf(evidence, opened)[0]?.id)
         setJump((n) => n + 1)
         onOpenChange?.(opened)
-        if (pane.current?.contains(element)) setFocusLine((n) => n + 1)
+        if (pane.current?.contains(element) || side.current?.contains(element))
+          setFocusLine((n) => n + 1)
         else if (narrow) setOpener(element)
       },
       current: subject?.id,
@@ -237,6 +255,26 @@ export function ReviewLayout(props: ReviewLayoutProps) {
       />
     </div>
   )
+  const ends = aside ? (
+    <SplitView
+      start={paper}
+      end={
+        <div ref={side} className="mc-review-aside">
+          {aside(
+            subject && current && resolution
+              ? { subject: subject.id, place: current.id, resolution }
+              : undefined,
+          )}
+        </div>
+      }
+      startLabel={paperLabel}
+      endLabel={asideLabel}
+      storageKey={`${storageKey}-aside`}
+      className="mc-review-sides"
+    />
+  ) : (
+    paper
+  )
 
   return (
     <LayoutContext value={layout}>
@@ -247,9 +285,9 @@ export function ReviewLayout(props: ReviewLayoutProps) {
       >
         <SplitView
           start={children}
-          end={narrow ? null : paper}
+          end={narrow ? null : ends}
           startLabel={label}
-          endLabel={paperLabel}
+          endLabel={aside ? undefined : paperLabel}
           storageKey={storageKey}
         />
         {narrow && (
@@ -259,7 +297,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
             label={paperLabel}
             closeLabel={closeLabel}
           >
-            {paper}
+            {ends}
           </PaperDrawer>
         )}
       </div>

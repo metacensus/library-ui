@@ -110,6 +110,33 @@ test.describe('the paper screen', () => {
     await expectAccessible(page)
   })
 
+  test('the value open shows after the paper: who read it and when, where the paper says it, and the read it differs from', async ({
+    page,
+  }) => {
+    await page.goto(
+      await paperWhere(
+        page,
+        (_, p) => p.file === '/evidence/evidence-paper.pdf',
+      ),
+    )
+    const value = section(page, 'The value')
+    await expect(value).toContainText('Open a value to see who read it')
+    await section(page, 'Values read')
+      .getByRole('group', { name: 'Participants', exact: true })
+      .getByRole('button', { name: '1,284' })
+      .click()
+    await expect(
+      value.getByRole('heading', { name: 'Participants: 1,284' }),
+    ).toBeVisible()
+    await expect(
+      value.getByRole('list', { name: 'Who read this value' }),
+    ).toContainText(/Read by .+: 1,284/)
+    await expect(value).toContainText(/Differ(s|ed) from\s*1,248, read by \w+/)
+    await expect(value.getByText('Exact', { exact: true })).toBeVisible()
+    await settled(page)
+    await expectAccessible(page)
+  })
+
   test('where two readers differ, Compare shows both, and keeping one settles it and lifts what held publishing', async ({
     page,
   }) => {

@@ -1,6 +1,17 @@
 import { useMemo, useState } from 'react'
-import { Input, Label, SourceRef, type Evidence } from '@metacensus/library-ui'
-import { configurePdf, ReviewLayout } from '@metacensus/library-ui/pdf'
+import {
+  DescriptionList,
+  Input,
+  Label,
+  MatchBadge,
+  SourceRef,
+  type Evidence,
+} from '@metacensus/library-ui'
+import {
+  configurePdf,
+  ReviewLayout,
+  type ReviewAside,
+} from '@metacensus/library-ui/pdf'
 import { papers } from '../pdf/papers'
 import { sampleEvidence } from './sample'
 
@@ -39,7 +50,33 @@ function reviewEvidence(): Evidence {
   }
 }
 
-/** A short review of the sample paper, in a layout. */
+/** The open subject's details: what it says, how it cites the place shown,
+ *  and where the reader found that place. */
+const details =
+  (evidence: Evidence): ReviewAside =>
+  (open) => {
+    if (!open) return <p>Open a reference to see its details here.</p>
+    const subject = evidence.subjects.find((s) => s.id === open.subject)!
+    const link = evidence.links.find(
+      (l) => l.subject === open.subject && l.place === open.place,
+    )
+    return (
+      <DescriptionList
+        items={[
+          { label: subject.label ?? 'Claim', value: subject.text },
+          { label: 'Cites it as', value: link?.relation ?? 'cited' },
+          { label: 'Place', value: open.place },
+          {
+            label: 'Found',
+            value: <MatchBadge resolution={open.resolution} />,
+          },
+        ]}
+      />
+    )
+  }
+
+/** A short review of the sample paper, in a layout, with the open subject's
+ *  details beside the paper. */
 export default function ReviewSampler() {
   const evidence = useMemo(reviewEvidence, [])
   const [landing, setLanding] = useState('')
@@ -54,6 +91,8 @@ export default function ReviewSampler() {
       label="The review"
       storageKey="review-sampler"
       className="review-sampler"
+      aside={details(evidence)}
+      asideLabel="The subject"
       onLanded={({ place, resolution }) =>
         setLanding(`${place}: ${resolution}`)
       }
