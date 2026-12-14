@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 import type { LinkProps } from '../ground/link.js'
-import { icon } from '../glyphs/icons/icon.js'
-
-const ChevronDownIcon = icon('ChevronDownIcon', 'Lucide chevron-down', [
-  'm6 9 6 6 6-6',
-])
+import { chevronDown as ChevronDownIcon } from '../glyphs/icons/chevronDown.js'
 
 type CardSlots = {
   title: ReactNode

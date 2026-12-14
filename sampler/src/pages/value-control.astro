@@ -1,0 +1,32 @@
+---
+import Example from '../components/Example.astro'
+import { Previewing, Proposed, Rest, Toggled } from '../controls/ValueControls.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ValueControl']
+export const rule =
+  'ValueControl shows one named value that opens a panel to change it, and can show a value another party proposes; a value that is only read is a DescriptionList, and a choice among a few visible options is a SegmentedControl.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="name, value, proposal, previewing, children, className"
+>
+  <Fragment slot="variants">
+    <Example id="rest" title="At rest">
+      <Rest client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="proposed" title="A proposal is pending">
+      <Proposed client:load />
+    </Example>
+    <Example id="previewing" title="Previewing the proposal">
+      <Previewing client:load />
+    </Example>
+    <Example id="toggled" title="The ring pulses once each time previewing turns on">
+      <Toggled client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

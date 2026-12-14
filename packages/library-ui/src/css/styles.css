@@ -1590,6 +1590,132 @@
     }
   }
 
+  /* ValueControl: a name over a value with a caret, a 1px underline below.
+     The value and the proposal share one grid cell, so the trigger is as wide
+     as the wider and swapping them moves nothing; the one not shown keeps its
+     place, hidden. Previewing fills the proposal with the agent's colour and
+     rings it once as it appears; the ring is a box-shadow, so the trigger's
+     padding holds the room for the fill's overhang and the 3px ring, and an
+     ancestor that clips overflow cuts neither. Forced colours drop the fill for a border. */
+  .mc-value-control {
+    display: inline-grid;
+  }
+  .mc-value-control-trigger {
+    --mc-icon-size: 1rem;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 0.5rem;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding: 0.25rem 0.1875rem 0.25rem calc(0.375rem + 3px);
+    border: 0;
+    border-bottom: 1px solid var(--mc-line-input);
+    border-radius: 0;
+    background: none;
+    color: var(--mc-ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .mc-value-control-trigger:hover {
+    border-bottom-color: var(--mc-ink-accent);
+  }
+  .mc-value-control-trigger:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  .mc-value-control-name {
+    grid-column: 1 / -1;
+    color: var(--mc-ink-secondary);
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .mc-value-control-slot {
+    position: relative;
+    display: grid;
+    align-items: center;
+    padding-inline-end: 0.75rem;
+  }
+  .mc-value-control-value,
+  .mc-value-control-proposal {
+    grid-area: 1 / 1;
+    padding: 0.125rem 0.375rem;
+    margin-inline-start: -0.375rem;
+    border-radius: 0.25rem;
+  }
+  .mc-value-control-proposal,
+  .mc-value-control-trigger[data-previewing] .mc-value-control-value {
+    visibility: hidden;
+  }
+  .mc-value-control-trigger[data-previewing] .mc-value-control-proposal {
+    visibility: visible;
+    background: var(--mc-agent);
+    color: var(--mc-ink-on-agent);
+    animation: mc-value-control-ring 900ms ease-out 1;
+  }
+  .mc-value-control-dot {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-block-start: -4px;
+    border-radius: 50%;
+    background: var(--mc-agent);
+  }
+  .mc-value-control-caret {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-value-control-was {
+    inline-size: 0;
+    min-inline-size: 100%;
+    overflow: hidden;
+    color: var(--mc-ink-secondary);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  .mc-value-control-was[data-shown] {
+    visibility: visible;
+  }
+  .mc-value-control-panel {
+    min-inline-size: var(--trigger-width);
+  }
+  @keyframes mc-value-control-ring {
+    /* 0px, not 0: render.test.mjs reads a ring shadow as a length. */
+    from {
+      box-shadow: 0 0 0 0px transparent;
+    }
+    30% {
+      box-shadow: 0 0 0 3px var(--mc-agent);
+    }
+    to {
+      box-shadow: 0 0 0 3px transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-value-control-trigger[data-previewing] .mc-value-control-proposal {
+      animation: none;
+    }
+  }
+  :root.still
+    .mc-value-control-trigger[data-previewing]
+    .mc-value-control-proposal {
+    animation: none;
+  }
+  @media (forced-colors: active) {
+    .mc-value-control-trigger[data-previewing] .mc-value-control-proposal {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    .mc-value-control-dot {
+      background: CanvasText;
+    }
+  }
+
   /* Text and list diffs: a removal struck through, an addition underlined, the
      colour on top of the line, which forced colours keep. */
   .mc-diff-removed,
