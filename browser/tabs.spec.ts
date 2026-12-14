@@ -203,21 +203,20 @@ test.describe('panel mode', () => {
     page,
   }) => {
     await mount(page, { panels: rich() })
-    await expect(tab(page, 'View 1 1 of 3 checked')).toBeVisible()
+    await expect(tab(page, 'View 1')).toBeVisible()
     await expect(page.locator('.mc-tab-detail').first()).toHaveText(
       '1 of 3 checked',
     )
     const described = (name: string) =>
-      page
-        .getByRole('tab', { name })
-        .evaluate(
-          (el) =>
-            document.getElementById(el.getAttribute('aria-describedby') ?? '')
-              ?.textContent ?? null,
-        )
-    expect(await described('View 1 1 of 3 checked')).toBe('In progress, 40%')
-    expect(await described('View 2 2 of 3 checked')).toBe('In progress')
-    expect(await described('View 3 3 of 3 checked')).toBeNull()
+      page.getByRole('tab', { name }).evaluate((el) =>
+        (el.getAttribute('aria-describedby') ?? '')
+          .split(' ')
+          .map((id) => document.getElementById(id)?.textContent)
+          .join(' '),
+      )
+    expect(await described('View 1')).toBe('1 of 3 checked In progress, 40%')
+    expect(await described('View 2')).toBe('2 of 3 checked In progress')
+    expect(await described('View 3')).toBe('3 of 3 checked')
     await expect(page.locator('.mc-tab-progress')).toHaveCount(2)
     await expect(page.locator('.mc-tab-progress').first()).toHaveCSS(
       'height',
@@ -282,6 +281,42 @@ test.describe('panel mode', () => {
     await expect(
       page.getByRole('checkbox', { name: 'Compare View 3' }),
     ).toBeChecked()
+  })
+
+  test('clicking a checkbox reached by the pointer checks it and keeps the chosen tab; hover elsewhere does not hide a focused tab’s box', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(3), defaultValue: 'view-2', checked: [] })
+    const box = page.getByRole('checkbox', { name: 'Compare View 1' })
+    await tab(page, 'View 1').hover()
+    await box.click()
+    expect(await calls(page)).toEqual([['checked', ['view-1']]])
+    await expect(tab(page, 'View 2')).toHaveAttribute('aria-selected', 'true')
+    await tab(page, 'View 2').focus()
+    await tab(page, 'View 3').hover()
+    await expect(page.locator('.mc-tab-check').nth(1)).toHaveCSS('opacity', '1')
+    await expect(page.locator('.mc-tab-check').nth(2)).toHaveCSS('opacity', '1')
+  })
+
+  test('a checkbox sits inside its tab’s end corner, in either direction', async ({
+    page,
+  }) => {
+    for (const dir of ['ltr', 'rtl']) {
+      await page.goto('/')
+      await page.evaluate((dir) => (document.dir = dir), dir)
+      await mount(page, { panels: views(2), checked: [] })
+      await tab(page, 'View 1').hover()
+      const fit = await page.evaluate((dir) => {
+        const t = document.querySelector('.mc-tab')!.getBoundingClientRect()
+        const b = document
+          .querySelector('.mc-tab-check input')!
+          .getBoundingClientRect()
+        return dir === 'rtl'
+          ? [b.left >= t.left, b.right <= t.left + t.width / 2]
+          : [b.right <= t.right, b.left >= t.left + t.width / 2]
+      }, dir)
+      expect(fit, dir).toEqual([true, true])
+    }
   })
 
   test('a checkbox shows on its tab’s hover and while checked, and checkLabel names it', async ({

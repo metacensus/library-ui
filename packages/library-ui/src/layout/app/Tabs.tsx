@@ -79,9 +79,11 @@ function useCurrentInView(bar: { current: HTMLElement | null }, at: unknown) {
 function TabBody({
   panel,
   describedBy,
+  detailId,
 }: {
   panel: Panel<string>
   describedBy: string
+  detailId: string
 }) {
   const { progress } = panel
   const share =
@@ -89,7 +91,11 @@ function TabBody({
   return (
     <>
       <SteadyText>{panel.label}</SteadyText>
-      {panel.detail && <span className="mc-tab-detail">{panel.detail}</span>}
+      {panel.detail && (
+        <span id={detailId} className="mc-tab-detail" aria-hidden>
+          {panel.detail}
+        </span>
+      )}
       {progress !== undefined && (
         <>
           <span className="mc-tab-progress" aria-hidden>
@@ -133,9 +139,13 @@ export function Tabs<V extends string>({
   const bar = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const ids = useId()
-  const [hot, setHot] = useState<V | null>(null)
+  const [hovered, setHovered] = useState<V | null>(null)
+  const [focused, setFocused] = useState<V | null>(null)
   const [spots, setSpots] = useState<{ left: number; top: number }[]>([])
   const checkable = onCheckedChange !== undefined
+  const shape = panels
+    ?.map((p) => [p.value, p.label, p.detail].join('\n'))
+    .join('\n\n')
   const [own, setOwn] = useState(defaultValue ?? panels?.[0]?.value)
   const chosen = value ?? own
   useCurrentInView(bar, links ? links.find((l) => l.current)?.href : chosen)
@@ -145,10 +155,11 @@ export function Tabs<V extends string>({
     const el = list.current
     if (!checkable || !el) return
     const place = () => {
+      const rtl = getComputedStyle(el).direction === 'rtl'
       const next = [...el.querySelectorAll<HTMLElement>('[role="tab"]')].map(
         (t) => ({
-          left: t.offsetLeft + t.offsetWidth - 28,
-          top: t.offsetTop + 8,
+          left: rtl ? t.offsetLeft : t.offsetLeft + t.offsetWidth,
+          top: t.offsetTop,
         }),
       )
       setSpots((was) =>
@@ -163,7 +174,7 @@ export function Tabs<V extends string>({
     watch.observe(el)
     el.querySelectorAll('[role="tab"]').forEach((t) => watch.observe(t))
     return () => watch.disconnect()
-  })
+  }, [checkable, shape])
 
   if (links) {
     return (
@@ -192,19 +203,24 @@ export function Tabs<V extends string>({
         <TabList ref={list} aria-label={label} className="mc-tab-list">
           {panels.map((p) => {
             const note = `${ids}-${p.value}-note`
-            const focusOrHover = (on: boolean) =>
-              setHot((was) => (on ? p.value : was === p.value ? null : was))
+            const line = `${ids}-${p.value}-detail`
+            const track = (set: typeof setHovered) => (on: boolean) =>
+              set((was) => (on ? p.value : was === p.value ? null : was))
             return (
               <Tab
                 key={p.value}
                 id={p.value}
                 className="mc-tab"
                 data-checkable={checkable || undefined}
-                aria-describedby={p.progress === undefined ? undefined : note}
-                onHoverChange={focusOrHover}
-                onFocusChange={focusOrHover}
+                aria-describedby={
+                  [p.detail && line, p.progress !== undefined && note]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                onHoverChange={track(setHovered)}
+                onFocusChange={track(setFocused)}
               >
-                <TabBody panel={p} describedBy={note} />
+                <TabBody panel={p} detailId={line} describedBy={note} />
               </Tab>
             )
           })}
@@ -217,7 +233,12 @@ export function Tabs<V extends string>({
                 <span
                   key={p.value}
                   className="mc-tab-check"
-                  data-shown={on || hot === p.value || undefined}
+                  data-shown={
+                    on ||
+                    hovered === p.value ||
+                    focused === p.value ||
+                    undefined
+                  }
                   style={spots[i]}
                 >
                   <input

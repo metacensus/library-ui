@@ -442,8 +442,11 @@
     background: var(--mc-card);
     color: var(--mc-ink-accent);
   }
+  .mc-tab-bar {
+    --mc-tab-check-inset: 0.5rem;
+  }
   .mc-tab[data-checkable] {
-    padding-inline-end: 2.25rem;
+    padding-inline-end: calc(1.125rem + 2 * var(--mc-tab-check-inset));
   }
   .mc-tab-detail {
     color: var(--mc-ink-secondary);
@@ -497,8 +500,14 @@
     position: absolute;
     display: flex;
     opacity: 0;
+    /* Placed at its tab's end edge, then drawn inside the corner. */
+    translate: calc(-100% - var(--mc-tab-check-inset)) var(--mc-tab-check-inset);
+  }
+  .mc-tab-check:dir(rtl) {
+    translate: var(--mc-tab-check-inset) var(--mc-tab-check-inset);
   }
   .mc-tab-check[data-shown],
+  .mc-tab-check:hover,
   .mc-tab-check:focus-within {
     opacity: 1;
     pointer-events: auto;
