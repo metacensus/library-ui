@@ -67,27 +67,32 @@ export default function ExtractForm({
     defaultValues: { field: 'participants', value: '', page: '' },
   })
 
-  const submit = handleSubmit(async ({ field, value, page }) => {
+  /** Sends one reading, and on success empties the form for the next. */
+  const record = async (reading: Parameters<typeof write.mutateAsync>[0]) => {
     if (sending.current) return
     sending.current = true
     try {
-      await write.mutateAsync({
-        paper,
-        field,
-        value,
-        ...(page && { page: Number(page) }),
-        ...(cited && { anchor: cited }),
-        by: me,
-        at: new Date().toISOString(),
-      })
-      reset({ field, value: '', page: '' })
+      await write.mutateAsync(reading)
+      reset({ field: reading.field, value: '', page: '' })
       setCited(undefined)
     } catch {
       // Shown below.
     } finally {
       sending.current = false
     }
-  })
+  }
+
+  const submit = handleSubmit(({ field, value, page }) =>
+    record({
+      paper,
+      field,
+      value,
+      ...(page && { page: Number(page) }),
+      ...(cited && { anchor: cited }),
+      by: me,
+      at: new Date().toISOString(),
+    }),
+  )
 
   return (
     <section className="paper-section" aria-labelledby="paper-extract">
@@ -156,7 +161,7 @@ export default function ExtractForm({
         </div>
       </form>
       {write.isError && (
-        <ErrorState>
+        <ErrorState onRetry={() => record(write.variables)}>
           The value was not recorded: {write.error.message}
         </ErrorState>
       )}
