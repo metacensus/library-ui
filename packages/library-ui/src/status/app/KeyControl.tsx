@@ -26,8 +26,7 @@ type KeyControlProps = {
   children?: ReactNode
   /** On the fixed control, to place it elsewhere. */
   className?: string
-  /** On the pill, whose text names the key's state: a signing `Button`'s
-   *  `aria-describedby` can point to it. */
+  /** On the pill, whose text names the key's state. */
   id?: string
 }
 
