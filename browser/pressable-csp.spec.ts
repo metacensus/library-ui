@@ -48,7 +48,6 @@ for (const name of ['DataTable', 'Menu', 'Tabs'] as const) {
       return [el, probe].map((e) => getComputedStyle(e).touchAction)
     })
     expect(actual).toBe(expected)
-    expect(actual).not.toBe('auto')
     expect(await page.evaluate(() => window.harness.violations)).toEqual([])
   })
 }

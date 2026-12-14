@@ -2,9 +2,8 @@
    tokens.css, which a page imports first, and needs no Tailwind. */
 
 @layer mc {
-  /* React Aria's pressables, which `usePressableStyle` keeps it from styling
-     inline: no double-tap zoom to delay a click. First, so a component's own
-     `touch-action` wins. */
+  /* React Aria's pressables: no double-tap zoom to delay a click. First, so a
+     component's own `touch-action` wins. */
   [data-react-aria-pressable] {
     touch-action: pan-x pan-y pinch-zoom;
   }
