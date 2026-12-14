@@ -95,13 +95,16 @@ test('below the fold it waits, then counts up once to the final value, shifting 
 }) => {
   await mount(page)
   await expect.poll(() => shown(page)).toBe('RR 0.00 (0.00–0.00)')
-  const box = await first(page).boundingBox()
+  const figures = first(page).locator('.mc-estimate-figures')
+  const steady = first(page).locator('.mc-estimate-steady')
+  const width = (await steady.boundingBox())!.width
+  expect((await figures.boundingBox())!.width).toBe(width)
   await first(page).scrollIntoViewIfNeeded()
   await record(page)
   await expect.poll(() => shown(page)).toBe(FINAL)
   const after = await seen(page)
   expect(after.length).toBeGreaterThan(2)
-  expect((await first(page).boundingBox())!.width).toBe(box!.width)
+  expect((await figures.boundingBox())!.width).toBe(width)
   expect(await first(page).locator('.mc-estimate-steady').textContent()).toBe(
     FINAL,
   )
@@ -128,6 +131,34 @@ for (const [name, still, reducedMotion] of [
     await page.waitForTimeout(1200)
     expect(await seen(page)).toEqual([FINAL])
   })
+
+test('printed, it shows the final value and hides the counting figures', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.emulateMedia({ media: 'print' })
+  await expect(first(page).locator('.mc-estimate-steady')).toBeVisible()
+  await expect(first(page).locator('.mc-estimate-steady + *')).toBeHidden()
+})
+
+test('figures above the view at hydration show their final value', async ({
+  page,
+}) => {
+  await mount(page, false)
+  await page.evaluate(async () => {
+    const { ui, h, mount } = window.harness
+    const spacer = h('div', { key: 'spacer', style: { height: '300vh' } })
+    const props = { measure: 'RR', estimate: 2.58, low: 1.98, high: 3.36 }
+    await mount(h('main', null, spacer))
+    window.scrollTo(0, document.body.scrollHeight)
+    await mount(
+      h('main', null, h(ui.EstimateHeadline, { ...props, key: 'e' }), spacer),
+    )
+    window.scrollTo(0, document.body.scrollHeight)
+  })
+  await page.waitForTimeout(300)
+  expect(await shown(page)).toBe(FINAL)
+})
 
 test('axe finds nothing in light or dark', async ({ page }) => {
   await mount(page, false)

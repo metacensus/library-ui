@@ -26,9 +26,8 @@ type EstimateHeadlineProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 
 const DURATION = 900
 
-const stopped = () =>
-  document.documentElement.classList.contains('still') ||
-  matchMedia('(prefers-reduced-motion: reduce)').matches
+// `displayScript` sets `still` from the OS's setting unless the reader chose otherwise.
+const stopped = () => document.documentElement.classList.contains('still')
 
 /** A measure, its estimate and 95% interval, "RR 2.58 (1.98–3.36)", in tabular
  *  figures. Hydrated, the figures count up once, the first time they scroll
@@ -65,7 +64,9 @@ export function EstimateHeadline({
   useLayoutEffect(() => {
     if (!element || counted || stopped()) return
     if (typeof IntersectionObserver === 'undefined') return
-    setProgress(0)
+    // Figures already above the view show their final value.
+    if (element.getBoundingClientRect().bottom < 0) setCounted(true)
+    else setProgress(0)
   }, [element, counted])
 
   useEffect(() => {
