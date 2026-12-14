@@ -281,40 +281,68 @@ test('it sits above a CreateButton, and the toasts rise above it', async ({
   expect(stacked.toasts).toBeGreaterThan(stacked.keyTop)
 })
 
+const cite = {
+  citation: {
+    title: 'A page',
+    authors: [],
+    date: '2026',
+    publisher: 'MetaCensus',
+    url: 'https://example.org/a',
+  },
+  risHref: '#ris',
+  bibHref: '#bib',
+}
+
 test("it sits above CiteThisPage's button, and hides while its panel is open", async ({
   page,
 }) => {
-  await page.evaluate(() => {
+  await page.evaluate((cite) => {
     const { ui, h, mount } = window.harness
     return mount(
       h(
         'main',
         null,
         h(ui.KeyControl, { state: 'ready' }),
-        h(ui.CiteThisPage, {
-          citation: {
-            title: 'A page',
-            authors: [],
-            date: '2026',
-            publisher: 'MetaCensus',
-            url: 'https://example.org/a',
-          },
-          risHref: '#ris',
-          bibHref: '#bib',
-        }),
+        h(ui.CiteThisPage, cite),
       ),
     )
-  })
-  const cite = page.getByRole('button', { name: 'Cite this page' })
-  const top = await cite.evaluate((el) => el.getBoundingClientRect().top)
+  }, cite)
+  const button = page.getByRole('button', { name: 'Cite this page' })
+  const top = await button.evaluate((el) => el.getBoundingClientRect().top)
   const bottom = await trigger(page).evaluate(
     (el) => el.getBoundingClientRect().bottom,
   )
   expect(bottom).toBeLessThan(top)
-  await cite.click()
+  await button.click()
   await expect(trigger(page)).toBeHidden()
-  await cite.click()
+  await button.click()
   await expect(trigger(page)).toBeVisible()
+})
+
+test('with a CreateButton and CiteThisPage on one page, it sits above both', async ({
+  page,
+}) => {
+  await page.evaluate((cite) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.KeyControl, { state: 'ready' }),
+        h(ui.CiteThisPage, cite),
+        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+      ),
+    )
+  }, cite)
+  const bottom = await trigger(page).evaluate(
+    (el) => el.getBoundingClientRect().bottom,
+  )
+  for (const name of ['Cite this page', 'New topic']) {
+    const top = await page
+      .getByRole('button', { name })
+      .evaluate((el) => el.getBoundingClientRect().top)
+    expect(bottom, name).toBeLessThan(top)
+  }
 })
 
 test('on a phone it is the key alone, still named, and the page does not scroll sideways', async ({

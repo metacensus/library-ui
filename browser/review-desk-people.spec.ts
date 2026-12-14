@@ -99,7 +99,7 @@ test.describe('when the server answers at once', () => {
     const topic = worksOn(db, person.id)[0]!
     await page.evaluate(
       ({ person, topic }) => {
-        const key = 'review-desk:records:v2'
+        const key = 'review-desk:records:v3'
         const db = JSON.parse(sessionStorage.getItem(key)!)
         db.people.find((p: { id: string }) => p.id === person).topics = [topic]
         sessionStorage.setItem(key, JSON.stringify(db))

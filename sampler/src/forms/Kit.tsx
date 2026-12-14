@@ -198,7 +198,7 @@ export function ErrorAlone() {
   return <FieldError>Something went wrong.</FieldError>
 }
 
-const TOPPINGS = [
+const BOXES = [
   { value: 'a', label: 'Option A' },
   { value: 'b', label: 'Option B' },
   { value: 'c', label: 'Option C' },
@@ -209,7 +209,7 @@ export function UncontrolledBoxes() {
     <CheckboxGroup
       label="Uncontrolled"
       name="bu"
-      options={TOPPINGS}
+      options={BOXES}
       defaultValue={['b']}
     />
   )
@@ -222,7 +222,7 @@ export function ControlledBoxes() {
       <CheckboxGroup
         label="Controlled"
         name="bc"
-        options={TOPPINGS}
+        options={BOXES}
         value={value}
         onChange={setValue}
       />
@@ -251,7 +251,7 @@ export function DisabledBoxes() {
     <CheckboxGroup
       label="Disabled"
       name="bx"
-      options={TOPPINGS}
+      options={BOXES}
       defaultValue={['b']}
       disabled
     />
@@ -275,7 +275,7 @@ export function OneDisabledBox() {
 export function InvalidBoxes() {
   return (
     <Field error="Choose at least one to go on.">
-      <CheckboxGroup label="Invalid" name="bi" options={TOPPINGS} />
+      <CheckboxGroup label="Invalid" name="bi" options={BOXES} />
     </Field>
   )
 }

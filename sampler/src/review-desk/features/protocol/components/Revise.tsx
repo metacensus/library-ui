@@ -22,7 +22,7 @@ const Revision = z.object({
   methods: z.string().trim().min(1, 'Write the methods.'),
   criteria: z.string().trim().min(1, 'List at least one criterion.'),
   fields: z
-    .array(z.string())
+    .array(z.enum(Object.keys(FIELDS) as [ReadField, ...ReadField[]]))
     .min(1, 'Read at least one field from each paper.'),
 })
 type Revision = z.infer<typeof Revision>
@@ -33,7 +33,7 @@ const lines = (text: string) =>
     .map((line) => line.trim())
     .filter(Boolean)
 
-const sameFields = (a: string[], b: string[]) =>
+const sameFields = (a: ReadField[], b: ReadField[]) =>
   a.length === b.length && a.every((f) => b.includes(f))
 
 const startingFrom = (current: Edition): Revision => ({
@@ -78,9 +78,7 @@ export default function Revise({ current }: { current: Edition }) {
         note: revision.note,
         methods: revision.methods,
         criteria,
-        fields: Object.keys(FIELDS).filter((f): f is ReadField =>
-          revision.fields.includes(f),
-        ),
+        fields: revision.fields,
       })
     } catch {
       return
@@ -125,9 +123,10 @@ export default function Revise({ current }: { current: Edition }) {
               <CheckboxGroup
                 label="Fields read from each paper"
                 name={field.name}
-                options={Object.entries(FIELDS).map(([value, label]) => ({
+                ref={field.ref}
+                options={(Object.keys(FIELDS) as ReadField[]).map((value) => ({
                   value,
-                  label,
+                  label: FIELDS[value],
                 }))}
                 value={field.value}
                 onChange={field.onChange}

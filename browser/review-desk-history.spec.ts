@@ -95,6 +95,8 @@ test('the fields a protocol reads are revised in a group, at least one, and a ch
   await expect(
     page.getByText('Read at least one field from each paper.'),
   ).toBeVisible()
+  // The form focuses the group's first box, through its ref.
+  await expect(fields.getByRole('checkbox').first()).toBeFocused()
   await fields.getByRole('checkbox', { name: 'Odds ratio' }).check()
   await page.getByRole('button', { name: 'Publish version 4' }).click()
   await expect(

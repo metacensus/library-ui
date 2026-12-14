@@ -23,6 +23,7 @@ type TreeProps<T, K extends string = string> = {
   /** Names the tree. */
   label: string
   nodes: readonly T[]
+  /** Unique in the tree. */
   nodeKey: (node: T) => K
   /** The item's accessible name, and what type-ahead matches. */
   nodeLabel: (node: T) => string
@@ -61,7 +62,8 @@ const TYPING = 500
 
 /** A hierarchy whose branches open and close, as the ARIA tree view: one Tab
  *  stop, arrows that move, open and close, Home and End, type-ahead by label,
- *  Enter that follows a link node or else selects, and Space that selects.
+ *  Enter that follows a link node or else selects, and Space that selects;
+ *  when selection is off, Enter and a press toggle a branch.
  *  Expansion and selection are each controlled with their prop, else not. An
  *  empty tree renders nothing. */
 export function Tree<T, K extends string = string>({
@@ -160,7 +162,7 @@ export function Tree<T, K extends string = string>({
   ) => {
     if (e.defaultPrevented || e.target !== e.currentTarget) return
     const at = visible.indexOf(item)
-    const rtl = e.currentTarget.matches(':dir(rtl)')
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl'
     const inward = rtl ? 'ArrowLeft' : 'ArrowRight'
     const outward = rtl ? 'ArrowRight' : 'ArrowLeft'
     const plain = !e.ctrlKey && !e.metaKey && !e.altKey
@@ -188,7 +190,7 @@ export function Tree<T, K extends string = string>({
     const isSelected = selecting && chosen === key
     const group =
       isOpen && item.kids.length > 0
-        ? `${base}-${visible.indexOf(item)}`
+        ? `${base}-${encodeURIComponent(key)}`
         : undefined
     const own = {
       role: 'treeitem',

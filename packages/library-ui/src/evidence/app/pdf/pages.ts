@@ -4,7 +4,8 @@ import type { PdfSource } from './index.js'
 
 /**
  * The box of 1-based `page`, read from the document a reader holds open for
- * this source's sha256, else opened and shared with any reader that opens it.
+ * this source's sha256, else opened for this read and shared only with a
+ * reader that opens it meanwhile.
  * `undefined` for a page the file lacks. Rejects with a PdfError, as the
  * reader's open does.
  */

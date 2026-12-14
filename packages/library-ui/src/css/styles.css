@@ -1138,6 +1138,7 @@
   /* The label wraps beside the mark on its first line, never under it. */
   .mc-checklist-item {
     position: relative;
+    margin: 0;
     padding-left: 1.5rem;
   }
   .mc-checklist-item::before {
@@ -1990,7 +1991,8 @@
     outline-offset: 2px;
   }
 
-  /* Prose: long-form text set by element, to the type scale and a 68ch measure. */
+  /* Prose: long-form text set by element, to the type scale and a 68ch measure.
+     Its element rules weigh one tag, so a library component inside keeps its own. */
   .mc-prose {
     color: var(--mc-ink);
     font-family: var(--mc-font-sans);
@@ -2009,74 +2011,75 @@
   .mc-prose > :last-child {
     margin-block-end: 0;
   }
-  .mc-prose :where(h2, h3, h4, p, ul, ol, blockquote, pre, hr, figcaption) {
+  :where(.mc-prose)
+    :where(h2, h3, h4, p, ul, ol, blockquote, pre, hr, figcaption) {
     max-inline-size: 68ch;
   }
-  .mc-prose :where(ul, ol, blockquote, pre) {
+  :where(.mc-prose) :where(ul, ol, blockquote, pre) {
     box-sizing: border-box;
   }
-  .mc-prose :where(h2, h3, h4) {
+  :where(.mc-prose) :where(h2, h3, h4) {
     margin-block: 1.75em 0.5em;
     line-height: 1.25;
   }
-  .mc-prose h2 {
+  :where(.mc-prose) h2 {
     color: var(--mc-ink-accent);
     font-size: 1.5em;
     font-weight: 700;
   }
-  .mc-prose h3 {
+  :where(.mc-prose) h3 {
     font-size: 1.25em;
     font-weight: 600;
   }
-  .mc-prose h4 {
+  :where(.mc-prose) h4 {
     font-size: 1em;
     font-weight: 700;
   }
-  .mc-prose :where(p, ul, ol, pre, figure, table) {
+  :where(.mc-prose) :where(p, ul, ol, pre, figure, table) {
     margin-block: 0 1em;
   }
-  .mc-prose :where(ul, ol) {
+  :where(.mc-prose) :where(ul, ol) {
     padding-inline-start: 1.5em;
   }
-  .mc-prose li + li {
+  :where(.mc-prose) li + li {
     margin-block-start: 0.25em;
   }
-  .mc-prose :where(ul, ol) :where(ul, ol) {
+  :where(.mc-prose) :where(ul, ol) :where(ul, ol) {
     margin-block: 0.25em 0;
   }
-  .mc-prose a {
+  :where(.mc-prose) a {
     color: var(--mc-ink-accent);
     text-decoration-line: underline;
     text-decoration-thickness: max(1px, 0.08em);
     text-underline-offset: 0.2em;
   }
-  .mc-prose a:focus-visible {
+  :where(.mc-prose) a:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  .mc-prose :where(code, pre) {
+  :where(.mc-prose) :where(code, pre) {
     background: var(--mc-surface);
     font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
     font-size: 0.875em;
   }
-  .mc-prose code {
+  :where(.mc-prose) code {
     padding: 0.125em 0.375em;
     border-radius: var(--mc-radius);
   }
-  .mc-prose pre {
+  :where(.mc-prose) pre {
     padding: 0.75rem 1rem;
     border-radius: var(--mc-radius);
     overflow-x: auto;
   }
-  .mc-prose pre code {
+  :where(.mc-prose) pre code {
     padding: 0;
   }
-  .mc-prose hr {
+  :where(.mc-prose) hr {
     margin-block: 2em;
     border: 0;
     border-block-start: 1px solid var(--mc-hairline);
   }
-  .mc-prose table {
+  :where(.mc-prose) table {
     display: block;
     inline-size: max-content;
     max-inline-size: 100%;
@@ -2084,45 +2087,45 @@
     border-collapse: collapse;
     font-size: 0.9375em;
   }
-  .mc-prose :where(th, td) {
+  :where(.mc-prose) :where(th, td) {
     padding: 0.5em 0.75em;
     border: 1px solid var(--mc-hairline);
     text-align: start;
     vertical-align: top;
   }
-  .mc-prose th {
+  :where(.mc-prose) th {
     background: var(--mc-surface);
     font-weight: 600;
   }
-  .mc-prose blockquote {
+  :where(.mc-prose) blockquote {
     margin: 0 0 1em;
     padding-inline-start: 1rem;
     border-inline-start: 4px solid var(--mc-line-accent);
   }
-  .mc-prose blockquote > :last-child {
+  :where(.mc-prose) blockquote > :last-child {
     margin-block-end: 0;
   }
-  .mc-prose figure {
+  :where(.mc-prose) figure {
     margin-inline: 0;
   }
-  .mc-prose figure > blockquote {
+  :where(.mc-prose) figure > blockquote {
     margin-block-end: 0.5em;
     font-size: 1.125em;
   }
-  .mc-prose figcaption {
+  :where(.mc-prose) figcaption {
     color: var(--mc-ink-secondary);
     font-size: 0.875em;
   }
-  .mc-prose cite {
+  :where(.mc-prose) cite {
     font-style: normal;
     font-weight: 600;
   }
-  .mc-prose mark {
+  :where(.mc-prose) mark {
     padding: 0 0.125em;
     background: var(--mc-tint-gold-fill);
     color: var(--mc-tint-gold-ink);
   }
-  .mc-prose sup {
+  :where(.mc-prose) sup {
     font-size: 0.75em;
     line-height: 0;
   }
@@ -2775,13 +2778,15 @@
     color: var(--mc-ink-secondary);
     --mc-icon-size: 1rem;
   }
-  .mc-tree-chevron:dir(rtl) .mc-icon {
+  .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *) .mc-icon {
     scale: -1 1;
   }
   [aria-expanded='true'] > .mc-tree-chevron .mc-icon {
     rotate: 90deg;
   }
-  [aria-expanded='true'] > .mc-tree-chevron:dir(rtl) .mc-icon {
+  [aria-expanded='true']
+    > .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *)
+    .mc-icon {
     rotate: -90deg;
   }
   .mc-tree-label {
@@ -3275,7 +3280,9 @@
      Button. */
   .mc-key-control {
     position: fixed;
-    inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(
+      var(--mc-key-control-lift, 1rem) + env(safe-area-inset-bottom, 0px)
+    );
     inset-inline-end: calc(
       1rem +
         max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
@@ -3387,34 +3394,27 @@
     align-self: start;
     color: var(--mc-ink-accent);
   }
-  :root:has(.mc-create-button) .mc-key-control {
-    inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  /* Its lift clears CiteThisPage's button, a create button, or both: the
+     create button's rule comes last, so its taller lift wins with both. */
+  :root:has(.mc-key-control):has(.mc-cite) {
+    --mc-key-control-lift: 4.25rem;
   }
-  /* Above CiteThisPage's button too, and out of its panel's way while open. */
-  :root:has(.mc-cite) .mc-key-control {
-    inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  :root:has(.mc-key-control):has(.mc-create-button) {
+    --mc-key-control-lift: 5.25rem;
   }
+  /* Out of CiteThisPage's panel's way while open. */
   :root:has(.mc-cite[data-open]) .mc-key-control {
     visibility: hidden;
   }
   /* The footer's last line, and the toasts, stay clear of it. */
   :root:has(.mc-key-control) .mc-footer {
-    padding-block-end: 5rem;
+    padding-block-end: max(5rem, var(--mc-key-control-lift, 1rem) + 3rem);
   }
   :root:has(.mc-key-control) .mc-toasts {
-    inset-block-end: calc(3.75rem + env(safe-area-inset-bottom, 0px));
-  }
-  :root:has(.mc-key-control):has(.mc-create-button) .mc-footer {
-    padding-block-end: 8.25rem;
-  }
-  :root:has(.mc-key-control):has(.mc-create-button) .mc-toasts {
-    inset-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
-  }
-  :root:has(.mc-key-control):has(.mc-cite) .mc-footer {
-    padding-block-end: 7.25rem;
-  }
-  :root:has(.mc-key-control):has(.mc-cite) .mc-toasts {
-    inset-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(
+      var(--mc-key-control-lift, 1rem) + 2.75rem +
+        env(safe-area-inset-bottom, 0px)
+    );
   }
 
   /* Sticky bar: steps pinned to the top of a long page, or its actions to the

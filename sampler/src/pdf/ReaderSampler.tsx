@@ -13,7 +13,9 @@ import { useMemo, useState } from 'react'
 import schema from '@metacensus/library-ui/pdf/anchor.schema.json'
 import { papers, type Paper } from './papers'
 import {
+  FractionFields,
   firstPage,
+  type Fractions,
   json,
   PageInput,
   PaperChoice,
@@ -208,8 +210,6 @@ export default function ReaderSampler() {
   )
 }
 
-type Fractions = { x: number; y: number; w: number; h: number }
-
 /** A passage given in fractions of its page, as an extractor reports one:
  *  the reader opens at its page, then marks it once that page's geometry is read. */
 export function FractionsSampler() {
@@ -222,52 +222,45 @@ export function FractionsSampler() {
     w: 0.4,
     h: 0.1,
   })
-  const [read, setRead] = useState<{ page: number } & PdfPageGeometry>()
-  const [marks, setMarks] = useState<PdfMark[]>([])
+  // The page read and the fractions marked on it, which the mark derives from.
+  const [read, setRead] = useState<
+    { page: number; fractions: Fractions } & PdfPageGeometry
+  >()
   const [jump, setJump] = useState(0)
   const [error, setError] = useState<PdfError>()
   const mark = async () => {
     const geometry = await pdfPageGeometry(source, page).catch(setError)
     if (!geometry) return
-    setRead({ page, ...geometry })
-    setMarks([
-      {
-        id: 'passage',
-        label: `The passage on page ${page}`,
-        look: 'outline',
-        anchor: {
-          '@context': 'http://www.w3.org/ns/anno.jsonld',
-          type: 'Annotation',
-          target: {
-            source: { sha256: paper.sha256 },
-            selector: [
-              {
-                type: 'PdfQuadSelector',
-                quads: quadsFromFractions([fractions], geometry).map(
-                  (points) => ({ page, points }),
-                ),
-              },
-            ],
-          },
-        },
-      },
-    ])
+    setRead({ page, fractions, ...geometry })
     setJump((n) => n + 1)
   }
-  const field = (key: keyof Fractions) => (
-    <label key={key}>
-      {key}{' '}
-      <input
-        type="number"
-        min={0}
-        max={1}
-        step={0.05}
-        value={fractions[key]}
-        onChange={(e) =>
-          setFractions({ ...fractions, [key]: Number(e.target.value) })
-        }
-      />
-    </label>
+  const marks = useMemo<PdfMark[]>(
+    () =>
+      read
+        ? [
+            {
+              id: 'passage',
+              label: `The passage on page ${read.page}`,
+              look: 'outline',
+              anchor: {
+                '@context': 'http://www.w3.org/ns/anno.jsonld',
+                type: 'Annotation',
+                target: {
+                  source: { sha256: paper.sha256 },
+                  selector: [
+                    {
+                      type: 'PdfQuadSelector',
+                      quads: quadsFromFractions([read.fractions], read).map(
+                        (points) => ({ page: read.page, points }),
+                      ),
+                    },
+                  ],
+                },
+              },
+            },
+          ]
+        : [],
+    [read, paper.sha256],
   )
   return (
     <div className="pdf-sampler">
@@ -276,7 +269,7 @@ export function FractionsSampler() {
           page{' '}
           <PageInput value={page} max={paper.pages.length} onChange={setPage} />
         </label>
-        {(['x', 'y', 'w', 'h'] as const).map(field)}
+        <FractionFields value={fractions} onChange={setFractions} />
         <button type="button" onClick={() => void mark()}>
           Mark these fractions
         </button>

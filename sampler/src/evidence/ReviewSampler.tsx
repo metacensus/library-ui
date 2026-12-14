@@ -14,6 +14,7 @@ import {
   type ReviewAside,
 } from '@metacensus/library-ui/pdf'
 import { papers } from '../pdf/papers'
+import { passageOf } from '../pdf/shared'
 import { sampleEvidence } from './sample'
 
 configurePdf({ assets: '/pdf-assets/' })
@@ -76,18 +77,10 @@ const details =
     )
   }
 
-type Selector = PdfAnchor['target']['selector'][number]
-const of =
-  <T extends string>(type: T) =>
-  (s: Selector): s is Extract<Selector, { type: T }> =>
-    s.type === type
-
 /** A selection's words and the page it starts on. */
 function saidOf(anchor: PdfAnchor | null) {
   if (!anchor) return 'none'
-  const { selector } = anchor.target
-  const page = selector.find(of('PdfQuadSelector'))?.quads[0]?.page
-  const words = selector.find(of('TextQuoteSelector'))?.exact
+  const { page, words } = passageOf(anchor)
   return `“${words}”, page ${page}`
 }
 
