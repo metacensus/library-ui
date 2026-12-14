@@ -318,6 +318,7 @@ test('every change names a person who is one', () => {
         note: 'x',
         methods: 'y',
         criteria: [],
+        fields: ['participants'],
       }),
     () => resolveThread(db, open.id, nobody),
     () => resolveDisagreement(db, split.id, { ...nobody, value: '1' }),
@@ -413,6 +414,7 @@ test('a protocol revision becomes its topic’s next version', () => {
     note: 'Adds a criterion.',
     methods: 'As before.',
     criteria: ['Randomised'],
+    fields: ['odds-ratio'],
   })
   assert.deepEqual(revised.protocols.at(-1), {
     ...stamp,
@@ -420,13 +422,26 @@ test('a protocol revision becomes its topic’s next version', () => {
     note: 'Adds a criterion.',
     methods: 'As before.',
     criteria: ['Randomised'],
+    fields: ['odds-ratio'],
     id: `${topic}-v${latest + 1}`,
     version: latest + 1,
   })
-  const revision = { ...stamp, topic, note: 'x', methods: 'y', criteria: [] }
+  const revision = {
+    ...stamp,
+    topic,
+    note: 'x',
+    methods: 'y',
+    criteria: [],
+    fields: ['participants'],
+  }
   assert.throws(
     () => reviseProtocol(db, { ...revision, topic: 'no-such-topic' }),
     /no-such-topic/,
+  )
+  assert.throws(
+    () => reviseProtocol(db, { ...revision, fields: [] }),
+    Held,
+    'no fields',
   )
   for (const stage of ['signed-off', 'published']) {
     assert.throws(
@@ -561,6 +576,8 @@ const SEEDS = {
     '9cae303cd57b9f48d61236a1cc4749f8a62306a9cb20a71dd9e481186d87551d',
   'review-desk:records:v2':
     '00ee4ffb8f9112a73f9ff632d7bfac93ee3870fbcfb497cb6464d28fbdb4020a',
+  'review-desk:records:v3':
+    'b01c3b67c91317a584c220d44372276dd8aa768a2cf7ef750156002dcdbdb7fe',
 }
 
 test('the seed is the one its records key names', () => {

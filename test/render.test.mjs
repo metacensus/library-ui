@@ -319,6 +319,17 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
+  CheckboxGroup: {
+    props: {
+      label: 'Sizes',
+      name: 'sizes',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'l', label: 'Large' },
+      ],
+    },
+    text: ['Sizes', 'Small', 'Large'],
+  },
   ChoiceCards: {
     props: {
       label: 'Verdict',
@@ -1748,7 +1759,12 @@ test('a Choice group in a Field is described by the Field description', () => {
     { value: 'a', label: 'A' },
     { value: 'b', label: 'B' },
   ]
-  for (const group of [ui.RadioGroup, ui.SegmentedControl, ui.ToggleGroup]) {
+  for (const group of [
+    ui.RadioGroup,
+    ui.CheckboxGroup,
+    ui.SegmentedControl,
+    ui.ToggleGroup,
+  ]) {
     const html = renderToString(
       h(
         ui.Field,

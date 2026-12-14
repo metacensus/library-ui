@@ -53,6 +53,7 @@ export {
 } from './input/form.js'
 export { ChoiceCards } from './input/ChoiceCards.js'
 export { RadioGroup } from './input/RadioGroup.js'
+export { CheckboxGroup } from './input/CheckboxGroup.js'
 export { Notice } from './status/Notice.js'
 export { Stepper } from './status/Stepper.js'
 export { Meter } from './status/Meter.js'

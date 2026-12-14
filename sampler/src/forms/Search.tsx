@@ -9,6 +9,7 @@ const KIT = [
   'Select',
   'Checkbox',
   'RadioGroup',
+  'CheckboxGroup',
   'FieldError',
   'SearchInput',
 ]

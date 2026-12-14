@@ -37,6 +37,12 @@ export type ManyChoiceProps<V extends string> = {
 /** The ids that tie an option's label and description to its control. */
 type OptionPart = 'label' | 'description'
 
+type ChoiceControl<V extends string> = (
+  option: ChoiceOption<V> & { description?: ReactNode },
+  index: number,
+  input?: InputHTMLAttributes<HTMLInputElement>,
+) => ReactNode
+
 /** A fieldset of native radios, or with `multiple` checkboxes, under `label`,
  *  sharing one name. `children` lays the options out, placing the input
  *  `control` makes for each; an option with a `description` has its control
@@ -52,11 +58,7 @@ export function ChoiceGroup<V extends string>({
 }: Omit<ChoiceProps<V>, 'options'> &
   ((OneChoiceProps<V> & { multiple?: false }) | ManyChoiceProps<V>) & {
     children: (
-      control: (
-        option: ChoiceOption<V> & { description?: ReactNode },
-        index: number,
-        input?: InputHTMLAttributes<HTMLInputElement>,
-      ) => ReactNode,
+      control: ChoiceControl<V>,
       id: (index: number, part: OptionPart) => string,
     ) => ReactNode
   }) {
@@ -123,4 +125,32 @@ export function ChoiceGroup<V extends string>({
       )}
     </fieldset>
   )
+}
+
+/** The rows of a column of native inputs, as `RadioGroup` and `CheckboxGroup`
+ *  lay them out inside a `ChoiceGroup`: each a `label` holding its input,
+ *  its label and, if it has one, its description, which is phrasing content.
+ *  Internal. */
+export function choiceColumn<V extends string>(
+  options: readonly (ChoiceOption<V> & { description?: ReactNode })[],
+  control: ChoiceControl<V>,
+  id: (index: number, part: OptionPart) => string,
+) {
+  return options.map((o, i) => (
+    <label key={o.value} className="mc-choice">
+      {control(o, i, { className: 'mc-choice-input' })}
+      <span>
+        {o.description != null ? (
+          <>
+            <span id={id(i, 'label')}>{o.label}</span>
+            <span id={id(i, 'description')} className="mc-choice-description">
+              {o.description}
+            </span>
+          </>
+        ) : (
+          o.label
+        )}
+      </span>
+    </label>
+  ))
 }
