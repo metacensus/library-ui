@@ -2728,6 +2728,30 @@
   .mc-table .mc-data-table-select {
     inline-size: 2.75rem;
   }
+  .mc-table .mc-data-table-expand {
+    inline-size: 2.75rem;
+  }
+  .mc-data-table-cell {
+    display: contents;
+  }
+  .mc-data-table-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    border-radius: var(--mc-radius);
+  }
+  .mc-data-table-toggle[aria-expanded='true'] > .mc-icon {
+    rotate: 90deg;
+  }
+  .mc-table tbody tr.mc-data-table-band {
+    background: var(--mc-tint-grey-fill);
+    cursor: default;
+  }
   .mc-data-table-check {
     display: inline-flex;
   }
