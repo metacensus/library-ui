@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
+import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
@@ -1381,3 +1382,38 @@ test('a numeric column aligns its header, its header button and its cells to the
   )
   for (const [name, digits] of ends) expect(name).toBeCloseTo(digits!, 0)
 })
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`a link in a cell is drawn as Prose draws one, and a Button link keeps its own look, in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      document.body.style.background = 'var(--mc-ground)'
+      return mount(
+        h(ui.DataTable<{ id: number; name: string }>, {
+          label: 'Surveys',
+          rows: [{ id: 1, name: 'Wave 1' }],
+          rowKey: (r) => r.id,
+          columns: [
+            {
+              key: 'name',
+              header: 'Name',
+              render: (r) => h('a', { href: '#wave' }, r.name),
+            },
+            {
+              key: 'open',
+              header: 'Open',
+              render: () => h(ui.Button, { href: '#open' }, 'Open'),
+            },
+          ],
+        }),
+      )
+    })
+    await expectProseLink(page.locator('a[href="#wave"]'))
+    await expect(page.locator('a[href="#open"]')).not.toHaveCSS(
+      'text-decoration-line',
+      'underline',
+    )
+  })

@@ -2687,6 +2687,14 @@
     font-weight: 600;
     white-space: nowrap;
   }
+  /* A link in a cell is drawn as Prose draws one; weighing one tag, it
+     leaves a component's own anchor, such as a Button's, as it is. */
+  :where(.mc-table td) a {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
   /* A numeric column: end-aligned, in tabular numerals. */
   .mc-table .mc-data-table-numeric,
   .mc-data-table-numeric > .mc-data-table-head {
