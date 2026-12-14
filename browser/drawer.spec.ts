@@ -243,6 +243,17 @@ for (const stop of ['still', 'reduce'] as const)
     expect(await exited(page)).toEqual(['mc-fade-out', 'mc-vanish'])
   })
 
+test('its panel pads its sides half again its top and bottom', async ({
+  page,
+}) => {
+  await opened(page, { title: 'Person' })
+  expect(
+    await page
+      .locator('.mc-drawer-dialog')
+      .evaluate((el) => getComputedStyle(el).padding),
+  ).toBe('16px 24px')
+})
+
 test('it closes on the ease-out curve at the exit duration, the panel and its scrim', async ({
   page,
 }) => {
