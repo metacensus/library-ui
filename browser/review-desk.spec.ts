@@ -72,6 +72,27 @@ test('the rail marks People on its pages', async ({ page }) => {
   )
 })
 
+test('the app sets its text on the type scale, body at 1.5 and headings at 1.2', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics/t-1/history')
+  const history = screen(page, 'history')
+  const type = (name: string, level: number) =>
+    history.getByRole('heading', { name, level }).evaluate((h) => {
+      const { fontSize, lineHeight } = getComputedStyle(h)
+      return parseFloat(lineHeight) / parseFloat(fontSize)
+    })
+  await expect(
+    history.getByRole('heading', { name: 'History', level: 2 }),
+  ).toHaveCSS('font-size', '24px')
+  await expect(
+    history.getByRole('heading', { name: 'Discussion', level: 3 }),
+  ).toHaveCSS('font-size', '20px')
+  expect(await type('History', 2)).toBeCloseTo(1.2)
+  expect(await type('Discussion', 3)).toBeCloseTo(1.2)
+  await expect(page.locator('body')).toHaveCSS('line-height', '24px')
+})
+
 test('a route whose loader is slow shows the pending screen', async ({
   page,
 }) => {

@@ -15,3 +15,15 @@
 .review-desk-screen > h2 {
   margin: 1rem 0 0;
 }
+
+/* The app's own headings, which carry no class of the library's, on its
+   type scale and its heading leading. */
+.review-desk-screen :is(h2, h3):not([class]) {
+  line-height: var(--mc-leading-heading);
+}
+.review-desk-screen h2:not([class]) {
+  font-size: var(--mc-text-xl);
+}
+.review-desk-screen h3:not([class]) {
+  font-size: var(--mc-text-lg);
+}
