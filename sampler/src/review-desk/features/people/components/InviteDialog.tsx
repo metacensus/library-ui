@@ -157,7 +157,7 @@ export default function InviteDialog({
         )}
         <div className="mc-form-actions review-desk-form-actions">
           <Button type="submit" disabled={write.isPending}>
-            {write.isPending ? 'Inviting' : 'Invite'}
+            {write.isPending ? 'Sending invite' : 'Send invite'}
           </Button>
         </div>
       </form>

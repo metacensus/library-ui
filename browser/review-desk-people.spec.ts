@@ -28,7 +28,7 @@ const storeNotify = async (page: Page, notify: unknown) => {
   await page.reload()
 }
 const openInvite = (page: Page) =>
-  page.getByRole('button', { name: 'Invite' }).click()
+  page.getByRole('button', { name: 'Invite person' }).click()
 const expectListed = (page: Page, count: number) =>
   expect(contributors(page).getByRole('heading')).toHaveCount(count)
 /** The topics a person works on: those they lead or extract in. */
@@ -131,11 +131,11 @@ test.describe('when the server answers at once', () => {
     await page.goto('/app/#/people')
     await openInvite(page)
     await expect(invite(page)).toBeVisible()
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByText('Enter their name.')).toBeVisible()
     await invite(page).getByLabel('Name').fill('Iris Specimen')
     await invite(page).getByLabel('Email').fill('iris')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByLabel('Email')).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -167,7 +167,7 @@ test.describe('when the server answers at once', () => {
   }) => {
     const { people } = await records(page)
     await page.goto('/app/#/people')
-    const opener = page.getByRole('button', { name: 'Invite' })
+    const opener = page.getByRole('button', { name: 'Invite person' })
     // By key: a click does not focus a button in WebKit.
     await opener.focus()
     await page.keyboard.press('Enter')
@@ -176,7 +176,7 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Role').selectOption('Statistician')
     await invite(page).getByLabel('Work').selectOption('both')
     await invite(page).getByLabel('Bio (optional)').fill('Counts carefully.')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page)).toBeHidden()
     await expect(opener).toBeFocused()
     const iris = contributors(page).getByRole('heading', {
@@ -230,7 +230,7 @@ test.describe('when the server answers at once', () => {
     await expect(
       chosen.getByRole('button', { name: `Remove topic ${topics[1]!.title}` }),
     ).toBeFocused()
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page)).toBeHidden()
     const work = page.getByRole('list', { name: 'Iris Specimen’s work' })
     await expect(work.getByRole('link')).toHaveText([
@@ -268,7 +268,7 @@ test.describe('when the server answers at once', () => {
     await openInvite(page)
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill('ada@example.org')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByRole('alert')).toHaveText(
       'ada@example.org is already invited.',
     )
@@ -278,7 +278,7 @@ test.describe('when the server answers at once', () => {
     await expect(invite(page).getByRole('alert')).toHaveCount(0)
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill(' Ada@Example.org ')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByRole('alert')).toHaveText(
       'ada@example.org is already invited.',
     )
@@ -295,7 +295,7 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Name').fill('Iris Specimen')
     await invite(page).getByLabel('Email').fill('iris@example.org')
     await failNext(page)
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByRole('alert')).toBeVisible()
     await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
     await expect(invite(page).getByLabel('Email')).toHaveValue(
@@ -307,7 +307,7 @@ test.describe('when the server answers at once', () => {
 
   test('a failed Save says so and keeps the choices', async ({ page }) => {
     await page.goto('/app/#/settings')
-    const save = page.getByRole('button', { name: 'Save' })
+    const save = page.getByRole('button', { name: 'Save notifications' })
     await expect(save).toBeDisabled()
     await tellMe(page).getByRole('button', { name: 'Threads' }).click()
     await expect(save).toBeEnabled()
@@ -338,9 +338,9 @@ test.describe('when the server answers at once', () => {
         JSON.stringify({ latency: 60_000, failures: 0 }),
       ),
     )
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(
-      invite(page).getByRole('button', { name: 'Inviting' }),
+      invite(page).getByRole('button', { name: 'Sending invite' }),
     ).toBeDisabled()
     await page.keyboard.press('Escape')
     await expect(invite(page)).toBeVisible()
@@ -371,7 +371,7 @@ test.describe('when the server answers at once', () => {
       tellMe(page).getByRole('button', { pressed: true }),
     ).toHaveText(['Threads', 'Disagreements'])
     await tellMe(page).getByRole('button', { name: 'Threads' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
     ).toBeVisible()
@@ -387,7 +387,7 @@ test.describe('when the server answers at once', () => {
     const toasts = page.getByRole('region', { name: 'Notifications' })
     await page.goto('/app/#/settings')
     await tellMe(page).getByRole('button', { name: 'Threads' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
     ).toBeVisible()
@@ -449,7 +449,7 @@ test.describe('when the server answers at once', () => {
       tellMe(page).getByRole('button', { pressed: true }),
     ).toHaveText(['Threads'])
     await tellMe(page).getByRole('button', { name: 'Disagreements' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
     ).toBeVisible()

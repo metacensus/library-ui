@@ -53,7 +53,7 @@ export default function Settings() {
                 write.mutate(pressed, { onSuccess: () => setEdited(null) })
               }
             >
-              Save
+              Save notifications
             </Button>
             <StatusLine state={status}>{words}</StatusLine>
           </>

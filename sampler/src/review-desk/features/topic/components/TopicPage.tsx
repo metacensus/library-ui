@@ -93,10 +93,10 @@ export default function TopicPage() {
               {...report.linkProps}
               href={report.href}
             >
-              Report
+              Read the report
             </Button>
             <Button variant="secondary" {...audit.linkProps} href={audit.href}>
-              Audit
+              Audit the claims
             </Button>
           </>
         }

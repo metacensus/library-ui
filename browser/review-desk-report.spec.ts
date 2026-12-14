@@ -106,7 +106,7 @@ test.describe('the report', () => {
     page,
   }) => {
     await page.goto(`/app/#/topics/${held}/history?thread=${held}-th-1`)
-    await page.getByRole('link', { name: 'Report', exact: true }).click()
+    await page.getByRole('link', { name: 'Read the report' }).click()
     await expect(screen(page, 'report')).toBeVisible()
     await page.getByRole('button', { name: 'Cite this page' }).click()
     const href = await page
