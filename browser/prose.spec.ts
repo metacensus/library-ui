@@ -156,7 +156,6 @@ test('every text role holds 4.5:1 on the background painted under it, in light a
     await page.emulateMedia({ colorScheme: scheme })
     for (const selector of roles) {
       const role = prose(page).locator(selector).first()
-      // The nearest background, the element's own or an ancestor's, that paints.
       const ground = await role.evaluate((el) => {
         for (let at: Element | null = el; at; at = at.parentElement) {
           const fill = getComputedStyle(at).backgroundColor

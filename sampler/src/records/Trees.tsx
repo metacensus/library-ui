@@ -3,7 +3,6 @@ import { EmptyState, SearchInput, Tree } from '@metacensus/library-ui'
 
 type File = { path: string; children?: File[] }
 
-// Made up: no real files.
 const FILES: File[] = [
   {
     path: 'garden',

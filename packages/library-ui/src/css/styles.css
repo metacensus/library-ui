@@ -2767,13 +2767,15 @@
     color: var(--mc-ink-secondary);
     --mc-icon-size: 1rem;
   }
-  .mc-tree-chevron:dir(rtl) .mc-icon {
+  .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *) .mc-icon {
     scale: -1 1;
   }
   [aria-expanded='true'] > .mc-tree-chevron .mc-icon {
     rotate: 90deg;
   }
-  [aria-expanded='true'] > .mc-tree-chevron:dir(rtl) .mc-icon {
+  [aria-expanded='true']
+    > .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *)
+    .mc-icon {
     rotate: -90deg;
   }
   .mc-tree-label {
@@ -3268,7 +3270,7 @@
   .mc-key-control {
     position: fixed;
     inset-block-end: calc(
-      var(--mc-key-control-lift) + env(safe-area-inset-bottom, 0px)
+      var(--mc-key-control-lift, 1rem) + env(safe-area-inset-bottom, 0px)
     );
     inset-inline-end: calc(
       1rem +
@@ -3381,26 +3383,26 @@
     align-self: start;
     color: var(--mc-ink-accent);
   }
-  /* Its lift clears CiteThisPage's button, a create button, or both. */
-  :root:has(.mc-key-control) {
-    --mc-key-control-lift: 1rem;
-  }
+  /* Its lift clears CiteThisPage's button, a create button, or both: the
+     create button's rule comes last, so its taller lift wins with both. */
   :root:has(.mc-key-control):has(.mc-cite) {
     --mc-key-control-lift: 4.25rem;
   }
   :root:has(.mc-key-control):has(.mc-create-button) {
     --mc-key-control-lift: 5.25rem;
   }
+  /* Out of CiteThisPage's panel's way while open. */
   :root:has(.mc-cite[data-open]) .mc-key-control {
     visibility: hidden;
   }
   /* The footer's last line, and the toasts, stay clear of it. */
   :root:has(.mc-key-control) .mc-footer {
-    padding-block-end: max(5rem, var(--mc-key-control-lift) + 3rem);
+    padding-block-end: max(5rem, var(--mc-key-control-lift, 1rem) + 3rem);
   }
   :root:has(.mc-key-control) .mc-toasts {
     inset-block-end: calc(
-      var(--mc-key-control-lift) + 2.75rem + env(safe-area-inset-bottom, 0px)
+      var(--mc-key-control-lift, 1rem) + 2.75rem +
+        env(safe-area-inset-bottom, 0px)
     );
   }
 

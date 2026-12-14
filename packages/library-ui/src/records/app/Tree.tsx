@@ -63,7 +63,7 @@ const TYPING = 500
 /** A hierarchy whose branches open and close, as the ARIA tree view: one Tab
  *  stop, arrows that move, open and close, Home and End, type-ahead by label,
  *  Enter that follows a link node or else selects, and Space that selects;
- *  with no selection, Enter and a press toggle a branch.
+ *  when selection is off, Enter and a press toggle a branch.
  *  Expansion and selection are each controlled with their prop, else not. An
  *  empty tree renders nothing. */
 export function Tree<T, K extends string = string>({

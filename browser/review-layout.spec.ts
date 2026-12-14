@@ -749,7 +749,10 @@ test.describe('onSelect', () => {
     expect(await page.evaluate(() => getSelection()!.toString())).toBe(
       'underlined reference',
     )
-    // The first thing given is the paper's selection, so the strip's gave none.
+    // Waiting past the 250ms a selection settles in is the one way to show
+    // nothing was given: the next selection would cancel the strip's.
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => window.selections)).toEqual([])
     await select(page, one.targets[0]!.text)
     const [anchor] = await selected(page, 1)
     expect(anchor!.target.source.sha256).toBe(one.sha256)
@@ -761,13 +764,15 @@ test.describe('onSelect', () => {
   test('Next onto a place in another paper gives null', async ({ page }) => {
     await show(page, { selects: true, props: { open: 'many' } })
     await expect(mark(page, 'a1')).toBeInViewport()
+    // Focused first and pressed by keyboard, so neither a focus move nor a
+    // click collapses the selection before the switch.
+    await steps(page).getByRole('button', { name: 'Next' }).focus()
     await select(page, one.targets[0]!.text)
     await selected(page, 1)
-    // By keyboard, so no press collapses the selection first.
-    const next = steps(page).getByRole('button', { name: 'Next' })
-    await next.press('Enter')
+    await page.keyboard.press('Enter')
     await expect(position(page)).toHaveText('Place 2 of 3')
-    await next.press('Enter')
+    expect(await page.evaluate(() => window.selections.length)).toBe(1)
+    await page.keyboard.press('Enter')
     await expect(page.locator('.mc-paper-source')).toContainText('Hyphens')
     expect((await selected(page, 2))[1]).toBeNull()
   })

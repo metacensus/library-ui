@@ -78,7 +78,7 @@
   "pdf/findInPdf": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
   "pdf/pdfPageGeometry": "The desk stores quads, so it has no page fractions to convert.",
   "pdf/quadFromRect": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
-  "pdf/quadsFromFractions": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
+  "pdf/quadsFromFractions": "The desk stores quads, so it has no page fractions to convert.",
   "Checkbox": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
   "RadioGroup": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
   "Legend": "Not composed yet: the desk's one chart, the forest plot, draws its key in its own words.",

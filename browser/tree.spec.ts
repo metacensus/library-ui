@@ -120,6 +120,22 @@ test('the tree is named, and each item says its level, set size and position, an
   ).toEqual([])
 })
 
+test('a group keeps its id when a branch above it opens', async ({ page }) => {
+  await mount(page, {
+    nodes: [
+      { id: 'x', name: 'Xigua', kids: [{ id: 'x1', name: 'Xoconostle' }] },
+      { id: 'y', name: 'Yam', kids: [{ id: 'y1', name: 'Yuzu' }] },
+    ],
+    defaultExpanded: ['y'],
+  })
+  const owns = () => item(page, 'Yam').getAttribute('aria-owns')
+  const before = await owns()
+  await item(page, 'Xigua').locator('.mc-tree-chevron').click()
+  await expect(item(page, 'Xoconostle')).toBeVisible()
+  expect(await owns()).toBe(before)
+  await expect(page.locator(`[id="${before}"]`)).toContainText('Yuzu')
+})
+
 test('the tree is one Tab stop, entering on the selected node, else the current, else the first, and then on the last one focused', async ({
   page,
 }) => {
