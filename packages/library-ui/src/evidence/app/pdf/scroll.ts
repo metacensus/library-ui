@@ -51,18 +51,38 @@ export function placeOf(
   }
 }
 
-// A scroll that moves nothing is skipped, since some touch browsers end a
-// fling at any scroll a page makes.
-export function restore(box: Element, place: Place, scale: number): void {
+/** The scroll offset that shows `place`, measured at `scale` and held
+ *  inside the box's scroll range. */
+export function spot(box: Element, place: Place, scale: number) {
   const { top, left } = corner(box, place.page)
   const ratio = scale / place.scale
-  const x = clamp(
-    left + place.x * ratio - place.at,
-    box.scrollWidth - box.clientWidth,
-  )
-  const y = clamp(top + place.y * ratio, box.scrollHeight - box.clientHeight)
-  if (Math.abs(x - box.scrollLeft) >= 0.5 || Math.abs(y - box.scrollTop) >= 0.5)
-    box.scrollTo(x, y)
+  return {
+    left: clamp(
+      left + place.x * ratio - place.at,
+      box.scrollWidth - box.clientWidth,
+    ),
+    top: clamp(top + place.y * ratio, box.scrollHeight - box.clientHeight),
+  }
+}
+
+export const offset = (box: Element): Offset => ({
+  left: box.scrollLeft,
+  top: box.scrollTop,
+})
+
+export type Offset = { left: number; top: number }
+
+/** How far apart two scroll offsets are, on the axis they differ most on. */
+export const apart = (a: Offset, b: Offset) =>
+  Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top))
+
+// A scroll that moves nothing is skipped, since some touch browsers end a
+// fling at any scroll a page makes. Says whether it scrolled.
+export function restore(box: Element, place: Place, scale: number): boolean {
+  const to = spot(box, place, scale)
+  if (apart(offset(box), to) < 0.5) return false
+  box.scrollTo(to.left, to.top)
+  return true
 }
 
 const clamp = (n: number, most: number) =>
