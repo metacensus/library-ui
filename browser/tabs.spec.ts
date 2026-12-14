@@ -594,25 +594,23 @@ test('re-rendering a link bar with the same links leaves a scrolled bar where th
   expect(await bar.evaluate((el) => el.scrollLeft)).toBe(0)
 })
 
-test('axe passes in link, secondary and panel mode, in light and dark', async ({
-  page,
-}) => {
-  for (const [mode, props] of [
-    ['links', { links: pages(3, 1) }],
-    ['secondary', { links: pages(3, 1), variant: 'secondary' }],
-    ['panels', { panels: views(3), defaultValue: 'view-2' }],
-    [
-      'panels with detail, checks and progress',
-      {
-        panels: views(3).map((v, i) => ({
-          ...v,
-          detail: 'A value',
-          progress: i === 0 ? 0.5 : i === 1 ? true : undefined,
-        })),
-        checked: ['view-2'],
-      },
-    ],
-  ] as const) {
+for (const [mode, props] of [
+  ['links', { links: pages(3, 1) }],
+  ['secondary', { links: pages(3, 1), variant: 'secondary' }],
+  ['panels', { panels: views(3), defaultValue: 'view-2' }],
+  [
+    'panels with detail, checks and progress',
+    {
+      panels: views(3).map((v, i) => ({
+        ...v,
+        detail: 'A value',
+        progress: i === 0 ? 0.5 : i === 1 ? true : undefined,
+      })),
+      checked: ['view-2'],
+    },
+  ],
+] as const) {
+  test(`axe passes in ${mode}, in light and dark`, async ({ page }) => {
     await mount(page, props)
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
@@ -625,5 +623,5 @@ test('axe passes in link, secondary and panel mode, in light and dark', async ({
         `${mode}, ${scheme}`,
       ).toEqual([])
     }
-  }
-})
+  })
+}
