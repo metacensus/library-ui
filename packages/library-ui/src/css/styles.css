@@ -2192,6 +2192,70 @@
     font-size: 0.875rem;
   }
 
+  /* Combobox: the form kit's input over a Popover's panel, as wide as the
+     input. The listbox scrolls inside a cap of its own, below React Aria's
+     on the panel. The active option is drawn while focus stays in the
+     input. */
+  .mc-combobox-panel {
+    width: var(--trigger-width);
+  }
+  /* In a Dialog, the panel is a popover in the top layer, placed by React
+     Aria rather than the browser. */
+  .mc-combobox-panel[popover] {
+    inset: auto;
+    margin: 0;
+    padding: 0;
+  }
+  .mc-combobox-list {
+    box-sizing: border-box;
+    max-height: 18rem;
+    overflow: auto;
+    padding: 0.25rem;
+    outline: none;
+  }
+  .mc-combobox-list > section:not(:first-child) {
+    margin-block-start: 0.25rem;
+    padding-block-start: 0.25rem;
+    border-block-start: 1px solid var(--mc-hairline);
+  }
+  .mc-combobox-header {
+    padding: 0.375rem 0.75rem;
+    color: var(--mc-ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .mc-combobox-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--mc-radius);
+    cursor: pointer;
+    outline: none;
+  }
+  .mc-combobox-option[data-focused] {
+    background: var(--mc-surface);
+  }
+  @media (forced-colors: active) {
+    .mc-combobox-option[data-focused] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+  .mc-combobox-option[data-disabled] {
+    color: var(--mc-ink-secondary);
+    cursor: not-allowed;
+  }
+  .mc-combobox-check {
+    margin-inline-start: auto;
+    color: var(--mc-ink-accent);
+  }
+  .mc-combobox-empty {
+    margin: 0;
+    padding: 0.375rem 0.75rem;
+    color: var(--mc-ink-secondary);
+  }
+
   /* Search input: one clear button, the library's, at the inline end. */
   .mc-search-box {
     position: relative;

@@ -1,6 +1,7 @@
 import {
   Button,
   Chip,
+  Combobox,
   Dialog,
   Field,
   FieldError,
@@ -11,7 +12,7 @@ import {
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { invite } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
@@ -48,9 +49,11 @@ export default function InviteDialog({
   const write = useWrite(invite)
   const { data: topics = [] } = useQuery(topicsQuery)
   const chosen = watch('topics')
-  const picker = useRef<HTMLSelectElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
   const close = () => {
     reset(EMPTY)
+    setQuery('')
     write.reset()
     onClose()
   }
@@ -97,22 +100,21 @@ export default function InviteDialog({
         </Field>
         <Field>
           <Label>Topics (optional)</Label>
-          <Select
+          <Combobox
             ref={picker}
-            value=""
-            onChange={(event) =>
-              setValue('topics', [...chosen, event.target.value])
-            }
-          >
-            <option value="">Add a topic</option>
-            {topics
-              .filter((topic) => !chosen.includes(topic.id))
-              .map((topic) => (
-                <option key={topic.id} value={topic.id}>
-                  {topic.title}
-                </option>
-              ))}
-          </Select>
+            items={topics.filter((topic) => !chosen.includes(topic.id))}
+            itemKey={(topic) => topic.id}
+            itemLabel={(topic) => topic.title}
+            placeholder="Add a topic"
+            value={null}
+            inputValue={query}
+            onInputChange={setQuery}
+            onChange={(id) => {
+              if (!id) return
+              setValue('topics', [...chosen, id])
+              setQuery('')
+            }}
+          />
         </Field>
         {chosen.length > 0 && (
           <div

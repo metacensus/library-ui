@@ -10,6 +10,7 @@ import {
 } from 'react-aria-components/Menu'
 import type { Button as McButton } from '../../input/Button.js'
 import { Tooltip } from '../../input/app/Tooltip.js'
+import { panel } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
@@ -51,17 +52,6 @@ export const triggerButton = (
   )
   return label ? <Tooltip label={label}>{button}</Tooltip> : button
 }
-
-/** The panel's place and class, shared with Popover and EntityRef's preview.
- *  React Aria sets a z-index inline; dropping it leaves `.mc-popover`'s layer. */
-export const panel = ({
-  align = 'start',
-  className,
-}: Pick<TriggerProps, 'align' | 'className'>) => ({
-  placement: `bottom ${align}` as const,
-  className: cn('mc-popover', className),
-  style: { zIndex: undefined },
-})
 
 const option = <K extends string>(item: Item<K>) => (
   <MenuItem

@@ -137,6 +137,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   SegmentedControl: 'input',
   ToggleGroup: 'input',
   Tooltip: 'input',
+  Combobox: 'input',
 
   Card: 'containers',
   Chip: 'containers',

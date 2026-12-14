@@ -17,6 +17,7 @@ import { cn } from '../ground/cn.js'
 
 type FieldState = {
   id: string
+  labelId: string
   errorId: string
   descriptionId?: string
   invalid: boolean
@@ -43,6 +44,9 @@ export function useControl(props: {
   }
 }
 
+/** The id of the Field's Label, for a control whose popup it also names. */
+export const useLabelId = () => useContext(FieldContext)?.labelId
+
 const hasContent = (node: ReactNode): boolean =>
   Children.toArray(node).some((child) =>
     isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
@@ -67,6 +71,7 @@ export function Field({
   const described = hasContent(description)
   const state = {
     id,
+    labelId: `${id}-label`,
     errorId: `${id}-error`,
     descriptionId: described ? `${id}-description` : undefined,
     invalid: Boolean(error),
@@ -95,6 +100,7 @@ export function Label({
   const field = useContext(FieldContext)
   return (
     <label
+      id={field?.labelId}
       className={cn('mc-label', className)}
       htmlFor={props.htmlFor ?? field?.id}
       {...props}

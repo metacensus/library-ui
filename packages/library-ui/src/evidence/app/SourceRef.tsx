@@ -9,7 +9,7 @@ import {
 import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
-import { panel } from '../../containers/app/Menu.js'
+import { panel } from '../../input/app/panel.js'
 import type { LinkProps } from '../../ground/link.js'
 import { Excerpt, type ExcerptWords } from '../Excerpt.js'
 import {

@@ -1536,7 +1536,9 @@ test('a CommentThread renders its subject as a heading and its comments in time 
   const box = /<textarea[^>]* id="([^"]+)"/.exec(open)?.[1]
   assert.match(
     open,
-    new RegExp(`<label class="mc-label" for="${box}">Your reply</label>`),
+    new RegExp(
+      `<label id="${box}-label" class="mc-label" for="${box}">Your reply</label>`,
+    ),
   )
   assert.match(text(open), /You reply as A\. Example/)
   assert.match(text(open), /Reply.*Resolve$/)

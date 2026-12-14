@@ -145,7 +145,7 @@ test.describe('when the server answers at once', () => {
     await expect(invite(page).getByLabel('Name')).toHaveValue('')
   })
 
-  test('an invited person’s chosen topics are removable Chips and join their work', async ({
+  test('an invited person’s topics are picked by typing, as removable Chips that join their work', async ({
     page,
   }) => {
     const { topics } = await records(page)
@@ -153,10 +153,23 @@ test.describe('when the server answers at once', () => {
     await openInvite(page)
     await invite(page).getByLabel('Name').fill('Iris Specimen')
     await invite(page).getByLabel('Email').fill('iris@example.org')
-    const picker = invite(page).getByLabel('Topics (optional)')
+    const picker = invite(page).getByRole('combobox', {
+      name: 'Topics (optional)',
+    })
     const chosen = invite(page).getByRole('group', { name: 'Chosen topics' })
-    for (const topic of topics.slice(0, 3))
-      await picker.selectOption({ label: topic.title })
+    for (const topic of topics.slice(0, 3)) {
+      await picker.pressSequentially(topic.title.slice(0, 12))
+      await page.getByRole('option', { name: topic.title }).click()
+      await expect(picker).toHaveValue('')
+      await expect(picker).toBeFocused()
+    }
+    await expect(
+      page.getByRole('option', { name: topics[0]!.title }),
+      'the list stays open on the topics not chosen',
+    ).toHaveCount(0)
+    await expect(page.getByRole('option').first()).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(invite(page)).toBeVisible()
     await expect(chosen.getByRole('button')).toHaveCount(3)
     await chosen
       .getByRole('button', { name: `Remove topic ${topics[0]!.title}` })
@@ -173,6 +186,28 @@ test.describe('when the server answers at once', () => {
       new RegExp(topics[1]!.title),
       new RegExp(topics[2]!.title),
     ])
+  })
+
+  test('removing the last topic Chip returns focus to the topic picker', async ({
+    page,
+  }) => {
+    const { topics } = await records(page)
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    const picker = invite(page).getByRole('combobox', {
+      name: 'Topics (optional)',
+    })
+    await picker.pressSequentially(topics[0]!.title.slice(0, 12))
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await invite(page)
+      .getByRole('button', { name: `Remove topic ${topics[0]!.title}` })
+      .press('Enter')
+    await expect(
+      invite(page).getByRole('group', { name: 'Chosen topics' }),
+    ).toHaveCount(0)
+    await expect(picker).toBeFocused()
   })
 
   test('inviting an email already on the list says so and adds no one', async ({

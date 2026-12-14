@@ -74,6 +74,7 @@ export { EmptyState, ErrorState, LoadingState } from './status/states.js'
 export { NotFound } from './status/NotFound.js'
 export { IconButton } from './input/app/IconButton.js'
 export { SearchInput } from './input/app/SearchInput.js'
+export { Combobox, type ComboboxSection } from './input/app/Combobox.js'
 export {
   DataTable,
   type DataTableColumn,
