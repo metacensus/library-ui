@@ -4,11 +4,15 @@ import {
   CHAPTERS,
   FINDINGS,
   GROUPS,
+  KNOWN_ISSUES,
   MET,
   NOT_APPLIED,
+  PUBLIC_API,
+  groupOf,
+  prHref,
   ruleHref,
+  type ApiChange,
   type Finding,
-  type Group,
   type Rule,
 } from './findings'
 
@@ -37,10 +41,19 @@ const RuleLink = ({ rule }: { rule: Rule }) => (
   </a>
 )
 
+const PrLinks = ({ prs }: { prs: number[] }) => (
+  <span className="ux-links">
+    {prs.map((pr) => (
+      <a key={pr} href={prHref(pr)}>
+        #{pr}
+      </a>
+    ))}
+  </span>
+)
+
 const IMPACT = { high: 'purple', medium: 'blue', low: 'grey' } as const
 
 function Outcome({ outcome }: Pick<Finding, 'outcome'>) {
-  if (!outcome) return <StatusChip tone="neutral">Open</StatusChip>
   return outcome.disposition === 'changed' ? (
     <StatusChip tone="positive">Changed</StatusChip>
   ) : (
@@ -48,34 +61,12 @@ function Outcome({ outcome }: Pick<Finding, 'outcome'>) {
   )
 }
 
+/** A DescriptionList's items, without the rows that have no value. */
+const rows = (items: [string, ReactNode][]) =>
+  items.filter(([, value]) => value).map(([label, value]) => ({ label, value }))
+
 function FindingCard({ finding: f }: { finding: Finding }) {
-  const facts: { label: ReactNode; value: ReactNode }[] = [
-    { label: 'Rule', value: <RuleLink rule={f.rule} /> },
-    { label: 'Where', value: f.where.join(', ') },
-    {
-      label: 'See it',
-      value: (
-        <span className="ux-see">
-          {f.see.map((path) => (
-            <a key={path} href={path}>
-              {path}
-            </a>
-          ))}
-        </span>
-      ),
-    },
-  ]
-  const sheet: { label: ReactNode; value: ReactNode }[] = [
-    { label: 'Now', value: <Marked text={f.now} /> },
-    { label: 'Change', value: <Marked text={f.change} /> },
-    ...(f.outcome?.disposition === 'not taken'
-      ? [{ label: 'Why not', value: f.outcome.reason }]
-      : []),
-    ...(f.pr ? [{ label: 'Pull request', value: `#${f.pr}` }] : []),
-    ...(f.before ? [{ label: 'Before', value: f.before }] : []),
-    ...(f.after ? [{ label: 'After', value: f.after }] : []),
-    ...(f.keep ? [{ label: 'Keep or revert', value: f.keep }] : []),
-  ]
+  const text = (value?: string) => value && <Marked text={value} />
   return (
     <Card
       level={3}
@@ -83,6 +74,7 @@ function FindingCard({ finding: f }: { finding: Finding }) {
       status={<Outcome outcome={f.outcome} />}
       tags={
         <>
+          <Chip family="grey">{GROUPS[groupOf(f)].name}</Chip>
           <Chip family={IMPACT[f.impact]}>{f.impact} impact</Chip>
           <Chip family={f.api === 'breaking' ? 'red' : 'grey'}>
             API: {f.api}
@@ -90,45 +82,147 @@ function FindingCard({ finding: f }: { finding: Finding }) {
         </>
       }
     >
-      <DescriptionList items={facts} />
-      <DescriptionList items={sheet} className="ux-narrative" />
+      <DescriptionList
+        items={rows([
+          ['Rule', <RuleLink rule={f.rule} />],
+          ['Where', f.where.join(', ')],
+          [
+            'See it',
+            <span className="ux-links">
+              {f.see.map((path) => (
+                <a key={path} href={path}>
+                  {path}
+                </a>
+              ))}
+            </span>,
+          ],
+          ['Pull requests', f.pr && <PrLinks prs={f.pr} />],
+        ])}
+      />
+      <DescriptionList
+        className="ux-stack"
+        items={rows([
+          ['Before', text(f.before)],
+          ['After', text(f.after)],
+          ['Departs from the audit', text(f.departs)],
+          [
+            'Why not',
+            f.outcome.disposition === 'not taken' && f.outcome.reason,
+          ],
+          ['Keep or revert', text(f.keep)],
+        ])}
+      />
     </Card>
   )
 }
 
-/** The review sheet: every group's findings, then what is met and what is
- *  not applied. */
+const CHANGE = { additive: 'blue', 'changed default': 'purple' } as const
+
+function ApiCard({
+  component,
+  changes,
+}: {
+  component: string
+  changes: ApiChange[]
+}) {
+  return (
+    <Card level={3} title={component}>
+      <DescriptionList
+        className="ux-stack"
+        items={changes.map(({ name, change, what, pr }) => ({
+          label: <code>{name}</code>,
+          value: (
+            <>
+              <Chip family={CHANGE[change]}>{change}</Chip>{' '}
+              <Marked text={what} /> <PrLinks prs={[pr]} />
+            </>
+          ),
+        }))}
+      />
+    </Card>
+  )
+}
+
+/** The public API's changes, by component in the order they first appear. */
+const byComponent = () => {
+  const groups = new Map<string, ApiChange[]>()
+  for (const change of PUBLIC_API)
+    groups.set(change.component, [
+      ...(groups.get(change.component) ?? []),
+      change,
+    ])
+  return [...groups]
+}
+
+/** The review sheet: every change in the sheet's order, the public API they
+ *  add or alter, the known issues, then what is met and what is not
+ *  applied. */
 export default function Sheet() {
-  const groups = Object.entries(FINDINGS) as [Group, Finding[]][]
+  const taken = FINDINGS.filter(
+    ({ outcome }) => outcome.disposition === 'changed',
+  ).length
   return (
     <>
-      <nav aria-label="Groups">
-        <ul className="ux-groups">
-          {groups.map(([key, findings]) => (
-            <li key={key}>
-              <a href={`#${key}`}>
-                {key} {GROUPS[key].name}
-              </a>{' '}
-              ({findings.length})
+      <nav aria-label="On this page">
+        <ul className="ux-toc">
+          <li>
+            <a href="#changes">Changes</a> ({FINDINGS.length})
+          </li>
+          <li>
+            <a href="#public-api">Public API</a> ({PUBLIC_API.length})
+          </li>
+          <li>
+            <a href="#known-issues">Known issues</a>
+          </li>
+          <li>
+            <a href="#met">Already met</a>
+          </li>
+          <li>
+            <a href="#not-applied">Not applied here</a>
+          </li>
+        </ul>
+      </nav>
+      <section aria-labelledby="changes">
+        <h2 id="changes">Changes</h2>
+        <p className="ux-holds">
+          {taken} of the audit’s {FINDINGS.length} findings changed,{' '}
+          {FINDINGS.length - taken} not taken. The library’s changes come first,
+          most visible to a consuming app first; the Review desk’s, which no
+          consuming app sees, follow.
+        </p>
+        <ol className="ux-cards">
+          {FINDINGS.map((finding) => (
+            <li key={finding.id} id={finding.id}>
+              <FindingCard finding={finding} />
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="public-api">
+        <h2 id="public-api">Public API</h2>
+        <p className="ux-holds">
+          Each prop, export, token, CSS custom property and class the changes
+          add, or whose value or behaviour they change, by component. None is
+          removed or renamed.
+        </p>
+        <ul className="ux-cards">
+          {byComponent().map(([component, changes]) => (
+            <li key={component}>
+              <ApiCard component={component} changes={changes} />
             </li>
           ))}
         </ul>
-      </nav>
-      {groups.map(([key, findings]) => (
-        <section key={key} aria-labelledby={key}>
-          <h2 id={key}>
-            {key} {GROUPS[key].name}
-          </h2>
-          <p className="ux-holds">{GROUPS[key].holds}</p>
-          <ol className="ux-findings">
-            {findings.map((finding) => (
-              <li key={finding.id} id={finding.id}>
-                <FindingCard finding={finding} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
+      </section>
+      <section aria-labelledby="known-issues">
+        <h2 id="known-issues">Known issues</h2>
+        <ul className="ux-list">
+          {KNOWN_ISSUES.map((issue, i) => (
+            <li key={i}>
+              <Marked text={issue} />
+            </li>
+          ))}
+        </ul>
+      </section>
       <section aria-labelledby="met">
         <h2 id="met">Already met</h2>
         <ul className="ux-list">
