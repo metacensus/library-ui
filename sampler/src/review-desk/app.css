@@ -9,3 +9,9 @@
   font-weight: 600;
   color: var(--mc-ink);
 }
+
+/* A screen's heading binds to the section it opens: the grid's gap below it,
+   twice that above. */
+.review-desk-screen > h2 {
+  margin: 1rem 0 0;
+}

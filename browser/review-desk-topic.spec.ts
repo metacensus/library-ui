@@ -594,6 +594,22 @@ test.describe('Votes', () => {
     await expectAccessible(page)
   })
 
+  test('sets a heading twice as far from the section before as from its own', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const gaps = await screen(page, 'votes')
+      .getByRole('heading', { name: 'Tally' })
+      .evaluate((h) => {
+        const box = h.getBoundingClientRect()
+        const before = h.previousElementSibling!.getBoundingClientRect()
+        const after = h.nextElementSibling!.getBoundingClientRect()
+        return { above: box.top - before.bottom, below: after.top - box.bottom }
+      })
+    expect(gaps.above).toBeCloseTo(32, 0)
+    expect(gaps.below).toBeCloseTo(16, 0)
+  })
+
   test('closes once the topic is past voting', async ({ page }) => {
     await open(page, 't-4/votes', 'votes')
     const votes = screen(page, 'votes')
