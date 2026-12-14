@@ -44,7 +44,8 @@ export function LoadingState({
 
 type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   title?: ReactNode
-  /** The view's next step, usually a `Button`. */
+  /** The one step that fills the view, usually a `Button`: give one wherever
+   *  such a step exists. */
   action?: ReactNode
   children: ReactNode
 }

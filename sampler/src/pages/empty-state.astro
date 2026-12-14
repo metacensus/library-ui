@@ -10,14 +10,14 @@ export const rule =
 
 <CataloguePage shows={shows} rule={rule} props="title; action; children">
   <Fragment slot="variants">
-    <Example id="plain" title="A message alone">
-      <EmptyState>Nothing matches these filters.</EmptyState>
-    </Example>
-    <Example id="action" title="With a title and an action">
+    <Example id="action" title="With a title and the step that fills it">
       <EmptyState title="No papers yet">
         Papers you upload appear here.
         <Button slot="action" href="#action">Upload a paper</Button>
       </EmptyState>
+    </Example>
+    <Example id="plain" title="A message alone, where no step fills it">
+      <EmptyState>Nothing matches these filters.</EmptyState>
     </Example>
   </Fragment>
 </CataloguePage>
