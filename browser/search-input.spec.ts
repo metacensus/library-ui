@@ -211,10 +211,28 @@ test('controlled, it reports what is typed and shows only the value it is given'
   await expect(box(page)).toHaveValue('x')
 })
 
-test('the clear button draws a 24px icon', async ({ page }) => {
+test('the clear button draws a 24px icon and is hit across 44px', async ({
+  page,
+}) => {
   await mount(page, { label: 'Filter', defaultValue: 'x' })
-  const box = (await clear(page).locator('.mc-icon').boundingBox())!
-  expect([box.width, box.height]).toEqual([24, 24])
+  const icon = (await clear(page).locator('.mc-icon').boundingBox())!
+  expect([icon.width, icon.height]).toEqual([24, 24])
+  const centre = { x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 }
+  // 21px out from the centre is past the drawn box and inside the hit area,
+  // on every side, the inline end just past the input's own edge.
+  for (const [dx, dy] of [
+    [-21, 0],
+    [21, 0],
+    [0, -21],
+    [0, 21],
+  ] as const) {
+    const hit = await page.evaluate(
+      ({ x, y }) =>
+        Boolean(document.elementFromPoint(x, y)?.closest('.mc-search-clear')),
+      { x: centre.x + dx, y: centre.y + dy },
+    )
+    expect(hit, `${dx}, ${dy}`).toBe(true)
+  }
 })
 
 test('the engine draws no clear button of its own', async ({ page }) => {

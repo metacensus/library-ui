@@ -352,8 +352,7 @@ test('on a phone it is the key alone, still named, and the page does not scroll 
   await mount(page)
   await expect(trigger(page)).toHaveAccessibleName('Key set up')
   const box = (await trigger(page).boundingBox())!
-  expect(box.width).toBeLessThanOrEqual(36)
-  expect(box.height).toBeGreaterThanOrEqual(24)
+  expect([box.width, box.height]).toEqual([44, 44])
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

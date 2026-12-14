@@ -207,6 +207,7 @@ test('a compact button is at least 24px in every variant, rings like the default
         return [s.paddingBlock, s.paddingInline, s.borderWidth, s.fontSize]
       }),
   ).toEqual(['8px', '16px', '1px', '16px'])
+  expect(defaultBox.height).toBe(44)
   for (const variant of variants) {
     const compact = await box(`${variant} compact`)
     expect(compact.width, variant).toBeGreaterThanOrEqual(24)
