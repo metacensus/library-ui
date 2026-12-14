@@ -145,6 +145,7 @@ const counted = (words) => {
 }
 
 const LIMIT = 1000
+const none = [twenty((_, i) => `alpha${i}`), twenty((_, i) => `beta${i}`)]
 // Myers runs d = 0..LIMIT and visits d + 1 diagonals on pass d, about
 // LIMIT² / 2 visits, each reading a token of each text. The bound allows twice
 // that for the runs of matches that extend a visit. It does not grow with the
@@ -153,15 +154,19 @@ const BOUND = 2 * (LIMIT + 1) ** 2
 // A diff that copies or interns its inputs reads none of the proxies at all.
 const FLOOR = LIMIT ** 2 / 2
 
-for (const [name, before, after, floor] of [
+// The pre-check reads every token of both texts once for each direction. The
+// edit script's own pass reads about a million, six times as many.
+const PRECHECK = 2 * (tokens(none[0]).length + tokens(none[1]).length)
+
+for (const [name, before, after, floor, bound] of [
   [
     'with no word in common',
-    twenty((_, i) => `alpha${i}`),
-    twenty((_, i) => `beta${i}`),
+    ...none,
     // The count of unshared tokens refuses it before the edit script starts.
-    0,
+    PRECHECK,
+    PRECHECK,
   ],
-  ['drawn from one 50-word vocabulary', shared, also, FLOOR],
+  ['drawn from one 50-word vocabulary', shared, also, FLOOR, BOUND],
 ]) {
   test(`two 20,000-word texts ${name} are each whole, within the work bound`, () => {
     assert.deepEqual(diffWords(before, after), [
@@ -172,8 +177,8 @@ for (const [name, before, after, floor] of [
     const [b, y] = counted(tokens(after))
     assert.equal(edits(a, b), undefined)
     const reads = x.reads + y.reads
-    assert.ok(reads < BOUND, `${reads} reads, past ${BOUND}`)
-    assert.ok(reads > floor, `${reads} reads, short of ${floor}`)
+    assert.ok(reads <= bound, `${reads} reads, past ${bound}`)
+    assert.ok(reads >= floor, `${reads} reads, short of ${floor}`)
   })
 }
 
