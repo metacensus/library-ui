@@ -18,12 +18,14 @@ import { evidenceOf } from '../model/evidence'
 import Disagreements from './Disagreements'
 import ExtractForm from './ExtractForm'
 import './Paper.css'
+import Value from './Value'
 import Values from './Values'
 
 const route = getRouteApi('/topics/$topic/papers/$paper')
 
 /** A paper's PDF beside what is read from it: the values with where each
- *  lands, the disagreements between readers, and a form to read another. */
+ *  lands, the disagreements between readers, and a form to read another; and
+ *  after the paper, the record of the value open. */
 export default function Paper() {
   const params = route.useParams()
   const trail = useTopicTrail(params.topic)
@@ -69,6 +71,15 @@ export default function Paper() {
         evidence={evidence}
         label="Extraction"
         storageKey="review-desk-paper"
+        asideLabel="The value"
+        aside={(landing) => (
+          <Value
+            open={landing}
+            reads={reads}
+            disagreements={disagreements}
+            people={people}
+          />
+        )}
         onLanded={({ place, resolution }) =>
           setFound((was) => {
             const now = kept(was)

@@ -121,6 +121,7 @@ async function show(
     props = {},
     again = false,
     typed = false,
+    aside = false,
   } = {} as {
     width?: number
     height?: number
@@ -130,10 +131,12 @@ async function show(
     again?: boolean
     /** Adds a field to the work, for what a reader types there. */
     typed?: boolean
+    /** Adds an aside saying the landing open, over lines enough to scroll. */
+    aside?: boolean
   },
 ) {
   await page.evaluate(
-    ({ evidence, width, height, props, key, typed }) => {
+    ({ evidence, width, height, props, key, typed, aside }) => {
       const { pdf, ui, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       document.body.style.background = 'var(--mc-ground)'
@@ -148,6 +151,30 @@ async function show(
         ),
       )
       const landings: object[] = (window.landings = [])
+      const asides: object = aside
+        ? {
+            asideLabel: 'The aside',
+            aside: (open?: {
+              subject: string
+              place: string
+              resolution: string
+            }) =>
+              h(
+                'div',
+                null,
+                h(
+                  'p',
+                  { 'data-open': '' },
+                  open
+                    ? `${open.subject} at ${open.place}: ${open.resolution}`
+                    : 'Nothing open',
+                ),
+                ...Array.from({ length: 60 }, (_, i) =>
+                  h('p', { key: i }, `Line ${i + 1}`),
+                ),
+              ),
+          }
+        : {}
       return mount(
         h(
           'main',
@@ -169,6 +196,7 @@ async function show(
               ...refs,
             ),
             onLanded: (landing: object) => landings.push(landing),
+            ...asides,
             ...props,
           }),
         ),
@@ -181,6 +209,7 @@ async function show(
       props,
       key: again ? mounts : ++mounts,
       typed,
+      aside,
     },
   )
 }
@@ -493,6 +522,132 @@ test('it tells where the reader found the place shown, once its paper is read, n
   expect(await told('moved')).toHaveLength(1)
 })
 
+test.describe('with an aside', () => {
+  const pane = (page: Page, name: string) =>
+    page.getByRole('region', { name, exact: true })
+  const said = (page: Page) => pane(page, 'The aside').locator('[data-open]')
+
+  test('the paper and the aside are each one named pane, the aside after the paper, stacked under it while the two share under 40rem', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 800 })
+    await show(page, { aside: true })
+    for (const name of ['The review', 'The paper', 'The aside'])
+      await expect(pane(page, name)).toHaveCount(1)
+    const boxes = async () => {
+      const [paper, aside] = await Promise.all(
+        ['The paper', 'The aside'].map((name) =>
+          pane(page, name).boundingBox(),
+        ),
+      )
+      return { paper: paper!, aside: aside! }
+    }
+    let { paper, aside } = await boxes()
+    expect(aside.y).toBeGreaterThanOrEqual(paper.y + paper.height)
+    await page.evaluate(() => {
+      document.querySelector('main')!.style.width = '1500px'
+    })
+    await expect
+      .poll(async () => (await boxes()).aside.x)
+      .toBeGreaterThanOrEqual(paper.x + 300)
+    ;({ paper, aside } = await boxes())
+    expect(aside.x).toBeGreaterThanOrEqual(paper.x + paper.width)
+    expect(aside.y).toBe(paper.y)
+  })
+
+  test('the aside is drawn for nothing open, then for each place the paper shows', async ({
+    page,
+  }) => {
+    await show(page, { aside: true })
+    await expect(said(page)).toHaveText('Nothing open')
+    await open(page, 'three places')
+    await expect(said(page)).toHaveText('many at a1: exact')
+    await steps(page).getByRole('button', { name: 'Next' }).click()
+    await expect(said(page)).toHaveText('many at a2: exact')
+    await open(page, 'a page only')
+    await expect(said(page)).toHaveText('pager at page: page')
+  })
+
+  test('scrolling one pane leaves the others where they were', async ({
+    page,
+  }) => {
+    await show(page, { aside: true })
+    await open(page, 'three places')
+    await expect(mark(page, 'a1')).toBeInViewport()
+    const tops = () =>
+      Promise.all(
+        [
+          work(page),
+          scroller(page),
+          pane(page, 'The paper'),
+          pane(page, 'The aside'),
+        ].map((el) => el.evaluate((el) => el.scrollTop)),
+      )
+    const before = await tops()
+    await pane(page, 'The aside').evaluate((el) => (el.scrollTop = 200))
+    expect(await tops()).toEqual([...before.slice(0, 3), 200])
+    await scroller(page).evaluate((el) => (el.scrollTop += 100))
+    const [, paper] = await tops()
+    expect(paper).not.toBe(before[1])
+    expect(await tops()).toEqual([before[0], paper, before[2], 200])
+  })
+
+  test('Tab reaches the work, its divider, the paper, its divider and the aside, in that order', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 800 })
+    await show(page, { aside: true, width: 1500 })
+    await work(page).focus()
+    const stops: string[] = []
+    for (let i = 0; i < 80 && !stops.includes('aside'); i++) {
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement!
+        if (el.matches('.mc-split-divider'))
+          return `divider ${el.getAttribute('aria-label')}`
+        if (el.matches('.mc-split-pane'))
+          return el.getAttribute('aria-label') === 'The aside'
+            ? 'aside'
+            : `pane ${el.getAttribute('aria-label')}`
+        return undefined
+      })
+      if (stop) stops.push(stop)
+      await page.keyboard.press('Tab')
+    }
+    expect(stops).toEqual([
+      'pane The review',
+      'divider The review',
+      'pane The paper',
+      'divider The paper',
+      'aside',
+    ])
+  })
+
+  test('at 375px, the Drawer holds the paper, then the aside under it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await show(page, { aside: true, width: 343, height: 600 })
+    await expect(pane(page, 'The aside')).toHaveCount(0)
+    await open(page, 'three places')
+    const drawer = page.getByRole('dialog', { name: 'The paper' })
+    await expect(drawer).toBeVisible()
+    await expect(drawer.locator('[data-open]')).toHaveText('many at a1: exact')
+    const [paper, aside] = await Promise.all(
+      ['The paper', 'The aside'].map((name) =>
+        drawer.getByRole('region', { name, exact: true }).boundingBox(),
+      ),
+    )
+    expect(aside!.y).toBeGreaterThanOrEqual(paper!.y + paper!.height)
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(false)
+  })
+})
+
 test.describe('at 375px', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
@@ -569,7 +724,7 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with a subject open and with the Drawer open`, async ({
+  test(`axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
@@ -588,8 +743,12 @@ for (const scheme of ['light', 'dark'] as const)
     await ref(page, 'three places').click()
     await expect(mark(page, 'a1')).toBeInViewport()
     await axe()
+    await show(page, { aside: true })
+    await ref(page, 'three places').click()
+    await expect(mark(page, 'a1')).toBeInViewport()
+    await axe()
     await page.setViewportSize({ width: 375, height: 812 })
-    await show(page, { width: 343, height: 600 })
+    await show(page, { width: 343, height: 600, aside: true })
     await ref(page, 'three places').click()
     await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
     await expect(mark(page, 'a1')).toBeInViewport()

@@ -12,12 +12,12 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="evidence, children (the work), label, storageKey, open, onOpenChange, onLanded, className, paperLabel, hintLabel, positionLabel, previousLabel, nextLabel, alsoCitedLabel, noPaperLabel, closeLabel; and SourceRef's words"
+  props="evidence, children (the work), label, storageKey, open, onOpenChange, onLanded, className, paperLabel, hintLabel, positionLabel, previousLabel, nextLabel, alsoCitedLabel, noPaperLabel, closeLabel, aside (draws the second pane for the place open), asideLabel; and SourceRef's words"
 >
   <Fragment slot="variants">
     <Example id="review" title="A short review beside its paper">
       <p class="note">
-        Open a reference: its places are marked in the paper, the current one heavier, and the line above the references says where the reader found it. The first claim has a place in a second paper; Next steps there.
+        Open a reference: its places are marked in the paper, the current one heavier, and the line above the references says where the reader found it. The first claim has a place in a second paper; Next steps there. The aside after the paper shows the open subject's details for the place shown.
       </p>
       <ReviewSampler client:only="react" />
       <p class="note">

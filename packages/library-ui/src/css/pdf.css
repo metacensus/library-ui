@@ -274,12 +274,23 @@
   }
   /* 40rem is also SplitView's container query in styles.css and NARROW in
      pane.tsx. Narrow, the paper is in a Drawer and the work alone fills its SplitView,
-     which stays so the work keeps its place in the tree. */
-  .mc-review-layout[data-narrow] .mc-split-panes {
+     which stays so the work keeps its place in the tree. The paper's split with
+     its aside, in the Drawer, keeps SplitView's own stacking. */
+  .mc-review-layout[data-narrow] > .mc-split > .mc-split-panes {
     grid-template-rows: minmax(0, 1fr);
   }
-  .mc-review-layout[data-narrow] .mc-split-panes > :last-child {
+  .mc-review-layout[data-narrow] > .mc-split > .mc-split-panes > :last-child {
     display: none;
+  }
+  .mc-review-aside {
+    padding: 0.75rem;
+  }
+  /* Stacked, the aside takes what it holds, up to a third of the height, and the
+     paper the rest. */
+  @container mc-split (width < 40rem) {
+    .mc-review-sides > .mc-split-panes {
+      grid-template-rows: minmax(0, 1fr) fit-content(33%);
+    }
   }
   .mc-review-pane,
   .mc-audit-pane {

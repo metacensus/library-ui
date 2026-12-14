@@ -9,7 +9,8 @@
   align-content: start;
 }
 .paper-work h2,
-.paper-work h3 {
+.paper-work h3,
+.paper-value h2 {
   margin: 0;
 }
 .paper-work ul {
