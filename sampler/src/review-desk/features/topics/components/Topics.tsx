@@ -64,7 +64,7 @@ export default function Topics() {
         </span>
       ),
     },
-    { key: 'papers', header: 'Papers', sortable: true },
+    { key: 'papers', header: 'Papers', sortable: true, numeric: true },
     {
       key: 'updated',
       header: 'Updated',
