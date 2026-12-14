@@ -73,9 +73,14 @@ const open = async (
       return observe.call(this, el)
     }
   })
+  // The browser's own timers, kept for axe before the clock replaces them.
+  await page.context().addInitScript(() => {
+    ;(window as unknown as Held).heldTimers = { setTimeout, clearTimeout }
+  })
+  // Paused before the page loads, as the clock replays both in the document it loads.
   await page.clock.install({ time: 0 })
-  await render(page)
   await page.clock.pauseAt(1000)
+  await render(page)
   const box = page.locator('.mc-evidence-consensus')
   await box.waitFor({ state: 'attached' })
   return box
@@ -131,10 +136,26 @@ const inline = (box: Locator) =>
       .join(''),
   )
 
-/** Axe waits on timers, so the clock runs on while it does. */
+type Timers = Pick<typeof window, 'setTimeout' | 'clearTimeout'>
+/** The window, with the timers it is not using held aside. */
+type Held = Timers & { heldTimers: Timers }
+
+/** Axe waits on timers, so it runs on the browser's own; the clock stays paused. */
 const violations = async (page: Page) => {
-  await page.clock.resume()
-  return (await new AxeBuilder({ page }).analyze()).violations
+  // Puts the held timers in the window's place, and holds the window's.
+  const swap = () =>
+    page.evaluate(() => {
+      const w = window as unknown as Held
+      const { setTimeout, clearTimeout } = w
+      Object.assign(w, w.heldTimers)
+      w.heldTimers = { setTimeout, clearTimeout }
+    })
+  await swap()
+  try {
+    return (await new AxeBuilder({ page }).analyze()).violations
+  } finally {
+    await swap()
+  }
 }
 
 /** The driver reports on a box that starts in view as one that was never out of it, so a test that scrolls waits for the arm. */
