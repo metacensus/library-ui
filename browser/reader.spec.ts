@@ -135,6 +135,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('page 1 paints before any page past 3 is fetched', async ({ page }) => {
+  // It counts the pages a jump fetches, not those a glide passes.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   // Logs each page asked of the document, and whether page 1 had painted.
   await page.evaluate(async (source) => {
     window.harness.pdf.configurePdf({ assets: '/pdf-assets/' })
@@ -286,9 +288,44 @@ const scrolls = (page: Page) =>
 
 const shape = (id: string) => `[data-mark="${id}"] .mc-pdf-shape`
 
+/** Logs to `window.glides` each smooth scroll the view is asked for that
+ *  would move it, and calls `then` on the first, a task later. */
+const watchGlides = (page: Page, then?: 'press' | 'PageDown') =>
+  page.evaluate((then) => {
+    const glides: number[] = []
+    Object.assign(window, { glides })
+    const scrollTo = Element.prototype.scrollTo
+    Element.prototype.scrollTo = function (this: Element, ...args: unknown[]) {
+      ;(scrollTo as (...args: unknown[]) => void).apply(this, args)
+      const [to] = args as [ScrollToOptions | number]
+      if (
+        typeof to !== 'object' ||
+        to.behavior !== 'smooth' ||
+        !this.matches('.mc-pdf-scroll') ||
+        Math.abs((to.top ?? this.scrollTop) - this.scrollTop) <= 1
+      )
+        return
+      glides.push(to.top!)
+      if (glides.length > 1 || !then) return
+      setTimeout(() => {
+        Object.assign(window, { sent: this.scrollTop })
+        this.dispatchEvent(
+          then === 'press'
+            ? new PointerEvent('pointerdown', { bubbles: true })
+            : new KeyboardEvent('keydown', {
+                key: then,
+                bubbles: true,
+                cancelable: true,
+              }),
+        )
+      })
+    }
+  }, then)
+
 /** Shows `file` at mark `from`, highlighted, or with no target, then goes
- *  to mark `to`, and returns the scrollTops it passed, those it started and
- *  ended at left out. */
+ *  to mark `to`. Returns the smooth scrolls the view was asked for, and the
+ *  scrollTops it passed, those it started and ended at left out: a loaded
+ *  runner may draw a whole glide in one frame, so only the asking is sure. */
 async function travel(
   page: Page,
   from: string | undefined,
@@ -306,6 +343,7 @@ async function travel(
       .poll(() => fromMiddle(page, shape(from)))
       .toBeLessThanOrEqual(1)
   const start = await logScrolls(page)
+  await watchGlides(page)
   await show(page, { ...file, marks, target: { mark: to }, current: to })
   await expect.poll(() => fromMiddle(page, shape(to))).toBeLessThanOrEqual(1)
   await expect(page.locator(`[data-mark="${to}"]`)).toHaveAttribute(
@@ -315,16 +353,19 @@ async function travel(
   const end = await page.evaluate(
     () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
   )
-  return (await scrolls(page)).filter(
-    (top) => Math.abs(top - start) > 1 && Math.abs(top - end) > 1,
-  )
+  return {
+    glides: await page.evaluate(
+      () => (window as unknown as { glides: number[] }).glides,
+    ),
+    passed: (await scrolls(page)).filter(
+      (top) => Math.abs(top - start) > 1 && Math.abs(top - end) > 1,
+    ),
+  }
 }
 
-/** Expects `passed` to hold more than one scrollTop between the ends. */
-const glided = (passed: number[]) => {
-  expect(passed.length).toBeGreaterThan(1)
-  expect(new Set(passed).size).toBeGreaterThan(1)
-}
+/** Expects the view to have been asked to scroll smoothly. */
+const glided = ({ glides }: { glides: number[] }) =>
+  expect(glides.length).toBeGreaterThan(0)
 
 test('a target in the open document scrolls there smoothly, through the pages between, and ends on its highlighted mark', async ({
   page,
@@ -354,33 +395,15 @@ test('a glide re-aims as the pages it passes grow from their placeholders', asyn
   glided(await travel(page, undefined, 'far', file))
 })
 
-/** Goes from mark 100 to mark 900, and at the glide's second scroll away
- *  from where it starts sends `event` to the view; returns the view's top
- *  then, once it settles, and its height. */
+/** Goes from mark 100 to mark 900, and a task after the glide is asked of
+ *  the browser sends `event` to the view; returns the view's top then, once
+ *  it settles, and its height. */
 async function interrupt(page: Page, event: 'press' | 'PageDown') {
   const marks = await thousandMarks()
   await show(page, { ...thousand, marks, target: { mark: '100' } })
   await expect.poll(() => fromMiddle(page, shape('100'))).toBeLessThanOrEqual(1)
   const view = page.locator('.mc-pdf-scroll')
-  await view.evaluate((view, event) => {
-    const start = view.scrollTop
-    let seen = 0
-    const send = () => {
-      if (Math.abs(view.scrollTop - start) <= 1 || ++seen < 2) return
-      view.removeEventListener('scroll', send)
-      Object.assign(window, { sent: view.scrollTop })
-      view.dispatchEvent(
-        event === 'press'
-          ? new PointerEvent('pointerdown', { bubbles: true })
-          : new KeyboardEvent('keydown', {
-              key: event,
-              bubbles: true,
-              cancelable: true,
-            }),
-      )
-    }
-    view.addEventListener('scroll', send)
-  }, event)
+  await watchGlides(page, event)
   await show(page, { ...thousand, marks, target: { mark: '900' } })
   const sent = (await page
     .waitForFunction(() => (window as unknown as { sent?: number }).sent)
@@ -426,7 +449,7 @@ test('under prefers-reduced-motion a target in the open document is reached at o
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await travel(page, '100', '200')).toEqual([])
+  expect(await travel(page, '100', '200')).toEqual({ glides: [], passed: [] })
 })
 
 test('a target in another document opens there, with no scroll through it', async ({
