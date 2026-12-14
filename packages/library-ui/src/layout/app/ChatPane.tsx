@@ -38,14 +38,9 @@ type ChatPaneProps = {
 
 /** How far from the foot still counts as reading the newest entry. */
 const NEAR = 24
-/** The suggestions shown. */
 const SUGGESTED = 3
 
-/** A conversation pane: a header, a thread that follows its newest entry
- *  unless the reader scrolled up, up to three suggestions and a composer
- *  pinned to the foot. It fills its parent's height, `--mc-chat-pane-width`
- *  (400px) wide, and folds to a 48px rail. Folding focuses the rail's button;
- *  unfolding focuses the composer, its draft kept. */
+/** A conversation column: thread over composer, folding to a rail. */
 export function ChatPane({
   title,
   meta,
@@ -69,7 +64,7 @@ export function ChatPane({
   const headingId = useId()
   const thread = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
-  const rail = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLElement>(null)
   const following = useRef(true)
   const offset = useRef(0)
   const was = useRef(isFolded)
@@ -86,7 +81,7 @@ export function ChatPane({
   useEffect(() => {
     if (was.current === isFolded) return
     was.current = isFolded
-    if (isFolded) rail.current?.querySelector('button')?.focus()
+    if (isFolded) root.current?.querySelector('button')?.focus()
     else composer.current?.focus()
   }, [isFolded])
 
@@ -117,17 +112,16 @@ export function ChatPane({
   if (isFolded)
     return (
       <section
+        ref={root}
         aria-label={title}
         className={cn('mc-chat-pane mc-chat-pane-folded', className)}
       >
-        <div ref={rail} className="mc-chat-rail">
-          <IconButton
-            icon={<ChevronRightIcon />}
-            label={title}
-            variant="text"
-            onClick={() => fold(false)}
-          />
-        </div>
+        <IconButton
+          icon={<ChevronRightIcon />}
+          label={title}
+          variant="text"
+          onClick={() => fold(false)}
+        />
       </section>
     )
 

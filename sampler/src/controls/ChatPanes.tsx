@@ -8,8 +8,6 @@ const SUGGESTIONS = [
   'Draft a conclusion',
 ]
 
-/** A pane over a short thread: a member's question, the agent's answer, a
- *  block of its work and a block of code. Sending adds to the thread. */
 export default function ChatPanes() {
   const [sent, setSent] = useState<string[]>([])
   const [draft, setDraft] = useState('')

@@ -3,60 +3,85 @@ import { expect, test, type Page } from '@playwright/test'
 
 const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
 
-/** A ChatPane named "Agent", 30rem tall, over a thread, whose sends and
- *  suggestions it records on window. */
-const mount = (page: Page) =>
-  page.evaluate((suggestions) => {
-    const { ui, h, mount } = window.harness
-    const w = window as unknown as { sent: string[]; suggested: string[] }
-    w.sent = []
-    w.suggested = []
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Survey'),
+/** A ChatPane named "Agent", 30rem tall, over a thread and `lines` more
+ *  agent messages, whose sends and suggestions it records on window. */
+const mount = (page: Page, lines = 0) =>
+  page.evaluate(
+    ({ suggestions, lines }) => {
+      const { ui, h, mount } = window.harness
+      const w = window as unknown as { sent: string[]; suggested: string[] }
+      w.sent = []
+      w.suggested = []
+      return mount(
         h(
-          'div',
-          { style: { height: '30rem' } },
-          h(ui.ChatPane, {
-            title: 'Agent',
-            suggestions,
-            onSuggest: (t: string) => w.suggested.push(t),
-            onSend: (t: string) => w.sent.push(t),
-            children: [
-              h(ui.ChatMessage, {
-                key: 1,
-                from: 'member',
-                children: 'Which outcome?',
-              }),
-              h(ui.ChatMessage, {
-                key: 2,
-                from: 'agent',
-                children: 'Grade 2+ toxicity.',
-              }),
-              h(ui.ChatBlock, {
-                key: 3,
-                edge: 'agent',
-                title: 'Source',
-                children: 'Table 2.',
-              }),
-              h(ui.ChatBlock, {
-                key: 4,
-                edge: 'code',
-                children: h('code', null, 'select 1'),
-              }),
-            ],
-          }),
+          'main',
+          null,
+          h('h1', null, 'Survey'),
+          h(
+            'div',
+            { style: { height: '30rem' } },
+            h(ui.ChatPane, {
+              title: 'Agent',
+              suggestions,
+              onSuggest: (t: string) => w.suggested.push(t),
+              onSend: (t: string) => w.sent.push(t),
+              children: [
+                h(ui.ChatMessage, {
+                  key: 1,
+                  from: 'member',
+                  children: 'Which outcome?',
+                }),
+                h(ui.ChatMessage, {
+                  key: 2,
+                  from: 'agent',
+                  children: 'Grade 2+ toxicity.',
+                }),
+                h(ui.ChatBlock, {
+                  key: 3,
+                  edge: 'agent',
+                  title: 'Source',
+                  children: 'Table 2.',
+                }),
+                h(ui.ChatBlock, {
+                  key: 4,
+                  edge: 'code',
+                  children: h('code', null, 'select 1'),
+                }),
+                ...Array.from({ length: lines }, (_, i) =>
+                  h(ui.ChatMessage, {
+                    key: `line ${i}`,
+                    from: 'agent',
+                    children: `line ${i}`,
+                  }),
+                ),
+              ],
+            }),
+          ),
         ),
-      ),
-    )
-  }, SUGGESTIONS)
+      )
+    },
+    { suggestions: SUGGESTIONS, lines },
+  )
 
 const composer = (page: Page) =>
   page.getByRole('textbox', { name: 'Message the agent' })
 const rail = (page: Page) =>
   page.getByRole('button', { name: 'Agent', exact: true })
+
+const gap = (page: Page) =>
+  page
+    .getByRole('log')
+    .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)
+
+/** Scrolls the thread to its start, once the scroll has been heard. */
+const scrollToTop = (page: Page) =>
+  page.getByRole('log').evaluate(
+    (el) =>
+      new Promise<void>((done) => {
+        el.addEventListener('scroll', () => done(), { once: true })
+        el.scrollTop = 0
+      }),
+  )
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -120,80 +145,29 @@ test('the thread follows its newest entry until the reader scrolls up', async ({
       p.style.height = '40px'
       document.querySelector('[role=log]')!.append(p)
     }, text)
-  const gap = () =>
-    page
-      .getByRole('log')
-      .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)
   for (let i = 0; i < 12; i++) await add(`line ${i}`)
-  await expect.poll(gap).toBeLessThan(2)
-  await page.getByRole('log').evaluate(
-    (el) =>
-      new Promise<void>((done) => {
-        el.addEventListener('scroll', () => done(), { once: true })
-        el.scrollTop = 0
-      }),
-  )
-  await expect
-    .poll(() => page.getByRole('log').evaluate((el) => el.scrollTop))
-    .toBe(0)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await scrollToTop(page)
   await add('late')
-  expect(await gap()).toBeGreaterThan(100)
+  expect(await gap(page)).toBeGreaterThan(100)
 })
 
 test('the thread keeps its place across a fold: where the reader left it, or the foot', async ({
   page,
 }) => {
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Survey'),
-        h(
-          'div',
-          { style: { height: '20rem' } },
-          h(ui.ChatPane, {
-            title: 'Agent',
-            onSend: () => {},
-            children: Array.from({ length: 20 }, (_, i) =>
-              h(ui.ChatMessage, {
-                key: i,
-                from: 'agent',
-                children: `line ${i}`,
-              }),
-            ),
-          }),
-        ),
-      ),
-    )
-  })
-  const log = () => page.getByRole('log')
+  await mount(page, 20)
   const refold = async () => {
     await page.getByRole('button', { name: 'Fold Agent' }).click()
     await rail(page).click()
   }
-  await expect
-    .poll(() =>
-      log().evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight),
-    )
-    .toBeLessThan(2)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await refold()
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await scrollToTop(page)
   await refold()
   await expect
-    .poll(() =>
-      log().evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight),
-    )
-    .toBeLessThan(2)
-  await log().evaluate(
-    (el) =>
-      new Promise<void>((done) => {
-        el.addEventListener('scroll', () => done(), { once: true })
-        el.scrollTop = 0
-      }),
-  )
-  await expect.poll(() => log().evaluate((el) => el.scrollTop)).toBe(0)
-  await refold()
-  await expect.poll(() => log().evaluate((el) => el.scrollTop)).toBe(0)
+    .poll(() => page.getByRole('log').evaluate((el) => el.scrollTop))
+    .toBe(0)
 })
 
 for (const scheme of ['light', 'dark'] as const) {
