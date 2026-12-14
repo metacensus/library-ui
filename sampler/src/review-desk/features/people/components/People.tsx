@@ -25,7 +25,7 @@ function TopicRef({
     title: string
     stage: Stage
     led: boolean
-    invited: boolean
+    extracts: boolean
   }
 }) {
   const to = link(
@@ -40,9 +40,9 @@ function TopicRef({
       facts={[
         topic.led
           ? 'Leads this topic.'
-          : topic.invited
-            ? 'Invited to this topic.'
-            : 'Extracts here.',
+          : topic.extracts
+            ? 'Extracts here.'
+            : 'Invited to this topic.',
       ]}
     >
       {topic.title}

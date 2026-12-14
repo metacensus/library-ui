@@ -2,6 +2,12 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
 
+/** Compile-only: IconButton takes no `size`. */
+export function typeChecks(ui: typeof window.harness.ui) {
+  // @ts-expect-error IconButton has one size
+  ui.IconButton({ icon: null, label: 'Close', size: 'compact' })
+}
+
 /** Mounts a toggle, a text IconButton and a link, a click on the toggle
  *  mounting them again with it flipped. */
 const mount = (page: Page) =>

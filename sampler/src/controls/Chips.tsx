@@ -24,7 +24,7 @@ export function Removable() {
           </Chip>
         ))}
       </div>
-      <Button variant="secondary" onClick={() => setTerms([])}>
+      <Button variant="secondary" size="compact" onClick={() => setTerms([])}>
         Clear all
       </Button>
     </div>

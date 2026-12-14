@@ -38,7 +38,7 @@ export function Chip({
             onClick={(event) => {
               const controls = [
                 ...(event.currentTarget.parentElement?.parentElement?.querySelectorAll<HTMLElement>(
-                  '.mc-chip-remove',
+                  ':scope > .mc-chip > .mc-chip-remove',
                 ) ?? []),
               ]
               const at = controls.indexOf(event.currentTarget)

@@ -7,8 +7,8 @@ type MeterProps = Omit<
   'children' | 'role' | 'aria-label'
 > &
   (
-    | { label: ReactNode; 'aria-label'?: undefined }
-    | { label?: undefined; 'aria-label': string }
+    | { label: Exclude<ReactNode, null | undefined>; 'aria-label'?: undefined }
+    | { label?: null; 'aria-label': string }
   ) & {
     value: number
     /** Default 0. */
@@ -23,11 +23,13 @@ type MeterProps = Omit<
   }
 
 /** A value within a known range, such as a share of votes or progress toward
- *  a threshold, drawn as a bar. Never a task's progress, which is a
- *  `Stepper`, and never a value that changes the page, which is a control. */
+ *  a threshold, drawn as a bar. An ordered process is a `Stepper`, and a
+ *  value that changes the page is a control. */
 export function Meter({
   label,
   'aria-label': ariaLabel,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
   value,
   min = 0,
   max = 1,
@@ -43,10 +45,11 @@ export function Meter({
     throw new RangeError(`Meter value ${value} is not from ${min} to ${max}`)
   const share = (value - min) / (max - min)
   const text = valueText ?? `${Math.round(share * 100)}%`
+  const labelled = label != null
   return (
     <div className={cn('mc-meter', `mc-meter-${tone}`, className)} {...props}>
       <div className="mc-meter-head">
-        {label !== undefined && (
+        {labelled && (
           <span id={id} className="mc-meter-label">
             {label}
           </span>
@@ -57,8 +60,11 @@ export function Meter({
       </div>
       <div
         role="meter"
-        aria-labelledby={label !== undefined ? id : undefined}
+        aria-labelledby={
+          [labelled && id, labelledBy].filter(Boolean).join(' ') || undefined
+        }
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}

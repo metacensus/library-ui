@@ -23,7 +23,7 @@ export type ActorProps = {
 /** Decoration: the name beside it says who. */
 export function ActorMark({ actor }: { actor: Actor }) {
   return actor.kind === 'tool' ? (
-    <span className="mc-actor-mark" data-kind="tool" aria-hidden>
+    <span className="mc-actor-mark" aria-hidden>
       <ToolIcon />
     </span>
   ) : (

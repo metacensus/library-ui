@@ -199,7 +199,14 @@ test('a compact button is at least 24px in every variant, rings like the default
       return { width, height, font: getComputedStyle(el).fontSize }
     })
   const defaultBox = await box('primary default')
-  expect(defaultBox.height).toBeGreaterThan(32)
+  expect(
+    await page
+      .getByRole('button', { name: 'primary default', exact: true })
+      .evaluate((el) => {
+        const s = getComputedStyle(el)
+        return [s.paddingBlock, s.paddingInline, s.borderWidth, s.fontSize]
+      }),
+  ).toEqual(['8px', '16px', '1px', '16px'])
   for (const variant of variants) {
     const compact = await box(`${variant} compact`)
     expect(compact.width, variant).toBeGreaterThanOrEqual(24)
@@ -214,21 +221,19 @@ test('a compact button is at least 24px in every variant, rings like the default
   const link = await box('link compact', 'link')
   expect(link.height).toBeGreaterThanOrEqual(24)
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
-  await page.getByRole('link', { name: 'Before' }).focus()
-  for (const variant of variants) {
+  const focusRing = async (name: string) => {
     await page.keyboard.press(tab)
-    await expect(
-      page.getByRole('button', { name: `${variant} compact`, exact: true }),
-    ).toBeFocused()
-    const [style, width, colour, offset] = await page.evaluate(() => {
+    await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
+    return page.evaluate(() => {
       const s = getComputedStyle(document.activeElement!)
       return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset]
     })
-    expect([style, width, offset], variant).toEqual(['solid', '2px', '2px'])
-    // The accent ring, white on inverse as at the default size.
-    if (variant === 'inverse') expect(colour).toBe('rgb(255, 255, 255)')
-    else expect(colour, variant).not.toBe('rgb(255, 255, 255)')
-    await page.keyboard.press(tab)
+  }
+  await page.getByRole('link', { name: 'Before' }).focus()
+  for (const variant of variants) {
+    const compact = await focusRing(`${variant} compact`)
+    expect(compact, variant).toEqual(await focusRing(`${variant} default`))
+    expect(compact.slice(0, 2), variant).toEqual(['solid', '2px'])
   }
 })
 

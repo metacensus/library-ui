@@ -287,6 +287,40 @@ for (const width of ['50rem', '30rem']) {
   })
 }
 
+test('without endLabel the end pane is no region and no Tab stop, so Tab goes from the divider into it', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Task'),
+        h(
+          'div',
+          { style: { width: '50rem', height: '20rem' } },
+          h(ui.SplitView, {
+            start: h('p', null, 'Task'),
+            end: h(ui.Button, null, 'Inside the end'),
+            startLabel: 'The task',
+            storageKey: 'no-end-label',
+          }),
+        ),
+      ),
+    )
+  })
+  await expect(page.getByRole('region')).toHaveCount(1)
+  await expect(page.locator('.mc-split-pane[tabindex]')).toHaveCount(1)
+  await divider(page).focus()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(
+    page.getByRole('button', { name: 'Inside the end' }),
+  ).toBeFocused()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
+
 test('a full-width field and an edge-flush button keep their whole focus ring inside a pane, at a 12px root font', async ({
   page,
 }) => {

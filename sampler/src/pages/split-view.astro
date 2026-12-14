@@ -28,6 +28,19 @@ export const rule =
         10%), Home, End and Enter; a reload keeps the share.
       </p>
     </Example>
+    <Example id="no-end-label" title="No endLabel: an end of named panes">
+      <div class="frame">
+        <SplitViews
+          client:visible
+          startLabel="The work"
+          storageKey="sampler-split-view-nested"
+        />
+      </div>
+      <p class="note">
+        The end is a SplitView of its own, so it is no region and no Tab stop;
+        its panes are.
+      </p>
+    </Example>
     <Example id="default-share" title="A wider start, defaultShare 0.6">
       <div class="frame">
         <SplitViews
