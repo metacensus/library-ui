@@ -159,6 +159,25 @@ test.describe('when the server answers at once', () => {
     await expect(error).toHaveCount(0)
   })
 
+  test('a valid invite field being edited is not checked mid-word, only once it is left', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    const email = invite(page).getByLabel('Email')
+    await email.fill('iris@example.org')
+    await email.press('Tab')
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    await email.focus()
+    await email.press('End')
+    for (let i = 0; i < 'example.org'.length; i++)
+      await email.press('Backspace')
+    await expect(email).toHaveValue('iris@')
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    await email.press('Tab')
+    await expect(email).toHaveAttribute('aria-invalid', 'true')
+  })
+
   test('each invite label sits closer to its own field than to the one above', async ({
     page,
   }) => {

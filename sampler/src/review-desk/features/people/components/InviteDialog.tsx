@@ -13,7 +13,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useDeskForm } from '../../../form'
 import { invite } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { topicsQuery } from '../../topics/data/topics'
@@ -42,8 +42,7 @@ export default function InviteDialog({
     setValue,
     watch,
     formState: { errors },
-  } = useForm<Invite>({
-    mode: 'onTouched',
+  } = useDeskForm<Invite>({
     resolver: zodResolver(inviteSchema),
     defaultValues: EMPTY,
   })

@@ -10,8 +10,8 @@ import {
 import type { PdfAnchor } from '@metacensus/library-ui/pdf'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { useDeskForm } from '../../../form'
 import { FIELDS, type Paper, type Person } from '../../../server/model'
 import { extract } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
@@ -61,8 +61,7 @@ export default function ExtractForm({
     reset,
     setValue,
     formState: { errors },
-  } = useForm<Reading>({
-    mode: 'onTouched',
+  } = useDeskForm<Reading>({
     resolver: zodResolver(schema),
     defaultValues: { field: 'participants', value: '', page: '' },
   })

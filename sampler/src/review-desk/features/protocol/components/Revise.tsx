@@ -9,8 +9,9 @@ import {
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller } from 'react-hook-form'
 import { z } from 'zod'
+import { useDeskForm } from '../../../form'
 import { meQuery } from '../../../server/people'
 import { FIELDS, type Field as ReadField } from '../../../server/model'
 import { reviseProtocol } from '../../../server/rules'
@@ -52,9 +53,9 @@ export default function Revise({ current }: { current: Edition }) {
     handleSubmit,
     reset,
     setError,
+    recheck,
     formState: { errors },
-  } = useForm<Revision>({
-    mode: 'onTouched',
+  } = useDeskForm<Revision>({
     resolver: zodResolver(Revision),
     defaultValues: startingFrom(current),
   })
@@ -130,7 +131,10 @@ export default function Revise({ current }: { current: Edition }) {
                   label: FIELDS[value],
                 }))}
                 value={field.value}
-                onChange={field.onChange}
+                onChange={(fields) => {
+                  field.onChange(fields)
+                  recheck('fields')
+                }}
               />
             )}
           />
