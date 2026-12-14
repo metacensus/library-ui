@@ -12,7 +12,7 @@ test('/pdf-reader lists what Node located, the words OCR read, and both misses',
   const rows = located.locator('table.provenance tbody tr')
   const mark = (id: string) =>
     located.locator(`[data-mark="located:${id}"] .mc-pdf-shape`).first()
-  // The reader opens its document once it is in view, and is busy until then.
+  // The reader opens its document once it is in view.
   const opened = located.locator('.mc-pdf-reader[aria-busy="false"]')
   await located.scrollIntoViewIfNeeded()
 
