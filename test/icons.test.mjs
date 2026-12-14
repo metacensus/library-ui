@@ -119,17 +119,16 @@ test("no inline svg in package source but the glyphs, a PDF overlay, a chart leg
 
 /** Arrows, mathematical and misc arrows, geometric shapes, miscellaneous
  *  symbols and dingbats (which hold every check and cross), the multiplication
- *  sign and the n-ary times operator. */
-const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿]/u
-/** The single angle quotes and the minus sign, in every form. */
-const SPELLED = /[‹›−]/u
+ *  sign and the n-ary times operator, the single angle quotes and the minus
+ *  sign. */
+const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿‹›−]/u
 /** The source that reads these characters in a PDF's text, by path. */
 const READS_PDF_TEXT = [
   'library-ui/src/evidence/pdf/text.ts',
   'library-ui/src/evidence/pdf/locate.ts',
 ]
 
-/** The named HTML entities for characters in GLYPH and SPELLED. */
+/** The named HTML entities for characters in GLYPH. */
 const NAMED = {
   lsaquo: '‹',
   rsaquo: '›',
@@ -155,10 +154,8 @@ const NAMED = {
   cross: '✗',
 }
 
-const codePoint = (hex, fallback) => {
-  const code = parseInt(hex, 16)
-  return code <= 0x10ffff ? String.fromCodePoint(code) : fallback
-}
+const codePoint = (code, fallback) =>
+  code <= 0x10ffff ? String.fromCodePoint(code) : fallback
 
 /** The text with CSS escapes, JS escapes (`\u`, `\u{}`, `\x`) and HTML numeric
  *  and named entities decoded. */
@@ -166,15 +163,14 @@ const unescaped = (text) =>
   text
     .replace(
       /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([0-9a-f]{1,6})[ \t\r\n\f]?)/gi,
-      (all, a, b, c, d) => codePoint(a ?? b ?? c ?? d, all),
+      (all, a, b, c, d) => codePoint(parseInt(a ?? b ?? c ?? d, 16), all),
     )
     .replace(/&#(?:x([0-9a-f]+)|(\d+));?/gi, (all, hex, dec) =>
-      hex ? codePoint(hex, all) : codePoint(Number(dec).toString(16), all),
+      codePoint(hex ? parseInt(hex, 16) : Number(dec), all),
     )
     .replace(/&(\w+);/g, (all, name) => NAMED[name] ?? all)
 
-const glyphs = (text) =>
-  [...unescaped(text)].filter((c) => GLYPH.test(c) || SPELLED.test(c))
+const glyphs = (text) => [...unescaped(text)].filter((c) => GLYPH.test(c))
 
 test('glyphs finds a character used as an icon, spelled or escaped, and no other', () => {
   for (const c of ['→', '✓', '✕', '×', '◉', '⚙', '‹', '›', '−']) {
