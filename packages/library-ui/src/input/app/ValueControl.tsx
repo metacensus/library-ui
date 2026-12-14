@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components/Button'
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components/Popover'
 import { chevronDown as ChevronDownIcon } from '../../glyphs/icons/chevronDown.js'
 import { cn } from '../../ground/cn.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 import { panel } from './panel.js'
 
 type ValueControlProps = {
@@ -30,6 +31,7 @@ export function ValueControl({
   children,
   className,
 }: ValueControlProps) {
+  usePressableStyle()
   const said = useId()
   const proposed = proposal !== undefined
   const preview = proposed && previewing
