@@ -140,6 +140,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ToggleGroup: 'input',
   Tooltip: 'input',
   Combobox: 'input',
+  ValueControl: 'input',
 
   Card: 'containers',
   Chip: 'containers',

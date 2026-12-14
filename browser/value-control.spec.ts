@@ -1,0 +1,215 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { contrast, drawn } from './rules/contrast'
+
+type Props = { proposal?: string; previewing?: boolean }
+
+/** Mounts a ValueControl named Scope holding a paragraph. */
+const mount = (page: Page, props: Props = {}) =>
+  page.evaluate((props) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Study'),
+        h(ui.ValueControl, {
+          name: 'Scope',
+          value: 'Whole study',
+          ...props,
+          children: h('p', null, 'Pick a scope.'),
+        }),
+      ),
+    )
+  }, props)
+
+const trigger = (page: Page) => page.locator('.mc-value-control-trigger')
+const ring = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .querySelector('.mc-value-control-proposal')!
+      .getAnimations()
+      .map((a) => (a as CSSAnimation).animationName),
+  )
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('at rest it is named "name: value" and has no description', async ({
+  page,
+}) => {
+  await mount(page)
+  const button = page.getByRole('button', { name: 'Scope: Whole study' })
+  await expect(button).toHaveAccessibleDescription('')
+  await expect(page.locator('.mc-value-control-dot')).toHaveCount(0)
+  await expect(button.locator('svg')).toHaveAttribute('aria-hidden', 'true')
+})
+
+test('a proposal is described "Proposed: …" and marked by an 8px dot', async ({
+  page,
+}) => {
+  await mount(page, { proposal: 'Phase 2 only' })
+  const button = page.getByRole('button', { name: 'Scope: Whole study' })
+  await expect(button).toHaveAccessibleDescription('Proposed: Phase 2 only')
+  const dot = page.locator('.mc-value-control-dot')
+  const box = (await dot.boundingBox())!
+  expect(box.width).toBe(8)
+  expect(box.height).toBe(8)
+})
+
+test('previewing is named by the proposal and described "Proposed, was …", with the old value beneath', async ({
+  page,
+}) => {
+  await mount(page, { proposal: 'Phase 2 only', previewing: true })
+  const button = page.getByRole('button', { name: 'Scope: Phase 2 only' })
+  await expect(button).toHaveAccessibleDescription('Proposed, was Whole study')
+  await expect(page.locator('.mc-value-control-dot')).toHaveCount(0)
+  const was = page.locator('.mc-value-control-was')
+  await expect(was).toHaveText('was Whole study')
+  expect(await was.evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px')
+})
+
+test('a previewing flag without a proposal shows the value alone', async ({
+  page,
+}) => {
+  await mount(page, { previewing: true })
+  await expect(
+    page.getByRole('button', { name: 'Scope: Whole study' }),
+  ).toBeVisible()
+  await expect(page.locator('.mc-value-control-was')).toHaveCount(0)
+})
+
+test('the panel opens on a press and on Enter, and Escape returns focus', async ({
+  page,
+}) => {
+  await mount(page)
+  const button = trigger(page)
+  await expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await button.click()
+  await expect(page.getByRole('dialog', { name: 'Scope' })).toContainText(
+    'Pick a scope.',
+  )
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Scope' })).toBeVisible()
+})
+
+test('the ring pulses once each time previewing turns on', async ({ page }) => {
+  await mount(page, { proposal: 'Phase 2 only' })
+  expect(await ring(page)).toEqual([])
+  for (let turn = 0; turn < 2; turn++) {
+    await mount(page, { proposal: 'Phase 2 only', previewing: true })
+    expect(await ring(page)).toEqual(['mc-value-control-ring'])
+    const iterations = await page.evaluate(
+      () =>
+        document
+          .querySelector('.mc-value-control-proposal')!
+          .getAnimations()[0]!
+          .effect!.getComputedTiming().iterations,
+    )
+    expect(iterations).toBe(1)
+    await mount(page, { proposal: 'Phase 2 only' })
+    expect(await ring(page)).toEqual([])
+  }
+})
+
+test('under reduced motion the ring does not run, and nor does it under .still', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await mount(page, { proposal: 'Phase 2 only', previewing: true })
+  expect(await ring(page)).toEqual([])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await mount(page, { proposal: 'Phase 2 only', previewing: true })
+  expect(await ring(page)).toEqual(['mc-value-control-ring'])
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  expect(await ring(page)).toEqual([])
+})
+
+test('the trigger is as wide at rest, proposed and previewing, and as tall at rest and proposed', async ({
+  page,
+}) => {
+  const sizes = []
+  for (const props of [
+    {},
+    { proposal: 'A far longer proposed value than the old one' },
+    {
+      proposal: 'A far longer proposed value than the old one',
+      previewing: true,
+    },
+  ] as Props[]) {
+    await mount(page, props)
+    const box = (await trigger(page).boundingBox())!
+    sizes.push([Math.round(box.width), Math.round(box.height)])
+  }
+  expect(sizes[1]![0]).toBe(sizes[2]![0])
+  expect(sizes[1]![1]).toBe(sizes[0]![1])
+  const short = []
+  for (const props of [
+    { proposal: 'No' },
+    { proposal: 'No', previewing: true },
+  ] as Props[]) {
+    await mount(page, props)
+    short.push(Math.round((await trigger(page).boundingBox())!.width))
+  }
+  expect(short[0]).toBe(short[1])
+})
+
+test('in light and dark, the proposed fill holds 4.5:1 for its ink and 3:1 against the ground', async ({
+  page,
+}) => {
+  await mount(page, { proposal: 'Phase 2 only', previewing: true })
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const proposal = page.locator('.mc-value-control-proposal')
+    const [fill, ink, ground] = await drawn(proposal, [
+      'background-color',
+      'color',
+      'var(--mc-ground)',
+    ])
+    expect(contrast(ink!, fill!), scheme).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(fill!, ground!), scheme).toBeGreaterThanOrEqual(3)
+  }
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`axe finds nothing in ${scheme}, at rest, proposed, previewing and open`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    for (const props of [
+      {},
+      { proposal: 'Phase 2 only' },
+      { proposal: 'Phase 2 only', previewing: true },
+    ] as Props[]) {
+      await mount(page, props)
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+        JSON.stringify(props),
+      ).toEqual([])
+    }
+    await trigger(page).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+      'open',
+    ).toEqual([])
+  })
+}
