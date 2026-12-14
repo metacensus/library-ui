@@ -144,6 +144,21 @@ test.describe('when the server answers at once', () => {
     await expectAccessible(page)
   })
 
+  test('an invite field is checked when it is left, not while it is typed into, and clears once fixed', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    const email = invite(page).getByLabel('Email')
+    const error = invite(page).getByText(/Enter an email address/)
+    await email.pressSequentially('iris')
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    await email.press('Tab')
+    await expect(error).toBeVisible()
+    await email.pressSequentially('@example.org')
+    await expect(error).toHaveCount(0)
+  })
+
   test('each invite label sits closer to its own field than to the one above', async ({
     page,
   }) => {

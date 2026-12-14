@@ -54,6 +54,7 @@ export default function Revise({ current }: { current: Edition }) {
     setError,
     formState: { errors },
   } = useForm<Revision>({
+    mode: 'onTouched',
     resolver: zodResolver(Revision),
     defaultValues: startingFrom(current),
   })

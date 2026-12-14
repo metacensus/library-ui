@@ -62,6 +62,7 @@ export default function ExtractForm({
     setValue,
     formState: { errors },
   } = useForm<Reading>({
+    mode: 'onTouched',
     resolver: zodResolver(schema),
     defaultValues: { field: 'participants', value: '', page: '' },
   })

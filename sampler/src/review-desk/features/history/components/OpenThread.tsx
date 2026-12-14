@@ -30,7 +30,10 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<Opening>({ resolver: zodResolver(Opening) })
+  } = useForm<Opening>({
+    mode: 'onTouched',
+    resolver: zodResolver(Opening),
+  })
 
   const submit = handleSubmit(async ({ about, body }) => {
     try {

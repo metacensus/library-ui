@@ -43,6 +43,7 @@ export default function InviteDialog({
     watch,
     formState: { errors },
   } = useForm<Invite>({
+    mode: 'onTouched',
     resolver: zodResolver(inviteSchema),
     defaultValues: EMPTY,
   })
