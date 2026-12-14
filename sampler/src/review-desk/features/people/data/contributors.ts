@@ -15,9 +15,10 @@ const workOf = (db: Db, person: Person) =>
           x.by === person.id &&
           db.papers.find((p) => p.id === x.paper)!.topic === topic.id,
       ),
-      invited: person.topics?.includes(topic.id) ?? false,
     }))
-    .filter((work) => work.led || work.extracts || work.invited)
+    .filter(
+      (work) => work.led || work.extracts || person.topics?.includes(work.id),
+    )
 
 export type Contributor = Person & { work: ReturnType<typeof workOf> }
 

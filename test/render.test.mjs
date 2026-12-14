@@ -869,6 +869,10 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
     mark({ image: '/ada.webp' }),
     />AL<span class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"><\/span>/,
   )
+  assert.match(
+    mark({ image: '/a"b\\c\nd.webp' }),
+    /style="background-image:url\(&quot;\/a\\22 b\\5c c\\a d\.webp&quot;\)"/,
+  )
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 

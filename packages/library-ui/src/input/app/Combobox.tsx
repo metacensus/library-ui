@@ -74,12 +74,8 @@ export function Combobox<T, K extends string = string>({
 }: ComboboxProps<T, K>) {
   const control = useControl(props)
   const labelId = useLabelId()
-  // A modal `<dialog>` sits in the top layer, above anything portalled to the
-  // body and with the rest inert, and clips what overflows it. So inside one
-  // the list portals into a layer in it, an empty box at the viewport's
-  // corner that shows in the top layer while the list is open. React Aria
-  // places the list within that box, which every engine reports as the
-  // list's offset parent.
+  // Inside a modal <dialog> the list portals into a layer in it, so it shows
+  // in the top layer; React Aria places it from that layer's offset parent.
   const [inDialog, setInDialog] = useState(false)
   const [layer, setLayer] = useState<HTMLDivElement | null>(null)
   const place = useCallback(

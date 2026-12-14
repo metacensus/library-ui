@@ -101,7 +101,6 @@ export function Label({
   const field = useContext(FieldContext)
   return (
     <label
-      // Inside a Field, its id is the one the control is named by.
       id={field?.labelId ?? id}
       className={cn('mc-label', className)}
       htmlFor={props.htmlFor ?? field?.id}

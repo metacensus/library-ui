@@ -26,7 +26,6 @@ function TopicRef({
     stage: Stage
     led: boolean
     extracts: boolean
-    invited: boolean
   }
 }) {
   const to = link(

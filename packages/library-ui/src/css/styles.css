@@ -1788,7 +1788,7 @@
     font-weight: 600;
   }
 
-  /* Dialog: the native modal, centred by auto margins that outlast a reset. */
+  /* Dialog: the native modal, centred by auto margins, which a margin reset would zero. */
   .mc-dialog {
     margin: auto;
     display: flex;
