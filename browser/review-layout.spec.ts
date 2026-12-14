@@ -3,6 +3,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
+import type { PdfAnchor } from '@metacensus/library-ui/pdf'
+import {
+  isQuote,
+  quadsOf,
+} from '../packages/library-ui/src/evidence/pdf/geometry.js'
 import { annotation, corpus, sha256 } from './targets.js'
 import {
   answering,
@@ -105,6 +110,9 @@ declare global {
   interface Window {
     /** What `onLanded` was told since the last `show`. */
     landings: object[]
+    /** What `onSelect` was told since the last `show`, given `selects`, but
+     *  one `again`. */
+    selections: (PdfAnchor | null)[]
   }
 }
 
@@ -122,6 +130,7 @@ async function show(
     again = false,
     typed = false,
     aside = false,
+    selects = false,
   } = {} as {
     width?: number
     height?: number
@@ -133,10 +142,12 @@ async function show(
     typed?: boolean
     /** Adds an aside saying the landing open, over lines enough to scroll. */
     aside?: boolean
+    /** Logs `onSelect` to `window.selections`. */
+    selects?: boolean
   },
 ) {
   await page.evaluate(
-    ({ evidence, width, height, props, key, typed, aside }) => {
+    ({ evidence, width, height, props, key, again, typed, aside, selects }) => {
       const { pdf, ui, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       document.body.style.background = 'var(--mc-ground)'
@@ -151,6 +162,10 @@ async function show(
         ),
       )
       const landings: object[] = (window.landings = [])
+      if (!again) window.selections = []
+      const selections = selects && {
+        onSelect: (anchor: PdfAnchor | null) => window.selections.push(anchor),
+      }
       const asides: object = aside
         ? {
             asideLabel: 'The aside',
@@ -197,6 +212,7 @@ async function show(
             ),
             onLanded: (landing: object) => landings.push(landing),
             ...asides,
+            ...selections,
             ...props,
           }),
         ),
@@ -208,8 +224,10 @@ async function show(
       height,
       props,
       key: again ? mounts : ++mounts,
+      again,
       typed,
       aside,
+      selects,
     },
   )
 }
@@ -227,6 +245,66 @@ const steps = (page: Page) => page.locator('.mc-review-head')
 const position = (page: Page) => page.locator('.mc-review-position')
 const mark = (page: Page, id: string) => page.locator(`[data-mark="${id}"]`)
 const scroller = (page: Page) => page.locator('.mc-pdf-scroll')
+
+/** The first `n` anchors `onSelect` was given, once there are `n`. */
+async function selected(page: Page, n: number) {
+  const handle = await page.waitForFunction(
+    (n) => window.selections.length >= n && window.selections,
+    n,
+  )
+  return (await handle.jsonValue()) as (PdfAnchor | null)[]
+}
+
+/** Lets a selection settle: what it gives is given by then. */
+const settle = (page: Page) =>
+  page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)))
+
+/** Selects `text` where `within` first says it: by dragging over it, from
+ *  just before its first character to just after its last, or else by the
+ *  selection's own methods. */
+async function select(
+  page: Page,
+  text: string,
+  { within = '.mc-pdf-text > span', drag = false } = {},
+) {
+  const found = await page.waitForFunction(
+    ({ text, within, drag }) => {
+      const element = Array.from(document.querySelectorAll(within)).find((e) =>
+        e.textContent!.includes(text),
+      )
+      if (!element) return
+      const node = document
+        .createTreeWalker(element, NodeFilter.SHOW_TEXT)
+        .nextNode()!
+      const at = node.textContent!.indexOf(text)
+      if (!drag) {
+        getSelection()!.setBaseAndExtent(node, at, node, at + text.length)
+        return {}
+      }
+      const centre = (i: number) => {
+        const range = document.createRange()
+        range.setStart(node, at + i)
+        range.setEnd(node, at + i + 1)
+        const { left, top, width, height } = range.getBoundingClientRect()
+        return [left + width / 2, top + height / 2] as const
+      }
+      const [x0, y] = centre(0)
+      const [x1] = centre(text.length - 1)
+      const pitch = (0.4 * (x1 - x0)) / (text.length - 1)
+      return { from: [x0 - pitch, y], to: [x1 + pitch, y] }
+    },
+    { text, within, drag },
+  )
+  const { from, to } = (await found.jsonValue()) as {
+    from?: [number, number]
+    to?: [number, number]
+  }
+  if (!from || !to) return
+  await page.mouse.move(...from)
+  await page.mouse.down()
+  await page.mouse.move(...to, { steps: 4 })
+  await page.mouse.up()
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -648,6 +726,49 @@ test.describe('with an aside', () => {
   })
 })
 
+test.describe('onSelect', () => {
+  test('a selection in the paper gives an anchor of the paper shown, its quads on its page and its words, and null once collapsed', async ({
+    page,
+  }) => {
+    await show(page, { selects: true })
+    const [target] = one.targets
+    await select(page, target!.text, { drag: true })
+    const [anchor] = await selected(page, 1)
+    expect(anchor!.body).toBeUndefined()
+    expect(anchor!.target.source.sha256).toBe(one.sha256)
+    expect(new Set(quadsOf(anchor!).map((q) => q.page))).toEqual(
+      new Set([target!.page]),
+    )
+    expect(anchor!.target.selector.find(isQuote)?.exact).toBe(target!.text)
+    await page.mouse.click(1, 1)
+    expect(await selected(page, 2)).toEqual([anchor, null])
+  })
+
+  test('a selection in the strip gives nothing', async ({ page }) => {
+    await show(page, { selects: true })
+    await select(page, 'underlined reference', { within: '.mc-review-strip p' })
+    await settle(page)
+    expect(await page.evaluate(() => getSelection()!.toString())).toBe(
+      'underlined reference',
+    )
+    expect(await page.evaluate(() => window.selections)).toEqual([])
+    await select(page, one.targets[0]!.text)
+    const [anchor] = await selected(page, 1)
+    expect(anchor!.target.source.sha256).toBe(one.sha256)
+  })
+
+  test('switching onto another paper gives null', async ({ page }) => {
+    await show(page, { selects: true, props: { open: 'many' } })
+    await expect(mark(page, 'a1')).toBeInViewport()
+    await select(page, one.targets[0]!.text)
+    await selected(page, 1)
+    await show(page, { selects: true, props: { open: 'moves' }, again: true })
+    await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
+    await settle(page)
+    expect((await selected(page, 2)).slice(1)).toEqual([null])
+  })
+})
+
 test.describe('at 375px', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
@@ -681,6 +802,21 @@ test.describe('at 375px', () => {
       )
       await expect(opener).toBeFocused()
     }
+  })
+
+  test('closing the Drawer gives null for a selection in its paper', async ({
+    page,
+  }) => {
+    await show(page, { width: 343, height: 600, selects: true })
+    await ref(page, 'three places').click()
+    await expect(drawer(page)).toBeVisible()
+    await expect(mark(page, 'a1')).toBeInViewport()
+    await select(page, one.targets[0]!.text)
+    await selected(page, 1)
+    await page.keyboard.press('Escape')
+    await expect(drawer(page)).toBeHidden()
+    await settle(page)
+    expect((await selected(page, 2)).slice(1)).toEqual([null])
   })
 
   test('the page does not scroll sideways, the Drawer shut or open', async ({

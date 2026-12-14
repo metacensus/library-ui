@@ -7,8 +7,9 @@ import {
   Select,
   StatusLine,
 } from '@metacensus/library-ui'
+import type { PdfAnchor } from '@metacensus/library-ui/pdf'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { FIELDS, type Paper, type Person } from '../../../server/model'
@@ -25,20 +26,40 @@ const schema = z.object({
 })
 type Reading = z.infer<typeof schema>
 
-/** Records one value read from the paper, by the person using the app. */
+type Selector = PdfAnchor['target']['selector'][number]
+const of =
+  <T extends string>(type: T) =>
+  (s: Selector): s is Extract<Selector, { type: T }> =>
+    s.type === type
+
+/** The page a passage starts on, and its words. */
+function passageOf({ target: { selector } }: PdfAnchor) {
+  return {
+    page: selector.find(of('PdfQuadSelector'))?.quads[0]?.page ?? 1,
+    words: selector.find(of('TextQuoteSelector'))?.exact ?? '',
+  }
+}
+
+/** Records one value read from the paper, by the person using the app, at
+ *  the passage selected in the paper when it is cited. */
 export default function ExtractForm({
   paper,
   me,
+  selection,
 }: {
   paper: Paper['id']
   me: Person['id']
+  /** What is selected in the paper now. */
+  selection: PdfAnchor | null
 }) {
   const write = useWrite(extract)
   const sending = useRef(false)
+  const [cited, setCited] = useState<PdfAnchor>()
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<Reading>({
     resolver: zodResolver(schema),
@@ -54,10 +75,12 @@ export default function ExtractForm({
         field,
         value,
         ...(page && { page: Number(page) }),
+        ...(cited && { anchor: cited }),
         by: me,
         at: new Date().toISOString(),
       })
       reset({ field, value: '', page: '' })
+      setCited(undefined)
     } catch {
       // Shown below.
     } finally {
@@ -90,8 +113,41 @@ export default function ExtractForm({
         </Field>
         <Field error={errors.page?.message}>
           <Label>Page (optional)</Label>
-          <Input inputMode="numeric" autoComplete="off" {...register('page')} />
+          <Input
+            inputMode="numeric"
+            autoComplete="off"
+            {...register('page', {
+              // A page typed over the cited one leaves the passage.
+              onChange: (event) =>
+                cited &&
+                event.target.value !== String(passageOf(cited).page) &&
+                setCited(undefined),
+            })}
+          />
         </Field>
+        <div className="paper-cite">
+          <Button
+            variant="secondary"
+            size="compact"
+            disabled={!selection}
+            // Pressed, it keeps the selection it cites.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (!selection) return
+              setCited(selection)
+              setValue('page', String(passageOf(selection).page), {
+                shouldValidate: true,
+              })
+            }}
+          >
+            Cite the selection
+          </Button>
+          <p>
+            {cited
+              ? `Cites “${passageOf(cited).words}”`
+              : 'Select the value in the paper to cite where it says so.'}
+          </p>
+        </div>
         <div>
           <Button type="submit">Record value</Button>
         </div>

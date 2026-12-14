@@ -5,7 +5,7 @@ import {
   type Evidence,
   type Resolution,
 } from '@metacensus/library-ui'
-import { ReviewLayout } from '@metacensus/library-ui/pdf'
+import { ReviewLayout, type PdfAnchor } from '@metacensus/library-ui/pdf'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
@@ -24,8 +24,9 @@ import Values from './Values'
 const route = getRouteApi('/topics/$topic/papers/$paper')
 
 /** A paper's PDF beside what is read from it: the values with where each
- *  lands, the disagreements between readers, and a form to read another; and
- *  after the paper, the record of the value open. */
+ *  lands, the disagreements between readers, and a form to read another,
+ *  citing what is selected in the paper; and after the paper, the record of
+ *  the value open. */
 export default function Paper() {
   const params = route.useParams()
   const trail = useTopicTrail(params.topic)
@@ -45,6 +46,7 @@ export default function Paper() {
   }>({ landed: {} })
   const kept = (of: typeof found) => (of.evidence === evidence ? of.landed : {})
   const landed = kept(found)
+  const [selection, setSelection] = useState<PdfAnchor | null>(null)
 
   // Its loader has all three first, so this shows only while they reload.
   if (!data || !me || !people || !evidence) {
@@ -80,6 +82,7 @@ export default function Paper() {
             people={people}
           />
         )}
+        onSelect={setSelection}
         onLanded={({ place, resolution }) =>
           setFound((was) => {
             const now = kept(was)
@@ -107,7 +110,7 @@ export default function Paper() {
             settled={settled.length > 0}
           />
           {topic.stage === 'extracting' ? (
-            <ExtractForm paper={paper.id} me={me.id} />
+            <ExtractForm paper={paper.id} me={me.id} selection={selection} />
           ) : (
             <p>Values are read while a topic is extracting.</p>
           )}

@@ -1,6 +1,6 @@
 import type { Source } from '@metacensus/library-ui'
 import type { PdfAnchor } from '@metacensus/library-ui/pdf'
-import type { Paper } from './model'
+import type { Extraction, Paper } from './model'
 
 /** What the sampler's generator writes beside a PDF, `<file>.json`: its hash,
  *  and each phrase it placed, by key. Only the evidence paper has one. */
@@ -21,6 +21,17 @@ type Manifest = {
 /** A paper's PDF as a reader opens it, and the anchors an extraction's
  *  `anchor` names. */
 type PaperFile = { source: Source; anchors: Record<string, PdfAnchor> }
+
+/** The anchor a read cites, under the key its place goes by: the anchor's
+ *  key beside the file, or the read's id for a passage it holds itself. */
+export function citedAnchor(
+  { id, anchor }: Extraction,
+  { anchors }: PaperFile,
+): { key: string; anchor: PdfAnchor } | undefined {
+  if (typeof anchor === 'object') return { key: id, anchor }
+  const named = anchor === undefined ? undefined : anchors[anchor]
+  return named && { key: anchor!, anchor: named }
+}
 
 const got = async (url: string) => {
   const response = await fetch(url)

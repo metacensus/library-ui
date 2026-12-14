@@ -10,6 +10,7 @@ import {
 import {
   configurePdf,
   ReviewLayout,
+  type PdfAnchor,
   type ReviewAside,
 } from '@metacensus/library-ui/pdf'
 import { papers } from '../pdf/papers'
@@ -75,11 +76,27 @@ const details =
     )
   }
 
+type Selector = PdfAnchor['target']['selector'][number]
+const of =
+  <T extends string>(type: T) =>
+  (s: Selector): s is Extract<Selector, { type: T }> =>
+    s.type === type
+
+/** A selection's words and the page it starts on. */
+function saidOf(anchor: PdfAnchor | null) {
+  if (!anchor) return 'none'
+  const { selector } = anchor.target
+  const page = selector.find(of('PdfQuadSelector'))?.quads[0]?.page
+  const words = selector.find(of('TextQuoteSelector'))?.exact
+  return `“${words}”, page ${page}`
+}
+
 /** A short review of the sample paper, in a layout, with the open subject's
  *  details beside the paper. */
 export default function ReviewSampler() {
   const evidence = useMemo(reviewEvidence, [])
   const [landing, setLanding] = useState('')
+  const [selection, setSelection] = useState<PdfAnchor | null>(null)
   const ref = (subject: string) => (
     <SourceRef evidence={evidence} subject={subject}>
       {evidence.subjects.find((s) => s.id === subject)!.text}
@@ -96,11 +113,13 @@ export default function ReviewSampler() {
       onLanded={({ place, resolution }) =>
         setLanding(`${place}: ${resolution}`)
       }
+      onSelect={setSelection}
     >
       <div className="review-work">
         <Label htmlFor="review-note">Note</Label>
         <Input id="review-note" />
         <p>Where the reader found the last place shown: {landing || 'none'}</p>
+        <p>Selected in the paper: {saidOf(selection)}</p>
         <p>{ref('claim-risk')}</p>
         <p>{ref('claim-tumour')}</p>
         <p>{ref('claim-followup')}</p>

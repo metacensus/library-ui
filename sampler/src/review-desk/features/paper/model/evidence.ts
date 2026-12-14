@@ -1,5 +1,5 @@
 import type { Evidence, Link, Place, Subject } from '@metacensus/library-ui'
-import type { paperFile } from '../../../server'
+import { citedAnchor, type paperFile } from '../../../server'
 import { FIELDS, type Extraction, type Person } from '../../../server/model'
 import { nameOf } from '../../../server/people'
 
@@ -7,9 +7,11 @@ type PaperFile = NonNullable<Awaited<ReturnType<typeof paperFile>>>
 
 /** Where a read says its value is: its anchor, else its page, else nowhere.
  *  Reads at one place share it, so the place knows what else cites it. */
-function placeOf(read: Extraction, { source, anchors }: PaperFile) {
-  const anchor = read.anchor === undefined ? undefined : anchors[read.anchor]
-  if (anchor) return { id: read.anchor!, source: source.sha256, anchor }
+function placeOf(read: Extraction, file: PaperFile) {
+  const { source } = file
+  const cited = citedAnchor(read, file)
+  if (cited)
+    return { id: cited.key, source: source.sha256, anchor: cited.anchor }
   if (read.page !== undefined)
     return { id: `page-${read.page}`, source: source.sha256, page: read.page }
 }

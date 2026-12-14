@@ -1,4 +1,5 @@
 import type { ContributorFlavor, Tone } from '@metacensus/library-ui'
+import type { PdfAnchor } from '@metacensus/library-ui/pdf'
 
 // Everything Review desk holds, as the fake server keeps it in sessionStorage.
 // A record names another by its id; times are ISO instants.
@@ -68,8 +69,9 @@ export type Extraction = Stamp & {
   field: Field
   /** As the paper prints it: '1,284', '2.9'. */
   value: string
-  /** A key of the anchors beside the paper's file, where it says so. */
-  anchor?: string
+  /** Where it says so: a key of the anchors beside the paper's file, or the
+   *  passage the extractor selected in it. */
+  anchor?: string | PdfAnchor
   /** Where it says so, when no anchor holds the place. */
   page?: number
 }

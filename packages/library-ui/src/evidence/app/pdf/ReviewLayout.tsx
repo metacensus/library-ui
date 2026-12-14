@@ -21,7 +21,7 @@ import {
   useLanded,
   useNarrow,
 } from './pane.js'
-import type { PdfMark } from './index.js'
+import type { PdfAnchor, PdfMark } from './index.js'
 
 /** Where the reader found a place of the subject open. */
 export type ReviewLanding = {
@@ -50,6 +50,10 @@ type ReviewLayoutProps = SourceRefWords & {
    *  whose paper cannot be read is not reported: the list keeps the declared
    *  one. */
   onLanded?: (landing: ReviewLanding) => void
+  /** As PdfReader's: a text selection in the paper shown, once ended, as an
+   *  anchor with no body; its target.source.sha256 names that paper. null
+   *  once it is gone, including when the paper switches or closes. */
+  onSelect?: (anchor: PdfAnchor | null) => void
   /** On its root, to size it. */
   className?: string
   /** The paper pane's name, and its Drawer's. */
@@ -90,6 +94,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
     open,
     onOpenChange,
     onLanded,
+    onSelect,
     className,
     paperLabel = 'The paper',
     hintLabel = 'Open an underlined reference to see where the paper says it.',
@@ -251,6 +256,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
         current={current?.id}
         target={target}
         jump={jump}
+        onSelect={onSelect}
         noPaperLabel={noPaperLabel}
       />
     </div>
