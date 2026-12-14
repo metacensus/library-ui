@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { cn } from '../../../ground/cn.js'
-import { stillNow } from '../../../ground/app/display.js'
+import { stillNow } from '../../../ground/still.js'
 import type { PdfAnchor } from '../../pdf/anchor.js'
 import { pageTexts } from '../../pdf/text.js'
 import { open } from './document.js'
@@ -77,15 +77,12 @@ type Goal = {
   glides?: boolean
 }
 
-/** A smooth scroll under way: the place it ends at, the offset last asked
- *  of the browser for it, and how far off that it was when asked and at
- *  its closest since. */
-type Glide = {
-  place: Place
-  to?: { left: number; top: number }
-  from?: number
-  least?: number
-}
+/** A glide: the place it ends at, and once asked of the browser, its run. */
+type Glide = { place: Place; run?: Run }
+
+/** The offset a smooth scroll was asked for, and how far off it the view
+ *  was when asked and at its closest since. */
+type Run = { to: { left: number; top: number }; from: number; least: number }
 
 type Match = { page: number; anchor: PdfAnchor }
 
@@ -130,15 +127,16 @@ export function PdfReader({
     undefined,
   )
   const glide = useRef<Glide | undefined>(undefined)
-  // The document a target was last gone to in; a target in another opens there.
+  // The document whose targets glide: a target it loaded with opens there,
+  // and any given it later glides.
   const opened = useRef<Loaded | undefined>(undefined)
 
   const failOpen = (error: unknown) => loaded?.live() && fail(error)
 
-  // Ends a glide. One under way stops where it is, which in Firefox only a
-  // smooth scroll to where it is does.
+  // Ends a glide. One under way stops where it is: a smooth scroll to the
+  // offset it is at is the one stop all three engines honour.
   const stop = () => {
-    if (glide.current?.to && box)
+    if (glide.current?.run && box)
       box.scrollTo({ ...offset(box), behavior: 'smooth' })
     glide.current = undefined
   }
@@ -198,6 +196,8 @@ export function PdfReader({
   >(undefined)
   // A new place supersedes a jump still waiting for its page.
   const capture = (at?: number) => {
+    // A document closing still has its pages in the DOM, and a place on them
+    // would outlive them.
     if (!box || !loaded || !now.current.scale) return
     place.current = placeOf(box, now.current.scale, at)
     scrolledTo.current = { top: box.scrollTop, left: box.scrollLeft }
@@ -260,11 +260,12 @@ export function PdfReader({
     target && 'page' in target
       ? target.page
       : firstPage(drawn?.find(({ id }) => id === mark))
+  const targeted = Boolean(target)
   useEffect(() => {
-    if (!loaded || !to) return
-    go(to, mark, undefined, opened.current === loaded)
-    opened.current = loaded
-  }, [loaded, mark, to, jump])
+    if (!loaded) return
+    if (to) go(to, mark, undefined, opened.current === loaded)
+    if (to || !targeted) opened.current = loaded
+  }, [loaded, mark, to, jump, targeted])
 
   // Ahead of the effect below, which marks its goal reached.
   const roving = useRoving(
@@ -311,8 +312,8 @@ export function PdfReader({
       const to = spot(box, glided.place, scale)
       const gap = apart(offset(box), to)
       if (gap < 1) landed()
-      else if (stopped || !glided.to || apart(glided.to, to) >= 0.5) {
-        Object.assign(glided, { to, from: gap, least: gap })
+      else if (stopped || !glided.run || apart(glided.run.to, to) >= 0.5) {
+        glided.run = { to, from: gap, least: gap }
         box.scrollTo({ ...to, behavior: 'smooth' })
       }
     }
@@ -323,15 +324,15 @@ export function PdfReader({
   const scrolled = () => {
     if (!box || !scale || gesture.current) return
     follow()
-    const glided = glide.current
-    if (glided?.to) {
-      const gap = apart(offset(box), glided.to)
+    const run = glide.current?.run
+    if (run) {
+      const gap = apart(offset(box), run.to)
       // A browser may land a smooth scroll on a whole px.
       if (gap < 1) landed()
       // Once it has closed in, a scroll away from the end is another's, and
       // the glide stops for it.
-      else if (glided.least! < glided.from! && gap > glided.least! + 1) stop()
-      else glided.least = Math.min(glided.least!, gap)
+      else if (run.least < run.from && gap > run.least + 1) stop()
+      else run.least = Math.min(run.least, gap)
     }
     setShown(pageAt(box, box.clientHeight / 2))
   }
@@ -427,14 +428,20 @@ export function PdfReader({
     setZoom(within(to))
   }
 
-  // A person's own scroll or press ends a glide where it is.
+  // A person's press or key ends a glide where it is. Their wheel or touch
+  // ends the browser's scroll itself, so only the glide is dropped.
   useEffect(() => {
     if (!box) return
-    const halt = () => (glide.current = undefined)
-    const takes = ['wheel', 'touchstart', 'pointerdown', 'keydown']
-    for (const type of takes) box.addEventListener(type, halt)
+    // A ctrl+wheel is a zoom, which stops the glide itself.
+    const drop = (event: Event) =>
+      (event as WheelEvent).ctrlKey || (glide.current = undefined)
+    const presses = ['pointerdown', 'keydown']
+    const scrolls = ['wheel', 'touchstart']
+    for (const type of presses) box.addEventListener(type, stop)
+    for (const type of scrolls) box.addEventListener(type, drop)
     return () => {
-      for (const type of takes) box.removeEventListener(type, halt)
+      for (const type of presses) box.removeEventListener(type, stop)
+      for (const type of scrolls) box.removeEventListener(type, drop)
     }
   }, [box])
 
@@ -444,8 +451,11 @@ export function PdfReader({
     if (!box) return
     let span = 0
     let idle: ReturnType<typeof setTimeout> | undefined
+    // The page keeps ctrl+wheel and pinch from the browser, so they stop a
+    // glide here.
     const preview = (by: number, at: number) => {
       if (gesture.current?.done) return
+      stop()
       if (!gesture.current) capture(at)
       const { zoom } = now.current
       const ratio = within(zoom * by) / zoom

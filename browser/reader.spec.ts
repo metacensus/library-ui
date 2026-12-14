@@ -284,21 +284,29 @@ const logScrolls = (page: Page) =>
 const scrolls = (page: Page) =>
   page.evaluate(() => (window as unknown as { scrolls: number[] }).scrolls)
 
-/** Shows the thousand pages at mark `from`, highlighted, then goes to mark
- *  `to`, and returns the scrollTops it passed, those it started and ended at
- *  left out. */
-async function travel(page: Page, from: string, to: string) {
-  const marks = await thousandMarks()
-  const shape = (id: string) => `[data-mark="${id}"] .mc-pdf-shape`
+const shape = (id: string) => `[data-mark="${id}"] .mc-pdf-shape`
+
+/** Shows `file` at mark `from`, highlighted, or with no target, then goes
+ *  to mark `to`, and returns the scrollTops it passed, those it started and
+ *  ended at left out. */
+async function travel(
+  page: Page,
+  from: string | undefined,
+  to: string,
+  file: Shown = thousand,
+) {
+  const marks = file.marks ?? (await thousandMarks())
   await show(page, {
-    ...thousand,
+    ...file,
     marks,
-    target: { mark: from },
-    current: from,
+    ...(from && { target: { mark: from }, current: from }),
   })
-  await expect.poll(() => fromMiddle(page, shape(from))).toBeLessThanOrEqual(1)
+  if (from)
+    await expect
+      .poll(() => fromMiddle(page, shape(from)))
+      .toBeLessThanOrEqual(1)
   const start = await logScrolls(page)
-  await show(page, { ...thousand, marks, target: { mark: to }, current: to })
+  await show(page, { ...file, marks, target: { mark: to }, current: to })
   await expect.poll(() => fromMiddle(page, shape(to))).toBeLessThanOrEqual(1)
   await expect(page.locator(`[data-mark="${to}"]`)).toHaveAttribute(
     'aria-current',
@@ -312,12 +320,57 @@ async function travel(page: Page, from: string, to: string) {
   )
 }
 
+/** Expects `passed` to hold more than one scrollTop between the ends. */
+const glided = (passed: number[]) => {
+  expect(passed.length).toBeGreaterThan(1)
+  expect(new Set(passed).size).toBeGreaterThan(1)
+}
+
 test('a target in the open document scrolls there smoothly, through the pages between, and ends on its highlighted mark', async ({
   page,
 }) => {
-  const passed = await travel(page, '100', '200')
-  expect(passed.length).toBeGreaterThan(1)
-  expect(new Set(passed).size).toBeGreaterThan(1)
+  glided(await travel(page, '100', '200'))
+})
+
+test('a first target given to a document already shown glides there', async ({
+  page,
+}) => {
+  glided(await travel(page, undefined, '100'))
+})
+
+test('a glide re-aims as the pages it passes grow from their placeholders', async ({
+  page,
+}) => {
+  const t = (await targets()).find(({ url }) =>
+    url.endsWith('/mixed-long.pdf'),
+  )!
+  const file = {
+    url: t.url,
+    sha256: t.sha256,
+    marks: [
+      { id: 'far', label: t.text, anchor: anchor(t.sha256, t.page, t.points) },
+    ],
+  }
+  glided(await travel(page, undefined, 'far', file))
+})
+
+test('a press mid-glide stops it where it is', async ({ page }) => {
+  const marks = await thousandMarks()
+  await show(page, { ...thousand, marks, target: { mark: '100' } })
+  await expect.poll(() => fromMiddle(page, shape('100'))).toBeLessThanOrEqual(1)
+  await logScrolls(page)
+  await show(page, { ...thousand, marks, target: { mark: '900' } })
+  await expect.poll(async () => (await scrolls(page)).length).toBeGreaterThan(1)
+  const view = page.locator('.mc-pdf-scroll')
+  const box = (await view.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  const pressed = await view.evaluate((view) => view.scrollTop)
+  await page.mouse.up()
+  await page.waitForTimeout(600)
+  const now = await view.evaluate((view) => view.scrollTop)
+  expect(Math.abs(now - pressed)).toBeLessThan(100)
+  expect(await fromMiddle(page, shape('900'))).toBeGreaterThan(1000)
 })
 
 test('under prefers-reduced-motion a target in the open document is reached at once', async ({
