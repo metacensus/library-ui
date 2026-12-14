@@ -2782,7 +2782,10 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   assert.deepEqual(timed, [
     'mc-spin 1s linear infinite',
     'mc-pulse 1.5s ease-in-out infinite',
-    'visibility 0s linear var(--mc-duration-exit)',
+    'clip-path var(--mc-duration-exit) var(--mc-ease-out), opacity var(--mc-duration-exit) var(--mc-ease-out), visibility 0s linear var(--mc-duration-exit)',
+    'clip-path var(--mc-duration) var(--mc-ease-out), opacity var(--mc-duration) var(--mc-ease-out), visibility 0s',
+    'clip-path 0s linear var(--mc-duration-exit), opacity var(--mc-duration-exit) var(--mc-ease-out), visibility 0s linear var(--mc-duration-exit)',
+    'clip-path 0s, opacity var(--mc-duration) var(--mc-ease-out), visibility 0s',
   ])
   for (const name of [
     '--mc-ease-out',

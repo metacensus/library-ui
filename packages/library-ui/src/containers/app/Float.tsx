@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
 
-/** A round icon button fixed to the viewport that grows into its panel when
- *  pressed. Pressing the button again, Escape, a press elsewhere or Tab out
- *  closes it; focus moves into the panel on open and back to the button on
- *  Escape or a second press. Where it sits, and its panel's width, are the
- *  caller's class. */
+/** A round icon button fixed to the viewport whose panel, laid out at its
+ *  open size, grows from it when pressed. Pressing the button again, Escape,
+ *  a press elsewhere or Tab out closes it; focus moves into the panel on open
+ *  and back to the button on Escape or a second press. Where it sits, and its
+ *  panel's width, are the caller's class. */
 export function Float({
   className,
   label,

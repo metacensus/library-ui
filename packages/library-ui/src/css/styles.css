@@ -2317,11 +2317,12 @@
     inset-inline-end: 1rem;
     --mc-float-width: min(18rem, calc(100vw - 2rem));
   }
-  .mc-cite .mc-float-button {
-    justify-self: end;
-  }
   .mc-cite .mc-float-panel {
-    justify-content: flex-end;
+    --mc-float-x: calc(100% - 1.375rem);
+    inset-inline: auto -1px;
+  }
+  .mc-cite .mc-float-panel:dir(rtl) {
+    --mc-float-x: 1.375rem;
   }
   .mc-cite-text {
     margin: 0;
@@ -3289,32 +3290,28 @@
     border-inline-end: 2px solid currentColor;
   }
 
-  /* Floating controls: the panel is laid out at its final width and clipped,
-     so text never rewraps as it grows. */
+  /* Floating controls: a round button, and above it a panel laid out at its
+     open size, whose surface reaches down behind the button so the two read
+     as one. The panel is revealed by a circle clip growing from the button's
+     centre, and a fade, so nothing is laid out again as it opens. The panel
+     grows from the start corner; `--mc-float-x`, the button's centre across
+     the panel, moves it to the end. */
   .mc-float {
     position: fixed;
     z-index: 40;
     box-sizing: border-box;
     display: grid;
-    grid-template-rows: 0fr 2.625rem;
     width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--mc-float-line);
     border-radius: 1.375rem;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    transition:
-      width var(--mc-duration-exit) ease-in,
-      grid-template-rows var(--mc-duration-exit) ease-in;
-  }
-  .mc-float[data-open] {
-    grid-template-rows: 1fr 2.625rem;
-    width: var(--mc-float-width);
-    transition:
-      width var(--mc-duration) var(--mc-ease-out),
-      grid-template-rows var(--mc-duration) var(--mc-ease-out);
   }
   .mc-float-button {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
     width: 2.625rem;
@@ -3325,21 +3322,50 @@
     background: none;
     color: var(--mc-ink);
     cursor: pointer;
-    grid-row: 2;
-    justify-self: start;
     --mc-icon-size: 1.5rem;
   }
   .mc-float-panel {
-    grid-row: 1;
+    --mc-float-x: 1.375rem;
+    position: absolute;
+    inset-block-end: calc(100% + 1px);
+    inset-inline-start: -1px;
+    z-index: 0;
+    box-sizing: border-box;
     display: flex;
-    min-height: 0;
-    overflow: hidden;
+    width: var(--mc-float-width);
+    padding: 1px 1px 0;
     visibility: hidden;
-    transition: visibility 0s linear var(--mc-duration-exit);
+    opacity: 0;
+    clip-path: circle(1.375rem at var(--mc-float-x) calc(100% + 1.375rem));
+    transition:
+      clip-path var(--mc-duration-exit) var(--mc-ease-out),
+      opacity var(--mc-duration-exit) var(--mc-ease-out),
+      visibility 0s linear var(--mc-duration-exit);
+  }
+  .mc-float-panel:dir(rtl) {
+    --mc-float-x: calc(100% - 1.375rem);
+  }
+  .mc-float-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -2.75rem;
+    z-index: -1;
+    box-sizing: border-box;
+    border: 1px solid var(--mc-float-line);
+    border-radius: 1.375rem;
+    background: var(--mc-float-fill);
+    box-shadow: var(--mc-float-shadow);
   }
   .mc-float[data-open] .mc-float-panel {
     visibility: visible;
-    transition-delay: 0s;
+    opacity: 1;
+    clip-path: circle(
+      calc(141.5% + 3rem) at var(--mc-float-x) calc(100% + 1.375rem)
+    );
+    transition:
+      clip-path var(--mc-duration) var(--mc-ease-out),
+      opacity var(--mc-duration) var(--mc-ease-out),
+      visibility 0s;
   }
   .mc-float-body {
     box-sizing: border-box;
@@ -3350,17 +3376,33 @@
     width: calc(var(--mc-float-width) - 2px);
     padding: 0.75rem 1rem;
   }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-float,
-    :root:not(.full) .mc-float[data-open],
-    :root:not(.full) .mc-float-panel {
-      transition: none;
-    }
-  }
-  :root.still .mc-float,
-  :root.still .mc-float[data-open],
+  /* Reduced motion: the panel fades in place, with no clip to grow. The clip
+     opens at once, and shuts only once the fade out has ended. */
   :root.still .mc-float-panel {
-    transition: none;
+    transition:
+      clip-path 0s linear var(--mc-duration-exit),
+      opacity var(--mc-duration-exit) var(--mc-ease-out),
+      visibility 0s linear var(--mc-duration-exit);
+  }
+  :root.still .mc-float[data-open] .mc-float-panel {
+    transition:
+      clip-path 0s,
+      opacity var(--mc-duration) var(--mc-ease-out),
+      visibility 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-float-panel {
+      transition:
+        clip-path 0s linear var(--mc-duration-exit),
+        opacity var(--mc-duration-exit) var(--mc-ease-out),
+        visibility 0s linear var(--mc-duration-exit);
+    }
+    :root:not(.full) .mc-float[data-open] .mc-float-panel {
+      transition:
+        clip-path 0s,
+        opacity var(--mc-duration) var(--mc-ease-out),
+        visibility 0s;
+    }
   }
   .mc-float-button:focus-visible,
   .mc-display-choices input:focus-visible {
