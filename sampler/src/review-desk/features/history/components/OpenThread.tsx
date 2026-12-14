@@ -60,7 +60,7 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
       <h3 id="history-open">Open a thread</h3>
       <form
         noValidate
-        className="review-desk-opening"
+        className="mc-form"
         onSubmit={submit}
         aria-busy={open.isPending}
       >

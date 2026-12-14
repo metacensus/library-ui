@@ -27,11 +27,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-block: 0.5rem;
 }
 
+/* The dialog's one action sits at its end. */
 .review-desk-form-actions {
-  display: flex;
   justify-content: flex-end;
-  margin-top: 1rem;
 }

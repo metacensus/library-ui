@@ -99,7 +99,7 @@ export default function Revise({ current }: { current: Edition }) {
       <h3>Revise the protocol</h3>
       <form
         noValidate
-        className="review-desk-revise"
+        className="mc-form"
         onSubmit={submit}
         aria-busy={revise.isPending}
       >

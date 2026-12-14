@@ -144,6 +144,24 @@ test.describe('when the server answers at once', () => {
     await expectAccessible(page)
   })
 
+  test('each invite label sits closer to its own field than to the one above', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    const label = async (name: string) =>
+      (await invite(page).getByText(name, { exact: true }).boundingBox())!
+    const control = async (name: string) =>
+      (await invite(page).getByLabel(name, { exact: true }).boundingBox())!
+    const nameField = await control('Name')
+    const emailLabel = await label('Email')
+    const emailField = await control('Email')
+    const between = emailLabel.y - (nameField.y + nameField.height)
+    const within = emailField.y - (emailLabel.y + emailLabel.height)
+    expect(between, 'Fields sit 1rem apart').toBeCloseTo(16, 0)
+    expect(within).toBeLessThan(between)
+  })
+
   test('an invited person joins the list, and a reload keeps them', async ({
     page,
   }) => {

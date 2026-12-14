@@ -92,7 +92,7 @@ export default function ExtractForm({
     <section className="paper-section" aria-labelledby="paper-extract">
       <h2 id="paper-extract">Extract a value</h2>
       <form
-        className="paper-form"
+        className="mc-form paper-form"
         noValidate
         aria-busy={write.isPending}
         onSubmit={submit}
@@ -148,7 +148,7 @@ export default function ExtractForm({
               : 'Select the value in the paper to cite where it says so.'}
           </p>
         </div>
-        <div>
+        <div className="mc-form-actions">
           <Button type="submit" signs>
             Record value
           </Button>
