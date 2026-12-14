@@ -78,7 +78,7 @@
     var(--mc-night)
   ); /* on fill-solid, action, action-risk */
   --mc-alert-fill: light-dark(
-    var(--mc-red-tint),
+    color-mix(in srgb, var(--mc-red-bold) 12%, var(--mc-white)),
     color-mix(in srgb, var(--mc-red-bold) 40%, var(--mc-ground))
   );
   --mc-alert-ink: var(--mc-tint-red-ink);
@@ -115,7 +115,7 @@
   );
   --mc-tint-grey-ink: light-dark(var(--mc-grey-bold), var(--mc-grey-mid));
   --mc-tint-red-fill: light-dark(
-    var(--mc-red-tint),
+    color-mix(in srgb, var(--mc-red-bold) 12%, var(--mc-white)),
     color-mix(in srgb, var(--mc-red-bold) 18%, var(--mc-ground))
   );
   --mc-tint-red-ink: light-dark(

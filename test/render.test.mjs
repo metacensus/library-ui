@@ -2839,7 +2839,10 @@ const resolve = (value, dark = false) => {
   if (fn[1] === 'light-dark') return resolve(args[dark ? 1 : 0], dark)
   if (fn[1] === 'color-mix') {
     const [x, px] = args[1].split(/\s+(?=[\d.]+%$)/)
-    const colours = [resolve(x, dark), resolve(args[2].split(/\s+/)[0], dark)]
+    // `#fff` mixes as `#ffffff`.
+    const colours = [x, args[2].split(/\s+/)[0]]
+      .map((c) => resolve(c, dark))
+      .map((c) => c.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3'))
     const w = parseFloat(px) / 100
     const channel = (i) =>
       Math.round(
@@ -3010,6 +3013,18 @@ test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light 
       assert.ok(contrast(ink, fill) >= 4.5, `${mode} on fill`)
       assert.ok(contrast(ink, card) >= 4.5, `${mode} on card`)
     }
+  }
+})
+
+test('the red fills and the ink on them share one hue in light', () => {
+  const hue = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI
+  }
+  const ink = hue(resolve('var(--mc-tint-red-ink)'))
+  for (const fill of ['tint-red-fill', 'alert-fill']) {
+    const apart = Math.abs(hue(resolve(`var(--mc-${fill})`)) - ink)
+    assert.ok(Math.min(apart, 360 - apart) < 3, fill)
   }
 })
 
