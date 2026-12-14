@@ -63,6 +63,19 @@
   );
   --mc-fill-check: light-dark(var(--mc-purple-bold), var(--mc-purple-mid));
   --mc-action: var(--mc-purple-bold);
+
+  /* Chat roles: the agent's colour, the member's confirmed gold, and code. */
+  --mc-agent: light-dark(
+    color-mix(in srgb, var(--mc-purple-bold) 50%, var(--mc-purple-mid)),
+    color-mix(in srgb, var(--mc-purple-mid) 80%, var(--mc-purple-tint))
+  );
+  --mc-chat-surface: color-mix(in srgb, var(--mc-agent) 4%, var(--mc-ground));
+  --mc-ink-on-agent: light-dark(var(--mc-white), var(--mc-night));
+  --mc-confirmed: light-dark(
+    color-mix(in srgb, var(--mc-gold-bold) 65%, var(--mc-night)),
+    var(--mc-gold-mid)
+  );
+  --mc-code: var(--mc-series-1);
   --mc-action-risk: var(--mc-red-bold);
   --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */
   --mc-fill-inverse-hover: var(--mc-purple-tint);
