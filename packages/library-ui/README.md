@@ -295,7 +295,7 @@ Roles resolve light or dark by the OS setting. `.dark` or `.light` on any elemen
 
 ### Palette
 
-Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Gold carries the caution tint.
+Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Gold carries the caution tint, series 3 and the member's confirmed mark.
 
 | Family   | Bold      | Mid       | Tint      |
 | -------- | --------- | --------- | --------- |
@@ -309,40 +309,47 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 ### Roles
 
-| Role                      | Light        | Dark                        |
-| ------------------------- | ------------ | --------------------------- |
-| `--mc-ground`             | white        | night                       |
-| `--mc-card`               | white        | grey bold into the ground   |
-| `--mc-surface`            | grey tint    | grey bold, deeper           |
-| `--mc-hairline`           | grey tint    | grey bold, deepest          |
-| `--mc-ink`                | grey bold    | grey tint                   |
-| `--mc-ink-secondary`      | grey bold    | grey mid                    |
-| `--mc-line-input`         | grey mid     | grey mid                    |
-| `--mc-series`             | series 1     | series 1                    |
-| `--mc-series-1`           | `#125685`    | blue mid                    |
-| `--mc-series-2`           | purple mid   | purple mid                  |
-| `--mc-series-3`           | `#A87C2C`    | `#A87C2C`                   |
-| `--mc-ink-accent`         | purple bold  | purple tint                 |
-| `--mc-line-accent`        | purple mid   | purple mid                  |
-| `--mc-fill-solid`         | purple bold  | purple bold                 |
-| `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
-| `--mc-fill-check`         | purple bold  | purple mid                  |
-| `--mc-action`             | purple bold  | purple bold                 |
-| `--mc-action-risk`        | red bold     | red bold                    |
-| `--mc-ink-on-fill`        | white        | white                       |
-| `--mc-fill-inverse-hover` | purple tint  | purple tint                 |
-| `--mc-alert-fill`         | red tint     | red bold into the ground    |
-| `--mc-alert-ink`          | red bold     | red mid                     |
-| `--mc-alert-border`       | red bold     | red bold                    |
-| `--mc-signal`             | red mid      | red mid                     |
-| `--mc-scrim`              | night at 60% | night at 60%                |
-| `--mc-float-fill`         | white        | grey bold, above the card   |
-| `--mc-float-line`         | grey mid     | grey mid                    |
-| `--mc-mark-auto`          | purple bold  | purple tint                 |
-| `--mc-mark-solid`         | purple bold  | purple bold                 |
-| `--mc-mark-reversed`      | white        | white                       |
-| `--mc-arrow-reversed`     | purple mid   | purple mid                  |
-| `--mc-mark-halo`          | purple tint  | purple tint                 |
+| Role                      | Light                               | Dark                            |
+| ------------------------- | ----------------------------------- | ------------------------------- |
+| `--mc-ground`             | white                               | night                           |
+| `--mc-card`               | white                               | grey bold into the ground       |
+| `--mc-surface`            | grey tint                           | grey bold, deeper               |
+| `--mc-hairline`           | grey tint                           | grey bold, deepest              |
+| `--mc-ink`                | grey bold                           | grey tint                       |
+| `--mc-ink-secondary`      | grey bold                           | grey mid                        |
+| `--mc-line-input`         | grey mid                            | grey mid                        |
+| `--mc-series`             | series 1                            | series 1                        |
+| `--mc-series-1`           | `#125685`                           | blue mid                        |
+| `--mc-series-2`           | purple mid                          | purple mid                      |
+| `--mc-series-3`           | `#A87C2C`                           | `#A87C2C`                       |
+| `--mc-ink-accent`         | purple bold                         | purple tint                     |
+| `--mc-line-accent`        | purple mid                          | purple mid                      |
+| `--mc-fill-solid`         | purple bold                         | purple bold                     |
+| `--mc-fill-emphasis`      | purple tint                         | purple bold into the ground     |
+| `--mc-fill-check`         | purple bold                         | purple mid                      |
+| `--mc-action`             | purple bold                         | purple bold                     |
+| `--mc-action-risk`        | red bold                            | red bold                        |
+| `--mc-agent`              | purple, midway between bold and mid | purple mid into tint            |
+| `--mc-chat-surface`       | the agent at 4% into the ground     | the agent at 4% into the ground |
+| `--mc-ink-on-agent`       | white                               | night                           |
+| `--mc-confirmed`          | gold bold into night                | gold mid                        |
+| `--mc-code`               | series 1                            | series 1                        |
+| `--mc-ink-on-fill`        | white                               | white                           |
+| `--mc-fill-inverse-hover` | purple tint                         | purple tint                     |
+| `--mc-alert-fill`         | red tint                            | red bold into the ground        |
+| `--mc-alert-ink`          | red bold                            | red mid                         |
+| `--mc-alert-border`       | red bold                            | red bold                        |
+| `--mc-signal`             | red mid                             | red mid                         |
+| `--mc-scrim`              | night at 60%                        | night at 60%                    |
+| `--mc-float-fill`         | white                               | grey bold, above the card       |
+| `--mc-float-line`         | grey mid                            | grey mid                        |
+| `--mc-mark-auto`          | purple bold                         | purple tint                     |
+| `--mc-mark-solid`         | purple bold                         | purple bold                     |
+| `--mc-mark-reversed`      | white                               | white                           |
+| `--mc-arrow-reversed`     | purple mid                          | purple mid                      |
+| `--mc-mark-halo`          | purple tint                         | purple tint                     |
+
+`--mc-ink-on-agent` is the ink on an `--mc-agent` fill, and `--mc-chat-surface` takes `--mc-ink`. `--mc-confirmed` is the member's mark: not caution, not series 3, and none of the three stands in for another.
 
 `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
 
