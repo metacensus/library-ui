@@ -127,6 +127,8 @@ export function PdfReader({
     undefined,
   )
   const glide = useRef<Glide | undefined>(undefined)
+  // Where a stopped glide leaves the view, until the frame after the stop.
+  const held = useRef<{ left: number; top: number } | undefined>(undefined)
   // The document whose targets glide: a target it loaded with opens there,
   // and any given it later glides.
   const opened = useRef<Loaded | undefined>(undefined)
@@ -134,10 +136,19 @@ export function PdfReader({
   const failOpen = (error: unknown) => loaded?.live() && fail(error)
 
   // Ends a glide. One under way stops where it is: a smooth scroll to the
-  // offset it is at is the one stop all three engines honour.
+  // offset it is at is the one stop all three engines honour, though Firefox
+  // still coasts on, so the next frame puts the view back where it is `held`.
   const stop = () => {
-    if (glide.current?.run && box)
-      box.scrollTo({ ...offset(box), behavior: 'smooth' })
+    if (glide.current?.run && box) {
+      const at = offset(box)
+      box.scrollTo({ ...at, behavior: 'smooth' })
+      held.current = at
+      requestAnimationFrame(() => {
+        const to = held.current
+        held.current = undefined
+        if (to) box.scrollTo(to.left, to.top)
+      })
+    }
     glide.current = undefined
   }
 
@@ -317,6 +328,8 @@ export function PdfReader({
         box.scrollTo({ ...to, behavior: 'smooth' })
       }
     }
+    // A stop this effect followed holds where it left the view, or no glide.
+    if (held.current) held.current = glide.current ? undefined : offset(box)
     scrolledTo.current = { top: box.scrollTop, left: box.scrollLeft }
     setShown(pageAt(box, box.clientHeight / 2))
   }, [box, scale, fetched, goal])
@@ -433,8 +446,11 @@ export function PdfReader({
   useEffect(() => {
     if (!box) return
     // A ctrl+wheel is a zoom, which stops the glide itself.
-    const drop = (event: Event) =>
-      (event as WheelEvent).ctrlKey || (glide.current = undefined)
+    const drop = (event: Event) => {
+      if ((event as WheelEvent).ctrlKey) return
+      glide.current = undefined
+      held.current = undefined
+    }
     const presses = ['pointerdown', 'keydown']
     const scrolls = ['wheel', 'touchstart']
     for (const type of presses) box.addEventListener(type, stop)

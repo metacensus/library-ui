@@ -358,19 +358,44 @@ test('a press mid-glide stops it where it is', async ({ page }) => {
   const marks = await thousandMarks()
   await show(page, { ...thousand, marks, target: { mark: '100' } })
   await expect.poll(() => fromMiddle(page, shape('100'))).toBeLessThanOrEqual(1)
-  await logScrolls(page)
-  await show(page, { ...thousand, marks, target: { mark: '900' } })
-  await expect.poll(async () => (await scrolls(page)).length).toBeGreaterThan(1)
   const view = page.locator('.mc-pdf-scroll')
-  const box = (await view.boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down()
-  const pressed = await view.evaluate((view) => view.scrollTop)
-  await page.mouse.up()
-  await page.waitForTimeout(600)
-  const now = await view.evaluate((view) => view.scrollTop)
-  expect(Math.abs(now - pressed)).toBeLessThan(100)
+  // Presses at the glide's second scroll away from where it starts,
+  // wherever the view then is.
+  await view.evaluate((view) => {
+    const start = view.scrollTop
+    let seen = 0
+    const press = () => {
+      if (Math.abs(view.scrollTop - start) <= 1 || ++seen < 2) return
+      view.removeEventListener('scroll', press)
+      Object.assign(window, { pressed: view.scrollTop })
+      view.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    }
+    view.addEventListener('scroll', press)
+  })
+  await show(page, { ...thousand, marks, target: { mark: '900' } })
+  const pressed = await page
+    .waitForFunction(() => (window as unknown as { pressed?: number }).pressed)
+    .then((handle) => handle.jsonValue())
+  // Settled: two reads a frame apart agree.
+  const settled = await page.evaluate(async () => {
+    const view = document.querySelector('.mc-pdf-scroll')!
+    const frame = () => new Promise(requestAnimationFrame)
+    for (let last = NaN; ; await frame()) {
+      if (view.scrollTop === last) return last
+      last = view.scrollTop
+      await frame()
+    }
+  })
+  expect(Math.abs(settled - pressed!)).toBeLessThan(100)
   expect(await fromMiddle(page, shape('900'))).toBeGreaterThan(1000)
+})
+
+test('a viewer who chose full motion sees the glide under prefers-reduced-motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => localStorage.setItem('mc-motion', 'full'))
+  glided(await travel(page, '100', '200'))
 })
 
 test('under prefers-reduced-motion a target in the open document is reached at once', async ({
@@ -915,6 +940,8 @@ for (const zoom of [50, 100, 400]) {
   test.describe(`at ${zoom}%`, () => {
     test('every mark lands on its truth', async ({ page }) => {
       test.setTimeout(180_000)
+      // It measures each mark's place, not how the reader goes there.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       const all = await targets()
       for (const url of new Set(all.map((t) => t.url))) {
         const here = all.filter((t) => t.url === url)
