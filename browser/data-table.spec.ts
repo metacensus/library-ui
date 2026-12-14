@@ -30,7 +30,7 @@ const facetColumns = columns.map((c) =>
       : c,
 )
 
-type Also = 'facets' | 'texts' | 'selected' | 'page' | 'open'
+type Also = 'facets' | 'texts' | 'selected' | 'page' | 'open' | 'detail'
 
 /** Mounts Surveys with `props` between two links, each change logged to
  *  `window.calls`, and those of `also` too. */
@@ -46,6 +46,24 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
         selected: { onSelectedChange: log('selected') },
         page: { onPageChange: log('page') },
         open: { onOpen: (r: { id: number }) => calls.push(['open', r.id]) },
+        detail: {
+          onExpandedChange: log('expanded'),
+          detail: (r: { id: number; name: string }) =>
+            r.id % 2 ? h('p', null, `Detail of ${r.name}`) : null,
+          columns: [
+            ...surveys.columns,
+            {
+              key: 'act',
+              header: 'Action',
+              render: (r: { id: number; name: string }) =>
+                h(
+                  ui.Button,
+                  { onClick: () => calls.push(['act', r.id]) },
+                  `Act ${r.name}`,
+                ),
+            },
+          ],
+        },
       }
       return mount(
         h(
@@ -1315,4 +1333,162 @@ test('on a described column the keyboard reaches the header, Enter opens the des
   await expect(panel(page, 'Country')).toBeHidden()
   await nextFrame(page)
   await expect(columnButton(page, 'Country')).toBeFocused()
+})
+
+/** Arrows from a cell of Wave 2 to its toggle: left over the name and the checkbox. */
+const toToggle = async (page: Page) => {
+  await clickCell(page.getByRole('gridcell', { name: 'Perú' }).first())
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft')
+}
+
+const toggle = (page: Page, name: string) =>
+  grid(page).getByRole('button', {
+    name: `Show detail for ${name}`,
+    exact: true,
+  })
+
+test('a row with detail expands and collapses from the keyboard, aria-expanded set, its band one cell across every column and no row of the pager', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await expect(toggle(page, 'Wave 1')).toHaveCount(0)
+  const wave = toggle(page, 'Wave 2')
+  await expect(wave).toHaveAttribute('aria-expanded', 'false')
+  await expect(wave).not.toHaveAttribute('aria-controls')
+  await toToggle(page)
+  await expect(wave).toBeFocused()
+  await page.evaluate(() => (window.calls.length = 0))
+  await page.keyboard.press('Enter')
+  await expect(wave).toHaveAttribute('aria-expanded', 'true')
+  const band = grid(page).getByRole('gridcell', { name: 'Detail of Wave 2' })
+  await expect(band).toBeVisible()
+  await expect(
+    band.locator(`[id="${(await wave.getAttribute('aria-controls'))!}"]`),
+  ).toHaveText('Detail of Wave 2')
+  expect(await band.getAttribute('colspan')).toBe('7')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  await page.keyboard.press('Space')
+  await expect(wave).toHaveAttribute('aria-expanded', 'false')
+  await expect(band).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect(band).toBeVisible()
+  expect(await calls(page)).toEqual([
+    ['expanded', [1]],
+    ['expanded', []],
+    ['expanded', [1]],
+  ])
+})
+
+test('toggling neither opens nor selects a row, a click toggles, and an open band is not selectable', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await toggle(page, 'Wave 2').click()
+  await expect(toggle(page, 'Wave 2')).toHaveAttribute('aria-expanded', 'true')
+  await grid(page).getByRole('gridcell', { name: 'Detail of Wave 2' }).click()
+  await page.keyboard.press('Control+A')
+  await page.keyboard.press('Meta+A')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 10 selected')
+  expect(
+    (await calls(page)).filter(([name]) => name === 'selected').at(-1),
+  ).toEqual(['selected', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]])
+  expect((await calls(page)).filter(([name]) => name === 'open')).toEqual([])
+})
+
+test('a per-row action neither opens nor selects its row, by click, Enter and Space', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  const act = grid(page).getByRole('button', { name: 'Act Wave 3' })
+  await act.click()
+  await act.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Space')
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  expect(await calls(page)).toEqual([
+    ['act', 2],
+    ['act', 2],
+    ['act', 2],
+  ])
+})
+
+test('expanded is controlled when given', async ({ page }) => {
+  await mount(page, { expanded: [1] }, ['detail'])
+  await toggle(page, 'Wave 4').click()
+  await expect(toggle(page, 'Wave 4')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByText('Detail of Wave 2')).toBeVisible()
+  await expect(page.getByText('Detail of Wave 4')).toHaveCount(0)
+  expect(await calls(page)).toEqual([['expanded', [1, 3]]])
+})
+
+test('defaultExpanded opens rows at first', async ({ page }) => {
+  await mount(page, { defaultExpanded: [3] }, ['detail'])
+  await expect(page.getByText('Detail of Wave 4')).toBeVisible()
+})
+
+test('detailLabel names the toggle, and a table with detail renders its toggles before hydration', async ({
+  page,
+}) => {
+  await unhydrated(page, {
+    detail: (r: { id: number }) => (r.id % 2 ? 'More' : null),
+    detailLabel: (r: { name: string }) => `More on ${r.name}`,
+  })
+  await expect(
+    grid(page).getByRole('button', { name: 'More on Wave 2' }),
+  ).toHaveAttribute('aria-expanded', 'false')
+  await expect(grid(page).getByRole('button')).toHaveCount(5)
+})
+
+test('the toggle has the ring in light and dark', async ({ page }) => {
+  await mount(page, { selectable: true }, ['detail'])
+  await toggle(page, 'Wave 2').click()
+  await schemes(page, async (scheme) => {
+    await toToggle(page)
+    await expect(toggle(page, 'Wave 2')).toBeFocused()
+    expect(await ring(page), scheme).toEqual(['solid', '2px'])
+  })
+})
+
+// A fresh page for each scheme: Firefox crashes on a click after axe.
+for (const scheme of ['light', 'dark'] as const)
+  test(`with a band open, axe passes in ${scheme}`, async ({ page }) => {
+    await mount(page, { selectable: true }, ['detail'])
+    await toggle(page, 'Wave 2').click()
+    await schemes(page, async (s) => {
+      if (s === scheme) await axe(page, s)
+    })
+  })
+
+test('Tab is not held by a toggle or a cell Button: focus reaches the pager', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const out = async () => {
+    // Some engines tab through every control in the grid first.
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press(tab)
+      if (await page.evaluate(() => !document.activeElement!.closest('table')))
+        return true
+    }
+    return false
+  }
+  await mount(page, { selectable: true }, ['detail'])
+  await toToggle(page)
+  await expect(toggle(page, 'Wave 2')).toBeFocused()
+  expect(await out()).toBe(true)
+  await grid(page).getByRole('button', { name: 'Act Wave 3' }).focus()
+  expect(await out()).toBe(true)
+})
+
+test('a toggle clicked beside a selected row leaves the selection and reports the expansion; a click shows no ring', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await box(page, 'Wave 1').click()
+  await page.evaluate(() => (window.calls.length = 0))
+  await toggle(page, 'Wave 4').click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30, 1 selected')
+  expect(await calls(page)).toEqual([['expanded', [3]]])
+  expect(await ring(page)).toEqual(['none', expect.any(String)])
 })
