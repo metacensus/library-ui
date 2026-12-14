@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectWidePadding } from './rules/pad'
 
 /** Compile-only: the three modes exclude one another, and the level is the page's. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -270,6 +271,21 @@ test.describe('with JS disabled', () => {
     await page.locator('summary').click()
     await expect(page.getByText('Detail', { exact: true })).toBeVisible()
   })
+})
+
+test('each card pads its sides about twice its top and bottom; a collapsible card’s body lines up with its head', async ({
+  page,
+}) => {
+  for (const mode of ['plain', 'link'] as const) {
+    await mount(page, mode)
+    await expectWidePadding(page.locator('.mc-card-box'))
+  }
+  await mount(page, 'collapsible', { open: true })
+  const side = await expectWidePadding(page.locator('.mc-card-head'))
+  await expect(page.locator('.mc-card-content')).toHaveCSS(
+    'padding-left',
+    `${side}px`,
+  )
 })
 
 test('under 24rem of card the status sits under the title, and at 24rem beside it', async ({
