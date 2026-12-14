@@ -135,6 +135,14 @@ export function PdfReader({
 
   const failOpen = (error: unknown) => loaded?.live() && fail(error)
 
+  // Ends a glide. One under way stops where it is, which in Firefox only a
+  // smooth scroll to where it is does.
+  const stop = () => {
+    if (glide.current?.to && box)
+      box.scrollTo({ ...offset(box), behavior: 'smooth' })
+    glide.current = undefined
+  }
+
   // Callers pass new objects each render, so effects key on their contents.
   const file = 'url' in source ? source.url : source.data
   useEffect(() => {
@@ -156,7 +164,7 @@ export function PdfReader({
       live = false
       lease.release()
       place.current = undefined
-      glide.current = undefined
+      stop()
       setLoaded(undefined)
       setFetched({})
     }
@@ -190,7 +198,7 @@ export function PdfReader({
   >(undefined)
   // A new place supersedes a jump still waiting for its page.
   const capture = (at?: number) => {
-    if (!box || !now.current.scale) return
+    if (!box || !loaded || !now.current.scale) return
     place.current = placeOf(box, now.current.scale, at)
     scrolledTo.current = { top: box.scrollTop, left: box.scrollLeft }
     // A glide's own scrolling leaves a newer goal waiting for its page.
@@ -288,8 +296,9 @@ export function PdfReader({
     ) {
       reached.current = goal
       const end = aim(box, goal, scale, drawn ?? [], page)
-      glide.current = goal.glides && !stillNow() ? { place: end } : undefined
-      if (!glide.current) place.current = end
+      stop()
+      if (goal.glides && !stillNow()) glide.current = { place: end }
+      else place.current = end
     }
     if (gesture.current) {
       sheet.current!.style.transform = ''
@@ -319,14 +328,10 @@ export function PdfReader({
       const gap = apart(offset(box), glided.to)
       // A browser may land a smooth scroll on a whole px.
       if (gap < 1) landed()
-      // Once it has closed in, a scroll away from the end is another's: the
-      // glide stops for it, which in Firefox only a smooth scroll to where
-      // it is does. Before, Firefox may still carry a superseded glide's
-      // speed.
-      else if (glided.least! < glided.from! && gap > glided.least! + 1) {
-        glide.current = undefined
-        box.scrollTo({ ...offset(box), behavior: 'smooth' })
-      } else glided.least = Math.min(glided.least!, gap)
+      // Once it has closed in, a scroll away from the end is another's, and
+      // the glide stops for it.
+      else if (glided.least! < glided.from! && gap > glided.least! + 1) stop()
+      else glided.least = Math.min(glided.least!, gap)
     }
     setShown(pageAt(box, box.clientHeight / 2))
   }
@@ -417,7 +422,7 @@ export function PdfReader({
   }, [])
 
   const zoomTo = (to: number) => {
-    glide.current = undefined
+    stop()
     capture()
     setZoom(within(to))
   }
