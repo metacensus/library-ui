@@ -652,14 +652,18 @@
     padding: 0.25rem 0.625rem;
     font-size: 0.875rem;
   }
-  /* A Button that signs: a key inside its top-end corner, in its own ink. The
-     button reserves the key's room after the words: its size and its inset
-     from the padding edge on both sides. */
+  /* A Button that signs: a key inside its top-end corner, in its own ink. A
+     spacer after the words reserves the key's room (its size and its inset on
+     both sides) inside the content, so a consumer's padding only adds to it. */
   .mc-button-signs {
     --mc-button-key-size: 0.75rem;
     --mc-button-key-inset: 0.25rem;
     position: relative;
-    padding-inline-end: calc(
+  }
+  .mc-button-signs::after {
+    content: '';
+    flex: none;
+    inline-size: calc(
       var(--mc-button-key-size) + 2 * var(--mc-button-key-inset)
     );
   }

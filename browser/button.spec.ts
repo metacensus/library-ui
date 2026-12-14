@@ -271,186 +271,158 @@ test('a signing button keeps its words as its name, is described as signing afte
 })
 
 for (const dir of ['ltr', 'rtl'] as const)
-  test(`in ${dir} the key sits inside the top-end corner, clear of the words, in every variant and size`, async ({
+  test(`in ${dir} the key sits inside the button's padding box, in its top-end corner and clear of the label, in every variant and size, on one line, wrapped, with an icon, and under a consumer's padding`, async ({
     page,
   }) => {
     const variants = [...actions, 'inverse'] as const
+    const sizes = ['default', 'compact'] as const
+    const words = 'Request to join this organisation and wait for approval'
     await page.evaluate(
-      ({ variants, dir }) => {
+      ({ variants, sizes, words, dir }) => {
         document.documentElement.dir = dir
         const { ui, h, mount } = window.harness
+        const wrapped = { whiteSpace: 'normal', maxInlineSize: '100%' }
+        const icon = h('span', {
+          style: {
+            display: 'inline-block',
+            inlineSize: '1rem',
+            blockSize: '1rem',
+          },
+        })
         return mount(
           h(
             'main',
             null,
+            ...sizes.flatMap((size) => [
+              h(
+                ui.Button,
+                { size, signs: true, id: `icon-${size}`, key: `icon-${size}` },
+                icon,
+                'Upload',
+              ),
+              h(
+                ui.Button,
+                {
+                  size,
+                  signs: true,
+                  id: `bare-${size}`,
+                  key: `bare-${size}`,
+                  style: { padding: 0 },
+                },
+                'Create topic',
+              ),
+              h(
+                ui.Button,
+                {
+                  size,
+                  signs: true,
+                  id: `pad-${size}`,
+                  key: `pad-${size}`,
+                  style: { padding: '0.5rem' },
+                },
+                'Ask to join',
+              ),
+            ]),
             ...variants.flatMap((variant) =>
-              (['default', 'compact'] as const).map((size) =>
+              sizes.flatMap((size) => [
                 h(
                   ui.Button,
                   { variant, size, signs: true, key: `${variant}-${size}` },
                   `${variant} ${size}`,
                 ),
-              ),
+                h(
+                  'div',
+                  {
+                    key: `${variant}-${size}-wrapped`,
+                    style: { inlineSize: '9rem' },
+                  },
+                  h(
+                    ui.Button,
+                    {
+                      variant,
+                      size,
+                      signs: true,
+                      id: `wrapped-${variant}-${size}`,
+                      style: wrapped,
+                    },
+                    words,
+                  ),
+                ),
+              ]),
             ),
           ),
         )
       },
-      { variants, dir },
+      { variants, sizes, words, dir },
     )
+    const measure = (el: Element, dir: string) => {
+      const box = el.getBoundingClientRect()
+      const pad = {
+        left: box.left + el.clientLeft,
+        top: box.top + el.clientTop,
+        right: box.left + el.clientLeft + el.clientWidth,
+        bottom: box.top + el.clientTop + el.clientHeight,
+      }
+      const key = el.querySelector('.mc-button-key')!
+      const mark = key.getBoundingClientRect()
+      const lines = [...el.childNodes]
+        .filter((n) => n !== key && !(n instanceof HTMLElement && n.hidden))
+        .flatMap((n) => {
+          const range = document.createRange()
+          range.selectNodeContents(n)
+          return [...range.getClientRects()]
+        })
+        .filter((r) => r.width > 0)
+      return {
+        inside:
+          mark.left >= pad.left - 0.01 &&
+          mark.right <= pad.right + 0.01 &&
+          mark.top >= pad.top - 0.01 &&
+          mark.bottom <= pad.bottom + 0.01,
+        top: mark.top - pad.top,
+        end: dir === 'ltr' ? pad.right - mark.right : mark.left - pad.left,
+        size: mark.width,
+        lines: lines.length,
+        hits: lines.filter(
+          (r) =>
+            r.left < mark.right &&
+            r.right > mark.left &&
+            r.top < mark.bottom &&
+            r.bottom > mark.top,
+        ).length,
+        ink: getComputedStyle(el).color,
+        stroke: getComputedStyle(key).stroke,
+      }
+    }
+    const check = async (selector: string, name: string, size: string) => {
+      const at = await page.locator(selector).evaluate(measure, dir)
+      expect(at.inside, name).toBe(true)
+      expect(at.hits, name).toBe(0)
+      expect(at.top, name).toBeGreaterThanOrEqual(0)
+      expect(at.top, name).toBeLessThanOrEqual(5)
+      expect(at.end, name).toBeGreaterThanOrEqual(0)
+      expect(at.end, name).toBeLessThanOrEqual(5)
+      expect(at.size, name).toBeGreaterThanOrEqual(size === 'compact' ? 10 : 12)
+      expect(at.stroke, name).toBe(at.ink)
+      return at
+    }
+    for (const size of sizes) {
+      await check(`#icon-${size}`, `icon ${size}`, size)
+      await check(`#bare-${size}`, `padding 0 ${size}`, size)
+      await check(`#pad-${size}`, `padding 0.5rem ${size}`, size)
+    }
     for (const variant of variants)
-      for (const size of ['default', 'compact'] as const) {
+      for (const size of sizes) {
         const name = `${variant} ${size}`
-        const at = await page
-          .getByRole('button', { name, exact: true })
-          .evaluate((el, dir) => {
-            const box = el.getBoundingClientRect()
-            const key = el.querySelector('.mc-button-key')!
-            const mark = key.getBoundingClientRect()
-            const words = document.createRange()
-            words.selectNodeContents(el.firstChild!)
-            const text = words.getBoundingClientRect()
-            const end =
-              dir === 'ltr' ? box.right - mark.right : mark.left - box.left
-            return {
-              top: mark.top - box.top,
-              end,
-              clear:
-                dir === 'ltr' ? mark.left - text.right : text.left - mark.right,
-              inside: mark.bottom <= box.bottom && mark.width > 0,
-              ink: getComputedStyle(el).color,
-              stroke: getComputedStyle(key).stroke,
-            }
-          }, dir)
-        expect(at.top, name).toBeGreaterThan(0)
-        // 4px inside the padding edge, plus a 1px border on the outlined variants.
-        expect(at.top, name).toBeLessThanOrEqual(6)
-        expect(at.end, name).toBeGreaterThan(0)
-        expect(at.end, name).toBeLessThanOrEqual(6)
-        expect(at.clear, name).toBeGreaterThanOrEqual(2)
-        expect(at.inside, name).toBe(true)
-        expect(at.stroke, name).toBe(at.ink)
+        await check(`button:text-is("${name}")`, name, size)
+        const wrapped = await check(
+          `#wrapped-${variant}-${size}`,
+          `${name} wrapped`,
+          size,
+        )
+        expect(wrapped.lines, `${name} wrapped`).toBeGreaterThan(1)
       }
   })
-
-test("the key lies inside the button's padding box and off its label, in every variant and size, on one line and wrapped", async ({
-  page,
-}) => {
-  const variants = [...actions, 'inverse'] as const
-  const words = 'Request to join this organisation and wait for approval'
-  await page.evaluate(
-    ({ variants, words }) => {
-      const { ui, h, mount } = window.harness
-      return mount(
-        h(
-          'main',
-          null,
-          ...(['default', 'compact'] as const).map((size) =>
-            h(
-              ui.Button,
-              { size, signs: true, id: `icon-${size}`, key: `icon-${size}` },
-              h('span', {
-                style: {
-                  display: 'inline-block',
-                  inlineSize: '1rem',
-                  blockSize: '1rem',
-                },
-              }),
-              'Upload',
-            ),
-          ),
-          ...variants.flatMap((variant) =>
-            (['default', 'compact'] as const).flatMap((size) => [
-              h(
-                ui.Button,
-                { variant, size, signs: true, key: `${variant}-${size}` },
-                `${variant} ${size}`,
-              ),
-              h(
-                'div',
-                {
-                  key: `${variant}-${size}-wrapped`,
-                  style: { inlineSize: '9rem' },
-                },
-                h(
-                  ui.Button,
-                  {
-                    variant,
-                    size,
-                    signs: true,
-                    id: `wrapped-${variant}-${size}`,
-                    style: { whiteSpace: 'normal', maxInlineSize: '100%' },
-                  },
-                  words,
-                ),
-              ),
-            ]),
-          ),
-        ),
-      )
-    },
-    { variants, words },
-  )
-  const measure = (el: Element) => {
-    const box = el.getBoundingClientRect()
-    const pad = {
-      left: box.left + el.clientLeft,
-      top: box.top + el.clientTop,
-      right: box.left + el.clientLeft + el.clientWidth,
-      bottom: box.top + el.clientTop + el.clientHeight,
-    }
-    const mark = el.querySelector('.mc-button-key')!.getBoundingClientRect()
-    const lines = [...el.childNodes]
-      .filter(
-        (n) =>
-          n !== el.querySelector('.mc-button-key') &&
-          !(n instanceof HTMLElement && n.hidden),
-      )
-      .flatMap((n) => {
-        const range = document.createRange()
-        range.selectNodeContents(n)
-        return [...range.getClientRects()]
-      })
-      .filter((r) => r.width > 0)
-    return {
-      inside:
-        mark.left >= pad.left - 0.01 &&
-        mark.right <= pad.right + 0.01 &&
-        mark.top >= pad.top - 0.01 &&
-        mark.bottom <= pad.bottom + 0.01,
-      size: mark.width,
-      lines: lines.length,
-      hits: lines.filter(
-        (r) =>
-          r.left < mark.right &&
-          r.right > mark.left &&
-          r.top < mark.bottom &&
-          r.bottom > mark.top,
-      ).length,
-    }
-  }
-  for (const size of ['default', 'compact'] as const) {
-    const icon = await page.locator(`#icon-${size}`).evaluate(measure)
-    expect(icon.inside, `icon ${size}`).toBe(true)
-    expect(icon.hits, `icon ${size}`).toBe(0)
-  }
-  for (const variant of variants)
-    for (const size of ['default', 'compact'] as const) {
-      const one = await page
-        .getByRole('button', { name: `${variant} ${size}`, exact: true })
-        .evaluate(measure)
-      expect(one.inside, `${variant} ${size}`).toBe(true)
-      expect(one.hits, `${variant} ${size}`).toBe(0)
-      expect(one.size, `${variant} ${size}`).toBeGreaterThanOrEqual(
-        size === 'compact' ? 10 : 12,
-      )
-      const wrapped = await page
-        .locator(`#wrapped-${variant}-${size}`)
-        .evaluate(measure)
-      expect(wrapped.lines, `${variant} ${size} wrapped`).toBeGreaterThan(1)
-      expect(wrapped.inside, `${variant} ${size} wrapped`).toBe(true)
-      expect(wrapped.hits, `${variant} ${size} wrapped`).toBe(0)
-    }
-})
 
 test('signing buttons have no accessibility violations in light and dark', async ({
   page,
