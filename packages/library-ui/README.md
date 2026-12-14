@@ -317,6 +317,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-hairline`           | grey tint    | grey bold, deepest          |
 | `--mc-ink`                | grey bold    | grey tint                   |
 | `--mc-ink-secondary`      | grey bold    | grey mid                    |
+| `--mc-ink-placeholder`    | grey blend   | grey mid                    |
 | `--mc-line-input`         | grey mid     | grey mid                    |
 | `--mc-series`             | series 1     | series 1                    |
 | `--mc-series-1`           | `#125685`    | blue mid                    |
@@ -384,7 +385,7 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 ### Slate Mist
 
-`--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Copy that is merely secondary starts in Charcoal, which is `--mc-ink`. `--mc-ink-secondary` is Charcoal in light, where Slate Mist is about 3.2:1 on white, and Slate Mist in dark, where it clears 4.5:1 on the night ground, so it holds small text in both. For an outline, use `--mc-line-input`.
+`--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Copy that is merely secondary starts in Charcoal, which is `--mc-ink`. `--mc-ink-secondary` is Charcoal in light, where Slate Mist is about 3.2:1 on white, and Slate Mist in dark, where it clears 4.5:1 on the night ground, so it holds small text in both. `--mc-ink-placeholder` is half way from Charcoal to Slate Mist in light and Slate Mist in dark, for a control's placeholder: apart from typed text, and 4.5:1 or more on the card. For an outline, use `--mc-line-input`.
 
 ### Shape (provisional)
 

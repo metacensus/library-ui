@@ -2266,7 +2266,7 @@
     font: inherit;
   }
   .mc-control::placeholder {
-    color: var(--mc-ink-secondary);
+    color: var(--mc-ink-placeholder);
     opacity: 1;
   }
   .mc-control:focus-visible {

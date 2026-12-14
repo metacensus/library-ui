@@ -113,23 +113,26 @@ test('the find field shows its name as a placeholder that holds 4.5:1 in light a
   await expect(field(page)).toHaveAttribute('placeholder', 'Find in this paper')
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    const ink = await field(page).evaluate(
-      (el) => getComputedStyle(el, '::placeholder').color,
-    )
-    const [ground] = await drawnColours(field(page).locator('xpath=..'), [
-      'var(--mc-card)',
+    const { ink, opacity, fill } = await field(page).evaluate((el) => {
+      const placeholder = getComputedStyle(el, '::placeholder')
+      return {
+        ink: placeholder.color,
+        opacity: placeholder.opacity,
+        fill: getComputedStyle(el).backgroundColor,
+      }
+    })
+    expect(opacity, scheme).toBe('1')
+    expect(ink, scheme).not.toMatch(/rgba|\//)
+    const [text, ground] = await drawnColours(field(page).locator('xpath=..'), [
+      ink,
+      fill,
     ])
-    const text = ink.match(/\d+/g)!.slice(0, 3).map(Number) as [
-      number,
-      number,
-      number,
-    ]
     expect(contrast(text!, ground!), scheme).toBeGreaterThanOrEqual(4.5)
   }
   const { text, box } = await field(page).evaluate((el: HTMLInputElement) => {
     const probe = document.createElement('span')
     const style = getComputedStyle(el)
-    probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${style.font}`
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${style.font};letter-spacing:${style.letterSpacing}`
     probe.textContent = el.placeholder
     document.body.append(probe)
     const text = probe.getBoundingClientRect().width
