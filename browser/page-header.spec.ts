@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { baselines } from './rules/baseline'
 
 const mount = async (page: Page, width?: string, wide = false) => {
   await page.goto('/')
@@ -115,6 +116,18 @@ test('at 1280 px the status sits beside the title and the actions beside the des
   expect(await top(page, '.mc-page-header-actions')).toBeLessThan(
     await bottom(page, '.mc-page-header-description'),
   )
+})
+
+test('at 1280 px the title and its status share a baseline', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mount(page)
+  const [title, status] = await baselines(page, [
+    '.mc-page-header h1',
+    '.mc-page-header .mc-chip',
+  ])
+  expect(Math.abs(title! - status!)).toBeLessThan(1)
 })
 
 test('in a 30rem wrapper the actions wrap under the description and the status under the title', async ({

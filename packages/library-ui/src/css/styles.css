@@ -281,7 +281,7 @@
       flex-direction: row;
       flex-wrap: wrap;
       gap: 0.5rem 0.75rem;
-      align-items: center;
+      align-items: baseline;
     }
   }
 
@@ -1044,7 +1044,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem 0.75rem;
-    align-items: start;
+    align-items: baseline;
   }
   .mc-card-head > * {
     grid-column: 1;

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { baselines } from './rules/baseline'
 import { expectLeading } from './rules/leading'
 import { expectWidePadding } from './rules/pad'
 
@@ -292,6 +293,17 @@ test('each card pads its sides about twice its top and bottom; a collapsible car
 test('its title is set at the heading leading', async ({ page }) => {
   await mount(page, 'plain')
   await expectLeading(page.locator('.mc-card-title'), 'heading')
+})
+
+test('from 24rem of card the title and its status slot share a baseline', async ({
+  page,
+}) => {
+  await mount(page, 'plain', { width: '32rem' })
+  const [title, status] = await baselines(page, [
+    '.mc-card-title',
+    'line:.mc-card-status',
+  ])
+  expect(Math.abs(title! - status!)).toBeLessThan(1)
 })
 
 test('under 24rem of card the status sits under the title, and at 24rem beside it', async ({
