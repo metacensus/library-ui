@@ -21,8 +21,10 @@ import Sheet from '../../ux-overhaul/Sheet'
       </li>
       <li>See each in light and dark with the sampler’s display controls, bottom corner.</li>
       <li>
-        Keep or revert each change: its last line names the commits a revert of it takes, on
-        <code>ux-overhaul</code>.
+        Keep or revert each change. Its last line names the commits a revert takes on
+        <code>ux-overhaul</code>, newest first, and says whether <code>git revert</code> applies
+        cleanly or stops on later commits’ edits in the files it names. To resolve those, keep the
+        later commits’ side.
       </li>
     </ol>
     <Sheet />

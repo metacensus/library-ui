@@ -8,6 +8,7 @@ import {
   MET,
   NOT_APPLIED,
   PUBLIC_API,
+  apiOf,
   groupOf,
   prHref,
   ruleHref,
@@ -53,6 +54,41 @@ const PrLinks = ({ prs }: { prs: number[] }) => (
 
 const IMPACT = { high: 'purple', medium: 'blue', low: 'grey' } as const
 
+const CHANGE = {
+  none: 'grey',
+  additive: 'blue',
+  'changed default': 'purple',
+} as const
+
+/** Why the change stays, and the revert that takes it out. */
+function Revert({ finding: { keep, revert } }: { finding: Finding }) {
+  const { commits, conflicts } = revert!
+  return (
+    <>
+      {keep && (
+        <>
+          <Marked text={keep} />{' '}
+        </>
+      )}
+      Revert: <code>git revert {commits.join(' ')}</code>
+      {conflicts.length ? (
+        <>
+          , which stops on later commits’ edits in{' '}
+          {conflicts.map((file, i) => (
+            <span key={file}>
+              {i ? ', ' : ''}
+              <code>{file}</code>
+            </span>
+          ))}
+          : keep their side.
+        </>
+      ) : (
+        ', which applies cleanly.'
+      )}
+    </>
+  )
+}
+
 function Outcome({ outcome }: Pick<Finding, 'outcome'>) {
   return outcome.disposition === 'changed' ? (
     <StatusChip tone="positive">Changed</StatusChip>
@@ -76,9 +112,11 @@ function FindingCard({ finding: f }: { finding: Finding }) {
         <>
           <Chip family="grey">{GROUPS[groupOf(f)].name}</Chip>
           <Chip family={IMPACT[f.impact]}>{f.impact} impact</Chip>
-          <Chip family={f.api === 'breaking' ? 'red' : 'grey'}>
-            API: {f.api}
-          </Chip>
+          {apiOf(f).map((change) => (
+            <Chip key={change} family={CHANGE[change]}>
+              API: {change}
+            </Chip>
+          ))}
         </>
       }
     >
@@ -109,14 +147,12 @@ function FindingCard({ finding: f }: { finding: Finding }) {
             'Why not',
             f.outcome.disposition === 'not taken' && f.outcome.reason,
           ],
-          ['Keep or revert', text(f.keep)],
+          ['Keep or revert', f.revert && <Revert finding={f} />],
         ])}
       />
     </Card>
   )
 }
-
-const CHANGE = { additive: 'blue', 'changed default': 'purple' } as const
 
 function ApiCard({
   component,

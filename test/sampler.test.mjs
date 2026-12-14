@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 import { FAMILY_OF } from '@metacensus/library-ui/families'
@@ -461,7 +461,7 @@ test('the UX overhaul’s findings each name their group, once, the library’s 
 
 test('each UX overhaul finding has an outcome, and each change its pull request, before and after, and keep-or-revert line', async () => {
   const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
-  for (const { id, outcome, pr, before, after, keep } of FINDINGS) {
+  for (const { id, outcome, pr, before, after, keep, revert } of FINDINGS) {
     assert.ok(outcome, id)
     assert.ok(before, `${id}: before`)
     if (outcome.disposition === 'not taken') {
@@ -470,23 +470,44 @@ test('each UX overhaul finding has an outcome, and each change its pull request,
     }
     assert.ok(pr?.length, `${id}: pull request`)
     assert.ok(after, `${id}: after`)
-    assert.match(keep ?? '', /git revert [0-9a-f]{7}/, `${id}: keep`)
+    assert.ok(keep, `${id}: keep`)
+    assert.ok(revert?.commits.length, `${id}: revert`)
+    for (const sha of revert.commits) assert.match(sha, /^[0-9a-f]{7}$/, id)
+    for (const file of revert.conflicts)
+      assert.ok(existsSync(join(root, file)), `${id}: ${file}`)
   }
 })
 
-test('each UX overhaul public API change names a component the package exports, or a stylesheet', async () => {
-  const { PUBLIC_API } = await import('../sampler/src/ux-overhaul/findings.ts')
-  const index = readFileSync(
-    join(root, 'packages/library-ui/src/index.ts'),
-    'utf8',
+test('each UX overhaul public API change names its findings, its component, and a name that component’s source or stylesheet holds', async () => {
+  const { FINDINGS, PUBLIC_API } =
+    await import('../sampler/src/ux-overhaul/findings.ts')
+  const ids = new Set(FINDINGS.map(({ id }) => id))
+  const read = (path) =>
+    readFileSync(join(root, 'packages/library-ui/src', path), 'utf8')
+  const sheets = Object.fromEntries(
+    ['tokens.css', 'theme.css', 'styles.css'].map((file) => [
+      file,
+      read(`css/${file}`),
+    ]),
   )
-  const stylesheets = ['tokens.css', 'theme.css', 'styles.css']
-  for (const { component, name } of PUBLIC_API) {
+  const source = readdirSync(join(root, 'packages/library-ui/src'), {
+    recursive: true,
+  })
+    .filter((file) => /\.tsx?$/.test(file))
+    .map(read)
+    .join('\n')
+  const index = read('index.ts')
+  for (const { component, name, findings } of PUBLIC_API) {
+    assert.ok(findings.length, name)
+    for (const id of findings) assert.ok(ids.has(id), `${name}: ${id}`)
     for (const part of component.split(', '))
       assert.ok(
-        stylesheets.includes(part) || new RegExp(`\\b${part}\\b`).test(index),
+        part in sheets || new RegExp(`\\b${part}\\b`).test(index),
         `${name}: ${part}`,
       )
+    const holder = sheets[component] ?? `${sheets['styles.css']}\n${source}`
+    for (const word of name.match(/--[\w-]+|\.?mc-[\w-]+|:hover|[A-Za-z]\w*/g))
+      assert.ok(holder.includes(word), `${component} ${name}: ${word}`)
   }
 })
 
