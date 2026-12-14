@@ -39,6 +39,7 @@ export {
   type Citation,
 } from './site/cite.js'
 export { CiteThisPage } from './site/app/CiteThisPage.js'
+export { ChatPane, ChatMessage, ChatBlock } from './layout/app/ChatPane.js'
 export { SplitView } from './layout/app/SplitView.js'
 export { StickyBar } from './layout/app/StickyBar.js'
 export { Tabs } from './layout/app/Tabs.js'

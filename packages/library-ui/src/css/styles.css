@@ -3460,6 +3460,89 @@
     translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
   }
 
+  /* Chat pane: a tinted column holding a thread above its composer, folding to
+     a rail. The width is the app's to set. */
+  .mc-chat-pane {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    inline-size: var(--mc-chat-pane-width, 400px);
+    max-inline-size: 100%;
+    block-size: 100%;
+    background: var(--mc-chat-surface);
+    color: var(--mc-ink);
+    border-inline-end: 1px solid var(--mc-hairline);
+  }
+  .mc-chat-pane-folded {
+    inline-size: 48px;
+    align-items: center;
+    padding-block-start: 0.25rem;
+  }
+  .mc-chat-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .mc-chat-title {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .mc-chat-fold {
+    margin-inline-start: auto;
+  }
+  .mc-chat-thread {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .mc-chat-message {
+    max-inline-size: 85%;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+  .mc-chat-member {
+    align-self: flex-end;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--mc-radius);
+    background: var(--mc-surface);
+  }
+  .mc-chat-block {
+    padding: 0.5rem 0.75rem;
+    border-block: 1px solid var(--mc-hairline);
+    border-inline-start: 2px solid var(--mc-agent);
+  }
+  .mc-chat-block-code {
+    border-inline-start-color: var(--mc-code);
+  }
+  .mc-chat-block-title {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+  }
+  .mc-chat-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 1rem;
+    border-block-start: 1px solid var(--mc-hairline);
+  }
+  .mc-chat-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .mc-chat-foot .mc-control {
+    resize: none;
+    field-sizing: content;
+    max-block-size: 8rem;
+  }
+
   /* Audience icon. */
   .mc-audience-icon {
     display: inline-block;
