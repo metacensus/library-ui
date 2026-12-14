@@ -689,6 +689,30 @@
     padding: 0.25rem 0.625rem;
     font-size: 0.875rem;
   }
+  /* A press answers at once: the control gives to 0.97 under the pointer, and
+     under reduced motion stays still. A trigger, `aria-expanded`, stays
+     still: its panel is placed from its box. */
+  :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
+    transition: scale var(--mc-duration-press) var(--mc-ease-out);
+  }
+  :is(.mc-button, .mc-create-button-action, .mc-toggle):active:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-expanded]
+    ),
+  .mc-segment:active:not(:has(:disabled)) {
+    scale: 0.97;
+  }
+  :root.still
+    :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
+    scale: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full)
+      :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
+      scale: none;
+    }
+  }
   /* A Button that signs: a key inside its top-end corner, in its own ink, with
      room kept for it after the words. */
   .mc-button-signs {

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { settled } from './rules/press'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
@@ -135,8 +136,12 @@ test('pressing changes no element width', async ({ page }) => {
   await mount(page)
   await withRealBold(page)
   const everything = page.locator('.mc-toggle-row, .mc-toggle')
-  await expectSteadyWidth(everything, () => pill(page, 'Flagged').click())
-  await expectSteadyWidth(everything, () => pill(page, 'Flagged').click())
+  const press = async () => {
+    await pill(page, 'Flagged').click()
+    await settled(page)
+  }
+  await expectSteadyWidth(everything, press)
+  await expectSteadyWidth(everything, press)
 })
 
 test('pills stand apart, each with its own border and a gap between them', async ({
