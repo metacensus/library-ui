@@ -401,13 +401,14 @@
     padding-block: 0.5rem;
     border-bottom-width: 2px;
   }
-  /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
-     border the panel's, with no line between them. The line under the other
-     tabs runs on to the row's end. */
   .mc-tab-bar {
     position: relative;
     overflow-x: auto;
+    --mc-tab-check-inset: 0.5rem;
   }
+  /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
+     border the panel's, with no line between them. The line under the other
+     tabs runs on to the row's end. */
   .mc-tab-list {
     display: flex;
     inline-size: max-content;
@@ -442,9 +443,6 @@
     background: var(--mc-card);
     color: var(--mc-ink-accent);
   }
-  .mc-tab-bar {
-    --mc-tab-check-inset: 0.5rem;
-  }
   .mc-tab[data-checkable] {
     padding-inline-end: calc(1.125rem + 2 * var(--mc-tab-check-inset));
   }
@@ -454,8 +452,6 @@
     --mc-rest-weight: 400;
     font-weight: 400;
   }
-  /* A line along the tab's foot: a share filled, or a stretch sliding
-     across while the work has no share. */
   .mc-tab-progress {
     position: absolute;
     inset-inline: 0;
@@ -489,8 +485,6 @@
   :root.still .mc-tab-progress-fill[data-running] {
     animation: none;
   }
-  /* Checkboxes are placed over their tabs' corners from outside the tablist,
-     which may hold only tabs. */
   .mc-tab-checks {
     position: absolute;
     inset: 0;
