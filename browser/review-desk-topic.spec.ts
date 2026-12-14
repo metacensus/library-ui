@@ -48,6 +48,7 @@ type Records = {
     resolved?: { by: string; at: string; value: string }
   }[]
   threads: unknown[]
+  votes: { topic: string }[]
 }
 
 /** Reopens a page on records `edit` has changed: the desk has no screen yet
@@ -486,13 +487,23 @@ test.describe('Evidence', () => {
     expect(await page.evaluate(() => window.kept)).toBe(true)
   })
 
-  test('says so where no paper has values to compare', async ({ page }) => {
+  test('says so where no paper has values to compare, and opens the first paper left unplotted', async ({
+    page,
+  }) => {
     await open(page, 't-6/evidence', 'evidence')
-    await expect(
-      screen(page, 'evidence').getByText('Nothing to compare yet'),
-    ).toBeVisible()
-    await expect(screen(page, 'evidence').getByRole('group')).toHaveCount(0)
+    const evidence = screen(page, 'evidence')
+    await expect(evidence.getByText('Nothing to compare yet')).toBeVisible()
+    await expect(evidence.getByRole('group')).toHaveCount(0)
     await expectAccessible(page)
+    const first = await evidence
+      .getByRole('list')
+      .first()
+      .getByRole('listitem')
+      .first()
+      .textContent()
+    const cite = first!.slice(0, first!.lastIndexOf(':'))
+    await evidence.getByRole('link', { name: `Open ${cite}` }).click()
+    await expect(screen(page, 'paper')).toBeVisible()
   })
 })
 
@@ -588,10 +599,17 @@ test.describe('Votes', () => {
 
     await open(page, 't-2/votes', 'votes')
     await expect(screen(page, 'votes').getByRole('meter')).toHaveCount(0)
-    await expect(
-      screen(page, 'votes').getByText('No votes have been cast yet.'),
-    ).toBeVisible()
+    await expect(screen(page, 'votes').getByText('No votes yet')).toBeVisible()
     await expectAccessible(page)
+
+    await reopened(page, 't-1/votes', 'votes', (db) => {
+      db.votes = db.votes.filter((v) => v.topic !== 't-1')
+    })
+    await expect(
+      screen(page, 'votes').getByText(
+        'Choose For, Against or Abstain above to cast the first.',
+      ),
+    ).toBeVisible()
   })
 
   test('draws each voter’s chip in its choice’s family, For purple as its card and meter are', async ({

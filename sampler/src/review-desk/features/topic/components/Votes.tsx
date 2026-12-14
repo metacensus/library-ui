@@ -124,7 +124,9 @@ export default function Votes() {
 
       <h2>Tally</h2>
       {counted === 0 ? (
-        <EmptyState>No votes have been cast yet.</EmptyState>
+        <EmptyState title="No votes yet">
+          {open && 'Choose For, Against or Abstain above to cast the first.'}
+        </EmptyState>
       ) : (
         CHOICES.map(({ value, label, tone }) => (
           <Meter
