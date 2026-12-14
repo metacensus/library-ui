@@ -317,9 +317,10 @@ for (const dir of ['ltr', 'rtl'] as const)
             }
           }, dir)
         expect(at.top, name).toBeGreaterThan(0)
-        expect(at.top, name).toBeLessThanOrEqual(5)
+        // 4px inside the padding edge, plus a 1px border on the outlined variants.
+        expect(at.top, name).toBeLessThanOrEqual(6)
         expect(at.end, name).toBeGreaterThan(0)
-        expect(at.end, name).toBeLessThanOrEqual(5)
+        expect(at.end, name).toBeLessThanOrEqual(6)
         expect(at.clear, name).toBeGreaterThanOrEqual(2)
         expect(at.inside, name).toBe(true)
         expect(at.stroke, name).toBe(at.ink)
