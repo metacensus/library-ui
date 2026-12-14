@@ -903,8 +903,8 @@
   }
   .mc-reveal-in {
     transition:
-      opacity 600ms ease-out var(--mc-reveal-delay),
-      transform 600ms ease-out var(--mc-reveal-delay);
+      opacity var(--mc-duration) var(--mc-ease-out) var(--mc-reveal-delay),
+      transform var(--mc-duration) var(--mc-ease-out) var(--mc-reveal-delay);
   }
   .mc-reveal-armed:focus-within {
     opacity: 1;
