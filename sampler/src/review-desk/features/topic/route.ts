@@ -4,6 +4,7 @@ import Summary from './components/Summary'
 import TopicPage from './components/TopicPage'
 import Votes from './components/Votes'
 import { readingsQuery } from './data/readings'
+import { readsQuery } from './data/reads'
 import { sourcesQuery } from './data/sources'
 import { summaryQuery } from './data/summary'
 import { topicQuery } from './data/topic'
@@ -27,8 +28,11 @@ export const summaryRoute = feature({
 export const evidenceRoute = feature({
   component: Evidence,
   search: noSearch,
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(readingsQuery(params.topic!)),
+  loader: ({ context: { queryClient }, params }) =>
+    Promise.all([
+      queryClient.ensureQueryData(readingsQuery(params.topic!)),
+      queryClient.ensureQueryData(readsQuery(params.topic!)),
+    ]),
 })
 export const votesRoute = feature({
   component: Votes,

@@ -177,6 +177,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   DataTable: 'records',
   EntityRef: 'records',
   ContributorCard: 'records',
+  Tree: 'records',
 
   Attribution: 'review',
   Timeline: 'review',
