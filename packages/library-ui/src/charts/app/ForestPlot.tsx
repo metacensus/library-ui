@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import { Axis } from '../Axis.js'
 import { IntervalMark, PointMark, ReferenceLine } from '../marks.js'
 import { scaleLinear, scaleLog, type Scale } from '../scales.js'
@@ -24,7 +24,7 @@ export type ForestPlotProps = {
   scale?: 'log' | 'linear'
   /** The reference line. */
   nullValue?: number
-  /** Shared with a second plot; `forestDomain` makes one. */
+  /** Shared with a second plot, from `forestDomain`: it holds the null and every interval. A point outside it is not drawn, and the null line is drawn only inside it. */
   domain?: readonly [number, number]
   /** Row keys, top to bottom; a key with no study is an empty row reading "left out". A study missing from it follows the rest. */
   order?: readonly string[]
@@ -41,6 +41,8 @@ const LABEL = LEFT - 12
 const RIGHT = 168
 const TOP = 28
 const BOTTOM = 56
+/** The least the plot measures, in px: a narrower box scrolls its container. */
+const MIN_PLOT = 200
 
 /** The reference line's default: 1 on a log scale, 0 on a linear one. */
 const nullOf = (scale: 'log' | 'linear') => (scale === 'log' ? 1 : 0)
@@ -67,8 +69,22 @@ export function forestDomain(
     : scaleLinear([lo, hi], [0, 1], { nice: true }).domain
 }
 
-const fixed = (value: number) => value.toFixed(2)
-const percent = (share: number) => `${(share * 100).toFixed(1)}%`
+const number = new Intl.NumberFormat('en-GB', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+const share = new Intl.NumberFormat('en-GB', {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+/** A negative number's sign is the typographic minus. */
+const typeset = (text: string) => text.replace('-', '\u2212')
+/** Rounded first, and `+ 0` makes -0 a 0, so a value that rounds to nothing is written with no sign. */
+const fixed = (value: number) =>
+  typeset(number.format(Math.round(value * 100) / 100 + 0))
+const percent = (value: number) =>
+  typeset(share.format(Math.round(value * 1000) / 1000 + 0))
 const interval = (low: number, high: number) =>
   `${fixed(low)} to ${fixed(high)}`
 
@@ -116,10 +132,18 @@ export function ForestPlot({
       pooled ? [pooled] : [],
       prediction ? [{ low: prediction[0], high: prediction[1] }] : [],
     )
+  useEffect(() => {
+    const keys = [...studies.map((s) => s.key), ...(pooled ? [pooled.key] : [])]
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      new Set(keys).size !== keys.length
+    )
+      console.warn(`ForestPlot "${label}" has a repeated study key.`)
+  })
   const byKey = new Map(studies.map((study) => [study.key, study]))
-  const keys = order
-    ? [...order, ...studies.map((s) => s.key).filter((k) => !order.includes(k))]
-    : studies.map((study) => study.key)
+  const keys = [
+    ...new Set([...(order ?? []), ...studies.map((study) => study.key)]),
+  ].filter((key) => key !== pooled?.key)
   const lines: Line[] = keys.map((key) => {
     const row = byKey.get(key)
     return { key, label: row?.label ?? key, row }
@@ -148,6 +172,7 @@ export function ForestPlot({
       height={TOP + plotHeight + BOTTOM}
       margin={{ top: TOP, right: RIGHT, bottom: BOTTOM, left: LEFT }}
       initialWidth={initialWidth}
+      minPlotWidth={MIN_PLOT}
       marks={lines.map((line) => said(line, measure, prediction))}
       table={
         <table>
@@ -195,6 +220,7 @@ export function ForestPlot({
           scale === 'log'
             ? scaleLog([lo, hi], [0, width])
             : scaleLinear([lo, hi], [0, width])
+        const inside = (value: number) => value >= lo && value <= hi
         const px = (value: number) =>
           scale === 'log' && !(value > 0)
             ? 0
@@ -236,7 +262,7 @@ export function ForestPlot({
                 height={TOP + plotHeight + BOTTOM}
               />
             </clipPath>
-            <ReferenceLine x={x(nullValue)} />
+            {inside(nullValue) && <ReferenceLine x={x(nullValue)} />}
             <g className="mc-chart-axis" aria-hidden="true">
               <text x={-LEFT} y={-10}>
                 Study
@@ -295,10 +321,12 @@ export function ForestPlot({
                       </g>
                       {line.pooled ? (
                         <>
-                          <path
-                            className="mc-chart-point mc-chart-series-ink"
-                            d={`M${px(row.low)} ${mid}L${px(row.estimate)} ${mid - rowHeight * 0.3}L${px(row.high)} ${mid}L${px(row.estimate)} ${mid + rowHeight * 0.3}Z`}
-                          />
+                          {inside(row.estimate) && (
+                            <path
+                              className="mc-chart-point mc-chart-series-ink"
+                              d={`M${px(row.low)} ${mid}L${px(row.estimate)} ${mid - rowHeight * 0.3}L${px(row.high)} ${mid}L${px(row.estimate)} ${mid + rowHeight * 0.3}Z`}
+                            />
+                          )}
                           {prediction && (
                             <IntervalMark
                               {...span(...prediction)}
@@ -310,12 +338,14 @@ export function ForestPlot({
                       ) : (
                         <>
                           <IntervalMark {...span(row.low, row.high)} y={mid} />
-                          <PointMark
-                            x={px(row.estimate)}
-                            y={mid}
-                            shape="square"
-                            size={side(row.weight)}
-                          />
+                          {inside(row.estimate) && (
+                            <PointMark
+                              x={px(row.estimate)}
+                              y={mid}
+                              shape="square"
+                              size={side(row.weight)}
+                            />
+                          )}
                         </>
                       )}
                     </>

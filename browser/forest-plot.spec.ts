@@ -30,7 +30,8 @@ const A: Row[] = [
   { key: 'b', label: 'Beta', estimate: 0.8, low: 0.5, high: 1.3, weight: 0.1 },
   { key: 'c', label: 'Gamma', estimate: 1.4, low: 0.9, high: 2.2, weight: 0.5 },
 ]
-const B: Row[] = [A[0]!, A[2]!].map((row) => ({
+/** Plot B's one wide interval reaches past anything in A: alone, each plot would draw its own domain. */
+const B: Row[] = [A[0]!, { ...A[2]!, high: 27 }].map((row) => ({
   ...row,
   estimate: row.estimate * 1.1,
 }))
@@ -125,6 +126,19 @@ test('two plots on one domain and order put the null line at one x and each key 
 }) => {
   await mountPair(page)
   const [fa, fb] = [figure(page, 0), figure(page, 1)]
+  const alone = await page.evaluate(
+    ([a, b, pooled]) => {
+      const { forestDomain } = window.harness.ui
+      return [
+        forestDomain({}, a!, [pooled!]),
+        forestDomain({}, b!),
+        forestDomain({}, a!, b!, [pooled!]),
+      ]
+    },
+    [A, B, POOLED] as const,
+  )
+  expect(alone[0]).not.toEqual(alone[1])
+  expect(alone[0]).not.toEqual(alone[2])
   const [nullA, nullB] = await Promise.all(
     [fa, fb].map(
       async (f) => (await offset(f.locator('.mc-chart-reference line'), f)).x,
@@ -239,7 +253,7 @@ test('the columns are text in the margins: the label, “RR (95% CI)” and the 
   ).toContain('tabular-nums')
 })
 
-test('two linear plots of all-positive intervals on one domain draw the null line at one x', async ({
+test('two linear plots with the null inside their domain and spans of their own draw the null line at one x', async ({
   page,
 }) => {
   await page.goto('/')
@@ -252,8 +266,8 @@ test('two linear plots of all-positive intervals on one domain draw the null lin
       low,
       high,
     })
-    const a = [row('a', 1.2, 4.8), row('b', 2, 3)]
-    const b = [row('a', 0.5, 2.5)]
+    const a = [row('a', -3.5, 1.2), row('b', -1, 2)]
+    const b = [row('a', -0.5, 5.5)]
     const domain = ui.forestDomain({ scale: 'linear' }, a, b)
     const plot = (label: string, studies: typeof a) =>
       h(
@@ -284,16 +298,116 @@ test('two linear plots of all-positive intervals on one domain draw the null lin
   const [fa, fb] = [figure(page, 0), figure(page, 1)]
   await expect(page.locator('.mc-chart-reference line')).toHaveCount(2)
   await settled(page)
+  const alone = await page.evaluate(() => {
+    const { forestDomain } = window.harness.ui
+    const row = (low: number, high: number) => ({ low, high })
+    return [
+      forestDomain({ scale: 'linear' }, [row(-3.5, 1.2), row(-1, 2)]),
+      forestDomain({ scale: 'linear' }, [row(-0.5, 5.5)]),
+    ]
+  })
+  expect(alone[0]).not.toEqual(alone[1])
   const [nullA, nullB] = await Promise.all(
     [fa, fb].map(
       async (f) => (await offset(f.locator('.mc-chart-reference line'), f)).x,
     ),
   )
-  expect(nullA).toBeGreaterThan(0)
-  expect(Math.abs(nullA! - nullB!)).toBeLessThanOrEqual(0.5)
-  // The domain starts at the null, 0: the line sits at the plot's left edge.
+  // The domain holds the null with intervals on both sides: the line is inside the plot.
   const axis = await offset(fa.locator('.mc-chart-axis line').first(), fa)
-  expect(Math.abs(nullA! - axis.x)).toBeLessThanOrEqual(1)
+  expect(nullA).toBeGreaterThan(axis.x + 1)
+  expect(nullA).toBeLessThan(axis.x + axis.width - 1)
+  expect(Math.abs(nullA! - nullB!)).toBeLessThanOrEqual(0.5)
+})
+
+test('a negative number is written with the minus sign, in the margins, the words and the table', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.ForestPlot, {
+        label: 'Negative',
+        measure: 'MD',
+        scale: 'linear',
+        studies: [
+          { key: 'a', label: 'A', estimate: -0.5, low: -1.25, high: 0.5 },
+        ],
+      }),
+    )
+  })
+  const f = page.locator('figure')
+  await expect(f.locator('.mc-chart-mark')).toHaveCount(1)
+  expect(await f.locator('svg text').allTextContents()).toContain(
+    '\u22120.50 (\u22121.25\u20130.50)',
+  )
+  await expectSaidInWords(mark(f, /^A:/), [
+    'MD \u22120.50',
+    '95% CI \u22121.25 to 0.50',
+  ])
+  await f.locator('summary').click()
+  await expect(f.locator('tbody tr')).toHaveText(
+    /\u22120\.50.*\u22121\.25 to 0\.50/,
+  )
+})
+
+test('a point outside a given domain is not drawn, and a null outside it draws no line', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.ForestPlot, {
+        label: 'Outside',
+        measure: 'RR',
+        studies: [
+          { key: 'a', label: 'In', estimate: 3, low: 2.5, high: 6 },
+          { key: 'b', label: 'Out', estimate: 1, low: 0.5, high: 5 },
+        ],
+        pooled: { key: 'p', label: 'Pooled', estimate: 20, low: 4, high: 30 },
+        domain: [2, 8],
+      }),
+    )
+  })
+  const f = page.locator('figure')
+  await expect(f.locator('.mc-chart-mark')).toHaveCount(3)
+  await expect(f.locator('.mc-chart-reference')).toHaveCount(0)
+  await expect(mark(f, /^In:/).locator('rect.mc-chart-point')).toHaveCount(1)
+  await expect(mark(f, /^Out:/).locator('rect.mc-chart-point')).toHaveCount(0)
+  await expect(mark(f, /^Out:/).locator('path.mc-chart-interval')).toHaveCount(
+    1,
+  )
+  await expect(mark(f, /^Pooled:/).locator('path.mc-chart-point')).toHaveCount(
+    0,
+  )
+})
+
+test('a repeated key is one row, and the pooled key is no study row', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const row = (key: string) => ({
+      key,
+      label: key,
+      estimate: 1,
+      low: 0.5,
+      high: 2,
+    })
+    return mount(
+      h(ui.ForestPlot, {
+        label: 'Keys',
+        measure: 'RR',
+        studies: [row('a'), row('p')],
+        pooled: row('p'),
+        order: ['a', 'a', 'b'],
+      }),
+    )
+  })
+  // a, the empty row b, then the pooled estimate: p is not also a study row.
+  await expect(page.locator('figure .mc-chart-mark')).toHaveCount(3)
 })
 
 test('a square’s area follows its weight, and the pooled diamond spans its interval', async ({
@@ -407,6 +521,9 @@ test.describe('the catalogue page', () => {
             document.documentElement.clientWidth,
         ),
       ).toBe(true)
+      // The plot holds its least width: the example scrolls in its own box.
+      for (const plot of await page.locator('figure > svg > svg').all())
+        expect((await plot.boundingBox())!.width).toBeGreaterThanOrEqual(200)
     }
   })
 
@@ -422,5 +539,23 @@ test.describe('the catalogue page', () => {
     )
     await expect(a!.locator('.mc-chart-mark')).toHaveCount(6)
     await expect(mark(b!, 'south: left out')).toBeAttached()
+    // Hydrated: each plot has redrawn at its box's width.
+    await expect(page.locator('figure svg[viewBox]').first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const [nullA, nullB] = await Promise.all(
+      [a!, b!].map(
+        async (f) => (await offset(f.locator('.mc-chart-reference line'), f)).x,
+      ),
+    )
+    expect(nullA).toBeGreaterThan(0)
+    expect(Math.abs(nullA! - nullB!)).toBeLessThanOrEqual(0.5)
+    const [northA, northB] = await Promise.all(
+      [a!, b!].map(
+        async (f) =>
+          (await offset(mark(f, /^North trial:/).locator('.mc-chart-hit'), f))
+            .y,
+      ),
+    )
+    expect(Math.abs(northA! - northB!)).toBeLessThanOrEqual(0.5)
   })
 })

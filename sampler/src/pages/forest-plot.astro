@@ -14,15 +14,15 @@ export const rule =
   props="ForestPlot: label, measure, studies and pooled (key, label, estimate, low, high, weight?; pooled also prediction?), scale, nullValue, domain, order, rowHeight, initialWidth. forestDomain: { scale, nullValue }, then ...sets of rows or { low, high } intervals"
 >
   <Fragment slot="variants">
-    <Example id="single" title="With a prediction interval">
+    <Example id="single" title="With a prediction interval" wide>
       <p class="note">Tab into the plot, then use the arrow keys. The line beneath the diamond is the prediction interval.</p>
       <Single client:visible />
     </Example>
-    <Example id="pair" title="Two plots on one domain and one order">
+    <Example id="pair" title="Two plots on one domain and one order" wide>
       <p class="note">forestDomain gives both one scale, and order gives both one row order, so a trial one leaves out is an empty row.</p>
       <Pair client:visible />
     </Example>
-    <Example id="linear" title="On a linear scale">
+    <Example id="linear" title="On a linear scale" wide>
       <Linear client:visible />
     </Example>
   </Fragment>
