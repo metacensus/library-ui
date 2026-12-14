@@ -228,6 +228,7 @@ test('the filter reads Filter rows, or the label it is given, and an empty label
 }) => {
   await mount(page)
   await expect(filter(page)).toBeVisible()
+  await expect(filter(page)).toHaveAttribute('placeholder', 'Filter rows')
   await mount(page, { filterLabel: '' })
   await expect(filter(page)).toBeVisible()
   await mount(page, { filterLabel: 'Filter surveys' })
@@ -235,6 +236,9 @@ test('the filter reads Filter rows, or the label it is given, and an empty label
   await expect(
     page.getByRole('searchbox', { name: 'Filter surveys' }),
   ).toBeVisible()
+  await expect(
+    page.getByRole('searchbox', { name: 'Filter surveys' }),
+  ).toHaveAttribute('placeholder', 'Filter surveys')
   await expect(filter(page)).toHaveCount(0)
 })
 
