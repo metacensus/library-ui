@@ -937,6 +937,30 @@
   }
 
   /* Description list. */
+  .mc-estimate {
+    margin: 0;
+    color: var(--mc-ink);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-estimate-large {
+    font-size: 4rem;
+  }
+  .mc-estimate-small {
+    font-size: 2rem;
+  }
+  /* The final value, unseen, holds the width the counting figures fill. */
+  .mc-estimate-figures {
+    display: inline-grid;
+  }
+  .mc-estimate-figures > * {
+    grid-area: 1 / 1;
+  }
+  .mc-estimate-steady {
+    visibility: hidden;
+  }
+
   .mc-dl {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
@@ -1170,6 +1194,7 @@
     transform: rotate(45deg);
   }
   .mc-checklist-status,
+  .mc-estimate-said,
   .mc-diff-said,
   .mc-entity-ref-kind,
   .mc-source-ref-said,
