@@ -7,6 +7,7 @@ import {
   expectNullAndUndefinedValue,
   type ChoiceHarness,
 } from './rules/choice'
+import { settled } from './rules/press'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
@@ -318,8 +319,12 @@ test('choosing a segment changes no element width', async ({ page }) => {
   await mount(page)
   await withRealBold(page)
   const everything = page.locator('.mc-segments, .mc-segment, .mc-steady')
-  await expectSteadyWidth(everything, () => page.getByText('Month').click())
-  await expectSteadyWidth(everything, () => page.getByText('Day').click())
+  const choose = (name: string) => async () => {
+    await page.getByText(name).click()
+    await settled(page)
+  }
+  await expectSteadyWidth(everything, choose('Month'))
+  await expectSteadyWidth(everything, choose('Day'))
 })
 
 const weights = (page: Page) =>

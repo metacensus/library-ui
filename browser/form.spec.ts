@@ -173,6 +173,19 @@ test('each input sits on its label’s first line', async ({ page }) => {
     await expectChoiceOnFirstLine(page.getByLabel(name, { exact: true }))
 })
 
+test('each text control pads twice as much on its sides as above and below', async ({
+  page,
+}) => {
+  // WebKit draws a select's padding natively, so the text controls hold it.
+  for (const name of ['Name', 'Notes']) {
+    const pad = await page.getByLabel(name, { exact: true }).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.paddingBlockStart, s.paddingInlineStart, s.paddingInlineEnd]
+    })
+    expect(pad, name).toEqual(['8px', '16px', '16px'])
+  }
+})
+
 const transitions = (page: Page) =>
   page
     .getByLabel('Subscribe')
@@ -319,4 +332,85 @@ test('turning a Field’s description on and off keeps the control’s value and
     await expect(name).toBeFocused()
     await expect(name).toHaveValue('Ada')
   }
+})
+
+test('in `.mc-form` the Fields sit 1rem apart, more than a label sits from its control, and the actions row is last', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const field = (label: string) =>
+      h(ui.Field, {
+        children: [
+          h(ui.Label, { key: 'label' }, label),
+          h(ui.Input, { key: 'control' }),
+        ],
+      })
+    return mount(
+      h(
+        'form',
+        { className: 'mc-form' },
+        field('Name'),
+        field('Email'),
+        h(
+          'div',
+          { className: 'mc-form-actions' },
+          h(ui.Button, { type: 'submit' }, 'Send message'),
+          h(ui.Button, { variant: 'text', type: 'reset' }, 'Clear'),
+        ),
+      ),
+    )
+  })
+  const rect = (name: string) =>
+    page.getByLabel(name, { exact: true }).evaluate((el) => {
+      const field = el.closest('.mc-field')!.getBoundingClientRect()
+      const label = (el as HTMLInputElement).labels![0]!.getBoundingClientRect()
+      return {
+        within: el.getBoundingClientRect().top - label.bottom,
+        top: field.top,
+        bottom: field.bottom,
+      }
+    })
+  const name = await rect('Name')
+  const email = await rect('Email')
+  expect(name.within).toBeCloseTo(6, 1)
+  expect(email.top - name.bottom).toBeCloseTo(16, 1)
+  const send = (await page
+    .getByRole('button', { name: 'Send message' })
+    .boundingBox())!
+  const clear = (await page
+    .getByRole('button', { name: 'Clear' })
+    .boundingBox())!
+  expect(send.y - email.bottom).toBeCloseTo(16, 1)
+  // The actions keep their own width, side by side.
+  expect(clear.x - (send.x + send.width)).toBeCloseTo(8, 1)
+})
+
+test('a hint, an error and a choice’s words sit on the scale’s small size at the body leading', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Field,
+          { description: 'We reply here.', error: 'Enter an email' } as never,
+          h(ui.Label, null, 'Email address'),
+          h(ui.Input, { type: 'email' }),
+        ),
+        h(ui.Checkbox, { label: 'Subscribe' }),
+      ),
+    )
+  })
+  const type = (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.fontSize, s.lineHeight]
+    })
+  expect(await type('.mc-field-description')).toEqual(['14px', '21px'])
+  expect(await type('.mc-error')).toEqual(['14px', '21px'])
+  expect(await type('.mc-choice')).toEqual(['16px', '24px'])
 })

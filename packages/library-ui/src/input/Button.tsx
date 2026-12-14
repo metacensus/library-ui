@@ -4,8 +4,9 @@ import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
 
 type Own = {
   variant?: 'primary' | 'secondary' | 'text' | 'danger' | 'inverse'
-  /** `compact` for dense rows and empty states. */
-  size?: 'default' | 'compact'
+  /** `compact` for dense rows and empty states; `large` for a landing
+   *  page's one call to action. */
+  size?: 'default' | 'compact' | 'large'
 }
 
 type ButtonProps = Own &
@@ -31,7 +32,8 @@ type ButtonProps = Own &
  *  fill, `danger`, marks only a risky action: one that destroys, discards,
  *  revokes or cannot be undone. A white fill, `inverse`, is the action on a
  *  Purple or night ground, where `primary` matches it. `size` `compact` is
- *  for dense rows and empty states. With an `href` it renders a link, which
+ *  for dense rows and empty states, and `large`, one and a half times the default, for
+ *  the one call to action of a landing page. With an `href` it renders a link, which
  *  never signs. With `signs`, a key in its top-end corner marks a press that
  *  makes a passkey signature: its name stays its words, and `signsLabel`
  *  describes it. The guidelines' Actions pattern does not bind yet. */
@@ -47,7 +49,7 @@ export function Button({
   const classes = cn(
     'mc-button',
     `mc-button-${variant}`,
-    size === 'compact' && 'mc-button-compact',
+    size !== 'default' && `mc-button-${size}`,
     signs && 'mc-button-signs',
     className,
   )

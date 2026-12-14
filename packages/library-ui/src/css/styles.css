@@ -606,11 +606,13 @@
     }
   }
 
-  /* Button. */
+  /* Button: at least 44px tall, the size a thumb reliably hits. */
   .mc-button {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-block-size: 2.75rem;
     padding: 0.5rem 1rem;
     border: 1px solid transparent;
     border-radius: var(--mc-radius);
@@ -682,11 +684,41 @@
   }
   /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
   .mc-button-compact {
-    box-sizing: border-box;
     min-block-size: max(1.75rem, 24px);
     min-inline-size: 24px;
     padding: 0.25rem 0.625rem;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+  }
+  /* A press answers at once: the control gives to 0.97 under the pointer, and
+     under reduced motion stays still. A trigger, `aria-expanded`, stays
+     still: its panel is placed from its box. */
+  :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
+    transition: scale var(--mc-duration-press) var(--mc-ease-out);
+  }
+  :is(.mc-button, .mc-create-button-action, .mc-toggle):active:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-expanded]
+    ),
+  .mc-segment:active:not(:has(:disabled)) {
+    scale: 0.97;
+  }
+  :root.still
+    :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
+    scale: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full)
+      :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
+      scale: none;
+    }
+  }
+  /* A landing page's one call to action: the largest control on the page,
+     about 1.5× the default. */
+  .mc-button-large {
+    min-block-size: 4rem;
+    padding: 1rem 2rem;
+    font-size: var(--mc-text-lg);
   }
   /* A Button that signs: a key inside its top-end corner, in its own ink, with
      room kept for it after the words. */
@@ -696,6 +728,9 @@
   }
   .mc-button-signs.mc-button-compact {
     padding-inline-end: 1rem;
+  }
+  .mc-button-signs.mc-button-large {
+    padding-inline-end: 2.25rem;
   }
   .mc-button-key {
     --mc-icon-size: 0.75rem;
@@ -709,12 +744,11 @@
     inset-inline-end: 0.1875rem;
   }
 
-  /* IconButton: a 1.5rem icon in a 2.5rem square, filled while pressed. */
+  /* IconButton: a 1.5rem icon in a 2.75rem square, filled while pressed. */
   .mc-icon-button {
     --mc-icon-size: 1.5rem;
-    box-sizing: border-box;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     padding: 0;
   }
   .mc-icon-button[aria-pressed='true'] {
@@ -746,7 +780,8 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
 
   /* Notice: its tone's glyph on the first line, the words beside it. */
@@ -2415,6 +2450,20 @@
     flex-direction: column;
     gap: 0.375rem;
   }
+  /* A form's Fields 1rem apart, more than the 0.375rem inside each, so a label
+     binds to its own control; `.mc-form-actions` is its last row. */
+  .mc-form {
+    display: grid;
+    /* In a box taller than its fields, the rows keep their height. */
+    align-content: start;
+    gap: 1rem;
+  }
+  .mc-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .mc-label {
     color: var(--mc-ink);
     font-weight: 500;
@@ -2422,12 +2471,14 @@
   .mc-field-description {
     margin: 0;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-control {
     box-sizing: border-box;
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 1rem;
     border: 1px solid var(--mc-line-input);
     border-radius: var(--mc-radius);
     background: var(--mc-card);
@@ -2446,7 +2497,7 @@
     align-items: flex-start;
     gap: 0.5rem;
     color: var(--mc-ink);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
   }
   .mc-choice > span {
     min-width: 0;
@@ -2556,7 +2607,7 @@
   .mc-choice-description {
     display: block;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   :is(.mc-radio-group, .mc-checkbox-group) {
     display: flex;
@@ -2581,7 +2632,8 @@
   .mc-error {
     margin: 0;
     color: var(--mc-alert-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
 
   /* Combobox: the form kit's input over a Popover's panel, as wide as the
@@ -2618,13 +2670,15 @@
   .mc-combobox-header {
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 600;
   }
   .mc-combobox-option {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-block-size: 2.75rem;
     padding: 0.375rem 0.75rem;
     border-radius: var(--mc-radius);
     cursor: pointer;
@@ -2649,6 +2703,7 @@
   }
   .mc-combobox-empty {
     margin: 0;
+    line-height: var(--mc-leading-body);
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
   }
@@ -2665,16 +2720,23 @@
   .mc-search-input::-webkit-search-decoration {
     display: none;
   }
-  /* An IconButton, drawn in the input's end. */
+  /* An IconButton, drawn in the input's end at 1.5rem; its hit area grows
+     to 2.75rem square past the drawn box, so the input's layout holds. */
   .mc-search-clear {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0.375rem;
     inline-size: 1.5rem;
     block-size: 1.5rem;
+    min-block-size: 0;
     margin-block: auto;
     border: 0;
     color: var(--mc-ink-secondary);
+  }
+  .mc-search-clear::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
   }
   @media (hover: hover) and (pointer: fine) {
     .mc-search-clear:hover {
@@ -3046,6 +3108,11 @@
   }
   .mc-segment {
     position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
     padding: 0.375rem 0.875rem;
     border: 1px solid transparent;
     border-radius: var(--mc-radius);
@@ -3150,7 +3217,7 @@
       var(--mc-card) 60%
     );
     color: var(--mc-ink);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
     cursor: pointer;
   }
   .mc-choice-card > .mc-choice-input {
@@ -3159,12 +3226,12 @@
   }
   .mc-choice-card-label {
     color: var(--mc-choice-card-ink);
-    font-weight: 700;
+    font-weight: 500;
   }
   /* The primary ink: the secondary ink holds 4.49:1 on the dark caution fill. */
   .mc-choice-card-description {
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-choice-card:dir(rtl) {
     background: linear-gradient(
@@ -3197,9 +3264,11 @@
     gap: 0.5rem;
   }
   .mc-toggle {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    min-block-size: 2.75rem;
     padding: 0.375rem 0.875rem 0.375rem 0.625rem;
     border: 1px solid var(--mc-line-input);
     border-radius: 999px;
@@ -3538,16 +3607,16 @@
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    min-block-size: 2rem;
-    min-inline-size: 2rem;
-    padding: 0.25rem 0.75rem;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding: 0.25rem 1rem;
     border: 1px solid var(--mc-float-line);
     border-radius: 999px;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -3633,13 +3702,15 @@
     max-inline-size: min(20rem, 100vw - 2rem);
     padding: 0.75rem 1rem;
     outline: none;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-key-control-panel p {
     margin: 0;
   }
   .mc-key-control-title {
     font-weight: 600;
+    line-height: var(--mc-leading-heading);
   }
   .mc-key-control-body {
     display: flex;
@@ -3664,11 +3735,11 @@
   }
   /* The footer's last line, and the toasts, stay clear of it. */
   :root:has(.mc-key-control) .mc-footer {
-    padding-block-end: max(5rem, var(--mc-key-control-lift, 1rem) + 3rem);
+    padding-block-end: max(5rem, var(--mc-key-control-lift, 1rem) + 3.75rem);
   }
   :root:has(.mc-key-control) .mc-toasts {
     inset-block-end: calc(
-      var(--mc-key-control-lift, 1rem) + 2.75rem +
+      var(--mc-key-control-lift, 1rem) + 3.5rem +
         env(safe-area-inset-bottom, 0px)
     );
   }

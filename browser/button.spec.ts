@@ -207,6 +207,7 @@ test('a compact button is at least 24px in every variant, rings like the default
         return [s.paddingBlock, s.paddingInline, s.borderWidth, s.fontSize]
       }),
   ).toEqual(['8px', '16px', '1px', '16px'])
+  expect(defaultBox.height).toBe(44)
   for (const variant of variants) {
     const compact = await box(`${variant} compact`)
     expect(compact.width, variant).toBeGreaterThanOrEqual(24)
@@ -235,6 +236,48 @@ test('a compact button is at least 24px in every variant, rings like the default
     expect(compact, variant).toEqual(await focusRing(`${variant} default`))
     expect(compact.slice(0, 2), variant).toEqual(['solid', '2px'])
   }
+})
+
+test('a large button is 64px tall at the large text size, about 1.5× the default, as a button, a link and a signing button', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Button, null, 'Default'),
+        h(ui.Button, { size: 'large' }, 'Join us'),
+        h(ui.Button, { size: 'large', href: '#join' }, 'Join link'),
+        h(ui.Button, { size: 'large', signs: true }, 'Publish'),
+      ),
+    )
+  })
+  const box = (name: string, role: 'button' | 'link' = 'button') =>
+    page.getByRole(role, { name, exact: true }).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return {
+        height: el.getBoundingClientRect().height,
+        font: s.fontSize,
+        padding: [s.paddingBlockStart, s.paddingInlineStart],
+        end: s.paddingInlineEnd,
+      }
+    })
+  const base = await box('Default')
+  for (const [name, role] of [
+    ['Join us', 'button'],
+    ['Join link', 'link'],
+    ['Publish', 'button'],
+  ] as const) {
+    const large = await box(name, role)
+    expect(large.height, name).toBe(64)
+    expect(large.height / base.height, name).toBeCloseTo(1.5, 0)
+    expect(large.font, name).toBe('20px')
+    expect(large.padding, name).toEqual(['16px', '32px'])
+  }
+  // The key keeps room after the words, past the large padding.
+  expect((await box('Publish')).end).toBe('36px')
 })
 
 test('a signing button keeps its words as its name, is described as signing after its own description, and hides its key', async ({

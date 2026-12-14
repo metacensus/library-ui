@@ -48,13 +48,13 @@ test.beforeEach(async ({ page }) => {
   await mount(page)
 })
 
-test('each draws a 24px icon in a 40px square', async ({ page }) => {
+test('each draws a 24px icon in a 44px square', async ({ page }) => {
   const controls = page.locator('.mc-icon-button')
   await expect(controls).toHaveCount(3)
   for (const control of await controls.all()) {
     const box = (await control.boundingBox())!
     const icon = (await control.locator('svg').boundingBox())!
-    expect([box.width, box.height]).toEqual([40, 40])
+    expect([box.width, box.height]).toEqual([44, 44])
     expect([icon.width, icon.height]).toEqual([24, 24])
   }
 })
