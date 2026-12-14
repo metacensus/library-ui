@@ -442,3 +442,16 @@ test('no layout imports a page, so each page hands the layout its own names', ()
     [],
   )
 })
+
+test('the UX overhaul’s findings each sit under their id’s group, once, highest impact first', async () => {
+  const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
+  const rank = { high: 0, medium: 1, low: 2 }
+  const ids = Object.entries(FINDINGS).flatMap(([group, findings]) => {
+    const ranks = findings.map(({ impact }) => rank[impact])
+    assert.deepEqual(ranks, ranks.toSorted(), `${group} by impact`)
+    for (const { id } of findings)
+      assert.match(id, new RegExp(`^${group}-\\d+$`))
+    return findings.map(({ id }) => id)
+  })
+  assert.equal(new Set(ids).size, ids.length)
+})

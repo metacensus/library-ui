@@ -123,9 +123,17 @@ test('/ links Review desk at /app/', async ({ page }) => {
   )
 })
 
-// One page of the catalogue, the home page and the frames, apart from the
-// element pages their own specs check.
-for (const path of ['/', '/frames/section-shell/']) {
+test('/ links the UX overhaul sheet at /ux-overhaul/', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'UX overhaul' })).toHaveAttribute(
+    'href',
+    '/ux-overhaul/',
+  )
+})
+
+// One page of the catalogue, the home page, the frames and the sheet, apart
+// from the element pages their own specs check.
+for (const path of ['/', '/frames/section-shell/', '/ux-overhaul/']) {
   test(`${path} has no axe violation in light and dark`, async ({ page }) => {
     await page.goto(path)
     await expectAccessible(page)
