@@ -2,6 +2,7 @@ import {
   DataTable,
   ErrorState,
   PageHeader,
+  PersonMark,
   SegmentedControl,
   StatusChip,
   type DataTableColumn,
@@ -11,6 +12,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import Screen from '../../../Screen'
 import { STAGES, type Stage } from '../../../server/model'
 import { topicsQuery, type TopicRow } from '../data/topics'
+import './Topics.css'
 
 const route = getRouteApi('/topics')
 
@@ -51,7 +53,17 @@ export default function Topics() {
         </StatusChip>
       ),
     },
-    { key: 'lead', header: 'Lead', sortable: true },
+    {
+      key: 'lead',
+      header: 'Lead',
+      sortable: true,
+      render: (t) => (
+        <span className="topics-lead">
+          <PersonMark name={t.lead} size="compact" aria-hidden />
+          {t.lead}
+        </span>
+      ),
+    },
     { key: 'papers', header: 'Papers', sortable: true },
     {
       key: 'updated',

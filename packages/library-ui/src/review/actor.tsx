@@ -1,4 +1,5 @@
 import { ToolIcon } from '../glyphs/icons/ToolIcon.js'
+import { PersonMark } from '../records/PersonMark.js'
 
 export type PersonActor = { kind: 'person'; name: string }
 /** Its version goes in its name: 'extractor v4'. */
@@ -19,19 +20,14 @@ export type ActorProps = {
   toolLabel?: string
 }
 
-const initials = (name: string) => {
-  const words = name.split(/[\s.]+/).filter(Boolean)
-  return [words[0], words.length > 1 ? words.at(-1) : undefined]
-    .map((word) => (word ? [...word][0] : ''))
-    .join('')
-}
-
 /** Decoration: the name beside it says who. */
 export function ActorMark({ actor }: { actor: Actor }) {
-  return (
-    <span className="mc-actor-mark" data-kind={actor.kind} aria-hidden>
-      {actor.kind === 'tool' ? <ToolIcon /> : initials(actor.name)}
+  return actor.kind === 'tool' ? (
+    <span className="mc-actor-mark" data-kind="tool" aria-hidden>
+      <ToolIcon />
     </span>
+  ) : (
+    <PersonMark name={actor.name} size="compact" aria-hidden />
   )
 }
 

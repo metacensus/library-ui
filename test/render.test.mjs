@@ -199,6 +199,10 @@ const STATIC = {
     props: { items: [{ label: 'Size', value: 'Large' }] },
     text: ['Size', 'Large'],
   },
+  PersonMark: {
+    props: { name: 'Ada Lovelace' },
+    text: ['AL'],
+  },
   Checklist: {
     props: {
       items: [
@@ -835,6 +839,19 @@ test('a Reveal renders shown: its element, mc-reveal alone and its delay, with n
   assert.doesNotMatch(html, /<script/)
 })
 
+test('a PersonMark names itself, draws first-and-last initials and lays a photo over them', () => {
+  const mark = (props) =>
+    renderToString(h(ui.PersonMark, { name: 'Ada B. Lovelace', ...props }))
+  assert.match(mark(), /role="img" aria-label="Ada B. Lovelace"/)
+  assert.match(mark(), /data-size="default"[^>]*>AL<\/span>/)
+  assert.match(mark({ name: 'Plato' }), />P<\/span>/)
+  assert.match(mark({ name: 'J.R.R. Tolkien' }), />JT<\/span>/)
+  assert.match(mark({ size: 'compact' }), /data-size="compact"/)
+  assert.match(mark({ 'aria-hidden': true }), /aria-hidden="true"/)
+  assert.match(mark({ image: '/ada.webp' }), />AL<img src="\/ada.webp" alt=""/)
+  assert.doesNotMatch(mark(), /<img/)
+})
+
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
   const html = renderToString(
     h(ui.DescriptionList, {
@@ -1073,10 +1090,15 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
       ),
     ].map(([, kind, step]) => [
       kind,
-      /<span class="mc-actor-mark" data-kind="\w+" aria-hidden="true">/.test(
+      /<span [^>]*class="mc-(?:actor|person)-mark"[^>]*aria-hidden="true">/.test(
         step,
       ),
-      text(step.replace(/<span class="mc-actor-mark".*?<\/span>/, '')),
+      text(
+        step.replace(
+          /<span (?:class="mc-actor-mark"|role="img").*?<\/span>/,
+          '',
+        ),
+      ),
     ]),
     [
       [
@@ -1214,7 +1236,9 @@ test('a Timeline lists its events in time order, each with its actor, act, detai
     ),
   ].map(([, kind, item]) => [
     kind,
-    text(item.replace(/<span class="mc-actor-mark".*?<\/span>/, '')),
+    text(
+      item.replace(/<span (?:class="mc-actor-mark"|role="img").*?<\/span>/, ''),
+    ),
   ])
   assert.deepEqual(items, [
     ['person', 'A. Example did a, 1 Dec 2026, 08:00 UTC'],
@@ -1488,7 +1512,12 @@ test('a CommentThread renders its subject as a heading and its comments in time 
   ]
   // The marks' initials are decoration: the names beside them are read.
   const said = (html) =>
-    text(html.replace(/<span class="mc-actor-mark".*?<\/span>/g, ''))
+    text(
+      html.replace(
+        /<span (?:class="mc-actor-mark"|role="img").*?<\/span>/g,
+        '',
+      ),
+    )
   const thread = (props) =>
     renderToString(
       h(ui.CommentThread, { about: 'The dose', level: 3, comments, ...props }),
@@ -3347,7 +3376,7 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   assert.match(full, /mc-contributor-role mc-contributor-title/)
   assert.match(full, /aria-label="Engineering and Quantitative science"/)
   assert.match(full, /mc-contributor-with-bio/)
-  assert.match(full, /mc-contributor-initials" aria-hidden="true">AE</)
+  assert.match(full, /data-size="large"[^>]*aria-hidden="true">AE</)
   const bare = card({ image: '/ada.webp' })
   assert.match(bare, /<img src="\/ada.webp" alt=""/)
   assert.doesNotMatch(bare, /mc-contributor-bio|mc-flavor/)

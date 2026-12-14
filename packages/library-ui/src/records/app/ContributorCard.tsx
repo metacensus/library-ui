@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../../ground/cn.js'
+import { PersonMark } from '../PersonMark.js'
 import {
   FlavorChip,
   type ContributorFlavor,
@@ -109,27 +110,7 @@ export function ContributorCard({
         </span>
       )}
       <div className="mc-contributor-head">
-        {image ? (
-          <img
-            src={image}
-            alt=""
-            width={48}
-            height={48}
-            loading="lazy"
-            className="mc-contributor-photo"
-          />
-        ) : (
-          <div
-            className="mc-contributor-photo mc-contributor-initials"
-            aria-hidden
-          >
-            {name
-              .split(' ')
-              .slice(0, 2)
-              .map((word) => word[0] ?? '')
-              .join('')}
-          </div>
-        )}
+        <PersonMark name={name} image={image} size="large" aria-hidden />
         <div
           className={cn(
             'mc-contributor-names',

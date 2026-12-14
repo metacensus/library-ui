@@ -39,6 +39,18 @@ test.describe('when the server answers at once', () => {
     await expect(rows(page)).toHaveCount(1)
   })
 
+  test('each lead has a mark, and the name is read once', async ({ page }) => {
+    await page.goto('/app/#/topics')
+    await expect(rows(page).first()).toBeVisible()
+    const lead = rows(page).first().getByRole('gridcell').nth(1)
+    await expect(lead.locator('.mc-person-mark')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    await expect(lead.getByRole('img')).toHaveCount(0)
+    await expect(lead).not.toBeEmpty()
+  })
+
   test('the stage filter shows only that stage’s topics', async ({ page }) => {
     const all = (await records(page)).topics.length
     await page.getByLabel('Rows per page').selectOption('100')
