@@ -19,7 +19,7 @@
   --mc-blue-bold: #0a4a78; /* Deep Ocean */
   --mc-blue-mid: #3d9bd1; /* Azure */
   --mc-blue-tint: #dcedf7; /* Azure Wash */
-  /* Gold: the caution tint pair only; Chip has no gold. */
+  /* Gold: the caution tint pair, series 3 and the member's confirmed mark; Chip has no gold. */
   --mc-gold-bold: #c28e2f; /* Ochre Gold */
   --mc-gold-mid: #e0d3a8; /* Champagne Sand */
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
@@ -63,6 +63,7 @@
   );
   --mc-fill-check: light-dark(var(--mc-purple-bold), var(--mc-purple-mid));
   --mc-action: var(--mc-purple-bold);
+  --mc-action-risk: var(--mc-red-bold);
 
   /* Chat roles: the agent's colour, the member's confirmed gold, and code. */
   --mc-agent: light-dark(
@@ -76,7 +77,6 @@
     var(--mc-gold-mid)
   );
   --mc-code: var(--mc-series-1);
-  --mc-action-risk: var(--mc-red-bold);
   --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */
   --mc-fill-inverse-hover: var(--mc-purple-tint);
   --mc-alert-fill: light-dark(

@@ -295,7 +295,7 @@ Roles resolve light or dark by the OS setting. `.dark` or `.light` on any elemen
 
 ### Palette
 
-Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Gold carries the caution tint.
+Each family runs bold, mid, tint. Purple leads and grey follows; reds then blues accent. Gold carries the caution tint, series 3 and the member's confirmed mark.
 
 | Family   | Bold      | Mid       | Tint      |
 | -------- | --------- | --------- | --------- |
@@ -348,6 +348,8 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-mark-reversed`      | white                               | white                           |
 | `--mc-arrow-reversed`     | purple mid                          | purple mid                      |
 | `--mc-mark-halo`          | purple tint                         | purple tint                     |
+
+`--mc-ink-on-agent` is the ink on an `--mc-agent` fill, and `--mc-chat-surface` takes `--mc-ink`. `--mc-confirmed` is the member's mark: not caution, not series 3, and none of the three stands in for another.
 
 `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
 

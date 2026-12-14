@@ -54,7 +54,7 @@ for (const scheme of ['light', 'dark'] as const) {
         'var(--mc-agent)',
         'var(--mc-action)',
       ])
-      expect(agent).not.toEqual(action)
+      expect(contrast(agent!, action!)).toBeGreaterThanOrEqual(1.5)
     })
   })
 }
