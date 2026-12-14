@@ -1,6 +1,7 @@
 // Builds and type-checks each consumer against the packed packages, as a
 // consumer installs them: outside the repository, from the tarballs and the
-// registry, so nothing resolves to the workspace's source or links.
+// registry, so nothing resolves to the workspace's source or links. It still
+// installs under the repository's release-age window, its root .npmrc.
 import { execFileSync } from 'node:child_process'
 import {
   cpSync,
@@ -72,6 +73,7 @@ try {
       ]),
     }),
   )
+  cpSync(join(root, '.npmrc'), join(tmp, '.npmrc'))
   run('npm', ['install', '--no-audit', '--no-fund'], tmp)
 
   // The repository's options, without the paths that point at the source,
