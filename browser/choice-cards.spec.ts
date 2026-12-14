@@ -129,6 +129,9 @@ test('each tone draws its bar, its label’s ink and its wash from its own roles
           bar: style.borderLeftColor,
           label: getComputedStyle(el.querySelector('.mc-choice-card-label')!)
             .color,
+          weights: [
+            ...el.parentElement!.querySelectorAll('.mc-choice-card-label'),
+          ].map((l) => getComputedStyle(l).fontWeight),
           chosenFill: style.backgroundColor,
           outline: [style.outlineStyle, style.outlineColor],
           unchosen: getComputedStyle(
@@ -143,6 +146,8 @@ test('each tone draws its bar, its label’s ink and its wash from its own roles
       const at = `${tone}, ${scheme}`
       expect(drawn.bar, at).toBe(drawn.ink)
       expect(drawn.label, at).toBe(drawn.ink)
+      // One weight, the kit's labels', chosen or not: the fill and outline mark the choice.
+      expect(new Set(drawn.weights), at).toEqual(new Set(['500']))
       expect(drawn.chosenFill, at).toBe(drawn.fill)
       expect(drawn.outline, at).toEqual(['solid', drawn.ink])
       expect(drawn.unchosen, at).toContain('linear-gradient')

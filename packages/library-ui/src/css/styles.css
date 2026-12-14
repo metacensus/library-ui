@@ -3159,7 +3159,7 @@
   }
   .mc-choice-card-label {
     color: var(--mc-choice-card-ink);
-    font-weight: 700;
+    font-weight: 500;
   }
   /* The primary ink: the secondary ink holds 4.49:1 on the dark caution fill. */
   .mc-choice-card-description {
