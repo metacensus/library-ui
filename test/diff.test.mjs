@@ -154,15 +154,14 @@ const BOUND = 2 * (LIMIT + 1) ** 2
 // A diff that copies or interns its inputs reads none of the proxies at all.
 const FLOOR = LIMIT ** 2 / 2
 
-// The pre-check reads every token of both texts once for each direction. The
-// edit script's own pass reads about a million, six times as many.
 const PRECHECK = 2 * (tokens(none[0]).length + tokens(none[1]).length)
 
 for (const [name, before, after, floor, bound] of [
   [
     'with no word in common',
     ...none,
-    // The count of unshared tokens refuses it before the edit script starts.
+    // The count of unshared tokens refuses it before the edit script starts,
+    // reading each token once per direction.
     PRECHECK,
     PRECHECK,
   ],
