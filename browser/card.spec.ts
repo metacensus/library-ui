@@ -226,7 +226,7 @@ test.describe('a collapsible card', () => {
     await expect(page.locator('.mc-card-marker')).toBeHidden()
   })
 
-  test('the marker is a drawn icon, and still stops its turn', async ({
+  test('the marker is a drawn icon, and reduced motion stops its turn', async ({
     page,
   }) => {
     await mount(page, 'collapsible')
@@ -236,6 +236,11 @@ test.describe('a collapsible card', () => {
       marker.evaluate((el) => getComputedStyle(el).transitionDuration)
     expect(await duration()).not.toBe('0s')
     await page.evaluate(() => document.documentElement.classList.add('still'))
+    expect(await duration()).toBe('0s')
+    await page.evaluate(() =>
+      document.documentElement.classList.remove('still'),
+    )
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     expect(await duration()).toBe('0s')
   })
 

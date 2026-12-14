@@ -381,7 +381,7 @@ test('resolved with defaultOpen it is unfolded at first; without it, folded', as
   await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
 })
 
-test('a link to its id outlines it at 3:1 on the ground, with no transition under still', async ({
+test('a link to its id outlines it at 3:1 on the ground, with no transition under reduced motion', async ({
   page,
 }) => {
   await mount(page)
@@ -400,6 +400,9 @@ test('a link to its id outlines it at 3:1 on the ground, with no transition unde
   }
   await expect(thread).not.toHaveCSS('transition-duration', '0s')
   await page.evaluate(() => document.documentElement.classList.add('still'))
+  await expect(thread).toHaveCSS('transition-duration', '0s')
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(thread).toHaveCSS('transition-duration', '0s')
 })
 

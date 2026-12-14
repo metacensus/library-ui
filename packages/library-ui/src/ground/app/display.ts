@@ -10,9 +10,10 @@ const REDUCE = '(prefers-reduced-motion: reduce)'
 /** Inline this in `<head>`, before first paint: it puts the stored theme on
  *  `<html>` as the `.light` or `.dark` class that tokens.css honours, and
  *  `.still` when animations are stopped, by the viewer or by the OS's
- *  `prefers-reduced-motion`. It also marks `<html>` with `mc-pointer` from a
+ *  `prefers-reduced-motion`, and `.full` when the viewer runs them against the
+ *  OS's, which styles.css reads in place of the media query. It also marks `<html>` with `mc-pointer` from a
  *  pointer press until the next key, so a clicked radio shows no ring. */
-export const displayScript = `var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}},t=g(${JSON.stringify(THEME_KEY)}),m=g(${JSON.stringify(MOTION_KEY)});if(t==="light"||t==="dark")r.classList.add(t);if(m==="still"||m!=="full"&&matchMedia(${JSON.stringify(REDUCE)}).matches)r.classList.add("still");document.addEventListener("pointerdown",function(){r.classList.add("mc-pointer")},true);document.addEventListener("keydown",function(){r.classList.remove("mc-pointer")},true)`
+export const displayScript = `var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}},t=g(${JSON.stringify(THEME_KEY)}),m=g(${JSON.stringify(MOTION_KEY)});if(t==="light"||t==="dark")r.classList.add(t);if(m==="still"||m!=="full"&&matchMedia(${JSON.stringify(REDUCE)}).matches)r.classList.add("still");else if(m==="full")r.classList.add("full");document.addEventListener("pointerdown",function(){r.classList.add("mc-pointer")},true);document.addEventListener("keydown",function(){r.classList.remove("mc-pointer")},true)`
 
 const listeners = new Set<() => void>()
 
@@ -57,12 +58,12 @@ export function useTheme() {
 const readStill = () => document.documentElement.classList.contains('still')
 
 function writeStill(still: boolean) {
-  document.documentElement.classList.toggle('still', still)
+  const reduce = matchMedia(REDUCE).matches
+  const classes = document.documentElement.classList
+  classes.toggle('still', still)
+  classes.toggle('full', !still && reduce)
   // Only a choice against the OS's is kept.
-  store(
-    MOTION_KEY,
-    still === matchMedia(REDUCE).matches ? null : still ? 'still' : 'full',
-  )
+  store(MOTION_KEY, still === reduce ? null : still ? 'still' : 'full')
   listeners.forEach((listener) => listener())
 }
 

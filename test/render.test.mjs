@@ -2599,7 +2599,7 @@ test('the head script puts the stored display choices on the root and never thro
   assert.deepEqual(run(stored({ 'mc-theme': 'dark' })), ['dark'])
   assert.deepEqual(run(stored({ 'mc-motion': 'still' })), ['still'])
   assert.deepEqual(run(stored({}), true), ['still'])
-  assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), [])
+  assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), ['full'])
   assert.deepEqual(run(stored({ 'mc-theme': 'nonsense' })), [])
   assert.deepEqual(
     run(
@@ -2700,8 +2700,9 @@ test('styles.css prefixes every class and scopes nothing to a site', () => {
     .replace(/\{[^{}]*\}/g, '{}')
   const classes = css.match(/\.[a-z][\w-]*/g) ?? []
   assert.ok(classes.length > 0)
-  // `.dark` and `.light` are tokens.css's scheme overrides, read as it reads them.
-  for (const c of classes) assert.match(c, /^\.(mc-|dark$|light$|still$)/)
+  // `.dark` and `.light` are tokens.css's scheme overrides, read as it reads
+  // them; `.still` and `.full` are displayScript's motion choice.
+  for (const c of classes) assert.match(c, /^\.(mc-|dark$|light$|still$|full$)/)
   assert.doesNotMatch(css, /marketing-site/)
 })
 

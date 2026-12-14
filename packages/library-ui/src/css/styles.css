@@ -769,6 +769,11 @@
   :root.still .mc-status-line-spin {
     animation-name: none;
   }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-status-line-spin {
+      animation-name: none;
+    }
+  }
   @keyframes mc-spin {
     to {
       transform: rotate(360deg);
@@ -848,13 +853,24 @@
       opacity 600ms ease-out var(--mc-reveal-delay),
       transform 600ms ease-out var(--mc-reveal-delay);
   }
-  .mc-reveal-armed:focus-within,
-  :root.still .mc-reveal-armed {
+  .mc-reveal-armed:focus-within {
     opacity: 1;
     transform: none;
   }
+  /* Reduced motion: it fades in place. */
+  :root.still .mc-reveal-armed {
+    transform: none;
+  }
   :root.still .mc-reveal-in {
-    transition: none;
+    transition-property: opacity;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-reveal-armed {
+      transform: none;
+    }
+    :root:not(.full) .mc-reveal-in {
+      transition-property: opacity;
+    }
   }
   @media print {
     .mc-reveal-armed {
@@ -889,6 +905,11 @@
   }
   :root.still .mc-loading-bar {
     animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-loading-bar {
+      animation: none;
+    }
   }
   @keyframes mc-pulse {
     50% {
@@ -1105,6 +1126,11 @@
   }
   :root.still .mc-card-head > .mc-card-marker {
     transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-card-head > .mc-card-marker {
+      transition: none;
+    }
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-folded {
     display: none;
@@ -1664,6 +1690,11 @@
   :root.still .mc-comment-thread {
     transition: none;
   }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-comment-thread {
+      transition: none;
+    }
+  }
   .mc-comment-thread-comments {
     display: grid;
     gap: 0.75rem;
@@ -1915,9 +1946,19 @@
   .mc-drawer-overlay[data-exiting] {
     animation: mc-fade-in var(--mc-duration-exit) ease-in reverse;
   }
-  :root.still .mc-drawer-overlay,
-  :root.still .mc-drawer {
-    animation: none;
+  /* Reduced motion: the panel fades in place, and the scrim keeps its fade. */
+  :root.still .mc-drawer:is([data-entering], [data-exiting]) {
+    animation-name: mc-appear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-drawer:is([data-entering], [data-exiting]) {
+      animation-name: mc-appear;
+    }
+  }
+  @keyframes mc-appear {
+    from {
+      opacity: 0;
+    }
   }
   @keyframes mc-drawer-in {
     from {
@@ -2356,15 +2397,14 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-choice-input,
-    .mc-choice-input::before {
-      transition: none;
-    }
-  }
-  :root.still .mc-choice-input,
+  /* Reduced motion: the tick appears at once, and the fill keeps its fade. */
   :root.still .mc-choice-input::before {
     transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-choice-input::before {
+      transition: none;
+    }
   }
   /* A drawn fill is a background, which forced colours and paper drop. The
      selector outranks every state rule above. */
@@ -3168,9 +3208,9 @@
     padding: 0.75rem 1rem;
   }
   @media (prefers-reduced-motion: reduce) {
-    .mc-float,
-    .mc-float[data-open],
-    .mc-float-panel {
+    :root:not(.full) .mc-float,
+    :root:not(.full) .mc-float[data-open],
+    :root:not(.full) .mc-float-panel {
       transition: none;
     }
   }

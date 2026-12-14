@@ -86,7 +86,7 @@ test('the fix is in the DOM only when failed, outside both regions, and the next
   await expect(fix).toBeFocused()
 })
 
-test('each state draws its glyph, and with `still` the busy glyph stops', async ({
+test('each state draws its glyph, and under reduced motion the busy glyph stops', async ({
   page,
 }) => {
   await page.goto('/')
@@ -102,6 +102,9 @@ test('each state draws its glyph, and with `still` the busy glyph stops', async 
       .evaluate((el) => getComputedStyle(el).animationName)
   expect(await name()).not.toBe('none')
   await page.evaluate(() => document.documentElement.classList.add('still'))
+  expect(await name()).toBe('none')
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await name()).toBe('none')
 })
 
