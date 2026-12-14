@@ -1729,8 +1729,10 @@
     font-weight: 600;
   }
 
-  /* Dialog: the native modal; the UA centres it. */
+  /* Dialog: the native modal, centred by its auto margins, which a CSS reset
+     that zeroes dialog margins would otherwise take. */
   .mc-dialog {
+    margin: auto;
     display: flex;
     flex-direction: column;
     gap: 1rem;
