@@ -1657,11 +1657,16 @@
     line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
+    visibility: hidden;
+  }
+  .mc-value-control-was[data-shown] {
+    visibility: visible;
   }
   .mc-value-control-panel {
     min-inline-size: var(--trigger-width);
   }
   @keyframes mc-value-control-ring {
+    /* 0px, not 0: render.test.mjs reads a ring shadow as a length. */
     from {
       box-shadow: 0 0 0 0px transparent;
     }
@@ -1684,7 +1689,8 @@
   }
   @media (forced-colors: active) {
     .mc-value-control-trigger[data-previewing] .mc-value-control-proposal {
-      border: 1px solid CanvasText;
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
     }
     .mc-value-control-dot {
       background: CanvasText;

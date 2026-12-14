@@ -1,13 +1,9 @@
 import { useId, type ReactNode } from 'react'
 import { Button } from 'react-aria-components/Button'
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components/Popover'
-import { icon } from '../../glyphs/icons/icon.js'
+import { chevronDown as ChevronDownIcon } from '../../glyphs/icons/chevronDown.js'
 import { cn } from '../../ground/cn.js'
 import { panel } from './panel.js'
-
-const ChevronDownIcon = icon('ChevronDownIcon', 'Lucide chevron-down', [
-  'm6 9 6 6 6-6',
-])
 
 type ValueControlProps = {
   /** What the value is: shown small above it, and the trigger's name. */
@@ -21,7 +17,7 @@ type ValueControlProps = {
   previewing?: boolean
   /** The panel the trigger opens, where the value is changed. */
   children: ReactNode
-  /** On the wrapper that holds the trigger. */
+  /** On the panel, to size it. */
   className?: string
 }
 
@@ -48,7 +44,7 @@ export function ValueControl({
       ? `Proposed, was ${value}`
       : `Proposed: ${proposal}`
   return (
-    <span className={cn('mc-value-control', className)}>
+    <span className="mc-value-control">
       <DialogTrigger>
         <Button
           className="mc-value-control-trigger"
@@ -79,12 +75,18 @@ export function ValueControl({
           </span>
           <ChevronDownIcon className="mc-value-control-caret" />
         </Button>
-        <Popover {...panel({ className: 'mc-value-control-panel' })}>
+        <Popover
+          {...panel({ className: cn('mc-value-control-panel', className) })}
+        >
           <Dialog aria-label={name}>{children}</Dialog>
         </Popover>
       </DialogTrigger>
-      {preview && (
-        <span className="mc-value-control-was" aria-hidden="true">
+      {proposed && (
+        <span
+          className="mc-value-control-was"
+          aria-hidden="true"
+          data-shown={preview ? '' : undefined}
+        >
           was {value}
         </span>
       )}

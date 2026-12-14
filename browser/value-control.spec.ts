@@ -2,7 +2,11 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
 
-type Props = { proposal?: string; previewing?: boolean }
+type Props = {
+  proposal?: string
+  previewing?: boolean
+  className?: string
+}
 
 /** Mounts a ValueControl named Scope holding a paragraph. */
 const mount = (page: Page, props: Props = {}) =>
@@ -24,13 +28,16 @@ const mount = (page: Page, props: Props = {}) =>
   }, props)
 
 const trigger = (page: Page) => page.locator('.mc-value-control-trigger')
+/** The proposal's animation name and iteration count, as styled. */
 const ring = (page: Page) =>
-  page.evaluate(() =>
-    document
-      .querySelector('.mc-value-control-proposal')!
-      .getAnimations()
-      .map((a) => (a as CSSAnimation).animationName),
-  )
+  page.evaluate(() => {
+    const style = getComputedStyle(
+      document.querySelector('.mc-value-control-proposal')!,
+    )
+    return style.animationName === 'none'
+      ? []
+      : [style.animationName, style.animationIterationCount]
+  })
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -80,6 +87,18 @@ test('a previewing flag without a proposal shows the value alone', async ({
   await expect(page.locator('.mc-value-control-was')).toHaveCount(0)
 })
 
+test('className lands on the panel and the wrapper keeps its own class', async ({
+  page,
+}) => {
+  await mount(page, { className: 'probe' } as Props)
+  await expect(page.locator('.mc-value-control')).not.toHaveClass(/probe/)
+  await trigger(page).click()
+  await expect(page.locator('.mc-popover')).toHaveClass(/probe/)
+  await expect(page.locator('.mc-popover')).toHaveClass(
+    /mc-value-control-panel/,
+  )
+})
+
 test('the panel opens on a press and on Enter, and Escape returns focus', async ({
   page,
 }) => {
@@ -104,15 +123,7 @@ test('the ring pulses once each time previewing turns on', async ({ page }) => {
   expect(await ring(page)).toEqual([])
   for (let turn = 0; turn < 2; turn++) {
     await mount(page, { proposal: 'Phase 2 only', previewing: true })
-    expect(await ring(page)).toEqual(['mc-value-control-ring'])
-    const iterations = await page.evaluate(
-      () =>
-        document
-          .querySelector('.mc-value-control-proposal')!
-          .getAnimations()[0]!
-          .effect!.getComputedTiming().iterations,
-    )
-    expect(iterations).toBe(1)
+    expect(await ring(page)).toEqual(['mc-value-control-ring', '1'])
     await mount(page, { proposal: 'Phase 2 only' })
     expect(await ring(page)).toEqual([])
   }
@@ -126,38 +137,25 @@ test('under reduced motion the ring does not run, and nor does it under .still',
   expect(await ring(page)).toEqual([])
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await mount(page, { proposal: 'Phase 2 only', previewing: true })
-  expect(await ring(page)).toEqual(['mc-value-control-ring'])
+  expect(await ring(page)).toEqual(['mc-value-control-ring', '1'])
   await page.evaluate(() => document.documentElement.classList.add('still'))
   expect(await ring(page)).toEqual([])
 })
 
-test('the trigger is as wide at rest, proposed and previewing, and as tall at rest and proposed', async ({
+test('the control is as wide and as tall proposed and previewing', async ({
   page,
 }) => {
-  const sizes = []
-  for (const props of [
-    {},
-    { proposal: 'A far longer proposed value than the old one' },
-    {
-      proposal: 'A far longer proposed value than the old one',
-      previewing: true,
-    },
-  ] as Props[]) {
+  const long = 'A far longer proposed value than the old one'
+  const size = async (props: Props) => {
     await mount(page, props)
-    const box = (await trigger(page).boundingBox())!
-    sizes.push([Math.round(box.width), Math.round(box.height)])
+    const box = (await page.locator('.mc-value-control').boundingBox())!
+    return [Math.round(box.width), Math.round(box.height)]
   }
-  expect(sizes[1]![0]).toBe(sizes[2]![0])
-  expect(sizes[1]![1]).toBe(sizes[0]![1])
-  const short = []
-  for (const props of [
-    { proposal: 'No' },
-    { proposal: 'No', previewing: true },
-  ] as Props[]) {
-    await mount(page, props)
-    short.push(Math.round((await trigger(page).boundingBox())!.width))
-  }
-  expect(short[0]).toBe(short[1])
+  const proposed = await size({ proposal: long })
+  const previewing = await size({ proposal: long, previewing: true })
+  expect(previewing).toEqual(proposed)
+  const short = await size({ proposal: 'No' })
+  expect(await size({ proposal: 'No', previewing: true })).toEqual(short)
 })
 
 test('in light and dark, the proposed fill holds 4.5:1 for its ink and 3:1 against the ground', async ({
