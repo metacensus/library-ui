@@ -3,6 +3,7 @@ import {
   CiteThisPage,
   Notice,
   PageHeader,
+  Prose,
   SourceRef,
   StatusChip,
   formatBibtex,
@@ -141,7 +142,7 @@ export default function Report() {
       />
       <Publishing report={data} />
       <ReadingLayout evidence={evidence}>
-        <article className="review-desk-report">
+        <Prose as="article">
           <h2>The question</h2>
           <p>{topic.question}</p>
           <h2>The motion</h2>
@@ -195,7 +196,7 @@ export default function Report() {
               </ul>
             </>
           )}
-        </article>
+        </Prose>
       </ReadingLayout>
       <CiteThisPage
         citation={citation}

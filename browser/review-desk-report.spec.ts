@@ -48,6 +48,27 @@ test.describe('the report', () => {
     await expectAccessible(page)
   })
 
+  test('sets its text as Prose, to a 68ch measure', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`/app/#/topics/${held}/report`)
+    const article = screen(page, 'report').locator('article.mc-prose')
+    await expect(
+      article.getByRole('heading', { level: 2 }).first(),
+    ).toBeVisible()
+    const [width, measure] = await article
+      .locator('p')
+      .first()
+      .evaluate((el) => {
+        const probe = document.createElement('div')
+        probe.style.inlineSize = '68ch'
+        el.append(probe)
+        const measure = probe.getBoundingClientRect().width
+        probe.remove()
+        return [el.getBoundingClientRect().width, measure] as const
+      })
+    expect(width).toBeLessThanOrEqual(measure + 0.5)
+  })
+
   test('puts a numbered note after each claim, which opens the claim and its place', async ({
     page,
   }) => {
