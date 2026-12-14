@@ -713,6 +713,13 @@
       scale: none;
     }
   }
+  /* A landing page's one call to action: the largest control on the page,
+     about 1.5× the default. */
+  .mc-button-large {
+    min-block-size: 4rem;
+    padding: 1rem 2rem;
+    font-size: var(--mc-text-lg);
+  }
   /* A Button that signs: a key inside its top-end corner, in its own ink, with
      room kept for it after the words. */
   .mc-button-signs {
@@ -721,6 +728,9 @@
   }
   .mc-button-signs.mc-button-compact {
     padding-inline-end: 1rem;
+  }
+  .mc-button-signs.mc-button-large {
+    padding-inline-end: 2.25rem;
   }
   .mc-button-key {
     --mc-icon-size: 0.75rem;
