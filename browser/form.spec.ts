@@ -173,6 +173,19 @@ test('each input sits on its label’s first line', async ({ page }) => {
     await expectChoiceOnFirstLine(page.getByLabel(name, { exact: true }))
 })
 
+test('each text control pads twice as much on its sides as above and below', async ({
+  page,
+}) => {
+  // WebKit draws a select's padding natively, so the text controls hold it.
+  for (const name of ['Name', 'Notes']) {
+    const pad = await page.getByLabel(name, { exact: true }).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.paddingBlockStart, s.paddingInlineStart, s.paddingInlineEnd]
+    })
+    expect(pad, name).toEqual(['8px', '16px', '16px'])
+  }
+})
+
 const transitions = (page: Page) =>
   page
     .getByLabel('Subscribe')

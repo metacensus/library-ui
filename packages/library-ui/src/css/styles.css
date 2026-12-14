@@ -2427,7 +2427,7 @@
   .mc-control {
     box-sizing: border-box;
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 1rem;
     border: 1px solid var(--mc-line-input);
     border-radius: var(--mc-radius);
     background: var(--mc-card);
