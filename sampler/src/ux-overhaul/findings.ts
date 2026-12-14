@@ -1569,7 +1569,6 @@ export const PUBLIC_API: ApiChange[] = [
 
 /** What a reviewer may meet that the sheet’s changes do not fix. */
 export const KNOWN_ISSUES: string[] = [
-  '`browser/press.spec.ts` fails at times in WebKit: the C-02 press-scale check reads the scale mid-transition (0.982 against 0.97). A rerun of the failed job passes.',
   '`browser/review-desk-paper.spec.ts`’s 375px check fails at times in Chromium. A rerun of the failed job passes.',
   'CI’s browser jobs run near their 20-minute limit; one cancelled at it passes on rerun.',
   'Desktop WebKit draws a native `<select>` at its text’s height (23px), so C-01’s 44px does not hold there.',
