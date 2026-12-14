@@ -165,10 +165,10 @@ const codePoint = (hex, fallback) => {
 const unescaped = (text) =>
   text
     .replace(
-      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([0-9a-f]{1,6}) ?)/gi,
+      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([0-9a-f]{1,6})[ \t\r\n\f]?)/gi,
       (all, a, b, c, d) => codePoint(a ?? b ?? c ?? d, all),
     )
-    .replace(/&#(?:x([0-9a-f]+)|(\d+));/gi, (all, hex, dec) =>
+    .replace(/&#(?:x([0-9a-f]+)|(\d+));?/gi, (all, hex, dec) =>
       hex ? codePoint(hex, all) : codePoint(Number(dec).toString(16), all),
     )
     .replace(/&(\w+);/g, (all, name) => NAMED[name] ?? all)
@@ -184,6 +184,7 @@ test('glyphs finds a character used as an icon, spelled or escaped, and no other
   assert.deepEqual(glyphs("content: '\\2039'"), ['‹'])
   assert.deepEqual(glyphs("'\\u203A' '\\u{2212}'"), ['›', '−'])
   assert.deepEqual(glyphs("'\\xD7'"), ['×'])
+  assert.deepEqual(glyphs('&#x2212 &#8250'), ['−', '›'])
   assert.deepEqual(glyphs('&#x2039; &#8250; &minus; &lsaquo;'), [
     '‹',
     '›',
