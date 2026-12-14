@@ -208,7 +208,11 @@ export default function Summary() {
             state={move.isPending ? 'busy' : failed ? 'failed' : 'idle'}
             fix={
               refused ? undefined : (
-                <Button variant="secondary" onClick={() => setAsking(true)}>
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  onClick={() => setAsking(true)}
+                >
                   Try again
                 </Button>
               )

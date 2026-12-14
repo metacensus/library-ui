@@ -1,5 +1,5 @@
 ---
-import { Button, cn } from '@metacensus/library-ui'
+import { Button, EmptyState, cn } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import Ground from '../components/Ground.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
@@ -9,6 +9,7 @@ export const rule =
   'Button is the one control that acts or navigates, with a variant for how loud the action is; a choice among a few options is a SegmentedControl, and a control that opens a list is a Menu.'
 
 const variants = ['primary', 'secondary', 'text', 'danger', 'inverse'] as const
+const onLight = variants.filter((variant) => variant !== 'inverse')
 const quoted = variants.map((variant) => `'${variant}'`).join(' | ')
 const calls = [
   ['cn()', cn()],
@@ -18,7 +19,7 @@ const calls = [
 ] as const
 ---
 
-<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; href; disabled`}>
+<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; size: 'default' | 'compact'; href; disabled`}>
   <Fragment slot="variants">
     <Example id="variants" title="Each variant, as a button and as a link">
       <table class="sampler">
@@ -35,6 +36,33 @@ const calls = [
         }
       </table>
     </Example>
+    <Example id="compact" title="Compact, in each variant on the page ground, in a dense row and in an empty state">
+      <table class="sampler">
+        <tr><th></th><th>button</th><th>link</th><th>disabled</th></tr>
+        {
+          onLight.map((variant) => (
+            <tr>
+              <th>{variant}</th>
+              <td><Button variant={variant} size="compact">{variant}</Button></td>
+              <td><Button variant={variant} size="compact" href="#compact">{variant}</Button></td>
+              <td><Button variant={variant} size="compact" disabled>{variant}</Button></td>
+            </tr>
+          ))
+        }
+      </table>
+      <table class="sampler">
+        <tr><th>Paper</th><th>State</th><th></th></tr>
+        <tr>
+          <td>Reading list</td>
+          <td>In review</td>
+          <td><Button variant="secondary" size="compact">Open</Button></td>
+        </tr>
+      </table>
+      <EmptyState title="No papers yet">
+        Papers you upload appear here.
+        <Button slot="action" size="compact" href="#compact">Upload a paper</Button>
+      </EmptyState>
+    </Example>
     <Example id="inverse" title="Inverse, on the brand and dark grounds">
       <p class="note">
         <code>inverse</code> is for the brand and dark grounds only.
@@ -45,6 +73,7 @@ const calls = [
             <Button variant="inverse">inverse</Button>
             <Button variant="inverse" href="#inverse">inverse link</Button>
             <Button variant="inverse" disabled>inverse disabled</Button>
+            <Button variant="inverse" size="compact">inverse compact</Button>
           </div>
         </Ground>
         <Ground ground="dark">
