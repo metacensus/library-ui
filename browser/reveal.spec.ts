@@ -98,6 +98,16 @@ test('below the fold it is hidden until scrolled to, then fades in once, after i
   expect(
     await second.evaluate((el) => getComputedStyle(el).transitionDelay),
   ).toMatch(/^0\.3s/)
+  expect(
+    await second.evaluate((el) => {
+      const { transitionDuration, transitionTimingFunction } =
+        getComputedStyle(el)
+      return [transitionDuration, transitionTimingFunction]
+    }),
+  ).toEqual([
+    '0.2s, 0.2s',
+    'cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)',
+  ])
   await expect.poll(() => look(first(page))).toEqual(shown)
   await expect.poll(() => look(second)).toEqual(shown)
 

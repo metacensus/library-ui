@@ -46,6 +46,41 @@ const calls = (page: Page) => page.evaluate(() => window.calls.length)
 const dialog = (page: Page) => page.getByRole('dialog')
 const panel = (page: Page) => page.locator('.mc-drawer')
 const close = (page: Page) => page.getByRole('button', { name: 'Close' })
+/** The animations recorded in `calls`, without the `onClose` calls beside them. */
+const played = (page: Page) =>
+  page.evaluate(() =>
+    window.calls.filter(([name]) => String(name).startsWith('mc-')).sort(),
+  )
+/** From now on, records in `calls` each animation an element runs as it
+ *  starts to exit, with its duration, curve and direction, read as the exit
+ *  begins: its `animationstart` can be dispatched after a short exit has
+ *  ended and taken the element out of the document, beyond a listener. */
+const watchExits = (page: Page) =>
+  page.evaluate(() =>
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        const el = target as Element
+        if (!el.hasAttribute('data-exiting')) continue
+        const style = getComputedStyle(el)
+        for (const a of el.getAnimations())
+          window.calls.push([
+            (a as CSSAnimation).animationName,
+            style.animationDuration,
+            style.animationTimingFunction,
+            style.animationDirection,
+          ])
+      }
+    }).observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-exiting'],
+    }),
+  )
+/** The names of the animations recorded, each once: an `animationstart`
+ *  listener beside `watchExits` may record one again. */
+const exited = async (page: Page) => [
+  ...new Set((await played(page)).map(([name]) => name)),
+]
 
 /** Opens it, and waits for its slide to end. The slide starts a frame or more
  *  after the dialog shows, so `getAnimations()` read then can be empty. */
@@ -177,12 +212,18 @@ for (const stop of ['still', 'reduce'] as const)
         window.calls.push([e.animationName]),
       )
     })
+    await watchExits(page)
     await show(page, { open: true, title: 'Person' })
     await expect
       .poll(() => page.evaluate(() => window.calls.flat().sort()))
       .toEqual(['mc-drawer-in', 'mc-fade-in'])
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished)),
+    )
+    await page.evaluate(() => (window.calls = []))
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
+    expect(await exited(page)).toEqual(['mc-drawer-out', 'mc-fade-out'])
 
     await page.evaluate(() => (window.calls = []))
     if (stop === 'still')
@@ -193,7 +234,40 @@ for (const stop of ['still', 'reduce'] as const)
       .poll(() => page.evaluate(() => window.calls.flat().sort()))
       .toEqual(['mc-appear', 'mc-fade-in'])
     expect((await edges(page)).right).toBe(0)
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished)),
+    )
+    await page.evaluate(() => (window.calls = []))
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    expect(await exited(page)).toEqual(['mc-fade-out', 'mc-vanish'])
   })
+
+test('its panel pads its sides half again its top and bottom', async ({
+  page,
+}) => {
+  await opened(page, { title: 'Person' })
+  expect(
+    await page
+      .locator('.mc-drawer-dialog')
+      .evaluate((el) => getComputedStyle(el).padding),
+  ).toBe('16px 24px')
+})
+
+test('it closes on the ease-out curve at the exit duration, the panel and its scrim', async ({
+  page,
+}) => {
+  await opened(page, { title: 'Person' })
+  await page.evaluate(() => (window.calls = []))
+  await watchExits(page)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  const curve = 'cubic-bezier(0.23, 1, 0.32, 1)'
+  expect(await played(page)).toEqual([
+    ['mc-drawer-out', '0.15s', curve, 'normal'],
+    ['mc-fade-out', '0.15s', curve, 'normal'],
+  ])
+})
 
 test('a menu opened inside it paints above it, and Escape closes the menu first', async ({
   page,

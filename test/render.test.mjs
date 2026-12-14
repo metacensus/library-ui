@@ -374,6 +374,7 @@ const STATIC = {
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  InfoIcon: { props: { label: 'Note' }, label: ['Note'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
@@ -856,6 +857,21 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   const ok = renderToString(h(ui.Notice, { tone: 'success' }, 'Body'))
   assert.ok(ok.includes('mc-notice mc-notice-success'))
   assert.ok(!ok.includes('mc-notice-info'))
+})
+
+test("a Notice leads with its tone's glyph, hidden from assistive technology", () => {
+  const glyph = (tone) =>
+    renderToStaticMarkup(h(ui.Notice, { tone }, 'Body')).match(
+      /^<div [^>]*>(<svg[^>]*>.*?<\/svg>)<div class="mc-notice-body">Body<\/div><\/div>$/,
+    )?.[1]
+  for (const [tone, Icon] of [
+    ['alert', ui.AlertIcon],
+    ['info', ui.InfoIcon],
+    ['success', ui.CheckIcon],
+  ]) {
+    assert.equal(glyph(tone), renderToStaticMarkup(h(Icon)), tone)
+    assert.match(glyph(tone), /aria-hidden="true"/, tone)
+  }
 })
 
 test('a Reveal renders shown: its element, mc-reveal alone and its delay, with no script', () => {
@@ -2759,15 +2775,17 @@ test('styles.css is one `@layer mc` block', () => {
   assert.match(top[0], /^@layer mc \{/)
 })
 
-test('each transition and animation reads the motion tokens; a loop and the Reveal keep their own', () => {
+test('each transition and animation reads the motion tokens; a loop keeps its own, and a visibility step is instant', () => {
   const timed = [
     ...styles.matchAll(/\n {4}(?:transition|animation):([^;]*\d+m?s[^;]*);/g),
   ].map((m) => m[1].replace(/\s+/g, ' ').trim())
   assert.deepEqual(timed, [
     'mc-spin 1s linear infinite',
-    'opacity 600ms ease-out var(--mc-reveal-delay), transform 600ms ease-out var(--mc-reveal-delay)',
     'mc-pulse 1.5s ease-in-out infinite',
-    'visibility 0s linear var(--mc-duration-exit)',
+    'clip-path var(--mc-duration-exit) var(--mc-ease-out), opacity var(--mc-duration-exit) var(--mc-ease-out), visibility 0s linear var(--mc-duration-exit)',
+    'clip-path var(--mc-duration) var(--mc-ease-out), opacity var(--mc-duration) var(--mc-ease-out), visibility 0s',
+    'clip-path 0s linear var(--mc-duration-exit), opacity var(--mc-duration-exit) var(--mc-ease-out), visibility 0s linear var(--mc-duration-exit)',
+    'clip-path 0s, opacity var(--mc-duration) var(--mc-ease-out), visibility 0s',
   ])
   for (const name of [
     '--mc-ease-out',

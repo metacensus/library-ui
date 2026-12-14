@@ -23,6 +23,9 @@ export type ToastInput = {
   id?: string
   title: string
   body?: string
+  /** `failed` is for a failure that needs nothing more of the reader. One
+   *  that needs action is never a toast: it stays beside what it concerns,
+   *  as an `ErrorState` or an alert `Notice`, until it is resolved. */
   tone?: 'info' | 'done' | 'failed'
   /** A shortcut to something reachable in the page; the toast then stays
    *  until it is dismissed, acted on or replaced. */
@@ -31,8 +34,10 @@ export type ToastInput = {
 
 type Shown = ToastInput & { id: string; version: number }
 
-/** How long a toast without an action stays, while nothing pauses it. */
-const LIFE = 6000
+/** How long a toast without an action stays, while nothing pauses it: a
+ *  second per three words of its title and body, never under 4 seconds. */
+const lifeOf = (words: string) =>
+  Math.max(4000, (words.split(/\s+/).filter(Boolean).length * 1000) / 3)
 /** How many toasts show at once; a fourth drops the oldest. */
 const MOST = 3
 
@@ -230,19 +235,20 @@ function Toast({
   useLayoutEffect(() => {
     leave.current = onLeave
   })
+  const full = lifeOf(`${title} ${body ?? ''}`)
   // What is left of this version's life, kept across pauses.
-  const life = useRef({ version, left: LIFE })
+  const life = useRef({ version, left: full })
 
   useEffect(() => {
     if (action || paused) return
-    if (life.current.version !== version) life.current = { version, left: LIFE }
+    if (life.current.version !== version) life.current = { version, left: full }
     const start = Date.now()
     const timer = setTimeout(() => leave.current(), life.current.left)
     return () => {
       clearTimeout(timer)
       life.current.left -= Date.now() - start
     }
-  }, [action, paused, version])
+  }, [action, paused, version, full])
 
   return (
     <li data-toast={id} tabIndex={-1} className={`mc-toast mc-toast-${tone}`}>

@@ -75,6 +75,13 @@ test('it opens from the trigger, and Escape closes it and returns focus', async 
   await expect.poll(() => calls(page)).toBe(1)
 })
 
+test('it pads its sides half again its top and bottom', async ({ page }) => {
+  await show(page, { open: true, title: 'Note' })
+  expect(
+    await dialog(page).evaluate((el) => getComputedStyle(el).padding),
+  ).toBe('16px 24px')
+})
+
 test('it stays centred when a reset zeroes dialog margins', async ({
   page,
 }) => {

@@ -62,6 +62,17 @@ test.describe('the element', () => {
     await expect(page.getByRole('link', { name: 'Search' })).toBeFocused()
   })
 
+  test('its words and actions start at its start edge', async ({ page }) => {
+    const found = page.locator('.mc-not-found')
+    expect(await found.evaluate((el) => getComputedStyle(el).textAlign)).toBe(
+      'start',
+    )
+    const start = async (name: string) =>
+      (await page.getByRole('link', { name }).boundingBox())!.x
+    const heading = (await page.getByRole('heading').boundingBox())!.x
+    expect(await start('Go to the home page')).toBe(heading)
+  })
+
   test('level 2 draws the title as an h2, and no h1', async ({ page }) => {
     await page.evaluate(() => {
       const { ui, h, mount } = window.harness

@@ -94,6 +94,17 @@ test('its dialog is named by the trigger or its label, takes focus and keeps Tab
   ).toBeVisible()
 })
 
+test('its panel pads its sides more than its top and bottom', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  expect(
+    await dialog(page).evaluate((el) => getComputedStyle(el).padding),
+  ).toBe('12px 20px')
+})
+
 test('Escape and a press outside close it and return focus', async ({
   page,
 }) => {

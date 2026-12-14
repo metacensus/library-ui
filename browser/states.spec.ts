@@ -132,6 +132,18 @@ test('Tab reaches the empty state’s action, then the retry, and Enter calls on
   expect(await page.evaluate(() => window.calls)).toEqual([['retry']])
 })
 
+test('the empty state’s words and action start at its start edge', async ({
+  page,
+}) => {
+  const empty = page.locator('.mc-empty')
+  expect(await empty.evaluate((el) => getComputedStyle(el).textAlign)).toBe(
+    'start',
+  )
+  const start = async (selector: string) =>
+    (await empty.locator(selector).boundingBox())!.x
+  expect(await start('.mc-empty-action a')).toBe(await start('.mc-empty-title'))
+})
+
 test('the bars pulse until reduced motion stops them', async ({ page }) => {
   const animation = () =>
     page

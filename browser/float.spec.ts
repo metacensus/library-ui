@@ -72,7 +72,7 @@ for (const { name, surface, first, side } of floats)
       )
     })
 
-    test('the surface keeps the button radius and corner, and floats', async ({
+    test('the button keeps its size and corner, and the open panel floats from it as one surface', async ({
       page,
     }) => {
       for (const scheme of ['light', 'dark'] as const) {
@@ -84,13 +84,31 @@ for (const { name, surface, first, side } of floats)
         await button(page).click()
         await expect(panel(page)).toBeVisible()
         await settle(page)
-        const open = await geometry(page, surface)
+        expect(await geometry(page, surface)).toEqual(closed)
+        const open = await geometry(page, `${surface} .mc-float-panel`)
         expect(open.width).toBeGreaterThan(44)
-        expect(open.radius).toBe('22px')
-        expect(open.bottom).toBeCloseTo(closed.bottom, 0)
         expect(open[side]).toBeCloseTo(closed[side], 0)
-        expect(open.height).toBeGreaterThan(44)
-        await expectFloats(page.locator(surface), scheme)
+        expect(open.bottom).toBeCloseTo(closed.bottom + closed.height, 0)
+        // The panel's surface reaches down behind the button, in the
+        // button's own fill, edge, shadow and radius.
+        const surfaceOf = await panel(page).evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          const root = el.parentElement!.getBoundingClientRect()
+          const look = (cs: CSSStyleDeclaration) => [
+            cs.backgroundColor,
+            cs.borderTopColor,
+            cs.boxShadow,
+            cs.borderTopLeftRadius,
+          ]
+          return {
+            look: look(getComputedStyle(el, '::before')),
+            want: look(getComputedStyle(el.parentElement!)),
+            height: parseFloat(getComputedStyle(el, '::before').height),
+            reach: root.bottom - box.top,
+          }
+        })
+        expect(surfaceOf.look).toEqual(surfaceOf.want)
+        expect(surfaceOf.height).toBeCloseTo(surfaceOf.reach, 0)
         await button(page).click()
         await expect(panel(page)).toBeHidden()
         await settle(page)
@@ -156,33 +174,83 @@ for (const { name, surface, first, side } of floats)
       ).toBeVisible()
     })
 
-    test('it moves, unless motion is stopped by the OS or by `still`', async ({
+    test('it grows from the button by a clip and a fade on the ease-out curve, and only fades once motion is stopped by the OS or by `still`', async ({
       page,
     }) => {
+      const curve = 'cubic-bezier(0.23, 1, 0.32, 1)'
       const timing = () =>
-        page.evaluate(
-          (selectors: string[]) =>
-            selectors.map((s) => {
-              const style = getComputedStyle(document.querySelector(s)!)
-              return [style.transitionDuration, style.transitionDelay]
-            }),
-          [surface, `${surface} .mc-float-panel`],
-        )
-      const [moving, hiding] = (await timing()) as [string[], string[]]
-      expect(moving[0]).not.toBe('0s')
-      expect(hiding[1]).not.toBe('0s')
-      await page.emulateMedia({ reducedMotion: 'reduce' })
+        page.evaluate((selector) => {
+          const panel = document.querySelector(`${selector} .mc-float-panel`)!
+          const style = getComputedStyle(panel)
+          return [
+            getComputedStyle(document.querySelector(selector)!)
+              .transitionDuration,
+            style.transitionProperty,
+            style.transitionDuration,
+            style.transitionTimingFunction,
+          ]
+        }, surface)
+      const moving = ['0s', 'clip-path, opacity, visibility']
       expect(await timing()).toEqual([
-        ['0s', '0s'],
-        ['0s', '0s'],
+        ...moving,
+        '0.15s, 0.15s, 0s',
+        `${curve}, ${curve}, linear`,
       ])
+      await button(page).click()
+      await expect(panel(page)).toBeVisible()
+      expect((await timing()).slice(0, 3)).toEqual([
+        ...moving,
+        '0.2s, 0.2s, 0s',
+      ])
+      await button(page).click()
+      await expect(panel(page)).toBeHidden()
+
+      const fading = ['0s', 'clip-path, opacity, visibility', '0s, 0.15s, 0s']
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      expect((await timing()).slice(0, 3)).toEqual(fading)
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.evaluate(() => document.documentElement.classList.add('still'))
-      expect(await timing()).toEqual([
-        ['0s', '0s'],
-        ['0s', '0s'],
-      ])
+      expect((await timing()).slice(0, 3)).toEqual(fading)
     })
+
+    for (const stop of ['still', 'reduce'] as const)
+      test(`under ${stop}, the panel fades out whole: its clip stays open until it is hidden`, async ({
+        page,
+      }) => {
+        if (stop === 'still')
+          await page.evaluate(() =>
+            document.documentElement.classList.add('still'),
+          )
+        else await page.emulateMedia({ reducedMotion: 'reduce' })
+        await button(page).click()
+        await expect(panel(page)).toBeVisible()
+        await settle(page)
+        const open = await panel(page).evaluate(
+          (el) => getComputedStyle(el).clipPath,
+        )
+        await button(page).click()
+        // Halfway through the fade out, held there.
+        const mid = await panel(page).evaluate((el) => {
+          for (const a of el.getAnimations()) {
+            a.pause()
+            a.currentTime = 75
+          }
+          const style = getComputedStyle(el)
+          return {
+            opacity: parseFloat(style.opacity),
+            clip: style.clipPath,
+            visibility: style.visibility,
+          }
+        })
+        expect(mid.opacity).toBeGreaterThan(0)
+        expect(mid.opacity).toBeLessThan(1)
+        expect(mid.clip).toBe(open)
+        expect(mid.visibility).toBe('visible')
+        await panel(page).evaluate((el) =>
+          el.getAnimations().forEach((a) => a.play()),
+        )
+        await expect(panel(page)).toBeHidden()
+      })
 
     test('the open panel has no accessibility violations on both grounds', async ({
       page,
