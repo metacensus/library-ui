@@ -1516,6 +1516,8 @@
     outline: 1px solid var(--mc-hairline);
     outline-offset: -1px;
     background: center / cover no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   /* Shared by the records that name actors and times. */

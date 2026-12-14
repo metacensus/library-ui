@@ -14,6 +14,10 @@ type PersonMarkProps = Omit<
   size?: 'compact' | 'default' | 'large'
 }
 
+/** `url` as a CSS string, its quote, backslash and line breaks escaped. */
+const cssUrl = (url: string) =>
+  `url("${url.replace(/["\\\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}")`
+
 /** The first letter of the first and of the last word of a name, splitting on
  *  spaces and dots: 'Ada B. Lovelace' is 'AL', 'Plato' is 'P'. */
 const initials = (name: string) => {
@@ -45,7 +49,7 @@ export function PersonMark({
       {image && (
         <span
           className="mc-person-mark-photo"
-          style={{ backgroundImage: `url(${JSON.stringify(image)})` }}
+          style={{ backgroundImage: cssUrl(image) }}
         />
       )}
     </span>

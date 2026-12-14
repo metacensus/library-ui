@@ -7,7 +7,7 @@ type MeterProps = Omit<
   'children' | 'role' | 'aria-label'
 > &
   (
-    | { label: ReactNode; 'aria-label'?: undefined }
+    | { label: Exclude<ReactNode, null | undefined>; 'aria-label'?: undefined }
     | { label?: null; 'aria-label': string }
   ) & {
     value: number

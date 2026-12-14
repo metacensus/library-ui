@@ -266,7 +266,7 @@ test('in a Dialog, the list opens at the input: under it, its start edge on the 
   expect(float!.y).toBeLessThan(input!.y + input!.height + 16)
 })
 
-test('an Escape that ends an IME composition is the IME’s: the list stays open, and the Dialog is not told', async ({
+test('an Escape that ends an IME composition is not prevented, and the list stays open with the typed text', async ({
   page,
 }) => {
   await mount(page, { dialog: true })

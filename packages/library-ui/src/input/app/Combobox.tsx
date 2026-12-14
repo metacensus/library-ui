@@ -90,7 +90,6 @@ export function Combobox<T, K extends string = string>({
   const raise = useCallback(
     (panel: HTMLElement | null) => {
       if (!layer) return
-      layer.popover = 'manual'
       const shown = layer.matches(':popover-open')
       if (panel && !shown) layer.showPopover()
       else if (!panel && shown) layer.hidePopover()
@@ -179,7 +178,9 @@ export function Combobox<T, K extends string = string>({
             : items.map(option)}
         </ListBox>
       </Popover>
-      {inDialog && <div ref={setLayer} className="mc-combobox-layer" />}
+      {inDialog && (
+        <div ref={setLayer} popover="manual" className="mc-combobox-layer" />
+      )}
     </ComboBox>
   )
 }
