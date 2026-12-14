@@ -478,7 +478,14 @@ test('an invitation adds a person once by their email, and notices are set as ch
   assert.deepEqual(invited.people.at(-1), {
     ...person,
     id: `pe-${db.people.length + 1}`,
+    topics: [],
   })
+  const [first, second] = db.topics
+  const named = invite(db, {
+    ...person,
+    topics: [first.id, second.id, first.id, 'no-such-topic'],
+  })
+  assert.deepEqual(named.people.at(-1).topics, [first.id, second.id])
   assert.throws(() => invite(invited, person), Held)
   assert.deepEqual(
     setNotify(db, ['threads', 'threads', 'disagreements']).notify,

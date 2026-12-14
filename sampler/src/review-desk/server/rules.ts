@@ -303,14 +303,24 @@ export function reviseProtocol(
   }
 }
 
-/** Adds a person, unless their email already names one. */
+/** Adds a person, unless their email already names one. Their `topics` join
+ *  their work, each once, and only those the desk holds. */
 export function invite(db: Db, person: Omit<Person, 'id'>): Db {
   if (db.people.some((p) => p.email === person.email)) {
     throw new Held(`${person.email} is already invited.`)
   }
   return {
     ...db,
-    people: [...db.people, { ...person, id: `pe-${db.people.length + 1}` }],
+    people: [
+      ...db.people,
+      {
+        ...person,
+        id: `pe-${db.people.length + 1}`,
+        topics: [...new Set(person.topics)].filter((id) =>
+          db.topics.some((t) => t.id === id),
+        ),
+      },
+    ],
   }
 }
 

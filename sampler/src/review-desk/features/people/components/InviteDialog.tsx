@@ -1,5 +1,6 @@
 import {
   Button,
+  Chip,
   Dialog,
   Field,
   FieldError,
@@ -9,9 +10,12 @@ import {
   Textarea,
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { invite } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
+import { topicsQuery } from '../../topics/data/topics'
 import { FLAVORS, inviteSchema, ROLES, type Invite } from './invite'
 
 const EMPTY: Invite = {
@@ -20,6 +24,7 @@ const EMPTY: Invite = {
   role: 'Extractor',
   flavor: 'quantitative',
   bio: '',
+  topics: [],
 }
 
 export default function InviteDialog({
@@ -33,12 +38,17 @@ export default function InviteDialog({
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<Invite>({
     resolver: zodResolver(inviteSchema),
     defaultValues: EMPTY,
   })
   const write = useWrite(invite)
+  const { data: topics = [] } = useQuery(topicsQuery)
+  const chosen = watch('topics')
+  const picker = useRef<HTMLSelectElement>(null)
   const close = () => {
     reset(EMPTY)
     write.reset()
@@ -85,6 +95,48 @@ export default function InviteDialog({
             ))}
           </Select>
         </Field>
+        <Field>
+          <Label>Topics (optional)</Label>
+          <Select
+            ref={picker}
+            value=""
+            onChange={(event) =>
+              setValue('topics', [...chosen, event.target.value])
+            }
+          >
+            <option value="">Add a topic</option>
+            {topics
+              .filter((topic) => !chosen.includes(topic.id))
+              .map((topic) => (
+                <option key={topic.id} value={topic.id}>
+                  {topic.title}
+                </option>
+              ))}
+          </Select>
+        </Field>
+        {chosen.length > 0 && (
+          <div
+            role="group"
+            aria-label="Chosen topics"
+            className="review-desk-chips"
+          >
+            {chosen.map((id) => (
+              <Chip
+                key={id}
+                removeLabel="Remove topic"
+                onRemove={() => {
+                  setValue(
+                    'topics',
+                    chosen.filter((topic) => topic !== id),
+                  )
+                  if (chosen.length === 1) picker.current?.focus()
+                }}
+              >
+                {topics.find((topic) => topic.id === id)?.title ?? id}
+              </Chip>
+            ))}
+          </div>
+        )}
         <Field>
           <Label>Bio (optional)</Label>
           <Textarea rows={3} {...register('bio')} />

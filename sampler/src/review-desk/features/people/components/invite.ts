@@ -23,6 +23,7 @@ export const inviteSchema = z.object({
   role: z.enum(ROLES),
   flavor: z.enum(FLAVORS.map(({ value }) => value)),
   bio: z.string().trim(),
+  topics: z.array(z.string()),
 })
 
 export type Invite = z.infer<typeof inviteSchema>

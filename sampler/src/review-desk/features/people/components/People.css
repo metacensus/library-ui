@@ -23,6 +23,13 @@
   font-size: 0.875rem;
 }
 
+.review-desk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
 .review-desk-form-actions {
   display: flex;
   justify-content: flex-end;

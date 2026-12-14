@@ -8,6 +8,7 @@ const workOf = (db: Db, person: Person) =>
     .filter(
       (topic) =>
         topic.lead === person.id ||
+        person.topics?.includes(topic.id) ||
         db.extractions.some(
           (x) =>
             x.by === person.id &&
@@ -19,6 +20,7 @@ const workOf = (db: Db, person: Person) =>
       title: topic.title,
       stage: stageOf(topic),
       led: topic.lead === person.id,
+      invited: person.topics?.includes(topic.id) ?? false,
     }))
 
 export type Contributor = Person & { work: ReturnType<typeof workOf> }

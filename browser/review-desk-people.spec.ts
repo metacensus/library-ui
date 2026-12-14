@@ -145,6 +145,36 @@ test.describe('when the server answers at once', () => {
     await expect(invite(page).getByLabel('Name')).toHaveValue('')
   })
 
+  test('an invited person’s chosen topics are removable Chips and join their work', async ({
+    page,
+  }) => {
+    const { topics } = await records(page)
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    await invite(page).getByLabel('Name').fill('Iris Specimen')
+    await invite(page).getByLabel('Email').fill('iris@example.org')
+    const picker = invite(page).getByLabel('Topics (optional)')
+    const chosen = invite(page).getByRole('group', { name: 'Chosen topics' })
+    for (const topic of topics.slice(0, 3))
+      await picker.selectOption({ label: topic.title })
+    await expect(chosen.getByRole('button')).toHaveCount(3)
+    await chosen
+      .getByRole('button', { name: `Remove topic ${topics[0]!.title}` })
+      .focus()
+    await page.keyboard.press('Enter')
+    await expect(chosen.getByRole('button')).toHaveCount(2)
+    await expect(
+      chosen.getByRole('button', { name: `Remove topic ${topics[1]!.title}` }),
+    ).toBeFocused()
+    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await expect(invite(page)).toBeHidden()
+    const work = page.getByRole('list', { name: 'Iris Specimen’s work' })
+    await expect(work.getByRole('link')).toHaveText([
+      new RegExp(topics[1]!.title),
+      new RegExp(topics[2]!.title),
+    ])
+  })
+
   test('inviting an email already on the list says so and adds no one', async ({
     page,
   }) => {
