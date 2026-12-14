@@ -136,7 +136,8 @@ async function show(
     again?: boolean
     /** Adds a field to the work, for what a reader types there. */
     typed?: boolean
-    /** Adds an aside saying the landing open, over lines enough to scroll. */
+    /** Adds an aside saying the landing open, with a ref to "a page only",
+     *  over lines enough to scroll. */
     aside?: boolean
     /** Logs `onSelect` to `window.selections`. */
     selects?: boolean
@@ -180,6 +181,11 @@ async function show(
                     ? `${open.subject} at ${open.place}: ${open.resolution}`
                     : 'Nothing open',
                 ),
+                h(ui.SourceRef, {
+                  evidence,
+                  subject: 'pager',
+                  children: 'the aside’s ref',
+                }),
                 ...Array.from({ length: 60 }, (_, i) =>
                   h('p', { key: i }, `Line ${i + 1}`),
                 ),
@@ -596,6 +602,17 @@ test.describe('with an aside', () => {
   const pane = (page: Page, name: string) =>
     page.getByRole('region', { name, exact: true })
   const said = (page: Page) => pane(page, 'The aside').locator('[data-open]')
+  /** Stacked, the aside holds more than a third of the split's height and is
+   *  held to that third. */
+  const expectThird = async (within: Locator) => {
+    const [panes, aside] = await Promise.all([
+      within.locator('.mc-review-sides > .mc-split-panes').boundingBox(),
+      within
+        .getByRole('region', { name: 'The aside', exact: true })
+        .boundingBox(),
+    ])
+    expect(aside!.height).toBeCloseTo(panes!.height * 0.33, 0)
+  }
 
   test('the paper and the aside are each one named pane, the aside after the paper, stacked under it while the two share under 40rem', async ({
     page,
@@ -614,6 +631,7 @@ test.describe('with an aside', () => {
     }
     let { paper, aside } = await boxes()
     expect(aside.y).toBeGreaterThanOrEqual(paper.y + paper.height)
+    await expectThird(page.locator('main'))
     await page.evaluate(() => {
       document.querySelector('main')!.style.width = '1500px'
     })
@@ -635,6 +653,20 @@ test.describe('with an aside', () => {
     await steps(page).getByRole('button', { name: 'Next' }).click()
     await expect(said(page)).toHaveText('many at a2: exact')
     await open(page, 'a page only')
+    await expect(said(page)).toHaveText('pager at page: page')
+  })
+
+  test('a ref in the aside opens its subject and moves focus to the subject line', async ({
+    page,
+  }) => {
+    await show(page, { aside: true })
+    await open(page, 'three places')
+    await pane(page, 'The aside')
+      .getByRole('button', { name: 'the aside’s ref' })
+      .click()
+    const line = strip(page).locator('.mc-review-subject')
+    await expect(line).toHaveText('a page only')
+    await expect(line).toBeFocused()
     await expect(said(page)).toHaveText('pager at page: page')
   })
 
@@ -708,6 +740,7 @@ test.describe('with an aside', () => {
       ),
     )
     expect(aside!.y).toBeGreaterThanOrEqual(paper!.y + paper!.height)
+    await expectThird(drawer)
     expect(
       await page.evaluate(
         () =>
@@ -868,7 +901,7 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open`, async ({
+  test(`axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open, with and without one`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
@@ -892,6 +925,11 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(mark(page, 'a1')).toBeInViewport()
     await axe()
     await page.setViewportSize({ width: 375, height: 812 })
+    await show(page, { width: 343, height: 600 })
+    await ref(page, 'three places').click()
+    await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
+    await expect(mark(page, 'a1')).toBeInViewport()
+    await axe()
     await show(page, { width: 343, height: 600, aside: true })
     await ref(page, 'three places').click()
     await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()

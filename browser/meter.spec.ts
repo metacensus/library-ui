@@ -47,6 +47,36 @@ test('the meter role carries its value, minimum, maximum and value text, and is 
   await expect(page.getByRole('meter')).toHaveCount(5)
 })
 
+test('aria-labelledby and aria-describedby name and describe the meter, and a null label is none', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Quorum'),
+        h('p', { id: 'quorum' }, 'Quorum'),
+        h('p', { id: 'rule' }, 'Seven votes carry it.'),
+        h(ui.Meter, {
+          label: 'Reached',
+          'aria-labelledby': 'quorum',
+          'aria-describedby': 'rule',
+          value: 5,
+          max: 7,
+        }),
+        h(ui.Meter, { label: null, 'aria-label': 'Turnout', value: 0.5 }),
+      ),
+    )
+  })
+  const reached = page.getByRole('meter', { name: 'Reached Quorum' })
+  await expect(reached).toHaveAccessibleDescription('Seven votes carry it.')
+  const turnout = page.getByRole('meter', { name: 'Turnout' })
+  await expect(turnout).not.toHaveAttribute('aria-labelledby')
+  await expect(page.locator('.mc-meter-label')).toHaveCount(1)
+})
+
 test('the value text shows beside the label, and the meter is no Tab stop', async ({
   page,
 }) => {
@@ -77,7 +107,7 @@ test('in light and dark, each fill holds 3:1 against its track', async ({
 }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    for (const name of ['For', 'Against', 'Empty', 'Full']) {
+    for (const name of ['For', 'Storage used', 'Against', 'Empty', 'Full']) {
       const meter = page.getByRole('meter', { name })
       const [track] = await drawn(meter, ['background-color'])
       const [fill] = await drawn(meter.locator('.mc-meter-fill'), [

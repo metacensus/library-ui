@@ -20,7 +20,7 @@ const invite = (page: Page) =>
 const storeNotify = async (page: Page, notify: unknown) => {
   await records(page)
   await page.evaluate((value) => {
-    const key = 'review-desk:records:v2'
+    const key = 'review-desk:records:v3'
     const db = JSON.parse(sessionStorage.getItem(key)!)
     db.notify = value
     sessionStorage.setItem(key, JSON.stringify(db))
@@ -87,6 +87,34 @@ test.describe('when the server answers at once', () => {
     await expect(preview).toContainText('Leads this topic.')
     await work.getByRole('link').first().focus()
     await expect(preview).toContainText('Extracts here.')
+  })
+
+  test('a person invited to a topic they extract in is shown extracting there', async ({
+    page,
+  }) => {
+    const db = await records(page)
+    const person = db.people.find(
+      (p) => p.role === 'Extractor' && worksOn(db, p.id).length > 0,
+    )!
+    const topic = worksOn(db, person.id)[0]!
+    await page.evaluate(
+      ({ person, topic }) => {
+        const key = 'review-desk:records:v2'
+        const db = JSON.parse(sessionStorage.getItem(key)!)
+        db.people.find((p: { id: string }) => p.id === person).topics = [topic]
+        sessionStorage.setItem(key, JSON.stringify(db))
+      },
+      { person: person.id, topic: topic.id },
+    )
+    await page.goto('/app/#/people')
+    await page.reload()
+    await page
+      .getByRole('list', { name: `${person.name}’s work` })
+      .getByRole('link', { name: new RegExp(topic.title) })
+      .focus()
+    await expect(page.locator('.mc-entity-ref-preview')).toContainText(
+      'Extracts here.',
+    )
   })
 
   test('a contributor’s topic is a link to it', async ({ page }) => {
@@ -162,10 +190,15 @@ test.describe('when the server answers at once', () => {
       await page.getByRole('option', { name: topic.title }).click()
       await expect(picker).toHaveValue('')
       await expect(picker).toBeFocused()
+      await expect(
+        page.getByRole('listbox'),
+        'the pick closes the list',
+      ).toHaveCount(0)
     }
+    await picker.press('ArrowDown')
     await expect(
       page.getByRole('option', { name: topics[0]!.title }),
-      'the list stays open on the topics not chosen',
+      'the list offers only the topics not chosen',
     ).toHaveCount(0)
     await expect(page.getByRole('option').first()).toBeVisible()
     await page.keyboard.press('Escape')
@@ -200,7 +233,6 @@ test.describe('when the server answers at once', () => {
     await picker.pressSequentially(topics[0]!.title.slice(0, 12))
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await page.keyboard.press('Escape')
     await invite(page)
       .getByRole('button', { name: `Remove topic ${topics[0]!.title}` })
       .press('Enter')

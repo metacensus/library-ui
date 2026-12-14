@@ -87,6 +87,13 @@ const CRITERIA = [
   'Published since 2000',
   'Reports the outcome at six months or later',
 ]
+const FIELD_KEYS: Field[] = [
+  'participants',
+  'events',
+  'odds-ratio',
+  'ci-low',
+  'ci-high',
+]
 const CHOICES: Choice[] = ['for', 'for', 'against', 'for', 'abstain', 'for']
 
 let seed = 7
@@ -262,7 +269,8 @@ function valuesOf(
   ]
 }
 
-/** One to three editions of a topic's protocol, each adding a criterion. */
+/** One to three editions of a topic's protocol, each adding a criterion and a
+ *  field. */
 function protocolsOf(topic: Topic, start: number): ProtocolVersion[] {
   return Array.from({ length: 1 + next(3) }, (_, i) => ({
     id: `${topic.id}-v${i + 1}`,
@@ -273,6 +281,7 @@ function protocolsOf(topic: Topic, start: number): ProtocolVersion[] {
     note: i === 0 ? 'First edition.' : `Adds “${CRITERIA[i + 2]}”.`,
     methods: `Two extractors read each paper independently.${i > 0 ? ' A third settles where they disagree.' : ''} Odds ratios are pooled with a random-effects model.`,
     criteria: CRITERIA.slice(0, 3 + i),
+    fields: FIELD_KEYS.slice(0, 3 + i),
   }))
 }
 

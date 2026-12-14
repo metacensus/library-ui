@@ -118,6 +118,8 @@ export type ProtocolVersion = Stamp & {
   methods: string
   /** What a paper must meet to be included. */
   criteria: string[]
+  /** What an extractor reads from each paper; at least one. */
+  fields: Field[]
 }
 
 /** What the desk toasts when it happens. */

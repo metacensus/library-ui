@@ -129,6 +129,10 @@ test.describe('the paper screen', () => {
       value.getByRole('heading', { name: 'Participants: 1,284' }),
     ).toBeVisible()
     await expect(
+      value.getByRole('region'),
+      'the pane is its one region',
+    ).toHaveCount(0)
+    await expect(
       value.getByRole('list', { name: 'Who read this value' }),
     ).toContainText(/Read by .+: 1,284/)
     await expect(value).toContainText(/Differ(s|ed) from\s*1,248, read by \w+/)
@@ -407,7 +411,7 @@ test.describe('keeping a read another hand has settled', () => {
     const paper = new URL(page.url()).hash.split('/').pop()
     // Another tab settles it, keeping the second read.
     const second = await page.evaluate((paper) => {
-      const key = 'review-desk:records:v2'
+      const key = 'review-desk:records:v3'
       const db = JSON.parse(sessionStorage.getItem(key)!)
       const open = db.disagreements.find(
         (d: { paper: string; resolved?: unknown }) =>

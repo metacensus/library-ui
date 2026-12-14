@@ -1530,15 +1530,15 @@
     height: 3rem;
     font-size: 0.875rem;
   }
-  .mc-person-mark > img {
+  .mc-person-mark-photo {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
     border-radius: inherit;
     outline: 1px solid var(--mc-hairline);
     outline-offset: -1px;
-    object-fit: cover;
+    background: center / cover no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   /* Shared by the records that name actors and times. */
@@ -1809,8 +1809,7 @@
     font-weight: 600;
   }
 
-  /* Dialog: the native modal, centred by its auto margins, which a CSS reset
-     that zeroes dialog margins would otherwise take. */
+  /* Dialog: the native modal, centred by auto margins, which a margin reset would zero. */
   .mc-dialog {
     margin: auto;
     display: flex;
@@ -2392,7 +2391,7 @@
     color: var(--mc-ink-secondary);
     font-size: 0.875rem;
   }
-  .mc-radio-group {
+  :is(.mc-radio-group, .mc-checkbox-group) {
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
@@ -2401,7 +2400,14 @@
     border: 0;
   }
   /* A legend sits outside its fieldset's flex box, so the gap misses it. */
-  :is(.mc-radio-group, .mc-segmented, .mc-choice-cards, .mc-toggles) > legend {
+  :is(
+      .mc-radio-group,
+      .mc-checkbox-group,
+      .mc-segmented,
+      .mc-choice-cards,
+      .mc-toggles
+    )
+    > legend {
     margin-block-end: 0.375rem;
     padding: 0;
   }
@@ -2418,12 +2424,17 @@
   .mc-combobox-panel {
     width: var(--trigger-width);
   }
-  /* In a Dialog, the panel is a popover in the top layer, placed by React
-     Aria rather than the browser. */
-  .mc-combobox-panel[popover] {
-    inset: auto;
+  /* In a Dialog, the panel sits in an empty popover at the viewport's corner,
+     in the top layer, and React Aria places it from there. */
+  .mc-combobox-layer[popover] {
+    inset: 0 auto auto 0;
+    inline-size: 0;
+    block-size: 0;
     margin: 0;
     padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
   }
   .mc-combobox-list {
     box-sizing: border-box;

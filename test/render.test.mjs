@@ -319,6 +319,17 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
+  CheckboxGroup: {
+    props: {
+      label: 'Sizes',
+      name: 'sizes',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'l', label: 'Large' },
+      ],
+    },
+    text: ['Sizes', 'Small', 'Large'],
+  },
   ChoiceCards: {
     props: {
       label: 'Verdict',
@@ -728,6 +739,18 @@ test('with no links SectionShell renders no section nav, and with no footer the 
   assert.equal(shell({}, { links: [] }).match(/<nav/g).length, 1)
 })
 
+test('inside a Field a Label keeps the id that names its control, whatever id it is given; outside one, its own', () => {
+  const inField = renderToString(
+    h(ui.Field, null, h(ui.Label, { id: 'mine' }, 'Name'), h(ui.Input)),
+  )
+  const field = /<input[^>]*id="([^"]+)"/.exec(inField)[1]
+  assert.match(inField, new RegExp(`<label[^>]*id="${field}-label"`))
+  assert.match(
+    renderToString(h(ui.Label, { id: 'mine' }, 'Name')),
+    /<label[^>]*id="mine"/,
+  )
+})
+
 test('the tools render on the server', () => {
   const html = renderToString(
     h(
@@ -854,8 +877,15 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.match(mark({ name: 'J.R.R. Tolkien' }), />JT<\/span>/)
   assert.match(mark({ size: 'compact' }), /data-size="compact"/)
   assert.match(mark({ 'aria-hidden': true }), /aria-hidden="true"/)
-  assert.match(mark({ image: '/ada.webp' }), />AL<img src="\/ada.webp" alt=""/)
-  assert.doesNotMatch(mark(), /<img/)
+  assert.match(
+    mark({ image: '/ada.webp' }),
+    />AL<span class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"><\/span>/,
+  )
+  assert.match(
+    mark({ image: '/a"b\\c\nd.webp' }),
+    /style="background-image:url\(&quot;\/a\\22 b\\5c c\\a d\.webp&quot;\)"/,
+  )
+  assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
@@ -1748,7 +1778,12 @@ test('a Choice group in a Field is described by the Field description', () => {
     { value: 'a', label: 'A' },
     { value: 'b', label: 'B' },
   ]
-  for (const group of [ui.RadioGroup, ui.SegmentedControl, ui.ToggleGroup]) {
+  for (const group of [
+    ui.RadioGroup,
+    ui.CheckboxGroup,
+    ui.SegmentedControl,
+    ui.ToggleGroup,
+  ]) {
     const html = renderToString(
       h(
         ui.Field,
@@ -3444,7 +3479,10 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   assert.match(full, /mc-contributor-with-bio/)
   assert.match(full, /data-size="large"[^>]*aria-hidden="true">AE</)
   const bare = card({ image: '/ada.webp' })
-  assert.match(bare, /<img src="\/ada.webp" alt=""/)
+  assert.match(
+    bare,
+    /class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"/,
+  )
   assert.doesNotMatch(bare, /mc-contributor-bio|mc-flavor/)
   assert.match(
     renderToString(h(ui.ContributorFlavorKey)),

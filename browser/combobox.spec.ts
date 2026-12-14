@@ -249,6 +249,44 @@ test('in a Dialog, the list paints inside it, above the page; a click picks, and
   expect(await calls(page)).toEqual([['change', 'dose', 'Dosing']])
 })
 
+test('in a Dialog, the list opens at the input: under it, its start edge on the input’s', async ({
+  page,
+}) => {
+  await mount(page, { dialog: true })
+  await box(page).focus()
+  await page.keyboard.press('ArrowDown')
+  const panel = page.locator('dialog .mc-popover')
+  await expect(panel).toBeVisible()
+  const [input, float] = await Promise.all([
+    box(page).boundingBox(),
+    panel.boundingBox(),
+  ])
+  expect(Math.round(float!.x)).toBe(Math.round(input!.x))
+  expect(float!.y).toBeGreaterThanOrEqual(input!.y + input!.height)
+  expect(float!.y).toBeLessThan(input!.y + input!.height + 16)
+})
+
+test('an Escape that ends an IME composition is not prevented, and the list stays open with the typed text', async ({
+  page,
+}) => {
+  await mount(page, { dialog: true })
+  await box(page).pressSequentially('w')
+  await expect(list(page)).toBeVisible()
+  const prevented = await box(page).evaluate((input) => {
+    const key = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    input.dispatchEvent(key)
+    return key.defaultPrevented
+  })
+  expect(prevented).toBe(false)
+  await expect(list(page)).toBeVisible()
+  await expect(box(page)).toHaveValue('w')
+})
+
 /** Sets each scheme on the page and runs `check` in it. */
 const schemes = async (page: Page, check: () => Promise<void>) => {
   for (const scheme of ['light', 'dark'] as const) {
@@ -274,11 +312,11 @@ test('axe passes closed, open with an active option, and with an error, in light
       await page.keyboard.press('ArrowDown')
       await expect(box(page)).toHaveAttribute('aria-activedescendant', /.+/)
       // Open, React Aria hides all but the input and the list, which sits in
-      // its portal at the end of the body: the page's h1, its landmarks and
-      // its other controls are hidden, and Tab, which leaves, closes the list
-      // and unhides them. The closed run checks all three rules.
+      // its portal at the end of the body, so this run reads those two; the
+      // closed run reads the page.
       const { violations } = await new AxeBuilder({ page })
-        .disableRules(['region', 'page-has-heading-one', 'aria-hidden-focus'])
+        .include('.mc-combobox')
+        .include('.mc-combobox-panel')
         .analyze()
       expect(violations).toEqual([])
     })

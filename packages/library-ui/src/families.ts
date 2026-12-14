@@ -125,6 +125,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Button: 'input',
   CreateButton: 'input',
   Checkbox: 'input',
+  CheckboxGroup: 'input',
   ChoiceCards: 'input',
   Field: 'input',
   FieldError: 'input',

@@ -1,5 +1,6 @@
 import {
   Button,
+  CheckboxGroup,
   Field,
   Input,
   Label,
@@ -8,9 +9,10 @@ import {
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { meQuery } from '../../../server/people'
+import { FIELDS, type Field as ReadField } from '../../../server/model'
 import { reviseProtocol } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import type { Edition } from '../data/protocol'
@@ -19,6 +21,9 @@ const Revision = z.object({
   note: z.string().trim().min(1, 'Say what changed.'),
   methods: z.string().trim().min(1, 'Write the methods.'),
   criteria: z.string().trim().min(1, 'List at least one criterion.'),
+  fields: z
+    .array(z.string())
+    .min(1, 'Read at least one field from each paper.'),
 })
 type Revision = z.infer<typeof Revision>
 
@@ -28,10 +33,14 @@ const lines = (text: string) =>
     .map((line) => line.trim())
     .filter(Boolean)
 
+const sameFields = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((f) => b.includes(f))
+
 const startingFrom = (current: Edition): Revision => ({
   note: '',
   methods: current.methods,
   criteria: current.criteria.join('\n'),
+  fields: current.fields,
 })
 
 export default function Revise({ current }: { current: Edition }) {
@@ -39,6 +48,7 @@ export default function Revise({ current }: { current: Edition }) {
   const revise = useWrite(reviseProtocol)
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setError,
@@ -52,10 +62,11 @@ export default function Revise({ current }: { current: Edition }) {
     const criteria = lines(revision.criteria)
     if (
       revision.methods === current.methods &&
-      criteria.join('\n') === current.criteria.join('\n')
+      criteria.join('\n') === current.criteria.join('\n') &&
+      sameFields(revision.fields, current.fields)
     ) {
       setError('methods', {
-        message: 'Change the methods or the criteria first.',
+        message: 'Change the methods, the criteria or the fields first.',
       })
       return
     }
@@ -67,6 +78,9 @@ export default function Revise({ current }: { current: Edition }) {
         note: revision.note,
         methods: revision.methods,
         criteria,
+        fields: Object.keys(FIELDS).filter((f): f is ReadField =>
+          revision.fields.includes(f),
+        ),
       })
     } catch {
       return
@@ -102,6 +116,24 @@ export default function Revise({ current }: { current: Edition }) {
         <Field error={errors.criteria?.message}>
           <Label>Inclusion criteria, one to a line</Label>
           <Textarea rows={5} {...register('criteria')} />
+        </Field>
+        <Field error={errors.fields?.message}>
+          <Controller
+            control={control}
+            name="fields"
+            render={({ field }) => (
+              <CheckboxGroup
+                label="Fields read from each paper"
+                name={field.name}
+                options={Object.entries(FIELDS).map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
         </Field>
         <div className="review-desk-revise-send">
           <Button type="submit" signs>

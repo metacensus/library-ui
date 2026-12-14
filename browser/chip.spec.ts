@@ -78,12 +78,15 @@ test('a remove control is named by its verb and the Chip’s text, and is 24px o
   await mountRemovable(page)
   const control = terms(page).getByRole('button', { name: 'Remove warfarin' })
   await expect(control).toBeVisible()
-  const target = await control.evaluate((el) => {
-    const box = getComputedStyle(el, '::before')
-    return [parseFloat(box.width), parseFloat(box.height)]
+  // A press 11px from its centre, either way on either axis, lands on it.
+  const hits = await control.evaluate((el) => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    const [cx, cy] = [x + width / 2, y + height / 2]
+    return [-11, 11].flatMap((dx) =>
+      [-11, 11].map((dy) => document.elementFromPoint(cx + dx, cy + dy) === el),
+    )
   })
-  expect(target[0]).toBeGreaterThanOrEqual(24)
-  expect(target[1]).toBeGreaterThanOrEqual(24)
+  expect(hits).toEqual([true, true, true, true])
 })
 
 test('keyboard removal moves focus to the next Chip, else the previous one', async ({
@@ -107,9 +110,53 @@ test('keyboard removal moves focus to the next Chip, else the previous one', asy
   await page.keyboard.press('Enter')
   await expect(remove('dabigatran')).toHaveCount(0)
   await expect(remove('apixaban')).toBeFocused()
-  // The only one left: focus is the consumer's, so it is not on a Chip.
+  // The only one left: focus is the consumer's, so the Chip moves it nowhere.
   await page.keyboard.press('Enter')
   await expect(terms(page).getByRole('button')).toHaveCount(0)
+  expect(
+    await page.evaluate(() => document.activeElement === document.body),
+  ).toBe(true)
+})
+
+test('focus moves only among sibling Chips, never into a nested row', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const show = (kept: string[]): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Chip'),
+          h(
+            'div',
+            { role: 'group', 'aria-label': 'Terms' },
+            kept.map((term) =>
+              h(
+                ui.Chip,
+                {
+                  key: term,
+                  onRemove: () => void show(kept.filter((t) => t !== term)),
+                },
+                term,
+              ),
+            ),
+            h('div', null, h(ui.Chip, { onRemove: () => undefined }, 'nested')),
+          ),
+        ),
+      )
+    return show(['warfarin'])
+  })
+  await page.getByRole('button', { name: 'Remove warfarin' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('button', { name: 'Remove warfarin' }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Remove nested' }),
+  ).not.toBeFocused()
 })
 
 test('a removable chip has no accessibility violations in light and dark', async ({
