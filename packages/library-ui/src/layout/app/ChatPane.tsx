@@ -71,6 +71,7 @@ export function ChatPane({
   const composer = useRef<HTMLTextAreaElement>(null)
   const rail = useRef<HTMLDivElement>(null)
   const following = useRef(true)
+  const offset = useRef(0)
   const was = useRef(isFolded)
 
   const fold = (next: boolean) => {
@@ -95,7 +96,7 @@ export function ChatPane({
     const follow = () => {
       if (following.current) el.scrollTop = el.scrollHeight
     }
-    follow()
+    el.scrollTop = following.current ? el.scrollHeight : offset.current
     const observer = new MutationObserver(follow)
     observer.observe(el, {
       childList: true,
@@ -157,6 +158,7 @@ export function ChatPane({
         className="mc-chat-thread"
         onScroll={(e) => {
           const el = e.currentTarget
+          offset.current = el.scrollTop
           following.current =
             el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
         }}
@@ -181,6 +183,7 @@ export function ChatPane({
         <Textarea
           ref={composer}
           aria-label={composerLabel}
+          placeholder={composerLabel}
           rows={2}
           value={text}
           onChange={(e) => edit(e.target.value)}

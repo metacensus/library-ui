@@ -2082,6 +2082,7 @@
   :where(.mc-prose) table {
     display: block;
     inline-size: max-content;
+    flex: none;
     max-inline-size: 100%;
     overflow-x: auto;
     border-collapse: collapse;

@@ -126,13 +126,74 @@ test('the thread follows its newest entry until the reader scrolls up', async ({
       .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)
   for (let i = 0; i < 12; i++) await add(`line ${i}`)
   await expect.poll(gap).toBeLessThan(2)
-  await page.getByRole('log').evaluate((el) => {
-    el.scrollTop = 0
-  })
-  await page.waitForTimeout(100)
+  await page.getByRole('log').evaluate(
+    (el) =>
+      new Promise<void>((done) => {
+        el.addEventListener('scroll', () => done(), { once: true })
+        el.scrollTop = 0
+      }),
+  )
+  await expect
+    .poll(() => page.getByRole('log').evaluate((el) => el.scrollTop))
+    .toBe(0)
   await add('late')
-  await page.waitForTimeout(100)
   expect(await gap()).toBeGreaterThan(100)
+})
+
+test('the thread keeps its place across a fold: where the reader left it, or the foot', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Survey'),
+        h(
+          'div',
+          { style: { height: '20rem' } },
+          h(ui.ChatPane, {
+            title: 'Agent',
+            onSend: () => {},
+            children: Array.from({ length: 20 }, (_, i) =>
+              h(ui.ChatMessage, {
+                key: i,
+                from: 'agent',
+                children: `line ${i}`,
+              }),
+            ),
+          }),
+        ),
+      ),
+    )
+  })
+  const log = () => page.getByRole('log')
+  const refold = async () => {
+    await page.getByRole('button', { name: 'Fold Agent' }).click()
+    await rail(page).click()
+  }
+  await expect
+    .poll(() =>
+      log().evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight),
+    )
+    .toBeLessThan(2)
+  await refold()
+  await expect
+    .poll(() =>
+      log().evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight),
+    )
+    .toBeLessThan(2)
+  await log().evaluate(
+    (el) =>
+      new Promise<void>((done) => {
+        el.addEventListener('scroll', () => done(), { once: true })
+        el.scrollTop = 0
+      }),
+  )
+  await expect.poll(() => log().evaluate((el) => el.scrollTop)).toBe(0)
+  await refold()
+  await expect.poll(() => log().evaluate((el) => el.scrollTop)).toBe(0)
 })
 
 for (const scheme of ['light', 'dark'] as const) {
