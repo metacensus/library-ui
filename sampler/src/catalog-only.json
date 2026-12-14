@@ -85,6 +85,7 @@
   "forestDomain": "Not composed yet: the desk draws its forest plot from ChartFrame and the marks.",
   "Legend": "Not composed yet: the desk's one chart, the forest plot, draws its key in its own words.",
   "Excerpt": "Not composed yet: Audit reads each claim's places through AuditLayout, and the desk composes no Excerpt of its own.",
+  "EstimateHeadline": "Not composed yet: the desk shows no estimate as a headline figure.",
   "DisplayControls": "A round button fixed to the corner of a page, rendered once from a layout; the desk's Settings puts DisplayChoices in a Card.",
   "formatCitationText": "Formats a citation for a reader to copy; the desk cites no paper in text.",
   "differingFields": "Names the fields whose versions differ, for Compare; the desk shows its changes in History.",

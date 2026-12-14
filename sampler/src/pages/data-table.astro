@@ -1,6 +1,7 @@
 ---
 import Example from '../components/Example.astro'
 import {
+  Expanding,
   Faceted,
   Served,
   SortedAndFiltered,
@@ -18,7 +19,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, facet, facetCounts, textFilter); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; onOpen; total; filterLabel; pageSizes; loading; empty"
+  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, facet, facetCounts, textFilter); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; onOpen; detail, expanded (with defaultExpanded and onExpandedChange) and detailLabel; total; filterLabel; pageSizes; loading; empty"
 >
   <Fragment slot="variants">
     <Example id="static" title="Rendered at build">
@@ -30,6 +31,9 @@ export const rule =
     </Example>
     <Example id="faceted" title="Faceted by country and licence, with a text filter, and rows that select and open">
       <Faceted client:load />
+    </Example>
+    <Example id="expanding" title="Rows that expand to a band of detail, with a row action that neither opens nor selects">
+      <Expanding client:load />
     </Example>
     <Example id="sorted-and-filtered" title="Sorted and filtered by one column">
       <SortedAndFiltered client:load />
