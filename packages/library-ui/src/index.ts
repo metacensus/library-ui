@@ -118,6 +118,12 @@ export {
   type Shape,
 } from './charts/marks.js'
 export { ChartFrame, ChartMark } from './charts/app/ChartFrame.js'
+export {
+  ForestPlot,
+  forestDomain,
+  type ForestPlotProps,
+  type ForestRow,
+} from './charts/app/ForestPlot.js'
 export { SegmentedControl } from './input/SegmentedControl.js'
 export { ToggleGroup } from './input/app/ToggleGroup.js'
 export { Tooltip } from './input/app/Tooltip.js'

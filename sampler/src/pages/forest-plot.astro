@@ -1,0 +1,29 @@
+---
+import { Linear, Pair, Single } from '../charts/ForestPlots.tsx'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ForestPlot', 'forestDomain']
+export const rule =
+  'ForestPlot draws a pooled analysis: a row per study with its estimate, 95% interval and weight, the pooled estimate a diamond, and a reference line at the null; for any other chart, draw in a ChartFrame.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="ForestPlot: label, measure, studies and pooled (key, label, estimate, low, high, weight?; pooled also prediction?), scale, nullValue, domain, order, rowHeight, initialWidth. forestDomain: ...sets of rows or { low, high } intervals"
+>
+  <Fragment slot="variants">
+    <Example id="single" title="With a prediction interval">
+      <p class="note">Tab into the plot, then use the arrow keys. The line beneath the diamond is the prediction interval.</p>
+      <Single client:visible />
+    </Example>
+    <Example id="pair" title="Two plots on one domain and one order">
+      <p class="note">forestDomain gives both one scale, and order gives both one row order, so a trial one leaves out is an empty row.</p>
+      <Pair client:visible />
+    </Example>
+    <Example id="linear" title="On a linear scale">
+      <Linear client:visible />
+    </Example>
+  </Fragment>
+</CataloguePage>

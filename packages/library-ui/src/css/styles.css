@@ -1229,6 +1229,12 @@
   .mc-chart-reference text {
     fill: currentColor;
   }
+  .mc-forest-cell {
+    color: var(--mc-ink);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    fill: currentColor;
+  }
   .mc-chart-legend {
     display: flex;
     flex-wrap: wrap;
@@ -1307,6 +1313,7 @@
     .mc-chart-series-ink,
     .mc-chart-axis,
     .mc-chart-axis line,
+    .mc-forest-cell,
     .mc-chart-reference {
       color: CanvasText;
     }
