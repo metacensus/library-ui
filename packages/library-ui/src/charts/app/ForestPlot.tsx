@@ -78,13 +78,11 @@ const share = new Intl.NumberFormat('en-GB', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 })
-/** A negative number's sign is the typographic minus. */
-const typeset = (text: string) => text.replace('-', '\u2212')
 /** Rounded first, and `+ 0` makes -0 a 0, so a value that rounds to nothing is written with no sign. */
 const fixed = (value: number) =>
-  typeset(number.format(Math.round(value * 100) / 100 + 0))
+  number.format(Math.round(value * 100) / 100 + 0)
 const percent = (value: number) =>
-  typeset(share.format(Math.round(value * 1000) / 1000 + 0))
+  share.format(Math.round(value * 1000) / 1000 + 0)
 const interval = (low: number, high: number) =>
   `${fixed(low)} to ${fixed(high)}`
 

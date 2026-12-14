@@ -319,7 +319,7 @@ test('two linear plots with the null inside their domain and spans of their own 
   expect(Math.abs(nullA! - nullB!)).toBeLessThanOrEqual(0.5)
 })
 
-test('a negative number is written with the minus sign, in the margins, the words and the table', async ({
+test('a negative number is written as Intl.NumberFormat writes it, in the margins, the words and the table', async ({
   page,
 }) => {
   await page.goto('/')
@@ -339,16 +339,11 @@ test('a negative number is written with the minus sign, in the margins, the word
   const f = page.locator('figure')
   await expect(f.locator('.mc-chart-mark')).toHaveCount(1)
   expect(await f.locator('svg text').allTextContents()).toContain(
-    '\u22120.50 (\u22121.25\u20130.50)',
+    '-0.50 (-1.25\u20130.50)',
   )
-  await expectSaidInWords(mark(f, /^A:/), [
-    'MD \u22120.50',
-    '95% CI \u22121.25 to 0.50',
-  ])
+  await expectSaidInWords(mark(f, /^A:/), ['MD -0.50', '95% CI -1.25 to 0.50'])
   await f.locator('summary').click()
-  await expect(f.locator('tbody tr')).toHaveText(
-    /\u22120\.50.*\u22121\.25 to 0\.50/,
-  )
+  await expect(f.locator('tbody tr')).toHaveText(/-0\.50.*-1\.25 to 0\.50/)
 })
 
 test('a point outside a given domain is not drawn, and a null outside it draws no line', async ({
