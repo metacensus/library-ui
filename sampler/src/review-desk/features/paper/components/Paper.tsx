@@ -110,7 +110,12 @@ export default function Paper() {
             settled={settled.length > 0}
           />
           {topic.stage === 'extracting' ? (
-            <ExtractForm paper={paper.id} me={me.id} selection={selection} />
+            <ExtractForm
+              key={paper.id}
+              paper={paper.id}
+              me={me.id}
+              selection={selection}
+            />
           ) : (
             <p>Values are read while a topic is extracting.</p>
           )}

@@ -4,10 +4,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
 import type { PdfAnchor } from '@metacensus/library-ui/pdf'
-import {
-  isQuote,
-  quadsOf,
-} from '../packages/library-ui/src/evidence/pdf/geometry.js'
 import { annotation, corpus, sha256 } from './targets.js'
 import {
   answering,
@@ -260,10 +256,6 @@ async function selected(page: Page, n: number) {
   )
   return (await handle.jsonValue()) as (PdfAnchor | null)[]
 }
-
-/** Lets a selection settle: what it gives is given by then. */
-const settle = (page: Page) =>
-  page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)))
 
 /** Selects `text` where `within` first says it: by dragging over it, from
  *  just before its first character to just after its last, or else by the
@@ -767,12 +759,19 @@ test.describe('onSelect', () => {
     const [target] = one.targets
     await select(page, target!.text, { drag: true })
     const [anchor] = await selected(page, 1)
-    expect(anchor!.body).toBeUndefined()
-    expect(anchor!.target.source.sha256).toBe(one.sha256)
-    expect(new Set(quadsOf(anchor!).map((q) => q.page))).toEqual(
-      new Set([target!.page]),
+    const { body, target: anchored } = anchor!
+    expect(body).toBeUndefined()
+    expect(anchored.source.sha256).toBe(one.sha256)
+    expect(anchored.selector).toContainEqual(
+      expect.objectContaining({
+        type: 'TextQuoteSelector',
+        exact: target!.text,
+      }),
     )
-    expect(anchor!.target.selector.find(isQuote)?.exact).toBe(target!.text)
+    const quads = anchored.selector.flatMap((s) =>
+      s.type === 'PdfQuadSelector' ? (s.quads as { page: number }[]) : [],
+    )
+    expect(new Set(quads.map((q) => q.page))).toEqual(new Set([target!.page]))
     await page.mouse.click(1, 1)
     expect(await selected(page, 2)).toEqual([anchor, null])
   })
@@ -780,25 +779,35 @@ test.describe('onSelect', () => {
   test('a selection in the strip gives nothing', async ({ page }) => {
     await show(page, { selects: true })
     await select(page, 'underlined reference', { within: '.mc-review-strip p' })
-    await settle(page)
     expect(await page.evaluate(() => getSelection()!.toString())).toBe(
       'underlined reference',
     )
+    // Waiting past the 250ms a selection settles in is the one way to show
+    // nothing was given: the next selection would cancel the strip's.
+    await page.waitForTimeout(400)
     expect(await page.evaluate(() => window.selections)).toEqual([])
     await select(page, one.targets[0]!.text)
     const [anchor] = await selected(page, 1)
     expect(anchor!.target.source.sha256).toBe(one.sha256)
+    expect(anchor!.target.selector).toContainEqual(
+      expect.objectContaining({ exact: one.targets[0]!.text }),
+    )
   })
 
-  test('switching onto another paper gives null', async ({ page }) => {
+  test('Next onto a place in another paper gives null', async ({ page }) => {
     await show(page, { selects: true, props: { open: 'many' } })
     await expect(mark(page, 'a1')).toBeInViewport()
+    // Focused first and pressed by keyboard, so neither a focus move nor a
+    // click collapses the selection before the switch.
+    await steps(page).getByRole('button', { name: 'Next' }).focus()
     await select(page, one.targets[0]!.text)
     await selected(page, 1)
-    await show(page, { selects: true, props: { open: 'moves' }, again: true })
-    await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
-    await settle(page)
-    expect((await selected(page, 2)).slice(1)).toEqual([null])
+    await page.keyboard.press('Enter')
+    await expect(position(page)).toHaveText('Place 2 of 3')
+    expect(await page.evaluate(() => window.selections.length)).toBe(1)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.mc-paper-source')).toContainText('Hyphens')
+    expect((await selected(page, 2))[1]).toBeNull()
   })
 })
 
@@ -848,8 +857,7 @@ test.describe('at 375px', () => {
     await selected(page, 1)
     await page.keyboard.press('Escape')
     await expect(drawer(page)).toBeHidden()
-    await settle(page)
-    expect((await selected(page, 2)).slice(1)).toEqual([null])
+    expect((await selected(page, 2))[1]).toBeNull()
   })
 
   test('the page does not scroll sideways, the Drawer shut or open', async ({

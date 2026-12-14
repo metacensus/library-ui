@@ -1,4 +1,10 @@
-import { useId, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  useId,
+  useRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { useControl } from './form.js'
 
 type ChoiceOption<V extends string> = {
@@ -47,16 +53,18 @@ type ChoiceControl<V extends string> = (
  *  sharing one name. `children` lays the options out, placing the input
  *  `control` makes for each; an option with a `description` has its control
  *  named by the element given `id(i, 'label')` and described by the one given
- *  `id(i, 'description')`. Internal. */
+ *  `id(i, 'description')`; `first` is the first option's input. Internal. */
 export function ChoiceGroup<V extends string>({
   label,
   name,
   disabled,
   className,
+  first,
   children,
   ...props
 }: Omit<ChoiceProps<V>, 'options'> &
   ((OneChoiceProps<V> & { multiple?: false }) | ManyChoiceProps<V>) & {
+    first?: Ref<HTMLInputElement>
     children: (
       control: ChoiceControl<V>,
       id: (index: number, part: OptionPart) => string,
@@ -80,6 +88,7 @@ export function ChoiceGroup<V extends string>({
         (option, index, input) => (
           <input
             {...input}
+            ref={index === 0 ? first : undefined}
             aria-labelledby={
               option.description != null ? id(index, 'label') : undefined
             }

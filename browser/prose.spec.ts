@@ -132,38 +132,93 @@ test('at 375 px a table wider than the screen scrolls inside its own box and the
   ).toBeLessThanOrEqual(375)
 })
 
-test('every text role holds 4.5:1 on what it sits on, in light and dark', async ({
+test('every text role holds 4.5:1 on the background painted under it, in light and dark', async ({
   page,
 }) => {
   await mount(page)
   const roles = [
-    ['p', 'var(--mc-ground)'],
-    ['h2', 'var(--mc-ground)'],
-    ['h3', 'var(--mc-ground)'],
-    ['a', 'var(--mc-ground)'],
-    ['li', 'var(--mc-ground)'],
-    ['blockquote p', 'var(--mc-ground)'],
-    ['figcaption', 'var(--mc-ground)'],
-    ['cite', 'var(--mc-ground)'],
-    ['sup', 'var(--mc-ground)'],
-    ['p code', 'var(--mc-surface)'],
-    ['pre code', 'var(--mc-surface)'],
-    ['th', 'var(--mc-surface)'],
-    ['td', 'var(--mc-ground)'],
-    ['mark', 'var(--mc-tint-gold-fill)'],
-  ] as const
+    'p',
+    'h2',
+    'h3',
+    'a',
+    'li',
+    'blockquote p',
+    'figcaption',
+    'cite',
+    'sup',
+    'p code',
+    'pre code',
+    'th',
+    'td',
+    'mark',
+  ]
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    for (const [selector, ground] of roles) {
-      const [ink, fill] = await drawn(prose(page).locator(selector).first(), [
-        'color',
-        ground,
-      ])
+    for (const selector of roles) {
+      const role = prose(page).locator(selector).first()
+      const ground = await role.evaluate((el) => {
+        for (let at: Element | null = el; at; at = at.parentElement) {
+          const fill = getComputedStyle(at).backgroundColor
+          if (!/^rgba\(.*, 0\)$|^transparent$/.test(fill)) return fill
+        }
+        return 'white'
+      })
+      const [ink, fill] = await drawn(role, ['color', ground])
       expect(
         contrast(ink!, fill!),
         `${selector} in ${scheme}`,
       ).toBeGreaterThanOrEqual(4.5)
     }
+  }
+})
+
+test('a Button link and a Checklist inside a Prose look as they do outside one', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const pair = () => [
+      h(ui.Button, { href: '#go' }, 'Go'),
+      h(ui.Checklist, {
+        items: [
+          { label: 'Draft', done: true },
+          { label: 'Field', done: false },
+        ],
+      }),
+    ]
+    return mount(
+      h(
+        'main',
+        null,
+        h('div', { className: 'outside' }, ...pair()),
+        h(ui.Prose, null, h('p', null, 'Before'), ...pair()),
+      ),
+    )
+  })
+  const props = [
+    'color',
+    'background-color',
+    'text-decoration-line',
+    'padding',
+    'margin',
+    'border',
+    'list-style-type',
+    'font-weight',
+  ]
+  const look = (selector: string) =>
+    page.locator(selector).evaluateAll(
+      (els, props) =>
+        els.map((el) => {
+          const style = getComputedStyle(el)
+          return props.map((p) => style.getPropertyValue(p))
+        }),
+      props,
+    )
+  for (const part of ['.mc-button', '.mc-checklist', '.mc-checklist-item']) {
+    expect(await look(`.mc-prose ${part}`), part).toEqual(
+      await look(`.outside ${part}`),
+    )
   }
 })
 

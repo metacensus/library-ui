@@ -1,14 +1,27 @@
 import { configurePdf, type PdfAnchor } from '@metacensus/library-ui/pdf'
-import type { PdfQuadSelector } from '@metacensus/library-ui/pdf/anchor'
+import type {
+  PdfQuadSelector,
+  TextQuoteSelector,
+} from '@metacensus/library-ui/pdf/anchor'
 import { useState } from 'react'
 import { papers, type Paper } from './papers'
 
 configurePdf({ assets: '/pdf-assets/' })
 
-export const firstPage = (anchor: PdfAnchor) =>
-  anchor.target.selector.find(
-    (s): s is PdfQuadSelector => s.type === 'PdfQuadSelector',
-  )?.quads[0]?.page ?? 1
+/** The page a passage starts on, else 1, and its words, else ''. */
+export function passageOf({ target: { selector } }: PdfAnchor) {
+  return {
+    page:
+      selector.find((s): s is PdfQuadSelector => s.type === 'PdfQuadSelector')
+        ?.quads[0]?.page ?? 1,
+    words:
+      selector.find(
+        (s): s is TextQuoteSelector => s.type === 'TextQuoteSelector',
+      )?.exact ?? '',
+  }
+}
+
+export const firstPage = (anchor: PdfAnchor) => passageOf(anchor).page
 
 export const sourceOf = (paper: Paper) => ({
   url: `/papers/${paper.file}`,
@@ -45,6 +58,32 @@ export function PageInput({
       onBlur={() => setText(String(value))}
     />
   )
+}
+
+/** A rectangle in fractions of its page, as `quadsFromFractions` takes it. */
+export type Fractions = { x: number; y: number; w: number; h: number }
+
+/** A number field per fraction, 0 to 1. */
+export function FractionFields({
+  value,
+  onChange,
+}: {
+  value: Fractions
+  onChange: (value: Fractions) => void
+}) {
+  return (['x', 'y', 'w', 'h'] as const).map((key) => (
+    <label key={key}>
+      {key}{' '}
+      <input
+        type="number"
+        min={0}
+        max={1}
+        step={0.05}
+        value={value[key]}
+        onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) })}
+      />
+    </label>
+  ))
 }
 
 export function Snippet({ value }: { value: string }) {

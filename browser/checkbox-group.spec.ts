@@ -136,6 +136,22 @@ test('a form submits name=value for each checked box, before hydration too', asy
   expect(first![0]).toBe(second![0])
 })
 
+test('its ref is the first box, so focusing it focuses that box', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate((plan) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.CheckboxGroup, {
+        ...plan,
+        ref: (el: HTMLInputElement | null) => el?.focus(),
+      }),
+    )
+  }, plan)
+  await expect(box(page, 'Basic')).toBeFocused()
+})
+
 test('disabled disables every box, and one disabled option only itself', async ({
   page,
 }) => {

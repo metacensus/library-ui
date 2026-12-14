@@ -5,24 +5,24 @@ type File = { path: string; children?: File[] }
 
 const FILES: File[] = [
   {
-    path: 'vision',
+    path: 'garden',
     children: [
       {
-        path: 'vision/roadmap',
+        path: 'garden/beds',
         children: [
-          { path: 'vision/roadmap/stages' },
-          { path: 'vision/roadmap/measures' },
+          { path: 'garden/beds/tomatoes' },
+          { path: 'garden/beds/beans' },
         ],
       },
-      { path: 'vision/brand', children: [{ path: 'vision/brand/voice' }] },
-      { path: 'vision/archive', children: [] },
+      { path: 'garden/tools', children: [{ path: 'garden/tools/spade' }] },
+      { path: 'garden/compost', children: [] },
     ],
   },
   {
-    path: 'studio',
-    children: [{ path: 'studio/decks' }, { path: 'studio/slides' }],
+    path: 'kitchen',
+    children: [{ path: 'kitchen/pantry' }, { path: 'kitchen/recipes' }],
   },
-  { path: 'legacy' },
+  { path: 'attic' },
 ]
 
 const name = (file: File) => file.path.split('/').at(-1)!
@@ -36,9 +36,9 @@ export function Files() {
       nodeKey={(f) => f.path}
       nodeLabel={name}
       nodeChildren={(f) => f.children}
-      nodeLink={(f) => ({ href: `#ai/${f.path}` })}
-      defaultExpanded={['vision', 'vision/roadmap']}
-      current="vision/roadmap/stages"
+      nodeLink={(f) => ({ href: `#${f.path}` })}
+      defaultExpanded={['garden', 'garden/beds']}
+      current="garden/beds/tomatoes"
     />
   )
 }
