@@ -203,6 +203,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Legend: 'charts',
   ChartFrame: 'charts',
   ChartMark: 'charts',
+  ForestPlot: 'charts',
+  forestDomain: 'charts',
 
   MatchBadge: 'evidence',
   Excerpt: 'evidence',
