@@ -164,3 +164,67 @@ test('an aria-disabled button looks like a disabled one, at rest and on hover, i
     expect(await look(disabled), `${disabled} on hover`).toEqual(rest)
   }
 })
+
+test('a compact button is at least 24px in every variant, rings like the default, and leaves the default box alone', async ({
+  page,
+  browserName,
+}) => {
+  const variants = [...actions, 'inverse'] as const
+  await page.evaluate((variants) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Compact'),
+        h('a', { href: '#' }, 'Before'),
+        ...variants.flatMap((variant) => [
+          h(ui.Button, { variant, size: 'compact' }, `${variant} compact`),
+          h(ui.Button, { variant }, `${variant} default`),
+        ]),
+        h(
+          ui.Button,
+          { variant: 'text', size: 'compact', href: '#x' },
+          'link compact',
+        ),
+      ),
+    )
+  }, variants)
+  const box = (name: string, role: 'button' | 'link' = 'button') =>
+    page.getByRole(role, { name, exact: true }).evaluate((el) => {
+      const { width, height } = el.getBoundingClientRect()
+      return { width, height, font: getComputedStyle(el).fontSize }
+    })
+  const defaultBox = await box('primary default')
+  expect(defaultBox.height).toBeGreaterThan(32)
+  for (const variant of variants) {
+    const compact = await box(`${variant} compact`)
+    expect(compact.width, variant).toBeGreaterThanOrEqual(24)
+    expect(compact.height, variant).toBeGreaterThanOrEqual(24)
+    expect(compact.height, variant).toBeLessThan(defaultBox.height)
+    expect(compact.font, variant).toBe('14px')
+    // The default size's box is the same in every variant it shares.
+    expect((await box(`${variant} default`)).height, variant).toBe(
+      defaultBox.height,
+    )
+  }
+  const link = await box('link compact', 'link')
+  expect(link.height).toBeGreaterThanOrEqual(24)
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.getByRole('link', { name: 'Before' }).focus()
+  for (const variant of variants) {
+    await page.keyboard.press(tab)
+    await expect(
+      page.getByRole('button', { name: `${variant} compact`, exact: true }),
+    ).toBeFocused()
+    const [style, width, colour, offset] = await page.evaluate(() => {
+      const s = getComputedStyle(document.activeElement!)
+      return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset]
+    })
+    expect([style, width, offset], variant).toEqual(['solid', '2px', '2px'])
+    // The accent ring, white on inverse as at the default size.
+    if (variant === 'inverse') expect(colour).toBe('rgb(255, 255, 255)')
+    else expect(colour, variant).not.toBe('rgb(255, 255, 255)')
+    await page.keyboard.press(tab)
+  }
+})
