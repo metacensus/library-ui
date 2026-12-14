@@ -52,8 +52,9 @@ export default function Votes() {
   const { topic } = route.useParams()
   const { data } = useSuspenseQuery(votesQuery(topic))
   const cast = useWrite(vote)
-  // The card chosen, held from the click until the vote is read back, so it
-  // stays checked while it is recorded; a failure lets it go.
+  // The card chosen, held from the click until the vote settles, so it stays
+  // checked while it is recorded. A write settles once the votes are read
+  // back, so `mine` then holds it; a failure leaves `mine` as it was.
   const [chosen, setChosen] = useState<{ topic: string; choice: Choice }>()
   if (!data) return null
   const { motion, stage, mine, tally, voters } = data
@@ -64,7 +65,7 @@ export default function Votes() {
     setChosen({ topic, choice })
     cast.mutate(
       { topic, by: data.me, at: new Date().toISOString(), choice },
-      { onError: () => setChosen(undefined) },
+      { onSettled: () => setChosen(undefined) },
     )
   }
 
