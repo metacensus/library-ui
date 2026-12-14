@@ -652,6 +652,26 @@
     padding: 0.25rem 0.625rem;
     font-size: 0.875rem;
   }
+  /* A Button that signs: a key inside its top-end corner, in its own ink, with
+     room kept for it after the words. */
+  .mc-button-signs {
+    position: relative;
+    padding-inline-end: 1.25rem;
+  }
+  .mc-button-signs.mc-button-compact {
+    padding-inline-end: 1rem;
+  }
+  .mc-button-key {
+    --mc-icon-size: 0.75rem;
+    position: absolute;
+    inset-block-start: 0.25rem;
+    inset-inline-end: 0.25rem;
+  }
+  .mc-button-compact .mc-button-key {
+    --mc-icon-size: 0.625rem;
+    inset-block-start: 0.1875rem;
+    inset-inline-end: 0.1875rem;
+  }
 
   /* IconButton: a 1.5rem icon in a 2.5rem square, filled while pressed. */
   .mc-icon-button {
@@ -3238,6 +3258,154 @@
     inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Key control: where passkey signing stands, a pill at the bottom-end
+     corner, above a create button or CiteThisPage. A signing Button hovered
+     or focused lights it, and it hovered or open lights every signing
+     Button. */
+  .mc-key-control {
+    position: fixed;
+    inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: calc(
+      1rem +
+        max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+    );
+    z-index: 40;
+  }
+  .mc-key-control-trigger {
+    --mc-icon-size: 1rem;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: 999px;
+    background: var(--mc-float-fill);
+    color: var(--mc-ink);
+    box-shadow: var(--mc-float-shadow);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mc-key-control[data-state='unset'] .mc-key-control-trigger {
+    background: var(--mc-tone-caution-fill);
+    color: var(--mc-tone-caution-ink);
+  }
+  .mc-key-control-trigger:hover,
+  :root:has(.mc-button-signs:is(:hover, :focus-visible))
+    .mc-key-control-trigger {
+    background: var(--mc-fill-emphasis);
+    color: var(--mc-ink);
+    box-shadow:
+      0 0 0 2px var(--mc-line-accent),
+      var(--mc-float-shadow);
+  }
+  .mc-key-control-trigger:hover > svg,
+  :root:has(.mc-button-signs:is(:hover, :focus-visible))
+    .mc-key-control-trigger
+    > svg {
+    color: var(--mc-ink-accent);
+  }
+  :root:has(
+      .mc-key-control-trigger:is(:hover, :focus-visible, [aria-expanded='true'])
+    )
+    .mc-button-signs {
+    box-shadow: 0 0 0 2px var(--mc-line-accent);
+  }
+  .mc-key-control-trigger:focus-visible,
+  .mc-key-control-panel a:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  /* Forced colours drop the shadow: a dashed outline lights each instead. */
+  @media (forced-colors: active) {
+    .mc-key-control-trigger:hover,
+    :root:has(.mc-button-signs:is(:hover, :focus-visible))
+      .mc-key-control-trigger,
+    :root:has(
+        .mc-key-control-trigger:is(
+          :hover,
+          :focus-visible,
+          [aria-expanded='true']
+        )
+      )
+      .mc-button-signs:not(:focus-visible) {
+      outline: 2px dashed Highlight;
+      outline-offset: 2px;
+    }
+  }
+  @media (width < 36rem) {
+    .mc-key-control-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .mc-key-control-trigger {
+      justify-content: center;
+      padding: 0;
+    }
+  }
+  .mc-key-control-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-inline-size: min(20rem, 100vw - 2rem);
+    padding: 0.75rem 1rem;
+    outline: none;
+    font-size: 0.875rem;
+  }
+  .mc-key-control-panel p {
+    margin: 0;
+  }
+  .mc-key-control-title {
+    font-weight: 600;
+  }
+  .mc-key-control-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .mc-key-control-panel a {
+    align-self: start;
+    color: var(--mc-ink-accent);
+  }
+  :root:has(.mc-create-button) .mc-key-control {
+    inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* Above CiteThisPage's button too, and out of its panel's way while open. */
+  :root:has(.mc-cite) .mc-key-control {
+    inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  :root:has(.mc-cite[data-open]) .mc-key-control {
+    visibility: hidden;
+  }
+  /* The footer's last line, and the toasts, stay clear of it. */
+  :root:has(.mc-key-control) .mc-footer {
+    padding-block-end: 5rem;
+  }
+  :root:has(.mc-key-control) .mc-toasts {
+    inset-block-end: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  :root:has(.mc-key-control):has(.mc-create-button) .mc-footer {
+    padding-block-end: 8.25rem;
+  }
+  :root:has(.mc-key-control):has(.mc-create-button) .mc-toasts {
+    inset-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
+  }
+  :root:has(.mc-key-control):has(.mc-cite) .mc-footer {
+    padding-block-end: 7.25rem;
+  }
+  :root:has(.mc-key-control):has(.mc-cite) .mc-toasts {
+    inset-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
+  }
+
   /* Sticky bar: steps pinned to the top of a long page, or its actions to the
      bottom. The element publishes each bar's height; the page's scroll padding
      keeps a focused control clear of both, and drops to 0 while focus is in a
@@ -3277,7 +3445,7 @@
   }
   /* The corner floats rise above a bottom bar. */
   :root:has(.mc-sticky-bar-bottom)
-    :is(.mc-float, .mc-create-button-action, .mc-toasts) {
+    :is(.mc-float, .mc-create-button-action, .mc-key-control, .mc-toasts) {
     translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
   }
 
