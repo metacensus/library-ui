@@ -70,7 +70,7 @@ A static component never imports an app component, and a lint rule fails one tha
 - `StatusLine` (`ref` reaches its outer `div`) takes `state` (`idle`, `busy`, `done` or `failed`), its words as `children` (required: a state is never a colour or a glyph alone) and `fix`, usually a `Button`, shown only when `failed`. Both live regions are in the page in every state: the words sit in a `role="status"` region, and move to a `role="alert"` region when `failed`, so the failure is announced; the fix follows them outside both, so it is the next Tab stop and is not read as part of the announcement. `busy` draws `ProgressIcon`, which `still` stops, `done` `CheckIcon` and `failed` `AlertIcon`; `idle` draws none. Its `id` passes through, so the control it reports on points at it with `aria-describedby`. It sets no outer margin or width; its parent places it, outside any container it would disable.
 - `ToastProvider` wraps an app's root once and renders its one toast region, portalled to the end of `<body>` at the bottom-end corner (the full width less the gutters on a phone) and named by `label` ("Notifications"). `useToast()`, under it, returns `{ show, dismiss }`, and throws outside one. `show({ id, title, body, tone, action })`, its argument typed `ToastInput`, returns the toast's id; `tone` is `info` (the default), `done` or `failed`, and `done` draws `CheckIcon` and `failed` `AlertIcon`. `show` with an `id` already shown replaces that toast in place, as "Export started" becomes "Export ready"; `dismiss(id)` removes it. A toast without `action` goes 6 s after it is shown; one with `action` (`label`, `onAction`) stays until it is dismissed, acted on or replaced. Every timer pauses while the pointer is over the region, focus is inside it or the document is hidden. At most three show; a fourth drops the oldest. A hidden polite status region announces each toast's title and body once, and showing one never moves focus; when a focused toast leaves, focus moves to the toast after it, else back to what was focused before the region. Each toast's dismiss is an `IconButton` drawing `CloseIcon`, named by `dismissLabel` ("Dismiss"), and its surface reads the float tokens. Library elements never raise toasts: the app does. A toast's action is a shortcut to something reachable in the page, as Undo beside a Restore, never the only way to it. In Astro, a page that raises toasts renders its interactive part as one island under one `ToastProvider`. A toast raised while a `Dialog` or `Drawer` is open can be neither reached nor announced, since the modal hides the rest of the page: raise it after the modal closes.
 - `StickyBar` sticks its children to the `top` (the default) or the `bottom` of the viewport (`side`, `className`): a long page's steps or its actions. Keep one per side per page, in content the page itself scrolls: not inside an element that scrolls or clips (`overflow` other than `visible`), and not beside the Astro `Header`'s section bar, which already sticks at the top. The bar has no role; a direct `nav` child lays out as the bar does, a wrapping row with its gap. The side facing the content ends in a 1.5rem strip no control sits in, so a control half under the bar's edge keeps its distance from the bar's own controls. Once hydrated it publishes its border-box height in px as `--mc-sticky-bar-top` or `--mc-sticky-bar-bottom` on the root, and removes it on unmount; read one to offset your own fixed element. The page's scroll padding reads both, so a focused control, or a `#` link's heading, stops clear of the bars; it drops to 0 while focus is inside a bar, so tabbing through a bar never scrolls the page. A control the padding still leaves under a bar is scrolled clear. While a bottom bar is on the page, `DisplayControls`, `CiteThisPage`, `CreateButton`, `KeyControl` and the toasts rise above it. Hydrate it with `client:visible`; without JS it still sticks, but a focused control may scroll under it.
-- `Reveal` (`as`, `delay` in ms) fades its children in and lifts them the first time they scroll into view; a row staggers by giving each a larger `delay`. Its content shows with no JS, at once under `still`, when focused and in print; under `client:visible` it would hydrate in view and show plainly.
+- `Reveal` (`as`, `delay` in ms) fades its children in and lifts them the first time they scroll into view; a row staggers by giving each a larger `delay`. Its content shows with no JS, when focused and in print; under reduced motion it fades in without lifting; under `client:visible` it would hydrate in view and show plainly.
 - A view's states: `LoadingState` (`label`, drawn on the server and announced politely once it mounts, over `lines` placeholder bars that `still` stops), `EmptyState` (a message, a `title` and an `action`, usually a `Button`) and `ErrorState` (an alert `Notice`, with a retry button when `onRetry` is given; `retryLabel` replaces "Try again"). Put `aria-busy` on the region the view is filling, not on `LoadingState`, where it would silence the label.
 - `NotFound` is a route's not-found content: a `title` ("Page not found"), an `<h1>` unless `level={2}` where the `h1` is elsewhere, the message as children, a primary link to `homeHref` (`/`, with `homeLinkProps`) reading `homeLabel` ("Go to the home page"), and `actions`, more `Button`s in its row. It draws no landmark, so render it inside the host's layout, from an Astro site's `src/pages/404.astro` or a React router's catch-all route, which set the 404 status. It offers no "Go back": that needs JS, and fails for a visitor who came from another site.
 - `Dialog` is a native `<dialog>` opened with `showModal`: `open` is yours, `onClose` fires when Escape, the close control or a press on the backdrop closes it (not when `open` goes false), and focus returns to what opened it. Give it a `title`, its heading and name, or a `label`; `closeLabel` replaces "Close", and `closeControl={false}` leaves no close button, so Escape and a press on the backdrop are the ways out. Size it with `className`. `backdropClose={false}` leaves a press on the backdrop doing nothing. `busy` holds it while a step runs: Escape, the backdrop and the close control do nothing, the close control is `aria-disabled` and the dialog `aria-busy`, and focus stays where it is; `open` going false still closes it.
@@ -87,14 +87,14 @@ A static component never imports an app component, and a lint rule fails one tha
 - `Backlinks` (`evidence`, `place`, `except`, `label`, `onOpen`, and `SourceRef`'s words) lists each subject linking to the place but `except`, once, in link order: a `SourceRef` over "label: text" or the sentence, then its relations' words, "supports", joined by ", ". The `label` names the list and is not a heading, since its level depends on where it sits. It renders nothing when no other subject is left. A row opens through `onOpen`, else the layout it sits in, else its preview.
 - `Compare` lays two versions of one record field by field, and keeps one version of each field that differs where it is shown. `versions` names the two, each `name` (heading its column), `pick` (the option that keeps it) and `only` (heard before a mark only it holds, `only in ${name}` by default). `fields` each take an `id`, a `label` and two `values` of a `kind`: `value`, shown whole and unmarked in each version, through `render` where given; `text`, marked as `TextDiff` does, in one inline line where both versions keep two thirds of their words; `list`, as `ListDiff` does, by which keys it holds. Each differing field shows the StatusChip "Differs" until a version is kept, then "Resolved", and a `SegmentedControl` named "Keep for {label}". It is controlled: `value`, the version kept by field id, `'a'` or `'b'`, a field absent unresolved, and `onChange`. `level` sets each label's heading and the fold's title; `keepAll`, two buttons' words, keeps every differing field's first or second version, shown when two or more differ. The fields that match fold into one collapsible `Card`, and a `StatusLine` at its end counts what is resolved. Below 40rem of its own width each field stacks, each version under its name. It sets no outer margin or width. `differingFields(fields)` gives the ids of the fields that differ: a value at all, a text by more than spacing, a list by which keys it holds, whatever their order. A save refused because another person saved first goes through it: the app's `StatusLine` goes `failed`, saying who saved and when, with the fix `<Button variant="secondary">Compare with theirs</Button>`. Where `differingFields` is empty, the app saves again without asking; otherwise the fix replaces the form with a heading, "Your save was refused", which takes focus, then `Compare` with yours first, then the app's Save `Button` and `StatusLine`. Save holds until every differing field has a version kept, its `StatusLine` saying how many are left, then the app saves the kept versions over the one that won.
 - `DataTable` filters, sorts and pages rows held in memory, or paged from a server: `label` (its accessible name), `rows`, `rowKey` and `columns`, each `key`, `header`, `value` (what it sorts and filters by; `row[key]` unless set), `render` (what its cell shows, where that differs), `description` (what the column holds: its header is dotted and its button reads the text as its description), `sortable`, `hidden` (until the column menu shows it), `facet` (filters from its header by the column's values, as checkboxes with each one's row count: `true` derives them from `rows`, an array gives them), `facetCounts` (each value's count, which DataTable computes in memory and, with `total`, takes from you) and `textFilter` (filters from its header by text the value contains). A column that filters or has a `description` is one header button that opens a panel holding its description, its Sort and its filter, so it sorts from the panel rather than by a click. `sort`, `filter`, `pageSize`, `visibleColumns`, `facets` (`Record<columnKey, string[]>`), `textFilters` (`DataTableTextFilters`, `Record<columnKey, string>`), `selected` (row keys, with `selectable` for a checkbox column) and `page` (zero-based) each take a default and an `on…Change`, controlled when given; `onOpen` (a click or Enter on a row; while rows are selected a click selects instead); `total` (`rows` is then the current page, DataTable applies no filter, facet, sort or slice and reports each change for the caller's query, so give facets their values and, for counts, `facetCounts`); `sort={undefined}` is given, and holds the rows' own order; `filterLabel` names the filter's input (`Filter rows` unless set), `pageSizes` sets the page-size choices, `loading` shows `LoadingState` and `empty` replaces "No rows.". The filter matches any visible column's value, ignoring case and accents. Hiding a filtered column clears its filter; a filter given by prop on a hidden column still applies. A change of filter, facet, text filter, sort or page size returns to the first page, and so does hiding a filtered column; hiding one with no filter keeps the page. Its first page renders with no JS as a table; its filter, sort, column menu and pager need hydration. The column menu is a `Menu`, so it carries `Menu`'s limit inside a `Dialog`.
-- `Drawer` is a modal panel that slides in from the `start` or `end` edge (`side`, `end` by default) and spans the viewport's height: `open` and `onClose` as on `Dialog`, a `title` or a `label`, and `closeLabel`; size it with `className`. Focus stays inside it until it closes, then returns to its opener. It renders nothing on the server, so render it in a hydrated island (`client:load`) beside its opener. `still` stops its slide.
+- `Drawer` is a modal panel that slides in from the `start` or `end` edge (`side`, `end` by default) and spans the viewport's height: `open` and `onClose` as on `Dialog`, a `title` or a `label`, and `closeLabel`; size it with `className`. Focus stays inside it until it closes, then returns to its opener. It renders nothing on the server, so render it in a hydrated island (`client:load`) beside its opener. Under reduced motion it fades in place of its slide, and its scrim keeps its fade.
 - `Menu` and `Popover` open a panel from a trigger button, which takes `trigger` (its content), `label` (its name and its `Tooltip`, where the content is an icon alone), `variant` (`Button`'s, `secondary` by default) and `align` (`start` or `end`, the trigger's edge the panel lines up with); `className` sizes the panel. The panel opens below the trigger, or above it where there is no room, and stays inside the viewport. It is portalled to the end of `<body>`, so it reads the page's theme, not a `.dark` wrapper's. Until hydrated the trigger does nothing: render both with `client:load` or `client:visible`.
 - `Menu` takes `items`, each `id`, `label` and `disabled`, or a section of them under a `title`, and calls `onAction` with the chosen `id`. With `selected` and `onSelectionChange` its items are checkboxes, and a toggle reports the new set of ids; with `selected`, a toggle also calls `onAction`.
 - `Popover` holds any content, `children`, in a dialog named by its trigger, or by `label`.
 - `EntityRef` links a thing a sentence names to the app's page for it: `href`, `kind` (the app's word for it, such as Paper, Task or Person) and the name as `children`, a string. The kind opens the link's accessible name and is not shown: "Paper: Genotype-guided fluoropyrimidine dosing". With `facts`, its lines, or a `status`, `{ tone, label }` drawn as a `StatusChip`, the link previews them: hover or keyboard focus opens the preview after 600 ms, and a long press does on a touch screen. It shows the kind atop the name, each fact and the status, placed and drawn as a `Popover`'s panel, and while it is open it describes the link. The pointer may cross onto it, Escape closes it, and a click, a tap or Enter follows the link. With neither it is a plain link. `linkProps` reach the anchor, so an `onClick` there may prevent the navigation. Until hydrated it is the link alone.
 - `SplitView` lays two panes side by side, `start` and `end`, each a region named by `startLabel` and `endLabel` that scrolls on its own and keeps 4px of room for focus rings; with no `endLabel` the end pane is neither a region nor a stop, for an end that is a `SplitView` of its own. It fills the block size its parent gives it, so the parent sets a height. The divider between them is named `startLabel` and sets the start pane's share, held between 30% and 75%: drag it; press it to step to the next of 30%, the default and 75%; or focus it and press ArrowLeft and ArrowRight (2%, with Shift 10%), Home and End (30% and 75%) or Enter (the default). `defaultShare` (0.5) is clamped into that range. The share is remembered under `storageKey`, which is required: pages sharing a layout share a key. The server renders `defaultShare`, and the remembered share applies once it hydrates (`client:visible`). Under 40rem of its own width the panes stack, `start` first, and the divider is not shown.
 - `Button` and `Notice` follow the guidelines' illustrated Actions and Callout patterns. Those patterns do not bind yet: the guidelines have yet to state their shape.
-- Display: inline `displayScript` in `<head>` so the stored choices are on `<html>` before first paint. It also marks a pointer press, so a radio a click focuses rings only where the browser grants `:focus-visible`; without it, such a radio rings until focus leaves. `DisplayControls` is a round icon button fixed at the viewport's bottom-left corner; pressing it grows the button into a panel with the theme (`system`, the OS, `light` or `dark`) and a switch that stops animations. Render it once, from the layout; the panel may cover content on a phone. `DisplayChoices` is the same theme and switch in flow, for an app that places them itself, and may be mounted beside `DisplayControls`. `useTheme` and `useStill` read and set the same choices. Stopped animations put `still` on `<html>`, whether the viewer chose it or the OS prefers reduced motion, so a page styles its own animations from `:root.still`. With no stored choice the theme and `still` follow the system.
+- Display: inline `displayScript` in `<head>` so the stored choices are on `<html>` before first paint. It also marks a pointer press, so a radio a click focuses rings only where the browser grants `:focus-visible`; without it, such a radio rings until focus leaves. `DisplayControls` is a round icon button fixed at the viewport's bottom-left corner; pressing it grows the button into a panel with the theme (`system`, the OS, `light` or `dark`) and a switch that stops animations. Render it once, from the layout; the panel may cover content on a phone. `DisplayChoices` is the same theme and switch in flow, for an app that places them itself, and may be mounted beside `DisplayControls`. `useTheme` and `useStill` read and set the same choices. Stopped animations put `still` on `<html>`, whether the viewer chose it or the OS prefers reduced motion, and animations run against the OS's preference put `full` there. Under reduced motion the components drop movement and keep their fades; each reads `:root.still` and, for a page without `displayScript`, `prefers-reduced-motion` unless `:root.full`. A page styles its own the same way. With no stored choice the theme and `still` follow the system.
 
 ```astro
 ---
@@ -288,8 +288,8 @@ export const GET = () =>
 ```
 
 - `tokens.css` holds every `--mc-*` property below.
-- `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). No type scale ships: the guidelines state none. Medium over bold.
-- `theme.css` maps the roles, the font and the shape into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
+- `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). Medium over bold.
+- `theme.css` maps the roles, the font, the type scale, the shape and the curves into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
 
 Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element makes a scope: its subtree gets that scheme's roles, which is also how a light panel stays light on a dark page. A scope holds after a build lowers `light-dark()`, as Vite does by default. A `color-scheme` set by a rule of your own re-schemes the roles only where `light-dark()` reaches the browser as written, so make a scope with the class. To override a role, font or radius for scopes too, or to alias a role in a custom property of your own (`--app-card: var(--mc-card)`), declare it on `:root, .dark, .light`: lowered, a property declared on `:root` stays fixed there. Components read roles, never the palette.
 
@@ -309,42 +309,46 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 ### Roles
 
-| Role                      | Light        | Dark                        |
-| ------------------------- | ------------ | --------------------------- |
-| `--mc-ground`             | white        | night                       |
-| `--mc-card`               | white        | grey bold into the ground   |
-| `--mc-surface`            | grey tint    | grey bold, deeper           |
-| `--mc-hairline`           | grey tint    | grey bold, deepest          |
-| `--mc-ink`                | grey bold    | grey tint                   |
-| `--mc-ink-secondary`      | grey bold    | grey mid                    |
-| `--mc-line-input`         | grey mid     | grey mid                    |
-| `--mc-series`             | series 1     | series 1                    |
-| `--mc-series-1`           | `#125685`    | blue mid                    |
-| `--mc-series-2`           | purple mid   | purple mid                  |
-| `--mc-series-3`           | `#A87C2C`    | `#A87C2C`                   |
-| `--mc-ink-accent`         | purple bold  | purple tint                 |
-| `--mc-line-accent`        | purple mid   | purple mid                  |
-| `--mc-fill-solid`         | purple bold  | purple bold                 |
-| `--mc-fill-emphasis`      | purple tint  | purple bold into the ground |
-| `--mc-fill-check`         | purple bold  | purple mid                  |
-| `--mc-action`             | purple bold  | purple bold                 |
-| `--mc-action-risk`        | red bold     | red bold                    |
-| `--mc-ink-on-fill`        | white        | white                       |
-| `--mc-fill-inverse-hover` | purple tint  | purple tint                 |
-| `--mc-alert-fill`         | red tint     | red bold into the ground    |
-| `--mc-alert-ink`          | red bold     | red mid                     |
-| `--mc-alert-border`       | red bold     | red bold                    |
-| `--mc-signal`             | red mid      | red mid                     |
-| `--mc-scrim`              | night at 60% | night at 60%                |
-| `--mc-float-fill`         | white        | grey bold, above the card   |
-| `--mc-float-line`         | grey mid     | grey mid                    |
-| `--mc-mark-auto`          | purple bold  | purple tint                 |
-| `--mc-mark-solid`         | purple bold  | purple bold                 |
-| `--mc-mark-reversed`      | white        | white                       |
-| `--mc-arrow-reversed`     | purple mid   | purple mid                  |
-| `--mc-mark-halo`          | purple tint  | purple tint                 |
+| Role                      | Light                   | Dark                          |
+| ------------------------- | ----------------------- | ----------------------------- |
+| `--mc-ground`             | white                   | night                         |
+| `--mc-card`               | white                   | grey bold into the ground     |
+| `--mc-surface`            | grey tint               | grey bold, deeper             |
+| `--mc-hairline`           | grey tint               | grey bold, deepest            |
+| `--mc-ink`                | grey bold               | grey tint                     |
+| `--mc-ink-secondary`      | grey bold               | grey mid                      |
+| `--mc-line-input`         | grey mid                | grey mid                      |
+| `--mc-series`             | series 1                | series 1                      |
+| `--mc-series-1`           | `#125685`               | blue mid 80% into grey mid    |
+| `--mc-series-2`           | purple mid              | purple mid                    |
+| `--mc-series-3`           | `#A87C2C`               | `#A87C2C`                     |
+| `--mc-ink-accent`         | purple bold             | purple tint                   |
+| `--mc-line-accent`        | purple mid              | purple mid 70% into grey mid  |
+| `--mc-fill-solid`         | action                  | action                        |
+| `--mc-fill-emphasis`      | purple tint             | purple bold into the ground   |
+| `--mc-fill-check`         | action                  | action                        |
+| `--mc-action`             | purple bold             | purple mid 70% into grey tint |
+| `--mc-action-risk`        | red bold                | red tint ink                  |
+| `--mc-ink-on-fill`        | white                   | night                         |
+| `--mc-fill-inverse`       | white                   | white                         |
+| `--mc-ink-inverse`        | purple bold             | purple bold                   |
+| `--mc-fill-inverse-hover` | purple tint             | purple tint                   |
+| `--mc-alert-fill`         | red bold 12% into white | red bold into the ground      |
+| `--mc-alert-ink`          | red tint ink            | red tint ink                  |
+| `--mc-alert-border`       | red bold                | red bold                      |
+| `--mc-signal`             | red mid                 | red tint ink                  |
+| `--mc-scrim`              | night at 60%            | night at 60%                  |
+| `--mc-float-fill`         | white                   | grey bold, above the card     |
+| `--mc-float-line`         | grey mid                | grey mid                      |
+| `--mc-mark-auto`          | purple bold             | purple tint                   |
+| `--mc-mark-solid`         | purple bold             | purple bold                   |
+| `--mc-mark-reversed`      | white                   | white                         |
+| `--mc-arrow-reversed`     | purple mid              | purple mid                    |
+| `--mc-mark-halo`          | purple tint             | purple tint                   |
 
-`--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
+Dark draws the action fills, the accent line, the red and blue inks, the signal and series 1 at lower saturation, each mixed toward a grey of the palette, and lifts the fills off the night ground, where Purple bold is 1.33:1. `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`: white in light, night in dark on the lifted fills. It is not for `--mc-signal`, which does not carry text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral in light and the red tint ink in dark: one use per surface, never in the logo, headings, chrome or an action.
+
+`--mc-fill-inverse`, `--mc-ink-inverse` and `--mc-fill-inverse-hover` are the `inverse` Button's fill and ring, ink, and hover fill: white, Purple and Soft Lavender in both schemes, since it sits on the brand's Purple or night ground.
 
 `--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
@@ -358,17 +362,17 @@ Release note: `--mc-series` now resolves to `--mc-series-1`, which moves its lig
 
 Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the halo. On dark the morph, white before, and the arrow, purple mid before, are lavender too.
 
-`--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
+`--mc-fill-check` is the fill of a checked checkbox or a picked radio, the action's; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 4.5:1 on it.
 
-`--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them. `--mc-mark-halo` is deprecated: no mark reads it.
+`--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them. `--mc-mark-halo` is deprecated: no mark reads it.
 
 `--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
 
 ### Tint fills
 
-The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts: bold at 18% over the ground is the fill, mid is the ink and border. Purple's ink is its tint instead, since its mid falls under 4.5:1 on that fill.
+The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts: bold at 18% over the ground is the fill, mid is the ink and border, red's and blue's mixed toward grey mid. Purple's ink is its tint instead, since its mid falls under 4.5:1 on that fill.
 
-`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red`, `blue` and `gold`. The border takes the ink. Gold's light fill is its mid, since its tint is 1.07:1 on white, and its light ink is bold 45% into night.
+`--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red`, `blue` and `gold`. The border takes the ink. Gold's light fill is its mid, since its tint is 1.07:1 on white, and its light ink is bold 45% into night. Red's light fill is bold 12% into white, which keeps the fill and its Garnet ink one hue, where Coral Wash leans orange.
 
 ### Tone roles
 
@@ -386,6 +390,10 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 `--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Copy that is merely secondary starts in Charcoal, which is `--mc-ink`. `--mc-ink-secondary` is Charcoal in light, where Slate Mist is about 3.2:1 on white, and Slate Mist in dark, where it clears 4.5:1 on the night ground, so it holds small text in both. For an outline, use `--mc-line-input`.
 
+### Type
+
+Every size sits on the scale: `--mc-text-xs` 0.75rem, `--mc-text-sm` 0.875rem, `--mc-text-base` 1rem, `--mc-text-lg` 1.25rem and `--mc-text-xl` 1.5rem. Body text takes `--mc-leading-body`, 1.5, and a heading `--mc-leading-heading`, 1.2, so a wrapped heading reads as one line and a paragraph leaves room to find each next line. In Tailwind they are `text-mc-sm` and `leading-mc-body`.
+
 ### Shape (provisional)
 
 - `--mc-radius: 6px`
@@ -393,6 +401,18 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 - `--mc-float-shadow`: a tight layer for the edge and a wide one for the lift, deeper in dark
 
 `--mc-radius` and `--mc-shadow` are the public site's values. The guidelines state no shape yet; the pending shape decision settles them. No element reads `--mc-shadow`: it stays for consumers, and every overlay casts `--mc-float-shadow`.
+
+### Motion
+
+- `--mc-ease-out: cubic-bezier(0.23, 1, 0.32, 1)`: what enters or leaves
+- `--mc-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`: what moves while on screen
+- `--mc-duration-press: 120ms`: a press, and a control's own state
+- `--mc-duration: 200ms`: an enter
+- `--mc-duration-exit: 150ms`: an exit
+
+Every transition reads them. In Tailwind the curves are `ease-mc-out` and `ease-mc-in-out`; Tailwind 4 has no duration theme, so a duration is `duration-(--mc-duration)`.
+
+A hover style applies only under `@media (hover: hover) and (pointer: fine)`, so a tap on a touch screen leaves none behind; focus and pressed states apply everywhere.
 
 ## Upgrading
 

@@ -181,23 +181,39 @@ for (const [name, still, reducedMotion] of [
   ['stored', 'stored', 'no-preference'],
   ['the OS', undefined, 'reduce'],
 ] as const)
-  test(`stopped by ${name}, content below the fold shows with no animation`, async ({
+  test(`stopped by ${name}, content below the fold fades in without lifting`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion })
     await mount(page, true, still)
-    await reported(first(page))
-    expect(await look(first(page))).toEqual(shown)
+    await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+    expect(await look(first(page))).toEqual({ ...shown, opacity: '0' })
     await first(page).scrollIntoViewIfNeeded()
-    await reported(first(page))
-    expect(await look(first(page))).toEqual(shown)
+    await expect(first(page)).toHaveClass(/mc-reveal-in/)
+    expect(
+      await first(page).evaluate((el) =>
+        el.getAnimations().map((a) => (a as CSSTransition).transitionProperty),
+      ),
+    ).toEqual(['opacity'])
+    await expect.poll(() => look(first(page))).toEqual(shown)
   })
 
-test('stopping animations shows armed content at once', async ({ page }) => {
+test('run against the OS, it lifts as it fades in', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('mc-motion', 'full'))
+  await mount(page)
+  await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+  expect((await look(first(page))).transform).not.toBe('none')
+})
+
+test('stopping animations drops the lift of armed content', async ({
+  page,
+}) => {
   await mount(page)
   await expect(first(page)).toHaveClass(/mc-reveal-armed/)
   await page.evaluate(() => document.documentElement.classList.add('still'))
-  expect(await look(first(page))).toEqual(shown)
+  expect(await look(first(page))).toEqual({ ...shown, opacity: '0' })
 })
 
 test('Tab to a link in an armed Reveal lands on it in view and opaque', async ({

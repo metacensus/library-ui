@@ -98,9 +98,10 @@ test('stopping animations sets .still, is kept, and can override the OS either w
     page.getByRole('checkbox', { name: 'Stop animations' }),
   ).toBeChecked()
   await page.getByRole('checkbox', { name: 'Stop animations' }).uncheck()
+  expect(await classes(page)).toEqual(['full'])
   await page.reload()
   await mount(page)
-  expect(await classes(page)).toEqual([])
+  expect(await classes(page)).toEqual(['full'])
 })
 
 test('every control is reachable by Tab and its focus ring shows on both grounds', async ({

@@ -359,3 +359,25 @@ test('signing buttons have no accessibility violations in light and dark', async
     ).toEqual([])
   }
 })
+
+test.describe('on a touch screen', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'emulates touch')
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('a tapped button keeps its resting fill', async ({ page }) => {
+    const fills = () =>
+      page.evaluate((actions) => {
+        const fill = (name: string) =>
+          getComputedStyle(
+            [...document.querySelectorAll('button')].find(
+              (b) => b.textContent === name,
+            )!,
+          ).backgroundColor
+        return actions.map(fill)
+      }, actions)
+    const rest = await fills()
+    for (const name of actions)
+      await page.getByRole('button', { name, exact: true }).tap()
+    expect(await fills()).toEqual(rest)
+  })
+})

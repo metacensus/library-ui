@@ -167,35 +167,33 @@ test('it stays inside a narrow screen, with backdrop beside it', async ({
   expect(at.width).toBeLessThan(at.viewport)
 })
 
-test('it slides in, and with `still` on the root it does not', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    window.calls = []
-    document.addEventListener('animationstart', (e) =>
-      window.calls.push([e.animationName]),
-    )
-  })
-  await show(page, { open: true, title: 'Person' })
-  await expect
-    .poll(() => page.evaluate(() => window.calls.flat()))
-    .toContain('mc-drawer-in')
-  await page.keyboard.press('Escape')
-  await expect(dialog(page)).toHaveCount(0)
+for (const stop of ['still', 'reduce'] as const)
+  test(`it slides in, and under ${stop} it fades in place, its scrim fading as before`, async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      window.calls = []
+      document.addEventListener('animationstart', (e) =>
+        window.calls.push([e.animationName]),
+      )
+    })
+    await show(page, { open: true, title: 'Person' })
+    await expect
+      .poll(() => page.evaluate(() => window.calls.flat().sort()))
+      .toEqual(['mc-drawer-in', 'mc-fade-in'])
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
 
-  await page.evaluate(() => document.documentElement.classList.add('still'))
-  await show(page, { open: true, title: 'Person' })
-  await expect(dialog(page)).toBeVisible()
-  // Two frames: any animation would have started by then.
-  await page.evaluate(
-    () =>
-      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-  )
-  expect(await page.evaluate(() => window.calls.flat())).not.toContain(
-    'mc-drawer-in',
-  )
-  expect((await edges(page)).right).toBe(0)
-})
+    await page.evaluate(() => (window.calls = []))
+    if (stop === 'still')
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    else await page.emulateMedia({ reducedMotion: 'reduce' })
+    await show(page, { open: true, title: 'Person' })
+    await expect
+      .poll(() => page.evaluate(() => window.calls.flat().sort()))
+      .toEqual(['mc-appear', 'mc-fade-in'])
+    expect((await edges(page)).right).toBe(0)
+  })
 
 test('a menu opened inside it paints above it, and Escape closes the menu first', async ({
   page,

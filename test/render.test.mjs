@@ -2599,7 +2599,7 @@ test('the head script puts the stored display choices on the root and never thro
   assert.deepEqual(run(stored({ 'mc-theme': 'dark' })), ['dark'])
   assert.deepEqual(run(stored({ 'mc-motion': 'still' })), ['still'])
   assert.deepEqual(run(stored({}), true), ['still'])
-  assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), [])
+  assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), ['full'])
   assert.deepEqual(run(stored({ 'mc-theme': 'nonsense' })), [])
   assert.deepEqual(
     run(
@@ -2700,9 +2700,32 @@ test('styles.css prefixes every class and scopes nothing to a site', () => {
     .replace(/\{[^{}]*\}/g, '{}')
   const classes = css.match(/\.[a-z][\w-]*/g) ?? []
   assert.ok(classes.length > 0)
-  // `.dark` and `.light` are tokens.css's scheme overrides, read as it reads them.
-  for (const c of classes) assert.match(c, /^\.(mc-|dark$|light$|still$)/)
+  // `.dark` and `.light` are tokens.css's scheme overrides, read as it reads
+  // them; `.still` and `.full` are displayScript's motion choice.
+  for (const c of classes) assert.match(c, /^\.(mc-|dark$|light$|still$|full$)/)
   assert.doesNotMatch(css, /marketing-site/)
+})
+
+test('every :hover rule in styles.css applies only where a pointer hovers', () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const open = []
+  const loose = []
+  let from = 0
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      const prelude = css.slice(from, i).trim()
+      if (prelude.includes(':hover') && !prelude.startsWith('@'))
+        if (!open.some((p) => p.includes('(hover: hover) and (pointer: fine)')))
+          loose.push(prelude)
+      open.push(prelude)
+      from = i + 1
+    } else if (css[i] === '}') {
+      open.pop()
+      from = i + 1
+    } else if (css[i] === ';') from = i + 1
+  }
+  assert.ok(styles.includes(':hover'))
+  assert.deepEqual(loose, [])
 })
 
 test('styles.css is one `@layer mc` block', () => {
@@ -2728,13 +2751,32 @@ test('styles.css is one `@layer mc` block', () => {
   assert.match(top[0], /^@layer mc \{/)
 })
 
-test('a primary Button fills Purple and a danger Button Garnet', () => {
+test('each transition and animation reads the motion tokens; a loop and the Reveal keep their own', () => {
+  const timed = [
+    ...styles.matchAll(/\n {4}(?:transition|animation):([^;]*\d+m?s[^;]*);/g),
+  ].map((m) => m[1].replace(/\s+/g, ' ').trim())
+  assert.deepEqual(timed, [
+    'mc-spin 1s linear infinite',
+    'opacity 600ms ease-out var(--mc-reveal-delay), transform 600ms ease-out var(--mc-reveal-delay)',
+    'mc-pulse 1.5s ease-in-out infinite',
+    'visibility 0s linear var(--mc-duration-exit)',
+  ])
+  for (const name of [
+    '--mc-ease-out',
+    '--mc-ease-in-out',
+    '--mc-duration-press',
+    '--mc-duration',
+    '--mc-duration-exit',
+  ])
+    assert.match(tokens, new RegExp(`${name}: [^;]+;`))
+})
+
+test('a primary Button fills Purple and a danger Button Garnet, in light', () => {
   const tokens = read('../packages/library-ui/src/css/tokens.css')
   const styles = read('../packages/library-ui/src/css/styles.css')
-  // Follows `var(--x)` chains to a hex colour; both roles are constant in
-  // both colour schemes, so a single value resolves each.
+  // Follows `var(--x)` chains, and a `light-dark()`'s light branch, to a hex colour.
   const resolve = (value) => {
-    const ref = /^var\((--[\w-]+)\)$/.exec(value)
+    const ref = /^(?:light-dark\(\s*)?var\((--[\w-]+)\)/.exec(value)
     if (!ref) return value
     return resolve(new RegExp(`${ref[1]}:\\s*([^;]+?);`).exec(tokens)[1])
   }
@@ -2775,6 +2817,24 @@ test('styles.css wraps the Header and keeps control labels on one line', () => {
   assert.ok(declares('mc-header', 'flex-wrap: wrap'))
   assert.ok(declares('mc-header-actions', 'flex-wrap: wrap'))
   assert.ok(declares('mc-button', 'white-space: nowrap'))
+})
+
+test('theme.css names the type scale, the leadings and the curves for Tailwind', () => {
+  const theme = read('../packages/library-ui/src/css/theme.css')
+  const names = {
+    text: ['xs', 'sm', 'base', 'lg', 'xl'],
+    leading: ['body', 'heading'],
+    ease: ['out', 'in-out'],
+  }
+  for (const [kind, steps] of Object.entries(names))
+    for (const step of steps) {
+      const token = `--mc-${kind}-${step}`
+      assert.match(tokens, new RegExp(`${token}: [^;]+;`))
+      assert.ok(
+        theme.includes(`--${kind}-mc-${step}: var(${token});`),
+        `theme.css has no --${kind}-mc-${step}`,
+      )
+    }
 })
 
 test('every role in tokens.css has a Tailwind colour in theme.css', () => {
@@ -2840,7 +2900,10 @@ const resolve = (value, dark = false) => {
   if (fn[1] === 'light-dark') return resolve(args[dark ? 1 : 0], dark)
   if (fn[1] === 'color-mix') {
     const [x, px] = args[1].split(/\s+(?=[\d.]+%$)/)
-    const colours = [resolve(x, dark), resolve(args[2].split(/\s+/)[0], dark)]
+    // `#fff` mixes as `#ffffff`.
+    const colours = [x, args[2].split(/\s+/)[0]]
+      .map((c) => resolve(c, dark))
+      .map((c) => c.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3'))
     const w = parseFloat(px) / 100
     const channel = (i) =>
       Math.round(
@@ -2901,17 +2964,26 @@ test('the deprecated --mc-mark-halo stays defined, as a token and a Tailwind col
   )
 })
 
-test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {
-  const ink = resolve('var(--mc-ink-on-fill)')
+test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers, in light and dark', () => {
   for (const variant of ['primary', 'danger']) {
     const rule = new RegExp(`\\.mc-button-${variant} \\{([^}]*)\\}`).exec(
       styles,
     )[1]
     assert.equal(/color:\s*([^;]+);/.exec(rule)[1], 'var(--mc-ink-on-fill)')
   }
-  for (const fill of ['fill-solid', 'action', 'action-risk']) {
-    assert.ok(contrast(ink, resolve(`var(--mc-${fill})`)) >= 4.5, fill)
+  for (const dark of [false, true]) {
+    const ink = resolve('var(--mc-ink-on-fill)', dark)
+    for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check']) {
+      const mode = `${fill} ${dark ? 'dark' : 'light'}`
+      assert.ok(contrast(ink, resolve(`var(--mc-${fill})`, dark)) >= 4.5, mode)
+    }
   }
+})
+
+test('dark lifts each action fill off the ground, 3:1 or more', () => {
+  const ground = resolve('var(--mc-ground)', true)
+  for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check'])
+    assert.ok(contrast(resolve(`var(--mc-${fill})`, true), ground) >= 3, fill)
 })
 
 test('a Chip draws a remove button only given onRemove, named by its verb and the Chip’s text', () => {
@@ -3002,6 +3074,18 @@ test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light 
       assert.ok(contrast(ink, fill) >= 4.5, `${mode} on fill`)
       assert.ok(contrast(ink, card) >= 4.5, `${mode} on card`)
     }
+  }
+})
+
+test('the red fills and the ink on them share one hue in light', () => {
+  const hue = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI
+  }
+  const ink = hue(resolve('var(--mc-tint-red-ink)'))
+  for (const fill of ['tint-red-fill', 'alert-fill']) {
+    const apart = Math.abs(hue(resolve(`var(--mc-${fill})`)) - ink)
+    assert.ok(Math.min(apart, 360 - apart) < 3, fill)
   }
 })
 

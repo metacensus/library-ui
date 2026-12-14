@@ -1,7 +1,10 @@
 /* MetaCensus brand tokens: the palette by name, the roles over it, the shapes.
    Roles resolve light or dark by `color-scheme`: the OS setting by default,
    `.dark` or `.light` on any element to override its subtree; the README
-   says how that holds after a build lowers `light-dark()`. */
+   says how that holds after a build lowers `light-dark()`. Dark draws the
+   action fills and the accent, alert and info inks at lower saturation, mixed
+   toward a grey of the palette, and lifts the fills so the ink on them turns
+   dark. */
 
 :root {
   color-scheme: light dark;
@@ -50,30 +53,46 @@
   --mc-series: var(--mc-series-1);
   --mc-series-1: light-dark(
     color-mix(in srgb, var(--mc-blue-bold) 85%, var(--mc-blue-mid)),
-    var(--mc-blue-mid)
+    color-mix(in srgb, var(--mc-blue-mid) 80%, var(--mc-grey-mid))
   );
   --mc-series-2: var(--mc-purple-mid);
   --mc-series-3: color-mix(in srgb, var(--mc-gold-bold) 85%, var(--mc-night));
   --mc-ink-accent: light-dark(var(--mc-purple-bold), var(--mc-purple-tint));
-  --mc-line-accent: var(--mc-purple-mid);
-  --mc-fill-solid: var(--mc-purple-bold);
+  --mc-line-accent: light-dark(
+    var(--mc-purple-mid),
+    color-mix(in srgb, var(--mc-purple-mid) 70%, var(--mc-grey-mid))
+  );
+  --mc-fill-solid: var(--mc-action);
   --mc-fill-emphasis: light-dark(
     var(--mc-purple-tint),
     color-mix(in srgb, var(--mc-purple-bold) 60%, var(--mc-ground))
   );
-  --mc-fill-check: light-dark(var(--mc-purple-bold), var(--mc-purple-mid));
-  --mc-action: var(--mc-purple-bold);
-  --mc-action-risk: var(--mc-red-bold);
-  --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */
-  --mc-fill-inverse-hover: var(--mc-purple-tint);
+  --mc-fill-check: var(--mc-action);
+  --mc-action: light-dark(
+    var(--mc-purple-bold),
+    color-mix(in srgb, var(--mc-purple-mid) 70%, var(--mc-grey-tint))
+  );
+  --mc-action-risk: light-dark(var(--mc-red-bold), var(--mc-tint-red-ink));
+  --mc-ink-on-fill: light-dark(
+    var(--mc-white),
+    var(--mc-night)
+  ); /* on fill-solid, action, action-risk */
   --mc-alert-fill: light-dark(
-    var(--mc-red-tint),
+    color-mix(in srgb, var(--mc-red-bold) 12%, var(--mc-white)),
     color-mix(in srgb, var(--mc-red-bold) 40%, var(--mc-ground))
   );
-  --mc-alert-ink: light-dark(var(--mc-red-bold), var(--mc-red-mid));
+  --mc-alert-ink: var(--mc-tint-red-ink);
   --mc-alert-border: var(--mc-red-bold);
-  --mc-signal: var(--mc-red-mid); /* one per surface */
+  --mc-signal: light-dark(
+    var(--mc-red-mid),
+    var(--mc-tint-red-ink)
+  ); /* one per surface */
   --mc-scrim: color-mix(in srgb, var(--mc-night) 60%, transparent);
+  /* The inverse Button's, the same in both schemes: it sits on the brand's
+     Purple or night ground. */
+  --mc-fill-inverse: var(--mc-white);
+  --mc-ink-inverse: var(--mc-purple-bold);
+  --mc-fill-inverse-hover: var(--mc-purple-tint);
   /* Floats: the fill, edge and shadow of every overlay. */
   --mc-float-fill: light-dark(
     var(--mc-white),
@@ -96,15 +115,21 @@
   );
   --mc-tint-grey-ink: light-dark(var(--mc-grey-bold), var(--mc-grey-mid));
   --mc-tint-red-fill: light-dark(
-    var(--mc-red-tint),
+    color-mix(in srgb, var(--mc-red-bold) 12%, var(--mc-white)),
     color-mix(in srgb, var(--mc-red-bold) 18%, var(--mc-ground))
   );
-  --mc-tint-red-ink: light-dark(var(--mc-red-bold), var(--mc-red-mid));
+  --mc-tint-red-ink: light-dark(
+    var(--mc-red-bold),
+    color-mix(in srgb, var(--mc-red-mid) 70%, var(--mc-grey-mid))
+  );
   --mc-tint-blue-fill: light-dark(
     var(--mc-blue-tint),
     color-mix(in srgb, var(--mc-blue-bold) 18%, var(--mc-ground))
   );
-  --mc-tint-blue-ink: light-dark(var(--mc-blue-bold), var(--mc-blue-mid));
+  --mc-tint-blue-ink: light-dark(
+    var(--mc-blue-bold),
+    color-mix(in srgb, var(--mc-blue-mid) 80%, var(--mc-grey-mid))
+  );
   --mc-tint-gold-fill: light-dark(
     var(--mc-gold-mid),
     color-mix(in srgb, var(--mc-gold-bold) 18%, var(--mc-ground))
@@ -134,10 +159,18 @@
   /* Deprecated: no mark reads it. */
   --mc-mark-halo: var(--mc-purple-tint);
 
-  /* Type: the face only, no scale. */
+  /* Type: the face, a scale every size sits on, and a leading for body text
+     and one for headings. */
   --mc-font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     sans-serif;
+  --mc-text-xs: 0.75rem;
+  --mc-text-sm: 0.875rem;
+  --mc-text-base: 1rem;
+  --mc-text-lg: 1.25rem;
+  --mc-text-xl: 1.5rem;
+  --mc-leading-body: 1.5;
+  --mc-leading-heading: 1.2;
 
   /* Shape: provisional, from the public site. */
   --mc-radius: 6px;
@@ -153,6 +186,14 @@
         color-mix(in srgb, var(--mc-night) 30%, transparent),
         color-mix(in srgb, black 75%, transparent)
       );
+
+  /* Motion: the curves and durations every transition reads. Ease out to
+     enter and leave, ease in and out to move what is already on screen. */
+  --mc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mc-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --mc-duration-press: 120ms; /* a press, and a control's own state */
+  --mc-duration: 200ms;
+  --mc-duration-exit: 150ms;
 }
 
 .dark {

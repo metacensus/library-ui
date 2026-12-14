@@ -20,6 +20,8 @@
   --color-mc-action: var(--mc-action);
   --color-mc-action-risk: var(--mc-action-risk);
   --color-mc-ink-on-fill: var(--mc-ink-on-fill);
+  --color-mc-fill-inverse: var(--mc-fill-inverse);
+  --color-mc-ink-inverse: var(--mc-ink-inverse);
   --color-mc-fill-inverse-hover: var(--mc-fill-inverse-hover);
   --color-mc-alert-fill: var(--mc-alert-fill);
   --color-mc-alert-ink: var(--mc-alert-ink);
@@ -55,7 +57,16 @@
   /* Deprecated: no mark reads it. */
   --color-mc-mark-halo: var(--mc-mark-halo);
   --font-sans: var(--mc-font-sans);
+  --text-mc-xs: var(--mc-text-xs);
+  --text-mc-sm: var(--mc-text-sm);
+  --text-mc-base: var(--mc-text-base);
+  --text-mc-lg: var(--mc-text-lg);
+  --text-mc-xl: var(--mc-text-xl);
+  --leading-mc-body: var(--mc-leading-body);
+  --leading-mc-heading: var(--mc-leading-heading);
   --radius-mc: var(--mc-radius);
   --shadow-mc: var(--mc-shadow);
   --shadow-mc-float: var(--mc-float-shadow);
+  --ease-mc-out: var(--mc-ease-out);
+  --ease-mc-in-out: var(--mc-ease-in-out);
 }
