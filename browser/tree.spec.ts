@@ -99,11 +99,18 @@ test('the tree is named, and each item says its level, set size and position, an
   expect(await says('Beta')).toEqual(['1', '4', '2', 'false'])
   expect(await says('Cherry')).toEqual(['1', '4', '3', null])
   // Each open branch owns its group; no item says it is selected.
-  await expect(tree.getByRole('group')).toHaveCount(2)
-  await expect(item(page, 'Alpha')).toHaveAttribute(
-    'aria-owns',
-    (await tree.getByRole('group').first().getAttribute('id'))!,
-  )
+  await expect(tree).toMatchAriaSnapshot(`
+    - tree "Fruit":
+      - treeitem "Alpha" [expanded]:
+        - group:
+          - treeitem "Apple"
+          - treeitem "Avocado" [expanded]:
+            - group:
+              - treeitem "Ash"
+      - treeitem "Beta"
+      - treeitem "Cherry"
+      - treeitem "Ćelery"
+  `)
   await expect(tree.locator('[aria-selected]')).toHaveCount(0)
   await expect(page.locator('[role=tree] svg[aria-hidden="true"]')).toHaveCount(
     3,
@@ -166,6 +173,10 @@ test('↓ and ↑ move through the visible nodes, → opens a branch then enters
       'ArrowRight',
     ]),
   ).toEqual(['Apple', 'Apple', 'Avocado', 'Avocado', 'Ash', 'Ash'])
+  // Opened and moved through by keyboard, it still passes axe.
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([])
   expect(
     await walk(page, ['End', 'Home', 'ArrowDown', 'ArrowDown', 'ArrowDown']),
   ).toEqual(['Ćelery', 'Alpha', 'Apple', 'Avocado', 'Ash'])

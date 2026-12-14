@@ -8,7 +8,9 @@ import {
 import { useState } from 'react'
 import { papers, type Paper } from './papers'
 import {
+  FractionFields,
   firstPage,
+  type Fractions,
   PageInput,
   PaperChoice,
   skeleton,
@@ -16,8 +18,6 @@ import {
   sourceOf,
 } from './shared'
 import './sampler.css'
-
-type Fractions = { x: number; y: number; w: number; h: number }
 
 function Region({ paper }: { paper: Paper }) {
   const [page, setPage] = useState(1)
@@ -41,21 +41,6 @@ function Region({ paper }: { paper: Paper }) {
   const mark = anchor
     ? [{ id: 'region', label: 'The region', look: 'outline' as const, anchor }]
     : []
-  const field = (key: keyof Fractions) => (
-    <label key={key}>
-      {key}{' '}
-      <input
-        type="number"
-        min={0}
-        max={1}
-        step={0.05}
-        value={fractions[key]}
-        onChange={(e) =>
-          setFractions({ ...fractions, [key]: Number(e.target.value) })
-        }
-      />
-    </label>
-  )
   return (
     <section>
       <h4>Region</h4>
@@ -75,7 +60,7 @@ function Region({ paper }: { paper: Paper }) {
         />
       </label>
       <div className="fractions">
-        {(['x', 'y', 'w', 'h'] as const).map(field)}
+        <FractionFields value={fractions} onChange={setFractions} />
         <button
           type="button"
           onClick={() =>
