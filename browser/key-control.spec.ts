@@ -16,7 +16,11 @@ const mount = (page: Page, props: object = {}) =>
         null,
         h('h1', null, 'KeyControl'),
         h('a', { href: '#before' }, 'Before'),
-        h(ui.Button, { signs: true }, 'Record value'),
+        h(
+          ui.Button,
+          { signs: true, 'aria-describedby': (props as { id?: string }).id },
+          'Record value',
+        ),
         h(ui.Button, { variant: 'secondary' }, 'Cancel'),
         h(ui.KeyControl, {
           state: 'ready',
@@ -102,6 +106,24 @@ test('keyboard focus opens it, Tab reaches the link, Escape closes it back on th
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
 })
+
+for (const [state, words] of [
+  ['ready', /Key set up/],
+  ['unset', /No key on this device/],
+] as const)
+  test(`${state}, its id lands on the pill, closed and open, and a signing Button described by it has the pill's words`, async ({
+    page,
+  }) => {
+    await mount(page, { state, id: 'key-state' })
+    const button = page.getByRole('button', { name: 'Record value' })
+    await expect(trigger(page)).toHaveAttribute('id', 'key-state')
+    await expect(button).toHaveAccessibleDescription(words)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expect(panel(page)).toBeVisible()
+    await expect(trigger(page)).toHaveAttribute('id', 'key-state')
+    await expect(button).toHaveAccessibleDescription(words)
+  })
 
 test('a click with no pointer, as a screen reader sends, opens it', async ({
   page,
