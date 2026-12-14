@@ -30,9 +30,9 @@ type KeyControlProps = {
 
 const EXPLAINED = {
   ready:
-    "You're signed in, and this device holds your passkey, a private key for your account that never leaves it. A button marked with a key signs what it saves: your device asks for Face ID, Touch ID or your PIN (WebAuthn), and anyone can check the signature against your account.",
+    "You're signed in, and your passkey is set up: a private key for your account, kept by this device or its password manager. A button marked with a key signs what it saves: your device asks for Face ID, Touch ID or your PIN (WebAuthn), and the signature shows the change came from you.",
   unset:
-    "You're signed in, but this device holds no passkey for your account, so a button marked with a key can't sign here. Use the device you signed up on.",
+    "You're signed in, but this device has no passkey for your account, so a button marked with a key can't sign here. Use a device where you've set up your passkey.",
 }
 
 /** Where a page's passkey signing stands, in a pill fixed at the viewport's
