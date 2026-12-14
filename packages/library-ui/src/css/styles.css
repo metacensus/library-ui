@@ -89,7 +89,11 @@
     }
   }
 
-  /* The page's section bar: scrolls with the page until it reaches the viewport's top. */
+  /* The page's section bar: scrolls with the page until it reaches the
+     viewport's top. Its one line sets its height, which the page's scroll
+     padding clears, with 0.25rem of room for the focus ring, so an anchor's
+     target lands below it; while focus is in the bar the padding drops, as
+     StickyBar's does. */
   .mc-section-bar {
     position: sticky;
     top: 0;
@@ -100,10 +104,19 @@
     padding: 0.625rem 1rem;
     background: var(--mc-ground);
     border-bottom: 1px solid var(--mc-hairline);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
+    line-height: var(--mc-leading-body);
     white-space: nowrap;
     overflow-x: auto;
+  }
+  :root:has(.mc-section-bar) {
+    scroll-padding-block-start: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px + 0.25rem
+    );
+  }
+  :root:has(.mc-section-bar:focus-within) {
+    scroll-padding-block-start: 0;
   }
   .mc-section-bar a {
     color: var(--mc-ink);

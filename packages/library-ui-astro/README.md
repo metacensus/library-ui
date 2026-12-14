@@ -23,7 +23,7 @@ import Footer from '@metacensus/library-ui-astro/Footer.astro'
 <Footer />
 ```
 
-[`browser/site`](../../browser/site) is the whole layout, which the browser suite builds. Put `Header` directly under `body`: the sticky section bar depends on it. `Header`'s slot renders after the main bar, outside it, so a page's `<nav slot="section-bar" class="mc-section-bar">` sticks at the viewport's top while the main bar scrolls away.
+[`browser/site`](../../browser/site) is the whole layout, which the browser suite builds. Put `Header` directly under `body`: the sticky section bar depends on it. `Header`'s slot renders after the main bar, outside it, so a page's `<nav slot="section-bar" class="mc-section-bar">` sticks at the viewport's top while the main bar scrolls away. The bar holds one line, and the page's scroll padding clears it, so a `#` link's heading lands below it; the padding drops to 0 while focus is in the bar.
 
 ## Organization JSON-LD
 
