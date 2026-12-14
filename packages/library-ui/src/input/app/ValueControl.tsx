@@ -48,7 +48,7 @@ export function ValueControl({
           aria-describedby={description ? said : undefined}
           data-previewing={preview ? '' : undefined}
         >
-          <span className="mc-value-control-name">{name}</span>
+          <span className="mc-value-control-name">{name}</span>{' '}
           <span className="mc-value-control-slot">
             <span
               className="mc-value-control-value"
