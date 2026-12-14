@@ -223,18 +223,31 @@ test('the filter narrows the rows ignoring case and accents, reports the status,
   ])
 })
 
-test('the filter reads Filter rows, or the label it is given, and an empty label reads Filter rows', async ({
+test('the filter’s visible label, above it, reads Filter rows, or the label it is given, and an empty label reads Filter rows', async ({
   page,
 }) => {
+  const label = page.locator('.mc-data-table-toolbar label')
+  const above = () =>
+    page.evaluate(() => {
+      const box = (s: string) =>
+        document
+          .querySelector(`.mc-data-table-toolbar ${s}`)!
+          .getBoundingClientRect()
+      return box('label').bottom <= box('input').top
+    })
   await mount(page)
   await expect(filter(page)).toBeVisible()
+  await expect(label).toHaveText('Filter rows')
+  expect(await above()).toBe(true)
   await mount(page, { filterLabel: '' })
   await expect(filter(page)).toBeVisible()
+  await expect(label).toHaveText('Filter rows')
   await mount(page, { filterLabel: 'Filter surveys' })
   await expect(page.getByRole('searchbox')).toHaveCount(1)
   await expect(
     page.getByRole('searchbox', { name: 'Filter surveys' }),
   ).toBeVisible()
+  await expect(label).toHaveText('Filter surveys')
   await expect(filter(page)).toHaveCount(0)
 })
 

@@ -2631,7 +2631,7 @@
   .mc-data-table-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: end;
     justify-content: space-between;
     gap: 0.75rem;
   }

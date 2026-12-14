@@ -75,7 +75,7 @@ type DataTableProps<R> = {
   filter?: string
   defaultFilter?: string
   onFilterChange?: (filter: string) => void
-  /** What the filter's input is named, for what the rows are; `Filter rows` unless set or empty. */
+  /** The filter's label, shown above it, for what the rows are; `Filter rows` unless set or empty. */
   filterLabel?: string
   pageSize?: number
   defaultPageSize?: number
@@ -433,7 +433,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
     >
       <div className="mc-data-table-toolbar">
         <SearchInput
-          aria-label={filterLabel || 'Filter rows'}
+          label={filterLabel || 'Filter rows'}
           id={filterId}
           value={filter}
           onChange={filterTo}
