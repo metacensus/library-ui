@@ -287,6 +287,9 @@ export function reviseProtocol(
   if (closed(topic)) {
     throw new Held(`The topic is ${stageOf(topic)}, so its protocol is closed.`)
   }
+  if (revised.fields.length === 0) {
+    throw new Held('A protocol reads at least one field from each paper.')
+  }
   const version =
     Math.max(
       0,

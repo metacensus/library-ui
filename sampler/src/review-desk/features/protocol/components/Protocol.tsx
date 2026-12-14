@@ -11,6 +11,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import Screen from '../../../Screen'
+import { FIELDS } from '../../../server/model'
 import { protocolQuery } from '../data/protocol'
 import './Protocol.css'
 import Revise from './Revise'
@@ -92,6 +93,11 @@ export default function Protocol() {
             </p>
             <h4>Inclusion criteria</h4>
             <ListDiff before={from!.criteria} after={to!.criteria} />
+            <h4>Fields read from each paper</h4>
+            <ListDiff
+              before={from!.fields.map((f) => FIELDS[f])}
+              after={to!.fields.map((f) => FIELDS[f])}
+            />
           </section>
           {closed ? (
             <Notice tone="info">

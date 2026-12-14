@@ -20,7 +20,7 @@ const invite = (page: Page) =>
 const storeNotify = async (page: Page, notify: unknown) => {
   await records(page)
   await page.evaluate((value) => {
-    const key = 'review-desk:records:v2'
+    const key = 'review-desk:records:v3'
     const db = JSON.parse(sessionStorage.getItem(key)!)
     db.notify = value
     sessionStorage.setItem(key, JSON.stringify(db))

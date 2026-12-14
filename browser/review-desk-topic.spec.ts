@@ -60,7 +60,7 @@ const reopened = async (
 ) => {
   await open(page, path, id)
   await page.evaluate((source) => {
-    const key = 'review-desk:records:v2'
+    const key = 'review-desk:records:v3'
     const db = JSON.parse(sessionStorage.getItem(key)!)
     ;(0, eval)(source)(db)
     sessionStorage.setItem(key, JSON.stringify(db))

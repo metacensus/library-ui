@@ -6,6 +6,7 @@ import {
   Input,
   Label,
   RadioGroup,
+  CheckboxGroup,
   Select,
   Textarea,
 } from '@metacensus/library-ui'
@@ -195,4 +196,86 @@ export function InvalidGroup() {
 
 export function ErrorAlone() {
   return <FieldError>Something went wrong.</FieldError>
+}
+
+const TOPPINGS = [
+  { value: 'a', label: 'Option A' },
+  { value: 'b', label: 'Option B' },
+  { value: 'c', label: 'Option C' },
+]
+
+export function UncontrolledBoxes() {
+  return (
+    <CheckboxGroup
+      label="Uncontrolled"
+      name="bu"
+      options={TOPPINGS}
+      defaultValue={['b']}
+    />
+  )
+}
+
+export function ControlledBoxes() {
+  const [value, setValue] = useState<string[]>(['a', 'c'])
+  return (
+    <div>
+      <CheckboxGroup
+        label="Controlled"
+        name="bc"
+        options={TOPPINGS}
+        value={value}
+        onChange={setValue}
+      />
+      <p className="note">value: [{value.join(', ')}]</p>
+    </div>
+  )
+}
+
+export function DescribedBoxes() {
+  return (
+    <CheckboxGroup
+      label="Described"
+      name="bd"
+      options={[
+        { value: 'a', label: 'Option A', description: 'The first choice.' },
+        { value: 'b', label: 'Option B', description: 'The second choice.' },
+        { value: 'c', label: 'Option C' },
+      ]}
+      defaultValue={['a']}
+    />
+  )
+}
+
+export function DisabledBoxes() {
+  return (
+    <CheckboxGroup
+      label="Disabled"
+      name="bx"
+      options={TOPPINGS}
+      defaultValue={['b']}
+      disabled
+    />
+  )
+}
+
+export function OneDisabledBox() {
+  return (
+    <CheckboxGroup
+      label="One disabled"
+      name="bo"
+      options={[
+        { value: 'a', label: 'Option A' },
+        { value: 'b', label: 'Option B', disabled: true },
+        { value: 'c', label: 'Option C' },
+      ]}
+    />
+  )
+}
+
+export function InvalidBoxes() {
+  return (
+    <Field error="Choose at least one to go on.">
+      <CheckboxGroup label="Invalid" name="bi" options={TOPPINGS} />
+    </Field>
+  )
 }

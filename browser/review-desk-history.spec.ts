@@ -50,7 +50,7 @@ test('revising the protocol publishes the next version, and only a change', asyn
   await page.getByLabel('What changed').fill('Nothing yet')
   await publish.click()
   await expect(
-    page.getByText('Change the methods or the criteria first.'),
+    page.getByText('Change the methods, the criteria or the fields first.'),
   ).toBeVisible()
 
   await page
@@ -77,6 +77,33 @@ test('revising the protocol publishes the next version, and only a change', asyn
     /Reports the outcome at six months or later/,
   ])
   await expectAccessible(page)
+})
+
+test('the fields a protocol reads are revised in a group, at least one, and a change to them alone publishes', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics/t-1/protocol')
+  const fields = page.getByRole('group', {
+    name: 'Fields read from each paper',
+  })
+  await expect(fields.getByRole('checkbox')).toHaveCount(5)
+  await expect(fields.getByRole('checkbox', { checked: true })).toHaveCount(5)
+  for (const box of await fields.getByRole('checkbox').all())
+    await box.uncheck()
+  await page.getByLabel('What changed').fill('Reads nothing')
+  await page.getByRole('button', { name: 'Publish version 4' }).click()
+  await expect(
+    page.getByText('Read at least one field from each paper.'),
+  ).toBeVisible()
+  await fields.getByRole('checkbox', { name: 'Odds ratio' }).check()
+  await page.getByRole('button', { name: 'Publish version 4' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Publish version 5' }),
+  ).toBeVisible()
+  await expect(screen(page, 'protocol').locator('del')).toContainText([
+    /Participants/,
+    /95% CI, upper/,
+  ])
 })
 
 test('a chosen end of the comparison moves the other, not the latest', async ({

@@ -407,7 +407,7 @@ test.describe('keeping a read another hand has settled', () => {
     const paper = new URL(page.url()).hash.split('/').pop()
     // Another tab settles it, keeping the second read.
     const second = await page.evaluate((paper) => {
-      const key = 'review-desk:records:v2'
+      const key = 'review-desk:records:v3'
       const db = JSON.parse(sessionStorage.getItem(key)!)
       const open = db.disagreements.find(
         (d: { paper: string; resolved?: unknown }) =>
