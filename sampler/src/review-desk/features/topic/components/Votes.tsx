@@ -27,7 +27,7 @@ const CHOICES = [
     said: 'You voted for',
     description: 'The evidence supports the motion.',
     tone: 'positive',
-    chip: 'blue',
+    chip: 'purple',
   },
   {
     value: 'against',

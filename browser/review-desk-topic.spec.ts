@@ -594,6 +594,23 @@ test.describe('Votes', () => {
     await expectAccessible(page)
   })
 
+  test('draws each voter’s chip in its choice’s family, For purple as its card and meter are', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const voters = screen(page, 'votes').getByRole('listitem')
+    for (const [choice, family] of [
+      ['for', 'purple'],
+      ['against', 'red'],
+      ['abstain', 'grey'],
+    ])
+      await expect(
+        voters
+          .locator('.mc-chip', { hasText: new RegExp(`^${choice}$`) })
+          .first(),
+      ).toHaveClass(new RegExp(`mc-chip-${family}`))
+  })
+
   test('sets a heading twice as far from the section before as from its own', async ({
     page,
   }) => {
