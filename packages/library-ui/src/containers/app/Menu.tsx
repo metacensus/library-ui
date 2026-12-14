@@ -12,6 +12,7 @@ import type { Button as McButton } from '../../input/Button.js'
 import { Tooltip } from '../../input/app/Tooltip.js'
 import { panel, type Align } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
 export type TriggerProps = {
@@ -72,6 +73,7 @@ export function Menu<K extends string>({
   onSelectionChange,
   ...trigger
 }: MenuProps<K>) {
+  usePressableStyle()
   const enabled = items
     .flatMap((i) => ('items' in i ? i.items : [i]))
     .filter((i) => !i.disabled)

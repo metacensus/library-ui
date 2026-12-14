@@ -81,6 +81,8 @@
   "pdf/quadsFromFractions": "The desk stores quads, so it has no page fractions to convert.",
   "Checkbox": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
   "RadioGroup": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
+  "ForestPlot": "Not composed yet: the desk draws its forest plot from ChartFrame and the marks.",
+  "forestDomain": "Not composed yet: the desk draws its forest plot from ChartFrame and the marks.",
   "Legend": "Not composed yet: the desk's one chart, the forest plot, draws its key in its own words.",
   "Excerpt": "Not composed yet: Audit reads each claim's places through AuditLayout, and the desk composes no Excerpt of its own.",
   "EstimateHeadline": "Not composed yet: the desk shows no estimate as a headline figure.",

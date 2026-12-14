@@ -123,19 +123,49 @@ export function scaleLinear(
   )
 }
 
+/** The values `mantissas` times each power of ten around `lo` to `hi`, ascending. */
+function decades(lo: number, hi: number, mantissas: readonly number[]) {
+  const first = Math.floor(Math.log10(lo)) - 1
+  const last = Math.ceil(Math.log10(hi)) + 1
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
+    .flatMap((e) =>
+      // Parsed, not multiplied, so 1e-1 is the 0.1 a reader wrote.
+      mantissas.map((m) => Number(`${m}e${e}`)),
+    )
+    .sort((a, b) => a - b)
+}
+
+/** `[lo, hi]` widened to the log ticks: 1, 2 and 5 per decade, or powers of ten past three decades. */
+function niceLog(lo: number, hi: number): [number, number] {
+  const widen = (mantissas: readonly number[]): [number, number] => {
+    const grid = decades(lo, hi, mantissas)
+    const a = grid.filter((g) => g <= lo * (1 + 1e-9)).length - 1
+    const b = grid.findIndex((g) => g >= hi * (1 - 1e-9))
+    // A zero-width domain takes the tick either side.
+    return a < b ? [grid[a]!, grid[b]!] : [grid[a - 1]!, grid[b + 1]!]
+  }
+  const [a, b] = widen([1, 2, 5])
+  return b / a > 1000 + 1e-6 ? widen([1]) : [a, b]
+}
+
 /**
  * A log scale, base 10, over a domain above 0. Ticks are 1, 2 and 5 per decade
- * across up to three decades, and powers of ten across more.
+ * across up to three decades, and powers of ten across more; `nice` widens the
+ * domain to the ticks' ends, in the domain's own direction.
  */
 export function scaleLog(
   domain: [number, number],
   range: [number, number],
-  { locale = 'en-GB' }: { locale?: string } = {},
+  { nice = false, locale = 'en-GB' }: { nice?: boolean; locale?: string } = {},
 ): Scale<number> {
   if (!domain.every((d) => d > 0 && Number.isFinite(d)))
     throw new RangeError(
       `scaleLog domain must be finite and above 0, got [${domain.join(', ')}]`,
     )
+  if (nice) {
+    const [a, b] = niceLog(...ends(domain))
+    domain = domain[0] <= domain[1] ? [a, b] : [b, a]
+  }
   return continuous(
     domain,
     range,
@@ -144,17 +174,7 @@ export function scaleLog(
     () => {
       const [lo, hi] = ends(domain)
       const mantissas = Math.log10(hi / lo) <= 3 + 1e-9 ? [1, 2, 5] : [1]
-      const first = Math.floor(Math.log10(lo))
-      const last = Math.ceil(Math.log10(hi))
-      return between(
-        lo,
-        hi,
-        Array.from({ length: last - first + 1 }, (_, i) => first + i).flatMap(
-          (e) =>
-            // Parsed, not multiplied, so 1e-1 is the 0.1 a reader wrote.
-            mantissas.map((m) => Number(`${m}e${e}`)),
-        ),
-      )
+      return between(lo, hi, decades(lo, hi, mantissas))
     },
     numbers(locale),
   )
