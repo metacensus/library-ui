@@ -452,6 +452,40 @@ test.describe('Evidence', () => {
     )
   })
 
+  test('lists what each paper has read, field by field, and a reader’s value opens the paper, routed', async ({
+    page,
+  }) => {
+    await open(page, 't-1/evidence', 'evidence')
+    const tree = screen(page, 'evidence').getByRole('tree', {
+      name: 'What each paper has read',
+    })
+    const papers = tree.locator('[aria-level="1"]')
+    await expect(papers.first()).toHaveAccessibleName(/^Example et al\. 2026: /)
+    for (const name of await papers.allTextContents()) {
+      expect(name).toMatch(/: (every field read|\d+ fields? not read)$/)
+    }
+    await page.evaluate(() => {
+      window.kept = true
+    })
+    await papers.first().focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(papers.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(tree.locator('[aria-level="2"]')).toHaveCount(5)
+    await page.keyboard.press('o')
+    await expect(
+      tree.getByRole('treeitem', { name: 'Odds ratio' }),
+    ).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    const value = tree.locator('[aria-level="3"]').first()
+    await expect(value).toBeFocused()
+    await expect(value).toHaveAccessibleName(/^2\.9, read by /)
+    await expectAccessible(page)
+    await page.keyboard.press('Enter')
+    await expect(screen(page, 'paper')).toBeVisible()
+    expect(await page.evaluate(() => window.kept)).toBe(true)
+  })
+
   test('says so where no paper has values to compare', async ({ page }) => {
     await open(page, 't-6/evidence', 'evidence')
     await expect(

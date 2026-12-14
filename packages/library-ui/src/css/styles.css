@@ -2560,6 +2560,74 @@
     color: var(--mc-ink-secondary);
   }
 
+  /* Tree: each level's group hangs from a guide under its branch's chevron.
+     The bar a current node draws is reserved on every item, so none shifts. */
+  .mc-tree-group {
+    margin-inline-start: 0.75rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--mc-hairline);
+  }
+  .mc-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: 2rem;
+    padding-block: 0.125rem;
+    padding-inline: 0 0.5rem;
+    border-inline-start: 3px solid transparent;
+    border-radius: var(--mc-radius);
+    color: var(--mc-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mc-tree-item:hover {
+    background: var(--mc-tint-grey-fill);
+  }
+  a.mc-tree-item:hover .mc-tree-label {
+    text-decoration: underline;
+  }
+  .mc-tree-item[aria-selected='true'] {
+    background: var(--mc-tint-purple-fill);
+  }
+  .mc-tree-item[aria-current='page'] {
+    border-inline-start-color: var(--mc-line-accent);
+    font-weight: 600;
+  }
+  .mc-tree-item:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
+  .mc-tree-chevron {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    color: var(--mc-ink-secondary);
+    --mc-icon-size: 1rem;
+  }
+  .mc-tree-chevron:dir(rtl) .mc-icon {
+    scale: -1 1;
+  }
+  [aria-expanded='true'] > .mc-tree-chevron .mc-icon {
+    rotate: 90deg;
+  }
+  [aria-expanded='true'] > .mc-tree-chevron:dir(rtl) .mc-icon {
+    rotate: -90deg;
+  }
+  .mc-tree-label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (forced-colors: active) {
+    .mc-tree-item[aria-selected='true'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
   /* Steady width: a label that changes weight keeps its width. Two hidden
      copies, one at the rest weight and one bold, silent to screen readers and
      left out of a selection, hold the wider of the two widths either way:
