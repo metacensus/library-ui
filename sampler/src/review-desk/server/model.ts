@@ -23,6 +23,8 @@ export type Person = {
   flavor: ContributorFlavor
   email: string
   bio: string
+  /** Topics it names beyond the ones they lead or extract in. */
+  topics?: Topic['id'][]
 }
 
 export type Topic = {

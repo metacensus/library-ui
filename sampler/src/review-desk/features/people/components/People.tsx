@@ -20,7 +20,13 @@ const TOPICS_SHOWN = 3
 function TopicRef({
   topic,
 }: {
-  topic: { id: string; title: string; stage: Stage; led: boolean }
+  topic: {
+    id: string
+    title: string
+    stage: Stage
+    led: boolean
+    invited: boolean
+  }
 }) {
   const to = link(
     useLinkProps({ to: '/topics/$topic', params: { topic: topic.id } }),
@@ -31,7 +37,13 @@ function TopicRef({
       href={to.href}
       linkProps={to.linkProps}
       status={STAGES[topic.stage]}
-      facts={[topic.led ? 'Leads this topic.' : 'Extracts here.']}
+      facts={[
+        topic.led
+          ? 'Leads this topic.'
+          : topic.invited
+            ? 'Invited to this topic.'
+            : 'Extracts here.',
+      ]}
     >
       {topic.title}
     </EntityRef>

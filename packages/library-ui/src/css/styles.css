@@ -1834,6 +1834,40 @@
     color: var(--mc-tint-blue-ink);
   }
 
+  /* A Chip's remove control: the chip's ink, lit by a wash of it on hover,
+     with a 24px target that does not grow the chip. */
+  .mc-chip-remove {
+    --mc-icon-size: 0.75rem;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-inline: 0.25rem -0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--mc-radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .mc-chip-remove::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    transform: translate(-50%, -50%);
+  }
+  .mc-chip-remove:hover {
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .mc-chip-remove:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+
   /* StatusChip: a state in words with its tone's glyph, in the tone's roles. */
   .mc-status-chip {
     display: inline-flex;

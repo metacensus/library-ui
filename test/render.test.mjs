@@ -2801,6 +2801,23 @@ test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', 
   }
 })
 
+test('a Chip draws a remove button only given onRemove, named by its verb and the Chip’s text', () => {
+  const plain = renderToString(h(ui.Chip, null, 'warfarin'))
+  assert.doesNotMatch(plain, /button/)
+  const markup = renderToString(
+    h(ui.Chip, { onRemove() {}, removeLabel: 'Remove term' }, 'warfarin'),
+  )
+  const [, verb, label] = /aria-labelledby="(\S+) (\S+)"/.exec(markup) ?? []
+  assert.ok(verb && label, markup)
+  assert.match(markup, new RegExp(`<span id="${label}">warfarin</span>`))
+  assert.match(
+    markup,
+    new RegExp(`<span id="${verb}" hidden="">Remove term</span>`),
+  )
+  assert.match(markup, /<button type="button" class="mc-chip-remove"/)
+  assert.match(renderToString(h(ui.Chip, { onRemove() {} }, 'a')), />Remove</)
+})
+
 test('each Chip family reads its tint pair, 4.5:1 in light and dark', () => {
   for (const family of ['purple', 'grey', 'red', 'blue']) {
     const rule = new RegExp(`\\.mc-chip-${family} \\{([^}]*)\\}`).exec(
