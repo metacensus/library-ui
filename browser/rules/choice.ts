@@ -30,6 +30,16 @@ export async function expectDrawnChoice(
     )
   })
   const tokens = await locator.evaluate((el, scheme) => {
+    // A colour as `rgb()`, however the engine writes a mixed one.
+    const context = document.createElement('canvas').getContext('2d', {
+      willReadFrequently: true,
+    })!
+    const rgb = (colour: string) => {
+      context.fillStyle = colour
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+      return `rgb(${r}, ${g}, ${b})`
+    }
     const read = (colorScheme: string, names: string[]) => {
       const probe = document.createElement('div')
       probe.style.cssText = 'position:fixed;visibility:hidden'
@@ -37,7 +47,7 @@ export async function expectDrawnChoice(
       document.body.append(probe)
       const colours = names.map((name) => {
         probe.style.backgroundColor = `var(--mc-${name})`
-        return getComputedStyle(probe).backgroundColor
+        return rgb(getComputedStyle(probe).backgroundColor)
       })
       probe.remove()
       return colours
@@ -57,7 +67,7 @@ export async function expectDrawnChoice(
       width: input.getBoundingClientRect().width,
       height: input.getBoundingClientRect().height,
       rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
-      borderColor: cs.borderTopColor,
+      borderColor: rgb(cs.borderTopColor),
       want: read(scheme, names),
       other: read(scheme === 'dark' ? 'light' : 'dark', names),
     }

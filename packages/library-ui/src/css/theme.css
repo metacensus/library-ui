@@ -20,6 +20,8 @@
   --color-mc-action: var(--mc-action);
   --color-mc-action-risk: var(--mc-action-risk);
   --color-mc-ink-on-fill: var(--mc-ink-on-fill);
+  --color-mc-fill-inverse: var(--mc-fill-inverse);
+  --color-mc-ink-inverse: var(--mc-ink-inverse);
   --color-mc-fill-inverse-hover: var(--mc-fill-inverse-hover);
   --color-mc-alert-fill: var(--mc-alert-fill);
   --color-mc-alert-ink: var(--mc-alert-ink);

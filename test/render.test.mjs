@@ -2728,13 +2728,12 @@ test('styles.css is one `@layer mc` block', () => {
   assert.match(top[0], /^@layer mc \{/)
 })
 
-test('a primary Button fills Purple and a danger Button Garnet', () => {
+test('a primary Button fills Purple and a danger Button Garnet, in light', () => {
   const tokens = read('../packages/library-ui/src/css/tokens.css')
   const styles = read('../packages/library-ui/src/css/styles.css')
-  // Follows `var(--x)` chains to a hex colour; both roles are constant in
-  // both colour schemes, so a single value resolves each.
+  // Follows `var(--x)` chains, and a `light-dark()`'s light branch, to a hex colour.
   const resolve = (value) => {
-    const ref = /^var\((--[\w-]+)\)$/.exec(value)
+    const ref = /^(?:light-dark\(\s*)?var\((--[\w-]+)\)/.exec(value)
     if (!ref) return value
     return resolve(new RegExp(`${ref[1]}:\\s*([^;]+?);`).exec(tokens)[1])
   }
@@ -2901,17 +2900,26 @@ test('the deprecated --mc-mark-halo stays defined, as a token and a Tailwind col
   )
 })
 
-test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {
-  const ink = resolve('var(--mc-ink-on-fill)')
+test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers, in light and dark', () => {
   for (const variant of ['primary', 'danger']) {
     const rule = new RegExp(`\\.mc-button-${variant} \\{([^}]*)\\}`).exec(
       styles,
     )[1]
     assert.equal(/color:\s*([^;]+);/.exec(rule)[1], 'var(--mc-ink-on-fill)')
   }
-  for (const fill of ['fill-solid', 'action', 'action-risk']) {
-    assert.ok(contrast(ink, resolve(`var(--mc-${fill})`)) >= 4.5, fill)
+  for (const dark of [false, true]) {
+    const ink = resolve('var(--mc-ink-on-fill)', dark)
+    for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check']) {
+      const mode = `${fill} ${dark ? 'dark' : 'light'}`
+      assert.ok(contrast(ink, resolve(`var(--mc-${fill})`, dark)) >= 4.5, mode)
+    }
   }
+})
+
+test('dark lifts each action fill off the ground, 3:1 or more', () => {
+  const ground = resolve('var(--mc-ground)', true)
+  for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check'])
+    assert.ok(contrast(resolve(`var(--mc-${fill})`, true), ground) >= 3, fill)
 })
 
 test('a Chip draws a remove button only given onRemove, named by its verb and the Chip’s text', () => {
