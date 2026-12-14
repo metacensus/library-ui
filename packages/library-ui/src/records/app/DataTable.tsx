@@ -29,6 +29,7 @@ import { ChoiceGroup } from '../../input/choice.js'
 import { SegmentedControl } from '../../input/SegmentedControl.js'
 import { SearchInput } from '../../input/app/SearchInput.js'
 import { EmptyState, LoadingState } from '../../status/states.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type Value = string | number
 
@@ -185,6 +186,7 @@ const selectBox = (
  *  itself opens a panel from its header. Each state is controlled with its
  *  prop, else not. */
 export function DataTable<R>(props: DataTableProps<R>) {
+  usePressableStyle()
   const {
     label,
     filterLabel,

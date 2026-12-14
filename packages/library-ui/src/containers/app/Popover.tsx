@@ -6,12 +6,14 @@ import {
 } from 'react-aria-components/Popover'
 import { panel } from '../../input/app/panel.js'
 import { triggerButton, type TriggerProps } from './Menu.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 /** Any content in a dialog opened from a trigger, which names it. */
 export function Popover({
   children,
   ...trigger
 }: TriggerProps & { children: ReactNode }) {
+  usePressableStyle()
   return (
     <DialogTrigger>
       {triggerButton(trigger, 'dialog')}

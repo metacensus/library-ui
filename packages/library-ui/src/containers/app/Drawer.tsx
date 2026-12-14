@@ -8,6 +8,7 @@ import {
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
 import type { Naming } from './Dialog.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type DrawerProps = Naming & {
   open: boolean
@@ -35,6 +36,7 @@ export function Drawer({
   className,
   children,
 }: DrawerProps) {
+  usePressableStyle()
   return (
     <ModalOverlay
       isOpen={open}

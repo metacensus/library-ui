@@ -12,6 +12,7 @@ import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
 import { cn } from '../../ground/cn.js'
 import { useControl, useLabelId } from '../form.js'
 import { panel } from './panel.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 export type ComboboxSection<T> = { title: string; items: readonly T[] }
 
@@ -72,6 +73,7 @@ export function Combobox<T, K extends string = string>({
   ref,
   ...props
 }: ComboboxProps<T, K>) {
+  usePressableStyle()
   const control = useControl(props)
   const labelId = useLabelId()
   // Inside a modal <dialog> the list portals into a layer in it, so it shows

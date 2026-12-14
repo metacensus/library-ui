@@ -16,6 +16,7 @@ import { cn } from '../../ground/cn.js'
 import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from '../chrome/Nav.js'
 import { TabLinks } from '../chrome/TabLinks.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type Panel<V extends string> = {
   value: V
@@ -135,6 +136,7 @@ export function Tabs<V extends string>({
   onCheckedChange,
   checkLabel = (name) => `Compare ${name}`,
 }: TabsProps<V>) {
+  usePressableStyle()
   const bar = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const ids = useId()

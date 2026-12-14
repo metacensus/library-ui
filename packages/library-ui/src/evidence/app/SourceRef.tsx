@@ -19,6 +19,7 @@ import {
   type Resolution,
 } from '../model.js'
 import { LayoutContext } from './context.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 /** A SourceRef's words, its Excerpts' too: one table an app translates and
  *  spreads onto every SourceRef and the elements that hold them. */
@@ -96,6 +97,7 @@ export function SourceRef({
   moreLabel = 'and {count} more',
   ...words
 }: SourceRefProps) {
+  usePressableStyle()
   const layout = useContext(LayoutContext)
   const said = useId()
   const [previewing, setPreviewing] = useState(false)

@@ -2,6 +2,12 @@
    tokens.css, which a page imports first, and needs no Tailwind. */
 
 @layer mc {
+  /* React Aria's pressables: no double-tap zoom to delay a click. First, so a
+     component's own `touch-action` wins. */
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
   /* Marks. Minimum height 24px on screen. */
   .mc-mark,
   .mc-lockup,
@@ -1341,6 +1347,12 @@
   .mc-chart-reference text {
     fill: currentColor;
   }
+  .mc-forest-cell {
+    color: var(--mc-ink);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    fill: currentColor;
+  }
   .mc-chart-legend {
     display: flex;
     flex-wrap: wrap;
@@ -1419,6 +1431,7 @@
     .mc-chart-series-ink,
     .mc-chart-axis,
     .mc-chart-axis line,
+    .mc-forest-cell,
     .mc-chart-reference {
       color: CanvasText;
     }
