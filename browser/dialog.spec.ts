@@ -75,6 +75,22 @@ test('it opens from the trigger, and Escape closes it and returns focus', async 
   await expect.poll(() => calls(page)).toBe(1)
 })
 
+test('it stays centred when a reset zeroes dialog margins', async ({
+  page,
+}) => {
+  // A reset in a layer ahead of the library's, as Tailwind's preflight is.
+  await page.evaluate(() => {
+    const reset = document.createElement('style')
+    reset.textContent = '@layer base, mc; @layer base { dialog { margin: 0 } }'
+    document.head.prepend(reset)
+  })
+  await show(page, { open: true, title: 'Note' })
+  const box = await dialog(page).boundingBox()
+  const view = page.viewportSize()!
+  expect(box!.x + box!.width / 2).toBeCloseTo(view.width / 2, 0)
+  expect(box!.y + box!.height / 2).toBeCloseTo(view.height / 2, 0)
+})
+
 test('the background is inert, and focus starts on the close control', async ({
   page,
 }) => {
