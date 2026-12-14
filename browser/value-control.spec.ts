@@ -106,7 +106,7 @@ test('className lands on the panel and the wrapper keeps its own class', async (
   )
 })
 
-test('the panel opens on a press and on Enter, and Escape returns focus', async ({
+test('the panel opens on a press and on Enter, and Escape returns focus to a trigger a key opened', async ({
   page,
 }) => {
   await mount(page)
@@ -120,9 +120,14 @@ test('the panel opens on a press and on Enter, and Escape returns focus', async 
   await expect(button).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(button).toBeFocused()
+  // WebKit does not focus a button on a click, so only a key press that
+  // opened the panel has a focused trigger for Escape to return to.
+  await button.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Scope' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(button).toBeFocused()
 })
 
 test('the ring pulses once each time previewing turns on', async ({ page }) => {
