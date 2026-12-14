@@ -384,7 +384,7 @@ export const FINDINGS: Record<Group, Finding[]> = {
       change:
         'Lead each tone with **its glyph, as StatusChip and Toast already do**: AlertIcon for alert, an info glyph for info, CheckIcon for success, hidden from assistive technology.',
       see: ['/notice#role-alert', '/error-state#plain', '/app/#/topics/t-1'],
-      api: 'none',
+      api: 'additive',
       impact: 'high',
     },
     {
@@ -603,7 +603,7 @@ export const FINDINGS: Record<Group, Finding[]> = {
       },
       now: 'The section bar is sticky at `top: 0` with nothing setting `scroll-padding` or `scroll-margin` for it; StickyBar clears itself, the section bar does not.',
       change:
-        'Set **`:root:has(.mc-section-bar) { scroll-padding-block-start }`** to the bar’s height plus the 0.25rem ring room, as StickyBar does.',
+        'Set **`:root:has(.mc-section-bar) { scroll-padding-block-start }`** to the bar’s height plus the 0.25rem ring room, as StickyBar does: a root padding matches StickyBar’s own, so it clears every target without a `scroll-margin-top` on each.',
       see: ['/site-header#section-links'],
       api: 'none',
       impact: 'low',

@@ -455,3 +455,24 @@ test('the UX overhaul’s findings each sit under their id’s group, once, high
   })
   assert.equal(new Set(ids).size, ids.length)
 })
+
+test('each UX overhaul finding’s sampler paths name a page and its example, or a Review desk route', async () => {
+  const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
+  const route =
+    /^\/app\/#\/(topics(\/t-\d+(\/(evidence|votes|protocol|history|report|audit|papers\/pa-\d+))?)?|people|settings)$/
+  for (const { id, see } of Object.values(FINDINGS).flat()) {
+    for (const path of see) {
+      if (path.startsWith('/app/')) {
+        assert.match(path, route, `${id}: ${path}`)
+        continue
+      }
+      const [, page, example] = /^\/([a-z0-9-]+)#(.+)$/.exec(path) ?? []
+      assert.ok(page, `${id}: ${path} is /<page>#<example>`)
+      const source = readFileSync(
+        join(root, `sampler/src/pages/${page}.astro`),
+        'utf8',
+      )
+      assert.ok(source.includes(`id="${example}"`), `${id}: ${path}`)
+    }
+  }
+})
