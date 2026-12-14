@@ -497,7 +497,7 @@ test.describe('Evidence', () => {
 })
 
 test.describe('Votes', () => {
-  test('takes a vote after a confirmation, moves the tally, and keeps it on reload', async ({
+  test('records a vote on the choice, with no dialog, moves the tally, and keeps it on reload', async ({
     page,
   }) => {
     await open(page, 't-1/votes', 'votes')
@@ -507,13 +507,7 @@ test.describe('Votes', () => {
     await expectAccessible(page)
 
     await choice(page, 'For').check()
-    const dialog = page.getByRole('alertdialog', {
-      name: 'Vote for the motion?',
-    })
-    await expect(dialog).toBeVisible()
-    await expectAccessible(page)
-    await dialog.getByRole('button', { name: 'Cast vote' }).click()
-
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(votes.getByText('You voted for.')).toBeVisible()
     await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
     await expect(
@@ -530,50 +524,25 @@ test.describe('Votes', () => {
     await expect(choice(page, 'For')).toBeChecked()
   })
 
-  test('changes nothing when the confirmation is cancelled, and moves a changed vote between counts', async ({
-    page,
-  }) => {
+  test('moves a changed vote between counts', async ({ page }) => {
     await open(page, 't-1/votes', 'votes')
-    const votes = screen(page, 'votes')
     await choice(page, 'Against').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cancel' })
-      .click()
-    await expect(page.getByRole('alertdialog')).toHaveCount(0)
-    await expect(votes.getByText('You have not voted.')).toBeVisible()
-    await expect(choice(page, 'Against')).not.toBeChecked()
-    await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '1')
-
-    await choice(page, 'Against').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cast vote' })
-      .click()
     await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '2')
     await choice(page, 'Abstain').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cast vote' })
-      .click()
     await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '1')
     await expect(count(page, 'Abstain')).toHaveAttribute('aria-valuenow', '2')
   })
 
-  test('is taken by keyboard alone, and Escape leaves the vote unrecorded', async ({
-    page,
-  }) => {
+  test('is taken by keyboard alone', async ({ page }) => {
     await open(page, 't-1/votes', 'votes')
     const radio = choice(page, 'For')
     await radio.focus()
     await page.keyboard.press('Space')
-    await expect(page.getByRole('alertdialog')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('alertdialog')).toHaveCount(0)
-    await expect(radio).toBeFocused()
     await expect(
-      screen(page, 'votes').getByText('You have not voted.'),
+      screen(page, 'votes').getByText('You voted for.'),
     ).toBeVisible()
+    await expect(radio).toBeFocused()
+    await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
   })
 
   test('says a vote failed, and records it on another try', async ({
@@ -582,14 +551,11 @@ test.describe('Votes', () => {
     await open(page, 't-1/votes', 'votes')
     await failNext(page)
     const votes = screen(page, 'votes')
-    await choice(page, 'For').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cast vote' })
-      .click()
+    await choice(page, 'For').click()
     await expect(votes.getByRole('alert')).toContainText(
       'Your vote was not recorded',
     )
+    await expect(choice(page, 'For')).not.toBeChecked()
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()

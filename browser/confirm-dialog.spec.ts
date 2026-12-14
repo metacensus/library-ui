@@ -1,13 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import {
-  answering,
-  baseURL,
-  expectAccessible,
-  screen,
-  sideways,
-  wcagTags,
-} from './review-desk'
+import { baseURL, sideways, wcagTags } from './review-desk'
 
 /** Compile-only: what will happen is required. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -238,11 +231,6 @@ for (const scheme of ['light', 'dark'] as const)
       ).toBeLessThanOrEqual(0)
     })
 
-const notBody = (page: Page) =>
-  expect
-    .poll(() => page.evaluate(() => document.activeElement?.tagName))
-    .not.toBe('BODY')
-
 test.describe('in the sampler', () => {
   test.use({ baseURL })
 
@@ -284,27 +272,5 @@ test.describe('in the sampler', () => {
     await page.keyboard.press('Enter')
     await expect(refusal).toBeHidden()
     await expect(step).toBeFocused()
-  })
-
-  test('Review desk’s vote leaves focus on the choice taken after the confirm', async ({
-    page,
-  }) => {
-    await answering(page, { latency: 0, failures: 0 })
-    await page.goto('/app/#/topics/t-1/votes')
-    const choice = screen(page, 'votes').getByRole('radio', { name: 'For' })
-    // Until the island hydrates the press does nothing, so press again.
-    await expect(async () => {
-      await choice.focus()
-      await page.keyboard.press('Space')
-      await expect(dialog(page)).toBeVisible({ timeout: 500 })
-    }).toPass()
-    await expectAccessible(page)
-    // Enter on the confirm takes the step. (WebKit's Tab skips buttons.)
-    await dialog(page).getByRole('button', { name: 'Cast vote' }).focus()
-    await page.keyboard.press('Enter')
-    await expect(dialog(page)).toBeHidden()
-    await notBody(page)
-    await expect(choice).toBeFocused()
-    await expect(choice).toBeChecked()
   })
 })
