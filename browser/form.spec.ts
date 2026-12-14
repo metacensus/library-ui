@@ -385,3 +385,32 @@ test('in `.mc-form` the Fields sit 1rem apart, more than a label sits from its c
   // The actions keep their own width, side by side.
   expect(clear.x - (send.x + send.width)).toBeCloseTo(8, 1)
 })
+
+test('a hint, an error and a choice’s words sit on the scale’s small size at the body leading', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Field,
+          { description: 'We reply here.', error: 'Enter an email' } as never,
+          h(ui.Label, null, 'Email address'),
+          h(ui.Input, { type: 'email' }),
+        ),
+        h(ui.Checkbox, { label: 'Subscribe' }),
+      ),
+    )
+  })
+  const type = (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.fontSize, s.lineHeight]
+    })
+  expect(await type('.mc-field-description')).toEqual(['14px', '21px'])
+  expect(await type('.mc-error')).toEqual(['14px', '21px'])
+  expect(await type('.mc-choice')).toEqual(['16px', '24px'])
+})

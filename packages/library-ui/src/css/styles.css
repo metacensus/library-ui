@@ -687,7 +687,7 @@
     min-block-size: max(1.75rem, 24px);
     min-inline-size: 24px;
     padding: 0.25rem 0.625rem;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   /* A press answers at once: the control gives to 0.97 under the pointer, and
      under reduced motion stays still. A trigger, `aria-expanded`, stays
@@ -780,7 +780,8 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
 
   /* Notice: its tone's glyph on the first line, the words beside it. */
@@ -2470,7 +2471,8 @@
   .mc-field-description {
     margin: 0;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-control {
     box-sizing: border-box;
@@ -2495,7 +2497,7 @@
     align-items: flex-start;
     gap: 0.5rem;
     color: var(--mc-ink);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
   }
   .mc-choice > span {
     min-width: 0;
@@ -2605,7 +2607,7 @@
   .mc-choice-description {
     display: block;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   :is(.mc-radio-group, .mc-checkbox-group) {
     display: flex;
@@ -2630,7 +2632,8 @@
   .mc-error {
     margin: 0;
     color: var(--mc-alert-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
 
   /* Combobox: the form kit's input over a Popover's panel, as wide as the
@@ -2667,7 +2670,7 @@
   .mc-combobox-header {
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 600;
   }
   .mc-combobox-option {
@@ -2700,6 +2703,7 @@
   }
   .mc-combobox-empty {
     margin: 0;
+    line-height: var(--mc-leading-body);
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
   }
@@ -3213,7 +3217,7 @@
       var(--mc-card) 60%
     );
     color: var(--mc-ink);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
     cursor: pointer;
   }
   .mc-choice-card > .mc-choice-input {
@@ -3227,7 +3231,7 @@
   /* The primary ink: the secondary ink holds 4.49:1 on the dark caution fill. */
   .mc-choice-card-description {
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-choice-card:dir(rtl) {
     background: linear-gradient(
@@ -3612,7 +3616,7 @@
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -3698,13 +3702,15 @@
     max-inline-size: min(20rem, 100vw - 2rem);
     padding: 0.75rem 1rem;
     outline: none;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-key-control-panel p {
     margin: 0;
   }
   .mc-key-control-title {
     font-weight: 600;
+    line-height: var(--mc-leading-heading);
   }
   .mc-key-control-body {
     display: flex;
