@@ -284,6 +284,17 @@ test('after Reply and resolve fails to resolve, the line says it is not resolved
   await expect(box(page)).not.toBeFocused()
 })
 
+test('each author is set medium, not bold: bold is kept for one or two things per view', async ({
+  page,
+}) => {
+  await mount(page)
+  const weights = await page
+    .locator('.mc-actor-name')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight))
+  expect(weights.length).toBeGreaterThan(1)
+  expect(new Set(weights)).toEqual(new Set(['500']))
+})
+
 test('every word is a Label prop', async ({ page }) => {
   await page.evaluate(
     ({ comments, example }) => {

@@ -1616,8 +1616,10 @@
     color: var(--mc-tint-grey-ink);
     --mc-icon-size: 0.75rem;
   }
+  /* Medium, not bold: a history names an actor on every row, and the
+     view's bold is kept for the one or two things to find first. */
   .mc-actor-name {
-    font-weight: 600;
+    font-weight: 500;
   }
   .mc-actor-said[data-kind='tool'] {
     color: var(--mc-ink-secondary);
@@ -1653,7 +1655,7 @@
     align-items: center;
   }
   .mc-attribution-value {
-    font-weight: 600;
+    font-weight: 500;
   }
   @container (min-width: 30rem) {
     .mc-attribution-steps {

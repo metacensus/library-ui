@@ -180,6 +180,17 @@ test('no button or input: the only Tab stops are the links passed in act or deta
   await expect(list(page).locator(':focus')).toHaveCount(0)
 })
 
+test('each actor is set medium, not bold: bold is kept for one or two things per view', async ({
+  page,
+}) => {
+  await mount(page, {}, 'auto')
+  const weights = await page
+    .locator('.mc-actor-name')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight))
+  expect(weights.length).toBeGreaterThan(1)
+  expect(new Set(weights)).toEqual(new Set(['500']))
+})
+
 test('at 375px the page does not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await mount(page, {}, 'auto')
