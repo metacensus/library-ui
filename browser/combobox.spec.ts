@@ -63,7 +63,7 @@ const mount = (
               error,
               children: [h(ui.Label, { key: 'label' }, 'Topic'), combobox],
             }),
-        h('button', { type: 'submit' }, 'Save'),
+        h(ui.Button, { type: 'submit' }, 'Save'),
       )
       return mount(
         h(
