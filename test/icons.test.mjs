@@ -119,46 +119,107 @@ test("no inline svg in package source but the glyphs, a PDF overlay, a chart leg
 
 /** Arrows, mathematical and misc arrows, geometric shapes, miscellaneous
  *  symbols and dingbats (which hold every check and cross), the multiplication
- *  sign and the n-ary times operator. */
-const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿]/u
-/** The single angle quotes and the minus sign, refused only as written: the
- *  PDF text code matches an escaped minus sign in the text it reads. */
-const SPELLED = /[‹›−]/u
-
-const unescaped = (text) =>
-  text.replace(
-    /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|([0-9a-f]{1,6}) ?)/gi,
-    (all, a, b, c) => {
-      const code = parseInt(a ?? b ?? c, 16)
-      return code <= 0x10ffff ? String.fromCodePoint(code) : all
-    },
-  )
-
-const glyphs = (text) => [
-  ...[...unescaped(text)].filter((c) => GLYPH.test(c)),
-  ...[...text].filter((c) => SPELLED.test(c)),
+ *  sign and the n-ary times operator, the single angle quotes and the minus
+ *  sign. */
+const GLYPH = /[×←-⇿■-◿☀-➿⟰-⟿⤀-⥿⨯⬀-⯿‹›−]/u
+/** The source that reads ‹ › − in a PDF's text, by path; it is exempt for those three only. */
+const READS_PDF_TEXT = [
+  'library-ui/src/evidence/pdf/text.ts',
+  'library-ui/src/evidence/pdf/locate.ts',
 ]
+
+/** The named HTML entities for characters in GLYPH. */
+const NAMED = {
+  lsaquo: '‹',
+  rsaquo: '›',
+  minus: '−',
+  times: '×',
+  larr: '←',
+  uarr: '↑',
+  rarr: '→',
+  darr: '↓',
+  harr: '↔',
+  crarr: '↵',
+  lArr: '⇐',
+  uArr: '⇑',
+  rArr: '⇒',
+  dArr: '⇓',
+  hArr: '⇔',
+  loz: '◊',
+  spades: '♠',
+  clubs: '♣',
+  hearts: '♥',
+  diams: '♦',
+  check: '✓',
+  cross: '✗',
+}
+
+const codePoint = (code, fallback) =>
+  code <= 0x10ffff ? String.fromCodePoint(code) : fallback
+
+/** The text with CSS escapes, JS escapes (`\u`, `\u{}`, `\x`) and HTML numeric
+ *  and named entities decoded. */
+const unescaped = (text) =>
+  text
+    .replace(
+      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([0-9a-f]{1,6})[ \t\r\n\f]?)/gi,
+      (all, a, b, c, d) => codePoint(parseInt(a ?? b ?? c ?? d, 16), all),
+    )
+    .replace(/&#(?:x([0-9a-f]+)|(\d+));?/gi, (all, hex, dec) =>
+      codePoint(hex ? parseInt(hex, 16) : Number(dec), all),
+    )
+    .replace(/&(\w+);/g, (all, name) => NAMED[name] ?? all)
+
+const glyphs = (text) => [...unescaped(text)].filter((c) => GLYPH.test(c))
+
+const PDF_TEXT_GLYPH = /[‹›−]/u
+
+/** The glyphs a source file may not hold: those of its text, less ‹ › − where
+ *  the file reads a PDF's text. */
+const refused = (file, text) =>
+  glyphs(
+    file.endsWith('.css') ? text.replace(/\/\*.*?\*\//gs, '') : text,
+  ).filter((c) => !READS_PDF_TEXT.includes(file) || !PDF_TEXT_GLYPH.test(c))
 
 test('glyphs finds a character used as an icon, spelled or escaped, and no other', () => {
   for (const c of ['→', '✓', '✕', '×', '◉', '⚙', '‹', '›', '−']) {
     assert.deepEqual(glyphs(`a ${c} b`), [c], c)
   }
   assert.deepEqual(glyphs("content: '\\2192'"), ['→'])
+  assert.deepEqual(glyphs("content: '\\2039'"), ['‹'])
+  assert.deepEqual(glyphs("'\\u203A' '\\u{2212}'"), ['›', '−'])
+  assert.deepEqual(glyphs("'\\xD7'"), ['×'])
+  assert.deepEqual(glyphs('&#x2212 &#8250'), ['−', '›'])
+  assert.deepEqual(glyphs('&#x2039; &#8250; &minus; &lsaquo;'), [
+    '‹',
+    '›',
+    '−',
+    '‹',
+  ])
   assert.deepEqual(glyphs("'\\u2713'"), ['✓'])
   assert.deepEqual(glyphs("'\\u{1F600}\\u{2715}'"), ['✕'])
-  assert.deepEqual(
-    glyphs("an em dash —, an ellipsis …, ·, '\\27', a read '\\u2212'"),
-    [],
-  )
+  assert.deepEqual(glyphs("an em dash —, an ellipsis …, ·, '\\27'"), [])
 })
 
 test('no arrow, dingbat, geometric shape, check, multiplication, angle quote or minus character in package source or a CSS content value', () => {
-  const found = sources('.ts', '.tsx', '.astro', '.mjs', '.css').flatMap(
-    ({ file, text }) =>
-      glyphs(file.endsWith('.css') ? text.replace(/\/\*.*?\*\//gs, '') : text)
-        .length
-        ? [file]
-        : [],
+  const files = sources('.ts', '.tsx', '.astro', '.mjs', '.css')
+  const found = files.flatMap(({ file, text }) =>
+    refused(file, text).length ? [file] : [],
   )
   assert.deepEqual(found, [])
+  for (const path of READS_PDF_TEXT) {
+    const source = files.find(({ file }) => file === path)
+    assert.ok(source, `${path} is not a source file`)
+    assert.ok(
+      [...unescaped(source.text)].some((c) => PDF_TEXT_GLYPH.test(c)),
+      `${path} no longer holds ‹ › or −, so it needs no exemption`,
+    )
+  }
+})
+
+test('a file that reads a PDF is exempt for ‹ › − only', () => {
+  const [path] = READS_PDF_TEXT
+  assert.deepEqual(refused(path, "'‹' '\\u203A' '&minus;'"), [])
+  assert.deepEqual(refused(path, "'\\u2192' '✓' '\\2713'"), ['→', '✓', '✓'])
+  assert.deepEqual(refused('other.ts', "'‹'"), ['‹'])
 })
