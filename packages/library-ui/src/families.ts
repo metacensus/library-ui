@@ -156,6 +156,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ErrorState: 'status',
   NotFound: 'status',
   Stepper: 'status',
+  Meter: 'status',
 
   Footer: 'layout',
   Header: 'layout',

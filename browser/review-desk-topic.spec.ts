@@ -19,9 +19,7 @@ test.use({ baseURL })
 test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 
 const count = (page: Page, choice: string) =>
-  page
-    .locator('dt', { hasText: new RegExp(`^${choice}$`) })
-    .locator('xpath=following-sibling::dd')
+  screen(page, 'votes').getByRole('meter', { name: choice })
 
 const choice = (page: Page, label: 'For' | 'Against' | 'Abstain') =>
   screen(page, 'votes').getByRole('radio', { name: label })
@@ -471,7 +469,7 @@ test.describe('Votes', () => {
     await open(page, 't-1/votes', 'votes')
     const votes = screen(page, 'votes')
     await expect(votes.getByText('You have not voted.')).toBeVisible()
-    await expect(count(page, 'For')).toHaveText('3')
+    await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '3')
     await expectAccessible(page)
 
     await choice(page, 'For').check()
@@ -483,7 +481,7 @@ test.describe('Votes', () => {
     await dialog.getByRole('button', { name: 'Cast vote' }).click()
 
     await expect(votes.getByText('You voted for.')).toBeVisible()
-    await expect(count(page, 'For')).toHaveText('4')
+    await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
     await expect(
       page.getByRole('region', { name: 'Notifications' }),
     ).toContainText('Vote recorded')
@@ -494,7 +492,7 @@ test.describe('Votes', () => {
     await page.reload()
     await expect(screen(page, 'votes')).toBeVisible()
     await expect(page.getByText('You voted for.')).toBeVisible()
-    await expect(count(page, 'For')).toHaveText('4')
+    await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
     await expect(choice(page, 'For')).toBeChecked()
   })
 
@@ -511,21 +509,21 @@ test.describe('Votes', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(votes.getByText('You have not voted.')).toBeVisible()
     await expect(choice(page, 'Against')).not.toBeChecked()
-    await expect(count(page, 'Against')).toHaveText('1')
+    await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '1')
 
     await choice(page, 'Against').check()
     await page
       .getByRole('alertdialog')
       .getByRole('button', { name: 'Cast vote' })
       .click()
-    await expect(count(page, 'Against')).toHaveText('2')
+    await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '2')
     await choice(page, 'Abstain').check()
     await page
       .getByRole('alertdialog')
       .getByRole('button', { name: 'Cast vote' })
       .click()
-    await expect(count(page, 'Against')).toHaveText('1')
-    await expect(count(page, 'Abstain')).toHaveText('2')
+    await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '1')
+    await expect(count(page, 'Abstain')).toHaveAttribute('aria-valuenow', '2')
   })
 
   test('is taken by keyboard alone, and Escape leaves the vote unrecorded', async ({
@@ -564,7 +562,36 @@ test.describe('Votes', () => {
     await expect(
       page.getByRole('region', { name: 'Notifications' }),
     ).toContainText('Vote recorded')
-    await expect(count(page, 'For')).toHaveText('4')
+    await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
+  })
+
+  test('draws one meter a choice, each of the votes cast, and an empty state when none is', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const meters = screen(page, 'votes').getByRole('meter')
+    await expect(meters).toHaveCount(3)
+    const read = (name: string) =>
+      count(page, name).evaluate((el) => ({
+        now: Number(el.getAttribute('aria-valuenow')),
+        max: Number(el.getAttribute('aria-valuemax')),
+        text: el.getAttribute('aria-valuetext'),
+      }))
+    const [forVotes, against, abstain] = await Promise.all(
+      ['For', 'Against', 'Abstain'].map(read),
+    )
+    const cast = forVotes!.now + against!.now + abstain!.now
+    for (const meter of [forVotes!, against!, abstain!])
+      expect(meter.max).toBe(cast)
+    expect(forVotes!.text).toBe(`${forVotes!.now} of ${cast} votes`)
+    await expectAccessible(page)
+
+    await open(page, 't-2/votes', 'votes')
+    await expect(screen(page, 'votes').getByRole('meter')).toHaveCount(0)
+    await expect(
+      screen(page, 'votes').getByText('No votes have been cast yet.'),
+    ).toBeVisible()
+    await expectAccessible(page)
   })
 
   test('closes once the topic is past voting', async ({ page }) => {
