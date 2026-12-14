@@ -5,9 +5,9 @@ const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
 
 /** A ChatPane named "Agent", 30rem tall, over a thread and `lines` more
  *  agent messages, whose sends and suggestions it records on window. */
-const mount = (page: Page, lines = 0) =>
+const mount = (page: Page, lines = 0, folded?: boolean) =>
   page.evaluate(
-    ({ suggestions, lines }) => {
+    ({ suggestions, lines, folded }) => {
       const { ui, h, mount } = window.harness
       const w = window as unknown as { sent: string[]; suggested: string[] }
       w.sent = []
@@ -17,11 +17,13 @@ const mount = (page: Page, lines = 0) =>
           'main',
           null,
           h('h1', null, 'Survey'),
+          h('button', null, 'Outside'),
           h(
             'div',
             { style: { height: '30rem' } },
             h(ui.ChatPane, {
               title: 'Agent',
+              folded,
               suggestions,
               onSuggest: (t: string) => w.suggested.push(t),
               onSend: (t: string) => w.sent.push(t),
@@ -60,7 +62,7 @@ const mount = (page: Page, lines = 0) =>
         ),
       )
     },
-    { suggestions: SUGGESTIONS, lines },
+    { suggestions: SUGGESTIONS, lines, folded },
   )
 
 const composer = (page: Page) =>
@@ -106,6 +108,39 @@ test('folding leaves a 48px rail holding focus, and unfolding puts focus in the 
   await expect(composer(page)).toBeFocused()
   await expect(composer(page)).toHaveValue('half a thought')
   expect((await page.locator('.mc-chat-pane').boundingBox())!.width).toBe(400)
+})
+
+test('the fold button and the rail button say whether the body is open', async ({
+  page,
+}) => {
+  const fold = page.getByRole('button', { name: 'Fold Agent' })
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+  const body = await fold.getAttribute('aria-controls')
+  await expect(page.locator(`[id="${body}"]`)).toContainText(
+    'Grade 2+ toxicity.',
+  )
+  await fold.click()
+  await expect(rail(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('a fold set from outside leaves focus where it was', async ({ page }) => {
+  await mount(page, 0, true)
+  await page.getByRole('button', { name: 'Outside' }).focus()
+  await mount(page, 0, false)
+  await expect(composer(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Outside' })).toBeFocused()
+  await mount(page, 0, true)
+  await expect(rail(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Outside' })).toBeFocused()
+})
+
+test('a growing composer keeps the newest entry in view while following', async ({
+  page,
+}) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await composer(page).fill('a\nb\nc\nd\ne\nf')
+  await expect.poll(() => gap(page)).toBeLessThan(2)
 })
 
 test('only the first three suggestions show, and one reports its text', async ({

@@ -16,6 +16,8 @@ import { IconButton } from '../../input/app/IconButton.js'
 type ChatPaneProps = {
   /** The header's heading, the pane's name and the rail button's name. */
   title: string
+  /** The title's heading level; default 2. */
+  level?: 2 | 3 | 4
   /** Beside the title: a Chip. */
   meta?: ReactNode
   /** The thread: `ChatMessage` and `ChatBlock`. */
@@ -43,6 +45,7 @@ const SUGGESTED = 3
 /** A conversation column: thread over composer, folding to a rail. */
 export function ChatPane({
   title,
+  level = 2,
   meta,
   children,
   suggestions = [],
@@ -68,8 +71,12 @@ export function ChatPane({
   const following = useRef(true)
   const offset = useRef(0)
   const was = useRef(isFolded)
+  const own = useRef(false)
+  const bodyId = useId()
+  const Heading = `h${level}` as const
 
   const fold = (next: boolean) => {
+    own.current = true
     setOwnFolded(next)
     onFoldedChange?.(next)
   }
@@ -81,6 +88,8 @@ export function ChatPane({
   useEffect(() => {
     if (was.current === isFolded) return
     was.current = isFolded
+    if (!own.current) return
+    own.current = false
     if (isFolded) root.current?.querySelector('button')?.focus()
     else composer.current?.focus()
   }, [isFolded])
@@ -98,11 +107,22 @@ export function ChatPane({
       subtree: true,
       characterData: true,
     })
-    return () => observer.disconnect()
+    const resize = new ResizeObserver(follow)
+    resize.observe(el)
+    return () => {
+      observer.disconnect()
+      resize.disconnect()
+    }
   }, [isFolded])
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+    if (
+      e.key !== 'Enter' ||
+      e.shiftKey ||
+      e.nativeEvent.isComposing ||
+      e.nativeEvent.keyCode === 229
+    )
+      return
     e.preventDefault()
     if (!text.trim()) return
     onSend(text)
@@ -119,6 +139,7 @@ export function ChatPane({
         <IconButton
           icon={<ChevronRightIcon />}
           label={title}
+          aria-expanded={false}
           variant="text"
           onClick={() => fold(false)}
         />
@@ -131,58 +152,62 @@ export function ChatPane({
       className={cn('mc-chat-pane', className)}
     >
       <header className="mc-chat-header">
-        <h2 id={headingId} className="mc-chat-title">
+        <Heading id={headingId} className="mc-chat-title">
           {title}
-        </h2>
+        </Heading>
         {meta}
         <IconButton
           className="mc-chat-fold"
           icon={<ChevronLeftIcon />}
           label={`Fold ${title}`}
+          aria-expanded
+          aria-controls={bodyId}
           variant="text"
           onClick={() => fold(true)}
         />
       </header>
-      <div
-        ref={thread}
-        role="log"
-        aria-live="polite"
-        aria-labelledby={headingId}
-        tabIndex={0}
-        className="mc-chat-thread"
-        onScroll={(e) => {
-          const el = e.currentTarget
-          offset.current = el.scrollTop
-          following.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
-        }}
-      >
-        {children}
-      </div>
-      <div className="mc-chat-foot">
-        {suggestions.length > 0 && (
-          <div className="mc-chat-suggestions">
-            {suggestions.slice(0, SUGGESTED).map((s) => (
-              <Button
-                key={s}
-                variant="secondary"
-                size="compact"
-                onClick={() => onSuggest?.(s)}
-              >
-                {s}
-              </Button>
-            ))}
-          </div>
-        )}
-        <Textarea
-          ref={composer}
-          aria-label={composerLabel}
-          placeholder={composerLabel}
-          rows={2}
-          value={text}
-          onChange={(e) => edit(e.target.value)}
-          onKeyDown={onKeyDown}
-        />
+      <div id={bodyId} className="mc-chat-body">
+        <div
+          ref={thread}
+          role="log"
+          aria-live="polite"
+          aria-labelledby={headingId}
+          tabIndex={0}
+          className="mc-chat-thread"
+          onScroll={(e) => {
+            const el = e.currentTarget
+            offset.current = el.scrollTop
+            following.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
+          }}
+        >
+          {children}
+        </div>
+        <div className="mc-chat-foot">
+          {suggestions.length > 0 && (
+            <div className="mc-chat-suggestions">
+              {suggestions.slice(0, SUGGESTED).map((s, i) => (
+                <Button
+                  key={i}
+                  variant="secondary"
+                  size="compact"
+                  onClick={() => onSuggest?.(s)}
+                >
+                  {s}
+                </Button>
+              ))}
+            </div>
+          )}
+          <Textarea
+            ref={composer}
+            aria-label={composerLabel}
+            placeholder={composerLabel}
+            rows={2}
+            value={text}
+            onChange={(e) => edit(e.target.value)}
+            onKeyDown={onKeyDown}
+          />
+        </div>
       </div>
     </section>
   )
