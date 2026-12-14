@@ -129,14 +129,49 @@ const READS_PDF_TEXT = [
   'library-ui/src/evidence/pdf/locate.ts',
 ]
 
+/** The named HTML entities for characters in GLYPH and SPELLED. */
+const NAMED = {
+  lsaquo: '‹',
+  rsaquo: '›',
+  minus: '−',
+  times: '×',
+  larr: '←',
+  uarr: '↑',
+  rarr: '→',
+  darr: '↓',
+  harr: '↔',
+  crarr: '↵',
+  lArr: '⇐',
+  uArr: '⇑',
+  rArr: '⇒',
+  dArr: '⇓',
+  hArr: '⇔',
+  loz: '◊',
+  spades: '♠',
+  clubs: '♣',
+  hearts: '♥',
+  diams: '♦',
+  check: '✓',
+  cross: '✗',
+}
+
+const codePoint = (hex, fallback) => {
+  const code = parseInt(hex, 16)
+  return code <= 0x10ffff ? String.fromCodePoint(code) : fallback
+}
+
+/** The text with CSS escapes, JS escapes (`\u`, `\u{}`, `\x`) and HTML numeric
+ *  and named entities decoded. */
 const unescaped = (text) =>
-  text.replace(
-    /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|([0-9a-f]{1,6}) ?)/gi,
-    (all, a, b, c) => {
-      const code = parseInt(a ?? b ?? c, 16)
-      return code <= 0x10ffff ? String.fromCodePoint(code) : all
-    },
-  )
+  text
+    .replace(
+      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([0-9a-f]{1,6}) ?)/gi,
+      (all, a, b, c, d) => codePoint(a ?? b ?? c ?? d, all),
+    )
+    .replace(/&#(?:x([0-9a-f]+)|(\d+));/gi, (all, hex, dec) =>
+      hex ? codePoint(hex, all) : codePoint(Number(dec).toString(16), all),
+    )
+    .replace(/&(\w+);/g, (all, name) => NAMED[name] ?? all)
 
 const glyphs = (text) =>
   [...unescaped(text)].filter((c) => GLYPH.test(c) || SPELLED.test(c))
@@ -148,6 +183,13 @@ test('glyphs finds a character used as an icon, spelled or escaped, and no other
   assert.deepEqual(glyphs("content: '\\2192'"), ['→'])
   assert.deepEqual(glyphs("content: '\\2039'"), ['‹'])
   assert.deepEqual(glyphs("'\\u203A' '\\u{2212}'"), ['›', '−'])
+  assert.deepEqual(glyphs("'\\xD7'"), ['×'])
+  assert.deepEqual(glyphs('&#x2039; &#8250; &minus; &lsaquo;'), [
+    '‹',
+    '›',
+    '−',
+    '‹',
+  ])
   assert.deepEqual(glyphs("'\\u2713'"), ['✓'])
   assert.deepEqual(glyphs("'\\u{1F600}\\u{2715}'"), ['✕'])
   assert.deepEqual(glyphs("an em dash —, an ellipsis …, ·, '\\27'"), [])
@@ -163,5 +205,9 @@ test('no arrow, dingbat, geometric shape, check, multiplication, angle quote or 
         : [],
   )
   assert.deepEqual(found, [])
-  assert.ok(sources('.ts').some(({ file }) => READS_PDF_TEXT.includes(file)))
+  assert.ok(
+    READS_PDF_TEXT.every((path) =>
+      sources('.ts').some(({ file }) => file === path),
+    ),
+  )
 })
