@@ -89,7 +89,11 @@
     }
   }
 
-  /* The page's section bar: scrolls with the page until it reaches the viewport's top. */
+  /* The page's section bar: scrolls with the page until it reaches the
+     viewport's top. Its one line sets its height, which the page's scroll
+     padding clears, with 0.25rem of room for the focus ring, so an anchor's
+     target lands below it; while focus is in the bar the padding drops, as
+     StickyBar's does. */
   .mc-section-bar {
     position: sticky;
     top: 0;
@@ -100,10 +104,19 @@
     padding: 0.625rem 1rem;
     background: var(--mc-ground);
     border-bottom: 1px solid var(--mc-hairline);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
+    line-height: var(--mc-leading-body);
     white-space: nowrap;
     overflow-x: auto;
+  }
+  :root:has(.mc-section-bar) {
+    scroll-padding-block-start: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px + 0.25rem
+    );
+  }
+  :root:has(.mc-section-bar:focus-within) {
+    scroll-padding-block-start: 0;
   }
   .mc-section-bar a {
     color: var(--mc-ink);
@@ -212,7 +225,7 @@
     margin: 0 0 0.5rem;
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-page-header-crumbs-list li:not(:last-child)::after {
     margin-inline-start: 0.25rem;
@@ -239,13 +252,14 @@
   }
   .mc-page-header-title :is(h1, h2) {
     margin: 0;
-    font-size: 1.5rem;
-    line-height: 1.2;
+    font-size: var(--mc-text-xl);
+    line-height: var(--mc-leading-heading);
   }
   .mc-page-header-description {
     max-width: 42rem;
     margin: 0.5rem 0 0;
     color: var(--mc-ink-secondary);
+    line-height: var(--mc-leading-body);
   }
   .mc-page-header-actions {
     display: flex;
@@ -268,7 +282,7 @@
       flex-direction: row;
       flex-wrap: wrap;
       gap: 0.5rem 0.75rem;
-      align-items: center;
+      align-items: baseline;
     }
   }
 
@@ -405,7 +419,7 @@
   .mc-tab-links-secondary {
     gap: 1rem;
     border-bottom: 0;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-tab-links-secondary a {
     padding-block: 0.5rem;
@@ -445,10 +459,11 @@
     color: var(--mc-ink-accent);
   }
   .mc-tab-panel {
-    padding: 1rem;
+    padding: 1rem 1.5rem;
     border: 1px solid var(--mc-hairline);
     border-top: 0;
     background: var(--mc-card);
+    line-height: var(--mc-leading-body);
   }
   .mc-tab-panel[data-inert] {
     display: none;
@@ -465,6 +480,7 @@
     padding: 2rem 1rem;
     background: var(--mc-surface);
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
     /* Covers every Footer: the lockup's sentence is wider than its box, so under large text it must not scroll the page. */
     overflow-x: clip;
   }
@@ -501,8 +517,8 @@
   }
   .mc-footer-heading {
     margin: 0;
-    line-height: 1.5rem;
-    font-size: 1rem;
+    line-height: var(--mc-leading-body);
+    font-size: var(--mc-text-base);
     font-weight: 600;
   }
   .mc-footer-line {
@@ -511,7 +527,7 @@
     padding-block-start: 1.5rem;
     /* --mc-hairline is the surface's own colour in light, so the rule takes the ground's. */
     border-block-start: 1px solid var(--mc-ground);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     overflow-wrap: anywhere;
   }
   .mc-footer a {
@@ -990,6 +1006,7 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
     gap: 1rem 1.5rem;
     margin: 0;
+    line-height: var(--mc-leading-body);
   }
   .mc-dl > div {
     display: flex;
@@ -998,7 +1015,7 @@
   }
   .mc-dl dt {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
   }
   .mc-dl dd {
@@ -1019,11 +1036,12 @@
   .mc-card-box {
     display: grid;
     gap: 0.75rem;
-    padding: 1rem;
+    padding: 1rem 1.5rem;
     border: 1px solid var(--mc-hairline);
     border-radius: var(--mc-radius);
     background: var(--mc-card);
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   /* Each slot in the first column; the marker, and on a wide card the status,
      beside the title. */
@@ -1031,21 +1049,21 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem 0.75rem;
-    align-items: start;
+    align-items: baseline;
   }
   .mc-card-head > * {
     grid-column: 1;
   }
   .mc-card-title {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--mc-text-base);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--mc-leading-heading);
   }
   .mc-card-meta,
   .mc-card-folded {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-card-status {
     justify-self: start;
@@ -1143,7 +1161,7 @@
   }
   /* A grid summary is no list item, so it draws no marker but WebKit's. */
   .mc-card-fold > .mc-card-head {
-    padding: 1rem;
+    padding: 1rem 1.5rem;
     cursor: pointer;
   }
   .mc-card-fold > .mc-card-head::-webkit-details-marker {
@@ -1171,7 +1189,7 @@
   .mc-card-content {
     display: grid;
     gap: 0.75rem;
-    padding: 0 1rem 1rem;
+    padding: 0 1.5rem 1rem;
   }
   /* Paper cannot open a card: print shows every body. */
   @media print {
@@ -1193,6 +1211,7 @@
     padding: 0;
     list-style: none;
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   /* The label wraps beside the mark on its first line, never under it. */
   .mc-checklist-item {
@@ -1268,7 +1287,7 @@
   .mc-chart-axis,
   .mc-chart-reference {
     color: var(--mc-ink-secondary);
-    font-size: 12px;
+    font-size: var(--mc-text-xs);
     font-variant-numeric: tabular-nums;
   }
   .mc-chart-axis line,
@@ -1296,7 +1315,7 @@
     padding: 0;
     list-style: none;
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-chart-legend li {
     display: flex;
@@ -1340,12 +1359,12 @@
     min-height: 1.5em;
     margin: 0;
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-chart-table > summary {
     width: fit-content;
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     cursor: pointer;
   }
   .mc-chart-table > summary:focus-visible {
@@ -1584,12 +1603,12 @@
   .mc-person-mark[data-size='default'] {
     width: 2rem;
     height: 2rem;
-    font-size: 0.75rem;
+    font-size: var(--mc-text-xs);
   }
   .mc-person-mark[data-size='large'] {
     width: 3rem;
     height: 3rem;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-person-mark-photo {
     position: absolute;
@@ -1616,8 +1635,10 @@
     color: var(--mc-tint-grey-ink);
     --mc-icon-size: 0.75rem;
   }
+  /* Medium, not bold: a history names an actor on every row, and the
+     view's bold is kept for the one or two things to find first. */
   .mc-actor-name {
-    font-weight: 600;
+    font-weight: 500;
   }
   .mc-actor-said[data-kind='tool'] {
     color: var(--mc-ink-secondary);
@@ -1633,6 +1654,7 @@
     display: grid;
     gap: 0.5rem;
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   .mc-attribution-steps,
   .mc-attribution-flags {
@@ -1645,7 +1667,7 @@
   }
   .mc-attribution-steps {
     flex-direction: column;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-attribution-steps > li {
     display: flex;
@@ -1653,7 +1675,7 @@
     align-items: center;
   }
   .mc-attribution-value {
-    font-weight: 600;
+    font-weight: 500;
   }
   @container (min-width: 30rem) {
     .mc-attribution-steps {
@@ -1679,8 +1701,9 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   .mc-timeline > li {
     position: relative;
@@ -1736,7 +1759,8 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-comment-thread-comments > li {
     display: flex;
@@ -1774,11 +1798,12 @@
     gap: 1rem;
     container-type: inline-size;
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   .mc-compare-legend {
     margin: 0;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-compare-all {
     display: flex;
@@ -1796,9 +1821,9 @@
   }
   .mc-compare-label {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--mc-text-base);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--mc-leading-heading);
   }
   .mc-compare-status {
     justify-self: start;
@@ -1811,7 +1836,7 @@
   .mc-compare-name {
     display: block;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
   }
   @container (min-width: 40rem) {
@@ -1854,7 +1879,19 @@
   }
 
   /* EntityRef: the kind opens the link's name, heard and not seen; its
-     preview sits on the Popover's surface, the kind atop the name. */
+     preview sits on the Popover's surface, the kind atop the name. It and a
+     Backlinks row are links to another page, drawn as Prose draws one. */
+  .mc-entity-ref,
+  .mc-backlinks .mc-source-ref {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
+  .mc-entity-ref:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
   .mc-entity-ref-preview {
     display: flex;
     flex-direction: column;
@@ -1863,13 +1900,14 @@
     max-inline-size: 20rem;
     padding: 0.75rem 1rem;
     outline: none;
+    line-height: var(--mc-leading-body);
   }
   .mc-entity-ref-preview p {
     margin: 0;
   }
   .mc-entity-ref-preview-kind {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-entity-ref-preview-name {
     font-weight: 600;
@@ -2074,14 +2112,14 @@
   .mc-prose {
     color: var(--mc-ink);
     font-family: var(--mc-font-sans);
-    font-size: 1rem;
-    line-height: 1.6;
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
   }
   .mc-prose-compact {
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-prose-large {
-    font-size: 1.25rem;
+    font-size: var(--mc-text-lg);
   }
   .mc-prose > :first-child {
     margin-block-start: 0;
@@ -2098,7 +2136,7 @@
   }
   :where(.mc-prose) :where(h2, h3, h4) {
     margin-block: 1.75em 0.5em;
-    line-height: 1.25;
+    line-height: var(--mc-leading-heading);
   }
   :where(.mc-prose) h2 {
     color: var(--mc-ink-accent);
@@ -2258,6 +2296,7 @@
   .mc-cite-text {
     margin: 0;
     overflow-wrap: anywhere;
+    line-height: var(--mc-leading-body);
   }
   .mc-cite-downloads {
     display: flex;
@@ -2615,11 +2654,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    line-height: var(--mc-leading-body);
   }
   .mc-data-table-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: end;
     justify-content: space-between;
     gap: 0.75rem;
   }
@@ -2646,6 +2686,20 @@
     color: var(--mc-ink-secondary);
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* A link in a cell is drawn as Prose draws one; weighing one tag, it
+     leaves a component's own anchor, such as a Button's, as it is. */
+  :where(.mc-table td) a {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
+  /* A numeric column: end-aligned, in tabular numerals. */
+  .mc-table .mc-data-table-numeric,
+  .mc-data-table-numeric > .mc-data-table-head {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
   }
   .mc-table [data-allows-sorting] {
     cursor: pointer;
@@ -2690,7 +2744,7 @@
   .mc-data-table-chosen {
     margin-inline-start: 0.375rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--mc-text-xs);
   }
   .mc-data-table-chosen::before {
     content: '';
@@ -2766,6 +2820,14 @@
   .mc-table [aria-sort='descending']::after,
   .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
+  }
+  /* A numeric column's arrow hangs in the end padding, so its name ends
+     where its digits do. */
+  .mc-table .mc-data-table-numeric[data-allows-sorting]::after,
+  .mc-table
+    .mc-data-table-numeric[data-allows-sorting]
+    > .mc-data-table-head::after {
+    margin-inline: 0.25rem -0.75rem;
   }
   .mc-table tbody tr[data-hovered] {
     background: var(--mc-tint-grey-fill);
@@ -3633,9 +3695,9 @@
   }
   .mc-contributor-name {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 600;
-    line-height: 1.25;
+    line-height: var(--mc-leading-heading);
     letter-spacing: -0.025em;
   }
   .mc-contributor-name a {
@@ -3650,7 +3712,7 @@
   }
   .mc-contributor-role {
     margin: 0.125rem 0 0;
-    font-size: 0.75rem;
+    font-size: var(--mc-text-xs);
     font-weight: 500;
     line-height: 1.375;
   }
@@ -3659,7 +3721,7 @@
     font-weight: 600;
   }
   .mc-contributor-bio {
-    font-size: 0.78125rem;
+    font-size: var(--mc-text-xs);
     line-height: 1.375;
   }
   .mc-contributor-bio > p {
@@ -3726,8 +3788,8 @@
     padding: 0;
     list-style: none;
     color: var(--mc-ink);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-flavor-key li {
     display: flex;
@@ -3744,8 +3806,8 @@
   }
   .mc-excerpt-words {
     margin: 0;
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
     overflow-wrap: anywhere;
   }
   .mc-excerpt-context {
@@ -3766,7 +3828,7 @@
     align-items: center;
     gap: 0.25rem 0.5rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
 
   /* SourceRef */
@@ -3807,6 +3869,7 @@
     max-inline-size: min(24rem, 100vw - 2rem);
     padding: 0.75rem 1rem;
     outline: none;
+    line-height: var(--mc-leading-body);
   }
   .mc-source-ref-preview p {
     margin: 0;
@@ -3816,7 +3879,7 @@
   }
   .mc-source-ref-more {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
 
   /* Backlinks */
@@ -3824,6 +3887,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    line-height: var(--mc-leading-body);
   }
   .mc-backlinks-label {
     margin: 0;
@@ -3839,6 +3903,6 @@
   .mc-backlinks-relation {
     margin-inline-start: 0.5rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
 }

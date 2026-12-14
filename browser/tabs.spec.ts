@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
+import { expectWidePadding } from './rules/pad'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
@@ -327,6 +328,13 @@ test('panel mode joins the chosen tab to its panel, and link mode frames nothing
     expect(frame.nav, scheme).toEqual(['0px', '0px', '1px', '0px'])
     expect(frame.below, scheme).toEqual(['0px', '0px', '0px', '0px'])
   }
+})
+
+test('a panel pads its sides about twice its top and bottom', async ({
+  page,
+}) => {
+  await mount(page, { panels: views(3) })
+  await expectWidePadding(page.getByRole('tabpanel'))
 })
 
 test('a secondary bar under a primary reads apart, with one hairline, in light and dark', async ({

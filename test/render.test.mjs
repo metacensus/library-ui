@@ -2018,7 +2018,7 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
   const plain = ref({ linkProps: { rel: 'next', 'data-probe': 'x' } })
   assert.match(
     plain,
-    /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
+    /^<a rel="next" data-probe="x" href="\/papers\/1" class="mc-entity-ref"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
   )
 })
 
@@ -2214,13 +2214,21 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
   assert.doesNotMatch(html, /<script/)
 })
 
-test('a DataTable names its filter by filterLabel, else Filter rows, with no script', () => {
-  assert.match(table(), /aria-label="Filter rows"/)
-  assert.match(table({ filterLabel: '' }), /aria-label="Filter rows"/)
-  assert.match(
-    table({ filterLabel: 'Filter surveys' }),
-    /aria-label="Filter surveys"/,
+test('a DataTable labels its filter, above it, by filterLabel, else Filter rows, with no script', () => {
+  const label = (html) => {
+    const id = /<input[^>]* id="([^"]+)"[^>]* type="search"/.exec(html)?.[1]
+    assert.ok(id)
+    return new RegExp(`<label[^>]* for="${id}"[^>]*>([^<]*)</label>`).exec(
+      html,
+    )?.[1]
+  }
+  assert.equal(label(table()), 'Filter rows')
+  assert.equal(label(table({ filterLabel: '' })), 'Filter rows')
+  assert.equal(
+    label(table({ filterLabel: 'Filter surveys' })),
+    'Filter surveys',
   )
+  assert.doesNotMatch(table(), /aria-label="Filter rows"/)
 })
 
 test('a DataTable with a default filter renders only the matching rows', () => {

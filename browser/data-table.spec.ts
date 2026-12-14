@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
+import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
@@ -223,18 +224,31 @@ test('the filter narrows the rows ignoring case and accents, reports the status,
   ])
 })
 
-test('the filter reads Filter rows, or the label it is given, and an empty label reads Filter rows', async ({
+test('the filter’s visible label, above it, reads Filter rows, or the label it is given, and an empty label reads Filter rows', async ({
   page,
 }) => {
+  const label = page.locator('.mc-data-table-toolbar label')
+  const above = () =>
+    page.evaluate(() => {
+      const box = (s: string) =>
+        document
+          .querySelector(`.mc-data-table-toolbar ${s}`)!
+          .getBoundingClientRect()
+      return box('label').bottom <= box('input').top
+    })
   await mount(page)
   await expect(filter(page)).toBeVisible()
+  await expect(label).toHaveText('Filter rows')
+  expect(await above()).toBe(true)
   await mount(page, { filterLabel: '' })
   await expect(filter(page)).toBeVisible()
+  await expect(label).toHaveText('Filter rows')
   await mount(page, { filterLabel: 'Filter surveys' })
   await expect(page.getByRole('searchbox')).toHaveCount(1)
   await expect(
     page.getByRole('searchbox', { name: 'Filter surveys' }),
   ).toBeVisible()
+  await expect(label).toHaveText('Filter surveys')
   await expect(filter(page)).toHaveCount(0)
 })
 
@@ -1316,3 +1330,90 @@ test('on a described column the keyboard reaches the header, Enter opens the des
   await nextFrame(page)
   await expect(columnButton(page, 'Country')).toBeFocused()
 })
+
+test('a numeric column aligns its header, its header button and its cells to the end in tabular numerals; the others stay at the start', async ({
+  page,
+}) => {
+  await mount(page, {
+    columns: columns.map((c) =>
+      c.key === 'year'
+        ? { ...c, numeric: true, description: 'The year it ran.' }
+        : c.key === 'id'
+          ? { ...c, numeric: true, sortable: true }
+          : c,
+    ),
+  })
+  const set = (cells: Locator) =>
+    cells.evaluateAll((els) =>
+      els.map((el) => {
+        const c = getComputedStyle(el)
+        return `${c.textAlign} ${c.fontVariantNumeric}`
+      }),
+    )
+  const column = (n: number) =>
+    page.locator(
+      `.mc-table tr > :nth-child(${n}), .mc-table th:nth-child(${n}) > .mc-data-table-head`,
+    )
+  for (const n of [3, 4])
+    expect(new Set(await set(column(n)))).toEqual(new Set(['end tabular-nums']))
+  expect(new Set(await set(column(1)))).toEqual(new Set(['start normal']))
+  // The name ends where the digits do, its sort arrow in the end padding.
+  const ends = await page.evaluate(() =>
+    [3, 4].map((n) => {
+      const end = (el: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect().right
+      }
+      const head = document.querySelector(`.mc-table th:nth-child(${n})`)!
+      const text = [...head.querySelectorAll('*'), head].find((el) =>
+        [...el.childNodes].some(
+          (c) => c.nodeType === Node.TEXT_NODE && c.textContent!.trim(),
+        ),
+      )!
+      const words = [...text.childNodes].find(
+        (c) => c.nodeType === Node.TEXT_NODE && c.textContent!.trim(),
+      )!
+      const range = document.createRange()
+      range.selectNodeContents(words)
+      const cell = document.querySelector(`.mc-table td:nth-child(${n})`)!
+      return [range.getBoundingClientRect().right, end(cell)]
+    }),
+  )
+  for (const [name, digits] of ends) expect(name).toBeCloseTo(digits!, 0)
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`a link in a cell is drawn as Prose draws one, and a Button link keeps its own look, in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      document.body.style.background = 'var(--mc-ground)'
+      return mount(
+        h(ui.DataTable<{ id: number; name: string }>, {
+          label: 'Surveys',
+          rows: [{ id: 1, name: 'Wave 1' }],
+          rowKey: (r) => r.id,
+          columns: [
+            {
+              key: 'name',
+              header: 'Name',
+              render: (r) => h('a', { href: '#wave' }, r.name),
+            },
+            {
+              key: 'open',
+              header: 'Open',
+              render: () => h(ui.Button, { href: '#open' }, 'Open'),
+            },
+          ],
+        }),
+      )
+    })
+    await expectProseLink(page.locator('a[href="#wave"]'))
+    await expect(page.locator('a[href="#open"]')).not.toHaveCSS(
+      'text-decoration-line',
+      'underline',
+    )
+  })

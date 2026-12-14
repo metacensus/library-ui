@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
+import { expectLeading } from './rules/leading'
 
 const wide = 'Findings by site'
 const long = 'A sentence that runs on so a line has to wrap. '.repeat(12)
@@ -89,6 +90,13 @@ test('a Prose is the element asked for and carries its size as a class', async (
     await mount(page, { size: value })
     expect(await size()).toBe(px)
   }
+})
+
+test('its headings are set tighter than its body, at the heading leading', async ({
+  page,
+}) => {
+  await mount(page)
+  await expectLeading(prose(page).locator('h2, h3, h4'), 'heading')
 })
 
 test('at 1280 px no text block runs past 68ch', async ({ page }) => {
