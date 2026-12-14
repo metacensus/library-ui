@@ -21,15 +21,13 @@ export type ForestPlotProps = {
   measure: string
   studies: readonly ForestRow[]
   pooled?: ForestRow & { prediction?: readonly [number, number] }
-  /** Log by default. */
   scale?: 'log' | 'linear'
-  /** The reference line: 1 on a log scale, 0 on a linear one by default. */
+  /** The reference line. */
   nullValue?: number
   /** Shared with a second plot; `forestDomain` makes one. */
   domain?: readonly [number, number]
   /** Row keys, top to bottom; a key with no study is an empty row reading "left out". A study missing from it follows the rest. */
   order?: readonly string[]
-  /** The height of a row in px, 28 by default. */
   rowHeight?: number
   initialWidth?: number
 }
@@ -38,43 +36,20 @@ type Interval = { low: number; high: number }
 
 /** The room outside the plot for the label column, the estimate and weight columns, their headings and the axis, in px. */
 const LEFT = 136
+/** The label column's width: the margin less a gap. */
+const LABEL = LEFT - 12
 const RIGHT = 168
 const TOP = 28
 const BOTTOM = 56
 
-/** The values `mantissas` times each power of ten around `lo` to `hi`, ascending. */
-function decades(lo: number, hi: number, mantissas: readonly number[]) {
-  const first = Math.floor(Math.log10(lo)) - 1
-  const last = Math.ceil(Math.log10(hi)) + 1
-  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
-    .flatMap((e) => mantissas.map((m) => Number(`${m}e${e}`)))
-    .sort((a, b) => a - b)
-}
+/** The reference line's default: 1 on a log scale, 0 on a linear one. */
+const nullOf = (scale: 'log' | 'linear') => (scale === 'log' ? 1 : 0)
 
-/** `[lo, hi]` widened to the log scale's ticks: 1, 2 and 5 per decade, or powers of ten past three decades. */
-function widenLog(lo: number, hi: number): [number, number] {
-  const widen = (mantissas: readonly number[]): [number, number] => {
-    const grid = decades(lo, hi, mantissas)
-    const a = grid.filter((g) => g <= lo * (1 + 1e-9)).length - 1
-    const b = grid.findIndex((g) => g >= hi * (1 - 1e-9))
-    // A zero-width domain takes the tick either side.
-    return a < b ? [grid[a]!, grid[b]!] : [grid[a - 1]!, grid[b + 1]!]
-  }
-  const [a, b] = widen([1, 2, 5])
-  return b / a > 1000 + 1e-6 ? widen([1]) : [a, b]
-}
-
-/**
- * One domain covering the null value and every interval of every set given,
- * widened to the scale's ticks, so two plots share it: `scale` is `'log'` by
- * default and `nullValue` 1 on a log scale and 0 on a linear one. On a log
- * scale a bound at or below 0 is left out, as the plot draws it as an open
- * arrow; with no bound left, 0.1 to 10.
- */
+/** On a log scale a bound at or below 0 is left out, as the plot draws it as an open arrow. */
 export function forestDomain(
   {
     scale = 'log',
-    nullValue = scale === 'log' ? 1 : 0,
+    nullValue = nullOf(scale),
   }: { scale?: 'log' | 'linear'; nullValue?: number },
   ...sets: readonly (readonly Interval[])[]
 ): readonly [number, number] {
@@ -86,7 +61,7 @@ export function forestDomain(
   )
   if (bounds.length === 0) return [0.1, 10]
   const [lo, hi] = [Math.min(...bounds), Math.max(...bounds)]
-  if (scale === 'log') return widenLog(lo, hi)
+  if (scale === 'log') return scaleLog([lo, hi], [0, 1], { nice: true }).domain
   return lo === hi
     ? [lo - 1, hi + 1]
     : scaleLinear([lo, hi], [0, 1], { nice: true }).domain
@@ -118,19 +93,14 @@ function said(
     .join(', ')
 }
 
-/**
- * A forest plot in a `ChartFrame`: a row per study with its estimate, 95%
- * interval and weight, the pooled estimate a diamond spanning its interval, and
- * a reference line at the null. Two plots given one `domain` and `order` share
- * one scale and row order.
- */
+/** A forest plot in a `ChartFrame`. Two plots given one `domain` and `order` share one scale and row order. */
 export function ForestPlot({
   label,
   measure,
   studies,
   pooled,
   scale = 'log',
-  nullValue = scale === 'log' ? 1 : 0,
+  nullValue = nullOf(scale),
   domain,
   order,
   rowHeight = 28,
@@ -166,7 +136,6 @@ export function ForestPlot({
   const pooledHeight = prediction ? rowHeight * 1.6 : rowHeight
   const plotHeight = keys.length * rowHeight + (pooled ? gap + pooledHeight : 0)
   const heaviest = Math.max(0, ...studies.map((s) => s.weight ?? 0))
-  /** A square's side: its area follows the weight, the heaviest study's the largest, and never under 8px, so a study under about a fifth of the heaviest's weight draws at that size. */
   const side = (weight?: number) =>
     weight === undefined || heaviest === 0
       ? 10
@@ -230,9 +199,7 @@ export function ForestPlot({
           scale === 'log' && !(value > 0)
             ? 0
             : Math.min(width, Math.max(0, x(value)))
-        const nullShown = nullValue >= lo && nullValue <= hi
         const ticks = x.ticks(Math.max(2, Math.round(width / 80)))
-        /** An interval's ends in px, open where it runs past the domain. */
         const span = (a: number, b: number) => ({
           x0: px(a),
           x1: px(b),
@@ -256,9 +223,7 @@ export function ForestPlot({
                   ? ticks
                   : [
                       lo,
-                      ...(nullShown && nullValue > lo && nullValue < hi
-                        ? [nullValue]
-                        : []),
+                      ...(nullValue > lo && nullValue < hi ? [nullValue] : []),
                       hi,
                     ]
               }
@@ -267,11 +232,11 @@ export function ForestPlot({
               <rect
                 x={-LEFT}
                 y={-TOP}
-                width={LEFT - 12}
+                width={LABEL}
                 height={TOP + plotHeight + BOTTOM}
               />
             </clipPath>
-            {nullShown && <ReferenceLine x={x(nullValue)} />}
+            <ReferenceLine x={x(nullValue)} />
             <g className="mc-chart-axis" aria-hidden="true">
               <text x={-LEFT} y={-10}>
                 Study
@@ -303,7 +268,7 @@ export function ForestPlot({
                   <text
                     className="mc-forest-cell"
                     clipPath={`url(#${clip})`}
-                    y={y + rowHeight / 2}
+                    y={mid}
                     x={-LEFT}
                     dy="0.32em"
                     aria-hidden="true"
