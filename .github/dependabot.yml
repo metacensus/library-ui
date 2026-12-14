@@ -5,6 +5,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 1
+      exclude: ['@metacensus/*']
     allow:
       - dependency-name: pdfjs-dist
     groups:
