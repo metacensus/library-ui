@@ -48,7 +48,7 @@ const mountPair = async (page: Page) => {
   await page.evaluate(
     ([a, b, pooled]) => {
       const { ui, h, mount } = window.harness
-      const domain = ui.forestDomain(a!, b!, [pooled!])
+      const domain = ui.forestDomain({}, a!, b!, [pooled!])
       const order = ['a', 'b', 'c']
       const box = (children: unknown) =>
         h('div', { style: { flex: '1 1 0', minWidth: 0 } }, children as never)
@@ -234,6 +234,62 @@ test('the columns are text in the margins: the label, “RR (95% CI)” and the 
       .first()
       .evaluate((t) => getComputedStyle(t).fontVariantNumeric),
   ).toContain('tabular-nums')
+})
+
+test('two linear plots of all-positive intervals on one domain draw the null line at one x', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const row = (key: string, low: number, high: number) => ({
+      key,
+      label: key,
+      estimate: (low + high) / 2,
+      low,
+      high,
+    })
+    const a = [row('a', 1.2, 4.8), row('b', 2, 3)]
+    const b = [row('a', 0.5, 2.5)]
+    const domain = ui.forestDomain({ scale: 'linear' }, a, b)
+    const plot = (label: string, studies: typeof a) =>
+      h(
+        'div',
+        { style: { flex: '1 1 0', minWidth: 0 } },
+        h(ui.ForestPlot, {
+          label,
+          measure: 'MD',
+          scale: 'linear',
+          studies,
+          domain,
+        }),
+      )
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Linear'),
+        h(
+          'div',
+          { style: { display: 'flex', gap: 24 } },
+          plot('Left', a),
+          plot('Right', b),
+        ),
+      ),
+    )
+  })
+  const [fa, fb] = [figure(page, 0), figure(page, 1)]
+  await expect(page.locator('.mc-chart-reference line')).toHaveCount(2)
+  const [nullA, nullB] = await Promise.all(
+    [fa, fb].map(
+      async (f) => (await offset(f.locator('.mc-chart-reference line'), f)).x,
+    ),
+  )
+  expect(nullA).toBeGreaterThan(0)
+  expect(Math.abs(nullA! - nullB!)).toBeLessThanOrEqual(0.5)
+  // The domain starts at the null, 0: the line sits at the plot's left edge.
+  const axis = await offset(fa.locator('.mc-chart-axis line').first(), fa)
+  expect(Math.abs(nullA! - axis.x)).toBeLessThanOrEqual(1)
 })
 
 test('a square’s area follows its weight, and the pooled diamond spans its interval', async ({

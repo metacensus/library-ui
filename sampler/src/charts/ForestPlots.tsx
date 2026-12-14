@@ -48,7 +48,7 @@ export function Single() {
 
 /** Two plots on one domain and one order: a trial missing from one is left out. */
 export function Pair() {
-  const domain = forestDomain(SEVERE, MILD, [POOLED])
+  const domain = forestDomain({}, SEVERE, MILD, [POOLED])
   return (
     <div style={{ display: 'grid', gap: '2rem' }}>
       <ForestPlot

@@ -65,20 +65,28 @@ function widenLog(lo: number, hi: number): [number, number] {
 }
 
 /**
- * One domain covering every interval of every set given, widened to the scale's
- * ticks, so two plots share it. It is a log domain when every bound is above 0
- * and a linear one otherwise; with no interval, 0.1 to 10.
+ * One domain covering the null value and every interval of every set given,
+ * widened to the scale's ticks, so two plots share it: `scale` is `'log'` by
+ * default and `nullValue` 1 on a log scale and 0 on a linear one. On a log
+ * scale a bound at or below 0 is left out, as the plot draws it as an open
+ * arrow; with no bound left, 0.1 to 10.
  */
 export function forestDomain(
+  {
+    scale = 'log',
+    nullValue = scale === 'log' ? 1 : 0,
+  }: { scale?: 'log' | 'linear'; nullValue?: number },
   ...sets: readonly (readonly Interval[])[]
 ): readonly [number, number] {
-  const bounds = sets
-    .flat()
-    .flatMap(({ low, high }) => [low, high])
-    .filter(Number.isFinite)
+  const bounds = [
+    nullValue,
+    ...sets.flat().flatMap(({ low, high }) => [low, high]),
+  ].filter(
+    (bound) => Number.isFinite(bound) && (scale === 'linear' || bound > 0),
+  )
   if (bounds.length === 0) return [0.1, 10]
   const [lo, hi] = [Math.min(...bounds), Math.max(...bounds)]
-  if (lo > 0) return widenLog(lo, hi)
+  if (scale === 'log') return widenLog(lo, hi)
   return lo === hi
     ? [lo - 1, hi + 1]
     : scaleLinear([lo, hi], [0, 1], { nice: true }).domain
@@ -133,10 +141,10 @@ export function ForestPlot({
   const [lo, hi] =
     domain ??
     forestDomain(
+      { scale, nullValue },
       studies,
       pooled ? [pooled] : [],
       prediction ? [{ low: prediction[0], high: prediction[1] }] : [],
-      [{ low: nullValue, high: nullValue }],
     )
   const byKey = new Map(studies.map((study) => [study.key, study]))
   const keys = order
@@ -158,7 +166,7 @@ export function ForestPlot({
   const pooledHeight = prediction ? rowHeight * 1.6 : rowHeight
   const plotHeight = keys.length * rowHeight + (pooled ? gap + pooledHeight : 0)
   const heaviest = Math.max(0, ...studies.map((s) => s.weight ?? 0))
-  /** A square's side: its area follows the weight, the heaviest study's the largest. */
+  /** A square's side: its area follows the weight, the heaviest study's the largest, and never under 8px, so a study under about a fifth of the heaviest's weight draws at that size. */
   const side = (weight?: number) =>
     weight === undefined || heaviest === 0
       ? 10
@@ -218,7 +226,10 @@ export function ForestPlot({
           scale === 'log'
             ? scaleLog([lo, hi], [0, width])
             : scaleLinear([lo, hi], [0, width])
-        const px = (value: number) => Math.min(width, Math.max(0, x(value)))
+        const px = (value: number) =>
+          scale === 'log' && !(value > 0)
+            ? 0
+            : Math.min(width, Math.max(0, x(value)))
         const nullShown = nullValue >= lo && nullValue <= hi
         const ticks = x.ticks(Math.max(2, Math.round(width / 80)))
         /** An interval's ends in px, open where it runs past the domain. */
