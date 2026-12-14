@@ -1,7 +1,7 @@
 ---
 import { Tabs } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
-import { RoutedTabs } from '../controls/Routed.tsx'
+import { ComparedTabs, RoutedTabs } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Tabs']
@@ -55,7 +55,7 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, className; links (href, label, current?, linkProps) with variant (primary or secondary), or panels (value, label, panel) with defaultValue, or value and onChange"
+  props="label, className; links (href, label, current?, linkProps) with variant (primary or secondary), or panels (value, label, panel, detail?, progress?) with defaultValue, or value and onChange, and checked with onCheckedChange and checkLabel"
 >
   <Fragment slot="variants">
     <Example id="links" title="Link mode: an unframed bar of links, the page below changing">
@@ -74,6 +74,13 @@ const many = Array.from({ length: 9 }, (_, i) => ({
       <p class="note">
         Arrows, Home and End move and choose; Tab moves into the panel. The
         address never changes.
+      </p>
+    </Example>
+    <Example id="rich" title="Panel mode, each tab with a value line, a progress line and a checkbox for comparing">
+      <ComparedTabs client:load />
+      <p class="note">
+        The checkbox shows on a tab's hover or focus and stays while checked;
+        Tab reaches it after the tablist, and checking it never chooses its tab.
       </p>
     </Example>
     <Example id="router" title="Link mode with a router">

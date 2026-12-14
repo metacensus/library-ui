@@ -27,6 +27,8 @@ type KeyControlProps = {
   children?: ReactNode
   /** On the fixed control, to place it elsewhere. */
   className?: string
+  /** On the pill, whose text names the key's state. */
+  id?: string
 }
 
 const EXPLAINED = {
@@ -53,6 +55,7 @@ export function KeyControl({
   linkLabel = 'How signing works',
   children = <p>{EXPLAINED[state]}</p>,
   className,
+  id,
 }: KeyControlProps) {
   usePressableStyle()
   const [open, setOpen] = useState(false)
@@ -61,7 +64,7 @@ export function KeyControl({
     <div className={cn('mc-key-control', className)} data-state={state}>
       <PreviewTrigger isOpen={open} onOpenChange={setOpen}>
         <Pressable onPress={() => setOpen(true)}>
-          <button type="button" className="mc-key-control-trigger">
+          <button type="button" id={id} className="mc-key-control-trigger">
             <KeyIcon />
             <span className="mc-key-control-label">
               {state === 'ready' ? readyLabel : unsetLabel}
