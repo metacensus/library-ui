@@ -2017,26 +2017,39 @@
   .mc-drawer[data-entering] {
     animation: mc-drawer-in var(--mc-duration) var(--mc-ease-out);
   }
+  /* The exit plays its own keyframes forward, so it eases out as the enter
+     does; reversed, an ease-out curve would run as an ease-in. */
   .mc-drawer[data-exiting] {
-    animation: mc-drawer-in var(--mc-duration-exit) ease-in reverse;
+    animation: mc-drawer-out var(--mc-duration-exit) var(--mc-ease-out) forwards;
   }
   .mc-drawer-overlay[data-entering] {
     animation: mc-fade-in var(--mc-duration) var(--mc-ease-out);
   }
   .mc-drawer-overlay[data-exiting] {
-    animation: mc-fade-in var(--mc-duration-exit) ease-in reverse;
+    animation: mc-fade-out var(--mc-duration-exit) var(--mc-ease-out) forwards;
   }
   /* Reduced motion: the panel fades in place, and the scrim keeps its fade. */
-  :root.still .mc-drawer:is([data-entering], [data-exiting]) {
+  :root.still .mc-drawer[data-entering] {
     animation-name: mc-appear;
   }
+  :root.still .mc-drawer[data-exiting] {
+    animation-name: mc-vanish;
+  }
   @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-drawer:is([data-entering], [data-exiting]) {
+    :root:not(.full) .mc-drawer[data-entering] {
       animation-name: mc-appear;
+    }
+    :root:not(.full) .mc-drawer[data-exiting] {
+      animation-name: mc-vanish;
     }
   }
   @keyframes mc-appear {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes mc-vanish {
+    to {
       opacity: 0;
     }
   }
@@ -2045,8 +2058,18 @@
       translate: var(--mc-drawer-from);
     }
   }
+  @keyframes mc-drawer-out {
+    to {
+      translate: var(--mc-drawer-from);
+    }
+  }
   @keyframes mc-fade-in {
     from {
+      background-color: transparent;
+    }
+  }
+  @keyframes mc-fade-out {
+    to {
       background-color: transparent;
     }
   }
