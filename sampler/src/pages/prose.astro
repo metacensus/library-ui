@@ -1,0 +1,98 @@
+---
+import { Prose } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Prose']
+export const rule =
+  'Prose sets long-form text, a blog body, a report or rendered Markdown, to the type scale and a readable measure; a short label is a Chip and a boxed thing is a Card.'
+
+const sizes = ['compact', 'default', 'large'] as const
+const quoted = sizes.map((size) => `'${size}'`).join(' | ')
+
+// What a consumer's Markdown renderer returns.
+const rendered = `<h2>Findings</h2>
+<p>Doses were halved in <a href="#rendered">carriers</a>, with <code>n = 1,284</code> across <mark>three sites</mark>.</p>
+<table tabindex="0" aria-label="Findings by site">
+  <thead><tr><th>Site</th><th>Participants</th><th>Dose, mg per day</th><th>Notes</th><th>Follow-up, months</th></tr></thead>
+  <tbody>
+    <tr><td>North</td><td>412</td><td>40</td><td>Run in two waves, with the second wave's dose held</td><td>18</td></tr>
+    <tr><td>South</td><td>872</td><td>20</td><td>Single wave</td><td>24</td></tr>
+  </tbody>
+</table>`
+---
+
+<CataloguePage shows={shows} rule={rule} props={`as: 'div' | 'article' | 'section', size: ${quoted}, children`}>
+  <Fragment slot="variants">
+    {sizes.map((size) => (
+      <Example id={size} title={`Size ${size}`}>
+        <Prose size={size}>
+          <p>
+            A paragraph sets at the size's scale and holds its measure, so a
+            line stays readable however wide the page runs. A second sentence
+            gives the line room to wrap on a narrow screen.
+          </p>
+        </Prose>
+      </Example>
+    ))}
+    <Example id="body" title="Every element">
+      <Prose as="article">
+        <h2>The question</h2>
+        <p>
+          Body text with a <a href="#body">link</a>, <em>emphasis</em>,
+          <strong>strong text</strong>, <code>inline code</code>, a
+          <mark>highlight</mark> and a note<sup>1</sup>.
+        </p>
+        <h3>A list</h3>
+        <ul>
+          <li>One item</li>
+          <li>
+            Another, with a list inside it
+            <ol>
+              <li>First</li>
+              <li>Second</li>
+            </ol>
+          </li>
+        </ul>
+        <h4>A block of code</h4>
+        <pre><code>const dose = halve(base)</code></pre>
+        <hr />
+        <table>
+          <caption>Participants by site</caption>
+          <thead>
+            <tr><th scope="col">Site</th><th scope="col">Participants</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>North</td><td>412</td></tr>
+            <tr><td>South</td><td>872</td></tr>
+          </tbody>
+        </table>
+        <blockquote>
+          <p>A quotation set apart by a rule in the accent.</p>
+        </blockquote>
+      </Prose>
+    </Example>
+    <Example id="pull-quote" title="A pull quote">
+      <Prose>
+        <figure>
+          <blockquote>
+            <p>The measure is the one thing a reader never has to think about.</p>
+          </blockquote>
+          <figcaption>
+            <cite>A Reader</cite>, on long lines
+          </figcaption>
+        </figure>
+      </Prose>
+    </Example>
+    <Example id="class" title="The class alone">
+      <div class="mc-prose">
+        <p>An Astro page's element with <code>class="mc-prose"</code> reads the same, with no React.</p>
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="rendered" title="Rendered Markdown">
+      <Prose dangerouslySetInnerHTML={{ __html: rendered }} />
+    </Example>
+  </Fragment>
+</CataloguePage>
