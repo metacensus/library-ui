@@ -564,34 +564,37 @@ test('a second Dialog closes the first whole, though it holds a level', async ({
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     window.calls = []
-    const render = (second: boolean) =>
+    const render = (first: boolean, second: boolean) =>
       mount(
         h(
           'main',
           null,
           h(ui.Dialog, {
-            open: !second,
+            open: first,
             label: 'First',
             levels: [{ title: 'Deeper', content: 'Deep body' }],
             onBack: () => window.calls.push(['back']),
             onClose: () => {
               window.calls.push(['first'])
-              void render(true)
+              void render(false, second)
             },
           } as never),
           h(ui.Dialog, { open: second, label: 'Second', onClose() {} }),
         ),
       )
     ;(window as unknown as { open2: typeof render }).open2 = render
-    return render(false)
+    return render(true, false)
   })
   await expect(page.getByText('Deep body')).toBeVisible()
   await page.evaluate(() =>
-    (window as unknown as { open2: (b: boolean) => void }).open2(true),
+    (window as unknown as { open2: (a: boolean, b: boolean) => void }).open2(
+      true,
+      true,
+    ),
   )
   await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'First' })).toBeHidden()
   await expect
     .poll(() => page.evaluate(() => window.calls))
-    .not.toContainEqual(['back'])
+    .toEqual([['first']])
 })
