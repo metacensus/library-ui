@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Focusable } from 'react-aria-components/Focusable'
 import { Popover } from 'react-aria-components/Popover'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
@@ -5,6 +6,7 @@ import { StatusChip } from '../../status/StatusChip.js'
 import type { LinkProps } from '../../ground/link.js'
 import type { Tone } from '../../ground/tone.js'
 import { panel } from '../../input/app/panel.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type EntityRefProps = {
@@ -31,6 +33,7 @@ export function EntityRef({
   linkProps,
 }: EntityRefProps) {
   usePressableStyle()
+  const overlay = useOverlayState('popover')
   const link = (
     <a {...linkProps} href={href}>
       <span className="mc-entity-ref-kind">{`${kind}: `}</span>
@@ -39,9 +42,12 @@ export function EntityRef({
   )
   if (!facts.length && !status) return link
   return (
-    <PreviewTrigger>
+    <PreviewTrigger {...overlay}>
       <Focusable>{link}</Focusable>
-      <Popover {...panel({ className: 'mc-entity-ref-preview' })}>
+      <Popover
+        {...panel({ surface: true, className: 'mc-entity-ref-preview' })}
+        style={{ zIndex: undefined, '--trigger-width': '0px' } as CSSProperties}
+      >
         <p className="mc-entity-ref-preview-kind">{kind}</p>
         <p className="mc-entity-ref-preview-name">{children}</p>
         {facts.map((fact, i) => (
