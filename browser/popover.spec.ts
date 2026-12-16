@@ -113,12 +113,10 @@ test('Escape and a press outside close it and return focus', async ({
   await expect(trigger(page)).toBeFocused()
 })
 
-test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
+test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edges of a 320px viewport, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
-  // Narrower than the viewport, so the end can line up.
-  await page.addStyleTag({ content: '.probe { width: 12rem }' })
   const open = async (props: Mount) => {
     await mount(page, props)
     await trigger(page).click()
@@ -144,6 +142,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
       expect(gap).toBeGreaterThanOrEqual(11.5)
   }
 
+  // Room for the 320px floor beside the trigger's end.
+  await page.setViewportSize({ width: 640, height: 480 })
   const end = await open({
     align: 'end',
     place: { position: 'fixed', top: '40px', right: '24px' },
@@ -151,8 +151,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
   expect(
     Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
   ).toBeLessThanOrEqual(1)
-  clear(end.panel)
   await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 320, height: 480 })
 
   const edge = await open({
     align: 'end',
@@ -165,6 +165,10 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
   expect(low.panel.y + low.panel.height).toBeLessThanOrEqual(low.opener.y)
   clear(low.panel)
 })
+
+/** Waits for the fade, which axe would read as low contrast. */
+const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().length === 0)
 
 /** Sets each scheme on the page and runs axe in it, less the rules `skip`. */
 const axe = async (page: Page, skip: string[] = []) => {
@@ -186,10 +190,12 @@ test('axe passes closed and open, in light and dark', async ({ page }) => {
   await axe(page)
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
+  await settled(page)
   // `region` flags React Aria's `display: contents` portal wrapper, which
   // holds the open dialog at the end of the body, outside the page's
-  // landmarks, while the page behind it is inert. The closed run checks it.
-  await axe(page, ['region'])
+  // landmarks, while the page behind it is inert, and `landmark-one-main`
+  // finds no main in the page it hides. The closed run checks both.
+  await axe(page, ['region', 'landmark-one-main'])
 })
 
 test('given `label`, the trigger shows it as a Tooltip on focus and hover, named by it alone, and opens the dialog', async ({
@@ -284,4 +290,80 @@ test('a full-width field and an edge-flush button keep their whole focus ring in
     dialog(page).getByRole('button', { name: 'Save' }),
   ])
     await expectRingInside(control, '.mc-popover')
+})
+
+/** The panel's computed width once open, at a viewport `width` wide. */
+const panelWidth = async (page: Page, width: number, wide?: boolean) => {
+  await page.setViewportSize({ width, height: 600 })
+  await mount(page)
+  if (wide) await page.addStyleTag({ content: '.probe { inline-size: 900px }' })
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  return (await page.locator('.mc-popover').boundingBox())!.width
+}
+
+test('its panel is at least 320px and at most 480px wide, and fits a narrower viewport', async ({
+  page,
+}) => {
+  expect(await panelWidth(page, 1024)).toBeGreaterThanOrEqual(319.5)
+  await page.goto('/')
+  expect(await panelWidth(page, 1024, true)).toBeLessThanOrEqual(480.5)
+  await page.goto('/')
+  expect(await panelWidth(page, 300)).toBeLessThanOrEqual(276.5)
+})
+
+for (const [name, reducedMotion, still, fade] of [
+  ['without reduced motion', 'no-preference', false, true],
+  ['under reduced motion', 'reduce', false, false],
+  ['under .still', 'no-preference', true, false],
+] as const) {
+  test(`its panel ${fade ? 'fades in over 120ms' : 'does not animate'} ${name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    if (still)
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    await mount(page)
+    await trigger(page).click()
+    const panel = page.locator('.mc-popover')
+    await expect(panel).toBeVisible()
+    const animated = await panel.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.transitionProperty, s.transitionDuration, s.transform]
+    })
+    if (fade) expect(animated).toEqual(['opacity', '0.12s', 'none'])
+    else expect(animated[1]).toBe('0s')
+  })
+
+  // A long duration holds the fade open, so its opacity is read mid-way; a
+  // panel with no transition property stays opaque whatever the duration.
+  test(`its panel is ${fade ? 'translucent while it fades in' : 'opaque on opening'} ${name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    if (still)
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    await page.addStyleTag({
+      content: '.mc-popover-surface { transition-duration: 10s }',
+    })
+    await mount(page)
+    await trigger(page).click()
+    const panel = page.locator('.mc-popover')
+    await expect(panel).toBeVisible()
+    const opacity = await panel.evaluate((el) =>
+      Number(getComputedStyle(el).opacity),
+    )
+    if (fade) expect(opacity).toBeLessThan(1)
+    else expect(opacity).toBe(1)
+  })
+}
+
+test('once it has entered, axe passes with the panel open in light and dark', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await settled(page)
+  await axe(page, ['region', 'landmark-one-main'])
 })

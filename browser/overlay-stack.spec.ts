@@ -171,6 +171,41 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(dialog(page)).toBeVisible()
     })
 
+    test('a ValueControl panel in a Drawer closes alone on Escape', async ({
+      page,
+    }) => {
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Page'),
+            h(
+              ui.Drawer,
+              {
+                open: true,
+                title: 'Person',
+                onClose: () => window.calls.push(['close']),
+              } as never,
+              h(ui.ValueControl, {
+                name: 'Scope',
+                value: 'Whole study',
+                children: h('p', null, 'Pick a scope.'),
+              }),
+            ),
+          ),
+        )
+      })
+      await page.locator('.mc-value-control-trigger').click()
+      await expect(page.locator('.mc-popover')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.mc-popover')).toBeHidden()
+      expect(await page.evaluate(() => window.calls.length)).toBe(0)
+      await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
+    })
+
     test('a Popover or Menu replaces an open Float', async ({ page }) => {
       await page.evaluate(() => {
         const { ui, h, mount } = window.harness

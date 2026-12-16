@@ -90,7 +90,7 @@ export function Menu<K extends string>({
       {layer}
       <Popover
         ref={raise}
-        {...panel(trigger)}
+        {...panel({ ...trigger, surface: true })}
         UNSTABLE_portalContainer={portal}
       >
         <AriaMenu
