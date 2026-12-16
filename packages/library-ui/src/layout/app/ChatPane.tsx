@@ -176,9 +176,12 @@ export function ChatPane({
           className="mc-chat-thread"
           onScroll={(e) => {
             const el = e.currentTarget
-            offset.current = el.scrollTop
+            // Only a scroll up leaves the foot: a follow's scroll event can
+            // land after the thread has shrunk, short of its new foot.
             following.current =
-              el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
+              el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR ||
+              (following.current && el.scrollTop >= offset.current)
+            offset.current = el.scrollTop
           }}
         >
           {children}
