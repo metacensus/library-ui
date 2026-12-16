@@ -1,10 +1,4 @@
-import type { ReactNode } from 'react'
-import {
-  Dialog,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from 'react-aria-components/Modal'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
 import type { Naming } from './Dialog.js'
@@ -13,8 +7,8 @@ import { useOverlay } from '../../ground/app/overlay.js'
 
 type DrawerProps = Naming & {
   open: boolean
-  /** Called when the drawer closes by Escape, the close control or a press
-   *  on the backdrop; not when `open` goes false. */
+  /** Called when the drawer closes by Escape or the close control; not when
+   *  `open` goes false. */
   onClose: () => void
   /** The edge it slides in from. */
   side?: 'start' | 'end'
@@ -24,9 +18,10 @@ type DrawerProps = Naming & {
   children?: ReactNode
 }
 
-/** A modal panel against the start or end edge, full height. `open` is the
- *  parent's truth, as on Dialog. React Aria contains focus, hides the page and
- *  returns focus to the opener; it renders nothing until hydrated. */
+/** A non-modal panel against the start or end edge, full height, 480px wide at
+ *  most. The page behind stays interactive and readable. `open` is the
+ *  parent's truth, as on Dialog. Focus moves to the close control on open and
+ *  returns to what held it when the drawer closes. */
 export function Drawer({
   open,
   onClose,
@@ -39,28 +34,39 @@ export function Drawer({
 }: DrawerProps) {
   usePressableStyle()
   useOverlay('drawer', open, { close: onClose })
+  const titleId = useId()
+  const close = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement
+    close.current?.focus({ preventScroll: true })
+    return () => {
+      if (
+        opener instanceof HTMLElement &&
+        document.activeElement === document.body
+      )
+        opener.focus({ preventScroll: true })
+    }
+  }, [open])
+  if (!open) return null
   return (
-    <ModalOverlay
-      isOpen={open}
-      onOpenChange={(o) => o || onClose()}
-      isDismissable
-      className="mc-drawer-overlay"
+    <section
+      role="dialog"
+      aria-label={label}
+      aria-labelledby={title === undefined ? undefined : titleId}
+      className={cn('mc-drawer', `mc-drawer-${side}`, className)}
     >
-      <Modal className={cn('mc-drawer', `mc-drawer-${side}`, className)}>
-        <Dialog className="mc-drawer-dialog" aria-label={label}>
-          <div className="mc-dialog-header">
-            {title !== undefined && (
-              <Heading slot="title" level={2} className="mc-dialog-title">
-                {title}
-              </Heading>
-            )}
-            <Button variant="secondary" autoFocus onClick={onClose}>
-              {closeLabel}
-            </Button>
-          </div>
-          <div className="mc-dialog-body">{children}</div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <div className="mc-dialog-header">
+        {title !== undefined && (
+          <h2 id={titleId} className="mc-dialog-title">
+            {title}
+          </h2>
+        )}
+        <Button ref={close} variant="secondary" onClick={onClose}>
+          {closeLabel}
+        </Button>
+      </div>
+      <div className="mc-dialog-body">{children}</div>
+    </section>
   )
 }

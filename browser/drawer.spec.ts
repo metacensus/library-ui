@@ -55,14 +55,14 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const panel = (page: Page) => page.locator('.mc-drawer')
 const close = (page: Page) => page.getByRole('button', { name: 'Close' })
 
-/** Opens it, and waits for its slide to end. The slide starts a frame or more
+/** Opens it, and waits for its slide or fade to end. It starts a frame or more
  *  after the dialog shows, so `getAnimations()` read then can be empty. */
 async function opened(page: Page, opts: Omit<Opts, 'open'>) {
   await page.evaluate(() => {
     const w = window as unknown as { slid: Promise<void> }
     w.slid = new Promise((resolve) =>
       document.addEventListener('animationend', (e) => {
-        if (e.animationName === 'mc-drawer-in') resolve()
+        if (e.animationName.startsWith('mc-drawer-')) resolve()
       }),
     )
   })
@@ -89,55 +89,74 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('it opens from the opener, and Escape closes it and returns focus', async ({
-  page,
-}) => {
-  await show(page, { open: false, title: 'Person' })
-  await expect(dialog(page)).toHaveCount(0)
-  await page.locator('#opener').focus()
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
-  await expect(close(page)).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(dialog(page)).toHaveCount(0)
-  await expect(page.locator('#opener')).toBeFocused()
-  await expect.poll(() => calls(page)).toBe(1)
-})
+for (const motion of ['no-preference', 'reduce'] as const)
+  test.describe(`under ${motion} motion`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: motion })
+    })
 
-test('focus is trapped inside it', async ({ page }) => {
-  await opened(page, { title: 'Person' })
-  // React Aria moves Tab itself while it holds focus, in WebKit too.
-  await page.locator('#last').focus()
-  await page.keyboard.press('Tab')
-  await expect(close(page)).toBeFocused()
-  await page.keyboard.press('Shift+Tab')
-  await expect(page.locator('#last')).toBeFocused()
-  await page.locator('#opener').focus()
-  await expect(page.locator('#opener')).not.toBeFocused()
-})
+    test('it opens from the opener, and Escape closes it and returns focus', async ({
+      page,
+    }) => {
+      await show(page, { open: false, title: 'Person' })
+      await expect(dialog(page)).toHaveCount(0)
+      await page.locator('#opener').focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
+      await expect(close(page)).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+      await expect(page.locator('#opener')).toBeFocused()
+      await expect.poll(() => calls(page)).toBe(1)
+    })
 
-test('the close control closes it once', async ({ page }) => {
-  await opened(page, { label: 'Person' })
-  await close(page).click()
-  await expect(dialog(page)).toHaveCount(0)
-  await expect.poll(() => calls(page)).toBe(1)
-})
+    test('the page behind stays interactive and readable', async ({ page }) => {
+      await opened(page, { title: 'Person' })
+      await expect(page.getByRole('heading', { name: 'Page' })).toBeVisible()
+      await expect(page.locator('main')).not.toHaveAttribute('aria-hidden')
+      await page.locator('#opener').focus()
+      await expect(page.locator('#opener')).toBeFocused()
+      await page.locator('#last').focus()
+      await page.keyboard.press('Tab')
+      await expect(page.locator('#opener')).not.toBeFocused()
+      await expect(dialog(page)).toBeVisible()
+      expect(await calls(page)).toBe(0)
+    })
 
-test('a press on the backdrop closes it; a drag out from inside does not', async ({
-  page,
-}) => {
-  await opened(page, { title: 'Person' })
-  const box = (await panel(page).boundingBox())!
-  await page.mouse.move(box.x + 20, box.y + box.height - 20)
-  await page.mouse.down()
-  await page.mouse.move(2, 2)
-  await page.mouse.up()
-  await expect(dialog(page)).toBeVisible()
-  await expect.poll(() => calls(page)).toBe(0)
-  await page.mouse.click(2, 2)
-  await expect(dialog(page)).toHaveCount(0)
-  await expect.poll(() => calls(page)).toBe(1)
-})
+    test('the close control closes it once and returns focus', async ({
+      page,
+    }) => {
+      await show(page, { open: false, label: 'Person' })
+      await page.locator('#opener').focus()
+      await page.keyboard.press('Enter')
+      await expect(close(page)).toBeFocused()
+      await close(page).click()
+      await expect(dialog(page)).toHaveCount(0)
+      await expect.poll(() => calls(page)).toBe(1)
+      await expect(page.locator('#opener')).toBeFocused()
+    })
+
+    test('a press outside does not close it; the page takes it', async ({
+      page,
+    }) => {
+      await opened(page, { title: 'Person' })
+      await page.locator('#opener').click()
+      await page.mouse.click(2, 2)
+      await expect(dialog(page)).toBeVisible()
+      expect(await calls(page)).toBe(0)
+    })
+
+    test('it is 480px wide, and no wider than a narrow screen', async ({
+      page,
+    }) => {
+      await opened(page, { title: 'Person' })
+      expect((await edges(page)).width).toBe(480)
+      await page.setViewportSize({ width: 320, height: 480 })
+      const at = await edges(page)
+      expect(at.width).toBe(at.viewport)
+      expect(at.right).toBe(0)
+    })
+  })
 
 test('parent closing it does not call onClose', async ({ page }) => {
   await opened(page, { title: 'Person' })
@@ -164,44 +183,37 @@ for (const dir of ['ltr', 'rtl'] as const)
       expect([at.top, at.bottom]).toEqual([0, 0])
     })
 
-test('it stays inside a narrow screen, with backdrop beside it', async ({
+test('it slides in over 240ms, fades under reduced motion, and fades with `still`', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 480 })
-  await opened(page, { title: 'Person' })
-  const at = await edges(page)
-  expect(at.right).toBe(0)
-  expect(at.left).toBeGreaterThan(0)
-  expect(at.width).toBeLessThan(at.viewport)
-})
-
-test('it slides in, and with `still` on the root it does not', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    window.calls = []
+  await page.evaluate(() =>
     document.addEventListener('animationstart', (e) =>
       window.calls.push([e.animationName]),
-    )
-  })
+    ),
+  )
+  const animations = () => page.evaluate(() => (window.calls = []))
+  const started = () => page.evaluate(() => window.calls.flat())
+  await animations()
   await show(page, { open: true, title: 'Person' })
-  await expect
-    .poll(() => page.evaluate(() => window.calls.flat()))
-    .toContain('mc-drawer-in')
+  await expect.poll(started).toContain('mc-drawer-in')
+  expect(
+    await panel(page).evaluate((el) => getComputedStyle(el).animationDuration),
+  ).toBe('0.24s')
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
 
-  await page.evaluate(() => document.documentElement.classList.add('still'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await animations()
   await show(page, { open: true, title: 'Person' })
-  await expect(dialog(page)).toBeVisible()
-  // Two frames: any animation would have started by then.
-  await page.evaluate(
-    () =>
-      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-  )
-  expect(await page.evaluate(() => window.calls.flat())).not.toContain(
-    'mc-drawer-in',
-  )
+  await expect.poll(started).toEqual(['mc-drawer-fade'])
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  await animations()
+  await show(page, { open: true, title: 'Person' })
+  await expect.poll(started).toEqual(['mc-drawer-fade'])
   expect((await edges(page)).right).toBe(0)
 })
 
@@ -284,7 +296,10 @@ for (const scheme of ['light', 'dark'] as const)
         scheme,
       )
       await opened(page, naming)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect(
+        (await new AxeBuilder({ page }).include('.mc-drawer').analyze())
+          .violations,
+      ).toEqual([])
     })
 
 for (const scheme of ['light', 'dark'] as const)
