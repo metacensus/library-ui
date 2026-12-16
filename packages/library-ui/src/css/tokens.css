@@ -90,7 +90,7 @@
   --mc-alert-ink: light-dark(var(--mc-red-bold), var(--mc-red-mid));
   --mc-alert-border: var(--mc-red-bold);
   --mc-signal: var(--mc-red-mid); /* one per surface */
-  --mc-scrim: color-mix(in srgb, var(--mc-night) 60%, transparent);
+  --mc-scrim: color-mix(in srgb, var(--mc-night) 40%, transparent);
   /* Floats: the fill, edge and shadow of every overlay. */
   --mc-float-fill: light-dark(
     var(--mc-white),
