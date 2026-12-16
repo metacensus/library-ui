@@ -4,7 +4,7 @@ import { IntervalMark, PointMark, ReferenceLine } from '../marks.js'
 import { scaleLinear, scaleLog, type Scale } from '../scales.js'
 import { ChartFrame, ChartMark } from './ChartFrame.js'
 
-/** A study, or the pooled estimate: an estimate, its 95% interval and, for a study, its weight. */
+/** A study, or the pooled estimate: an estimate, its interval and, for a study, its weight. */
 export type ForestRow = {
   key: string
   label: string
@@ -22,6 +22,8 @@ export type ForestPlotProps = {
   studies: readonly ForestRow[]
   pooled?: ForestRow & { prediction?: readonly [number, number] }
   scale?: 'log' | 'linear'
+  /** The intervals' confidence level, as a percentage: 95 names them "95% CI". Unset, they are named "interval", claiming no level. */
+  level?: number
   /** The reference line. */
   nullValue?: number
   /** Shared with a second plot, from `forestDomain`: it holds the null and every interval. A point outside it is not drawn, and the null line is drawn only inside it. */
@@ -86,6 +88,10 @@ const percent = (value: number) =>
 const interval = (low: number, high: number) =>
   `${fixed(low)} to ${fixed(high)}`
 
+/** What the intervals are called: "95% CI" at a level, else "interval". */
+const intervalName = (level?: number) =>
+  level === undefined ? 'interval' : `${level}% CI`
+
 /** One row of the plot: a study, an empty row for a key with none, or the pooled estimate. */
 type Line = { key: string; label: string; row?: ForestRow; pooled?: true }
 
@@ -93,11 +99,12 @@ type Line = { key: string; label: string; row?: ForestRow; pooled?: true }
 function said(
   { label, row, pooled }: Line,
   measure: string,
+  named: string,
   prediction?: readonly [number, number],
 ) {
   if (!row) return `${label}: left out`
   return [
-    `${label}: ${measure} ${fixed(row.estimate)}, 95% CI ${interval(row.low, row.high)}`,
+    `${label}: ${measure} ${fixed(row.estimate)}, ${named} ${interval(row.low, row.high)}`,
     row.weight === undefined ? '' : `weight ${percent(row.weight)}`,
     pooled && prediction
       ? `prediction interval ${interval(...prediction)}`
@@ -114,6 +121,7 @@ export function ForestPlot({
   studies,
   pooled,
   scale = 'log',
+  level,
   nullValue = nullOf(scale),
   domain,
   order,
@@ -121,6 +129,7 @@ export function ForestPlot({
   initialWidth,
 }: ForestPlotProps) {
   const clip = `forest-${useId().replace(/:/g, '')}`
+  const named = intervalName(level)
   const prediction = pooled?.prediction
   const [lo, hi] =
     domain ??
@@ -171,14 +180,14 @@ export function ForestPlot({
       margin={{ top: TOP, right: RIGHT, bottom: BOTTOM, left: LEFT }}
       initialWidth={initialWidth}
       minPlotWidth={MIN_PLOT}
-      marks={lines.map((line) => said(line, measure, prediction))}
+      marks={lines.map((line) => said(line, measure, named, prediction))}
       table={
         <table>
           <thead>
             <tr>
               <th scope="col">Study</th>
               <th scope="col">{measure}</th>
-              <th scope="col">95% CI</th>
+              <th scope="col">{level === undefined ? 'Interval' : named}</th>
               {showWeight && <th scope="col">Weight</th>}
             </tr>
           </thead>
@@ -266,7 +275,7 @@ export function ForestPlot({
                 Study
               </text>
               <text x={width + 8} y={-10}>
-                {measure} (95% CI)
+                {measure} ({named})
               </text>
               {showWeight && (
                 <text x={width + RIGHT - 4} y={-10} textAnchor="end">
