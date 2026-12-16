@@ -416,7 +416,11 @@ for (const scheme of ['light', 'dark'] as const)
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
-    const axe = async () =>
+    const axe = async () => {
+      // Axe reads colours through opacity: let the Drawer's entrance end.
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((a) => a.finished)),
+      )
       expect(
         (
           await new AxeBuilder({ page })
@@ -425,6 +429,7 @@ for (const scheme of ['light', 'dark'] as const)
             .analyze()
         ).violations,
       ).toEqual([])
+    }
     await show(page)
     await axe()
     await note(page, 1).click()

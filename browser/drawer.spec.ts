@@ -130,6 +130,9 @@ for (const motion of ['no-preference', 'reduce'] as const)
       await page.locator('#opener').focus()
       await page.keyboard.press('Enter')
       await expect(close(page)).toBeFocused()
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((a) => a.finished)),
+      )
       await close(page).click()
       await expect(dialog(page)).toHaveCount(0)
       await expect.poll(() => calls(page)).toBe(1)
