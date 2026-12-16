@@ -15,7 +15,7 @@ import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createElement as h, Fragment } from 'react'
 import { compile } from 'tailwindcss'
-// Loaded before the guards below: ContributorCard's portal imports react-dom and
+// Loaded before the guards below: the Popover's portal imports react-dom and
 // the composite controls import React Aria, and both probe for `window` as they
 // load, not as they render.
 import 'react-dom'
