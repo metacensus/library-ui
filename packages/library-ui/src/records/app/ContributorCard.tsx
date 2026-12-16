@@ -158,7 +158,7 @@ export function ContributorCard({
       {card()}
       {/* A transformed ancestor, such as a marquee, would hold a fixed card
           inside it; the portal sets it against the viewport. */}
-      {floating && createPortal(card({ ...rect, zIndex: 50 }), document.body)}
+      {floating && createPortal(card({ ...rect }), document.body)}
     </div>
   )
 }

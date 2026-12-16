@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode, type Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import {
   ComboBox,
   Input,
@@ -13,6 +13,7 @@ import { cn } from '../../ground/cn.js'
 import { useControl, useLabelId } from '../form.js'
 import { panel } from './panel.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useLayer } from '../../ground/app/layer.js'
 
 export type ComboboxSection<T> = { title: string; items: readonly T[] }
 
@@ -76,24 +77,7 @@ export function Combobox<T, K extends string = string>({
   usePressableStyle()
   const control = useControl(props)
   const labelId = useLabelId()
-  // Inside a modal <dialog> the list portals into a layer in it, so it shows
-  // in the top layer; React Aria places it from that layer's offset parent.
-  const [inDialog, setInDialog] = useState(false)
-  const [layer, setLayer] = useState<HTMLDivElement | null>(null)
-  const place = useCallback(
-    (combobox: HTMLDivElement | null) =>
-      setInDialog(Boolean(combobox?.closest('dialog'))),
-    [],
-  )
-  const raise = useCallback(
-    (panel: HTMLElement | null) => {
-      if (!layer) return
-      const shown = layer.matches(':popover-open')
-      if (panel && !shown) layer.showPopover()
-      else if (!panel && shown) layer.hidePopover()
-    },
-    [layer],
-  )
+  const { locate, raise, portal, layer } = useLayer()
   const all = sections ? sections.flatMap((s) => s.items) : items
   const option = (item: T) => (
     <ListBoxItem
@@ -113,7 +97,7 @@ export function Combobox<T, K extends string = string>({
   )
   return (
     <ComboBox
-      ref={place}
+      ref={locate}
       id={control.id}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-label'] ? undefined : labelId}
@@ -156,7 +140,7 @@ export function Combobox<T, K extends string = string>({
       <Popover
         ref={raise}
         {...panel({ className: 'mc-combobox-panel' })}
-        UNSTABLE_portalContainer={layer ?? undefined}
+        UNSTABLE_portalContainer={portal}
       >
         <ListBox
           className="mc-combobox-list"
@@ -176,9 +160,7 @@ export function Combobox<T, K extends string = string>({
             : items.map(option)}
         </ListBox>
       </Popover>
-      {inDialog && (
-        <div ref={setLayer} popover="manual" className="mc-combobox-layer" />
-      )}
+      {layer}
     </ComboBox>
   )
 }

@@ -209,7 +209,7 @@ React Aria is ES modules free of side effects, so a bundler ships it only to a p
 
 Two checks fail one, both run by `make check`: the lint in `eslint.config.js`, and the sampler's page sweep in `browser/sampler.spec.ts`, which also catches an `.astro` file and what a library sets at runtime. A React Aria field takes `validationBehavior="aria"` where it validates nothing, because native validation sets `title=""` on its input.
 
-A control whose panel renders only when open, `Menu` and `Popover`, renders its trigger alone on the server, and the trigger does nothing until it hydrates. Content a reader without JS must reach belongs in a collapsible `Card`, which opens with none. Their panel sits at `z-index: 50`, appended after a drawer opened before it, so it paints above one; a native `Dialog` holds its content in the browser's top layer, above any z-index, so a `Menu`, `Popover` or `Tooltip` inside a `Dialog` is not supported. An `IconButton` there, as `SearchInput`'s clear, keeps its name, and its tooltip shows behind the `Dialog`, unseen.
+A control whose panel renders only when open, `Menu` and `Popover`, renders its trigger alone on the server, and the trigger does nothing until it hydrates. Content a reader without JS must reach belongs in a collapsible `Card`, which opens with none. Layers stack by the roles `--mc-layer-page`, `-drawer`, `-popover`, `-focus` and `-tooltip`, bottom to top: a panel paints above a drawer, and a tooltip above a panel. A native `Dialog` holds its content in the browser's top layer, above any z-index, so a `Menu`, `Popover` or `Tooltip` opened inside one portals into an empty popover in it and keeps that order there.
 
 To add one, import React Aria by component (`react-aria-components/Menu`), so that the server loads only that control's part of React Aria. Style its states from the native element's pseudo-classes where it renders one, since those hold before hydration; otherwise style them from React Aria's `data-*` attributes (`[data-focus-visible]`, `[data-selected]`).
 
@@ -403,6 +403,10 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 - `--mc-float-shadow`: a tight layer for the edge and a wide one for the lift, deeper in dark
 
 `--mc-radius` and `--mc-shadow` are the public site's values. The guidelines state no shape yet; the pending shape decision settles them. No element reads `--mc-shadow`: it stays for consumers, and every overlay casts `--mc-float-shadow`.
+
+### Layers
+
+`--mc-layer-page` (0), `-drawer` (100), `-popover` (200), `-focus` (300) and `-tooltip` (400) order the overlays, bottom to top. The header, section and sticky bars and the floating controls sit between the page and the drawer, and the toast region one step above the drawer. An overlay of your own takes a role as its `z-index`.
 
 ## Upgrading
 

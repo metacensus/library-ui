@@ -1,10 +1,16 @@
-import { cloneElement, type HTMLAttributes, type ReactElement } from 'react'
+import {
+  cloneElement,
+  type HTMLAttributes,
+  type ReactElement,
+  type Ref,
+} from 'react'
 import {
   Focusable,
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components/Tooltip'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useLayer } from '../../ground/app/layer.js'
 
 type TooltipProps = {
   label: string
@@ -18,7 +24,11 @@ type TooltipProps = {
  *  words shown are hidden from assistive technology. */
 export function Tooltip({ label, children }: TooltipProps) {
   usePressableStyle()
-  const child = children as ReactElement<HTMLAttributes<Element>, string>
+  const { locate, raise, portal, layer } = useLayer()
+  const child = children as ReactElement<
+    HTMLAttributes<Element> & { ref?: Ref<Element> },
+    string
+  >
   return (
     <TooltipTrigger delay={500}>
       <Focusable>
@@ -26,11 +36,21 @@ export function Tooltip({ label, children }: TooltipProps) {
           cloneElement(child, {
             'aria-label': label,
             'aria-describedby': '',
+            ref: (el: Element | null) => {
+              locate(el)
+              const own = child.props.ref
+              if (typeof own === 'function') own(el)
+              else if (own) own.current = el
+            },
           }) as typeof child
         }
       </Focusable>
+      {layer}
       <AriaTooltip
+        ref={raise}
         className="mc-tooltip"
+        style={{ zIndex: undefined }}
+        UNSTABLE_portalContainer={portal}
         offset={6}
         render={(props) => <div {...props} aria-hidden="true" />}
       >

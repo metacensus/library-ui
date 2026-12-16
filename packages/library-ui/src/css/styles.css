@@ -797,9 +797,10 @@
     color: var(--mc-ink-on-fill);
   }
 
-  /* Tooltip: a name portalled to the end of the body, where React Aria sets
-     it above every layer, over its trigger or under it where there is no room. */
+  /* Tooltip: a name portalled to the end of the body, at the topmost layer,
+     over its trigger or under it where there is no room. */
   .mc-tooltip {
+    z-index: var(--mc-layer-tooltip);
     max-inline-size: 16rem;
     padding: 0.25rem 0.5rem;
     border: 1px solid var(--mc-float-line);
@@ -886,7 +887,7 @@
     position: fixed;
     inset-block-end: 1rem;
     inset-inline-end: 1rem;
-    z-index: 50;
+    z-index: calc(var(--mc-layer-drawer) + 1);
     inline-size: min(24rem, calc(100vw - 2rem));
   }
   .mc-toasts-said {
@@ -2140,7 +2141,7 @@
   .mc-drawer-overlay {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--mc-layer-drawer);
   }
   .mc-drawer {
     position: fixed;
@@ -2700,9 +2701,10 @@
   .mc-combobox-panel {
     width: var(--trigger-width);
   }
-  /* In a Dialog, the panel sits in an empty popover at the viewport's corner,
-     in the top layer, and React Aria places it from there. */
-  .mc-combobox-layer[popover] {
+  /* In a Dialog, a Popover, Menu, Combobox list or Tooltip sits in an empty
+     popover at the viewport's corner, in the top layer, and React Aria places
+     it from there. */
+  .mc-layer[popover] {
     inset: 0 auto auto 0;
     inline-size: 0;
     block-size: 0;
@@ -3339,10 +3341,10 @@
   }
 
   /* Menu and Popover: a panel portalled to the end of the body, at the
-     drawer's layer, so one opened inside a drawer paints above it. React Aria
-     places it and caps its height; it scrolls inside. */
+     popover layer, above a drawer; inside a Dialog, into its own layer. React
+     Aria places it and caps its height; it scrolls inside. */
   .mc-popover {
-    z-index: 50;
+    z-index: var(--mc-layer-popover);
     box-sizing: border-box;
     overflow: auto;
     border: 1px solid var(--mc-float-line);
@@ -3890,6 +3892,7 @@
   }
   .mc-contributor-floating {
     position: fixed;
+    z-index: var(--mc-layer-popover);
     min-height: 12rem;
     border-color: var(--mc-float-line);
     background: var(--mc-float-fill);
