@@ -209,13 +209,13 @@ test('a section is a group named by its title', async ({ page }) => {
   await expect(share.getByRole('menuitem')).toHaveCount(2)
 })
 
-test('the panel opens at the end of the body, at the drawer’s layer', async ({
+test('the panel opens at the end of the body, at the popover layer', async ({
   page,
 }) => {
   await mount(page)
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
-  await expect(panel).toHaveCSS('z-index', '50')
+  await expect(panel).toHaveCSS('z-index', '200')
   expect(
     await panel.evaluate((el) =>
       Boolean(

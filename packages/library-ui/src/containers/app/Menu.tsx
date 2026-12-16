@@ -13,6 +13,7 @@ import { Tooltip } from '../../input/app/Tooltip.js'
 import { panel, type Align } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useLayer } from '../../ground/app/layer.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
 export type TriggerProps = {
@@ -40,10 +41,12 @@ type MenuProps<K extends string> = TriggerProps & {
 /** The trigger's button, shared with Popover. */
 export const triggerButton = (
   { trigger, label, variant = 'secondary' }: TriggerProps,
+  locate: (opener: Element | null) => void,
   haspopup?: 'dialog',
 ) => {
   const button = (
     <Button
+      ref={locate}
       className={cn('mc-button', `mc-button-${variant}`)}
       aria-haspopup={haspopup}
     >
@@ -74,14 +77,20 @@ export function Menu<K extends string>({
   ...trigger
 }: MenuProps<K>) {
   usePressableStyle()
+  const { locate, raise, portal, layer } = useLayer()
   const enabled = items
     .flatMap((i) => ('items' in i ? i.items : [i]))
     .filter((i) => !i.disabled)
     .map((i) => i.id)
   return (
     <MenuTrigger>
-      {triggerButton(trigger)}
-      <Popover {...panel(trigger)}>
+      {triggerButton(trigger, locate)}
+      {layer}
+      <Popover
+        ref={raise}
+        {...panel(trigger)}
+        UNSTABLE_portalContainer={portal}
+      >
         <AriaMenu
           className="mc-menu"
           onAction={(id) => onAction?.(id as K)}

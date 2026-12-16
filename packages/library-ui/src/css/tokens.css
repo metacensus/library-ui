@@ -170,6 +170,15 @@
         color-mix(in srgb, var(--mc-night) 30%, transparent),
         color-mix(in srgb, black 75%, transparent)
       );
+
+  /* Layers, bottom to top: the page, whose bars and floats sit a few steps
+     above it, a drawer, a popover, focus mode, a tooltip. Inside a Dialog the browser's top layer holds the
+     popovers and tooltips, which keep this order there by when they open. */
+  --mc-layer-page: 0;
+  --mc-layer-drawer: 100;
+  --mc-layer-popover: 200;
+  --mc-layer-focus: 300;
+  --mc-layer-tooltip: 400;
 }
 
 .dark {
