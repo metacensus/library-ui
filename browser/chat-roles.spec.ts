@@ -8,12 +8,15 @@ const tokens = readFileSync(
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(scheme, () => {
-    test('the chat roles meet their contrast on the ground and the chat surface', async ({
-      page,
-    }) => {
+    test.beforeEach(async ({ page }) => {
       await page.setContent(
         `<!doctype html><html class="${scheme}"><style>${tokens}</style><body><p id="p">x</p></body></html>`,
       )
+    })
+
+    test('the chat roles meet their contrast on the ground and the chat surface', async ({
+      page,
+    }) => {
       const [ground, surface, ink, agent, onAgent, confirmed, code] =
         await drawn(page.locator('#p'), [
           'var(--mc-ground)',
@@ -47,14 +50,20 @@ for (const scheme of ['light', 'dark'] as const) {
     })
 
     test('the agent is not the action', async ({ page }) => {
-      await page.setContent(
-        `<!doctype html><html class="${scheme}"><style>${tokens}</style><body><p id="p">x</p></body></html>`,
-      )
       const [agent, action] = await drawn(page.locator('#p'), [
         'var(--mc-agent)',
         'var(--mc-action)',
       ])
+      // A proposed value must not read as a primary button.
       expect(contrast(agent!, action!)).toBeGreaterThanOrEqual(1.5)
+    })
+
+    test('the confirmed mark is not caution', async ({ page }) => {
+      const [confirmed, caution] = await drawn(page.locator('#p'), [
+        'var(--mc-confirmed)',
+        'var(--mc-tone-caution-ink)',
+      ])
+      expect(contrast(confirmed!, caution!)).toBeGreaterThanOrEqual(1.5)
     })
   })
 }

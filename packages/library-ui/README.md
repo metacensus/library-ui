@@ -335,7 +335,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-agent`              | purple, midway between bold and mid | purple mid into tint            |
 | `--mc-chat-surface`       | the agent at 4% into the ground     | the agent at 4% into the ground |
 | `--mc-ink-on-agent`       | white                               | night                           |
-| `--mc-confirmed`          | gold bold into night                | gold mid                        |
+| `--mc-confirmed`          | gold bold into night                | gold bold                       |
 | `--mc-code`               | series 1                            | series 1                        |
 | `--mc-ink-on-fill`        | white                               | white                           |
 | `--mc-fill-inverse-hover` | purple tint                         | purple tint                     |
@@ -352,7 +352,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-arrow-reversed`     | purple mid                          | purple mid                      |
 | `--mc-mark-halo`          | purple tint                         | purple tint                     |
 
-`--mc-ink-on-agent` is the ink on an `--mc-agent` fill, and `--mc-chat-surface` takes `--mc-ink`. `--mc-confirmed` is the member's mark: not caution, not series 3, and none of the three stands in for another.
+`--mc-ink-on-agent` is the ink on an `--mc-agent` fill, and `--mc-chat-surface` takes `--mc-ink`. `--mc-confirmed` marks only what the member confirmed: not caution, not series 3, and none of the three stands in for another.
 
 `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`. It is also the fill and ring of an `inverse` Button, whose ink is `--mc-action`. It is not for `--mc-signal`, which does not carry white text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral: one use per surface, never in the logo, headings, chrome or an action. On dark, `--mc-alert-ink` and `--mc-tint-red-ink` resolve to Coral too, but are not the signal.
 
