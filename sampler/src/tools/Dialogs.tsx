@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { Button, Dialog, Field, Input, Label } from '@metacensus/library-ui'
+import {
+  Button,
+  Dialog,
+  Field,
+  Input,
+  Label,
+  type DialogLevel,
+} from '@metacensus/library-ui'
 
 const CASES = [
   { name: 'title', props: { title: 'A titled dialog' } },
@@ -97,6 +104,44 @@ export function Edges() {
           <Input defaultValue="Jane Doe" />
         </Field>
         <Button onClick={() => setOpen(false)}>Save</Button>
+      </Dialog>
+    </div>
+  )
+}
+
+export function Levels() {
+  const [open, setOpen] = useState(false)
+  const [levels, setLevels] = useState<DialogLevel[]>([])
+  const push = (title: string) =>
+    setLevels((l) => [
+      ...l,
+      {
+        title,
+        content: (
+          <Button variant="secondary" onClick={() => push(`${title} detail`)}>
+            Go deeper
+          </Button>
+        ),
+      },
+    ])
+  return (
+    <div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <Dialog
+        title="Report"
+        open={open}
+        levels={levels}
+        onBack={(depth) => setLevels((l) => l.slice(0, depth))}
+        onClose={() => {
+          setOpen(false)
+          setLevels([])
+        }}
+      >
+        <Button variant="secondary" onClick={() => push('Note')}>
+          Open the note
+        </Button>
       </Dialog>
     </div>
   )

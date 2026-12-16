@@ -3641,6 +3641,15 @@ test('every list styles.css unmarks says it is a list', () => {
       ),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(
+        h(ui.Dialog, {
+          open: false,
+          title: 'A',
+          levels: [{ title: 'B', content: 'C' }],
+          onBack() {},
+          onClose() {},
+        }),
+      ),
+      renderToString(
         h(ui.Legend, {
           items: [{ label: 'A', series: 1, shape: 'circle' }],
         }),

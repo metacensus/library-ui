@@ -13,6 +13,9 @@ import { useOverlay } from '../../ground/app/overlay.js'
 export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
 
+/** A level of the trail below the root: its breadcrumb text and its content. */
+export type DialogLevel = { title: ReactNode; content: ReactNode }
+
 type DialogProps = Naming &
   Omit<
     DialogHTMLAttributes<HTMLDialogElement>,
@@ -32,12 +35,28 @@ type DialogProps = Naming &
     /** While a step runs: nothing the reader does closes it. `open` going false
      *  still does. */
     busy?: boolean
-  }
+    /** The breadcrumb's name for assistive technology. */
+    trailLabel?: string
+  } & (
+    | { levels?: undefined; onBack?: undefined }
+    | {
+        /** The levels pushed into the open dialog, shallowest first, below
+         *  the root (`children` under `title` or `label`). The deepest shows
+         *  and the shallower ones stay mounted, hidden; push by appending,
+         *  and clear the list when `open` goes false. */
+        levels: DialogLevel[]
+        /** Called with the number of levels to keep when a breadcrumb step or
+         *  Escape goes back: set `levels` to its first `depth`. */
+        onBack: (depth: number) => void
+      }
+  )
 
-/** A modal on the native `<dialog>`: the browser gives the inert background,
- *  Escape and the top layer, and this returns focus to the opener. `open` is
- *  the parent's truth: set it false in `onClose`. A `title` is the visible heading and names the dialog;
- *  without one, `label` does. */
+/** Focus mode, on the native `<dialog>`: the browser gives the inert
+ *  background and the top layer, the overlay stack Escape, and this returns
+ *  focus to the opener. `open` is the parent's truth: set it false in
+ *  `onClose`. A `title` is the visible heading and names the dialog; without
+ *  one, `label` does. With `levels` the header is a breadcrumb: deeper content
+ *  replaces the shallower, and the breadcrumb and Escape step back. */
 export function Dialog({
   open,
   onClose,
@@ -47,48 +66,82 @@ export function Dialog({
   closeControl = true,
   backdropClose = true,
   busy = false,
+  trailLabel = 'Breadcrumb',
+  levels,
+  onBack,
   className,
   children,
   ...props
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<Element | null>(null)
-  const closing = useRef(false)
+  const showing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
-  useOverlay('focus', open)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const depth = levels?.length ?? 0
+  const shown = useRef(depth)
+  useOverlay('focus', open, {
+    close: (replaced) => {
+      if (busy) return
+      if (depth > 0 && !replaced) onBack!(depth - 1)
+      else dismiss()
+    },
+  })
+
+  // A level swaps the content under focus, so focus moves to its heading,
+  // focusable only until it is left (a dialog opens on its first focusable),
+  // or, with no heading, to the first focusable of the content shown.
+  useEffect(() => {
+    const dialog = ref.current!
+    if (shown.current !== depth && dialog.open) {
+      const el = heading.current
+      if (el) {
+        el.tabIndex = -1
+        el.focus({ preventScroll: true })
+        el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
+          once: true,
+        })
+      } else
+        dialog
+          .querySelector<HTMLElement>(
+            '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
+          )
+          ?.focus({ preventScroll: true })
+    }
+    shown.current = depth
+  }, [depth])
 
   useEffect(() => {
     const dialog = ref.current!
     if (open && !dialog.open) {
       opener.current = document.activeElement
       dialog.showModal()
+      showing.current = true
     } else if (!open && dialog.open) {
-      // The close event this raises is the parent's own doing; `closed` skips it.
-      closing.current = true
       dialog.close()
+      settle(false)
     }
   }, [open])
 
-  // With focus out of the dialog (its focused control went `disabled` or was
-  // removed), no keydown reaches the handler below and Chromium ignores a
-  // repeated cancelled `cancel`; this bubble listener holds Escape there.
-  useEffect(() => {
-    if (!open || !busy) return
-    const hold = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') e.preventDefault()
-    }
-    document.addEventListener('keydown', hold)
-    return () => document.removeEventListener('keydown', hold)
-  }, [open, busy])
-
-  const closed = () => {
+  // Once per showing, as the dialog closes: focus goes back to the opener and,
+  // unless the parent closed it, `onClose` is called.
+  const settle = (byReader: boolean) => {
+    if (!showing.current) return
+    showing.current = false
     const back = opener.current
     opener.current = null
     if (back instanceof HTMLElement && back.isConnected)
       back.focus({ preventScroll: true })
-    if (closing.current) closing.current = false
-    else onClose()
+    if (byReader) onClose()
+  }
+
+  // Settled at once, not on the `close` event, which the browser raises as a
+  // later task, after the next key can land: a press reopening the dialog then
+  // finds `open` still true and opens nothing.
+  const dismiss = () => {
+    ref.current!.close()
+    settle(true)
   }
 
   // The backdrop is the dialog element itself, outside its box.
@@ -108,42 +161,73 @@ export function Dialog({
       {...props}
       ref={ref}
       className={cn('mc-dialog', className)}
-      aria-labelledby={title !== undefined ? headingId : undefined}
+      aria-labelledby={title !== undefined || depth > 0 ? headingId : undefined}
       aria-label={label}
       aria-busy={busy || undefined}
-      // Chromium ignores a second cancelled `cancel` when the reader has done
-      // nothing in between, so while busy Escape's default is stopped here, on
-      // the way up; the overlay stack has already given Escape to anything open
-      // above it, such as SearchInput's clear.
-      onKeyDown={(e) => {
-        props.onKeyDown?.(e)
-        if (busy && e.key === 'Escape') e.preventDefault()
-      }}
       onCancel={(e) => {
         props.onCancel?.(e)
-        if (busy) e.preventDefault()
+        if (busy || depth > 0) e.preventDefault()
+        if (!busy && depth > 0) onBack!(depth - 1)
       }}
-      onClose={closed}
+      // A close the browser makes itself; one raised by a close already
+      // settled, or arriving after the dialog reopened, finds nothing to do.
+      onClose={(e) => {
+        if (!e.currentTarget.open) settle(true)
+      }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
         if (backdropClose && !busy && pressedOutside.current && outside(e))
-          ref.current!.close()
+          dismiss()
         pressedOutside.current = false
       }}
     >
-      {(title !== undefined || closeControl) && (
+      {(title !== undefined || closeControl || depth > 0) && (
         <div className="mc-dialog-header">
-          {title !== undefined && (
-            <h2 id={headingId} className="mc-dialog-title">
-              {title}
-            </h2>
+          {depth > 0 ? (
+            <nav aria-label={trailLabel} className="mc-dialog-trail">
+              <ol role="list" className="mc-dialog-trail-list">
+                {[title ?? label, ...levels!.map((l) => l.title)].map(
+                  (crumb, i) => (
+                    <li key={i}>
+                      {i < depth ? (
+                        <button
+                          type="button"
+                          className="mc-dialog-crumb"
+                          aria-disabled={busy || undefined}
+                          onClick={() => {
+                            if (!busy) onBack!(i)
+                          }}
+                        >
+                          {crumb}
+                        </button>
+                      ) : (
+                        <h2
+                          ref={heading}
+                          id={headingId}
+                          aria-current="page"
+                          className="mc-dialog-title"
+                        >
+                          {crumb}
+                        </h2>
+                      )}
+                    </li>
+                  ),
+                )}
+              </ol>
+            </nav>
+          ) : (
+            title !== undefined && (
+              <h2 ref={heading} id={headingId} className="mc-dialog-title">
+                {title}
+              </h2>
+            )
           )}
           {closeControl && (
             <Button
               variant="secondary"
               aria-disabled={busy || undefined}
               onClick={() => {
-                if (!busy) ref.current!.close()
+                if (!busy) dismiss()
               }}
             >
               {closeLabel}
@@ -151,7 +235,11 @@ export function Dialog({
           )}
         </div>
       )}
-      <div className="mc-dialog-body">{children}</div>
+      {[children, ...(levels ?? []).map((l) => l.content)].map((body, i) => (
+        <div key={i} className="mc-dialog-body" hidden={i !== depth}>
+          {body}
+        </div>
+      ))}
     </dialog>
   )
 }

@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
+import { faded } from './rules/fade'
+
 export { sampler as baseURL } from './origins'
 
 /** Sets the fake server's switches once, before the app first asks it. */
@@ -94,6 +96,7 @@ export async function expectAccessible(page: Page) {
             get: () => null,
           })
     })
+  await faded(page)
   const size = page.viewportSize()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
