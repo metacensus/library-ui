@@ -10,7 +10,9 @@ export type OverlayKind = 'tooltip' | 'popover' | 'drawer' | 'focus' | 'field'
 type Entry = {
   kind: OverlayKind
   /** Absent where the overlay closes itself on Escape, as a native dialog. */
-  close?: () => void
+  /** `replaced` is true when another overlay of its kind opens, which closes
+   *  it whole rather than stepping it back. */
+  close?: (replaced?: boolean) => void
   trigger?: RefObject<HTMLElement | null>
 }
 
@@ -46,13 +48,16 @@ export function useOverlay(
     if (!open) return
     const entry: Entry = {
       kind,
-      close: closes ? () => latest.current.close?.() : undefined,
+      close: closes
+        ? (replaced) => latest.current.close?.(replaced)
+        : undefined,
       get trigger() {
         return latest.current.trigger
       },
     }
     if (one.has(kind))
-      for (const other of [...stack]) if (other.kind === kind) other.close?.()
+      for (const other of [...stack])
+        if (other.kind === kind) other.close?.(true)
     if (stack.length === 0) document.addEventListener('keydown', escape, true)
     stack.push(entry)
     return () => {

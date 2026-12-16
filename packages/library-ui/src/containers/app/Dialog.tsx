@@ -82,23 +82,32 @@ export function Dialog({
   const depth = levels?.length ?? 0
   const shown = useRef(depth)
   useOverlay('focus', open, {
-    close: () => {
+    close: (replaced) => {
       if (busy) return
-      if (depth > 0) onBack!(depth - 1)
+      if (depth > 0 && !replaced) onBack!(depth - 1)
       else ref.current!.close()
     },
   })
 
   // A level swaps the content under focus, so focus moves to its heading,
-  // focusable only until it is left: a dialog opens on its first focusable.
+  // focusable only until it is left (a dialog opens on its first focusable),
+  // or, with no heading, to the first focusable of the content shown.
   useEffect(() => {
-    const el = heading.current
-    if (shown.current !== depth && el) {
-      el.tabIndex = -1
-      el.focus({ preventScroll: true })
-      el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
-        once: true,
-      })
+    const dialog = ref.current!
+    if (shown.current !== depth && dialog.open) {
+      const el = heading.current
+      if (el) {
+        el.tabIndex = -1
+        el.focus({ preventScroll: true })
+        el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
+          once: true,
+        })
+      } else
+        dialog
+          .querySelector<HTMLElement>(
+            '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
+          )
+          ?.focus({ preventScroll: true })
     }
     shown.current = depth
   }, [depth])
@@ -114,18 +123,6 @@ export function Dialog({
       dialog.close()
     }
   }, [open])
-
-  // With focus out of the dialog (its focused control went `disabled` or was
-  // removed), no keydown reaches the handler below and Chromium ignores a
-  // repeated cancelled `cancel`; this bubble listener holds Escape there.
-  useEffect(() => {
-    if (!open || !busy) return
-    const hold = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') e.preventDefault()
-    }
-    document.addEventListener('keydown', hold)
-    return () => document.removeEventListener('keydown', hold)
-  }, [open, busy])
 
   const closed = () => {
     const back = opener.current
@@ -156,14 +153,6 @@ export function Dialog({
       aria-labelledby={title !== undefined || depth > 0 ? headingId : undefined}
       aria-label={label}
       aria-busy={busy || undefined}
-      // Chromium ignores a second cancelled `cancel` when the reader has done
-      // nothing in between, so while busy Escape's default is stopped here, on
-      // the way up; the overlay stack has already given Escape to anything open
-      // above it, such as SearchInput's clear.
-      onKeyDown={(e) => {
-        props.onKeyDown?.(e)
-        if (busy && e.key === 'Escape') e.preventDefault()
-      }}
       onCancel={(e) => {
         props.onCancel?.(e)
         if (busy || depth > 0) e.preventDefault()
@@ -213,12 +202,7 @@ export function Dialog({
             </nav>
           ) : (
             title !== undefined && (
-              <h2
-                ref={heading}
-                id={headingId}
-
-                className="mc-dialog-title"
-              >
+              <h2 ref={heading} id={headingId} className="mc-dialog-title">
                 {title}
               </h2>
             )
