@@ -22,7 +22,7 @@ export type ForestPlotProps = {
   studies: readonly ForestRow[]
   pooled?: ForestRow & { prediction?: readonly [number, number] }
   scale?: 'log' | 'linear'
-  /** The intervals' confidence level, as a percentage: 95 names them "95% CI". Unset, they are named "interval", claiming no level. */
+  /** The intervals' confidence level, in percent (95, not 0.95); unset, they read "interval". */
   level?: number
   /** The reference line. */
   nullValue?: number
@@ -88,10 +88,6 @@ const percent = (value: number) =>
 const interval = (low: number, high: number) =>
   `${fixed(low)} to ${fixed(high)}`
 
-/** What the intervals are called: "95% CI" at a level, else "interval". */
-const intervalName = (level?: number) =>
-  level === undefined ? 'interval' : `${level}% CI`
-
 /** One row of the plot: a study, an empty row for a key with none, or the pooled estimate. */
 type Line = { key: string; label: string; row?: ForestRow; pooled?: true }
 
@@ -129,7 +125,7 @@ export function ForestPlot({
   initialWidth,
 }: ForestPlotProps) {
   const clip = `forest-${useId().replace(/:/g, '')}`
-  const named = intervalName(level)
+  const named = level === undefined ? 'interval' : `${level}% CI`
   const prediction = pooled?.prediction
   const [lo, hi] =
     domain ??
@@ -187,7 +183,7 @@ export function ForestPlot({
             <tr>
               <th scope="col">Study</th>
               <th scope="col">{measure}</th>
-              <th scope="col">{level === undefined ? 'Interval' : named}</th>
+              <th scope="col">{named[0]!.toUpperCase() + named.slice(1)}</th>
               {showWeight && <th scope="col">Weight</th>}
             </tr>
           </thead>

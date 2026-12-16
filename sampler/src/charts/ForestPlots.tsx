@@ -73,7 +73,7 @@ export function Pair() {
   )
 }
 
-/** A linear scale: a difference in means, its reference line at 0, its intervals at no stated level. */
+/** A linear scale: a difference in means, its reference line at 0. */
 export function Linear() {
   return (
     <ForestPlot
