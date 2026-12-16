@@ -157,8 +157,6 @@ const own = (e: SyntheticEvent) => {
   if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
   if ((e.target as Element).closest(CONTROL)) e.stopPropagation()
 }
-/** A press or key on a control inside a cell is the control's: it does not
- *  open or select the row. */
 /** A header's panel, one popover in the overlay stack: a `Popover` or `Menu`
  *  in its body opens focus mode over it. */
 function HeaderPanel({ children }: { children: ReactNode }) {
@@ -170,6 +168,8 @@ function HeaderPanel({ children }: { children: ReactNode }) {
   )
 }
 
+/** A press or key on a control inside a cell is the control's: it does not
+ *  open or select the row. */
 function Own({ children }: { children: ReactNode }) {
   return (
     <span

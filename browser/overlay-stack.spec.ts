@@ -13,7 +13,7 @@ const mount = (page: Page, inside: 'card' | 'menu' | 'tooltip') =>
         card: h(
           ui.ContributorCard,
           { name: 'Ada Example', level: 2 },
-          h('p', null, 'A bio.'),
+          h('p', null, `A bio. ${'Long enough to be clamped. '.repeat(40)}`),
         ),
         menu: h(ui.Menu, {
           trigger: 'Actions',
@@ -62,7 +62,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       page,
     }) => {
       await mount(page, 'card')
-      const copy = page.locator('.mc-contributor-floating')
+      const copy = page.locator('.mc-contributor-panel')
       await page
         .getByRole('link', { name: 'Ada Example' })
         .or(page.getByRole('heading', { name: 'Ada Example' }))
@@ -113,19 +113,31 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.evaluate(() => {
         const { ui, h, mount } = window.harness
         const card = (name: string) =>
-          h(ui.ContributorCard, { name, level: 2 }, h('p', null, 'A bio.'))
+          h(
+            ui.ContributorCard,
+            { name, level: 2 },
+            h(
+              'p',
+              null,
+              `Bio of ${name}. ${'Long enough to be clamped. '.repeat(40)}`,
+            ),
+          )
         return mount(
           h(
             'main',
             null,
             h('h1', null, 'Page'),
-            card('Ada Example'),
-            card('Bea Example'),
+            h(
+              'div',
+              { style: { display: 'flex', gap: '16px' } },
+              card('Ada Example'),
+              card('Bea Example'),
+            ),
             h(ui.DisplayControls),
           ),
         )
       })
-      const copies = page.locator('.mc-contributor-floating')
+      const copies = page.locator('.mc-contributor-panel')
       await page
         .getByRole('heading', { name: 'Ada Example' })
         .hover({ force: true })
@@ -135,7 +147,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         .getByRole('heading', { name: 'Bea Example' })
         .hover({ force: true })
       await expect(copies).toHaveCount(1)
-      await expect(copies.getByText('Bea Example')).toBeVisible()
+      await expect(copies).toContainText('Bio of Bea Example.')
 
       await page.mouse.move(0, 0)
       await page.getByRole('button', { name: 'Display' }).click()
@@ -301,7 +313,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
 
     const nest = (
       page: Page,
-      inner: 'popover' | 'menu' | 'combobox' | 'card',
+      inner: 'popover' | 'menu' | 'combobox' | 'card' | 'ref' | 'value',
     ) =>
       page.evaluate((inner) => {
         const { ui, h, mount } = window.harness
@@ -323,10 +335,21 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
             itemLabel: (t) => t.id,
             onChange: (key) => window.calls.push(['change', key]),
           }),
+          ref: h(ui.EntityRef, {
+            href: '#task',
+            kind: 'Task',
+            facts: ['Assigned to Casey Sample 3'],
+            children: 'Wave 4 counts',
+          }),
+          value: h(ui.ValueControl, {
+            name: 'Scope',
+            value: 'Whole study',
+            children: h('p', null, 'Pick a scope.'),
+          }),
           card: h(
             ui.ContributorCard,
             { name: 'Ada Example', level: 2 },
-            h('p', null, 'A bio.'),
+            h('p', null, `A bio. ${'Long enough to be clamped. '.repeat(40)}`),
           ),
         }[inner]
         return mount(
@@ -408,9 +431,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page
         .getByRole('heading', { name: 'Ada Example' })
         .hover({ force: true })
-      const card = page.locator('.mc-contributor-floating')
+      const card = page.locator('.mc-contributor-panel')
       await expect(card).toHaveCount(1)
-      await expect(panel(page)).toBeVisible()
+      await expect(page.locator('.mc-popover-surface')).toHaveCount(2)
       await page.keyboard.press('Escape')
       await expect(card).toHaveCount(0)
       await expect(panel(page)).toBeVisible()
@@ -457,5 +480,67 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
       await expect(head).toBeFocused()
+    })
+
+    test('an EntityRef preview in a Popover stacks above it, and Escape closes the preview first', async ({
+      page,
+    }) => {
+      await nest(page, 'ref')
+      await outer(page).click()
+      await page.mouse.move(1, 1)
+      await page.locator('a[href="#task"]').hover()
+      const open = page.locator('.mc-popover-surface')
+      await expect(open).toHaveCount(2)
+      await expect(page.locator('.mc-entity-ref-preview')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+    })
+
+    test('a ValueControl panel in a Popover stacks above it, and Escape closes the panel first', async ({
+      page,
+    }) => {
+      await nest(page, 'value')
+      await outer(page).click()
+      await page.locator('.mc-value-control-trigger').click()
+      const open = page.locator('.mc-popover-surface')
+      await expect(open).toHaveCount(2)
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+    })
+
+    test('a DataTable header panel in a Popover is above it in the stack: Escape closes the panel alone', async ({
+      page,
+    }) => {
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        const rows = [{ id: 1, name: 'Wave 1', country: 'Chile' }]
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Data'),
+            h(ui.Popover, {
+              trigger: 'Outer',
+              children: h(ui.DataTable<(typeof rows)[number]>, {
+                label: 'Surveys',
+                rows,
+                rowKey: (r) => r.id,
+                columns: [{ key: 'country', header: 'Country', facet: true }],
+              }),
+            }),
+          ),
+        )
+      })
+      await page.getByRole('button', { name: 'Outer' }).click()
+      const head = page.getByRole('button', { name: 'Country' })
+      await head.click()
+      await expect(page.getByRole('dialog', { name: 'Country' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'Country' })).toBeHidden()
+      await expect(page.getByRole('dialog', { name: 'Outer' })).toBeVisible()
     })
   })

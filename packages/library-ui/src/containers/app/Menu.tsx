@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { Button } from 'react-aria-components/Button'
 import {
   Header,
@@ -78,16 +78,18 @@ export function FocusTrigger({
   const scope = useOverlayScope()!
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const button = (
+    <Button
+      className={cn('mc-button', `mc-button-${variant}`)}
+      aria-haspopup="dialog"
+      onPress={() => setOpen(true)}
+    >
+      {trigger}
+    </Button>
+  )
   return (
     <>
-      <Button
-        className={cn('mc-button', `mc-button-${variant}`)}
-        aria-haspopup="dialog"
-        aria-label={label}
-        onPress={() => setOpen(true)}
-      >
-        {trigger}
-      </Button>
+      {label ? <Tooltip label={label}>{button}</Tooltip> : button}
       <Dialog open={open} onClose={close} title={label ?? trigger}>
         {/* An action closes the focus mode, not the panel's trigger. */}
         <RootMenuTriggerStateContext value={null}>
@@ -164,8 +166,7 @@ function list<K extends string>(
 function Floating<K extends string>(props: MenuProps<K>) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
-  const id = useId()
-  const overlay = useOverlayState('popover', id)
+  const overlay = useOverlayState('popover')
   return (
     <MenuTrigger {...overlay}>
       {triggerButton(props, locate)}
@@ -175,9 +176,7 @@ function Floating<K extends string>(props: MenuProps<K>) {
         {...panel({ ...props, surface: true })}
         UNSTABLE_portalContainer={portal}
       >
-        <OverlayScope value={{ id, kind: 'popover' }}>
-          {list(props)}
-        </OverlayScope>
+        {list(props)}
       </Popover>
     </MenuTrigger>
   )

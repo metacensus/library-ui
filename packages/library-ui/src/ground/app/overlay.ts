@@ -27,8 +27,8 @@ type Entry = {
   trigger?: RefObject<HTMLElement | null>
 }
 
-/** The overlay an element sits in: `popover` for a panel that opens from a
- *  trigger, and `focus` for the focus mode a nested one opens instead. A
+/** The overlay an element sits in: `popover` for a `Popover` or a `DataTable`
+ *  header's panel, and `focus` for the focus mode a nested one opens instead. A
  *  `Popover` or `Menu` in a `popover` scope opens focus mode; any other
  *  overlay opened in a scope stacks above it. */
 type Scope = { id: string; kind: 'popover' | 'focus' } | null
