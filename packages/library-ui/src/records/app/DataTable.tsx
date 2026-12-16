@@ -30,6 +30,7 @@ import { SegmentedControl } from '../../input/SegmentedControl.js'
 import { SearchInput } from '../../input/app/SearchInput.js'
 import { EmptyState, LoadingState } from '../../status/states.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { OverlayScope, useOverlayState } from '../../ground/app/overlay.js'
 
 type Value = string | number
 
@@ -156,6 +157,17 @@ const own = (e: SyntheticEvent) => {
   if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
   if ((e.target as Element).closest(CONTROL)) e.stopPropagation()
 }
+/** A header's panel, one popover in the overlay stack: a `Popover` or `Menu`
+ *  in its body opens focus mode over it. */
+function HeaderPanel({ children }: { children: ReactNode }) {
+  const id = useId()
+  return (
+    <DialogTrigger {...useOverlayState('popover', id)}>
+      <OverlayScope value={{ id, kind: 'popover' }}>{children}</OverlayScope>
+    </DialogTrigger>
+  )
+}
+
 /** A press or key on a control inside a cell is the control's: it does not
  *  open or select the row. */
 function Own({ children }: { children: ReactNode }) {
@@ -581,7 +593,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                 allowsSorting={c.sortable}
               >
                 {filters(c) || c.description ? (
-                  <DialogTrigger>
+                  <HeaderPanel>
                     <AriaButton
                       className="mc-data-table-head"
                       aria-haspopup="dialog"
@@ -601,10 +613,15 @@ export function DataTable<R>(props: DataTableProps<R>) {
                         <span className="mc-data-table-said">, filtered</span>
                       )}
                     </AriaButton>
-                    <Popover {...panel({ className: 'mc-data-table-panel' })}>
+                    <Popover
+                      {...panel({
+                        className: 'mc-data-table-panel',
+                        surface: true,
+                      })}
+                    >
                       <Dialog aria-label={c.header}>{() => body(c)}</Dialog>
                     </Popover>
-                  </DialogTrigger>
+                  </HeaderPanel>
                 ) : (
                   c.header
                 )}
