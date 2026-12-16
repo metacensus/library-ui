@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
-import { Dialog } from './Dialog.js'
+import { Modal } from './Dialog.js'
 
 type ConfirmDialogProps<L extends string> = {
   open: boolean
@@ -52,7 +52,8 @@ export function ConfirmDialog<L extends string = string>({
   }, [open])
 
   return (
-    <Dialog
+    <Modal
+      kind="confirm"
       open={open}
       onClose={onCancel}
       title={title}
@@ -72,6 +73,6 @@ export function ConfirmDialog<L extends string = string>({
           </Button>
         )}
       </div>
-    </Dialog>
+    </Modal>
   )
 }

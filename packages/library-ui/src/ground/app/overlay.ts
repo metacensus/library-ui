@@ -9,10 +9,12 @@ import {
 
 /** What an Escape can dismiss. A `tooltip`, `popover`, `drawer` and `focus`
  *  (a Dialog, whose deeper content is a breadcrumb level within it) is open one
- *  at a time. A `field` is what
+ *  at a time. A `confirm` (a ConfirmDialog) stacks above whatever is open,
+ *  a Dialog included, and closes none. A `field` is what
  *  Escape settles in place, such as a Combobox's list or a SearchInput's text,
  *  and stacks above what holds it. */
-export type OverlayKind = 'tooltip' | 'popover' | 'drawer' | 'focus' | 'field'
+export type OverlayKind =
+  'tooltip' | 'popover' | 'drawer' | 'focus' | 'confirm' | 'field'
 
 type Entry = {
   kind: OverlayKind
