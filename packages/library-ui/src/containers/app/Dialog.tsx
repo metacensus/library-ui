@@ -75,7 +75,7 @@ export function Dialog({
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<Element | null>(null)
-  const closing = useRef(false)
+  const showing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -85,7 +85,7 @@ export function Dialog({
     close: (replaced) => {
       if (busy) return
       if (depth > 0 && !replaced) onBack!(depth - 1)
-      else ref.current!.close()
+      else dismiss()
     },
   })
 
@@ -117,20 +117,31 @@ export function Dialog({
     if (open && !dialog.open) {
       opener.current = document.activeElement
       dialog.showModal()
+      showing.current = true
     } else if (!open && dialog.open) {
-      // The close event this raises is the parent's own doing; `closed` skips it.
-      closing.current = true
       dialog.close()
+      settle(false)
     }
   }, [open])
 
-  const closed = () => {
+  // Once per showing, as the dialog closes: focus goes back to the opener and,
+  // unless the parent closed it, `onClose` is called.
+  const settle = (byReader: boolean) => {
+    if (!showing.current) return
+    showing.current = false
     const back = opener.current
     opener.current = null
     if (back instanceof HTMLElement && back.isConnected)
       back.focus({ preventScroll: true })
-    if (closing.current) closing.current = false
-    else onClose()
+    if (byReader) onClose()
+  }
+
+  // Settled at once, not on the `close` event, which the browser raises as a
+  // later task, after the next key can land: a press reopening the dialog then
+  // finds `open` still true and opens nothing.
+  const dismiss = () => {
+    ref.current!.close()
+    settle(true)
   }
 
   // The backdrop is the dialog element itself, outside its box.
@@ -158,11 +169,15 @@ export function Dialog({
         if (busy || depth > 0) e.preventDefault()
         if (!busy && depth > 0) onBack!(depth - 1)
       }}
-      onClose={closed}
+      // A close the browser makes itself; one raised by a close already
+      // settled, or arriving after the dialog reopened, finds nothing to do.
+      onClose={(e) => {
+        if (!e.currentTarget.open) settle(true)
+      }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
         if (backdropClose && !busy && pressedOutside.current && outside(e))
-          ref.current!.close()
+          dismiss()
         pressedOutside.current = false
       }}
     >
@@ -212,7 +227,7 @@ export function Dialog({
               variant="secondary"
               aria-disabled={busy || undefined}
               onClick={() => {
-                if (!busy) ref.current!.close()
+                if (!busy) dismiss()
               }}
             >
               {closeLabel}

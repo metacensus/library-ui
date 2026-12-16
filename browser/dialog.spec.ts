@@ -77,6 +77,24 @@ test('it opens from the trigger, and Escape closes it and returns focus', async 
   await expect.poll(() => calls(page)).toBe(1)
 })
 
+test('a press reopening it before the close event of Escape arrives opens it', async ({
+  page,
+}) => {
+  await show(page, { open: true, title: 'Note' })
+  await expect(dialog(page)).toBeVisible()
+  // The native close event is queued as a task, so nothing here lets it run.
+  await page.evaluate(async () => {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await Promise.resolve()
+    document.querySelector<HTMLElement>('#opener')!.click()
+  })
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await expect(dialog(page)).toBeVisible()
+  expect(await calls(page)).toBe(1)
+})
+
 test('it stays centred when a reset zeroes dialog margins', async ({
   page,
 }) => {
