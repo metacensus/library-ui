@@ -5,30 +5,34 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['EstimateHeadline']
 export const rule =
-  'EstimateHeadline is the one estimate a page leads with, with its 95% interval; several estimates compared by field are a DataTable.'
+  'EstimateHeadline is the one estimate a page leads with, with its interval; several estimates compared by field are a DataTable.'
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="measure, estimate, low, high, size: large | small, digits, locale, as: p | h2 | h3"
+  props="measure, estimate, low, high, size: large | small, digits, level, locale, as: p | h2 | h3"
 >
   <Fragment slot="variants">
     <Example id="large" title="Large, 64px">
       <p class="note">The estimate is invented.</p>
-      <EstimateHeadline client:visible measure="RR" estimate={2.58} low={1.98} high={3.36} />
+      <EstimateHeadline client:idle measure="RR" estimate={2.58} low={1.98} high={3.36} level={95} />
+      <p class="note">Hydrated on idle, so figures below the fold are ready before they scroll into view and never drop to zero. Without a level the interval is said as "interval".</p>
     </Example>
     <Example id="small" title="Small, 32px">
-      <EstimateHeadline client:visible size="small" as="h3" measure="OR" estimate={0.74} low={0.61} high={0.9} />
+      <EstimateHeadline client:idle size="small" as="h3" measure="OR" estimate={0.74} low={0.61} high={0.9} />
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="negative" title="A negative bound">
+      <EstimateHeadline client:idle size="small" measure="MD" estimate={-0.6} low={-1} high={-0.2} />
+    </Example>
     <Example id="no-js" title="Without JavaScript">
       <EstimateHeadline measure="HR" estimate={1.4} low={1.1} high={1.78} digits={1} />
       <p class="note">With no directive it renders the final value and ships no JS.</p>
     </Example>
     <Example id="locale" title="In another locale">
-      <EstimateHeadline client:visible locale="de" size="small" measure="RR" estimate={2.58} low={1.98} high={3.36} />
+      <EstimateHeadline client:idle locale="de" size="small" measure="RR" estimate={2.58} low={1.98} high={3.36} />
     </Example>
   </Fragment>
 </CataloguePage>

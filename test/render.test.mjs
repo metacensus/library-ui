@@ -215,7 +215,7 @@ const STATIC = {
   },
   EstimateHeadline: {
     props: { measure: 'RR', estimate: 2.58, low: 1.98, high: 3.36 },
-    text: ['RR 2.58, 95% CI 1.98 to 3.36', 'RR 2.58 (1.98–3.36)'],
+    text: ['RR 2.58, interval 1.98 to 3.36', 'RR 2.58 (1.98–3.36)'],
   },
   Stepper: {
     props: { label: 'Progress', steps: ['Draft', 'Ship'], current: 1 },

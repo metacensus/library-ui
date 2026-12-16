@@ -2,16 +2,21 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const FINAL = 'RR 2.58 (1.98–3.36)'
-const SAID = 'RR 2.58, 95% CI 1.98 to 3.36'
+const SAID = 'RR 2.58, interval 1.98 to 3.36'
 
 /** An EstimateHeadline, `below` the fold or in view, and a bare second one. */
-const mount = async (page: Page, below = true, still?: 'stored') => {
+const mount = async (
+  page: Page,
+  below = true,
+  still?: 'stored',
+  script = true,
+) => {
   await page.goto('/')
   await page.evaluate(
-    ([below, still]) => {
+    ([below, still, script]) => {
       const { ui, h, mount } = window.harness
       if (still) localStorage.setItem('mc-motion', 'still')
-      new Function(ui.displayScript)()
+      if (script) new Function(ui.displayScript)()
       return mount(
         h(
           'main',
@@ -35,7 +40,7 @@ const mount = async (page: Page, below = true, still?: 'stored') => {
         ),
       )
     },
-    [below, still] as const,
+    [below, still, script] as const,
   )
 }
 
@@ -71,7 +76,7 @@ test('it is named by the final value in words, and the figures are hidden', asyn
   await expect(
     page.getByRole('heading', {
       level: 2,
-      name: 'OR 0.74, 95% CI 0.61 to 0.90',
+      name: 'OR 0.74, interval 0.61 to 0.90',
     }),
   ).toBeVisible()
 })
@@ -131,6 +136,51 @@ for (const [name, still, reducedMotion] of [
     await page.waitForTimeout(1200)
     expect(await seen(page)).toEqual([FINAL])
   })
+
+test('the OS reduced motion holds the count still without displayScript', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await mount(page, true, undefined, false)
+  expect(await shown(page)).toBe(FINAL)
+  await record(page)
+  await first(page).scrollIntoViewIfNeeded()
+  await page.waitForTimeout(1200)
+  expect(await seen(page)).toEqual([FINAL])
+})
+
+test('a level is named only when given', async ({ page }) => {
+  await mount(page, false)
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.EstimateHeadline, {
+        measure: 'RR',
+        estimate: 2.58,
+        low: 1.98,
+        high: 3.36,
+        level: 90,
+      }),
+    )
+  })
+  await expect(page.getByText('RR 2.58, 90% CI 1.98 to 3.36')).toHaveCount(1)
+})
+
+test('a negative bound reads with "to"', async ({ page }) => {
+  await mount(page, false)
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.EstimateHeadline, {
+        measure: 'MD',
+        estimate: -0.6,
+        low: -1,
+        high: -0.2,
+      }),
+    )
+  })
+  await expect.poll(() => shown(page)).toBe('MD -0.60 (-1.00 to -0.20)')
+})
 
 test('printed, it shows the final value and hides the counting figures', async ({
   page,
