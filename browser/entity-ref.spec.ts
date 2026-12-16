@@ -5,40 +5,55 @@ import { renderToString } from 'react-dom/server'
 import { EntityRef } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
+import { expectSurface, settled } from './rules/preview'
 
 const name = 'Check the toxicity table'
 const facts = ['Assigned to Casey Sample 3', 'Due in four days']
 const status = { tone: 'progress', label: 'In progress' } as const
 
-/** Mounts a task's EntityRef in a sentence, between two links. */
-const mount = (page: Page) =>
+/** Mounts a task's EntityRef in a sentence, between two links, in a Dialog or
+ *  a Drawer when `within` says. */
+const mount = (page: Page, within?: 'dialog' | 'drawer') =>
   page.evaluate(
-    ({ name, facts, status }) => {
+    ({ name, facts, status, within }) => {
       const { ui, h, mount } = window.harness
+      window.calls = []
+      const sentence = h(
+        'p',
+        null,
+        'Its counts wait on ',
+        h(ui.EntityRef, {
+          href: '#task',
+          kind: 'Task',
+          facts,
+          status,
+          children: name,
+        }),
+        '.',
+      )
+      const layer = within === 'dialog' ? ui.Dialog : ui.Drawer
       return mount(
         h(
           'main',
           null,
           h('h1', null, 'EntityRef'),
           h('a', { href: '#before' }, 'Before'),
-          h(
-            'p',
-            null,
-            'Its counts wait on ',
-            h(ui.EntityRef, {
-              href: '#task',
-              kind: 'Task',
-              facts,
-              status,
-              children: name,
-            }),
-            '.',
-          ),
+          within
+            ? h(
+                layer,
+                {
+                  open: true,
+                  title: 'Layer',
+                  onClose: () => window.calls.push(['close']),
+                } as never,
+                sentence,
+              )
+            : sentence,
           h('a', { href: '#after' }, 'After'),
         ),
       )
     },
-    { name, facts, status },
+    { name, facts, status, within },
   )
 
 const link = (page: Page) => page.locator('a[href="#task"]')
@@ -201,8 +216,77 @@ test('axe passes with the preview open, in light and dark', async ({
   await page.mouse.move(1, 1)
   await link(page).hover()
   await expect(preview(page)).toBeVisible()
+  await settled(page)
   await axe(page)
 })
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
+
+    test('its preview is on the Popover surface, at least 320px wide, and opens on hover and on focus', async ({
+      page,
+      browserName,
+    }) => {
+      await mount(page)
+      await page.mouse.move(1, 1)
+      await link(page).hover()
+      await expectSurface(preview(page), reducedMotion === 'no-preference')
+      await page.mouse.move(1, 1)
+      await expect(preview(page)).toBeHidden()
+      await page.getByRole('link', { name: 'Before' }).focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      await expectSurface(preview(page), reducedMotion === 'no-preference')
+    })
+
+    for (const within of ['dialog', 'drawer'] as const)
+      test(`Escape over a ${within} closes only the preview`, async ({
+        page,
+      }) => {
+        await mount(page, within)
+        await page.mouse.move(1, 1)
+        await link(page).hover()
+        await expect(preview(page)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(preview(page)).toBeHidden()
+        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+        expect(await page.evaluate(() => window.calls)).toEqual([])
+      })
+
+    test('opening a Popover closes the preview', async ({ page }) => {
+      await page.evaluate(
+        ({ name, facts }) => {
+          const { ui, h, mount } = window.harness
+          return mount(
+            h(
+              'main',
+              null,
+              h(
+                'p',
+                null,
+                h(ui.EntityRef, {
+                  href: '#task',
+                  kind: 'Task',
+                  facts,
+                  children: name,
+                }),
+              ),
+              h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+            ),
+          )
+        },
+        { name, facts },
+      )
+      await page.mouse.move(1, 1)
+      await link(page).hover()
+      await expect(preview(page)).toBeVisible()
+      // The preview covers the button, so the keyboard opens it.
+      await page.getByRole('button', { name: 'About' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+      await expect(preview(page)).toBeHidden()
+    })
+  })
 
 test('with neither facts nor status it is a plain link, and its linkProps reach the anchor', async ({
   page,

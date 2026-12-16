@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
@@ -6,6 +6,7 @@ import { panel } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 import type { LinkProps } from '../../ground/link.js'
 import { KeyIcon } from '../../glyphs/icons/KeyIcon.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 
 type KeyControlProps = {
@@ -58,12 +59,12 @@ export function KeyControl({
   id,
 }: KeyControlProps) {
   usePressableStyle()
-  const [open, setOpen] = useState(false)
+  const overlay = useOverlayState('popover')
   const titleId = useId()
   return (
     <div className={cn('mc-key-control', className)} data-state={state}>
-      <PreviewTrigger isOpen={open} onOpenChange={setOpen}>
-        <Pressable onPress={() => setOpen(true)}>
+      <PreviewTrigger {...overlay}>
+        <Pressable onPress={() => overlay.onOpenChange(true)}>
           <button type="button" id={id} className="mc-key-control-trigger">
             <KeyIcon />
             <span className="mc-key-control-label">
@@ -72,7 +73,11 @@ export function KeyControl({
           </button>
         </Pressable>
         <Popover
-          {...panel({ align: 'end', className: 'mc-key-control-panel' })}
+          {...panel({
+            align: 'end',
+            surface: true,
+            className: 'mc-key-control-panel',
+          })}
           placement="top end"
           aria-labelledby={titleId}
         >

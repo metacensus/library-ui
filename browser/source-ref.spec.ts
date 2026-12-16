@@ -5,6 +5,8 @@ import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
 
+import { expectSurface, settled } from './rules/preview'
+
 const sha = 'e'.repeat(64)
 const anchored = (id: string, exact: string): Place => {
   const anchor: PdfAnchor = {
@@ -47,38 +49,55 @@ const evidence: Evidence = {
   ],
 }
 
-/** Mounts a ref in a sentence between two links, `props` over its subject. */
-const mount = (page: Page, props: object = {}, width = '40rem') =>
+/** Mounts a ref in a sentence between two links, `props` over its subject, in
+ *  a Dialog or a Drawer when `within` says. */
+const mount = (
+  page: Page,
+  props: object = {},
+  width = '40rem',
+  within?: 'dialog' | 'drawer',
+) =>
   page.evaluate(
-    ({ evidence, props, width }) => {
+    ({ evidence, props, width, within }) => {
       const { ui, h, mount } = window.harness
       window.calls = []
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
+      const sentence = h(
+        'p',
+        null,
+        'The rate is ',
+        h(ui.SourceRef, {
+          evidence,
+          subject: 'three',
+          onOpen: (subject: string) => window.calls.push([subject]),
+          children: 'three times higher',
+          ...props,
+        }),
+        ' in carriers.',
+      )
       return mount(
         h(
           'main',
           { style: { width } },
           h('h1', null, 'SourceRef'),
           h('a', { href: '#before' }, 'Before'),
-          h(
-            'p',
-            null,
-            'The rate is ',
-            h(ui.SourceRef, {
-              evidence,
-              subject: 'three',
-              onOpen: (subject: string) => window.calls.push([subject]),
-              children: 'three times higher',
-              ...props,
-            }),
-            ' in carriers.',
-          ),
+          within
+            ? h(
+                within === 'dialog' ? ui.Dialog : ui.Drawer,
+                {
+                  open: true,
+                  title: 'Layer',
+                  onClose: () => window.calls.push(['close']),
+                } as never,
+                sentence,
+              )
+            : sentence,
           h('a', { href: '#after' }, 'After'),
         ),
       )
     },
-    { evidence, props, width },
+    { evidence, props, width, within },
   )
 
 const ref = (page: Page) => page.locator('.mc-source-ref')
@@ -313,7 +332,64 @@ for (const scheme of ['light', 'dark'] as const)
     await axe()
     await hover(page)
     await expect(preview(page)).toBeVisible()
+    await settled(page)
     await axe()
+  })
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
+
+    test('its preview is on the Popover surface, at least 320px wide, and opens on hover and on focus', async ({
+      page,
+      browserName,
+    }) => {
+      await mount(page)
+      await hover(page)
+      await expectSurface(preview(page), reducedMotion === 'no-preference')
+      await page.mouse.move(1, 1)
+      await expect(preview(page)).toBeHidden()
+      await page.getByRole('link', { name: 'Before' }).focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      await expectSurface(preview(page), reducedMotion === 'no-preference')
+    })
+
+    for (const within of ['dialog', 'drawer'] as const)
+      test(`Escape over a ${within} closes only the preview`, async ({
+        page,
+      }) => {
+        await mount(page, {}, '40rem', within)
+        await hover(page)
+        await expect(preview(page)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(preview(page)).toBeHidden()
+        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+        expect(await calls(page)).toEqual([])
+      })
+
+    test('opening a Popover closes the preview', async ({ page }) => {
+      await page.evaluate((evidence) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            h(ui.SourceRef, {
+              evidence,
+              subject: 'three',
+              onOpen: () => {},
+              children: 'three times higher',
+            }),
+            h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+          ),
+        )
+      }, evidence)
+      await hover(page)
+      await expect(preview(page)).toBeVisible()
+      await page.getByRole('button', { name: 'About' }).click()
+      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+      await expect(preview(page)).toBeHidden()
+    })
   })
 
 test.describe('under touch emulation', () => {

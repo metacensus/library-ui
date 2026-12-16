@@ -1,7 +1,6 @@
 import {
   useContext,
   useId,
-  useState,
   type ComponentProps,
   type ReactNode,
   type Ref,
@@ -10,6 +9,7 @@ import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
 import { panel } from '../../input/app/panel.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 import type { LinkProps } from '../../ground/link.js'
 import { Excerpt, type ExcerptWords } from '../Excerpt.js'
 import {
@@ -100,7 +100,7 @@ export function SourceRef({
   usePressableStyle()
   const layout = useContext(LayoutContext)
   const said = useId()
-  const [previewing, setPreviewing] = useState(false)
+  const overlay = useOverlayState('popover')
   const found = evidence.links
     .filter((link) => link.subject === subject)
     .flatMap(({ place: id }) => evidence.places.filter((p) => p.id === id))
@@ -148,12 +148,12 @@ export function SourceRef({
         summary,
         element,
       })
-    else setPreviewing(true)
+    else overlay.onOpenChange(true)
   }
 
   return (
     <>
-      <PreviewTrigger isOpen={previewing} onOpenChange={setPreviewing}>
+      <PreviewTrigger {...overlay}>
         <Pressable
           onPress={
             href === undefined
@@ -175,7 +175,9 @@ export function SourceRef({
             {shown}
           </Trigger>
         </Pressable>
-        <Popover {...panel({ className: 'mc-source-ref-preview' })}>
+        <Popover
+          {...panel({ surface: true, className: 'mc-source-ref-preview' })}
+        >
           <p className="mc-source-ref-summary">{summary}</p>
           {ranked.slice(0, PREVIEWED).map(({ place, resolution }) => (
             <Excerpt
