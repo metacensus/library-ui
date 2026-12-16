@@ -108,3 +108,17 @@ test('at 375 px a Header with the lockup alone keeps its wordmark', async ({
   expect(lockup.width).toBeGreaterThan(28)
   expect(box.width).toBeGreaterThanOrEqual(lockup.width - 0.5)
 })
+
+for (const beside of ['nav', 'actions'] as const) {
+  test(`at 375 px a Header with ${beside} shows the mark alone`, async ({
+    page,
+  }) => {
+    await page.evaluate((beside) => {
+      const { ui, h, mount } = window.harness
+      const content = h('a', { href: '/x' }, 'Link')
+      return mount(h(ui.Header, { [beside]: content }))
+    }, beside)
+    const home = (await page.locator('header .mc-header-home').boundingBox())!
+    expect(home.width).toBeLessThan(30)
+  })
+}
