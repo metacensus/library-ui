@@ -18,7 +18,7 @@ type TooltipProps = {
   children: ReactElement
 }
 
-/** Names an icon-only control by `label`, and shows the name above it 500 ms
+/** Names an icon-only control by `label`, and shows the name above it 400 ms
  *  after the pointer rests on it and at once on keyboard focus. The name is
  *  heard once, from `aria-label`: the trigger is described by nothing, and the
  *  words shown are hidden from assistive technology. */

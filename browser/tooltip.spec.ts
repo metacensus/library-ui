@@ -161,34 +161,50 @@ test('it is at most 240px wide', async ({ page }) => {
   await expect(tooltip(page)).toHaveCSS('max-width', '240px')
 })
 
-const motion = (page: Page) =>
-  tooltip(page).evaluate((el) => {
-    const { animationName, animationDuration } = getComputedStyle(el)
-    return { animationName, animationDuration }
+/** Shows the tooltip with its entrance delayed, which holds `data-entering`
+ *  (React Aria drops it at once for a paused animation), and reads the
+ *  keyframes it runs. */
+const entrance = async (page: Page) => {
+  await page.addStyleTag({
+    content: '.mc-tooltip { animation-delay: 30s !important }',
   })
-
-test('it rises 4px over 120 ms as it fades in', async ({ page }) => {
   await mount(page)
   await trigger(page).focus()
-  expect(await motion(page)).toEqual({
-    animationName: 'mc-tooltip-in',
-    animationDuration: '0.12s',
+  await expect(tooltip(page)).toHaveAttribute('data-entering')
+  return tooltip(page).evaluate((el) => {
+    const animation = el.getAnimations()[0]!
+    const effect = animation.effect as KeyframeEffect
+    return {
+      ms: effect.getTiming().duration,
+      keyframes: effect.getKeyframes().map((k) => ({
+        opacity: k.opacity,
+        transform: k.transform,
+      })),
+    }
   })
+}
+
+test('it rises 4px over 120 ms as it fades in', async ({ page }) => {
+  const { ms, keyframes } = await entrance(page)
+  expect(ms).toBe(120)
+  expect(keyframes[0]).toEqual({
+    opacity: '0',
+    transform: 'translateY(4px)',
+  })
+  expect(keyframes[1]?.transform).toBe('none')
 })
 
 test('it only fades under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await mount(page)
-  await trigger(page).focus()
-  expect(await motion(page)).toEqual({
-    animationName: 'mc-tooltip-fade',
-    animationDuration: '0.12s',
-  })
+  const { ms, keyframes } = await entrance(page)
+  expect(ms).toBe(120)
+  expect(keyframes[0]?.opacity).toBe('0')
+  expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
 })
 
 test('it only fades under the still class', async ({ page }) => {
   await page.evaluate(() => document.documentElement.classList.add('still'))
-  await mount(page)
-  await trigger(page).focus()
-  expect((await motion(page)).animationName).toBe('mc-tooltip-fade')
+  const { keyframes } = await entrance(page)
+  expect(keyframes[0]?.opacity).toBe('0')
+  expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
 })
