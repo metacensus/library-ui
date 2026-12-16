@@ -62,6 +62,15 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
                   `Act ${r.name}`,
                 ),
             },
+            {
+              key: 'pick',
+              header: 'Pick',
+              render: (r: { id: number; name: string }) =>
+                h(ui.Checkbox, {
+                  label: `Pick ${r.name}`,
+                  onChange: () => calls.push(['pick', r.id]),
+                }),
+            },
           ],
         },
       }
@@ -1369,7 +1378,7 @@ test('a row with detail expands and collapses from the keyboard, aria-expanded s
   await expect(
     band.locator(`[id="${(await wave.getAttribute('aria-controls'))!}"]`),
   ).toHaveText('Detail of Wave 2')
-  expect(await band.getAttribute('colspan')).toBe('7')
+  expect(await band.getAttribute('colspan')).toBe('8')
   await expect(status(page)).toHaveText('Rows 1–10 of 30')
   await page.keyboard.press('Space')
   await expect(wave).toHaveAttribute('aria-expanded', 'false')
@@ -1415,6 +1424,50 @@ test('a per-row action neither opens nor selects its row, by click, Enter and Sp
     ['act', 2],
   ])
 })
+
+test('a checkbox in a cell neither opens nor selects its row, by its box and by its label', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  const pick = grid(page).getByRole('checkbox', { name: 'Pick Wave 3' })
+  await pick.check()
+  await grid(page).getByText('Pick Wave 3').click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  expect(await calls(page)).toEqual([
+    ['pick', 2],
+    ['pick', 2],
+  ])
+})
+
+test('keyboard focus moves onto an open band and back, and Enter on it opens nothing', async ({
+  page,
+}) => {
+  await mount(page, {}, ['detail', 'open'])
+  await toggle(page, 'Wave 2').click()
+  const band = grid(page).getByRole('gridcell', { name: 'Detail of Wave 2' })
+  await page.keyboard.press('ArrowDown')
+  await expect(band).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowUp')
+  await expect(toggle(page, 'Wave 2')).toBeFocused()
+  await expect(grid(page)).toHaveAccessibleDescription(
+    /A row’s detail does not open\./,
+  )
+  expect((await calls(page)).filter(([name]) => name === 'open')).toEqual([])
+})
+
+for (const dir of ['ltr', 'rtl'] as const)
+  test(`the toggle's chevron points ${dir === 'rtl' ? 'left' : 'right'} in ${dir}, and down when open`, async ({
+    page,
+  }) => {
+    await page.evaluate((d) => (document.documentElement.dir = d), dir)
+    await mount(page, {}, ['detail'])
+    const icon = toggle(page, 'Wave 2').locator('.mc-icon')
+    const mirrored = () => icon.evaluate((e) => getComputedStyle(e).scale)
+    expect(await mirrored()).toBe(dir === 'rtl' ? '-1 1' : 'none')
+    await toggle(page, 'Wave 2').click()
+    await expect(icon).toHaveCSS('rotate', dir === 'rtl' ? '-90deg' : '90deg')
+  })
 
 test('expanded is controlled when given', async ({ page }) => {
   await mount(page, { expanded: [1] }, ['detail'])

@@ -146,12 +146,15 @@ const blank = (v: Value | undefined) => v === undefined || v === ''
 
 const SELECT = 'mc-select'
 const EXPAND = 'mc-expand'
-/** A band's row key, which no row key equals. */
-const bandKey = (key: Value) => `${key}\u0000detail`
+/** A band's row key, which no row key equals. It holds no character
+ *  `CSS.escape` rewrites, so React Aria finds it by `data-key`. */
+const bandKey = (key: Value) => `${key}\u00b7detail`
+/** What a press or key in a cell leaves to its own control. */
+const CONTROL =
+  'button, a[href], input, select, textarea, label, summary, [role=button], [role=link], [role=checkbox], [role=switch], [contenteditable]:not([contenteditable=false])'
 const own = (e: SyntheticEvent) => {
   if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
-  if ((e.target as Element).closest('button, a[href], input, select, textarea'))
-    e.stopPropagation()
+  if ((e.target as Element).closest(CONTROL)) e.stopPropagation()
 }
 /** A press or key on a control inside a cell is the control's: it does not
  *  open or select the row. */
@@ -526,6 +529,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
             {selectable
               ? 'Enter opens a row while none is selected.'
               : 'Enter opens a row.'}
+            {detail && ' A row’s detail does not open.'}
           </span>
         )}
         {shown.map(
