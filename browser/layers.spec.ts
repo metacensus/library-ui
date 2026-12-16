@@ -34,6 +34,11 @@ const mount = (page: Page, wrap: 'page' | 'dialog' | 'drawer') =>
           label: 'Adjust',
         }),
       }),
+      h(ui.Menu, {
+        key: 'm',
+        trigger: 'Actions',
+        items: [{ id: 'a', label: 'Archive' }],
+      }),
       h(ui.IconButton, {
         key: 'i',
         icon: h(ui.SlidersIcon),
@@ -128,6 +133,20 @@ test('Escape closes a popover in a Dialog and leaves the Dialog open, returning 
   const trigger = page.getByRole('button', { name: 'About' })
   await trigger.click()
   await expect(panel(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
+test('a menu opened inside a Dialog paints inside it, and Escape closes it and leaves the Dialog', async ({
+  page,
+}) => {
+  await mount(page, 'dialog')
+  const trigger = page.getByRole('button', { name: 'Actions' })
+  await trigger.click()
+  await expect(page.locator('dialog .mc-popover')).toBeVisible()
+  expect(await onTop(panel(page))).toBe(true)
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
   await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()

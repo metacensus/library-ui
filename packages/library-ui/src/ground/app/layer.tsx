@@ -14,10 +14,9 @@ export function useLayer(): {
 } {
   const [inDialog, setInDialog] = useState(false)
   const [node, setNode] = useState<HTMLDivElement | null>(null)
-  const locate = useCallback(
-    (opener: Element | null) => setInDialog(Boolean(opener?.closest('dialog'))),
-    [],
-  )
+  const locate = useCallback((opener: Element | null) => {
+    if (opener) setInDialog(Boolean(opener.closest('dialog')))
+  }, [])
   const raise = useCallback(
     (panel: HTMLElement | null) => {
       if (!node) return
