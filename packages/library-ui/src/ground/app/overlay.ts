@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
 
 /** What an Escape can dismiss. A `tooltip`, `popover`, `drawer` and `focus`
  *  (a Dialog, whose deeper content is a breadcrumb level within it) is open one
@@ -9,12 +16,25 @@ export type OverlayKind = 'tooltip' | 'popover' | 'drawer' | 'focus' | 'field'
 
 type Entry = {
   kind: OverlayKind
+  /** What a nested overlay names as its `Scope`. */
+  id?: string
+  /** The `id` of the overlay this one opened inside, which it leaves open. */
+  parent?: string
   /** Absent where the overlay closes itself on Escape, as a native dialog. */
   /** `replaced` is true when another overlay of its kind opens, which closes
    *  it whole rather than stepping it back. */
   close?: (replaced?: boolean) => void
   trigger?: RefObject<HTMLElement | null>
 }
+
+/** The overlay an element sits in: `popover` for a `Popover` or a `DataTable`
+ *  header's panel, and `focus` for the focus mode a nested one opens instead. A
+ *  `Popover` or `Menu` in a `popover` scope opens focus mode; any other
+ *  overlay opened in a scope stacks above it. */
+type Scope = { id: string; kind: 'popover' | 'focus' } | null
+const ScopeContext = createContext<Scope>(null)
+export const OverlayScope = ScopeContext.Provider
+export const useOverlayScope = () => useContext(ScopeContext)
 
 const stack: Entry[] = []
 const one = new Set<OverlayKind>(['tooltip', 'popover', 'drawer', 'focus'])
@@ -37,8 +57,9 @@ const escape = (e: KeyboardEvent) => {
 export function useOverlay(
   kind: OverlayKind,
   open: boolean,
-  { close, trigger }: Pick<Entry, 'close' | 'trigger'> = {},
+  { close, trigger, id }: Pick<Entry, 'close' | 'trigger' | 'id'> = {},
 ) {
+  const parent = useOverlayScope()?.id
   const latest = useRef({ close, trigger })
   useEffect(() => {
     latest.current = { close, trigger }
@@ -48,6 +69,8 @@ export function useOverlay(
     if (!open) return
     const entry: Entry = {
       kind,
+      id,
+      parent,
       close: closes
         ? (replaced) => latest.current.close?.(replaced)
         : undefined,
@@ -55,9 +78,14 @@ export function useOverlay(
         return latest.current.trigger
       },
     }
+    // Closing the overlay one sits in would take the one opening with it.
+    const within = new Set<string>()
+    for (let p = parent; p; p = stack.find((e) => e.id === p)?.parent)
+      within.add(p)
     if (one.has(kind))
       for (const other of [...stack])
-        if (other.kind === kind) other.close?.(true)
+        if (other.kind === kind && !(other.id && within.has(other.id)))
+          other.close?.(true)
     if (stack.length === 0) document.addEventListener('keydown', escape, true)
     stack.push(entry)
     return () => {
@@ -65,13 +93,13 @@ export function useOverlay(
       if (stack.length === 0)
         document.removeEventListener('keydown', escape, true)
     }
-  }, [kind, open, closes])
+  }, [kind, open, closes, id, parent])
 }
 
 /** The open state of a React Aria trigger, held in the stack: spread it on
  *  `DialogTrigger`, `MenuTrigger` or `TooltipTrigger`. */
-export function useOverlayState(kind: OverlayKind) {
+export function useOverlayState(kind: OverlayKind, id?: string) {
   const [isOpen, onOpenChange] = useState(false)
-  useOverlay(kind, isOpen, { close: () => onOpenChange(false) })
+  useOverlay(kind, isOpen, { close: () => onOpenChange(false), id })
   return { isOpen, onOpenChange }
 }

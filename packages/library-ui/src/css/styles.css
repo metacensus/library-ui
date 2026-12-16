@@ -2977,12 +2977,14 @@
     color: var(--mc-ink-accent);
     font-weight: 600;
   }
+  /* A header is as wide as its column, which the panel does not follow. */
+  .mc-popover-surface.mc-data-table-panel {
+    min-inline-size: min(320px, 100vw - 24px);
+  }
   .mc-data-table-panel [role='dialog'] {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    min-inline-size: 14rem;
-    max-inline-size: 22rem;
   }
   .mc-data-table-description {
     margin: 0;
