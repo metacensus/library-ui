@@ -14,6 +14,7 @@ import { panel, type Align } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
 export type TriggerProps = {
@@ -78,12 +79,13 @@ export function Menu<K extends string>({
 }: MenuProps<K>) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
+  const overlay = useOverlayState('popover')
   const enabled = items
     .flatMap((i) => ('items' in i ? i.items : [i]))
     .filter((i) => !i.disabled)
     .map((i) => i.id)
   return (
-    <MenuTrigger>
+    <MenuTrigger {...overlay}>
       {triggerButton(trigger, locate)}
       {layer}
       <Popover

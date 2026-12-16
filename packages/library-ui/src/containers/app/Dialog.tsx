@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
+import { useOverlay } from '../../ground/app/overlay.js'
 
 export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
@@ -55,6 +56,7 @@ export function Dialog({
   const closing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
+  useOverlay('focus', open)
 
   useEffect(() => {
     const dialog = ref.current!
@@ -70,8 +72,7 @@ export function Dialog({
 
   // With focus out of the dialog (its focused control went `disabled` or was
   // removed), no keydown reaches the handler below and Chromium ignores a
-  // repeated cancelled `cancel`; this bubble listener, which runs after React's
-  // root handlers so SearchInput clears first, holds Escape there.
+  // repeated cancelled `cancel`; this bubble listener holds Escape there.
   useEffect(() => {
     if (!open || !busy) return
     const hold = (e: KeyboardEvent) => {

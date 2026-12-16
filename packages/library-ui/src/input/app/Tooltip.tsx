@@ -11,6 +11,7 @@ import {
 } from 'react-aria-components/Tooltip'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 
 type TooltipProps = {
   label: string
@@ -25,12 +26,13 @@ type TooltipProps = {
 export function Tooltip({ label, children }: TooltipProps) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
+  const overlay = useOverlayState('tooltip')
   const child = children as ReactElement<
     HTMLAttributes<Element> & { ref?: Ref<Element> },
     string
   >
   return (
-    <TooltipTrigger delay={500}>
+    <TooltipTrigger delay={500} {...overlay}>
       <Focusable>
         {
           cloneElement(child, {

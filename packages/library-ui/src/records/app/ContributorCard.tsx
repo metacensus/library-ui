@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../../ground/cn.js'
+import { useOverlay } from '../../ground/app/overlay.js'
 import { PersonMark } from '../PersonMark.js'
 import {
   FlavorChip,
@@ -84,14 +85,7 @@ export function ContributorCard({
     }
   }, [floating])
 
-  // From mount, so an Escape that follows the hover at once is not lost.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDismissed(true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  useOverlay('popover', floating, { close: () => setDismissed(true) })
 
   const card = (style?: CSSProperties) => (
     <div

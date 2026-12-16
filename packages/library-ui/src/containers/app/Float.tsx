@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
+import { useOverlay } from '../../ground/app/overlay.js'
 
 /** A round icon button fixed to the viewport that grows into its panel when
  *  pressed. Pressing the button again, Escape, a press elsewhere or Tab out
  *  closes it; focus moves into the panel on open and back to the button on
- *  Escape or a second press. Where it sits, and its panel's width, are the
- *  caller's class. */
+ *  Escape, a second press or a press on nothing focusable. Where it sits, and
+ *  its panel's width, are the caller's class. */
 export function Float({
   className,
   label,
@@ -21,6 +22,10 @@ export function Float({
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const panelId = useId()
+  useOverlay('popover', open, {
+    close: () => setOpen(false),
+    trigger: button,
+  })
 
   useEffect(() => {
     if (!open) return
@@ -32,8 +37,28 @@ export function Float({
     first?.focus({ preventScroll: true })
     const close = (e: PointerEvent) => {
       // The button's parent is the whole float.
-      if (!button.current?.parentElement?.contains(e.target as Node))
-        setOpen(false)
+      if (button.current?.parentElement?.contains(e.target as Node)) return
+      setOpen(false)
+      // A press on nothing focusable leaves focus nowhere; one on a control
+      // leaves it where the engine puts it, which Safari does not name.
+      if (
+        !panel.current?.contains(document.activeElement) ||
+        (e.target as Element).closest?.(
+          'a[href], button, input, select, textarea, [tabindex]',
+        )
+      )
+        return
+      document.addEventListener(
+        'pointerup',
+        () => {
+          if (
+            !document.activeElement ||
+            document.activeElement === document.body
+          )
+            button.current?.focus({ preventScroll: true })
+        },
+        { once: true },
+      )
     }
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
@@ -48,11 +73,6 @@ export function Float({
       onBlur={(e) => {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
           setOpen(false)
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        button.current?.focus()
-        setOpen(false)
       }}
     >
       <button
