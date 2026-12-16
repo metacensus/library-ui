@@ -491,6 +491,31 @@
     display: block;
     block-size: 100%;
     background: var(--mc-line-accent);
+    --mc-run: 1;
+  }
+  /* A share is a <progress>, which draws its width without the inline style
+     that style-src 'self' refuses, and fills from the end the text starts at. */
+  progress.mc-tab-progress-fill {
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    border: 0;
+    background: none;
+  }
+  progress.mc-tab-progress-fill::-webkit-progress-bar {
+    background: none;
+  }
+  progress.mc-tab-progress-fill::-webkit-progress-value {
+    background: var(--mc-line-accent);
+  }
+  progress.mc-tab-progress-fill::-moz-progress-bar {
+    background: var(--mc-line-accent);
+  }
+  .mc-tab-progress-fill:dir(rtl) {
+    --mc-run: -1;
+  }
+  .mc-tab[data-selected] .mc-tab-progress {
+    background: none;
   }
   .mc-tab-progress-fill[data-running] {
     inline-size: 40%;
@@ -498,10 +523,10 @@
   }
   @keyframes mc-tab-run {
     from {
-      transform: translateX(-100%);
+      transform: translateX(calc(-100% * var(--mc-run)));
     }
     to {
-      transform: translateX(250%);
+      transform: translateX(calc(250% * var(--mc-run)));
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -532,6 +557,13 @@
   .mc-tab-check:focus-within {
     opacity: 1;
     pointer-events: auto;
+  }
+  /* With no hover to reveal it, a touch screen shows every box. */
+  @media (hover: none) {
+    .mc-tab-check {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
   .mc-tab-panel {
     padding: 1rem;
