@@ -338,7 +338,7 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-agent`              | purple, midway between bold and mid | purple mid into tint            |
 | `--mc-chat-surface`       | the agent at 4% into the ground     | the agent at 4% into the ground |
 | `--mc-ink-on-agent`       | white                               | night                           |
-| `--mc-confirmed`          | gold bold into night                | gold bold                       |
+| `--mc-confirmed`          | gold bold into night                | gold bold 70% into gold mid     |
 | `--mc-code`               | series 1                            | series 1                        |
 | `--mc-ink-on-fill`        | white                               | white                           |
 | `--mc-fill-inverse-hover` | purple tint                         | purple tint                     |

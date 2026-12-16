@@ -78,7 +78,7 @@
   --mc-ink-on-agent: light-dark(var(--mc-white), var(--mc-night));
   --mc-confirmed: light-dark(
     color-mix(in srgb, var(--mc-gold-bold) 65%, var(--mc-night)),
-    var(--mc-gold-bold)
+    color-mix(in srgb, var(--mc-gold-bold) 70%, var(--mc-gold-mid))
   );
   --mc-code: var(--mc-series-1);
   --mc-ink-on-fill: var(--mc-white); /* on fill-solid, action, action-risk */
