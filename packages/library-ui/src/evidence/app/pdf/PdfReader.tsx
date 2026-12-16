@@ -373,6 +373,7 @@ export function PdfReader({
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Found>()
   const [at, setAt] = useState(0)
+  const [stepped, setStepped] = useState(0)
   const texts = useMemo(() => loaded && pageTexts(loaded.document), [loaded])
   // A new query, or document, aborts the search in progress.
   useEffect(() => {
@@ -403,10 +404,12 @@ export function PdfReader({
   const matched = found?.matches[at]
   useEffect(() => {
     if (matched) go(matched.page, undefined, matched.anchor, true)
-  }, [matched])
+  }, [matched, stepped])
   const step = (by: number) => {
     const count = found?.matches.length
-    if (count) setAt((at) => (at + by + count) % count)
+    if (!count) return
+    setAt((at) => (at + by + count) % count)
+    setStepped((n) => n + 1)
   }
   const findings = useMemo(() => {
     const pages = new Map<number, PdfAnchor[]>()

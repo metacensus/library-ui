@@ -99,6 +99,7 @@ export function Toolbar({
           onChange={onQuery}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return
             event.preventDefault()
             onStep(event.shiftKey ? -1 : 1)
           }}

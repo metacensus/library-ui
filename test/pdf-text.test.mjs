@@ -11,6 +11,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import {
   find,
   fold,
+  occurrencesIn,
   pageTexts,
   quadsBetween,
   reanchor,
@@ -215,7 +216,23 @@ test('with no measure, Node throws rather than guess, even on a miss', async () 
     await assert.rejects(find({ exact }, [1], text), ReferenceError, exact)
 })
 
-test('no module in evidence but the text layer folds or normalizes text', () => {
+test('occurrencesIn matches across case and accents, each occurrence after the last ends', () => {
+  const chars = (text) => [...fold(text).folded]
+  const occurrences = occurrencesIn()
+  for (const [text, query, at] of [
+    ['Le CAFÉ crème', 'cafe', [2]],
+    ['crème', 'CREME', [0]],
+    ['aaaa', 'aa', [0, 2]],
+    ['abc', 'abd', []],
+  ])
+    assert.deepEqual(
+      [...occurrences(chars(text), chars(query))],
+      at,
+      `${text} for ${query}`,
+    )
+})
+
+test('no module in evidence but the text layer folds, normalizes or collates text', () => {
   const evidence = join(
     import.meta.dirname,
     '../packages/library-ui/src/evidence',
@@ -227,6 +244,8 @@ test('no module in evidence but the text layer folds or normalizes text', () => 
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
     .filter((path) => path !== join(evidence, 'pdf/text.ts'))
-    .filter((path) => /normalize\(|­|\\u00ad/i.test(readFileSync(path, 'utf8')))
+    .filter((path) =>
+      /normalize\(|Collator|­|\\u00ad/i.test(readFileSync(path, 'utf8')),
+    )
   assert.deepEqual(folding, [])
 })

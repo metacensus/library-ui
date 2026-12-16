@@ -199,6 +199,37 @@ test('Enter and Shift+Enter step through the matches, wrapping, and the reader s
   await expect(field(page)).toBeFocused()
 })
 
+test('Enter on the sole match scrolls back to it', async ({ page }) => {
+  await show(page, edition, { height: 320 })
+  await find(page, 'notes', '1 of 1')
+  const current = page.locator('.mc-pdf-match.mc-pdf-current')
+  await expect(current).toBeInViewport()
+  await page
+    .getByRole('region', { name: 'Document' })
+    .evaluate((box) => box.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(current).not.toBeInViewport()
+  await field(page).press('Enter')
+  await expect(count(page)).toHaveText('1 of 1')
+  await expect(current).toBeInViewport()
+})
+
+test('Enter during an IME composition does not step', async ({ page }) => {
+  await show(page, edition)
+  await find(page, 'held', '1 of 2')
+  const stepped = await field(page).evaluate((input) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    input.dispatchEvent(event)
+    return event.defaultPrevented
+  })
+  expect(stepped).toBe(false)
+  await expect(count(page)).toHaveText('1 of 2')
+})
+
 test("every match is drawn apart from the app's marks, which stay as they were, and Escape clears the field and the matches", async ({
   page,
 }) => {
