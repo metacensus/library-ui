@@ -94,3 +94,17 @@ test('at 375 px SiteHeader’s long account action stays beside the lockup', asy
   )
   expect(a.x + a.width).toBeLessThanOrEqual(375)
 })
+
+test('at 375 px a Header with the lockup alone keeps its wordmark', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(h(ui.Header, {}))
+  })
+  const home = page.locator('header .mc-header-home')
+  const lockup = (await home.locator('svg').boundingBox())!
+  const box = (await home.boundingBox())!
+  expect(lockup.width).toBeGreaterThan(28)
+  expect(box.width).toBeGreaterThanOrEqual(lockup.width - 0.5)
+})

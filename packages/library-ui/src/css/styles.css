@@ -85,13 +85,15 @@
     grid-column: 3;
     justify-self: end;
   }
-  /* On a narrow screen the bar keeps one row: the lockup shows its mark alone,
-     and an action's label that still does not fit ends in an ellipsis. */
+  /* On a narrow screen the bar keeps one row: beside nav or actions the lockup
+     shows its mark alone, and an action's label that still does not fit ends
+     in an ellipsis. A bar with the lockup alone keeps the wordmark. */
   @media (width < 48rem) {
     .mc-header {
       flex-wrap: nowrap;
     }
-    .mc-header-home {
+    .mc-header:is(:has(> .mc-header-nav), :has(> .mc-header-actions))
+      .mc-header-home {
       flex-shrink: 0;
       width: calc(max(1.5rem, 24px) * 27 / 23);
       overflow: hidden;
