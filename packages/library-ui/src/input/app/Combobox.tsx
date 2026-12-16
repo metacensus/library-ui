@@ -1,6 +1,7 @@
-import type { ReactNode, Ref } from 'react'
+import { useContext, type ReactNode, type Ref } from 'react'
 import {
   ComboBox,
+  ComboBoxStateContext,
   Input,
   ListBox,
   ListBoxItem,
@@ -14,6 +15,15 @@ import { useControl, useLabelId } from '../form.js'
 import { panel } from './panel.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
+import { useOverlay } from '../../ground/app/overlay.js'
+
+/** The open list, held in the overlay stack: Escape closes it and restores the
+ *  picked text before anything it sits in. */
+function OpenList() {
+  const state = useContext(ComboBoxStateContext)
+  useOverlay('field', Boolean(state?.isOpen), { close: () => state?.revert() })
+  return null
+}
 
 export type ComboboxSection<T> = { title: string; items: readonly T[] }
 
@@ -126,16 +136,6 @@ export function Combobox<T, K extends string = string>({
         className="mc-control"
         placeholder={placeholder}
         aria-describedby={control['aria-describedby']}
-        // Escape that closes the list goes no further, so a Dialog stays; one
-        // that ends an IME composition is the IME's, as in SearchInput.
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing || e.keyCode === 229) return
-          if (
-            e.key === 'Escape' &&
-            e.currentTarget.getAttribute('aria-expanded') === 'true'
-          )
-            e.preventDefault()
-        }}
       />
       <Popover
         ref={raise}
@@ -161,6 +161,7 @@ export function Combobox<T, K extends string = string>({
         </ListBox>
       </Popover>
       {layer}
+      <OpenList />
     </ComboBox>
   )
 }

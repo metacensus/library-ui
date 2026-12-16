@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
+import { useOverlay } from '../../ground/app/overlay.js'
 
 export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
@@ -55,6 +56,7 @@ export function Dialog({
   const closing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
+  useOverlay('focus', open)
 
   useEffect(() => {
     const dialog = ref.current!
@@ -70,8 +72,7 @@ export function Dialog({
 
   // With focus out of the dialog (its focused control went `disabled` or was
   // removed), no keydown reaches the handler below and Chromium ignores a
-  // repeated cancelled `cancel`; this bubble listener, which runs after React's
-  // root handlers so SearchInput clears first, holds Escape there.
+  // repeated cancelled `cancel`; this bubble listener holds Escape there.
   useEffect(() => {
     if (!open || !busy) return
     const hold = (e: KeyboardEvent) => {
@@ -112,7 +113,8 @@ export function Dialog({
       aria-busy={busy || undefined}
       // Chromium ignores a second cancelled `cancel` when the reader has done
       // nothing in between, so while busy Escape's default is stopped here, on
-      // the way up: a handler inside, such as SearchInput's clear, runs first.
+      // the way up; the overlay stack has already given Escape to anything open
+      // above it, such as SearchInput's clear.
       onKeyDown={(e) => {
         props.onKeyDown?.(e)
         if (busy && e.key === 'Escape') e.preventDefault()
