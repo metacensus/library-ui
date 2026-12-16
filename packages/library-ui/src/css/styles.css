@@ -93,14 +93,16 @@
     }
     .mc-header-home {
       flex-shrink: 0;
-      width: calc(1.5rem * 27 / 23);
+      width: calc(max(1.5rem, 24px) * 27 / 23);
       overflow: hidden;
     }
     .mc-header-actions {
       flex-wrap: nowrap;
       min-width: 0;
+      max-width: 100%;
     }
-    .mc-header-actions .mc-button {
+    /* A label in words; an icon or a signing key keeps the Button's flex box. */
+    .mc-header-actions .mc-button:not(.mc-icon-button, .mc-button-signs) {
       display: block;
       min-width: 0;
       max-width: 100%;
