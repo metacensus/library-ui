@@ -143,6 +143,19 @@ test('a growing composer keeps the newest entry in view while following', async 
   await expect.poll(() => gap(page)).toBeLessThan(2)
 })
 
+test('a scroll heard after the thread shrinks keeps it following', async ({
+  page,
+}) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await page.getByRole('log').evaluate((el) => {
+    el.closest<HTMLElement>('.mc-chat-pane')!.parentElement!.style.height =
+      '20rem'
+    el.dispatchEvent(new Event('scroll'))
+  })
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+})
+
 test('only the first three suggestions show, and one reports its text', async ({
   page,
 }) => {
