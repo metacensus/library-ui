@@ -4,6 +4,7 @@ import { Dialog, DialogTrigger, Popover } from 'react-aria-components/Popover'
 import { chevronDown as ChevronDownIcon } from '../../glyphs/icons/chevronDown.js'
 import { cn } from '../../ground/cn.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 import { panel } from './panel.js'
 
 type ValueControlProps = {
@@ -32,6 +33,7 @@ export function ValueControl({
   className,
 }: ValueControlProps) {
   usePressableStyle()
+  const overlay = useOverlayState('popover')
   const said = useId()
   const proposed = proposal !== undefined
   const preview = proposed && previewing
@@ -42,7 +44,7 @@ export function ValueControl({
       : `Proposed: ${proposal}`
   return (
     <span className="mc-value-control">
-      <DialogTrigger>
+      <DialogTrigger {...overlay}>
         <Button
           className="mc-value-control-trigger"
           aria-haspopup="dialog"
@@ -73,7 +75,10 @@ export function ValueControl({
           <ChevronDownIcon className="mc-value-control-caret" />
         </Button>
         <Popover
-          {...panel({ className: cn('mc-value-control-panel', className) })}
+          {...panel({
+            className: cn('mc-value-control-panel', className),
+            surface: true,
+          })}
         >
           <Dialog aria-label={name}>{children}</Dialog>
         </Popover>

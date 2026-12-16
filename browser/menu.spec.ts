@@ -255,6 +255,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
       expect(gap).toBeGreaterThanOrEqual(11.5)
   }
 
+  // Room for the 320px floor beside the trigger's end.
+  await page.setViewportSize({ width: 640, height: 480 })
   const end = await open({
     align: 'end',
     place: { position: 'fixed', top: '40px', right: '24px' },
@@ -262,8 +264,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
   expect(
     Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
   ).toBeLessThanOrEqual(1)
-  clear(end.panel)
   await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 320, height: 480 })
 
   const edge = await open({
     align: 'end',
@@ -310,8 +312,17 @@ for (const selected of [undefined, ['rename']])
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
       await page.keyboard.press('ArrowDown')
       await expect(item(page, 'Rename')).toBeFocused()
+      // axe reads the colour of a panel mid-fade as low contrast.
+      await page.waitForFunction(() => document.getAnimations().length === 0)
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      // The open panel hides the page, and its main with it.
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .disableRules(['region', 'landmark-one-main'])
+            .analyze()
+        ).violations,
+      ).toEqual([])
     })
   })
 
@@ -390,4 +401,25 @@ test('axe passes with the tooltip shown, in light and dark', async ({
       scheme,
     ).toEqual([])
   })
+})
+
+test('its panel is 320 to 480px wide and fades in over 120ms, and not under reduced motion', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).click()
+  const panel = page.locator('.mc-popover')
+  await expect(menu(page)).toBeVisible()
+  expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(319.5)
+  expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(480.5)
+  expect(
+    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).toBe('0.12s')
+  await page.keyboard.press('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await trigger(page).click()
+  await expect(menu(page)).toBeVisible()
+  expect(
+    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).toBe('0s')
 })

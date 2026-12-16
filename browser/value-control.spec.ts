@@ -239,6 +239,30 @@ for (const scheme of ['light', 'dark'] as const) {
     }
     await trigger(page).click()
     await expect(page.getByRole('dialog')).toBeVisible()
+    // axe reads the colour of a panel mid-fade as low contrast.
+    await page.waitForFunction(() => document.getAnimations().length === 0)
     expect(await scan(page), 'open').toEqual([])
   })
 }
+
+test('its panel is 320 to 480px wide, and fades in over 120ms unless motion is reduced', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).click()
+  const panel = page.locator('.mc-popover')
+  await expect(panel).toBeVisible()
+  const { width } = (await panel.boundingBox())!
+  expect(width).toBeGreaterThanOrEqual(319.5)
+  expect(width).toBeLessThanOrEqual(480.5)
+  expect(
+    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).toBe('0.12s')
+  await page.keyboard.press('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await trigger(page).click()
+  await expect(panel).toBeVisible()
+  expect(
+    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).toBe('0s')
+})
