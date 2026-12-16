@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
+import { drawn } from './rules/contrast.js'
 import { expectSaidInWords } from './rules/words'
 
 // @ts-expect-error: a Tabs takes links or panels, never both.
@@ -63,6 +64,55 @@ const mount = (page: Page, props: object) =>
       ),
     )
   }, props)
+
+/** The accent-coloured run along a screenshot of `fill`, as shares of its
+ *  width: where it starts and how long it is. */
+const drawnShare = async (fill: Locator) => {
+  const [ink, ground] = await drawn(fill.locator('..'), [
+    'var(--mc-line-accent)',
+    'var(--mc-card)',
+  ])
+  const png = await fill.screenshot()
+  return fill.page().evaluate(
+    async ({ data, ink, ground }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d', { willReadFrequently: true })!
+      context.drawImage(image, 0, 0)
+      const { data: px } = context.getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      )
+      const dist = (i: number, c: number[]) =>
+        (px[i]! - c[0]!) ** 2 +
+        (px[i + 1]! - c[1]!) ** 2 +
+        (px[i + 2]! - c[2]!) ** 2
+      // The element's edge may land between rows: read the one most drawn.
+      let on: number[] = []
+      for (let y = 0; y < canvas.height; y++) {
+        const row: number[] = []
+        for (let x = 0; x < canvas.width; x++) {
+          const i = (y * canvas.width + x) * 4
+          if (dist(i, ink) < dist(i, ground)) row.push(x)
+        }
+        if (row.length > on.length) on = row
+      }
+      return {
+        start: (on[0] ?? 0) / canvas.width,
+        end: ((on.at(-1) ?? -1) + 1) / canvas.width,
+        width: canvas.width,
+        run: on.length,
+      }
+    },
+    { data: png.toString('base64'), ink: ink!, ground: ground! },
+  )
+}
 
 const tab = (page: Page, name: string) =>
   page.getByRole('tab', { name, exact: true })
@@ -221,9 +271,22 @@ test.describe('panel mode', () => {
       'height',
       '2px',
     )
-    await expect(
-      page.locator('progress.mc-tab-progress-fill'),
-    ).toHaveJSProperty('position', 0.4)
+    const got = await drawnShare(page.locator('progress.mc-tab-progress-fill'))
+    expect(got.run).toBeGreaterThan(0)
+    expect(Math.abs(got.run - 0.4 * got.width)).toBeLessThanOrEqual(2)
+    expect(got.start).toBe(0)
+  })
+
+  test('a share fills from the end the text starts at', async ({ page }) => {
+    await page.evaluate(() => (document.dir = 'rtl'))
+    await mount(page, {
+      panels: views(2).map((v) => ({ ...v, progress: 0.4 })),
+    })
+    const got = await drawnShare(
+      page.locator('progress.mc-tab-progress-fill').first(),
+    )
+    expect(Math.abs(got.run - 0.4 * got.width)).toBeLessThanOrEqual(2)
+    expect(got.end).toBe(1)
   })
 
   test('a running progress line moves, and holds still under reduced motion', async ({
@@ -285,12 +348,14 @@ test.describe('panel mode', () => {
 
   test.describe('on a touch screen', () => {
     test.use({ hasTouch: true, isMobile: true })
+    test.skip(
+      ({ browserName }) => browserName === 'firefox',
+      'Firefox emulates no touch screen',
+    )
 
     test('every checkbox shows without hover, and a tap checks its tab without choosing it', async ({
       page,
-      browserName,
     }) => {
-      test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
       await mount(page, {
         panels: views(3),
         defaultValue: 'view-2',
@@ -532,9 +597,10 @@ test.describe('under style-src self, with JS disabled', () => {
       }),
     )
     await page.goto('/tabs')
-    await expect(
-      page.locator('progress.mc-tab-progress-fill'),
-    ).toHaveJSProperty('position', 0.4)
+    await expect(page.locator('progress.mc-tab-progress-fill')).toHaveAttribute(
+      'value',
+      '40',
+    )
   })
 })
 

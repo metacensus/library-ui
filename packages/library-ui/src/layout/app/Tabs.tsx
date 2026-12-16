@@ -23,7 +23,8 @@ type Panel<V extends string> = {
   label: string
   panel: ReactNode
   detail?: string
-  /** 0 to 1 filled, or true while running with no share. */
+  /** 0 to 1 filled, or true while running with no share; a value that is
+   *  not a number shows as running. */
   progress?: number | true
 }
 
