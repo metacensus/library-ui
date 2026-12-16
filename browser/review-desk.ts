@@ -103,10 +103,11 @@ export async function expectAccessible(page: Page) {
     expect(violations, colorScheme).toEqual([])
   }
   await page.setViewportSize({ width: 375, height: 812 })
-  expect(
-    await sideways(page),
-    'the page scrolls sideways at 375px',
-  ).toBeLessThanOrEqual(0)
+  // An open Popover takes its new place a render after the resize, so the
+  // page is read until it settles.
+  await expect
+    .poll(() => sideways(page), 'the page scrolls sideways at 375px')
+    .toBeLessThanOrEqual(0)
   await page.emulateMedia({ colorScheme: 'light' })
   if (size) await page.setViewportSize(size)
 }
