@@ -85,13 +85,32 @@
     grid-column: 3;
     justify-self: end;
   }
+  /* On a narrow screen the bar keeps one row: the lockup shows its mark alone,
+     and an action's label that still does not fit ends in an ellipsis. */
   @media (width < 48rem) {
+    .mc-header {
+      flex-wrap: nowrap;
+    }
+    .mc-header-home {
+      flex-shrink: 0;
+      width: calc(max(1.5rem, 24px) * 27 / 23);
+      overflow: hidden;
+    }
+    .mc-header-actions {
+      flex-wrap: nowrap;
+      min-width: 0;
+      max-width: 100%;
+    }
+    /* A label in words; an icon or a signing key keeps the Button's flex box. */
+    .mc-header-actions .mc-button:not(.mc-icon-button, .mc-button-signs) {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .mc-main-bar {
       padding-block: 0.5rem;
-    }
-    .mc-main-bar .mc-header-home {
-      width: calc(1.5rem * 27 / 23);
-      overflow: hidden;
     }
   }
 
