@@ -179,7 +179,7 @@ test('a negative bound reads with "to"', async ({ page }) => {
       }),
     )
   })
-  await expect(page.getByText('MD -0.60 (-1.00 to -0.20)')).toHaveCount(1)
+  await expect.poll(() => shown(page)).toBe('MD -0.60 (-1.00 to -0.20)')
 })
 
 test('printed, it shows the final value and hides the counting figures', async ({

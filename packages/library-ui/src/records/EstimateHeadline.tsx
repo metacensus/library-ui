@@ -53,13 +53,16 @@ export function EstimateHeadline({
       }),
     [locale, digits],
   )
+  /** Rounded first, and `+ 0` makes -0 a 0, so a value that rounds to nothing is written with no sign. */
+  const fixed = (value: number) =>
+    numbers.format(Math.round(value * 10 ** digits) / 10 ** digits + 0)
   const figures = (share: number) => {
-    const [lo, hi] = [low * share, high * share].map((v) => numbers.format(v))
-    return `${measure} ${numbers.format(estimate * share)} (${lo}${low < 0 || high < 0 ? ' to ' : '–'}${hi})`
+    const [lo, hi] = [low * share, high * share].map((v) => fixed(v))
+    return `${measure} ${fixed(estimate * share)} (${lo}${low < 0 || high < 0 ? ' to ' : '–'}${hi})`
   }
   const final = figures(1)
   const named = level === undefined ? 'interval' : `${level}% CI`
-  const said = `${measure} ${numbers.format(estimate)}, ${named} ${numbers.format(low)} to ${numbers.format(high)}`
+  const said = `${measure} ${fixed(estimate)}, ${named} ${fixed(low)} to ${fixed(high)}`
 
   const [element, setElement] = useState<HTMLElement | null>(null)
   const [progress, setProgress] = useState(1)

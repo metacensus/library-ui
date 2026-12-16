@@ -17,7 +17,7 @@ export const rule =
     <Example id="large" title="Large, 64px">
       <p class="note">The estimate is invented.</p>
       <EstimateHeadline client:idle measure="RR" estimate={2.58} low={1.98} high={3.36} level={95} />
-      <p class="note">Hydrated on idle, so the figures are ready before they scroll into view and never drop to zero. Without a level the interval is said as "interval".</p>
+      <p class="note">Hydrated on idle, so figures below the fold are ready before they scroll into view and never drop to zero. Without a level the interval is said as "interval".</p>
     </Example>
     <Example id="small" title="Small, 32px">
       <EstimateHeadline client:idle size="small" as="h3" measure="OR" estimate={0.74} low={0.61} high={0.9} />
