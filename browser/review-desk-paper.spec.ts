@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { faded } from './rules/fade'
 import {
   answering,
   baseURL,
@@ -375,7 +376,10 @@ test.describe('the paper screen at 375px', () => {
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
     await expect(value).toBeFocused()
-    await settled(page)
+    // The Drawer leaves the page live, so the value's preview opens on the
+    // returned focus; axe reads it once it has faded in.
+    await expect(page.locator('.mc-popover')).toBeVisible()
+    await faded(page)
     await expectAccessible(page)
   })
 })
