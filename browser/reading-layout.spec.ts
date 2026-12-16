@@ -11,6 +11,7 @@ import {
   screen,
   settled,
 } from './review-desk'
+import { faded } from './rules/fade'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -333,6 +334,50 @@ test('closing the Dialog by Escape returns focus to the note', async ({
   await expect(note(page, 2)).toBeFocused()
 })
 
+test('the note is focus mode: at most 960 by 640 over a blurred scrim', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1200 })
+  await show(page, { width: 1400 })
+  await note(page, 1).click()
+  await expect(dialog(page, 1)).toBeVisible()
+  const box = (await dialog(page, 1).boundingBox())!
+  expect(box.width).toBeLessThanOrEqual(960)
+  expect(box.height).toBeLessThanOrEqual(640)
+  expect(
+    await dialog(page, 1).evaluate(
+      (el) => getComputedStyle(el, '::backdrop').backdropFilter,
+    ),
+  ).toBe('blur(6px)')
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
+
+    test('Escape closes the note and returns focus to it; the paper opens beside the page and Escape closes only it', async ({
+      page,
+    }) => {
+      await show(page)
+      await note(page, 1).click()
+      await expect(dialog(page, 1)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page, 1)).toBeHidden()
+      await expect(note(page, 1)).toBeFocused()
+
+      await note(page, 1).click()
+      await openPaper(page, 1)
+      await expect(drawer(page)).toBeVisible()
+      await expect(dialog(page, 1)).toBeHidden()
+      // The Drawer is not modal: the report stays reachable beside it.
+      await expect(page.getByText('Claim 1.')).toBeVisible()
+      await settle(page)
+      await page.keyboard.press('Escape')
+      await expect(drawer(page)).toBeHidden()
+      await expect(note(page, 1)).toBeFocused()
+    })
+  })
+
 test('a place not found opens the paper at its start, with nothing marked', async ({
   page,
 }) => {
@@ -417,11 +462,8 @@ for (const scheme of ['light', 'dark'] as const)
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
     const axe = async () => {
-      // Axe reads colours through opacity: let every entrance and fade end,
-      // the Dialog's among them.
-      await page.evaluate(() =>
-        Promise.all(document.getAnimations().map((a) => a.finished)),
-      )
+      // Axe reads colours through opacity: let the Dialog's entrance end.
+      await faded(page)
       expect(
         (
           await new AxeBuilder({ page })
