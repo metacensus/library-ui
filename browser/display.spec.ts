@@ -23,6 +23,15 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear())
 })
 
+/** Waits for the fade, which axe would read as low contrast. */
+const settle = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().length === 0)
+
+// An open Popover holds the page behind it inert, and `landmark-one-main`,
+// `page-has-heading-one` and `region` find no landmark or heading in what is
+// left; the closed pages check them.
+const openSkip = ['landmark-one-main', 'page-has-heading-one', 'region']
+
 // `mc-pointer` marks a press, not a choice.
 const classes = (page: Page) =>
   page.evaluate(() =>
@@ -47,10 +56,8 @@ test('the panel stays inside a 320 px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await mount(page)
   await page.getByRole('button', { name: 'Display' }).click()
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished)),
-  )
-  const box = (await page.locator('.mc-float-panel').boundingBox())!
+  await page.waitForFunction(() => document.getAnimations().length === 0)
+  const box = (await page.locator('.mc-popover').boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(320)
   expect(box.y).toBeGreaterThanOrEqual(0)
@@ -117,7 +124,7 @@ test('every control is reachable by Tab and its focus ring shows on both grounds
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
     })
-    await button.focus()
+    await page.getByRole('dialog').focus()
     for (const type of ['radio', 'checkbox']) {
       await page.keyboard.press('Tab')
       const ring = await page.evaluate(() => {
@@ -127,7 +134,11 @@ test('every control is reachable by Tab and its focus ring shows on both grounds
       })
       expect(ring, scheme).toEqual([type, 'solid', '2px'])
     }
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await settle(page)
+    expect(
+      (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+        .violations,
+    ).toEqual([])
   }
 })
 
@@ -191,7 +202,7 @@ test('a choice made on one surface holds on the other, and across a reload', asy
 }) => {
   await mountRail(page, true)
   const rail = page.locator('aside')
-  const panel = page.locator('.mc-float-panel')
+  const panel = page.locator('.mc-popover')
   await rail.getByRole('radio', { name: 'Dark' }).check()
   expect(await classes(page)).toEqual(['dark'])
   await page.getByRole('button', { name: 'Display' }).click()
@@ -243,15 +254,17 @@ test('the rail works by keyboard, its arrows stay among its own radios, and its 
     }),
   ).toBeFocused()
   expect(await ring()).toEqual(['solid', '2px'])
-  const names = await page
-    .locator('input[type=radio]')
-    .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).name))
-  expect(new Set(names).size).toBe(2)
   const stop = rail.getByRole('checkbox', { name: 'Stop animations' })
   await stop.focus()
   await page.keyboard.press('Space')
   await expect(stop).toBeChecked()
   expect(await ring()).toEqual(['solid', '2px'])
+  await page.getByRole('button', { name: 'Display' }).click()
+  await expect(page.getByRole('dialog', { name: 'Display' })).toBeVisible()
+  const names = await page
+    .locator('input[type=radio]')
+    .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).name))
+  expect(new Set(names).size).toBe(2)
 })
 
 test('both surfaces pass axe on both grounds', async ({ page }) => {
@@ -263,8 +276,10 @@ test('both surfaces pass axe on both grounds', async ({ page }) => {
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
     })
+    await settle(page)
     expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
+      (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+        .violations,
       scheme,
     ).toEqual([])
   }
@@ -291,8 +306,8 @@ for (const scheme of ['light', 'dark'] as const)
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
     await mount(page)
-    const surface = page.locator('.mc-display')
-    await expectFloats(surface, scheme)
-    await page.getByRole('button', { name: 'Display' }).click()
-    await expectFloats(surface, scheme)
+    const button = page.getByRole('button', { name: 'Display' })
+    await expectFloats(button, scheme)
+    await button.click()
+    await expectFloats(page.locator('.mc-popover'), scheme)
   })
