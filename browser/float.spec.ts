@@ -34,8 +34,13 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+// An open Popover holds the page behind it inert, and `landmark-one-main`,
+// `page-has-heading-one` and `region` find no landmark or heading in what is
+// left; the closed pages check them.
+const openSkip = ['landmark-one-main', 'page-has-heading-one', 'region']
+
 const geometry = (page: Page, surface: string) =>
-  page.locator(surface).evaluate((el) => {
+  page.locator(`${surface} .mc-button`).evaluate((el) => {
     const box = el.getBoundingClientRect()
     return {
       radius: getComputedStyle(el).borderTopLeftRadius,
@@ -47,14 +52,15 @@ const geometry = (page: Page, surface: string) =>
     }
   })
 
+/** Waits for the fade, which axe would read as low contrast. */
+const settle = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().length === 0)
+
 for (const { name, surface, first, side } of floats)
   test.describe(name, () => {
     const button = (page: Page) => page.getByRole('button', { name })
-    const panel = (page: Page) => page.locator(`${surface} .mc-float-panel`)
-    const settle = (page: Page) =>
-      page.evaluate(() =>
-        Promise.all(document.getAnimations().map((a) => a.finished)),
-      )
+    const panel = (page: Page) => page.getByRole('dialog', { name })
+    const popover = (page: Page) => page.locator('.mc-popover')
 
     test('hover and focus leave it closed; pressing opens it', async ({
       page,
@@ -66,78 +72,63 @@ for (const { name, surface, first, side } of floats)
       await button(page).click()
       await expect(button(page)).toHaveAttribute('aria-expanded', 'true')
       await expect(panel(page)).toBeVisible()
-      await expect(button(page)).toHaveAttribute(
-        'aria-controls',
-        (await panel(page).getAttribute('id'))!,
-      )
+      await expect(
+        panel(page)
+          .getByRole(first, first === 'radio' ? { checked: true } : {})
+          .first(),
+      ).toBeVisible()
     })
 
-    test('the surface keeps the button radius and corner, and floats', async ({
+    test('the button keeps its round corner, and button and panel float', async ({
       page,
     }) => {
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
+        // A hovered button draws the hover fill.
+        await page.mouse.move(0, 0)
         const closed = await geometry(page, surface)
         expect([closed.width, closed.height]).toEqual([44, 44])
         expect(closed.radius).toBe('22px')
-        await expectFloats(page.locator(surface), scheme)
+        await expectFloats(page.locator(`${surface} .mc-button`), scheme)
         await button(page).click()
         await expect(panel(page)).toBeVisible()
         await settle(page)
         const open = await geometry(page, surface)
-        expect(open.width).toBeGreaterThan(44)
-        expect(open.radius).toBe('22px')
-        expect(open.bottom).toBeCloseTo(closed.bottom, 0)
-        expect(open[side]).toBeCloseTo(closed[side], 0)
-        expect(open.height).toBeGreaterThan(44)
-        await expectFloats(page.locator(surface), scheme)
-        await button(page).click()
+        expect(open).toEqual(closed)
+        const box = (await popover(page).boundingBox())!
+        const edge = (await button(page).boundingBox())!
+        expect(box.y + box.height).toBeLessThanOrEqual(edge.y)
+        expect(box.width).toBeGreaterThanOrEqual(320)
+        expect(side === 'left' ? box.x : box.x + box.width).toBeCloseTo(
+          side === 'left' ? edge.x : edge.x + edge.width,
+          0,
+        )
+        await expectFloats(popover(page), scheme)
+        await page.keyboard.press('Escape')
         await expect(panel(page)).toBeHidden()
-        await settle(page)
       }
     })
 
-    test('Escape, pressing again and a click outside each close it', async ({
+    test('Escape and a press outside close it and return focus to the button', async ({
       page,
     }) => {
       await button(page).click()
       await expect(panel(page)).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(panel(page)).toBeHidden()
-      await settle(page)
-      await expect(button(page)).toBeFocused()
-
-      await button(page).click()
-      await expect(panel(page)).toBeVisible()
-      await button(page).click()
-      await expect(panel(page)).toBeHidden()
-      await settle(page)
       await expect(button(page)).toBeFocused()
 
       await button(page).click()
       await expect(panel(page)).toBeVisible()
       await page.mouse.click(page.viewportSize()!.width / 2, 100)
       await expect(panel(page)).toBeHidden()
-      await settle(page)
-    })
-
-    test('a click on a control outside leaves focus where it landed', async ({
-      page,
-      browserName,
-    }) => {
-      await button(page).click()
-      await expect(panel(page)).toBeVisible()
-      const elsewhere = page.getByRole('link', { name: 'Elsewhere' })
-      await elsewhere.click()
-      await expect(panel(page)).toBeHidden()
-      await settle(page)
-      await expect(button(page)).not.toBeFocused()
-      // Safari does not focus a link it is clicked on.
-      if (browserName !== 'webkit') await expect(elsewhere).toBeFocused()
+      await expect(button(page)).toBeFocused()
     })
 
     test('focus moves into the panel on open', async ({ page }) => {
       await button(page).click()
+      await expect(panel(page)).toBeFocused()
+      await page.keyboard.press('Tab')
       await expect(
         panel(page)
           .getByRole(first, first === 'radio' ? { checked: true } : {})
@@ -145,50 +136,31 @@ for (const { name, surface, first, side } of floats)
       ).toBeFocused()
     })
 
-    test('pressing the other float closes this one', async ({ page }) => {
-      const other = floats.find((f) => f.name !== name)!
-      await button(page).click()
-      await expect(panel(page)).toBeVisible()
-      await page.getByRole('button', { name: other.name }).click()
-      await expect(panel(page)).toBeHidden()
-      await expect(
-        page.locator(`${other.surface} .mc-float-panel`),
-      ).toBeVisible()
-    })
-
-    test('it moves, unless motion is stopped by the OS or by `still`', async ({
-      page,
-    }) => {
-      const timing = () =>
-        page.evaluate(
-          (selectors: string[]) =>
-            selectors.map((s) => {
-              const style = getComputedStyle(document.querySelector(s)!)
-              return [style.transitionDuration, style.transitionDelay]
-            }),
-          [surface, `${surface} .mc-float-panel`],
+    for (const mode of ['full', 'reduced', 'still'] as const)
+      test(`the panel fades in, except under reduced motion or still (${mode})`, async ({
+        page,
+      }) => {
+        if (mode === 'reduced')
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+        if (mode === 'still')
+          await page.evaluate(() =>
+            document.documentElement.classList.add('still'),
+          )
+        await button(page).click()
+        await expect(panel(page)).toBeVisible()
+        const duration = await popover(page).evaluate(
+          (el) => getComputedStyle(el).transitionDuration,
         )
-      const [moving, hiding] = (await timing()) as [string[], string[]]
-      expect(moving[0]).not.toBe('0s')
-      expect(hiding[1]).not.toBe('0s')
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      expect(await timing()).toEqual([
-        ['0s', '0s'],
-        ['0s', '0s'],
-      ])
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await page.evaluate(() => document.documentElement.classList.add('still'))
-      expect(await timing()).toEqual([
-        ['0s', '0s'],
-        ['0s', '0s'],
-      ])
-    })
+        expect(duration).toBe(mode === 'full' ? '0.12s' : '0s')
+      })
 
     test('the open panel has no accessibility violations on both grounds', async ({
       page,
     }) => {
       await button(page).click()
-      await expect(panel(page)).toBeVisible()
+      // In Firefox, axe crashed the page once the dialog had been looked up by
+      // its name; an unnamed lookup does not.
+      await expect(page.getByRole('dialog')).toBeVisible()
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
         await page.evaluate(() => {
@@ -196,9 +168,10 @@ for (const { name, surface, first, side } of floats)
           document.body.style.color = 'var(--mc-ink)'
         })
         await settle(page)
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
-          [],
-        )
+        expect(
+          (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+            .violations,
+        ).toEqual([])
       }
     })
   })

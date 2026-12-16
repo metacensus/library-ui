@@ -795,7 +795,6 @@ test('the tools render on the server', () => {
     'mc-button-danger',
     'mc-button-inverse',
     'mc-display',
-    'mc-display-choices',
   ])
     assert.ok(html.includes(c), c)
 })
@@ -2569,20 +2568,15 @@ test('a browser global read outside React Aria, or not as a probe, still throws'
   }
 })
 
-test('DisplayControls renders its button and a closed panel of theme and motion', () => {
+test('DisplayControls renders its button, and no panel until it opens', () => {
   const html = renderToString(h(ui.DisplayControls))
   assert.match(
     html,
-    /<button[^>]*aria-label="Display"[^>]*aria-expanded="false"/,
+    /<button[^>]*aria-expanded="false"[^>]*aria-label="Display"/,
   )
   assert.match(html, /<svg[^>]*aria-hidden="true"/)
-  assert.match(
-    html,
-    /aria-controls="([^"]+)"[\s\S]*id="\1" class="mc-float-panel"/,
-  )
-  assert.doesNotMatch(html, /data-open/)
-  assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
-  assert.match(html, /Stop animations/)
+  assert.match(html, /aria-haspopup="dialog"/)
+  assert.doesNotMatch(html, /<input|Stop animations/)
 })
 
 test('DisplayChoices renders the theme and motion in flow, with no float', () => {
@@ -3374,18 +3368,15 @@ test('RIS ends in `ER  - ` and BibTeX is one @misc entry', () => {
   assert.match(ui.formatBibtex({ ...citation, title: '{a}' }), /\\\{a\\\}/)
 })
 
-test('CiteThisPage is a labelled button with the citation and both downloads', () => {
+test('CiteThisPage is a labelled button, and renders nothing without a url', () => {
   const html = renderToString(
     h(ui.CiteThisPage, { citation, risHref: '/c.ris', bibHref: '/c.bib' }),
   )
   assert.match(html, /^<div class="mc-float mc-cite"/)
   assert.match(
     html,
-    /<button[^>]*aria-label="Cite this page"[^>]*aria-expanded="false"/,
+    /<button[^>]*aria-expanded="false"[^>]*aria-label="Cite this page"/,
   )
-  assert.ok(html.includes('href="/c.ris"'))
-  assert.ok(html.includes('href="/c.bib"'))
-  assert.ok(html.includes('Doe, Jane and Roe, Richard (2026-11-10)'))
   assert.doesNotMatch(html, /<script/)
   const none = renderToString(
     h(ui.CiteThisPage, {

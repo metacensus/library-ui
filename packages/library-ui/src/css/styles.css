@@ -2516,17 +2516,10 @@
   }
 
   /* CiteThisPage: a floating button at the bottom-right corner, mirroring the
-     display controls, with its panel above and growing leftward. */
+     display controls. */
   .mc-cite {
     inset-block-end: 1rem;
     inset-inline-end: 1rem;
-    --mc-float-width: min(18rem, calc(100vw - 2rem));
-  }
-  .mc-cite .mc-float-button {
-    justify-self: end;
-  }
-  .mc-cite .mc-float-panel {
-    justify-content: flex-end;
   }
   .mc-cite-text {
     margin: 0;
@@ -2536,7 +2529,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin: 0;
+    margin: 0.75rem 0 0;
   }
 
   /* SplitView: two panes filling the block size its parent gives, the
@@ -3511,80 +3504,23 @@
     border-inline-end: 2px solid currentColor;
   }
 
-  /* Floating controls: the panel is laid out at its final width and clipped,
-     so text never rewraps as it grows. */
+  /* Floating controls: a round button fixed to a corner, whose panel is a
+     Popover. */
   .mc-float {
     position: fixed;
     z-index: calc(var(--mc-layer-page) + 40);
+  }
+  .mc-float .mc-button {
     box-sizing: border-box;
-    display: grid;
-    grid-template-rows: 0fr 2.625rem;
-    width: 2.75rem;
-    border: 1px solid var(--mc-float-line);
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border-color: var(--mc-float-line);
     border-radius: 1.375rem;
     background: var(--mc-float-fill);
-    color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    transition:
-      width 150ms ease-in,
-      grid-template-rows 150ms ease-in;
-  }
-  .mc-float[data-open] {
-    grid-template-rows: 1fr 2.625rem;
-    width: var(--mc-float-width);
-    transition:
-      width 200ms ease-out,
-      grid-template-rows 200ms ease-out;
-  }
-  .mc-float-button {
-    display: grid;
-    place-items: center;
-    width: 2.625rem;
-    height: 2.625rem;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: var(--mc-ink);
-    cursor: pointer;
-    grid-row: 2;
-    justify-self: start;
     --mc-icon-size: 1.5rem;
   }
-  .mc-float-panel {
-    grid-row: 1;
-    display: flex;
-    min-height: 0;
-    overflow: hidden;
-    visibility: hidden;
-    transition: visibility 0s linear 150ms;
-  }
-  .mc-float[data-open] .mc-float-panel {
-    visibility: visible;
-    transition-delay: 0s;
-  }
-  .mc-float-body {
-    box-sizing: border-box;
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    width: calc(var(--mc-float-width) - 2px);
-    padding: 0.75rem 1rem;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-float,
-    .mc-float[data-open],
-    .mc-float-panel {
-      transition: none;
-    }
-  }
-  :root.still .mc-float,
-  :root.still .mc-float[data-open],
-  :root.still .mc-float-panel {
-    transition: none;
-  }
-  .mc-float-button:focus-visible,
   .mc-display-choices input:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
@@ -3592,7 +3528,6 @@
   .mc-display {
     inset-block-end: 1rem;
     inset-inline-start: 1rem;
-    --mc-float-width: min(14rem, calc(100vw - 2rem));
   }
   .mc-display-choices {
     display: flex;
@@ -3807,7 +3742,7 @@
     --mc-key-control-lift: 5.25rem;
   }
   /* Out of CiteThisPage's panel's way while open. */
-  :root:has(.mc-cite[data-open]) .mc-key-control {
+  :root:has(.mc-cite [aria-expanded='true']) .mc-key-control {
     visibility: hidden;
   }
   /* The footer's last line, and the toasts, stay clear of it. */
