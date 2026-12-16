@@ -1,7 +1,7 @@
 import type { PdfAnchor } from '../../pdf/anchor.js'
 import {
   around,
-  fold,
+  charsOf,
   occurrencesIn,
   pageTexts,
   quadsBetween,
@@ -9,20 +9,6 @@ import {
 } from '../../pdf/text.js'
 import { open } from './document.js'
 import type { PdfSource } from './index.js'
-
-/** `text` `fold`ed, as characters, each with where in `text` it lies. */
-function charsOf(text: string) {
-  const { folded, spans } = fold(text)
-  const chars: string[] = []
-  const at: [number, number][] = []
-  let i = 0
-  for (const char of folded) {
-    chars.push(char)
-    at.push(spans[i]!)
-    i += char.length
-  }
-  return { chars, at }
-}
 
 // A page's text is folded once, however many queries read it.
 const folds = new WeakMap<PageText, ReturnType<typeof charsOf>>()
@@ -44,9 +30,9 @@ export async function* pagesMatching(
     const read = await text(page)
     if (signal?.aborted) return
     if (!folds.has(read)) folds.set(read, charsOf(read.text))
-    const { chars, at } = folds.get(read)!
+    const { chars, at, breaks } = folds.get(read)!
     const matches: PdfAnchor[] = []
-    for (const i of occurrences(chars, wanted)) {
+    for (const i of occurrences(chars, wanted, breaks)) {
       const [start, end] = [at[i]![0], at[i + wanted.length - 1]![1]]
       const { prefix, suffix } = around(read.text, start, end)
       matches.push({
