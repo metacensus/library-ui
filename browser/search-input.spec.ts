@@ -253,6 +253,9 @@ test('with text, the focus ring shows on the input and the button, and axe passe
     await expect(clear(page)).toBeFocused()
     expect(await ring(page), scheme).toEqual(['solid', '2px'])
     await expect(page.locator('.mc-tooltip')).toBeVisible()
+    await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
+      'data-entering',
+    )
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
 })

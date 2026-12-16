@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('the pointer shows it 500 ms after entering, keeps it while on it, and hides it on leaving', async ({
+test('the pointer shows it 400 ms after entering, keeps it while on it, and hides it on leaving', async ({
   page,
 }) => {
   await mount(page)
@@ -63,7 +63,7 @@ test('the pointer shows it 500 ms after entering, keeps it while on it, and hide
   await trigger(page).hover()
   // React Aria's own delay is 1500 ms.
   const ms = await shownAfter
-  expect(ms).toBeGreaterThanOrEqual(490)
+  expect(ms).toBeGreaterThanOrEqual(390)
   expect(ms).toBeLessThan(1500)
   await expect(tooltip(page)).toHaveText(label)
   await tooltip(page).hover()
@@ -84,7 +84,7 @@ test('keyboard focus shows it at once, Escape hides it keeping focus, and blur h
   await page.getByRole('link', { name: 'Before' }).focus()
   await page.keyboard.press(tab)
   await expect(trigger(page)).toBeFocused()
-  // Sooner than the pointer's 500 ms.
+  // Sooner than the pointer's 400 ms.
   await expect(tooltip(page)).toHaveText(label, { timeout: 400 })
   await page.keyboard.press('Escape')
   await expect(tooltip(page)).toBeHidden()
@@ -153,4 +153,58 @@ test('it sits inside the viewport with its trigger at each edge, portalled to th
       (el) => el.parentElement?.parentElement === document.body,
     ),
   ).toBe(true)
+})
+
+test('it is at most 240px wide', async ({ page }) => {
+  await mount(page)
+  await trigger(page).focus()
+  await expect(tooltip(page)).toHaveCSS('max-width', '240px')
+})
+
+/** Shows the tooltip with its entrance delayed, which holds `data-entering`
+ *  (React Aria drops it at once for a paused animation), and reads the
+ *  keyframes it runs. */
+const entrance = async (page: Page) => {
+  await page.addStyleTag({
+    content: '.mc-tooltip { animation-delay: 30s !important }',
+  })
+  await mount(page)
+  await trigger(page).focus()
+  await expect(tooltip(page)).toHaveAttribute('data-entering')
+  return tooltip(page).evaluate((el) => {
+    const animation = el.getAnimations()[0]!
+    const effect = animation.effect as KeyframeEffect
+    return {
+      ms: effect.getTiming().duration,
+      keyframes: effect.getKeyframes().map((k) => ({
+        opacity: k.opacity,
+        transform: k.transform,
+      })),
+    }
+  })
+}
+
+test('it rises 4px over 120 ms as it fades in', async ({ page }) => {
+  const { ms, keyframes } = await entrance(page)
+  expect(ms).toBe(120)
+  expect(keyframes[0]).toEqual({
+    opacity: '0',
+    transform: 'translateY(4px)',
+  })
+  expect(keyframes[1]?.transform).toBe('none')
+})
+
+test('it only fades under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { ms, keyframes } = await entrance(page)
+  expect(ms).toBe(120)
+  expect(keyframes[0]?.opacity).toBe('0')
+  expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
+})
+
+test('it only fades under the still class', async ({ page }) => {
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  const { keyframes } = await entrance(page)
+  expect(keyframes[0]?.opacity).toBe('0')
+  expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
 })

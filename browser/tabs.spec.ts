@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
+import { drawn } from './rules/contrast.js'
 import { expectSaidInWords } from './rules/words'
 
 // @ts-expect-error: a Tabs takes links or panels, never both.
@@ -63,6 +64,55 @@ const mount = (page: Page, props: object) =>
       ),
     )
   }, props)
+
+/** The accent-coloured run along a screenshot of `fill`, as shares of its
+ *  width: where it starts and how long it is. */
+const drawnShare = async (fill: Locator) => {
+  const [ink, ground] = await drawn(fill.locator('..'), [
+    'var(--mc-line-accent)',
+    'var(--mc-card)',
+  ])
+  const png = await fill.screenshot()
+  return fill.page().evaluate(
+    async ({ data, ink, ground }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d', { willReadFrequently: true })!
+      context.drawImage(image, 0, 0)
+      const { data: px } = context.getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      )
+      const dist = (i: number, c: number[]) =>
+        (px[i]! - c[0]!) ** 2 +
+        (px[i + 1]! - c[1]!) ** 2 +
+        (px[i + 2]! - c[2]!) ** 2
+      // The element's edge may land between rows: read the one most drawn.
+      let on: number[] = []
+      for (let y = 0; y < canvas.height; y++) {
+        const row: number[] = []
+        for (let x = 0; x < canvas.width; x++) {
+          const i = (y * canvas.width + x) * 4
+          if (dist(i, ink) < dist(i, ground)) row.push(x)
+        }
+        if (row.length > on.length) on = row
+      }
+      return {
+        start: (on[0] ?? 0) / canvas.width,
+        end: ((on.at(-1) ?? -1) + 1) / canvas.width,
+        width: canvas.width,
+        run: on.length,
+      }
+    },
+    { data: png.toString('base64'), ink: ink!, ground: ground! },
+  )
+}
 
 const tab = (page: Page, name: string) =>
   page.getByRole('tab', { name, exact: true })
@@ -207,31 +257,36 @@ test.describe('panel mode', () => {
     await expect(page.locator('.mc-tab-detail').first()).toHaveText(
       '1 of 3 checked',
     )
-    const described = (name: string) =>
-      page.getByRole('tab', { name }).evaluate((el) =>
-        (el.getAttribute('aria-describedby') ?? '')
-          .split(' ')
-          .map((id) => document.getElementById(id)?.textContent)
-          .join(' '),
-      )
-    expect(await described('View 1')).toBe('1 of 3 checked In progress, 40%')
-    expect(await described('View 2')).toBe('2 of 3 checked In progress')
-    expect(await described('View 3')).toBe('3 of 3 checked')
+    await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
+      '1 of 3 checked In progress, 40%',
+    )
+    await expect(tab(page, 'View 2')).toHaveAccessibleDescription(
+      '2 of 3 checked In progress',
+    )
+    await expect(tab(page, 'View 3')).toHaveAccessibleDescription(
+      '3 of 3 checked',
+    )
     await expect(page.locator('.mc-tab-progress')).toHaveCount(2)
     await expect(page.locator('.mc-tab-progress').first()).toHaveCSS(
       'height',
       '2px',
     )
-    expect(
-      await page
-        .locator('.mc-tab-progress-fill')
-        .first()
-        .evaluate(
-          (el) =>
-            el.getBoundingClientRect().width /
-            el.parentElement!.getBoundingClientRect().width,
-        ),
-    ).toBeCloseTo(0.4, 2)
+    const got = await drawnShare(page.locator('progress.mc-tab-progress-fill'))
+    expect(got.run).toBeGreaterThan(0)
+    expect(Math.abs(got.run - 0.4 * got.width)).toBeLessThanOrEqual(2)
+    expect(got.start).toBe(0)
+  })
+
+  test('a share fills from the end the text starts at', async ({ page }) => {
+    await page.evaluate(() => (document.dir = 'rtl'))
+    await mount(page, {
+      panels: views(2).map((v) => ({ ...v, progress: 0.4 })),
+    })
+    const got = await drawnShare(
+      page.locator('progress.mc-tab-progress-fill').first(),
+    )
+    expect(Math.abs(got.run - 0.4 * got.width)).toBeLessThanOrEqual(2)
+    expect(got.end).toBe(1)
   })
 
   test('a running progress line moves, and holds still under reduced motion', async ({
@@ -242,6 +297,78 @@ test.describe('panel mode', () => {
     await expect(run).not.toHaveCSS('animation-name', 'none')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(run).toHaveCSS('animation-name', 'none')
+  })
+
+  test('a value with a space keeps its description, and a progress that is not a number shows as running', async ({
+    page,
+  }) => {
+    await mount(page, {
+      panels: [
+        { value: 'wave 1', label: 'Wave', detail: 'Open', progress: 0.5 },
+        { value: 'wave 2', label: 'Late', progress: Number.NaN },
+      ],
+    })
+    await expect(tab(page, 'Wave')).toHaveAccessibleDescription(
+      'Open In progress, 50%',
+    )
+    await expect(tab(page, 'Late')).toHaveAccessibleDescription('In progress')
+    await expect(
+      page.locator('.mc-tab-progress-fill[data-running]'),
+    ).toHaveCount(1)
+  })
+
+  test('the running line starts at, and runs from, the end the text starts at', async ({
+    page,
+  }) => {
+    for (const dir of ['ltr', 'rtl']) {
+      await page.goto('/')
+      await page.evaluate((dir) => (document.dir = dir), dir)
+      await mount(page, {
+        panels: views(2).map((v, i) => ({
+          ...v,
+          progress: i === 0 ? 0.25 : true,
+        })),
+      })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const side = await page
+        .locator('.mc-tab-progress-fill[data-running]')
+        .evaluate((el) => {
+          const track = el.parentElement!.getBoundingClientRect()
+          return el.getBoundingClientRect().left === track.left
+            ? 'left'
+            : 'right'
+        })
+      expect(side, dir).toBe(dir === 'rtl' ? 'right' : 'left')
+      const sign = await page
+        .locator('.mc-tab-progress-fill[data-running]')
+        .evaluate((el) => getComputedStyle(el).getPropertyValue('--mc-run'))
+      expect(sign.trim(), dir).toBe(dir === 'rtl' ? '-1' : '1')
+    }
+  })
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true })
+    test.skip(
+      ({ browserName }) => browserName === 'firefox',
+      'Firefox emulates no touch screen',
+    )
+
+    test('every checkbox shows without hover, and a tap checks its tab without choosing it', async ({
+      page,
+    }) => {
+      await mount(page, {
+        panels: views(3),
+        defaultValue: 'view-2',
+        checked: [],
+      })
+      await expect(page.locator('.mc-tab-check').first()).toHaveCSS(
+        'opacity',
+        '1',
+      )
+      await page.getByRole('checkbox', { name: 'Compare View 1' }).tap()
+      expect(await calls(page)).toEqual([['checked', ['view-1']]])
+      await expect(tab(page, 'View 2')).toHaveAttribute('aria-selected', 'true')
+    })
   })
 
   test('checkboxes sit outside the tablist, Tab reaches them, and checking one never chooses its tab', async ({
@@ -281,6 +408,14 @@ test.describe('panel mode', () => {
     await expect(
       page.getByRole('checkbox', { name: 'Compare View 3' }),
     ).toBeChecked()
+    await next()
+    await expect(
+      page.getByRole('checkbox', { name: 'Compare View 3' }),
+    ).toBeFocused()
+    await next()
+    await expect(
+      page.getByRole('textbox', { name: 'View 1 note' }),
+    ).toBeFocused()
   })
 
   test('clicking a checkbox reached by the pointer checks it and keeps the chosen tab; hover elsewhere does not hide a focused tab’s box', async ({
@@ -441,12 +576,43 @@ test.describe('panel mode', () => {
   })
 })
 
+test.describe('under style-src self, with JS disabled', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('a server-rendered share draws at its width', async ({ page }) => {
+    await page.route('/tabs', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        headers: {
+          'content-security-policy': "default-src 'self'; style-src 'self'",
+        },
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tabs</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+          h(Tabs, {
+            label: 'Views',
+            panels: [
+              { value: 'one', label: 'One', panel: 'First', progress: 0.4 },
+            ],
+          }),
+        )}</body></html>`,
+      }),
+    )
+    await page.goto('/tabs')
+    await expect(page.locator('progress.mc-tab-progress-fill')).toHaveAttribute(
+      'value',
+      '40',
+    )
+  })
+})
+
 test('panel mode joins the chosen tab to its panel, and link mode frames nothing below, in light and dark', async ({
   page,
 }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    await mount(page, { panels: views(3), defaultValue: 'view-2' })
+    await mount(page, {
+      panels: views(3).map((v) => ({ ...v, progress: 0.5 })),
+      defaultValue: 'view-2',
+    })
     const join = await page.evaluate(() => {
       const chosen = document.querySelector('.mc-tab[aria-selected="true"]')!
       const panel = document.querySelector('[role="tabpanel"]')!
@@ -460,6 +626,8 @@ test('panel mode joins the chosen tab to its panel, and link mode frames nothing
           chosen.getBoundingClientRect().bottom,
           panel.getBoundingClientRect().top,
         ],
+        track: getComputedStyle(chosen.querySelector('.mc-tab-progress')!)
+          .backgroundColor,
       }
     })
     expect(join.fills[0], scheme).toBe(join.fills[1])
@@ -467,6 +635,7 @@ test('panel mode joins the chosen tab to its panel, and link mode frames nothing
     expect(join.between, scheme).toEqual(['rgba(0, 0, 0, 0)', '0px'])
     expect(join.sides, scheme).toEqual(['1px', '1px'])
     expect(join.edges[0], scheme).toBeCloseTo(join.edges[1]!, 1)
+    expect(join.track, scheme).toBe('rgba(0, 0, 0, 0)')
 
     await mount(page, { links: pages(3, 1) })
     const frame = await page.evaluate(() => {

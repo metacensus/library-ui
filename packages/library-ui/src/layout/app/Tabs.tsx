@@ -23,7 +23,8 @@ type Panel<V extends string> = {
   label: string
   panel: ReactNode
   detail?: string
-  /** 0 to 1 filled, or true while running with no share. */
+  /** 0 to 1 filled, or true while running with no share; a value that is
+   *  not a number shows as running. */
   progress?: number | true
 }
 
@@ -87,7 +88,9 @@ function TabBody({
 }) {
   const { progress } = panel
   const share =
-    typeof progress === 'number' ? Math.min(1, Math.max(0, progress)) : null
+    typeof progress === 'number' && Number.isFinite(progress)
+      ? Math.min(1, Math.max(0, progress))
+      : null
   return (
     <>
       <SteadyText>{panel.label}</SteadyText>
@@ -99,13 +102,15 @@ function TabBody({
       {progress !== undefined && (
         <>
           <span className="mc-tab-progress" aria-hidden>
-            <span
-              className="mc-tab-progress-fill"
-              data-running={share === null || undefined}
-              style={
-                share === null ? undefined : { inlineSize: `${share * 100}%` }
-              }
-            />
+            {share === null ? (
+              <span className="mc-tab-progress-fill" data-running />
+            ) : (
+              <progress
+                className="mc-tab-progress-fill"
+                max={100}
+                value={share * 100}
+              />
+            )}
           </span>
           <span id={describedBy} hidden>
             {share === null
@@ -199,9 +204,9 @@ export function Tabs<V extends string>({
     >
       <div ref={bar} className="mc-tab-bar">
         <TabList ref={list} aria-label={label} className="mc-tab-list">
-          {panels.map((p) => {
-            const note = `${ids}-${p.value}-note`
-            const line = `${ids}-${p.value}-detail`
+          {panels.map((p, i) => {
+            const note = `${ids}-${i}-note`
+            const line = `${ids}-${i}-detail`
             const track = (set: typeof setHovered) => (on: boolean) =>
               set((was) => (on ? p.value : was === p.value ? null : was))
             return (
