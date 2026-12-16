@@ -80,6 +80,7 @@ test('the open panel has no accessibility violations in light and dark', async (
   page,
 }) => {
   await button(page).click()
+  // Looked up unnamed: in Firefox, axe crashed the page after a named lookup.
   await expect(page.getByRole('dialog')).toBeVisible()
   for (const scheme of ['light', 'dark'] as const) {
     await page.waitForFunction(() => document.getAnimations().length === 0)

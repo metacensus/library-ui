@@ -1739,7 +1739,7 @@
     inline-size: 8px;
     block-size: 8px;
     margin-block-start: -4px;
-    border-radius: 1.375rem;
+    border-radius: 50%;
     background: var(--mc-agent);
   }
   .mc-value-control-caret {
@@ -1834,7 +1834,7 @@
     place-items: center;
     box-sizing: border-box;
     overflow: hidden;
-    border-radius: 1.375rem;
+    border-radius: 50%;
     background: var(--mc-tint-purple-fill);
     color: var(--mc-tint-purple-ink);
     font-weight: 700;
@@ -2504,7 +2504,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin: 0;
+    margin: 0.75rem 0 0;
   }
 
   /* SplitView: two panes filling the block size its parent gives, the
@@ -2630,7 +2630,7 @@
     margin-block-start: calc((1lh - 1.125rem) / 2);
   }
   .mc-choice-input[type='radio'] {
-    border-radius: 1.375rem;
+    border-radius: 50%;
   }
   .mc-choice-input:where(:hover:not(:disabled)) {
     border-color: var(--mc-ink-accent);

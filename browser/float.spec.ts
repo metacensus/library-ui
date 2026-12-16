@@ -158,7 +158,8 @@ for (const { name, surface, first, side } of floats)
       page,
     }) => {
       await button(page).click()
-      // Firefox crashes in axe after a dialog is looked up by name.
+      // In Firefox, axe crashed the page once the dialog had been looked up by
+      // its name; an unnamed lookup does not.
       await expect(page.getByRole('dialog')).toBeVisible()
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
