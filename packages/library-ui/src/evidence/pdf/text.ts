@@ -148,6 +148,28 @@ export function fold(text: string): {
   return { folded, spans }
 }
 
+/**
+ * Where each occurrence of `query` starts in `chars`, folded characters as
+ * `fold` leaves them, matching without case or accents, as DataTable's filter
+ * does and in English: a match ends where the next may begin. The collator is
+ * built once per call, so a caller reading many pages calls it once.
+ */
+export function occurrencesIn() {
+  const collator = new Intl.Collator('en', { sensitivity: 'base' })
+  const same = (a: string, b: string) => a === b || !collator.compare(a, b)
+  return function* (chars: string[], query: string[]) {
+    for (let i = 0; i + query.length <= chars.length;) {
+      let n = 0
+      while (n < query.length && same(chars[i + n]!, query[n]!)) n++
+      if (n < query.length) i++
+      else {
+        yield i
+        i += n
+      }
+    }
+  }
+}
+
 /** Whether `page` holds any text once folded. */
 export const hasText = (page: PageText) => !!fold(page.text).folded
 
