@@ -334,21 +334,25 @@ test('closing the Dialog by Escape returns focus to the note', async ({
   await expect(note(page, 2)).toBeFocused()
 })
 
-test('the note is focus mode: at most 960 by 640 over a blurred scrim', async ({
+test('the note is focus mode: a short note and a long one open at one width, over a blurred scrim', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 1200 })
   await show(page, { width: 1400 })
-  await note(page, 1).click()
-  await expect(dialog(page, 1)).toBeVisible()
-  const box = (await dialog(page, 1).boundingBox())!
-  expect(box.width).toBeLessThanOrEqual(960)
-  expect(box.height).toBeLessThanOrEqual(640)
-  expect(
-    await dialog(page, 1).evaluate(
-      (el) => getComputedStyle(el, '::backdrop').backdropFilter,
-    ),
-  ).toBe('blur(6px)')
+  const widths: number[] = []
+  for (const n of [3, 1]) {
+    await note(page, n).click()
+    await expect(dialog(page, n)).toBeVisible()
+    widths.push((await dialog(page, n).boundingBox())!.width)
+    expect(
+      await dialog(page, n).evaluate(
+        (el) => getComputedStyle(el, '::backdrop').backdropFilter,
+      ),
+    ).toBe('blur(6px)')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page, n)).toBeHidden()
+  }
+  expect(widths[0]).toBe(widths[1])
 })
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
@@ -369,12 +373,23 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await openPaper(page, 1)
       await expect(drawer(page)).toBeVisible()
       await expect(dialog(page, 1)).toBeHidden()
-      // The Drawer is not modal: the report stays reachable beside it.
-      await expect(page.getByText('Claim 1.')).toBeVisible()
       await settle(page)
+      // The Drawer is not modal: a second note opens above it, and Escape
+      // closes the topmost layer only.
+      await note(page, 2).click()
+      await expect(dialog(page, 2)).toBeVisible()
+      await expect(drawer(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page, 2)).toBeHidden()
+      await expect(drawer(page)).toBeVisible()
+      await settle(page)
+      await expect(note(page, 2)).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(drawer(page)).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(drawer(page)).toBeHidden()
-      await expect(note(page, 1)).toBeFocused()
+      // Focus was on note 2, so closing the Drawer leaves it there.
+      await expect(note(page, 2)).toBeFocused()
     })
   })
 
@@ -462,7 +477,7 @@ for (const scheme of ['light', 'dark'] as const)
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
     const axe = async () => {
-      // Axe reads colours through opacity: let the Dialog's entrance end.
+      // Axe reads colours through opacity: let every finite animation end.
       await faded(page)
       expect(
         (
