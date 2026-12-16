@@ -1,6 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expectFloats } from './rules/floats'
+import { corpus, sha256 } from './targets.js'
+
+const edition = {
+  url: '/corpus/edition-1.pdf',
+  sha256: sha256(readFileSync(join(corpus, 'edition-1.pdf'))),
+}
 
 type Opts = {
   open: boolean
@@ -226,6 +234,44 @@ test('a menu opened inside it paints above it, and Escape closes the menu first'
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
   await expect(dialog(page)).toBeVisible()
+})
+
+test('a reader inside it loads each time it opens on a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.evaluate((source) => {
+    const { ui, pdf, h, mount } = window.harness
+    pdf.configurePdf({ assets: '/pdf-assets/' })
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h('button', { id: 'opener', onClick: () => render(true) }, 'Open'),
+          h(
+            ui.Drawer,
+            { open, onClose: () => void render(false), title: 'Paper' },
+            h(
+              'div',
+              { style: { display: 'grid', height: '400px' } },
+              h(pdf.PdfReader, { source, marks: [] }),
+            ),
+          ),
+        ),
+      )
+    return render(false)
+  }, edition)
+  for (const pass of [1, 2]) {
+    await page.locator('#opener').click()
+    await expect(dialog(page), `pass ${pass}`).toBeVisible()
+    await expect(
+      dialog(page).locator('.mc-pdf-slot canvas').first(),
+      `pass ${pass}`,
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+  }
 })
 
 for (const scheme of ['light', 'dark'] as const)
