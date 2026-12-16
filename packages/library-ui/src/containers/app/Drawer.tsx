@@ -35,22 +35,29 @@ export function Drawer({
   usePressableStyle()
   useOverlay('drawer', open, { close: onClose })
   const titleId = useId()
+  const panel = useRef<HTMLElement>(null)
   const close = useRef<HTMLButtonElement>(null)
+  const opener = useRef<Element | null>(null)
   useEffect(() => {
     if (!open) return
-    const opener = document.activeElement
+    // Effects run again under StrictMode, with focus already on the close
+    // control: the opener is only what held focus outside the panel.
+    if (!panel.current?.contains(document.activeElement))
+      opener.current = document.activeElement
     close.current?.focus({ preventScroll: true })
     return () => {
+      const back = opener.current
       if (
-        opener instanceof HTMLElement &&
+        back instanceof HTMLElement &&
         document.activeElement === document.body
       )
-        opener.focus({ preventScroll: true })
+        back.focus({ preventScroll: true })
     }
   }, [open])
   if (!open) return null
   return (
     <section
+      ref={panel}
       role="dialog"
       aria-label={label}
       aria-labelledby={title === undefined ? undefined : titleId}

@@ -417,7 +417,8 @@ for (const scheme of ['light', 'dark'] as const)
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
     const axe = async () => {
-      // Axe reads colours through opacity: let the Drawer's entrance end.
+      // Axe reads colours through opacity: let every entrance and fade end,
+      // the Dialog's among them.
       await page.evaluate(() =>
         Promise.all(document.getAnimations().map((a) => a.finished)),
       )

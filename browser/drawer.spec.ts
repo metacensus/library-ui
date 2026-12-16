@@ -131,7 +131,11 @@ for (const motion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press('Enter')
       await expect(close(page)).toBeFocused()
       await page.evaluate(() =>
-        Promise.all(document.getAnimations().map((a) => a.finished)),
+        Promise.all(
+          (document.querySelector('.mc-drawer')?.getAnimations() ?? []).map(
+            (a) => a.finished,
+          ),
+        ),
       )
       await close(page).click()
       await expect(dialog(page)).toHaveCount(0)
@@ -218,6 +222,42 @@ test('it slides in over 240ms, fades under reduced motion, and fades with `still
   await show(page, { open: true, title: 'Person' })
   await expect.poll(started).toEqual(['mc-drawer-fade'])
   expect((await edges(page)).right).toBe(0)
+})
+
+test('one drawer replacing another returns focus to the first opener', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const render = (which: string | null): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h('button', { id: 'opener', onClick: () => render('a') }, 'Open'),
+          which !== null &&
+            h(ui.Drawer, {
+              key: which,
+              open: true,
+              onClose: () => void render(null),
+              title: which,
+            }),
+        ),
+      )
+    ;(window as unknown as { swap: typeof render }).swap = render
+    return render(null)
+  })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'a' })).toBeVisible()
+  await page.evaluate(() =>
+    (window as unknown as { swap: (w: string) => Promise<void> }).swap('b'),
+  )
+  await expect(page.getByRole('dialog', { name: 'b' })).toBeVisible()
+  await expect(close(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator('#opener')).toBeFocused()
 })
 
 test('a menu opened inside it paints above it, and Escape closes the menu first', async ({
