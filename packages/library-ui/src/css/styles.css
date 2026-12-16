@@ -2983,8 +2983,15 @@
     cursor: pointer;
     border-radius: var(--mc-radius);
   }
+  .mc-data-table-toggle:is(:dir(rtl), [dir='rtl'] *) > .mc-icon {
+    scale: -1 1;
+  }
   .mc-data-table-toggle[aria-expanded='true'] > .mc-icon {
     rotate: 90deg;
+  }
+  .mc-data-table-toggle[aria-expanded='true']:is(:dir(rtl), [dir='rtl'] *)
+    > .mc-icon {
+    rotate: -90deg;
   }
   .mc-table tbody tr.mc-data-table-band {
     background: var(--mc-tint-grey-fill);
