@@ -148,20 +148,55 @@ export function fold(text: string): {
   return { folded, spans }
 }
 
+/** `text` `fold`ed, as characters, each with where in `text` it lies, and
+ *  whether whitespace lay in `text` between it and the character before. */
+export function charsOf(text: string) {
+  const { folded, spans } = fold(text)
+  const chars: string[] = []
+  const at: [number, number][] = []
+  const breaks: boolean[] = []
+  let i = 0
+  for (const char of folded) {
+    const span = spans[i]!
+    breaks.push(!!at.length && /\s/.test(text.slice(at.at(-1)![1], span[0])))
+    chars.push(char)
+    at.push(span)
+    i += char.length
+  }
+  return { chars, at, breaks }
+}
+
+const number = /^[+-]?[\d.,]*\d[\d.,]*$/
+const digit = (char?: string) => char !== undefined && /\d/.test(char)
+const separator = (char?: string) => char === '.' || char === ','
+
 /**
- * Where each occurrence of `query` starts in `chars`, folded characters as
- * `fold` leaves them, matching without case or accents, as DataTable's filter
- * does and in English: a match ends where the next may begin. The collator is
- * built once per call, so a caller reading many pages calls it once.
+ * Where each occurrence of `query` starts in `chars`, as `charsOf` leaves
+ * them, matching without case or accents, as DataTable's filter does and in
+ * English: a match ends where the next may begin. A `query` that is a number,
+ * digits with an optional sign, decimal point or thousands separators,
+ * matches only where no digit, or separator before a digit, continues it on
+ * either side without whitespace between, `breaks` saying where that lies.
+ * The collator is built once per call, so a caller reading many pages calls
+ * it once.
  */
 export function occurrencesIn() {
   const collator = new Intl.Collator('en', { sensitivity: 'base' })
   const same = (a: string, b: string) => a === b || !collator.compare(a, b)
-  return function* (chars: string[], query: string[]) {
+  return function* (chars: string[], query: string[], breaks: boolean[] = []) {
+    const whole = number.test(query.join(''))
+    const before = (i: number) =>
+      !breaks[i] &&
+      (digit(chars[i - 1]) ||
+        (separator(chars[i - 1]) && !breaks[i - 1] && digit(chars[i - 2])))
+    const after = (end: number) =>
+      !breaks[end] &&
+      (digit(chars[end]) ||
+        (separator(chars[end]) && !breaks[end + 1] && digit(chars[end + 1])))
     for (let i = 0; i + query.length <= chars.length;) {
       let n = 0
       while (n < query.length && same(chars[i + n]!, query[n]!)) n++
-      if (n < query.length) i++
+      if (n < query.length || (whole && (before(i) || after(i + n)))) i++
       else {
         yield i
         i += n

@@ -162,6 +162,16 @@ test('a query matches across case, accents, whitespace, a line break and a hyphe
   await find(page, 'creme est naif', '1 of 1')
 })
 
+test('a number matches only where it stands whole', async ({ page }) => {
+  await show(
+    page,
+    await lettered([['2347 0.37 37.5 37, 37 12,', '1,234 11,234 (37)']]),
+  )
+  await find(page, '37', '1 of 3')
+  await find(page, '1,234', '1 of 1')
+  await find(page, '3', 'No matches')
+})
+
 test('a PDF with no text says so', async ({ page }) => {
   await show(page, await lettered([[], []]))
   await find(page, 'anything', 'This PDF has no searchable text')
