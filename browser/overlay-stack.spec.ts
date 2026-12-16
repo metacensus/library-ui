@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccessible } from './review-desk'
 import { faded } from './rules/fade'
 
 /** A Dialog over a page, open, its `onClose` logged and closing it, holding
@@ -482,5 +483,234 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog', { name: 'Country' })).toBeHidden()
       await expect(page.getByRole('dialog', { name: 'Outer' })).toBeVisible()
+    })
+  })
+
+// A ConfirmDialog stacks over an open Dialog, a named exception to focus
+// mode's one-at-a-time rule: the Dialog stays open beneath it.
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  for (const placed of ['beside', 'inside'] as const)
+    test.describe(`a ConfirmDialog ${placed} a Dialog with ${reducedMotion} motion`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/')
+        await page.emulateMedia({ reducedMotion })
+        await page.evaluate((placed) => {
+          const { ui, h, mount } = window.harness
+          window.calls = []
+          const render = (form: boolean, ask: boolean) => {
+            const confirm = h(ui.ConfirmDialog, {
+              open: ask,
+              title: 'Delete this record?',
+              confirmLabel: 'Delete record',
+              danger: true,
+              children: 'It cannot be restored.',
+              onCancel: () => {
+                window.calls.push(['keep'])
+                void render(true, false)
+              },
+              onConfirm: () => {
+                window.calls.push([
+                  'delete',
+                  String(document.querySelectorAll('dialog[open]').length),
+                ])
+                void render(true, false)
+              },
+            })
+            return mount(
+              h(
+                'main',
+                null,
+                h('h1', null, 'Page'),
+                h(
+                  ui.Dialog,
+                  {
+                    open: form,
+                    title: 'Edit record',
+                    onClose: () => {
+                      window.calls.push(['close'])
+                      void render(false, false)
+                    },
+                  },
+                  h('input', { 'aria-label': 'Name' }),
+                  h(
+                    'button',
+                    { id: 'delete', onClick: () => void render(true, true) },
+                    'Delete',
+                  ),
+                  placed === 'inside' ? confirm : null,
+                ),
+                placed === 'beside' ? confirm : null,
+              ),
+            )
+          }
+          return render(true, false)
+        }, placed)
+        await expect(
+          page.getByRole('dialog', { name: 'Edit record' }),
+        ).toBeVisible()
+        await faded(page)
+        await page.locator('#delete').focus()
+        await page.keyboard.press('Enter')
+        await expect(page.getByRole('alertdialog')).toBeVisible()
+        await faded(page)
+      })
+
+      const form = (page: Page) =>
+        page.getByRole('dialog', { name: 'Edit record', includeHidden: true })
+
+      test('it opens over the Dialog, which stays open beneath it', async ({
+        page,
+      }) => {
+        await expect(page.locator('dialog[open]')).toHaveCount(2)
+        await expect(page.getByRole('alertdialog')).toHaveAccessibleName(
+          'Delete this record?',
+        )
+        expect(
+          (await page.getByRole('alertdialog').boundingBox())!.width,
+        ).toBeLessThanOrEqual(480)
+        await expect(
+          page.getByRole('alertdialog').getByRole('button').first(),
+        ).toBeFocused()
+        expect(await closes(page)).toBe(0)
+        await expectAccessible(page)
+      })
+
+      test('Keep returns to the form with focus on Delete', async ({
+        page,
+      }) => {
+        await page.getByRole('button', { name: 'Cancel' }).click()
+        await expect(page.getByRole('alertdialog')).toBeHidden()
+        await expect(form(page)).toBeVisible()
+        await expect(page.locator('#delete')).toBeFocused()
+        await expect
+          .poll(() => page.evaluate(() => window.calls))
+          .toEqual([['keep']])
+      })
+
+      test('Escape closes the ConfirmDialog alone, then the Dialog', async ({
+        page,
+      }) => {
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('alertdialog')).toBeHidden()
+        await expect(form(page)).toBeVisible()
+        await expect(page.locator('#delete')).toBeFocused()
+        expect(await closes(page)).toBe(1)
+        await page.keyboard.press('Escape')
+        await expect(form(page)).toBeHidden()
+        await expect
+          .poll(() => page.evaluate(() => window.calls))
+          .toEqual([['keep'], ['close']])
+      })
+
+      test('the confirm runs its handler with the Dialog still mounted', async ({
+        page,
+      }) => {
+        await page.getByRole('button', { name: 'Delete record' }).click()
+        await expect(page.getByRole('alertdialog')).toBeHidden()
+        await expect(form(page)).toBeVisible()
+        await expect
+          .poll(() => page.evaluate(() => window.calls))
+          .toEqual([['delete', '2']])
+      })
+    })
+
+// A ConfirmDialog is open one at a time, and a Dialog opened over it closes it.
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`ConfirmDialogs and Dialogs with ${reducedMotion} motion`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/')
+      await page.emulateMedia({ reducedMotion })
+    })
+
+    const ask = (page: Page) =>
+      page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        const render = (a: boolean, b: boolean) =>
+          mount(
+            h(
+              'main',
+              null,
+              h('h1', null, 'Page'),
+              h(ui.ConfirmDialog, {
+                open: a,
+                title: 'First?',
+                children: 'One.',
+                confirmLabel: 'Go',
+                onConfirm() {},
+                onCancel: () => {
+                  window.calls.push(['first'])
+                  void render(false, b)
+                },
+              }),
+              h(ui.ConfirmDialog, {
+                open: b,
+                title: 'Second?',
+                children: 'Two.',
+                confirmLabel: 'Go',
+                onConfirm() {},
+                onCancel() {},
+              }),
+            ),
+          )
+        ;(window as unknown as { both: typeof render }).both = render
+        return render(true, false)
+      })
+    const both = (page: Page) =>
+      page.evaluate(() =>
+        (window as unknown as { both: (a: boolean, b: boolean) => void }).both(
+          true,
+          true,
+        ),
+      )
+
+    test('a second ConfirmDialog replaces the first, which calls onCancel', async ({
+      page,
+    }) => {
+      await ask(page)
+      await expect(page.getByRole('alertdialog')).toHaveAccessibleName('First?')
+      await both(page)
+      await expect(
+        page.getByRole('alertdialog', { name: 'Second?' }),
+      ).toBeVisible()
+      await expect(page.getByRole('alertdialog')).toHaveCount(1)
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toEqual([['first']])
+    })
+
+    test('a Dialog opened over a ConfirmDialog closes it', async ({ page }) => {
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        const render = (ask: boolean, over: boolean) =>
+          mount(
+            h(
+              'main',
+              null,
+              h(ui.ConfirmDialog, {
+                open: ask,
+                title: 'First?',
+                children: 'One.',
+                confirmLabel: 'Go',
+                onConfirm() {},
+                onCancel: () => {
+                  window.calls.push(['first'])
+                  void render(false, over)
+                },
+              }),
+              h(ui.Dialog, { open: over, label: 'Over', onClose() {} }),
+            ),
+          )
+        ;(window as unknown as { both: typeof render }).both = render
+        return render(true, false)
+      })
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+      await both(page)
+      await expect(page.getByRole('dialog', { name: 'Over' })).toBeVisible()
+      await expect(page.getByRole('alertdialog')).toBeHidden()
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toEqual([['first']])
     })
   })

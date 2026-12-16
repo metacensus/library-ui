@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
-import { useOverlay } from '../../ground/app/overlay.js'
+import { useOverlay, type OverlayKind } from '../../ground/app/overlay.js'
 
 export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
@@ -57,7 +57,14 @@ type DialogProps = Naming &
  *  `onClose`. A `title` is the visible heading and names the dialog; without
  *  one, `label` does. With `levels` the header is a breadcrumb: deeper content
  *  replaces the shallower, and the breadcrumb and Escape step back. */
-export function Dialog({
+export function Dialog(props: DialogProps) {
+  return <Modal {...props} kind="focus" />
+}
+
+/** `Dialog` as the overlay `kind` it holds in the stack: `ConfirmDialog` is a
+ *  `confirm`, which stacks over a `Dialog` instead of closing it. */
+export function Modal({
+  kind,
   open,
   onClose,
   title,
@@ -72,7 +79,7 @@ export function Dialog({
   className,
   children,
   ...props
-}: DialogProps) {
+}: DialogProps & { kind: Extract<OverlayKind, 'focus' | 'confirm'> }) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<Element | null>(null)
   const showing = useRef(false)
@@ -81,7 +88,7 @@ export function Dialog({
   const heading = useRef<HTMLHeadingElement>(null)
   const depth = levels?.length ?? 0
   const shown = useRef(depth)
-  useOverlay('focus', open, {
+  useOverlay(kind, open, {
     close: (replaced) => {
       if (busy) return
       if (depth > 0 && !replaced) onBack!(depth - 1)
@@ -165,6 +172,8 @@ export function Dialog({
       aria-label={label}
       aria-busy={busy || undefined}
       onCancel={(e) => {
+        // An inner dialog's event bubbles through React's tree to this one.
+        if (e.target !== e.currentTarget) return
         props.onCancel?.(e)
         if (busy || depth > 0) e.preventDefault()
         if (!busy && depth > 0) onBack!(depth - 1)
@@ -172,7 +181,7 @@ export function Dialog({
       // A close the browser makes itself; one raised by a close already
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
-        if (!e.currentTarget.open) settle(true)
+        if (e.target === e.currentTarget && !e.currentTarget.open) settle(true)
       }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
