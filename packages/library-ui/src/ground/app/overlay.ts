@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
-/** What an Escape can dismiss. A `tooltip`, `popover` and `drawer` is open one
- *  at a time; `focus` is a Dialog, and Dialogs stack until nested content is a
- *  breadcrumb level within one. A `field` is what
+/** What an Escape can dismiss. A `tooltip`, `popover`, `drawer` and `focus`
+ *  (a Dialog, whose deeper content is a breadcrumb level within it) is open one
+ *  at a time. A `field` is what
  *  Escape settles in place, such as a Combobox's list or a SearchInput's text,
  *  and stacks above what holds it. */
 export type OverlayKind = 'tooltip' | 'popover' | 'drawer' | 'focus' | 'field'
@@ -15,7 +15,7 @@ type Entry = {
 }
 
 const stack: Entry[] = []
-const one = new Set<OverlayKind>(['tooltip', 'popover', 'drawer'])
+const one = new Set<OverlayKind>(['tooltip', 'popover', 'drawer', 'focus'])
 
 // First in the capture phase, so the topmost overlay is the only one the key
 // reaches. A key that ends an IME composition is the IME's.
