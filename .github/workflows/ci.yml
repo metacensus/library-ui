@@ -112,7 +112,15 @@ jobs:
           </fontconfig>
           EOF
       - run: npm run -s build
-      - run: npm run -s test:browser -- --project=${{ matrix.project }}
+      - run: npm run -s test:browser -- --project=${{ matrix.project }} --trace=retain-on-failure
+      # A failed test's trace, so a flake that never reproduces can be read after the run.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces-${{ matrix.project }}-attempt-${{ github.run_attempt }}
+          path: browser/test-results
+          if-no-files-found: ignore
+          retention-days: 14
 
   packed:
     name: Packed
