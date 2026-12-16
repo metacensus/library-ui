@@ -226,7 +226,7 @@ test('the panel opens at the end of the body, at the popover layer', async ({
   ).toBe(true)
 })
 
-test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
+test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edges of a 320px viewport, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })

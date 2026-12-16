@@ -3418,10 +3418,8 @@
     max-inline-size: min(480px, 100vw - 24px);
     transition: opacity 120ms ease-out;
   }
-  @starting-style {
-    .mc-popover-surface {
-      opacity: 0;
-    }
+  .mc-popover-surface[data-entering] {
+    opacity: 0;
   }
   @media (prefers-reduced-motion: reduce) {
     .mc-popover-surface {

@@ -113,7 +113,7 @@ test('Escape and a press outside close it and return focus', async ({
   await expect(trigger(page)).toBeFocused()
 })
 
-test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
+test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edges of a 320px viewport, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
@@ -190,6 +190,7 @@ test('axe passes closed and open, in light and dark', async ({ page }) => {
   await axe(page)
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
+  await settled(page)
   // `region` flags React Aria's `display: contents` portal wrapper, which
   // holds the open dialog at the end of the body, outside the page's
   // landmarks, while the page behind it is inert, and `landmark-one-main`
@@ -315,7 +316,7 @@ for (const [name, reducedMotion, still, fade] of [
   ['without reduced motion', 'no-preference', false, true],
   ['under reduced motion', 'reduce', false, false],
   ['under .still', 'no-preference', true, false],
-] as const)
+] as const) {
   test(`its panel ${fade ? 'fades in over 120ms' : 'does not animate'} ${name}`, async ({
     page,
   }) => {
@@ -333,6 +334,29 @@ for (const [name, reducedMotion, still, fade] of [
     if (fade) expect(animated).toEqual(['opacity', '0.12s', 'none'])
     else expect(animated[1]).toBe('0s')
   })
+
+  // A long duration holds the fade open, so its opacity is read mid-way; a
+  // panel with no transition property stays opaque whatever the duration.
+  test(`its panel is ${fade ? 'translucent while it fades in' : 'opaque on opening'} ${name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    if (still)
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    await page.addStyleTag({
+      content: '.mc-popover-surface { transition-duration: 10s }',
+    })
+    await mount(page)
+    await trigger(page).click()
+    const panel = page.locator('.mc-popover')
+    await expect(panel).toBeVisible()
+    const opacity = await panel.evaluate((el) =>
+      Number(getComputedStyle(el).opacity),
+    )
+    if (fade) expect(opacity).toBeLessThan(1)
+    else expect(opacity).toBe(1)
+  })
+}
 
 test('once it has entered, axe passes with the panel open in light and dark', async ({
   page,
