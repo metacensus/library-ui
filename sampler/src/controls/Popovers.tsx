@@ -2,7 +2,7 @@ import { Popover } from '@metacensus/library-ui'
 
 export function About() {
   return (
-    <Popover trigger="About this data" className="sampler-popover">
+    <Popover trigger="About this data">
       <p>
         Counts are drawn from the public census tables and updated each year.
       </p>
@@ -21,7 +21,6 @@ export function Help() {
         </svg>
       }
       label="Help"
-      className="sampler-popover"
     >
       <p>Named by the trigger's label, since the trigger is an icon.</p>
     </Popover>

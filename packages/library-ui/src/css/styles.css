@@ -1759,9 +1759,6 @@
   .mc-value-control-was[data-shown] {
     visibility: visible;
   }
-  .mc-value-control-panel {
-    min-inline-size: var(--trigger-width);
-  }
   @keyframes mc-value-control-ring {
     /* 0px, not 0: render.test.mjs reads a ring shadow as a length. */
     from {
@@ -3458,6 +3455,22 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
+  }
+  .mc-popover-surface {
+    min-inline-size: min(max(320px, var(--trigger-width, 0px)), 100vw - 24px);
+    max-inline-size: min(480px, 100vw - 24px);
+    transition: opacity 120ms ease-out;
+  }
+  .mc-popover-surface[data-entering] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-popover-surface {
+      transition: none;
+    }
+  }
+  :root.still .mc-popover-surface {
+    transition: none;
   }
   .mc-popover > [role='dialog'] {
     padding: 0.75rem 1rem;

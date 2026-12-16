@@ -555,6 +555,8 @@ test('axe passes with the column menu open, and with nothing matching, in light 
   await schemes(page, async (scheme) => {
     await columnsTrigger(page).click()
     await expect(page.getByRole('menu')).toBeVisible()
+    // axe reads the colour of a panel mid-fade as low contrast.
+    await page.waitForFunction(() => document.getAnimations().length === 0)
     await axe(page, scheme)
     await page.keyboard.press('Escape')
     await filter(page).fill('nothing')

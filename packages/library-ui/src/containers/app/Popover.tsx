@@ -24,7 +24,7 @@ export function Popover({
       {layer}
       <AriaPopover
         ref={raise}
-        {...panel(trigger)}
+        {...panel({ ...trigger, surface: true })}
         UNSTABLE_portalContainer={portal}
       >
         <Dialog>{children}</Dialog>
