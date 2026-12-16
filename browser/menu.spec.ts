@@ -372,7 +372,7 @@ test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
   await trigger(page).focus()
   await page.mouse.move(1, 1)
   await trigger(page).hover()
-  // Longer than the 500 ms a tooltip waits for the pointer.
+  // Longer than the 400 ms a tooltip waits for the pointer.
   await page.waitForTimeout(800)
   await expect(tooltip(page)).toHaveCount(0)
 })
@@ -383,6 +383,7 @@ test('axe passes with the tooltip shown, in light and dark', async ({
   await mount(page, { icon: true })
   await trigger(page).focus()
   await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-entering')
   await schemes(page, async (scheme) => {
     expect(
       (await new AxeBuilder({ page }).analyze()).violations,

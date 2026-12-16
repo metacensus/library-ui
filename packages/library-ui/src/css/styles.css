@@ -833,7 +833,7 @@
      over its trigger or under it where there is no room. */
   .mc-tooltip {
     z-index: var(--mc-layer-tooltip);
-    max-inline-size: 16rem;
+    max-inline-size: 240px;
     padding: 0.25rem 0.5rem;
     border: 1px solid var(--mc-float-line);
     border-radius: var(--mc-radius);
@@ -841,6 +841,30 @@
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
     font-size: 0.875rem;
+  }
+  /* It rises 4px as it fades in over 120 ms, and only fades under reduced
+     motion. */
+  .mc-tooltip[data-entering] {
+    animation: mc-tooltip-in 120ms ease-out;
+  }
+  @keyframes mc-tooltip-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-tooltip[data-entering] {
+      animation-name: mc-tooltip-fade;
+    }
+  }
+  :root.still .mc-tooltip[data-entering] {
+    animation-name: mc-tooltip-fade;
+  }
+  @keyframes mc-tooltip-fade {
+    from {
+      opacity: 0;
+    }
   }
 
   /* Notice. */

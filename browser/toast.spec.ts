@@ -296,6 +296,9 @@ for (const scheme of ['light', 'dark'] as const)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('button', { name: 'Dismiss' }).first().focus()
     await expect(page.locator('.mc-tooltip')).toHaveText('Dismiss')
+    await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
+      'data-entering',
+    )
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
