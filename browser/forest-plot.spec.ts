@@ -79,6 +79,7 @@ const mountPair = async (page: Page) => {
               h(ui.ForestPlot, {
                 label: 'Plot A',
                 measure: 'RR',
+                level: 95,
                 studies: a!,
                 pooled: { ...pooled!, prediction: [0.4, 2] as const },
                 domain,
@@ -182,6 +183,10 @@ test('each mark is said in its words, the empty row, the pooled estimate and its
     '95% CI 0.60 to 1.30',
     'prediction interval 0.40 to 2.00',
   ])
+  await expectSaidInWords(mark(fb, /^Alpha:/), [
+    'RR 0.66',
+    'interval 0.40 to 0.90',
+  ])
   await expectSaidInWords(mark(fb, 'b: left out'), 'left out')
   await expect(mark(fb, /^Pooled:/)).toHaveCount(0)
   await mark(fa, /^Alpha:/).hover()
@@ -227,13 +232,19 @@ test('the table holds every row with its interval and weight, the empty row, and
   await expect(fa.getByRole('columnheader').allTextContents()).resolves.toEqual(
     ['Study', 'RR', '95% CI', 'Weight'],
   )
+  await expect(fb.getByRole('columnheader').allTextContents()).resolves.toEqual(
+    ['Study', 'RR', 'Interval', 'Weight'],
+  )
 })
 
-test('the columns are text in the margins: the label, “RR (95% CI)” and the weight', async ({
+test('the columns are text in the margins: the label, “RR (95% CI)”, or “RR (interval)” with no level, and the weight', async ({
   page,
 }) => {
   await mountPair(page)
-  const fa = figure(page, 0)
+  const [fa, fb] = [figure(page, 0), figure(page, 1)]
+  expect(await fb.locator('svg text').allTextContents()).toContain(
+    'RR (interval)',
+  )
   const texts = await fa
     .locator('svg text')
     .evaluateAll((all) => all.map((t) => t.textContent))
@@ -342,7 +353,7 @@ test('a negative number is written as Intl.NumberFormat writes it, in the margin
   expect(await f.locator('svg text').allTextContents()).toContain(
     '-0.50 (-1.25\u20130.50)',
   )
-  await expectSaidInWords(mark(f, /^A:/), ['MD -0.50', '95% CI -1.25 to 0.50'])
+  await expectSaidInWords(mark(f, /^A:/), ['MD -0.50', '-1.25 to 0.50'])
   await f.locator('summary').click()
   await expect(f.locator('tbody tr')).toHaveText(/-0\.50.*-1\.25 to 0\.50/)
 })

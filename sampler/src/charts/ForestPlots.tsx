@@ -40,6 +40,7 @@ export function Single() {
     <ForestPlot
       label="Risk ratio of severe toxicity, by trial"
       measure="RR"
+      level={95}
       studies={SEVERE}
       pooled={{ ...POOLED, prediction: [0.38, 1.5] }}
     />
@@ -54,6 +55,7 @@ export function Pair() {
       <ForestPlot
         label="Risk ratio of severe toxicity, by trial"
         measure="RR"
+        level={95}
         studies={SEVERE}
         pooled={POOLED}
         domain={domain}
@@ -62,6 +64,7 @@ export function Pair() {
       <ForestPlot
         label="Risk ratio of mild toxicity, by trial"
         measure="RR"
+        level={95}
         studies={MILD}
         domain={domain}
         order={ORDER}

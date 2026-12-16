@@ -4,7 +4,7 @@ import { IntervalMark, PointMark, ReferenceLine } from '../marks.js'
 import { scaleLinear, scaleLog, type Scale } from '../scales.js'
 import { ChartFrame, ChartMark } from './ChartFrame.js'
 
-/** A study, or the pooled estimate: an estimate, its 95% interval and, for a study, its weight. */
+/** A study, or the pooled estimate: an estimate, its interval and, for a study, its weight. */
 export type ForestRow = {
   key: string
   label: string
@@ -22,6 +22,8 @@ export type ForestPlotProps = {
   studies: readonly ForestRow[]
   pooled?: ForestRow & { prediction?: readonly [number, number] }
   scale?: 'log' | 'linear'
+  /** The intervals' confidence level, in percent (95, not 0.95); unset, they read "interval". */
+  level?: number
   /** The reference line. */
   nullValue?: number
   /** Shared with a second plot, from `forestDomain`: it holds the null and every interval. A point outside it is not drawn, and the null line is drawn only inside it. */
@@ -93,11 +95,12 @@ type Line = { key: string; label: string; row?: ForestRow; pooled?: true }
 function said(
   { label, row, pooled }: Line,
   measure: string,
+  named: string,
   prediction?: readonly [number, number],
 ) {
   if (!row) return `${label}: left out`
   return [
-    `${label}: ${measure} ${fixed(row.estimate)}, 95% CI ${interval(row.low, row.high)}`,
+    `${label}: ${measure} ${fixed(row.estimate)}, ${named} ${interval(row.low, row.high)}`,
     row.weight === undefined ? '' : `weight ${percent(row.weight)}`,
     pooled && prediction
       ? `prediction interval ${interval(...prediction)}`
@@ -114,6 +117,7 @@ export function ForestPlot({
   studies,
   pooled,
   scale = 'log',
+  level,
   nullValue = nullOf(scale),
   domain,
   order,
@@ -121,6 +125,7 @@ export function ForestPlot({
   initialWidth,
 }: ForestPlotProps) {
   const clip = `forest-${useId().replace(/:/g, '')}`
+  const named = level === undefined ? 'interval' : `${level}% CI`
   const prediction = pooled?.prediction
   const [lo, hi] =
     domain ??
@@ -171,14 +176,14 @@ export function ForestPlot({
       margin={{ top: TOP, right: RIGHT, bottom: BOTTOM, left: LEFT }}
       initialWidth={initialWidth}
       minPlotWidth={MIN_PLOT}
-      marks={lines.map((line) => said(line, measure, prediction))}
+      marks={lines.map((line) => said(line, measure, named, prediction))}
       table={
         <table>
           <thead>
             <tr>
               <th scope="col">Study</th>
               <th scope="col">{measure}</th>
-              <th scope="col">95% CI</th>
+              <th scope="col">{named[0]!.toUpperCase() + named.slice(1)}</th>
               {showWeight && <th scope="col">Weight</th>}
             </tr>
           </thead>
@@ -266,7 +271,7 @@ export function ForestPlot({
                 Study
               </text>
               <text x={width + 8} y={-10}>
-                {measure} (95% CI)
+                {measure} ({named})
               </text>
               {showWeight && (
                 <text x={width + RIGHT - 4} y={-10} textAnchor="end">
