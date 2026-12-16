@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
 /** What an Escape can dismiss. A `tooltip`, `popover` and `drawer` is open one
- *  at a time; `focus` is a Dialog, which stacks as levels. A `field` is what
+ *  at a time; `focus` is a Dialog, and Dialogs stack until nested content is a
+ *  breadcrumb level within one. A `field` is what
  *  Escape settles in place, such as a Combobox's list or a SearchInput's text,
  *  and stacks above what holds it. */
 export type OverlayKind = 'tooltip' | 'popover' | 'drawer' | 'focus' | 'field'

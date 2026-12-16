@@ -113,7 +113,8 @@ export function Dialog({
       aria-busy={busy || undefined}
       // Chromium ignores a second cancelled `cancel` when the reader has done
       // nothing in between, so while busy Escape's default is stopped here, on
-      // the way up: a handler inside, such as SearchInput's clear, runs first.
+      // the way up; the overlay stack has already given Escape to anything open
+      // above it, such as SearchInput's clear.
       onKeyDown={(e) => {
         props.onKeyDown?.(e)
         if (busy && e.key === 'Escape') e.preventDefault()

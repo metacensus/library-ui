@@ -48,17 +48,23 @@ export function Float({
         )
       )
         return
+      const ended = new AbortController()
+      const { signal } = ended
       document.addEventListener(
         'pointerup',
         () => {
+          ended.abort()
           if (
             !document.activeElement ||
             document.activeElement === document.body
           )
             button.current?.focus({ preventScroll: true })
         },
-        { once: true },
+        { signal },
       )
+      document.addEventListener('pointercancel', () => ended.abort(), {
+        signal,
+      })
     }
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
