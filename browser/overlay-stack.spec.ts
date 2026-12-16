@@ -60,7 +60,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       page,
     }) => {
       await mount(page, 'card')
-      const copy = page.locator('.mc-contributor-floating')
+      const copy = page.locator('.mc-contributor-panel')
       await page
         .getByRole('link', { name: 'Ada Example' })
         .or(page.getByRole('heading', { name: 'Ada Example' }))
@@ -111,19 +111,27 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.evaluate(() => {
         const { ui, h, mount } = window.harness
         const card = (name: string) =>
-          h(ui.ContributorCard, { name, level: 2 }, h('p', null, 'A bio.'))
+          h(
+            ui.ContributorCard,
+            { name, level: 2 },
+            h('p', null, `Bio of ${name}.`),
+          )
         return mount(
           h(
             'main',
             null,
             h('h1', null, 'Page'),
-            card('Ada Example'),
-            card('Bea Example'),
+            h(
+              'div',
+              { style: { display: 'flex', gap: '16px' } },
+              card('Ada Example'),
+              card('Bea Example'),
+            ),
             h(ui.DisplayControls),
           ),
         )
       })
-      const copies = page.locator('.mc-contributor-floating')
+      const copies = page.locator('.mc-contributor-panel')
       await page
         .getByRole('heading', { name: 'Ada Example' })
         .hover({ force: true })
@@ -133,7 +141,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         .getByRole('heading', { name: 'Bea Example' })
         .hover({ force: true })
       await expect(copies).toHaveCount(1)
-      await expect(copies.getByText('Bea Example')).toBeVisible()
+      await expect(copies).toContainText('Bio of Bea Example.')
 
       await page.mouse.move(0, 0)
       await page.getByRole('button', { name: 'Display' }).click()

@@ -3937,7 +3937,7 @@
     vertical-align: middle;
   }
 
-  /* Contributor card: a fixed footprint the floating card grows out of. */
+  /* Contributor card: a fixed footprint, its whole bio in a Popover panel. */
   .mc-contributor-shell {
     position: relative;
     flex-shrink: 0;
@@ -3952,6 +3952,8 @@
     padding: 1rem;
     border: 1px solid color-mix(in oklab, var(--mc-hairline) 70%, transparent);
     border-radius: 0.75rem;
+    height: 100%;
+    overflow: hidden;
     background: var(--mc-card);
     color: var(--mc-ink);
   }
@@ -3959,20 +3961,8 @@
     justify-content: normal;
     gap: 0.5rem;
   }
-  .mc-contributor-resting {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: calc(var(--mc-layer-page) + 10);
-    height: 100%;
-    overflow: hidden;
-  }
-  .mc-contributor-floating {
-    position: fixed;
-    z-index: var(--mc-layer-popover);
-    min-height: 12rem;
-    border-color: var(--mc-float-line);
-    background: var(--mc-float-fill);
-    box-shadow: var(--mc-float-shadow);
+  .mc-contributor-panel {
+    padding: 0.75rem 1rem;
   }
   .mc-contributor-flavor {
     position: absolute;
@@ -4026,7 +4016,7 @@
   .mc-contributor-bio > p {
     margin: 0;
   }
-  .mc-contributor-resting .mc-contributor-bio > p {
+  .mc-contributor .mc-contributor-bio > p {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
