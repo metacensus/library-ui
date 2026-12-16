@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
+import { faded } from './rules/fade'
 import { expectSaidInWords } from './rules/words'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
@@ -914,6 +915,7 @@ for (const name of ['Country', 'Name']) {
     await schemes(page, async (scheme) => {
       await columnButton(page, name).click()
       await expect(panel(page, name)).toBeVisible()
+      await faded(page)
       // `region` flags the portal that holds the open dialog outside the
       // page's landmarks, as in popover.spec.ts; the closed run checks it.
       await axe(page, scheme, ['region'])

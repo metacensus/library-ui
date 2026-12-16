@@ -1,4 +1,6 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { faded } from './rules/fade'
 
 /** A Dialog over a page, open, its `onClose` logged and closing it, holding
  *  `inside`'s content; `after` sits beside it. */
@@ -285,5 +287,175 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.mouse.click(5, 5)
       await expect(button).toHaveAttribute('aria-expanded', 'false')
       await expect(button).toBeFocused()
+    })
+  })
+
+// A popover never opens a popover: a Popover or Menu in one opens focus mode,
+// over the panel that holds it; a hover card or ValueControl stacks above it.
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`nested overlays with ${reducedMotion} motion`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/')
+      await page.emulateMedia({ reducedMotion })
+    })
+
+    const nest = (
+      page: Page,
+      inner: 'popover' | 'menu' | 'combobox' | 'card',
+    ) =>
+      page.evaluate((inner) => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        const content = {
+          popover: h(ui.Popover, {
+            trigger: 'More',
+            children: h('p', null, 'Deeper.'),
+          }),
+          menu: h(ui.Menu, {
+            trigger: 'Actions',
+            items: [{ id: 'a', label: 'Archive' }],
+            onAction: (id: string) => window.calls.push(['action', id]),
+          }),
+          combobox: h(ui.Combobox<{ id: string }>, {
+            'aria-label': 'Topic',
+            items: [{ id: 'Dosing' }, { id: 'Warfarin' }],
+            itemKey: (t) => t.id,
+            itemLabel: (t) => t.id,
+            onChange: (key) => window.calls.push(['change', key]),
+          }),
+          card: h(
+            ui.ContributorCard,
+            { name: 'Ada Example', level: 2 },
+            h('p', null, 'A bio.'),
+          ),
+        }[inner]
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Page'),
+            h(ui.Popover, { trigger: 'Outer', children: content }),
+          ),
+        )
+      }, inner)
+
+    const outer = (page: Page) => page.getByRole('button', { name: 'Outer' })
+    const panel = (page: Page) => page.locator('.mc-popover-surface')
+
+    test('a Popover in a Popover opens focus mode over it, and Escape steps back', async ({
+      page,
+    }) => {
+      await nest(page, 'popover')
+      await outer(page).click()
+      await page.getByRole('button', { name: 'More' }).click()
+      const focus = page.getByRole('dialog', { name: 'More' })
+      await expect(focus).toBeVisible()
+      await expect(focus.getByText('Deeper.')).toBeVisible()
+      await expect(panel(page)).toHaveCount(1)
+      await faded(page)
+      const { violations } = await new AxeBuilder({ page })
+        .exclude('.mc-popover')
+        .analyze()
+      expect(violations).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(focus).toBeHidden()
+      await expect(page.getByRole('button', { name: 'More' })).toBeFocused()
+      await expect(panel(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel(page)).toBeHidden()
+      await expect(outer(page)).toBeFocused()
+    })
+
+    test('a Menu in a Popover opens its items in focus mode, and an action closes it', async ({
+      page,
+    }) => {
+      await nest(page, 'menu')
+      await outer(page).click()
+      await page.getByRole('button', { name: 'Actions' }).click()
+      await expect(page.getByRole('dialog', { name: 'Actions' })).toBeVisible()
+      await page.getByRole('menuitem', { name: 'Archive' }).click()
+      expect(await page.evaluate(() => window.calls)).toEqual([['action', 'a']])
+      await expect(page.getByRole('dialog', { name: 'Actions' })).toBeHidden()
+      await expect(panel(page)).toBeVisible()
+    })
+
+    test('a Combobox in a Popover opens its list, and Escape closes only the list', async ({
+      page,
+    }) => {
+      await nest(page, 'combobox')
+      await outer(page).click()
+      const input = page.getByRole('combobox', { name: 'Topic' })
+      await input.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(page.getByRole('option', { name: 'Warfarin' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('option')).toHaveCount(0)
+      await expect(panel(page)).toBeVisible()
+      await input.focus()
+      await page.keyboard.press('ArrowDown')
+      await page.getByRole('option', { name: 'Warfarin' }).click()
+      expect(await page.evaluate(() => window.calls)).toEqual([
+        ['change', 'Warfarin'],
+      ])
+      await expect(panel(page)).toBeVisible()
+    })
+
+    test('a hover card in a Popover stacks above it, and Escape closes the card first', async ({
+      page,
+    }) => {
+      await nest(page, 'card')
+      await outer(page).click()
+      await page
+        .getByRole('heading', { name: 'Ada Example' })
+        .hover({ force: true })
+      const card = page.locator('.mc-contributor-floating')
+      await expect(card).toHaveCount(1)
+      await expect(panel(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(card).toHaveCount(0)
+      await expect(panel(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(panel(page)).toBeHidden()
+    })
+
+    test('a DataTable header panel is a popover on the surface, closed alone by Escape', async ({
+      page,
+    }) => {
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        const rows = [
+          { id: 1, name: 'Wave 1', country: 'Chile' },
+          { id: 2, name: 'Wave 2', country: 'Kenya' },
+        ]
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Data'),
+            h(ui.DataTable<(typeof rows)[number]>, {
+              label: 'Surveys',
+              rows,
+              rowKey: (r) => r.id,
+              columns: [
+                { key: 'name', header: 'Name', sortable: true },
+                { key: 'country', header: 'Country', facet: true },
+              ],
+            }),
+          ),
+        )
+      })
+      const head = page.getByRole('button', { name: 'Country' })
+      await head.click()
+      const panel = page.getByRole('dialog', { name: 'Country' })
+      await expect(panel).toBeVisible()
+      await faded(page)
+      const width = await page
+        .locator('.mc-data-table-panel')
+        .evaluate((e) => e.getBoundingClientRect().width)
+      expect(width).toBeGreaterThanOrEqual(320)
+      expect(width).toBeLessThanOrEqual(480)
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      await expect(head).toBeFocused()
     })
   })

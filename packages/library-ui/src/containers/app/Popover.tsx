@@ -1,23 +1,37 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import {
-  Dialog,
+  Dialog as AriaDialog,
   DialogTrigger,
   Popover as AriaPopover,
 } from 'react-aria-components/Popover'
 import { panel } from '../../input/app/panel.js'
-import { triggerButton, type TriggerProps } from './Menu.js'
+import { FocusTrigger, triggerButton, type TriggerProps } from './Menu.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
-import { useOverlayState } from '../../ground/app/overlay.js'
+import {
+  OverlayScope,
+  useOverlayScope,
+  useOverlayState,
+} from '../../ground/app/overlay.js'
 
-/** Any content in a dialog opened from a trigger, which names it. */
-export function Popover({
-  children,
-  ...trigger
-}: TriggerProps & { children: ReactNode }) {
+type PopoverProps = TriggerProps & { children: ReactNode }
+
+/** Any content in a dialog opened from a trigger, which names it. Inside
+ *  another `Popover` or `Menu` it opens focus mode instead, titled by the
+ *  trigger, over the panel that holds it. */
+export function Popover(props: PopoverProps) {
+  return useOverlayScope()?.kind === 'popover' ? (
+    <Focused {...props} />
+  ) : (
+    <Floating {...props} />
+  )
+}
+
+function Floating({ children, ...trigger }: PopoverProps) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
-  const overlay = useOverlayState('popover')
+  const id = useId()
+  const overlay = useOverlayState('popover', id)
   return (
     <DialogTrigger {...overlay}>
       {triggerButton(trigger, locate, 'dialog')}
@@ -27,8 +41,16 @@ export function Popover({
         {...panel({ ...trigger, surface: true })}
         UNSTABLE_portalContainer={portal}
       >
-        <Dialog>{children}</Dialog>
+        <AriaDialog>
+          <OverlayScope value={{ id, kind: 'popover' }}>
+            {children}
+          </OverlayScope>
+        </AriaDialog>
       </AriaPopover>
     </DialogTrigger>
   )
+}
+
+function Focused({ children, ...trigger }: PopoverProps) {
+  return <FocusTrigger trigger={trigger}>{children}</FocusTrigger>
 }
