@@ -26,6 +26,14 @@ type ContributorCardProps = {
   children?: ReactNode
 }
 
+/** Whether the card holds more than it shows: a bio clamped to its lines, or
+ *  a card too short for its bio. */
+const clipped = (card: HTMLElement | null) =>
+  card !== null &&
+  [card, ...card.querySelectorAll<HTMLElement>('*')].some(
+    (el) => el.scrollHeight > el.clientHeight,
+  )
+
 /** The panel repeats the bio the card holds: hide the copy from assistive tech
  *  and the tab order. */
 const settle = (copy: HTMLDivElement | null) =>
@@ -34,8 +42,8 @@ const settle = (copy: HTMLDivElement | null) =>
     .forEach((el) => (el.tabIndex = -1))
 
 /** A person who contributes: photo or initials, name, role, flavor and bio,
- *  in a fixed 18rem by 12rem footprint. Hovered or focused, the whole bio
- *  opens in a Popover panel below the card until both end or Escape is
+ *  in a fixed 18rem by 12rem footprint. Hovered or focused, a bio the card
+ *  clips opens whole in a Popover panel below the card until both end or Escape is
  *  pressed, so it needs a `client:` directive to open. */
 export function ContributorCard({
   name,
@@ -50,14 +58,17 @@ export function ContributorCard({
   usePressableStyle()
   const Name = `h${level}` as const
   const shellRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const { locate, raise, portal, layer } = useLayer()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  // Measured as hover or focus begins: a bio that fits opens no panel.
+  const [clamped, setClamped] = useState(false)
   // Escape holds the panel down until a new focus, or until hover and focus
   // have both ended: removing the panel can fire a fresh mouseenter.
   const [dismissed, setDismissed] = useState(false)
   if (dismissed && !hovered && !focused) setDismissed(false)
-  const open = children != null && (hovered || focused) && !dismissed
+  const open = clamped && (hovered || focused) && !dismissed
 
   useOverlay('popover', open, { close: () => setDismissed(true) })
 
@@ -68,9 +79,13 @@ export function ContributorCard({
         locate(shell)
       }}
       className="mc-contributor-shell"
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => {
+        setClamped(clipped(cardRef.current))
+        setHovered(true)
+      }}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => {
+        setClamped(clipped(cardRef.current))
         setFocused(true)
         setDismissed(false)
       }}
@@ -80,6 +95,7 @@ export function ContributorCard({
       }}
     >
       <div
+        ref={cardRef}
         className={cn(
           'mc-contributor',
           children != null && 'mc-contributor-with-bio',

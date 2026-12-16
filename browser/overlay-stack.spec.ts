@@ -11,7 +11,7 @@ const mount = (page: Page, inside: 'card' | 'menu' | 'tooltip') =>
         card: h(
           ui.ContributorCard,
           { name: 'Ada Example', level: 2 },
-          h('p', null, 'A bio.'),
+          h('p', null, `A bio. ${'Long enough to be clamped. '.repeat(40)}`),
         ),
         menu: h(ui.Menu, {
           trigger: 'Actions',
@@ -114,7 +114,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           h(
             ui.ContributorCard,
             { name, level: 2 },
-            h('p', null, `Bio of ${name}.`),
+            h(
+              'p',
+              null,
+              `Bio of ${name}. ${'Long enough to be clamped. '.repeat(40)}`,
+            ),
           )
         return mount(
           h(

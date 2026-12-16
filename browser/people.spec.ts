@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { faded } from './rules/fade'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -21,7 +22,13 @@ test.beforeEach(async ({ page }) => {
             flavor: 'both',
             level: 2,
           },
-          h('p', null, 'A bio with ', h('a', { href: '#more' }, 'a link'), '.'),
+          h(
+            'p',
+            null,
+            'A bio with ',
+            h('a', { href: '#more' }, 'a link'),
+            `. ${'Long enough to be clamped. '.repeat(40)}`,
+          ),
         ),
         h('a', { href: '#after' }, 'After'),
         h(
@@ -44,10 +51,6 @@ async function point(page: Page) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
 
-/** Waits for the fade, which axe would read as low contrast. */
-const settled = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().length === 0)
-
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {
     test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
@@ -61,10 +64,16 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await point(page)
       await expect(open).toBeVisible()
       await expect(open).toContainText('A bio with a link.')
-      // The panel is the Popover's, below the card and in the page's body.
+      // The panel is the Popover's.
       await expect(open).toHaveClass(/mc-popover-surface/)
-      expect(await open.evaluate((el) => el.closest('body') !== null)).toBe(
-        true,
+      // Outside the shell, its top at the shell's bottom.
+      await expect(page.locator(`.mc-contributor-shell ${panel}`)).toHaveCount(
+        0,
+      )
+      const shell = (await page.locator('.mc-contributor-shell').boundingBox())!
+      const below = (await open.boundingBox())!
+      expect(Math.abs(below.y - (shell.y + shell.height))).toBeLessThanOrEqual(
+        1,
       )
       await page.keyboard.press('Escape')
       await expect(open).toHaveCount(0)
@@ -90,7 +99,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await point(page)
       const open = page.locator(panel)
       await expect(open).toBeVisible()
-      await settled(page)
+      await faded(page)
       const box = (await open.boundingBox())!
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
         steps: 5,
@@ -100,11 +109,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(open).toHaveCount(0)
     })
 
-    test('the open panel passes axe in light and dark', async ({ page }) => {
-      test.slow()
+    test('the open panel passes axe in light and dark', async ({
+      page,
+      browserName,
+    }) => {
+      test.slow(browserName === 'firefox', 'Firefox runs axe twice as slowly')
       await point(page)
       await expect(page.locator(panel)).toBeVisible()
-      await settled(page)
+      await faded(page)
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion })
         await page.evaluate(() => {
@@ -112,11 +124,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           document.body.style.color = 'var(--mc-ink)'
         })
         await expect(page.locator(panel)).toBeVisible()
-        await settled(page)
-        const { violations } = await new AxeBuilder({ page })
-          // The panel is a portal at the end of the body, outside the main.
-          .disableRules(['region'])
-          .analyze()
+        await faded(page)
+        const { violations } = await new AxeBuilder({ page }).analyze()
         expect(violations, scheme).toEqual([])
       }
     })
@@ -147,13 +156,34 @@ for (const edge of ['top', 'right', 'bottom', 'left'] as const)
     await point(page)
     const open = page.locator(panel)
     await expect(open).toBeVisible()
-    await settled(page)
+    await faded(page)
     const box = (await open.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(-0.5)
     expect(box.y).toBeGreaterThanOrEqual(-0.5)
     expect(box.x + box.width).toBeLessThanOrEqual(640.5)
     expect(box.y + box.height).toBeLessThanOrEqual(480.5)
   })
+
+test('a bio that fits the card opens no panel', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.ContributorCard,
+          { name: 'Bo', level: 2 },
+          h('p', null, 'A short bio.'),
+        ),
+      ),
+    )
+  })
+  await point(page)
+  await expect(page.locator('.mc-contributor-shell')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page.locator(panel)).toHaveCount(0)
+})
 
 test('a card with no bio opens no panel', async ({ page }) => {
   await page.evaluate(() => {
