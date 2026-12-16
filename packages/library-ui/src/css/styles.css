@@ -2162,8 +2162,7 @@
   .mc-dialog:not([open]) {
     display: none;
   }
-  .mc-dialog::backdrop,
-  .mc-drawer-overlay {
+  .mc-dialog::backdrop {
     background: var(--mc-scrim);
   }
   .mc-dialog::backdrop {
@@ -2230,22 +2229,22 @@
     gap: 0.75rem;
   }
 
-  /* Drawer: React Aria's modal, full height against the start or end edge,
-     above the header bar and the floats. It reads Dialog's header, title and
-     body classes, and its backdrop. */
-  .mc-drawer-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: var(--mc-layer-drawer);
-  }
+  /* Drawer: a non-modal panel, full height against the start or end edge,
+     at the drawer layer. It reads Dialog's header, title and body classes. */
   .mc-drawer {
     position: fixed;
+    z-index: var(--mc-layer-drawer);
     inset-block: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     box-sizing: border-box;
-    width: min(24rem, calc(100vw - 3rem));
+    width: min(480px, 100%);
+    padding: 1rem;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
+    animation: mc-drawer-in 240ms ease-out;
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
@@ -2263,38 +2262,22 @@
   .mc-drawer-end:dir(rtl) {
     --mc-drawer-from: -100%;
   }
-  .mc-drawer-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    box-sizing: border-box;
-    height: 100%;
-    padding: 1rem;
-  }
-  .mc-drawer[data-entering] {
-    animation: mc-drawer-in 200ms ease-out;
-  }
-  .mc-drawer[data-exiting] {
-    animation: mc-drawer-in 150ms ease-in reverse;
-  }
-  .mc-drawer-overlay[data-entering] {
-    animation: mc-fade-in 200ms ease-out;
-  }
-  .mc-drawer-overlay[data-exiting] {
-    animation: mc-fade-in 150ms ease-in reverse;
-  }
-  :root.still .mc-drawer-overlay,
-  :root.still .mc-drawer {
-    animation: none;
-  }
   @keyframes mc-drawer-in {
     from {
       translate: var(--mc-drawer-from);
     }
   }
-  @keyframes mc-fade-in {
+  @media (prefers-reduced-motion: reduce) {
+    .mc-drawer {
+      animation-name: mc-drawer-fade;
+    }
+  }
+  :root.still .mc-drawer {
+    animation-name: mc-drawer-fade;
+  }
+  @keyframes mc-drawer-fade {
     from {
-      background-color: transparent;
+      opacity: 0;
     }
   }
 

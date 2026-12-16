@@ -12,15 +12,15 @@ export default function CreateButtons() {
         </Button>
       </div>
       <p className="note">
-        The button floats at the bottom-end corner and hides while a dialog or
-        drawer is open.
+        The button floats at the bottom-end corner and hides while a dialog is
+        open and stays beside a drawer.
       </p>
       <CreateButton label="New topic" onPress={() => setDialog(true)} />
       <Dialog title="New topic" open={dialog} onClose={() => setDialog(false)}>
         <p>Escape or a press on the backdrop closes it.</p>
       </Dialog>
       <Drawer title="A drawer" open={drawer} onClose={() => setDrawer(false)}>
-        <p>Escape, the close button or a press on the backdrop closes it.</p>
+        <p>Escape or the close button closes it.</p>
       </Drawer>
     </div>
   )

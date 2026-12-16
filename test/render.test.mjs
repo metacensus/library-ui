@@ -2481,13 +2481,20 @@ test('a ChartMark is named by its words, the first one the tab stop, and its hit
     assert.ok(rect.includes(attribute), attribute)
 })
 
-test('a Drawer renders nothing on the server, open or closed', () => {
-  for (const open of [true, false])
-    for (const naming of [{ title: 'Person' }, { label: 'Person' }])
-      assert.equal(
-        renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
-        '',
-      )
+test('a Drawer renders nothing on the server closed, and a named non-modal dialog open', () => {
+  for (const naming of [{ title: 'Person' }, { label: 'Person' }]) {
+    assert.equal(
+      renderToString(
+        h(ui.Drawer, { open: false, onClose() {}, ...naming }, 'Body'),
+      ),
+      '',
+    )
+    const html = renderToString(
+      h(ui.Drawer, { open: true, onClose() {}, ...naming }, 'Body'),
+    )
+    assert.match(html, /^<section role="dialog" /)
+    assert.doesNotMatch(html, /aria-modal/)
+  }
 })
 
 test('a ToastProvider renders its children alone on the server, and useToast outside one throws naming it', () => {

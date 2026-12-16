@@ -46,7 +46,10 @@ export default function Drawers() {
           }}
         >
           <DescriptionList items={PERSON} />
-          <p>Escape, the close button or a press on the backdrop closes it.</p>
+          <p>
+            Escape or the close button closes it; the page beside it stays
+            usable.
+          </p>
         </Drawer>
       ))}
     </div>

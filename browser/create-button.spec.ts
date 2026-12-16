@@ -274,12 +274,10 @@ test.describe('it hides behind overlays', () => {
     await expect(named(page)).toBeFocused()
   })
 
-  test('a Drawer hides it, and closing shows it again', async ({ page }) => {
+  test('a Drawer is not modal: it stays', async ({ page }) => {
     await mount(page)
     await page.locator('#drawer-opener').click()
     await expect(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible()
-    await expect(control(page)).toBeHidden()
-    await page.keyboard.press('Escape')
     await expect(control(page)).toBeVisible()
   })
 
