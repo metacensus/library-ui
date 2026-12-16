@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { faded } from './rules/fade'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -21,7 +22,13 @@ test.beforeEach(async ({ page }) => {
             flavor: 'both',
             level: 2,
           },
-          h('p', null, 'A bio with ', h('a', { href: '#more' }, 'a link'), '.'),
+          h(
+            'p',
+            null,
+            'A bio with ',
+            h('a', { href: '#more' }, 'a link'),
+            `. ${'Long enough to be clamped. '.repeat(40)}`,
+          ),
         ),
         h('a', { href: '#after' }, 'After'),
         h(
@@ -36,48 +43,169 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-const floating = '.mc-contributor-floating'
+const panel = '.mc-contributor-panel'
 
-/** Points at the card. Not `hover()`: the copy floats over the shell as the
- *  pointer arrives, and its hit check would see the shell covered. */
+/** Points at the card. */
 async function point(page: Page) {
   const box = (await page.locator('.mc-contributor-shell').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
 
-test('the card floats into body on hover or focus, until both end or Escape', async ({
-  page,
-}) => {
-  const copy = page.locator(floating)
-  await expect(copy).toHaveCount(0)
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
 
-  await point(page)
-  await expect(copy).toHaveCount(1)
-  expect(await copy.evaluate((el) => el.parentElement === document.body)).toBe(
-    true,
-  )
-  await page.keyboard.press('Escape')
-  await expect(copy).toHaveCount(0)
+    test('the bio opens in a Popover panel on hover or focus, until both end or Escape', async ({
+      page,
+    }) => {
+      const open = page.locator(panel)
+      await expect(open).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Ada Example' }).focus()
-  await expect(copy).toHaveCount(1)
-  // The pointer crossing and leaving does not close a focused card.
+      await point(page)
+      await expect(open).toBeVisible()
+      await expect(open).toContainText('A bio with a link.')
+      // The panel is the Popover's.
+      await expect(open).toHaveClass(/mc-popover-surface/)
+      // Outside the shell, its top at the shell's bottom.
+      await expect(page.locator(`.mc-contributor-shell ${panel}`)).toHaveCount(
+        0,
+      )
+      const shell = (await page.locator('.mc-contributor-shell').boundingBox())!
+      const below = (await open.boundingBox())!
+      expect(Math.abs(below.y - (shell.y + shell.height))).toBeLessThanOrEqual(
+        1,
+      )
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+
+      await page.getByRole('link', { name: 'Ada Example' }).focus()
+      await expect(open).toBeVisible()
+      // The pointer crossing and leaving does not close a focused card.
+      await point(page)
+      await page.mouse.move(0, 0)
+      await expect(open).toBeVisible()
+      // The copy is out of the tab order and hidden from assistive tech, and
+      // blur closes the panel.
+      for (const link of await open.locator('a').all())
+        await expect(link).toHaveAttribute('tabindex', '-1')
+      await expect(open.locator('[aria-hidden="true"]')).toHaveCount(1)
+      await page.getByRole('link', { name: 'After' }).focus()
+      await expect(open).toHaveCount(0)
+    })
+
+    test('the pointer reaches the panel from the card without closing it, and leaving both closes it', async ({
+      page,
+    }) => {
+      await point(page)
+      const open = page.locator(panel)
+      await expect(open).toBeVisible()
+      await faded(page)
+      const box = (await open.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+        steps: 5,
+      })
+      await expect(open).toBeVisible()
+      await page.mouse.move(0, 0)
+      await expect(open).toHaveCount(0)
+    })
+
+    test('the open panel passes axe in light and dark', async ({
+      page,
+      browserName,
+    }) => {
+      test.slow(browserName === 'firefox', 'Firefox runs axe twice as slowly')
+      await point(page)
+      await expect(page.locator(panel)).toBeVisible()
+      await faded(page)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        await expect(page.locator(panel)).toBeVisible()
+        await faded(page)
+        const { violations } = await new AxeBuilder({ page }).analyze()
+        expect(violations, scheme).toEqual([])
+      }
+    })
+
+    test(`the panel ${reducedMotion === 'reduce' ? 'does not fade' : 'fades in over 120ms'}`, async ({
+      page,
+    }) => {
+      await point(page)
+      const open = page.locator(panel)
+      await expect(open).toBeVisible()
+      const [property, duration] = await open.evaluate((el) => {
+        const s = getComputedStyle(el)
+        return [s.transitionProperty, s.transitionDuration]
+      })
+      if (reducedMotion === 'reduce') expect(duration).toBe('0s')
+      else expect([property, duration]).toEqual(['opacity', '0.12s'])
+    })
+  })
+
+for (const edge of ['top', 'right', 'bottom', 'left'] as const)
+  test(`the open panel stays inside the viewport at the ${edge} edge`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 480 })
+    await page.addStyleTag({
+      content: `.mc-contributor-shell { position: fixed; ${edge}: 0; ${edge === 'top' || edge === 'bottom' ? 'left: 160px' : 'top: 140px'} }`,
+    })
+    await point(page)
+    const open = page.locator(panel)
+    await expect(open).toBeVisible()
+    await faded(page)
+    const box = (await open.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(-0.5)
+    expect(box.y).toBeGreaterThanOrEqual(-0.5)
+    expect(box.x + box.width).toBeLessThanOrEqual(640.5)
+    expect(box.y + box.height).toBeLessThanOrEqual(480.5)
+  })
+
+test('a bio that fits the card opens no panel', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.ContributorCard,
+          { name: 'Bo', level: 2 },
+          h('p', null, 'A short bio.'),
+        ),
+      ),
+    )
+  })
   await point(page)
-  await page.mouse.move(0, 0)
-  await expect(copy).toHaveCount(1)
-  // The copy is out of the tab order, and blur closes the card.
-  for (const link of await copy.locator('a').all())
-    await expect(link).toHaveAttribute('tabindex', '-1')
-  await page.getByRole('link', { name: 'After' }).focus()
-  await expect(copy).toHaveCount(0)
+  await expect(page.locator('.mc-contributor-shell')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page.locator(panel)).toHaveCount(0)
 })
 
-test('the card, floating, and the audience icons pass axe', async ({
-  page,
-}) => {
+test('a card with no bio opens no panel', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h('main', null, h(ui.ContributorCard, { name: 'Bo', level: 2 })),
+    )
+  })
   await point(page)
-  await expect(page.locator(floating)).toHaveAttribute('aria-hidden', 'true')
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await expect(page.locator(panel)).toHaveCount(0)
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`the open panel floats on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await point(page)
+    await expectFloats(page.locator(panel), scheme)
+  })
+
+test('the audience icons are named', async ({ page }) => {
   for (const label of [
     'Engineers',
     'Regulators and guideline groups',
@@ -85,12 +213,3 @@ test('the card, floating, and the audience icons pass axe', async ({
   ])
     await expect(page.getByRole('img', { name: label })).toBeVisible()
 })
-
-for (const scheme of ['light', 'dark'] as const)
-  test(`the floating card floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await point(page)
-    await expectFloats(page.locator(floating), scheme)
-  })
