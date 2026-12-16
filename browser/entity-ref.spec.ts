@@ -357,6 +357,8 @@ test.describe('under touch emulation', () => {
     await expect(page).not.toHaveURL(/#task$/)
     await page.keyboard.press('Escape')
     await expect(preview(page)).toBeHidden()
+    // React Aria holds a long press's click back for 100 ms after its pointerup.
+    await page.waitForTimeout(200)
     await link(page).tap()
     await expect(page).toHaveURL(/#task$/)
   })
