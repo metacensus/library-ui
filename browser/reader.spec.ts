@@ -514,10 +514,18 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
 
   const next = page.getByRole('button', { name: 'Next page' })
   await next.focus()
+  // The reader announces a page once it has held for 500 ms. The clock stands
+  // still while the steps land, then runs past that settle, so a run of steps
+  // is announced once however fast the runner presses.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 10_000)
   for (let i = 0; i < 3; i++) await page.keyboard.press('Enter')
+  await atTop(page, 4)
+  expect(await says()).toBe(before)
+  await page.clock.runFor(600)
   await expect(said).toHaveText('Page 4 of 1000')
-  await page.waitForTimeout(800)
   expect(await says()).toBe(before + 1)
+  await page.clock.resume()
   expect(
     await page.evaluate(() => window.calls.filter(([kind]) => kind === 'page')),
   ).toEqual([1, 2, 3, 4].map((index) => ['page', { index }]))
