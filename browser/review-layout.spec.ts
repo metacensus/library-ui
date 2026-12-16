@@ -546,6 +546,42 @@ test('a source with no pdf shows words in place of the paper', async ({
   await expect(position(page)).toHaveText('Place 1 of 3')
 })
 
+const alone = (title: string): Evidence => ({
+  sources: [source(one, title, 'Paper 2026')],
+  places: [],
+  subjects: [],
+  links: [],
+})
+
+test('a paper whose source holds a url loads in the pane and shows its title', async ({
+  page,
+}) => {
+  await show(page, { of: alone('The paper') })
+  await expect(page.locator('.mc-paper-source')).toContainText('The paper')
+  await expect(page.locator('.mc-pdf-reader')).toHaveAttribute(
+    'aria-busy',
+    'false',
+  )
+  await expect(page.locator('.mc-pdf-slot').first()).toBeVisible()
+  await expect(page.getByText('This PDF could not be shown.')).toHaveCount(0)
+})
+
+test('a paper whose url fails says so, and Retry loads it once the url answers', async ({
+  page,
+}) => {
+  let answering = false
+  await page.route(`**${one.url}`, (route) =>
+    answering ? route.fallback() : route.fulfill({ status: 500 }),
+  )
+  await show(page, { of: alone('The paper') })
+  await expect(page.getByText('This PDF could not be shown.')).toBeVisible()
+  await expect(page.locator('.mc-paper-source')).toContainText('The paper')
+  answering = true
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.locator('.mc-pdf-slot').first()).toBeVisible()
+  await expect(page.getByText('This PDF could not be shown.')).toHaveCount(0)
+})
+
 test('the work keeps what was typed in it, and the same field, across the breakpoint and back', async ({
   page,
 }) => {
