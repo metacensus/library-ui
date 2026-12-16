@@ -511,7 +511,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
               onConfirm: () => {
                 window.calls.push([
                   'delete',
-                  String(document.querySelector('.mc-dialog-body input')),
+                  String(document.querySelectorAll('dialog[open]').length),
                 ])
                 void render(true, false)
               },
@@ -610,6 +610,107 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         await expect(form(page)).toBeVisible()
         await expect
           .poll(() => page.evaluate(() => window.calls))
-          .toEqual([['delete', '[object HTMLInputElement]']])
+          .toEqual([['delete', '2']])
       })
     })
+
+// A ConfirmDialog is open one at a time, and a Dialog opened over it closes it.
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`ConfirmDialogs and Dialogs with ${reducedMotion} motion`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/')
+      await page.emulateMedia({ reducedMotion })
+    })
+
+    const ask = (page: Page) =>
+      page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        const render = (a: boolean, b: boolean) =>
+          mount(
+            h(
+              'main',
+              null,
+              h('h1', null, 'Page'),
+              h(ui.ConfirmDialog, {
+                open: a,
+                title: 'First?',
+                children: 'One.',
+                confirmLabel: 'Go',
+                onConfirm() {},
+                onCancel: () => {
+                  window.calls.push(['first'])
+                  void render(false, b)
+                },
+              }),
+              h(ui.ConfirmDialog, {
+                open: b,
+                title: 'Second?',
+                children: 'Two.',
+                confirmLabel: 'Go',
+                onConfirm() {},
+                onCancel() {},
+              }),
+            ),
+          )
+        ;(window as unknown as { both: typeof render }).both = render
+        return render(true, false)
+      })
+    const both = (page: Page) =>
+      page.evaluate(() =>
+        (window as unknown as { both: (a: boolean, b: boolean) => void }).both(
+          true,
+          true,
+        ),
+      )
+
+    test('a second ConfirmDialog replaces the first, which calls onCancel', async ({
+      page,
+    }) => {
+      await ask(page)
+      await expect(page.getByRole('alertdialog')).toHaveAccessibleName('First?')
+      await both(page)
+      await expect(
+        page.getByRole('alertdialog', { name: 'Second?' }),
+      ).toBeVisible()
+      await expect(page.getByRole('alertdialog')).toHaveCount(1)
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toEqual([['first']])
+    })
+
+    test('a Dialog opened over a ConfirmDialog closes it', async ({ page }) => {
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        const render = (ask: boolean, over: boolean) =>
+          mount(
+            h(
+              'main',
+              null,
+              h(ui.ConfirmDialog, {
+                open: ask,
+                title: 'First?',
+                children: 'One.',
+                confirmLabel: 'Go',
+                onConfirm() {},
+                onCancel: () => {
+                  window.calls.push(['first'])
+                  void render(false, over)
+                },
+              }),
+              h(ui.Dialog, { open: over, label: 'Over', onClose() {} }),
+            ),
+          )
+        ;(window as unknown as { both: typeof render }).both = render
+        return render(true, false)
+      })
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+      await both(page)
+      await expect(page.getByRole('dialog', { name: 'Over' })).toBeVisible()
+      await expect(page.getByRole('alertdialog')).toBeHidden()
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toEqual([['first']])
+    })
+  })

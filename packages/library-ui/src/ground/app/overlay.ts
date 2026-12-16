@@ -9,8 +9,8 @@ import {
 
 /** What an Escape can dismiss. A `tooltip`, `popover`, `drawer` and `focus`
  *  (a Dialog, whose deeper content is a breadcrumb level within it) is open one
- *  at a time. A `confirm` (a ConfirmDialog) stacks above whatever is open,
- *  a Dialog included, and closes none. A `field` is what
+ *  at a time. A `confirm` (a ConfirmDialog) is open one at a time and stacks
+ *  over a Dialog without closing it. A `field` is what
  *  Escape settles in place, such as a Combobox's list or a SearchInput's text,
  *  and stacks above what holds it. */
 export type OverlayKind =
@@ -39,7 +39,15 @@ export const OverlayScope = ScopeContext.Provider
 export const useOverlayScope = () => useContext(ScopeContext)
 
 const stack: Entry[] = []
-const one = new Set<OverlayKind>(['tooltip', 'popover', 'drawer', 'focus'])
+/** The kinds a newly opened overlay closes: each its own, and a Dialog also a
+ *  ConfirmDialog, which a ConfirmDialog opened over it does not close. */
+const replaces: Partial<Record<OverlayKind, OverlayKind[]>> = {
+  tooltip: ['tooltip'],
+  popover: ['popover'],
+  drawer: ['drawer'],
+  focus: ['focus', 'confirm'],
+  confirm: ['confirm'],
+}
 
 // First in the capture phase, so the topmost overlay is the only one the key
 // reaches. A key that ends an IME composition is the IME's.
@@ -84,9 +92,12 @@ export function useOverlay(
     const within = new Set<string>()
     for (let p = parent; p; p = stack.find((e) => e.id === p)?.parent)
       within.add(p)
-    if (one.has(kind))
+    if (replaces[kind])
       for (const other of [...stack])
-        if (other.kind === kind && !(other.id && within.has(other.id)))
+        if (
+          replaces[kind]!.includes(other.kind) &&
+          !(other.id && within.has(other.id))
+        )
           other.close?.(true)
     if (stack.length === 0) document.addEventListener('keydown', escape, true)
     stack.push(entry)

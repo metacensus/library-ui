@@ -172,6 +172,8 @@ export function Modal({
       aria-label={label}
       aria-busy={busy || undefined}
       onCancel={(e) => {
+        // An inner dialog's event bubbles through React's tree to this one.
+        if (e.target !== e.currentTarget) return
         props.onCancel?.(e)
         if (busy || depth > 0) e.preventDefault()
         if (!busy && depth > 0) onBack!(depth - 1)
@@ -179,7 +181,7 @@ export function Modal({
       // A close the browser makes itself; one raised by a close already
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
-        if (!e.currentTarget.open) settle(true)
+        if (e.target === e.currentTarget && !e.currentTarget.open) settle(true)
       }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
