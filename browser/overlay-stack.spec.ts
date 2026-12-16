@@ -105,7 +105,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(dialog(page)).toBeHidden()
     })
 
-    test('only one popover is open: a second card or a float replaces the first', async ({
+    test('only one popover is open: a second card replaces the first', async ({
       page,
     }) => {
       await page.evaluate(() => {
@@ -119,7 +119,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
             h('h1', null, 'Page'),
             card('Ada Example'),
             card('Bea Example'),
-            h(ui.DisplayControls),
           ),
         )
       })
@@ -134,17 +133,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         .hover({ force: true })
       await expect(copies).toHaveCount(1)
       await expect(copies.getByText('Bea Example')).toBeVisible()
-
-      await page.mouse.move(0, 0)
-      await page.getByRole('button', { name: 'Display' }).click()
-      await expect(page.locator('.mc-display .mc-float-panel')).toBeVisible()
-      await page
-        .getByRole('heading', { name: 'Ada Example' })
-        .hover({ force: true })
-      await expect(copies).toHaveCount(1)
-      await expect(
-        page.getByRole('button', { name: 'Display' }),
-      ).toHaveAttribute('aria-expanded', 'false')
     })
 
     test('a Popover over a Dialog closes alone on Escape', async ({ page }) => {
@@ -206,28 +194,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
     })
 
-    test('a Popover or Menu replaces an open Float', async ({ page }) => {
-      await page.evaluate(() => {
-        const { ui, h, mount } = window.harness
-        return mount(
-          h(
-            'main',
-            null,
-            h('h1', null, 'Page'),
-            h(ui.DisplayControls),
-            h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
-          ),
-        )
-      })
-      const display = page.getByRole('button', { name: 'Display' })
-      await display.click()
-      await expect(display).toHaveAttribute('aria-expanded', 'true')
-      await page.getByRole('button', { name: 'About' }).focus()
-      await page.keyboard.press('Enter')
-      await expect(page.locator('.mc-popover')).toBeVisible()
-      await expect(display).toHaveAttribute('aria-expanded', 'false')
-    })
-
     test('a drawer is replaced by the next one opened', async ({ page }) => {
       await page.evaluate(() => {
         const { ui, h, mount } = window.harness
@@ -259,31 +225,5 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect
         .poll(() => page.evaluate(() => window.calls))
         .toEqual([['First']])
-    })
-
-    test('a Float returns focus to its button on Escape and on a press on nothing', async ({
-      page,
-    }) => {
-      await page.evaluate(() => {
-        const { ui, h, mount } = window.harness
-        return mount(
-          h('main', null, h('h1', null, 'Page'), h(ui.DisplayControls)),
-        )
-      })
-      const button = page.getByRole('button', { name: 'Display' })
-      const open = async () => {
-        await button.click()
-        await expect(button).toHaveAttribute('aria-expanded', 'true')
-        await expect(page.getByRole('radio', { checked: true })).toBeFocused()
-      }
-      await open()
-      await page.keyboard.press('Escape')
-      await expect(button).toHaveAttribute('aria-expanded', 'false')
-      await expect(button).toBeFocused()
-
-      await open()
-      await page.mouse.click(5, 5)
-      await expect(button).toHaveAttribute('aria-expanded', 'false')
-      await expect(button).toBeFocused()
     })
   })

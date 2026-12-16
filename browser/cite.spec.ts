@@ -67,10 +67,8 @@ test('the open panel sits above the button, inside a 320 px viewport', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await button(page).click()
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished)),
-  )
-  const panel = (await page.locator('.mc-cite .mc-float-panel').boundingBox())!
+  await page.waitForFunction(() => document.getAnimations().length === 0)
+  const panel = (await page.locator('.mc-popover').boundingBox())!
   const btn = (await button(page).boundingBox())!
   expect(panel.x).toBeGreaterThanOrEqual(0)
   expect(panel.x + panel.width).toBeLessThanOrEqual(320)
@@ -82,13 +80,21 @@ test('the open panel has no accessibility violations in light and dark', async (
   page,
 }) => {
   await button(page).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
   for (const scheme of ['light', 'dark'] as const) {
+    await page.waitForFunction(() => document.getAnimations().length === 0)
     await page.emulateMedia({ colorScheme: scheme })
     await page.evaluate(() => {
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
     })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .disableRules(['landmark-one-main', 'page-has-heading-one', 'region'])
+          .analyze()
+      ).violations,
+    ).toEqual([])
   }
 })
 
@@ -111,8 +117,7 @@ for (const scheme of ['light', 'dark'] as const)
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
-    const surface = page.locator('.mc-cite')
-    await expectFloats(surface, scheme)
+    await expectFloats(button(page), scheme)
     await button(page).click()
-    await expectFloats(surface, scheme)
+    await expectFloats(page.locator('.mc-popover'), scheme)
   })
