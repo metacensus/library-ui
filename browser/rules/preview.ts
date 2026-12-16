@@ -8,7 +8,9 @@ export const settled = (page: Page) =>
  *  in over 120ms, or not at all under reduced motion. */
 export async function expectSurface(panel: Locator, fades: boolean) {
   await expect(panel).toBeVisible()
-  expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(319.5)
+  const { width } = (await panel.boundingBox())!
+  expect(width).toBeGreaterThanOrEqual(319.5)
+  expect(width).toBeLessThanOrEqual(480.5)
   const [property, duration] = await panel.evaluate((el) => {
     const s = getComputedStyle(el)
     return [s.transitionProperty, s.transitionDuration]

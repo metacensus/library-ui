@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Focusable } from 'react-aria-components/Focusable'
 import { Popover } from 'react-aria-components/Popover'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
@@ -45,6 +46,7 @@ export function EntityRef({
       <Focusable>{link}</Focusable>
       <Popover
         {...panel({ surface: true, className: 'mc-entity-ref-preview' })}
+        style={{ zIndex: undefined, '--trigger-width': '0px' } as CSSProperties}
       >
         <p className="mc-entity-ref-preview-kind">{kind}</p>
         <p className="mc-entity-ref-preview-name">{children}</p>

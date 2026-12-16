@@ -384,13 +384,33 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           ),
         )
       }, evidence)
+      await page.getByRole('button', { name: 'About' }).focus()
       await hover(page)
       await expect(preview(page)).toBeVisible()
-      await page.getByRole('button', { name: 'About' }).click()
+      // The pointer stays on the ref, so only the stack closes the preview.
+      await page.keyboard.press('Enter')
       await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
       await expect(preview(page)).toBeHidden()
     })
   })
+
+test('words that wrap across lines keep the preview at most 480px wide', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    {
+      href: '#paper',
+      children:
+        'three times higher among carriers of the variant allele, and higher again in those who also carry a second risk variant, the rate rising with each',
+    },
+    '40rem',
+  )
+  const lines = await ref(page).evaluate((el) => el.getClientRects().length)
+  expect(lines).toBeGreaterThan(1)
+  await hover(page)
+  await expectSurface(preview(page), true)
+})
 
 test.describe('under touch emulation', () => {
   test.use({ hasTouch: true })

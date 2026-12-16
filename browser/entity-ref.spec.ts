@@ -277,11 +277,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         },
         { name, facts },
       )
+      await page.getByRole('button', { name: 'About' }).focus()
       await page.mouse.move(1, 1)
       await link(page).hover()
       await expect(preview(page)).toBeVisible()
-      // The preview covers the button, so the keyboard opens it.
-      await page.getByRole('button', { name: 'About' }).focus()
+      // The pointer stays on the link, so only the stack closes the preview.
       await page.keyboard.press('Enter')
       await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
       await expect(preview(page)).toBeHidden()
@@ -357,7 +357,8 @@ test.describe('under touch emulation', () => {
     await expect(page).not.toHaveURL(/#task$/)
     await page.keyboard.press('Escape')
     await expect(preview(page)).toBeHidden()
-    // React Aria holds a long press's click back for 100 ms after its pointerup.
+    // The synthetic long press leaves React Aria's prevent-click listener in
+    // place for 100 ms after its pointerup.
     await page.waitForTimeout(200)
     await link(page).tap()
     await expect(page).toHaveURL(/#task$/)

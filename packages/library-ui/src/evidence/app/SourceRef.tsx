@@ -1,6 +1,7 @@
 import {
   useContext,
   useId,
+  type CSSProperties,
   type ComponentProps,
   type ReactNode,
   type Ref,
@@ -177,6 +178,9 @@ export function SourceRef({
         </Pressable>
         <Popover
           {...panel({ surface: true, className: 'mc-source-ref-preview' })}
+          style={
+            { zIndex: undefined, '--trigger-width': '0px' } as CSSProperties
+          }
         >
           <p className="mc-source-ref-summary">{summary}</p>
           {ranked.slice(0, PREVIEWED).map(({ place, resolution }) => (

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
@@ -79,6 +79,9 @@ export function KeyControl({
             className: 'mc-key-control-panel',
           })}
           placement="top end"
+          style={
+            { zIndex: undefined, '--trigger-width': '0px' } as CSSProperties
+          }
           aria-labelledby={titleId}
         >
           <p id={titleId} className="mc-key-control-title">

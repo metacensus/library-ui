@@ -354,7 +354,7 @@ test("it sits above CiteThisPage's button, and hides while its panel is open", a
   expect(bottom).toBeLessThan(top)
   await button.click()
   await expect(trigger(page)).toBeHidden()
-  await button.click()
+  await page.keyboard.press('Escape')
   await expect(trigger(page)).toBeVisible()
 })
 
@@ -469,10 +469,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           ),
         )
       })
+      await page.getByRole('button', { name: 'About' }).focus()
       await page.mouse.move(1, 1)
       await trigger(page).hover()
       await expect(panel(page)).toBeVisible()
-      await page.getByRole('button', { name: 'About' }).click()
+      // The pointer stays on the trigger, so only the stack closes it.
+      await page.keyboard.press('Enter')
       await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
       await expect(panel(page)).toBeHidden()
     })
