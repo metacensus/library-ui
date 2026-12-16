@@ -85,6 +85,10 @@ test('axe finds nothing with a tooltip shown, pressed and not, in light and dark
     }
     await toggle(page).focus()
     await expect(page.locator('.mc-tooltip')).toHaveText('Mark as checked')
+    // Axe reads colour mid-fade as low contrast.
+    await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
+      'data-entering',
+    )
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.evaluate(() => {

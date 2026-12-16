@@ -30,7 +30,7 @@ export function Tooltip({ label, children }: TooltipProps) {
     string
   >
   return (
-    <TooltipTrigger delay={500}>
+    <TooltipTrigger delay={400}>
       <Focusable>
         {
           cloneElement(child, {
