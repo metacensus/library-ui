@@ -78,14 +78,15 @@ jobs:
       - run: make test
 
   browser:
-    name: Browser (${{ matrix.project }})
+    name: Browser (${{ matrix.project }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Firefox and WebKit suites run 14 to 20 minutes; the suite step's own limit below fails a slow run, so the trace upload still runs.
+    # Each engine's suite runs in two shards, so a step takes about half of the 24 minutes WebKit's whole suite does; the suite step's own limit below fails a slow run, so the trace upload still runs.
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         project: [chromium, firefox, webkit]
+        shard: ['1/2', '2/2']
     # The image carries the engines and their system libraries, so no step runs apt-get;
     # its tag is the lockfile's @playwright/test, which the first step after deps checks,
     # and the runner's Ubuntu release. It has no make, so the steps run the npm scripts
@@ -113,13 +114,13 @@ jobs:
           </fontconfig>
           EOF
       - run: npm run -s build
-      - run: npm run -s test:browser -- --project=${{ matrix.project }} --trace=retain-on-failure
+      - run: npm run -s test:browser -- --project=${{ matrix.project }} --shard=${{ matrix.shard }} --trace=retain-on-failure
         timeout-minutes: 30
       # A failed test's trace, so a flake that never reproduces can be read after the run.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: traces-${{ matrix.project }}-attempt-${{ github.run_attempt }}
+          name: traces-${{ matrix.project }}-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
           path: browser/test-results
           if-no-files-found: ignore
           retention-days: 14
