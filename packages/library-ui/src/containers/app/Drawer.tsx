@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useCallback,
   useRef,
   useState,
   useSyncExternalStore,
@@ -62,10 +63,10 @@ export function Drawer({
   const node = useRef<HTMLElement | null>(null)
   const close = useRef<HTMLButtonElement>(null)
   const opener = useRef<Opener | null>(null)
-  const attach = (el: HTMLElement | null) => {
+  const attach = useCallback((el: HTMLElement | null) => {
     node.current = el
     setPanel(el)
-  }
+  }, [])
   useEffect(() => {
     if (!open) return
     // Effects run again under StrictMode, with focus already on the close
