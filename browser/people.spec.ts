@@ -196,6 +196,107 @@ test('a card with no bio opens no panel', async ({ page }) => {
   await expect(page.locator(panel)).toHaveCount(0)
 })
 
+test('the panel is the card width and covers no card in another column', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const bio = h('p', null, `${'Long enough to be clamped. '.repeat(40)}`)
+    return mount(
+      h(
+        'main',
+        null,
+        // Indented past React Aria's 12px viewport-edge padding for popovers.
+        h(
+          'div',
+          { style: { display: 'flex', gap: '1rem', paddingLeft: 40 } },
+          h(ui.ContributorCard, { name: 'Ada', level: 2 }, bio),
+          h(ui.ContributorCard, { name: 'Bo', level: 2 }, bio),
+        ),
+      ),
+    )
+  })
+  const shells = page.locator('.mc-contributor-shell')
+  const first = (await shells.nth(0).boundingBox())!
+  const second = (await shells.nth(1).boundingBox())!
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
+  const open = page.locator(panel)
+  await expect(open).toBeVisible()
+  await faded(page)
+  const box = (await open.boundingBox())!
+  expect(Math.abs(box.width - first.width)).toBeLessThanOrEqual(1)
+  expect(box.x + box.width).toBeLessThanOrEqual(first.x + first.width + 1)
+  expect(box.x + box.width).toBeLessThanOrEqual(second.x)
+})
+
+test('at 375px the open panel is inside the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 })
+  await point(page)
+  const open = page.locator(panel)
+  await expect(open).toBeVisible()
+  await faded(page)
+  const box = (await open.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(-0.5)
+  expect(box.x + box.width).toBeLessThanOrEqual(375.5)
+})
+
+test('the panel copy of a focused bio link shows its focus', async ({
+  page,
+}) => {
+  await page.getByRole('link', { name: 'a link', exact: true }).first().focus()
+  const open = page.locator(panel)
+  await expect(open).toBeVisible()
+  const marked = open.locator('a[data-focus]')
+  await expect(marked).toHaveCount(1)
+  await expect(marked).toHaveText('a link')
+  expect(
+    await marked.evaluate((a) => parseFloat(getComputedStyle(a).outlineWidth)),
+  ).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'After' }).focus()
+  await expect(open.locator('a[data-focus]')).toHaveCount(0)
+})
+
+test('a link past the clamp shows its focus in the panel copy and leaves the card unscrolled', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.ContributorCard,
+          { name: 'Bo', level: 2 },
+          h(
+            'p',
+            null,
+            `${'Long enough to be clamped. '.repeat(40)}`,
+            h('a', { href: '#late' }, 'late link'),
+          ),
+        ),
+      ),
+    )
+  })
+  await page.getByRole('link', { name: 'late link' }).focus()
+  const open = page.locator(panel)
+  await expect(open).toBeVisible()
+  const marked = open.locator('a[data-focus]')
+  await expect(marked).toHaveText('late link')
+  expect(
+    await marked.evaluate((a) => parseFloat(getComputedStyle(a).outlineWidth)),
+  ).toBeGreaterThan(0)
+  const scrolls = await page.evaluate(() =>
+    [
+      '.mc-contributor',
+      '.mc-contributor .mc-contributor-bio',
+      '.mc-contributor .mc-contributor-bio > p',
+    ].map((q) => document.querySelector(q)!.scrollTop),
+  )
+  expect(scrolls).toEqual([0, 0, 0])
+})
+
 for (const scheme of ['light', 'dark'] as const)
   test(`the open panel floats on the float tokens in ${scheme}`, async ({
     page,
