@@ -89,6 +89,28 @@ const fromMiddle = (page: Page, selector: string) =>
     return Math.abs(box.top + box.height / 2 - (top + view.clientHeight / 2))
   }, selector)
 
+/** Waits for `selector`'s middle to reach the view's. A glide is asked again
+ *  as each page it passes is fetched, so its length is the document's and the
+ *  runner's: the wait ends when the view has stopped moving short of it, not
+ *  at a time. */
+async function reaches(page: Page, selector: string) {
+  const stalled = 2_000
+  let at = NaN
+  let since = Date.now()
+  for (;;) {
+    const off = await fromMiddle(page, selector)
+    if (off <= 1) return
+    const top = await page.evaluate(
+      () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
+    )
+    if (top !== at) [at, since] = [top, Date.now()]
+    expect(Date.now() - since, `the view stopped ${off}px short`).toBeLessThan(
+      stalled,
+    )
+    await page.waitForTimeout(50)
+  }
+}
+
 /** Waits for page `n`'s top to be within 1 px of the view's. */
 const atTop = (page: Page, n: number) =>
   expect
@@ -345,7 +367,7 @@ async function travel(
   const start = await logScrolls(page)
   await watchGlides(page)
   await show(page, { ...file, marks, target: { mark: to }, current: to })
-  await expect.poll(() => fromMiddle(page, shape(to))).toBeLessThanOrEqual(1)
+  await reaches(page, shape(to))
   await expect(page.locator(`[data-mark="${to}"]`)).toHaveAttribute(
     'aria-current',
     'true',
