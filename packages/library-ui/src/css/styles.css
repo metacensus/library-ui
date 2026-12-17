@@ -1470,8 +1470,9 @@
     contain: inline-size;
     overflow-x: auto;
   }
-  /* The frame scrolls, which would clip the summary's ring: it draws 1px
-     inside the summary, which sits 1px in from the frame's edge. */
+  /* The frame scrolls, which would clip the summary's ring: it reaches 1px
+     outside the summary, which the table's padding sets 1px in from the
+     frame's edge. */
   .mc-chart-frame:has(> svg[data-scrolls]) > .mc-chart-table {
     padding: 1px;
   }
