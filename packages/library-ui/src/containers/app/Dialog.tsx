@@ -70,7 +70,7 @@ type DialogProps = Omit<
          *  content, so `levels` is never empty while open, the deepest level
          *  names the dialog, and stepping back to the page closes it through
          *  `onClose`. */
-        page: ReactNode
+        page: NonNullable<ReactNode>
         levels: DialogLevel[]
         /** As above, never called with 0: that closes the dialog. */
         onBack: (depth: number) => void
@@ -197,7 +197,7 @@ function NativeModal({
     busy || joined.slice(Math.max(keep - own, 0)).some((j) => j.level.busy)
   const back = (keep: number) => {
     if (holds(keep)) return
-    if (page !== undefined && keep === 0) return dismiss()
+    if (page != null && keep === 0) return dismiss()
     for (const j of joined.slice(Math.max(keep - own, 0)).reverse())
       j.level.onClose()
     if (keep < own) onBack!(keep)
@@ -367,7 +367,7 @@ function NativeModal({
             <nav aria-label={trailLabel} className="mc-dialog-trail">
               <ol role="list" className="mc-dialog-trail-list">
                 {[
-                  page !== undefined ? page : (title ?? label),
+                  page != null ? page : (title ?? label),
                   ...(levels ?? []).map((l) => l.title),
                   ...joined.map((j) => j.level.title),
                 ].map((crumb, i) => (
@@ -419,7 +419,7 @@ function NativeModal({
         <OverlayScope value={kind === 'focus' ? { id, kind: 'focus' } : outer}>
           {[children, ...(levels ?? []).map((l) => l.content)].map(
             (body, i) =>
-              (i > 0 || page === undefined) && (
+              (i > 0 || page == null) && (
                 <div key={i} className="mc-dialog-body" hidden={i !== depth}>
                   {body}
                 </div>

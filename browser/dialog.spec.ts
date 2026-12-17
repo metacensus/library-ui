@@ -5,6 +5,19 @@ import { faded } from './rules/fade'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
 
+/** Compile-only: a page-rooted dialog names a page and takes no title. */
+export function typeChecks(
+  ui: typeof window.harness.ui,
+  maybe: string | undefined,
+) {
+  const base = { open: true, levels: [], onBack() {}, onClose() {} }
+  ui.Dialog({ ...base, page: 'Report' })
+  // @ts-expect-error a page that may be absent leaves the dialog unnamed
+  ui.Dialog({ ...base, page: maybe })
+  // @ts-expect-error a page-rooted dialog takes no title
+  ui.Dialog({ ...base, page: 'Report', title: 'Report' })
+}
+
 type Opts = {
   open: boolean
   title?: string
