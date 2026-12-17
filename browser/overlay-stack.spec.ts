@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import type { ReactNode } from 'react'
 import { expectAccessible } from './review-desk'
 import { faded } from './rules/fade'
 
@@ -712,5 +713,285 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect
         .poll(() => page.evaluate(() => window.calls))
         .toEqual([['first']])
+    })
+  })
+
+// A focus mode opened inside an open Dialog, directly or through a Popover,
+// is a breadcrumb level of that Dialog: it joins the trail after the caller's
+// levels, and the Dialog's `onClose` fires only when the Dialog itself closes.
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`focus mode inside a Dialog with ${reducedMotion} motion`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/')
+      await page.emulateMedia({ reducedMotion })
+    })
+
+    /** A Dialog "Layer" logging `close`, over `content`; `busy` holds it. A
+     *  `levels` Dialog starts with one caller level, "Note", whose content
+     *  is `content`, and logs `['back', depth]`. A `direct` Dialog's content
+     *  opens a `Dialog` "Inner" inside it. */
+    const mountIn = (
+      page: Page,
+      content: 'popover' | 'three' | 'menu' | 'direct' | 'levels',
+      busy = false,
+    ) =>
+      page.evaluate(
+        ([content, busy]) => {
+          const { ui, h, mount } = window.harness
+          window.calls = []
+          let inner = false
+          let levels: { title: string; content: ReactNode }[] = []
+          const more = (deeper: ReactNode) =>
+            h(ui.Popover, {
+              trigger: 'Outer',
+              children: h(ui.Popover, { trigger: 'More', children: deeper }),
+            })
+          const body = () =>
+            ({
+              popover: more(h('p', null, 'Deeper.')),
+              three: more(
+                h(
+                  'div',
+                  null,
+                  h('p', null, 'Deeper.'),
+                  h(ui.Popover, {
+                    trigger: 'Further',
+                    children: h(ui.Popover, {
+                      trigger: 'Deepest',
+                      children: h('p', null, 'Bottom.'),
+                    }),
+                  }),
+                ),
+              ),
+              menu: h(ui.Popover, {
+                trigger: 'Outer',
+                children: h(ui.Menu, {
+                  trigger: 'Actions',
+                  items: [{ id: 'a', label: 'Archive' }],
+                  onAction: (id: string) => window.calls.push(['action', id]),
+                }),
+              }),
+              direct: h(
+                'button',
+                {
+                  onClick: () => {
+                    inner = true
+                    void render(true)
+                  },
+                },
+                'Open inner',
+              ),
+              levels: h('p', null, 'Root.'),
+            })[content]
+          const render = (open: boolean): Promise<void> =>
+            mount(
+              h(
+                'main',
+                null,
+                h(
+                  ui.Dialog,
+                  {
+                    open,
+                    title: 'Layer',
+                    busy,
+                    levels: content === 'levels' ? levels : undefined,
+                    onBack: (depth: number) => {
+                      window.calls.push(['back', depth])
+                      levels = levels.slice(0, depth)
+                      void render(true)
+                    },
+                    onClose: () => {
+                      window.calls.push(['close'])
+                      void render(false)
+                    },
+                  } as never,
+                  body(),
+                  content === 'direct' &&
+                    h(
+                      ui.Dialog,
+                      {
+                        open: inner,
+                        title: 'Inner',
+                        onClose: () => {
+                          window.calls.push(['inner'])
+                          inner = false
+                          void render(true)
+                        },
+                      } as never,
+                      h('p', null, 'Inner body.'),
+                    ),
+                ),
+              ),
+            )
+          if (content === 'levels')
+            levels = [{ title: 'Note', content: more(h('p', null, 'Deeper.')) }]
+          ;(window as unknown as { show: typeof render }).show = render
+          return render(true)
+        },
+        [content, busy] as const,
+      )
+
+    const reopen = (page: Page) =>
+      page.evaluate(() =>
+        (window as unknown as { show: (o: boolean) => void }).show(true),
+      )
+    const trail = (page: Page) =>
+      page.getByRole('navigation', { name: 'Breadcrumb' })
+    const calls = (page: Page) => page.evaluate(() => window.calls)
+    const popover = (page: Page) => page.locator('.mc-popover-surface')
+
+    const openMore = async (page: Page) => {
+      await page.getByRole('button', { name: 'Outer' }).click()
+      await page.getByRole('button', { name: 'More' }).click()
+    }
+
+    test('a Popover in a Popover is a crumb of the Dialog, which stays open', async ({
+      page,
+    }) => {
+      await mountIn(page, 'popover')
+      await openMore(page)
+      await expect(
+        trail(page).getByRole('button', { name: 'Layer' }),
+      ).toBeVisible()
+      await expect(
+        trail(page).getByRole('heading', { name: 'More' }),
+      ).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByText('Deeper.')).toBeVisible()
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      await expect(popover(page)).toBeHidden()
+      expect(await calls(page)).toEqual([])
+      await faded(page)
+      const { violations } = await new AxeBuilder({ page })
+        .exclude('.mc-popover')
+        .analyze()
+      expect(violations).toEqual([])
+    })
+
+    test('Escape steps back to the panel, closes it, then closes the Dialog once', async ({
+      page,
+    }) => {
+      await mountIn(page, 'popover')
+      await openMore(page)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('navigation')).toHaveCount(0)
+      await expect(popover(page)).toBeVisible()
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(popover(page)).toBeHidden()
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      expect(await calls(page)).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      expect(await calls(page)).toEqual([['close']])
+    })
+
+    test('a third level joins the trail, and a crumb to the root closes both', async ({
+      page,
+    }) => {
+      await mountIn(page, 'three')
+      await openMore(page)
+      await page.getByRole('button', { name: 'Further' }).click()
+      await page.getByRole('button', { name: 'Deepest' }).click()
+      await expect(page.getByText('Bottom.')).toBeVisible()
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'More',
+        'Deepest',
+      ])
+      await trail(page).getByRole('button', { name: 'More' }).click()
+      await expect(trail(page).getByRole('listitem')).toHaveCount(2)
+      await expect(page.getByText('Deeper.')).toBeVisible()
+      await expect(popover(page)).toHaveCount(2)
+      await page.getByRole('button', { name: 'Deepest' }).click()
+      await trail(page).getByRole('button', { name: 'Layer' }).click()
+      await expect(page.getByRole('navigation')).toHaveCount(0)
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      expect(await calls(page)).toEqual([])
+    })
+
+    test('a Menu action in a nested focus mode closes that level only', async ({
+      page,
+    }) => {
+      await mountIn(page, 'menu')
+      await page.getByRole('button', { name: 'Outer' }).click()
+      await page.getByRole('button', { name: 'Actions' }).click()
+      await expect(
+        trail(page).getByRole('heading', { name: 'Actions' }),
+      ).toBeVisible()
+      await page.getByRole('menuitem', { name: 'Archive' }).click()
+      expect(await calls(page)).toEqual([['action', 'a']])
+      await expect(page.getByRole('navigation')).toHaveCount(0)
+      await expect(popover(page)).toBeVisible()
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+    })
+
+    test('a Dialog inside a Dialog is a level of it', async ({ page }) => {
+      await mountIn(page, 'direct')
+      await page.getByRole('button', { name: 'Open inner' }).click()
+      await expect(page.getByText('Inner body.')).toBeVisible()
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Inner',
+      ])
+      await trail(page).getByRole('button', { name: 'Layer' }).click()
+      await expect(
+        page.getByRole('button', { name: 'Open inner' }),
+      ).toBeVisible()
+      expect(await calls(page)).toEqual([['inner']])
+    })
+
+    test('the library level follows the caller levels; stepping below them calls onBack', async ({
+      page,
+    }) => {
+      await mountIn(page, 'levels')
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Note',
+      ])
+      await openMore(page)
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Note',
+        'More',
+      ])
+      await page.keyboard.press('Escape')
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Note',
+      ])
+      expect(await calls(page)).toEqual([])
+      await page.getByRole('button', { name: 'More' }).click()
+      await trail(page).getByRole('button', { name: 'Layer' }).click()
+      await expect(page.getByRole('navigation')).toHaveCount(0)
+      await expect(page.getByText('Root.')).toBeVisible()
+      expect(await calls(page)).toEqual([['back', 0]])
+    })
+
+    test('closing the Dialog resets each nested opener', async ({ page }) => {
+      await mountIn(page, 'popover')
+      await openMore(page)
+      await page.getByRole('button', { name: 'Close' }).click()
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      expect(await calls(page)).toEqual([['close']])
+      await reopen(page)
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      await expect(page.getByRole('navigation')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Outer' })).toBeVisible()
+    })
+
+    test('a busy Dialog holds the nested level: crumbs and Escape do nothing', async ({
+      page,
+    }) => {
+      await mountIn(page, 'popover', true)
+      await openMore(page)
+      const crumb = trail(page).getByRole('button', { name: 'Layer' })
+      await expect(crumb).toHaveAttribute('aria-disabled', 'true')
+      await crumb.click({ force: true })
+      await page.keyboard.press('Escape')
+      await expect(
+        trail(page).getByRole('heading', { name: 'More' }),
+      ).toBeVisible()
+      expect(await calls(page)).toEqual([])
     })
   })

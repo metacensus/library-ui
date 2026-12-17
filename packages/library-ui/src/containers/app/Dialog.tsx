@@ -1,14 +1,27 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
+  useState,
   type DialogHTMLAttributes,
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
-import { useOverlay, type OverlayKind } from '../../ground/app/overlay.js'
+import {
+  OverlayHost,
+  OverlayScope,
+  useOverlay,
+  useOverlayHost,
+  useOverlayScope,
+  type Host,
+  type Joined,
+  type Level,
+  type OverlayKind,
+} from '../../ground/app/overlay.js'
 
 export type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
@@ -46,7 +59,9 @@ type DialogProps = Naming &
          *  and clear the list when `open` goes false. */
         levels: DialogLevel[]
         /** Called with the number of levels to keep when a breadcrumb step or
-         *  Escape goes back: set `levels` to its first `depth`. */
+         *  Escape goes back: set `levels` to its first `depth`. A focus mode
+         *  opened inside the dialog joins the trail after these levels, and is
+         *  not counted in `depth`. */
         onBack: (depth: number) => void
       }
   )
@@ -56,14 +71,78 @@ type DialogProps = Naming &
  *  focus to the opener. `open` is the parent's truth: set it false in
  *  `onClose`. A `title` is the visible heading and names the dialog; without
  *  one, `label` does. With `levels` the header is a breadcrumb: deeper content
- *  replaces the shallower, and the breadcrumb and Escape step back. */
+ *  replaces the shallower, and the breadcrumb and Escape step back. A focus
+ *  mode opened inside an open `Dialog` is a level of it, after `levels`, and
+ *  its `onClose` is called when stepped back. */
 export function Dialog(props: DialogProps) {
   return <Modal {...props} kind="focus" />
 }
 
+/** Marks the trail and the levels as part of a panel's layer, so a panel left
+ *  open under a level neither hides them nor closes on a press in them. */
+const inLayer = { 'data-react-aria-top-layer': true }
+
+type ModalProps = DialogProps & {
+  kind: Extract<OverlayKind, 'focus' | 'confirm'>
+}
+
 /** `Dialog` as the overlay `kind` it holds in the stack: `ConfirmDialog` is a
- *  `confirm`, which stacks over a `Dialog` instead of closing it. */
-export function Modal({
+ *  `confirm`, which stacks over a `Dialog` instead of closing it. A focus mode
+ *  opened inside an open `Dialog` joins it as a level. */
+export function Modal(props: ModalProps) {
+  const host = useOverlayHost()
+  return props.kind === 'focus' && host && props.open ? (
+    <LevelModal {...props} host={host} />
+  ) : (
+    <NativeModal {...props} />
+  )
+}
+
+/** A focus mode inside an open Dialog: no `<dialog>`, its content mounted in
+ *  a body the host holds after its own, so React's state and context are kept. */
+function LevelModal({
+  host,
+  onClose,
+  title,
+  label,
+  busy = false,
+  children,
+}: ModalProps & { host: Host }) {
+  const id = useId()
+  const [body, setBody] = useState<HTMLDivElement | null>(null)
+  const joined = useRef<Joined>(null)
+  const latest = useRef(onClose)
+  useEffect(() => {
+    latest.current = onClose
+  })
+  const level: Level = {
+    title: title ?? label,
+    busy,
+    onClose: () => latest.current(),
+    mount: setBody,
+  }
+  useEffect(() => {
+    const j = host.join(level)
+    joined.current = j
+    return j.leave
+  }, [host])
+  useEffect(() => joined.current?.update(level), [level.title, busy])
+  useOverlay('focus', true, {
+    close: (replaced) => {
+      if (!replaced) joined.current?.back()
+    },
+    id,
+  })
+  return (
+    body &&
+    createPortal(
+      <OverlayScope value={{ id, kind: 'focus' }}>{children}</OverlayScope>,
+      body,
+    )
+  )
+}
+
+function NativeModal({
   kind,
   open,
   onClose,
@@ -79,21 +158,62 @@ export function Modal({
   className,
   children,
   ...props
-}: DialogProps & { kind: Extract<OverlayKind, 'focus' | 'confirm'> }) {
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<Element | null>(null)
   const showing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
-  const depth = levels?.length ?? 0
+  const id = useId()
+  const outer = useOverlayScope()
+  const [joined, setJoined] = useState<{ key: number; level: Level }[]>([])
+  const keys = useRef(0)
+  const own = levels?.length ?? 0
+  const depth = own + joined.length
   const shown = useRef(depth)
+  // The trail is the caller's levels, then the focus modes opened inside, in
+  // the order they opened. A step back to `keep` levels is held by `busy` on
+  // the dialog or on a level it passes.
+  const holds = (keep: number) =>
+    busy || joined.slice(Math.max(keep - own, 0)).some((j) => j.level.busy)
+  const back = (keep: number) => {
+    if (holds(keep)) return
+    for (const j of joined.slice(Math.max(keep - own, 0)).reverse())
+      j.level.onClose()
+    if (keep < own) onBack!(keep)
+  }
+  const latest = useRef({ joined, own, back })
+  useEffect(() => {
+    latest.current = { joined, own, back }
+  })
+  const host = useMemo<Host>(
+    () => ({
+      id,
+      join: (level) => {
+        const key = keys.current++
+        setJoined((all) => [...all, { key, level }])
+        return {
+          update: (next) =>
+            setJoined((all) =>
+              all.map((j) => (j.key === key ? { key, level: next } : j)),
+            ),
+          leave: () => setJoined((all) => all.filter((j) => j.key !== key)),
+          back: () => {
+            const now = latest.current
+            now.back(now.own + now.joined.findIndex((j) => j.key === key))
+          },
+        }
+      },
+    }),
+    [id],
+  )
   useOverlay(kind, open, {
     close: (replaced) => {
-      if (busy) return
-      if (depth > 0 && !replaced) onBack!(depth - 1)
-      else dismiss()
+      if (depth > 0 && !replaced) back(depth - 1)
+      else if (!holds(0)) dismiss()
     },
+    id: kind === 'focus' ? id : undefined,
   })
 
   // A level swaps the content under focus, so focus moves to its heading,
@@ -127,6 +247,7 @@ export function Modal({
       showing.current = true
     } else if (!open && dialog.open) {
       dialog.close()
+      popJoined()
       settle(false)
     }
   }, [open])
@@ -143,11 +264,17 @@ export function Modal({
     if (byReader) onClose()
   }
 
+  // Each focus mode opened inside resets its opener, deepest first.
+  const popJoined = () => {
+    for (const j of [...joined].reverse()) j.level.onClose()
+  }
+
   // Settled at once, not on the `close` event, which the browser raises as a
   // later task, after the next key can land: a press reopening the dialog then
   // finds `open` still true and opens nothing.
   const dismiss = () => {
     ref.current!.close()
+    popJoined()
     settle(true)
   }
 
@@ -175,8 +302,8 @@ export function Modal({
         // An inner dialog's event bubbles through React's tree to this one.
         if (e.target !== e.currentTarget) return
         props.onCancel?.(e)
-        if (busy || depth > 0) e.preventDefault()
-        if (!busy && depth > 0) onBack!(depth - 1)
+        if (holds(0) || depth > 0) e.preventDefault()
+        if (depth > 0) back(depth - 1)
       }}
       // A close the browser makes itself; one raised by a close already
       // settled, or arriving after the dialog reopened, finds nothing to do.
@@ -185,43 +312,43 @@ export function Modal({
       }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
-        if (backdropClose && !busy && pressedOutside.current && outside(e))
+        if (backdropClose && !holds(0) && pressedOutside.current && outside(e))
           dismiss()
         pressedOutside.current = false
       }}
     >
       {(title !== undefined || closeControl || depth > 0) && (
-        <div className="mc-dialog-header">
+        <div className="mc-dialog-header" {...inLayer}>
           {depth > 0 ? (
             <nav aria-label={trailLabel} className="mc-dialog-trail">
               <ol role="list" className="mc-dialog-trail-list">
-                {[title ?? label, ...levels!.map((l) => l.title)].map(
-                  (crumb, i) => (
-                    <li key={i}>
-                      {i < depth ? (
-                        <button
-                          type="button"
-                          className="mc-dialog-crumb"
-                          aria-disabled={busy || undefined}
-                          onClick={() => {
-                            if (!busy) onBack!(i)
-                          }}
-                        >
-                          {crumb}
-                        </button>
-                      ) : (
-                        <h2
-                          ref={heading}
-                          id={headingId}
-                          aria-current="page"
-                          className="mc-dialog-title"
-                        >
-                          {crumb}
-                        </h2>
-                      )}
-                    </li>
-                  ),
-                )}
+                {[
+                  title ?? label,
+                  ...(levels ?? []).map((l) => l.title),
+                  ...joined.map((j) => j.level.title),
+                ].map((crumb, i) => (
+                  <li key={i}>
+                    {i < depth ? (
+                      <button
+                        type="button"
+                        className="mc-dialog-crumb"
+                        aria-disabled={holds(i) || undefined}
+                        onClick={() => back(i)}
+                      >
+                        {crumb}
+                      </button>
+                    ) : (
+                      <h2
+                        ref={heading}
+                        id={headingId}
+                        aria-current="page"
+                        className="mc-dialog-title"
+                      >
+                        {crumb}
+                      </h2>
+                    )}
+                  </li>
+                ))}
               </ol>
             </nav>
           ) : (
@@ -234,9 +361,9 @@ export function Modal({
           {closeControl && (
             <Button
               variant="secondary"
-              aria-disabled={busy || undefined}
+              aria-disabled={holds(0) || undefined}
               onClick={() => {
-                if (!busy) dismiss()
+                if (!holds(0)) dismiss()
               }}
             >
               {closeLabel}
@@ -244,10 +371,25 @@ export function Modal({
           )}
         </div>
       )}
-      {[children, ...(levels ?? []).map((l) => l.content)].map((body, i) => (
-        <div key={i} className="mc-dialog-body" hidden={i !== depth}>
-          {body}
-        </div>
+      <OverlayHost value={kind === 'focus' ? host : null}>
+        <OverlayScope value={kind === 'focus' ? { id, kind: 'focus' } : outer}>
+          {[children, ...(levels ?? []).map((l) => l.content)].map(
+            (body, i) => (
+              <div key={i} className="mc-dialog-body" hidden={i !== depth}>
+                {body}
+              </div>
+            ),
+          )}
+        </OverlayScope>
+      </OverlayHost>
+      {joined.map(({ key, level }, i) => (
+        <div
+          key={key}
+          ref={level.mount}
+          className="mc-dialog-body"
+          {...inLayer}
+          hidden={own + 1 + i !== depth}
+        />
       ))}
     </dialog>
   )

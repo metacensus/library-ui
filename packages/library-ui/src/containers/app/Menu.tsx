@@ -15,11 +15,7 @@ import { panel, type Align } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
-import {
-  OverlayScope,
-  useOverlayScope,
-  useOverlayState,
-} from '../../ground/app/overlay.js'
+import { useOverlayScope, useOverlayState } from '../../ground/app/overlay.js'
 import { Dialog } from './Dialog.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
@@ -75,7 +71,6 @@ export function FocusTrigger({
   children: ReactNode | ((close: () => void) => ReactNode)
 }) {
   usePressableStyle()
-  const scope = useOverlayScope()!
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const button = (
@@ -93,9 +88,7 @@ export function FocusTrigger({
       <Dialog open={open} onClose={close} title={label ?? trigger}>
         {/* An action closes the focus mode, not the panel's trigger. */}
         <RootMenuTriggerStateContext value={null}>
-          <OverlayScope value={{ id: scope.id, kind: 'focus' }}>
-            {typeof children === 'function' ? children(close) : children}
-          </OverlayScope>
+          {typeof children === 'function' ? children(close) : children}
         </RootMenuTriggerStateContext>
       </Dialog>
     </>

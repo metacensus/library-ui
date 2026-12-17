@@ -4,12 +4,13 @@ import {
   useEffect,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from 'react'
 
 /** What an Escape can dismiss. A `tooltip`, `popover`, `drawer` and `focus`
- *  (a Dialog, whose deeper content is a breadcrumb level within it) is open one
- *  at a time. A `confirm` (a ConfirmDialog) is open one at a time and stacks
+ *  (a Dialog, whose deeper content, a focus mode opened inside it, is a
+ *  breadcrumb level within it) is open one at a time. A `confirm` (a ConfirmDialog) is open one at a time and stacks
  *  over a Dialog without closing it. A `field` is what
  *  Escape settles in place, such as a Combobox's list or a SearchInput's text,
  *  and stacks above what holds it. */
@@ -37,6 +38,33 @@ type Scope = { id: string; kind: 'popover' | 'focus' } | null
 const ScopeContext = createContext<Scope>(null)
 export const OverlayScope = ScopeContext.Provider
 export const useOverlayScope = () => useContext(ScopeContext)
+
+/** A focus mode opened inside a Dialog, a level of that Dialog's trail. */
+export type Level = {
+  /** Its crumb and heading. */
+  title: ReactNode
+  /** Whether stepping back past it is held. */
+  busy: boolean
+  /** Called when the Dialog steps back past it. */
+  onClose: () => void
+  /** Receives the element the Dialog mounts the level's content in. */
+  mount: (body: HTMLDivElement | null) => void
+}
+
+/** What a focus mode holds of the level it joined. */
+export type Joined = {
+  update: (level: Level) => void
+  leave: () => void
+  /** Steps the Dialog back past this level. */
+  back: () => void
+}
+
+/** The open Dialog a focus mode inside it joins, named by its `id`. A
+ *  `ConfirmDialog` has none. */
+export type Host = { id: string; join: (level: Level) => Joined }
+const HostContext = createContext<Host | null>(null)
+export const OverlayHost = HostContext.Provider
+export const useOverlayHost = () => useContext(HostContext)
 
 const stack: Entry[] = []
 /** The kinds a newly opened overlay closes: each its own, and a Dialog also a

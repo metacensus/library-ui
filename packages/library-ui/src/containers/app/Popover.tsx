@@ -39,6 +39,9 @@ function Floating({ children, ...trigger }: PopoverProps) {
       <AriaPopover
         ref={raise}
         {...panel({ ...trigger, surface: true })}
+        shouldCloseOnInteractOutside={(el) =>
+          !el.closest('[data-react-aria-top-layer]')
+        }
         UNSTABLE_portalContainer={portal}
       >
         <AriaDialog>
