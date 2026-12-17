@@ -257,6 +257,19 @@ test('the panel copy of a focused bio link shows its focus', async ({
   await expect(open.locator('a[data-focus]')).toHaveCount(0)
 })
 
+test('a pointer-focused bio link leaves the panel copy unmarked', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit does not focus a link on click')
+  await page.getByRole('link', { name: 'a link', exact: true }).first().click()
+  await expect(
+    page.getByRole('link', { name: 'a link', exact: true }).first(),
+  ).toBeFocused()
+  await expect(page.locator(panel)).toBeVisible()
+  await expect(page.locator(`${panel} a[data-focus]`)).toHaveCount(0)
+})
+
 test('a link past the clamp shows its focus in the panel copy and leaves the card unscrolled', async ({
   page,
 }) => {
