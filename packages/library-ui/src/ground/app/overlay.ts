@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -30,6 +31,10 @@ type Entry = {
   trigger?: RefObject<HTMLElement | null>
   /** The element the overlay shows its content in, where it has one. */
   panel?: RefObject<HTMLElement | null>
+  /** Whether `close` is held: another overlay of its kind opening waits for
+   *  this one instead of leaving both open. Absent for an overlay that is
+   *  never held. */
+  busy?: () => boolean
 }
 
 /** The overlay an element sits in: `popover` for a `Popover` or a `DataTable`
@@ -137,6 +142,24 @@ const replaces: Partial<Record<OverlayKind, OverlayKind[]>> = {
   confirm: ['confirm'],
 }
 
+const watchers = new Set<() => void>()
+const changed = () => watchers.forEach((w) => w())
+
+/** Whether an open overlay that a `kind` overlay opening inside `parent` would
+ *  close is busy, which holds the new one closed until it is not. */
+const held = (kind: OverlayKind, parent: string | undefined, own?: Entry) => {
+  const within = new Set<string>()
+  for (let p = parent; p; p = stack.find((e) => e.id === p)?.parent)
+    within.add(p)
+  return stack.some(
+    (e) =>
+      e !== own &&
+      replaces[kind]?.includes(e.kind) &&
+      !(e.id && within.has(e.id)) &&
+      e.busy?.(),
+  )
+}
+
 // First in the capture phase, so the topmost overlay is the only one the key
 // reaches. A key that ends an IME composition is the IME's.
 const escape = (e: KeyboardEvent) => {
@@ -162,7 +185,10 @@ export function closeWithin(id: string) {
 
 /** Holds an overlay in the one stack while `open`. Escape closes the topmost
  *  by `close` and returns focus to `trigger`; opening an overlay of a kind
- *  that is open one at a time closes the one before it. */
+ *  that is open one at a time closes the one before it. An overlay that passes
+ *  `busy` waits, not yet in the stack, while the one it would close is busy,
+ *  and joins when that is not: the return is whether it is waiting, for its
+ *  caller to keep it closed. */
 export function useOverlay(
   kind: OverlayKind,
   open: boolean,
@@ -171,16 +197,33 @@ export function useOverlay(
     trigger,
     panel,
     id,
-  }: Pick<Entry, 'close' | 'trigger' | 'panel' | 'id'> = {},
+    busy,
+  }: Pick<Entry, 'close' | 'trigger' | 'panel' | 'id'> & {
+    busy?: boolean
+  } = {},
 ) {
   const parent = useOverlayScope()?.id
-  const latest = useRef({ close, trigger })
-  useEffect(() => {
-    latest.current = { close, trigger }
+  const latest = useRef({ close, trigger, busy })
+  const own = useRef<Entry>(undefined)
+  const [, retry] = useState(0)
+  useLayoutEffect(() => {
+    latest.current = { close, trigger, busy }
+    if (own.current) changed()
   })
   const closes = close !== undefined
+  const defers = busy !== undefined
+  const waiting = open && defers && held(kind, parent, own.current)
   useEffect(() => {
-    if (!open) return
+    if (!waiting) return
+    const watch = () => retry((n) => n + 1)
+    watchers.add(watch)
+    if (!held(kind, parent)) watch()
+    return () => void watchers.delete(watch)
+  }, [waiting, kind, parent])
+  useEffect(() => {
+    if (!open || waiting) return
+    // A render before this update's own busy flag settled may have missed it.
+    if (defers && held(kind, parent, own.current)) return retry((n) => n + 1)
     const entry: Entry = {
       kind,
       id,
@@ -192,7 +235,9 @@ export function useOverlay(
         return latest.current.trigger
       },
       panel,
+      busy: defers ? () => latest.current.busy === true : undefined,
     }
+    own.current = entry
     // Closing the overlay one sits in would take the one opening with it.
     const within = new Set<string>()
     for (let p = parent; p; p = stack.find((e) => e.id === p)?.parent)
@@ -212,6 +257,8 @@ export function useOverlay(
     settled()
     return () => {
       stack.splice(stack.indexOf(entry), 1)
+      own.current = undefined
+      changed()
       if (stack.length === 0) {
         document.removeEventListener('keydown', escape, true)
         document.removeEventListener('focusin', track, true)
@@ -222,7 +269,8 @@ export function useOverlay(
         })
       }
     }
-  }, [kind, open, closes, id, parent])
+  }, [kind, open, waiting, closes, defers, id, parent])
+  return waiting
 }
 
 /** The open state of a React Aria trigger, held in the stack: spread it on

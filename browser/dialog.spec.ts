@@ -871,3 +871,108 @@ test('a Dialog opened by a click after a popover was dismissed does not return f
   await expect(page.getByRole('dialog', { name: 'Later' })).toBeHidden()
   await expect(page.getByRole('button', { name: 'Actions' })).not.toBeFocused()
 })
+
+/** Two Dialogs, "First" and "Second", each with `onClose` logged and closing
+ *  it; `set` changes which is open and whether the first is busy. */
+async function showPair(page: Page, state: PairState) {
+  await page.evaluate((initial) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    let state = initial
+    const render = () =>
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Page'),
+          ...(['first', 'second'] as const).map((which) =>
+            h(
+              ui.Dialog,
+              {
+                key: which,
+                open: state[which],
+                busy: which === 'first' && state.busy,
+                title: which === 'first' ? 'First' : 'Second',
+                onClose: () => {
+                  window.calls.push([which])
+                  state = { ...state, [which]: false }
+                  void render()
+                },
+              } as never,
+              h('p', null, `${which} body`),
+            ),
+          ),
+        ),
+      )
+    ;(window as unknown as { set: (s: Partial<PairState>) => unknown }).set = (
+      next,
+    ) => {
+      state = { ...state, ...next }
+      return render()
+    }
+    return render()
+  }, state)
+}
+
+type PairState = { first: boolean; second: boolean; busy: boolean }
+
+const setPair = (page: Page, next: Partial<PairState>) =>
+  page.evaluate(
+    (n) =>
+      (window as unknown as { set: (s: Partial<PairState>) => unknown }).set(n),
+    next,
+  )
+
+test('a Dialog opened while another is busy waits closed, and replaces it once it is not', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: true })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await setPair(page, { second: true })
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  expect(await calls(page)).toBe(0)
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect.poll(() => calls(page)).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await expect.poll(() => calls(page)).toBe(2)
+})
+
+test('a Dialog that waits and is closed by its parent never opens', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: true })
+  await setPair(page, { second: true })
+  await setPair(page, { second: false })
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  expect(await calls(page)).toBe(0)
+})
+
+test('a Dialog opened while another is not busy replaces it at once', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: false })
+  await setPair(page, { second: true })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('a Dialog opened in the update that makes another busy waits for it', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: false })
+  await setPair(page, { busy: true, second: true })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+})

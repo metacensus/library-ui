@@ -49,7 +49,8 @@ type DialogProps = Omit<
    *  close control. */
   backdropClose?: boolean
   /** While a step runs: nothing the reader does closes it. `open` going false
-   *  still does. */
+   *  still does. Another Dialog opened meanwhile waits, closed, until this is
+   *  not busy, and then replaces it. */
   busy?: boolean
   /** The breadcrumb's name for assistive technology. */
   trailLabel?: string
@@ -239,13 +240,15 @@ function NativeModal({
     }),
     [id],
   )
-  useOverlay(kind, open, {
+  const waiting = useOverlay(kind, open, {
     close: (replaced) => {
       if (depth > 0 && !replaced) back(depth - 1)
       else if (!holds(0)) dismiss()
     },
     id: kind === 'focus' ? id : undefined,
+    busy: holds(0),
   })
+  const visible = open && !waiting
 
   // A level swaps the content under focus, so focus moves to its heading,
   // focusable only until it is left, or, with no heading, to the first
@@ -276,17 +279,17 @@ function NativeModal({
 
   useEffect(() => {
     const dialog = ref.current!
-    if (open && !dialog.open) {
+    if (visible && !dialog.open) {
       opener.current = openedFrom()
       dialog.showModal()
       showing.current = true
-    } else if (!open && dialog.open) {
+    } else if (!visible && dialog.open) {
       dialog.close()
       popJoined()
       closeWithin(id)
       settle(false)
     }
-  }, [open])
+  }, [visible])
 
   // Once per showing, as the dialog closes: focus goes back to the opener and,
   // unless the parent closed it, `onClose` is called.
