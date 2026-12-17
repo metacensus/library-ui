@@ -772,3 +772,102 @@ test('a Dialog opened from the page closes the open one whole, though a focus mo
   await expect(page.locator('[inert]')).toHaveCount(0)
   await expect(page.locator('.mc-popover-surface')).toHaveCount(0)
 })
+
+/** A page whose popover holds a button that opens a Dialog, beside the popover
+ *  or, with `inside`, in a Dialog that holds the popover. */
+const fromPopover = (page: Page, inside: boolean) =>
+  page.evaluate((inside) => {
+    const { ui, h, mount } = window.harness
+    const render = (open: boolean): Promise<void> => {
+      const popover = h(ui.Popover, {
+        trigger: 'Actions',
+        children: (closePopover: () => void) =>
+          h(
+            'button',
+            {
+              onClick: () => {
+                closePopover()
+                void render(true)
+              },
+            },
+            'Details',
+          ),
+      })
+      const second = h(ui.Dialog, {
+        open,
+        title: 'Second',
+        onClose: () => void render(false),
+      })
+      return mount(
+        h(
+          'main',
+          null,
+          inside
+            ? h(
+                ui.Dialog,
+                { open: true, title: 'First', onClose() {} },
+                popover,
+                second,
+              )
+            : [popover, second],
+        ),
+      )
+    }
+    return render(false)
+  }, inside)
+
+test('a Dialog opened from a popover returns focus to the popover trigger', async ({
+  page,
+}) => {
+  await fromPopover(page, false)
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Actions' })).toBeFocused()
+})
+
+test('a Dialog opened from a popover inside a Dialog steps back to the popover trigger', async ({
+  page,
+}) => {
+  await fromPopover(page, true)
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('heading', { name: 'Second' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Second' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Actions' })).toBeFocused()
+})
+
+test('a Dialog opened by a click after a popover was dismissed does not return focus to that popover', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h(ui.Popover, { trigger: 'Actions', children: h('p', null, 'Body') }),
+          h('button', { onClick: () => void render(true) }, 'Elsewhere'),
+          h(ui.Dialog, {
+            open,
+            title: 'Later',
+            onClose: () => void render(false),
+          }),
+        ),
+      )
+    return render(false)
+  })
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await expect(page.getByText('Body')).toBeVisible()
+  await page.mouse.click(5, 5)
+  await expect(page.getByText('Body')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Elsewhere' }).click()
+  await expect(page.getByRole('dialog', { name: 'Later' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Later' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Actions' })).not.toBeFocused()
+})

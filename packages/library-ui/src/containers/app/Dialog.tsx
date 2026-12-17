@@ -15,12 +15,15 @@ import {
   OverlayHost,
   OverlayScope,
   closeWithin,
+  openedFrom,
+  returnFocus,
   useOverlay,
   useOverlayHost,
   useOverlayScope,
   type Host,
   type Joined,
   type Level,
+  type Opener,
   type OverlayKind,
 } from '../../ground/app/overlay.js'
 
@@ -123,7 +126,7 @@ function LevelModal({
   children,
 }: ModalProps & { host: Host }) {
   const id = useId()
-  const [opener] = useState(() => document.activeElement)
+  const [opener] = useState(openedFrom)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const joined = useRef<Joined>(null)
   const latest = useRef(onClose)
@@ -177,7 +180,7 @@ function NativeModal({
   ...props
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
-  const opener = useRef<Element | null>(null)
+  const opener = useRef<Opener | null>(null)
   const showing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
@@ -186,7 +189,7 @@ function NativeModal({
   const outer = useOverlayScope()
   const [joined, setJoined] = useState<{ key: number; level: Level }[]>([])
   const keys = useRef(0)
-  const departed = useRef<{ at: number; opener: Element | null } | null>(null)
+  const departed = useRef<{ at: number; opener: Opener } | null>(null)
   const own = levels?.length ?? 0
   const depth = own + joined.length
   const shown = useRef(depth)
@@ -254,14 +257,10 @@ function NativeModal({
     departed.current = null
     if (shown.current !== depth && dialog.open) {
       const el = heading.current
-      if (
-        depth < shown.current &&
-        left instanceof HTMLElement &&
-        left.isConnected &&
-        left.checkVisibility()
-      )
-        left.focus({ preventScroll: true })
-      else if (el) {
+      const returned = depth < shown.current && left && returnFocus(left)
+      if (returned) {
+        // Focus is back where it was opened from.
+      } else if (el) {
         el.tabIndex = -1
         el.focus({ preventScroll: true })
         el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
@@ -280,7 +279,7 @@ function NativeModal({
   useEffect(() => {
     const dialog = ref.current!
     if (open && !dialog.open) {
-      opener.current = document.activeElement
+      opener.current = openedFrom()
       dialog.showModal()
       showing.current = true
     } else if (!open && dialog.open) {
@@ -298,8 +297,7 @@ function NativeModal({
     showing.current = false
     const back = opener.current
     opener.current = null
-    if (back instanceof HTMLElement && back.isConnected)
-      back.focus({ preventScroll: true })
+    if (back) returnFocus(back)
     if (byReader) onClose()
   }
 

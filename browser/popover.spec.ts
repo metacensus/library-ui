@@ -367,3 +367,54 @@ test('once it has entered, axe passes with the panel open in light and dark', as
   await settled(page)
   await axe(page, ['region', 'landmark-one-main'])
 })
+
+test('a function child closes the panel and returns focus to the trigger', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'Actions',
+          children: (close: () => void) =>
+            h('button', { onClick: close }, 'Done'),
+        }),
+      ),
+    )
+  })
+  await trigger(page).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(trigger(page)).toBeFocused()
+})
+
+test('a function child inside a popover closes its focus mode and leaves the panel open', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'Outer',
+          children: h(ui.Popover, {
+            trigger: 'Inner',
+            children: (close: () => void) =>
+              h('button', { onClick: close }, 'Done'),
+          }),
+        }),
+      ),
+    )
+  })
+  await page.getByRole('button', { name: 'Outer' }).click()
+  await page.getByRole('button', { name: 'Inner' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('button', { name: 'Done' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Inner' })).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+})

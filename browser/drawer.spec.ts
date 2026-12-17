@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expectFloats } from './rules/floats'
+import { sampler } from './origins'
 import { corpus, sha256 } from './targets.js'
 
 const edition = {
@@ -546,3 +547,94 @@ for (const wide of [true, false])
       dialog(page).getByRole('button', { name: 'Add' }),
     ).toBeVisible()
   })
+
+/** A page whose popover holds a button that opens a Drawer. */
+const fromPopover = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h(ui.Popover, {
+            trigger: 'Actions',
+            children: (closePopover: () => void) =>
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    closePopover()
+                    void render(true)
+                  },
+                },
+                'Details',
+              ),
+          }),
+          h(ui.Drawer, {
+            open,
+            title: 'Person',
+            onClose: () => void render(false),
+          }),
+        ),
+      )
+    return render(false)
+  })
+
+test('a Drawer opened from a popover closes it, and closing the Drawer focuses the popover trigger', async ({
+  page,
+}) => {
+  await fromPopover(page)
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(0)
+  await expect(close(page)).toBeFocused()
+  await close(page).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Actions' })).toBeFocused()
+})
+
+test('a Drawer open at load has focus on its close control once hydrated', async ({
+  page,
+}) => {
+  await page.goto(`${sampler}/drawer/`)
+  await expect(page.locator('body > .mc-drawer')).toBeVisible()
+  await expect(
+    page.getByRole('dialog', { name: 'Open at load' }).getByRole('button'),
+  ).toBeFocused()
+})
+
+test('under StrictMode a Drawer mounted open returns focus to the button that opened it', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const strict = Symbol.for('react.strict_mode') as never
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          strict,
+          null,
+          h(
+            'button',
+            { id: 'opener', onClick: () => void render(true) },
+            'Open',
+          ),
+          open &&
+            h(ui.Drawer, {
+              open: true,
+              title: 'Person',
+              onClose: () => void render(false),
+            }),
+        ),
+      )
+    return render(false)
+  })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(close(page)).toBeFocused()
+  await close(page).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator('#opener')).toBeFocused()
+})

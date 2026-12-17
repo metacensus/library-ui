@@ -158,8 +158,8 @@ function list<K extends string>(
 
 function Floating<K extends string>(props: MenuProps<K>) {
   usePressableStyle()
-  const { locate, raise, portal, layer } = useLayer()
-  const overlay = useOverlayState('popover')
+  const { refs, locate, raise, portal, layer } = useLayer()
+  const overlay = useOverlayState('popover', undefined, refs)
   return (
     <MenuTrigger {...overlay}>
       {triggerButton(props, locate)}
