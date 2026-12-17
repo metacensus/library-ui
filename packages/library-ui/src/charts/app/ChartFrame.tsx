@@ -134,7 +134,7 @@ export function ChartFrame({
         width={drawn}
         height={height}
         viewBox={`0 0 ${drawn} ${height}`}
-        style={minPlotWidth > 0 ? { minWidth: least } : undefined}
+        data-scrolls={minPlotWidth > 0 ? '' : undefined}
       >
         <desc id={hintId}>{hint}</desc>
         <svg

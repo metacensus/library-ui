@@ -1006,8 +1006,8 @@
   }
   .mc-reveal-in {
     transition:
-      opacity 600ms ease-out var(--mc-reveal-delay),
-      transform 600ms ease-out var(--mc-reveal-delay);
+      opacity 600ms ease-out var(--mc-reveal-delay, 0ms),
+      transform 600ms ease-out var(--mc-reveal-delay, 0ms);
   }
   .mc-reveal-armed:focus-within,
   :root.still .mc-reveal-armed {
@@ -1463,6 +1463,18 @@
     width: 100%;
     height: auto;
   }
+  /* A plot with a least width overflows its frame, which scrolls; contained,
+     the frame's own width does not follow the plot's, so a flex or grid
+     track can narrow it. */
+  .mc-chart-frame:has(> svg[data-scrolls]) {
+    contain: inline-size;
+    overflow-x: auto;
+  }
+  .mc-chart-frame > svg[data-scrolls] {
+    align-self: flex-start;
+    width: auto;
+    min-width: 100%;
+  }
   .mc-chart-mark {
     outline: none;
   }
@@ -1639,9 +1651,23 @@
     border-radius: 0.375rem;
     background: var(--mc-surface);
   }
+  /* The share is a <progress>, which draws its width without the inline style
+     that style-src 'self' refuses. */
   .mc-meter-fill {
+    appearance: none;
     display: block;
+    inline-size: 100%;
     block-size: 100%;
+    border: 0;
+    background: none;
+  }
+  .mc-meter-fill::-webkit-progress-bar {
+    background: none;
+  }
+  .mc-meter-fill::-webkit-progress-value {
+    background: var(--mc-meter-ink);
+  }
+  .mc-meter-fill::-moz-progress-bar {
     background: var(--mc-meter-ink);
   }
   .mc-meter-positive {
@@ -1663,7 +1689,10 @@
     .mc-meter-track {
       border-color: CanvasText;
     }
-    .mc-meter-fill {
+    .mc-meter-fill::-webkit-progress-value {
+      background: CanvasText;
+    }
+    .mc-meter-fill::-moz-progress-bar {
       background: CanvasText;
     }
   }
@@ -1862,7 +1891,7 @@
     border-radius: inherit;
     outline: 1px solid var(--mc-hairline);
     outline-offset: -1px;
-    background: center / cover no-repeat;
+    object-fit: cover;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -2559,7 +2588,7 @@
   .mc-split-panes {
     display: grid;
     grid-template-columns:
-      minmax(0, calc(var(--mc-split-share) - 0.375rem))
+      minmax(0, calc(var(--mc-split-share, 50%) - 0.375rem))
       0.75rem
       minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);

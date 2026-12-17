@@ -2,8 +2,8 @@ import {
   useEffect,
   useId,
   useRef,
+  useLayoutEffect,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from 'react'
 import { cn } from '../../ground/cn.js'
@@ -72,6 +72,13 @@ export function SplitView({
     latest: number
   }>(undefined)
   const startId = useId()
+  /** The panes take the share through the CSSOM, which `style-src 'self'`
+   *  allows where a server-rendered `style` attribute is refused. */
+  const panes = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    panes.current?.style.setProperty('--mc-split-share', `${share}%`)
+  }, [share])
 
   useEffect(() => {
     setShare(recall(storageKey) ?? initial)
@@ -88,10 +95,7 @@ export function SplitView({
 
   return (
     <div className={cn('mc-split', className)}>
-      <div
-        className="mc-split-panes"
-        style={{ '--mc-split-share': `${share}%` } as CSSProperties}
-      >
+      <div ref={panes} className="mc-split-panes">
         <section
           id={startId}
           aria-label={startLabel}
