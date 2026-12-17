@@ -4,12 +4,13 @@ import {
   useEffect,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from 'react'
 
 /** What an Escape can dismiss. A `tooltip`, `popover`, `drawer` and `focus`
- *  (a Dialog, whose deeper content is a breadcrumb level within it) is open one
- *  at a time. A `confirm` (a ConfirmDialog) is open one at a time and stacks
+ *  (a Dialog, whose deeper content, a focus mode opened inside it, is a
+ *  breadcrumb level within it) is open one at a time. A `confirm` (a ConfirmDialog) is open one at a time and stacks
  *  over a Dialog without closing it. A `field` is what
  *  Escape settles in place, such as a Combobox's list or a SearchInput's text,
  *  and stacks above what holds it. */
@@ -38,6 +39,35 @@ const ScopeContext = createContext<Scope>(null)
 export const OverlayScope = ScopeContext.Provider
 export const useOverlayScope = () => useContext(ScopeContext)
 
+/** A focus mode opened inside a Dialog, a level of that Dialog's trail. */
+export type Level = {
+  /** Its crumb and heading. */
+  title: ReactNode
+  /** Whether stepping back past it is held. */
+  busy: boolean
+  /** Called when the Dialog steps back past it. */
+  onClose: () => void
+  /** Receives the element the Dialog mounts the level's content in. */
+  mount: (body: HTMLDivElement | null) => void
+  /** What held focus when the level opened, which stepping back returns to. */
+  opener: Element | null
+}
+
+/** What a focus mode holds of the level it joined. */
+export type Joined = {
+  update: (level: Level) => void
+  leave: () => void
+  /** Steps the Dialog back past this level. */
+  back: () => void
+}
+
+/** The open Dialog a focus mode inside it joins, named by its `id`. A
+ *  `ConfirmDialog` has none. */
+export type Host = { id: string; join: (level: Level) => Joined }
+const HostContext = createContext<Host | null>(null)
+export const OverlayHost = HostContext.Provider
+export const useOverlayHost = () => useContext(HostContext)
+
 const stack: Entry[] = []
 /** The kinds a newly opened overlay closes: each its own, and a Dialog also a
  *  ConfirmDialog, which a ConfirmDialog opened over it does not close. */
@@ -59,6 +89,17 @@ const escape = (e: KeyboardEvent) => {
   e.stopPropagation()
   top.close()
   top.trigger?.current?.focus({ preventScroll: true })
+}
+
+/** Closes every overlay opened inside the one named `id`, deepest first, as a
+ *  replaced one is closed: a Dialog that closes takes them with it. */
+export function closeWithin(id: string) {
+  const inside = (e: Entry) => {
+    for (let p = e.parent; p; p = stack.find((o) => o.id === p)?.parent)
+      if (p === id) return true
+    return false
+  }
+  for (const e of [...stack].reverse()) if (inside(e)) e.close?.(true)
 }
 
 /** Holds an overlay in the one stack while `open`. Escape closes the topmost

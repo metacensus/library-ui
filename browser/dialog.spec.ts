@@ -598,3 +598,56 @@ test('a second Dialog closes the first whole, though it holds a level', async ({
     .poll(() => page.evaluate(() => window.calls))
     .toEqual([['first']])
 })
+
+test('a Dialog opened from the page closes the open one whole, though a focus mode inside it is a level', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (first: boolean, second: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(
+            ui.Dialog,
+            {
+              open: first,
+              label: 'First',
+              onClose: () => {
+                window.calls.push(['first'])
+                void render(false, second)
+              },
+            },
+            h(ui.Popover, {
+              trigger: 'Outer',
+              children: h(ui.Popover, {
+                trigger: 'More',
+                children: h('p', null, 'Deeper.'),
+              }),
+            }),
+          ),
+          h(ui.Dialog, { open: second, label: 'Second', onClose() {} }),
+        ),
+      )
+    ;(window as unknown as { open2: typeof render }).open2 = render
+    return render(true, false)
+  })
+  await page.getByRole('button', { name: 'Outer' }).click()
+  await page.getByRole('button', { name: 'More' }).click()
+  await expect(page.getByText('Deeper.')).toBeVisible()
+  await page.evaluate(() =>
+    (window as unknown as { open2: (a: boolean, b: boolean) => void }).open2(
+      true,
+      true,
+    ),
+  )
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toEqual([['first']])
+  await expect(page.locator('[inert]')).toHaveCount(0)
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(0)
+})
