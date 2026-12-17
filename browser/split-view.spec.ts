@@ -404,7 +404,9 @@ test.describe('under style-src self', () => {
     })
   })
 
-  test('hydrated, the start pane takes its share', async ({ page }) => {
+  test('rendered in the browser, the start pane takes its share', async ({
+    page,
+  }) => {
     await page.route('/', async (route) => {
       const response = await route.fetch()
       await route.fulfill({

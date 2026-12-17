@@ -1470,6 +1470,16 @@
     contain: inline-size;
     overflow-x: auto;
   }
+  /* The frame scrolls, which would clip the summary's ring: it draws 1px
+     inside the summary, which sits 1px in from the frame's edge. */
+  .mc-chart-frame:has(> svg[data-scrolls]) {
+    padding: 1px;
+  }
+  .mc-chart-frame:has(> svg[data-scrolls])
+    .mc-chart-table
+    > summary:focus-visible {
+    outline-offset: -1px;
+  }
   .mc-chart-frame > svg[data-scrolls] {
     align-self: flex-start;
     width: auto;
