@@ -29,9 +29,10 @@ type DrawerProps = Naming & {
 
 /** A non-modal panel against the start or end edge, full height, 480px wide at
  *  most, rendered into the end of `<body>` once hydrated, so a size container
- *  or a stacking context around it does not place it. The page behind stays interactive and readable. `open` is the
- *  parent's truth, as on Dialog. Focus moves to the close control on open and
- *  returns to what held it when the drawer closes. */
+ *  or a stacking context around it does not place it. The page behind stays
+ *  interactive and readable. `open` is the parent's truth, as on Dialog. Focus
+ *  moves to the close control on open and returns to what held it when the
+ *  drawer closes. */
 export function Drawer({
   open,
   onClose,
