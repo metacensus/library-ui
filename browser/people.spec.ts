@@ -207,6 +207,7 @@ test('the panel is the card width and covers no card in another column', async (
       h(
         'main',
         null,
+        // Indented past React Aria's 12px viewport-edge padding for popovers.
         h(
           'div',
           { style: { display: 'flex', gap: '1rem', paddingLeft: 40 } },
@@ -254,6 +255,46 @@ test('the panel copy of a focused bio link shows its focus', async ({
   ).toBeGreaterThan(0)
   await page.getByRole('link', { name: 'After' }).focus()
   await expect(open.locator('a[data-focus]')).toHaveCount(0)
+})
+
+test('a link past the clamp shows its focus in the panel copy and leaves the card unscrolled', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.ContributorCard,
+          { name: 'Bo', level: 2 },
+          h(
+            'p',
+            null,
+            `${'Long enough to be clamped. '.repeat(40)}`,
+            h('a', { href: '#late' }, 'late link'),
+          ),
+        ),
+      ),
+    )
+  })
+  await page.getByRole('link', { name: 'late link' }).focus()
+  const open = page.locator(panel)
+  await expect(open).toBeVisible()
+  const marked = open.locator('a[data-focus]')
+  await expect(marked).toHaveText('late link')
+  expect(
+    await marked.evaluate((a) => parseFloat(getComputedStyle(a).outlineWidth)),
+  ).toBeGreaterThan(0)
+  const scrolls = await page.evaluate(() =>
+    [
+      '.mc-contributor',
+      '.mc-contributor .mc-contributor-bio',
+      '.mc-contributor .mc-contributor-bio > p',
+    ].map((q) => document.querySelector(q)!.scrollTop),
+  )
+  expect(scrolls).toEqual([0, 0, 0])
 })
 
 for (const scheme of ['light', 'dark'] as const)

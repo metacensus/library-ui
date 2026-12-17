@@ -98,9 +98,12 @@ export function ContributorCard({
       onFocusCapture={(event) => {
         const card = cardRef.current
         if (card) {
-          const at = bioLinks(card).indexOf(event.target as HTMLElement)
-          setFocusLink(at < 0 ? null : at)
-          // Focusing a clipped link may scroll the clamp.
+          const target = event.target as HTMLElement
+          const at = bioLinks(card).indexOf(target)
+          // The copy rings the link as the card's own ring rule would.
+          setFocusLink(at < 0 || !target.matches(':focus-visible') ? null : at)
+          // Focusing a clipped link scrolls the clamp or the card.
+          card.scrollTop = 0
           card
             .querySelectorAll<HTMLElement>('.mc-contributor-bio > *')
             .forEach((el) => (el.scrollTop = 0))
