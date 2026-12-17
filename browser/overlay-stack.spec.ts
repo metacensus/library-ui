@@ -998,6 +998,23 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       expect(await calls(page)).toEqual([['close'], ['close']])
     })
 
+    test('a host setting open false under a level and a panel leaves nothing inert or open', async ({
+      page,
+    }) => {
+      await mountIn(page, 'levels')
+      await openMore(page)
+      await expect(trail(page)).toBeVisible()
+      await page.evaluate(() =>
+        (window as unknown as { show: (o: boolean) => void }).show(false),
+      )
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      await expect(page.locator('[inert]')).toHaveCount(0)
+      await reopen(page)
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      await expect(page.locator('[inert]')).toHaveCount(0)
+      await expect(popover(page)).toHaveCount(0)
+    })
+
     test('the header is inert while a panel is open and no level shows', async ({
       page,
     }) => {
