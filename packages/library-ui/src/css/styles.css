@@ -2281,6 +2281,23 @@
     }
   }
 
+  /* An open drawer hides the corner controls it covers, not ones in its own
+     content: an end drawer the bottom-end ones, a start drawer the
+     bottom-start one, and either, all of them where it spans the viewport. */
+  :root:has(.mc-drawer-end)
+    :is(.mc-create-button-action, .mc-key-control, .mc-cite):not(.mc-drawer *),
+  :root:has(.mc-drawer-start) .mc-display:not(.mc-drawer *) {
+    visibility: hidden;
+  }
+  @media (max-width: 40rem) {
+    :root:has(.mc-drawer)
+      :is(.mc-create-button-action, .mc-key-control, .mc-cite, .mc-display):not(
+        .mc-drawer *
+      ) {
+      visibility: hidden;
+    }
+  }
+
   /* Chip: the tint fill, with ink and border from the bold step. */
   .mc-chip {
     display: inline-block;

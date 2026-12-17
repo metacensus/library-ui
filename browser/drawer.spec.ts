@@ -357,3 +357,166 @@ for (const scheme of ['light', 'dark'] as const)
       await opened(page, { title: 'Person', side })
       await expectFloats(panel(page), scheme)
     })
+
+/** Mounts a Drawer inside a size container under a stacking context, beside a
+ *  sticky bar, with the page's four corner controls. */
+const placed = (page: Page, side: 'start' | 'end', wrap: object) =>
+  page.evaluate(
+    ({ side, wrap }) => {
+      const { ui, h, mount } = window.harness
+      const render = (open: boolean): Promise<void> =>
+        mount(
+          h(
+            'div',
+            { style: { position: 'relative', zIndex: 0 } },
+            h('header', { className: 'mc-page-header' }, 'Bar'),
+            h(
+              'div',
+              { className: 'mc-card', style: wrap },
+              h(
+                'button',
+                { id: 'opener', onClick: () => render(true) },
+                'Open',
+              ),
+              h(ui.Drawer, {
+                open,
+                side,
+                title: 'Person',
+                onClose: () => void render(false),
+              }),
+            ),
+            h(ui.CreateButton, { label: 'Add', onPress() {} }),
+            h(ui.KeyControl, { state: 'ready' }),
+            h(ui.CiteThisPage, {
+              citation: {
+                title: 'A',
+                authors: ['Doe, Jane'],
+                date: '2026-11-10',
+                publisher: 'MetaCensus',
+                url: 'https://metacensus.org/c/a',
+              },
+              risHref: '/a.ris',
+              bibHref: '/a.bib',
+            }),
+            h(ui.DisplayControls),
+          ),
+        )
+      return render(false)
+    },
+    { side, wrap },
+  )
+
+const corners = {
+  create: '.mc-create-button-action',
+  key: '.mc-key-control-trigger',
+  cite: '.mc-cite',
+  display: '.mc-display',
+}
+
+/** Whether the control's center hits the control. */
+const hit = (page: Page, selector: string) =>
+  page.evaluate((s) => {
+    const el = document.querySelector(s)
+    if (!el) return false
+    const box = el.getBoundingClientRect()
+    const top = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    )
+    return !!top && el.contains(top)
+  }, selector)
+
+const names = {
+  create: 'Add',
+  key: /key set up/i,
+  cite: 'Cite this page',
+  display: 'Display',
+}
+
+for (const [name, wrap] of [
+  ['a size container', { containerType: 'inline-size' }],
+  ['a transform', { transform: 'translateX(0)' }],
+  ['layout containment', { contain: 'layout' }],
+] as const)
+  for (const side of ['start', 'end'] as const)
+    test(`its ${side} panel sits against the viewport inside ${name}, above a bar`, async ({
+      page,
+    }) => {
+      await placed(page, side, wrap)
+      await page.locator('#opener').click()
+      await expect(dialog(page)).toBeVisible()
+      await expect(panel(page).locator('xpath=..')).toHaveJSProperty(
+        'tagName',
+        'BODY',
+      )
+      await page.evaluate(() =>
+        Promise.all(
+          (document.querySelector('.mc-drawer')?.getAnimations() ?? []).map(
+            (a) => a.finished,
+          ),
+        ),
+      )
+      const e = await edges(page)
+      expect(e.width).toBe(480)
+      expect(e.top).toBe(0)
+      expect(e.bottom).toBe(0)
+      expect(side === 'start' ? e.left : e.right).toBe(0)
+      for (const y of [1, 300])
+        expect(
+          await panel(page).evaluate((el, y) => {
+            const box = el.getBoundingClientRect()
+            return el.contains(
+              document.elementFromPoint(box.x + box.width / 2, y),
+            )
+          }, y),
+        ).toBe(true)
+    })
+
+const covered = (side: 'start' | 'end', wide: boolean) =>
+  wide
+    ? side === 'end'
+      ? ['create', 'key', 'cite']
+      : ['display']
+    : ['create', 'key', 'cite', 'display']
+
+for (const wide of [true, false])
+  for (const side of ['start', 'end'] as const)
+    test(`an open ${side} drawer hides the corner controls it covers at ${wide ? 1280 : 375}px, and they return`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: wide ? 1280 : 375, height: 800 })
+      await placed(page, side, {})
+      const hidden = covered(side, wide)
+      for (const selector of Object.values(corners))
+        await expect(page.locator(selector).first()).toBeVisible()
+      await page.locator('#opener').click()
+      await expect(dialog(page)).toBeVisible()
+      for (const [key, selector] of Object.entries(corners)) {
+        const control = page.locator(selector).first()
+        if (hidden.includes(key)) {
+          await expect(control, key).toBeHidden()
+          expect(await hit(page, selector), key).toBe(false)
+          await expect(
+            page.getByRole('button', {
+              name: names[key as keyof typeof names],
+            }),
+            key,
+          ).toHaveCount(0)
+        } else await expect(control, key).toBeVisible()
+      }
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press(i < 4 ? 'Tab' : 'Shift+Tab')
+        for (const key of hidden)
+          expect(
+            await page.evaluate(
+              (s) => !!document.activeElement?.closest(s),
+              corners[key as keyof typeof corners],
+            ),
+            key,
+          ).toBe(false)
+      }
+      await close(page).click()
+      await expect(dialog(page)).toHaveCount(0)
+      for (const selector of Object.values(corners))
+        await expect(page.locator(selector).first()).toBeVisible()
+    })
