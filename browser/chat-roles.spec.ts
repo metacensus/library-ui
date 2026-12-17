@@ -64,14 +64,15 @@ for (const scheme of ['light', 'dark'] as const) {
         'var(--mc-tone-caution-ink)',
         'var(--mc-series-3)',
       ])
-      for (const [name, other] of [
-        ['caution', caution],
-        ['series 3', series3],
+      for (const [name, other, floor] of [
+        ['caution', caution, 1.5],
+        // Light series 3 measures 1.47 against confirmed; only dark is floored at 1.5.
+        ['series 3', series3, scheme === 'dark' ? 1.5 : 1.4],
       ] as const)
         expect(
           contrast(confirmed!, other!),
           `confirmed against ${name}`,
-        ).toBeGreaterThanOrEqual(scheme === 'dark' ? 1.5 : 1.4)
+        ).toBeGreaterThanOrEqual(floor)
     })
   })
 }
