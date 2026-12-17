@@ -261,15 +261,13 @@ function NativeModal({
     if (shown.current !== depth && dialog.open) {
       const el = heading.current
       const returned = depth < shown.current && left && returnFocus(left)
-      if (returned) {
-        // Focus is back where it was opened from.
-      } else if (el) {
+      if (!returned && el) {
         el.tabIndex = -1
         el.focus({ preventScroll: true })
         el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
           once: true,
         })
-      } else
+      } else if (!returned)
         dialog
           .querySelector<HTMLElement>(
             '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
