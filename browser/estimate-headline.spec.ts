@@ -210,6 +210,26 @@ test('figures above the view at hydration show their final value', async ({
   expect(await shown(page)).toBe(FINAL)
 })
 
+test('figures in view at hydration never show a zero value', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const seen = new Set<string>()
+    ;(window as unknown as { seen: Set<string> }).seen = seen
+    new MutationObserver(() => {
+      const figures = document.querySelector('.mc-estimate-figures')
+      if (figures) seen.add(figures.lastElementChild!.textContent!)
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+  })
+  await mount(page, false)
+  await page.waitForTimeout(1200)
+  expect(await seen(page)).toEqual([FINAL])
+})
+
 for (const colorScheme of ['light', 'dark'] as const)
   test(`axe finds nothing in ${colorScheme}`, async ({ page }) => {
     await mount(page, false)

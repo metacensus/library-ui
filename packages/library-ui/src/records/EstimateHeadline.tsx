@@ -30,8 +30,8 @@ type EstimateHeadlineProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 const DURATION = 900
 
 /** A measure, its estimate and interval, "RR 2.58 (1.98–3.36)", in tabular
- *  figures; a negative bound reads "(-1.00 to -0.20)". Hydrated, the figures count up once, the first time they scroll
- *  into view; with motion stopped they show the final value. */
+ *  figures; a negative bound reads "(-1.00 to -0.20)". Hydrated, figures below the fold count up once, the first time they
+ *  scroll into view; those in view or above it, and any with motion stopped, show the final value. */
 export function EstimateHeadline({
   measure,
   estimate,
@@ -71,8 +71,8 @@ export function EstimateHeadline({
   useLayoutEffect(() => {
     if (!element || counted || stillNow()) return
     if (typeof IntersectionObserver === 'undefined') return
-    // Figures already above the view show their final value.
-    if (element.getBoundingClientRect().bottom < 0) setCounted(true)
+    // Figures in view or above it keep their value; those below the fold wait to count.
+    if (element.getBoundingClientRect().top < innerHeight) setCounted(true)
     else setProgress(0)
   }, [element, counted])
 
