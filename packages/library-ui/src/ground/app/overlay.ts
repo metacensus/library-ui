@@ -215,6 +215,11 @@ export function useOverlay(
       if (stack.length === 0) {
         document.removeEventListener('keydown', escape, true)
         document.removeEventListener('focusin', track, true)
+        // An overlay opening from this one's content fills the stack again
+        // within the same flush, and reads it.
+        queueMicrotask(() => {
+          if (stack.length === 0) last = null
+        })
       }
     }
   }, [kind, open, closes, id, parent])

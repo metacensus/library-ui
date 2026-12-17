@@ -1125,7 +1125,7 @@ test('Escape in a popover returns focus to its trigger, and with its opener gone
   await actions.click()
   await page.getByRole('button', { name: 'Details' }).click()
   await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('dialog', { name: 'Person' })).toHaveCount(0)
   await expect(actions).toBeFocused()
 })

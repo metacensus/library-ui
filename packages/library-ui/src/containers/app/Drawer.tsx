@@ -15,6 +15,7 @@ import {
   openedFrom,
   returnFocus,
   useOverlay,
+  type Opener,
 } from '../../ground/app/overlay.js'
 
 const unchanging = () => () => {}
@@ -58,12 +59,22 @@ export function Drawer({
   )
   const titleId = useId()
   const [panel, setPanel] = useState<HTMLElement | null>(null)
+  const node = useRef<HTMLElement | null>(null)
   const close = useRef<HTMLButtonElement>(null)
+  const opener = useRef<Opener | null>(null)
+  const attach = (el: HTMLElement | null) => {
+    node.current = el
+    setPanel(el)
+  }
   useEffect(() => {
     if (!open) return
-    const opener = openedFrom()
+    // Effects run again under StrictMode, with focus already on the close
+    // control: the opener is only what held focus outside the panel.
+    if (!node.current?.contains(document.activeElement))
+      opener.current = openedFrom()
     return () => {
-      if (document.activeElement === document.body) returnFocus(opener)
+      if (opener.current && document.activeElement === document.body)
+        returnFocus(opener.current)
     }
   }, [open])
   // Whenever the panel mounts, as it does again once hydrated.
@@ -73,7 +84,7 @@ export function Drawer({
   if (!open) return null
   const section = (
     <section
-      ref={setPanel}
+      ref={attach}
       role="dialog"
       aria-label={label}
       aria-labelledby={title === undefined ? undefined : titleId}

@@ -1,4 +1,5 @@
-import { Popover } from '@metacensus/library-ui'
+import { useState } from 'react'
+import { Dialog, Drawer, Popover } from '@metacensus/library-ui'
 
 export function About() {
   return (
@@ -36,5 +37,34 @@ export function Actions() {
         </button>
       )}
     </Popover>
+  )
+}
+
+export function Opens() {
+  const [open, setOpen] = useState<'drawer' | 'dialog' | null>(null)
+  const done = () => setOpen(null)
+  return (
+    <>
+      <Popover trigger="Open from here">
+        {(close) => (
+          <div className="row">
+            {(['drawer', 'dialog'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => {
+                  close()
+                  setOpen(kind)
+                }}
+              >
+                As a {kind}
+              </button>
+            ))}
+          </div>
+        )}
+      </Popover>
+      <Drawer title="From a popover" open={open === 'drawer'} onClose={done} />
+      <Dialog title="From a popover" open={open === 'dialog'} onClose={done} />
+    </>
   )
 }

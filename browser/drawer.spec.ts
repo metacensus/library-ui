@@ -604,3 +604,37 @@ test('a Drawer open at load has focus on its close control once hydrated', async
     page.getByRole('dialog', { name: 'Open at load' }).getByRole('button'),
   ).toBeFocused()
 })
+
+test('under StrictMode a Drawer mounted open returns focus to the button that opened it', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const strict = Symbol.for('react.strict_mode') as never
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          strict,
+          null,
+          h(
+            'button',
+            { id: 'opener', onClick: () => void render(true) },
+            'Open',
+          ),
+          open &&
+            h(ui.Drawer, {
+              open: true,
+              title: 'Person',
+              onClose: () => void render(false),
+            }),
+        ),
+      )
+    return render(false)
+  })
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(close(page)).toBeFocused()
+  await close(page).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator('#opener')).toBeFocused()
+})
