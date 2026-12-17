@@ -21,8 +21,9 @@ type CreateButtonProps = {
  *  rounded square, its words beside a plus; the icon alone below 36rem. Render
  *  it once, last in the page's main content, and not inside an element that
  *  sets `container-type`, `transform` or `contain`. It leaves room at the
- *  page's foot, and hides under a modal `Dialog` or an open `Drawer`. With `href` it
- *  renders a link. */
+ *  page's foot, and hides under a modal `Dialog`, an open end-side `Drawer`,
+ *  and any open `Drawer` under 40rem of viewport width. With `href` it renders
+ *  a link. */
 export function CreateButton({
   label,
   icon = <PlusIcon />,

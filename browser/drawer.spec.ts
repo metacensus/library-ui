@@ -487,8 +487,13 @@ for (const wide of [true, false])
       await page.setViewportSize({ width: wide ? 1280 : 375, height: 800 })
       await placed(page, side, {})
       const hidden = covered(side, wide)
-      for (const selector of Object.values(corners))
+      for (const [key, selector] of Object.entries(corners)) {
         await expect(page.locator(selector).first()).toBeVisible()
+        await expect(
+          page.getByRole('button', { name: names[key as keyof typeof names] }),
+          key,
+        ).toHaveCount(1)
+      }
       await page.locator('#opener').click()
       await expect(dialog(page)).toBeVisible()
       for (const [key, selector] of Object.entries(corners)) {
@@ -520,3 +525,24 @@ for (const wide of [true, false])
       for (const selector of Object.values(corners))
         await expect(page.locator(selector).first()).toBeVisible()
     })
+
+for (const wide of [true, false])
+  test(`a corner control inside an open drawer stays visible at ${wide ? 1280 : 375}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: wide ? 1280 : 375, height: 800 })
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          ui.Drawer,
+          { open: true, onClose() {}, title: 'Person' },
+          h(ui.CreateButton, { label: 'Add', onPress() {} }),
+        ),
+      )
+    })
+    await expect(dialog(page)).toBeVisible()
+    await expect(
+      dialog(page).getByRole('button', { name: 'Add' }),
+    ).toBeVisible()
+  })
