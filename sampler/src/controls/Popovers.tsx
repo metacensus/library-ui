@@ -26,3 +26,15 @@ export function Help() {
     </Popover>
   )
 }
+
+export function Actions() {
+  return (
+    <Popover trigger="Actions">
+      {(close) => (
+        <button type="button" onClick={close}>
+          Done
+        </button>
+      )}
+    </Popover>
+  )
+}

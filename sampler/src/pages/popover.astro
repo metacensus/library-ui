@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { About, Help } from '../controls/Popovers.tsx'
+import { About, Actions, Help } from '../controls/Popovers.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Popover']
@@ -15,6 +15,9 @@ export const rule =
     </Example>
     <Example id="help" title="Help">
       <Help client:load />
+    </Example>
+    <Example id="actions" title="An action closes it">
+      <Actions client:load />
     </Example>
   </Fragment>
   <Fragment slot="states">

@@ -28,6 +28,8 @@ type Entry = {
    *  it whole rather than stepping it back. */
   close?: (replaced?: boolean) => void
   trigger?: RefObject<HTMLElement | null>
+  /** The element the overlay shows its content in, where it has one. */
+  panel?: RefObject<HTMLElement | null>
 }
 
 /** The overlay an element sits in: `popover` for a `Popover` or a `DataTable`
@@ -50,7 +52,7 @@ export type Level = {
   /** Receives the element the Dialog mounts the level's content in. */
   mount: (body: HTMLDivElement | null) => void
   /** What held focus when the level opened, which stepping back returns to. */
-  opener: Element | null
+  opener: Opener
 }
 
 /** What a focus mode holds of the level it joined. */
@@ -69,6 +71,62 @@ export const OverlayHost = HostContext.Provider
 export const useOverlayHost = () => useContext(HostContext)
 
 const stack: Entry[] = []
+
+/** What opened an overlay: the element that held focus, and the trigger of the
+ *  overlay that element sat in, which is where focus goes once the element
+ *  has left the page. */
+export type Opener = { el: Element | null; fallback: HTMLElement | null }
+
+let last: Opener | null = null
+
+const sitsIn = (el: Element | null) =>
+  [...stack].reverse().find((e) => e.panel?.current?.contains(el))?.trigger
+    ?.current ?? null
+
+const track = (e: FocusEvent) => {
+  last = {
+    el: e.target instanceof Element ? e.target : null,
+    fallback: sitsIn(e.target as Element),
+  }
+}
+
+/** Focus that moved into a panel as it opened came before its entry did. */
+const settled = () => {
+  const el = document.activeElement
+  const fallback = sitsIn(el)
+  if (fallback) last = { el, fallback }
+}
+
+/** What holds focus, for an overlay about to open to return it to. The
+ *  fallback is the trigger of the overlay the element sat in when it took
+ *  focus, which has since closed, and where focus has fallen to `<body>`, as
+ *  when a popover's panel unmounted under it, the last element that held it
+ *  stands in. */
+export function openedFrom(): Opener {
+  const el = document.activeElement
+  if (last && (el === document.body || el === last.el)) return last
+  return { el, fallback: sitsIn(el) }
+}
+
+/** Focuses the opener, or else its fallback, where it is connected and shown.
+ *  Returns whether either took focus. */
+export function returnFocus({ el, fallback }: Opener) {
+  // A panel closing keeps its content on the page until its exit ends, so an
+  // element in a closed overlay is not where focus returns.
+  const closed = fallback && !stack.some((e) => e.trigger?.current === fallback)
+  for (const to of [closed ? null : el, fallback])
+    if (
+      to instanceof HTMLElement &&
+      to !== document.body &&
+      to.isConnected &&
+      to.checkVisibility()
+    ) {
+      to.focus({ preventScroll: true })
+      return true
+    }
+  return false
+}
+
 /** The kinds a newly opened overlay closes: each its own, and a Dialog also a
  *  ConfirmDialog, which a ConfirmDialog opened over it does not close. */
 const replaces: Partial<Record<OverlayKind, OverlayKind[]>> = {
@@ -108,7 +166,12 @@ export function closeWithin(id: string) {
 export function useOverlay(
   kind: OverlayKind,
   open: boolean,
-  { close, trigger, id }: Pick<Entry, 'close' | 'trigger' | 'id'> = {},
+  {
+    close,
+    trigger,
+    panel,
+    id,
+  }: Pick<Entry, 'close' | 'trigger' | 'panel' | 'id'> = {},
 ) {
   const parent = useOverlayScope()?.id
   const latest = useRef({ close, trigger })
@@ -128,6 +191,7 @@ export function useOverlay(
       get trigger() {
         return latest.current.trigger
       },
+      panel,
     }
     // Closing the overlay one sits in would take the one opening with it.
     const within = new Set<string>()
@@ -140,20 +204,30 @@ export function useOverlay(
           !(other.id && within.has(other.id))
         )
           other.close?.(true)
-    if (stack.length === 0) document.addEventListener('keydown', escape, true)
+    if (stack.length === 0) {
+      document.addEventListener('keydown', escape, true)
+      document.addEventListener('focusin', track, true)
+    }
     stack.push(entry)
+    settled()
     return () => {
       stack.splice(stack.indexOf(entry), 1)
-      if (stack.length === 0)
+      if (stack.length === 0) {
         document.removeEventListener('keydown', escape, true)
+        document.removeEventListener('focusin', track, true)
+      }
     }
   }, [kind, open, closes, id, parent])
 }
 
 /** The open state of a React Aria trigger, held in the stack: spread it on
  *  `DialogTrigger`, `MenuTrigger` or `TooltipTrigger`. */
-export function useOverlayState(kind: OverlayKind, id?: string) {
+export function useOverlayState(
+  kind: OverlayKind,
+  id?: string,
+  refs?: Pick<Entry, 'trigger' | 'panel'>,
+) {
   const [isOpen, onOpenChange] = useState(false)
-  useOverlay(kind, isOpen, { close: () => onOpenChange(false), id })
+  useOverlay(kind, isOpen, { close: () => onOpenChange(false), id, ...refs })
   return { isOpen, onOpenChange }
 }

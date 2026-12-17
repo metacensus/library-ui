@@ -55,3 +55,14 @@ export default function Drawers() {
     </div>
   )
 }
+
+/** A drawer open when the page loads, so it is in the server's markup and
+ *  moves into `<body>` once hydrated. */
+export function AtLoad() {
+  const [open, setOpen] = useState(true)
+  return (
+    <Drawer title="Open at load" open={open} onClose={() => setOpen(false)}>
+      <p>Focus is on the close control once the page has hydrated.</p>
+    </Drawer>
+  )
+}

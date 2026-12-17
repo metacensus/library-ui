@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import Drawers from '../controls/Drawers.tsx'
+import Drawers, { AtLoad } from '../controls/Drawers.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Drawer']
@@ -12,6 +12,11 @@ export const rule =
   <Fragment slot="variants">
     <Example id="sides" title="Each side, labelled, closed by another label, sized by className">
       <Drawers client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="at-load" title="Open at load">
+      <AtLoad client:load />
     </Example>
   </Fragment>
 </CataloguePage>

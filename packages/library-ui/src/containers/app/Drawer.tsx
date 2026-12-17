@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
@@ -10,7 +11,11 @@ import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
 import type { Naming } from './Dialog.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
-import { useOverlay } from '../../ground/app/overlay.js'
+import {
+  openedFrom,
+  returnFocus,
+  useOverlay,
+} from '../../ground/app/overlay.js'
 
 const unchanging = () => () => {}
 
@@ -31,8 +36,9 @@ type DrawerProps = Naming & {
  *  most, rendered into the end of `<body>` once hydrated, so a size container
  *  or a stacking context around it does not place it. The page behind stays
  *  interactive and readable. `open` is the parent's truth, as on Dialog. Focus
- *  moves to the close control on open and returns to what held it when the
- *  drawer closes. */
+ *  moves to the close control on open, and returns to what held it when the
+ *  drawer closes, or to the trigger of the overlay that did where that has left
+ *  the page. */
 export function Drawer({
   open,
   onClose,
@@ -51,29 +57,23 @@ export function Drawer({
     () => false,
   )
   const titleId = useId()
-  const panel = useRef<HTMLElement>(null)
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
   const close = useRef<HTMLButtonElement>(null)
-  const opener = useRef<Element | null>(null)
   useEffect(() => {
     if (!open) return
-    // Effects run again under StrictMode, with focus already on the close
-    // control: the opener is only what held focus outside the panel.
-    if (!panel.current?.contains(document.activeElement))
-      opener.current = document.activeElement
-    close.current?.focus({ preventScroll: true })
+    const opener = openedFrom()
     return () => {
-      const back = opener.current
-      if (
-        back instanceof HTMLElement &&
-        document.activeElement === document.body
-      )
-        back.focus({ preventScroll: true })
+      if (document.activeElement === document.body) returnFocus(opener)
     }
   }, [open])
+  // Whenever the panel mounts, as it does again once hydrated.
+  useEffect(() => {
+    close.current?.focus({ preventScroll: true })
+  }, [panel])
   if (!open) return null
   const section = (
     <section
-      ref={panel}
+      ref={setPanel}
       role="dialog"
       aria-label={label}
       aria-labelledby={title === undefined ? undefined : titleId}

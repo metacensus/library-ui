@@ -14,7 +14,10 @@ import {
   useOverlayState,
 } from '../../ground/app/overlay.js'
 
-type PopoverProps = TriggerProps & { children: ReactNode }
+type PopoverProps = TriggerProps & {
+  /** The function receives what closes the popover, for an action in it. */
+  children: ReactNode | ((close: () => void) => ReactNode)
+}
 
 /** Any content in a dialog opened from a trigger, which names it. Inside
  *  another `Popover` or `Menu` it opens focus mode instead, titled by the
@@ -29,9 +32,9 @@ export function Popover(props: PopoverProps) {
 
 function Floating({ children, ...trigger }: PopoverProps) {
   usePressableStyle()
-  const { locate, raise, portal, layer } = useLayer()
+  const { refs, locate, raise, portal, layer } = useLayer()
   const id = useId()
-  const overlay = useOverlayState('popover', id)
+  const overlay = useOverlayState('popover', id, refs)
   return (
     <DialogTrigger {...overlay}>
       {triggerButton(trigger, locate, 'dialog')}
@@ -43,7 +46,9 @@ function Floating({ children, ...trigger }: PopoverProps) {
       >
         <AriaDialog>
           <OverlayScope value={{ id, kind: 'popover' }}>
-            {children}
+            {typeof children === 'function'
+              ? children(() => overlay.onOpenChange(false))
+              : children}
           </OverlayScope>
         </AriaDialog>
       </AriaPopover>

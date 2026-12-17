@@ -1083,3 +1083,49 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       expect(await calls(page)).toEqual([])
     })
   })
+
+test('Escape in a popover returns focus to its trigger, and with its opener gone, a Drawer opened from it returns there', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h(ui.Popover, {
+            trigger: 'Actions',
+            children: (closePopover: () => void) =>
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    closePopover()
+                    void render(true)
+                  },
+                },
+                'Details',
+              ),
+          }),
+          h(ui.Drawer, {
+            open,
+            title: 'Person',
+            onClose: () => void render(false),
+          }),
+        ),
+      )
+    return render(false)
+  })
+  const actions = page.getByRole('button', { name: 'Actions' })
+  await actions.click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(0)
+  await expect(actions).toBeFocused()
+  await actions.click()
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Person' })).toHaveCount(0)
+  await expect(actions).toBeFocused()
+})
