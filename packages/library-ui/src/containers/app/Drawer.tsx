@@ -1,9 +1,18 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
 import type { Naming } from './Dialog.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useOverlay } from '../../ground/app/overlay.js'
+
+const unchanging = () => () => {}
 
 type DrawerProps = Naming & {
   open: boolean
@@ -19,7 +28,8 @@ type DrawerProps = Naming & {
 }
 
 /** A non-modal panel against the start or end edge, full height, 480px wide at
- *  most. The page behind stays interactive and readable. `open` is the
+ *  most, rendered into the end of `<body>` once hydrated, so a size container
+ *  or a stacking context around it does not place it. The page behind stays interactive and readable. `open` is the
  *  parent's truth, as on Dialog. Focus moves to the close control on open and
  *  returns to what held it when the drawer closes. */
 export function Drawer({
@@ -34,6 +44,11 @@ export function Drawer({
 }: DrawerProps) {
   usePressableStyle()
   useOverlay('drawer', open, { close: onClose })
+  const mounted = useSyncExternalStore(
+    unchanging,
+    () => true,
+    () => false,
+  )
   const titleId = useId()
   const panel = useRef<HTMLElement>(null)
   const close = useRef<HTMLButtonElement>(null)
@@ -55,7 +70,7 @@ export function Drawer({
     }
   }, [open])
   if (!open) return null
-  return (
+  const section = (
     <section
       ref={panel}
       role="dialog"
@@ -76,4 +91,5 @@ export function Drawer({
       <div className="mc-dialog-body">{children}</div>
     </section>
   )
+  return mounted ? createPortal(section, document.body) : section
 }
