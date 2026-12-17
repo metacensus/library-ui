@@ -1463,6 +1463,13 @@
     width: 100%;
     height: auto;
   }
+  /* A plot with a least width overflows its frame, which scrolls; contained,
+     the frame's own width does not follow the plot's, so a flex or grid
+     track can narrow it. */
+  .mc-chart-frame:has(> svg[data-scrolls]) {
+    contain: inline-size;
+    overflow-x: auto;
+  }
   .mc-chart-frame > svg[data-scrolls] {
     align-self: flex-start;
     width: auto;

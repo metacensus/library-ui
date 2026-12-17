@@ -42,7 +42,14 @@ export function PersonMark({
       {...props}
     >
       {initials(name)}
-      {image && <img className="mc-person-mark-photo" src={image} alt="" />}
+      {image && (
+        <img
+          className="mc-person-mark-photo"
+          src={image}
+          alt=""
+          loading="lazy"
+        />
+      )}
     </span>
   )
 }

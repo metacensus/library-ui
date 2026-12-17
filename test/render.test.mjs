@@ -882,9 +882,9 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.match(mark({ 'aria-hidden': true }), /aria-hidden="true"/)
   assert.match(
     mark({ image: '/ada.webp' }),
-    />AL<img class="mc-person-mark-photo" src="\/ada.webp" alt=""\/><\/span>/,
+    />AL<img class="mc-person-mark-photo" src="\/ada.webp" alt="" loading="lazy"\/><\/span>/,
   )
-  assert.doesNotMatch(mark({ image: '/ada.webp' }), / style=/)
+  assert.doesNotMatch(mark({ image: '/ada.webp' }), / style=|preload/)
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
@@ -3480,7 +3480,7 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   const bare = card({ image: '/ada.webp' })
   assert.match(
     bare,
-    /<img class="mc-person-mark-photo" src="\/ada.webp" alt=""\/>/,
+    /<img class="mc-person-mark-photo" src="\/ada.webp" alt="" loading="lazy"\/>/,
   )
   assert.doesNotMatch(bare, /mc-contributor-bio|mc-flavor/)
   assert.match(

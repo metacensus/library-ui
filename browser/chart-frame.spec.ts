@@ -345,10 +345,64 @@ test.describe('the catalogue page', () => {
   })
 })
 
+for (const display of ['grid', 'flex']) {
+  test(`a scrolling plot in a ${display} parent follows it narrower, scrolling its frame`, async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate((display) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h(
+            'div',
+            { id: 'parent', style: { display, width: '900px' } },
+            h(ui.ChartFrame, {
+              label: 'Scrolling',
+              height: 100,
+              marks: [],
+              table: h('table'),
+              minPlotWidth: 500,
+              children: () => null,
+            }),
+          ),
+        ),
+      )
+    }, display)
+    const frame = page.locator('.mc-chart-frame')
+    // A flex item sizes by its basis, which a contained frame has none of.
+    await frame.evaluate((el) => (el.style.flex = '1'))
+    const svg = page.getByRole('group', { name: 'Scrolling' })
+    const width = (px: number) =>
+      page.locator('#parent').evaluate((el, px) => {
+        el.style.width = `${px}px`
+      }, px)
+    for (const px of [900, 300]) {
+      await width(px)
+      await expect
+        .poll(async () => (await frame.boundingBox())!.width)
+        .toBeCloseTo(px, 0)
+      expect(
+        await svg.evaluate((el) => el.getBoundingClientRect().width),
+      ).toBeGreaterThanOrEqual(500)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true)
+    }
+    expect(await frame.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+      true,
+    )
+  })
+}
+
 test.describe('under style-src self, with JS disabled', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 600 } })
 
-  test('a plot with a least width scrolls the page instead of shrinking', async ({
+  test('a plot with a least width scrolls its frame instead of shrinking', async ({
     page,
   }) => {
     await page.route('/chart', (route) =>
@@ -377,9 +431,9 @@ test.describe('under style-src self, with JS disabled', () => {
     const width = (await svg.boundingBox())!.width
     expect(width).toBeGreaterThanOrEqual(600)
     expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
+      await page
+        .locator('.mc-chart-frame')
+        .evaluate((el) => el.scrollWidth > el.clientWidth),
     ).toBe(true)
   })
 })

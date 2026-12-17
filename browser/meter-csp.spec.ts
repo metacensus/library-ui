@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Meter } from '@metacensus/library-ui'
-import { inkedShare } from './rules/run.js'
+import { inkedShare } from './rules/share.js'
 
 test('under style-src self, a server-rendered share draws at its width', async ({
   page,

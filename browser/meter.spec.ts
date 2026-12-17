@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
-import { inkedShare } from './rules/run'
+import { inkedShare } from './rules/share'
 
 const mount = (page: Page) =>
   page.evaluate(() => {
