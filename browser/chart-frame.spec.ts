@@ -4,6 +4,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ChartFrame } from '@metacensus/library-ui'
 import { sampler } from './origins'
+import { expectRingInside } from './rules/ring'
 import { expectSaidInWords } from './rules/words.js'
 
 /** Compile-only: a chart always carries its table. */
@@ -398,6 +399,29 @@ for (const display of ['grid', 'flex']) {
     )
   })
 }
+
+test('a scrolling frame shows its summary’s focus ring whole', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.ChartFrame, {
+        label: 'Scrolling',
+        height: 100,
+        marks: [],
+        table: h('table'),
+        minPlotWidth: 500,
+        children: () => null,
+      }),
+    )
+  })
+  await expectRingInside(
+    page.locator('.mc-chart-table > summary'),
+    '.mc-chart-frame',
+  )
+})
 
 test.describe('under style-src self, with JS disabled', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 600 } })
