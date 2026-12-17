@@ -788,6 +788,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
               h(
                 'main',
                 null,
+                h('button', { id: 'page' }, 'Page'),
                 h(
                   ui.Dialog,
                   {
@@ -875,6 +876,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press('Escape')
       await expect(page.getByRole('navigation')).toHaveCount(0)
       await expect(popover(page)).toBeVisible()
+      await expect(page.getByRole('button', { name: 'More' })).toBeFocused()
       await expect(page.locator('dialog[open]')).toHaveCount(1)
       await page.keyboard.press('Escape')
       await expect(popover(page)).toBeHidden()
@@ -978,6 +980,34 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(page.locator('dialog[open]')).toHaveCount(1)
       await expect(page.getByRole('navigation')).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Outer' })).toBeVisible()
+    })
+
+    test('closing the Dialog under a level closes the panel beneath it', async ({
+      page,
+    }) => {
+      await mountIn(page, 'popover')
+      await openMore(page)
+      await page.getByRole('button', { name: 'Close' }).click()
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      await expect(page.locator('[inert]')).toHaveCount(0)
+      await expect(page.locator('#page')).toBeEnabled()
+      await reopen(page)
+      await expect(popover(page)).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      expect(await calls(page)).toEqual([['close'], ['close']])
+    })
+
+    test('the header is inert while a panel is open and no level shows', async ({
+      page,
+    }) => {
+      await mountIn(page, 'popover')
+      await page.getByRole('button', { name: 'Outer' }).click()
+      await expect(popover(page)).toBeVisible()
+      await expect(page.locator('.mc-dialog-header').first()).toHaveJSProperty(
+        'inert',
+        true,
+      )
     })
 
     test('a busy Dialog holds the nested level: crumbs and Escape do nothing', async ({

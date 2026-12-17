@@ -648,4 +648,6 @@ test('a Dialog opened from the page closes the open one whole, though a focus mo
   await expect
     .poll(() => page.evaluate(() => window.calls))
     .toEqual([['first']])
+  await expect(page.locator('[inert]')).toHaveCount(0)
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(0)
 })

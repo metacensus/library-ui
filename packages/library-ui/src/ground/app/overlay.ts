@@ -49,6 +49,8 @@ export type Level = {
   onClose: () => void
   /** Receives the element the Dialog mounts the level's content in. */
   mount: (body: HTMLDivElement | null) => void
+  /** What held focus when the level opened, which stepping back returns to. */
+  opener: Element | null
 }
 
 /** What a focus mode holds of the level it joined. */
@@ -87,6 +89,17 @@ const escape = (e: KeyboardEvent) => {
   e.stopPropagation()
   top.close()
   top.trigger?.current?.focus({ preventScroll: true })
+}
+
+/** Closes every overlay opened inside the one named `id`, deepest first, as a
+ *  replaced one is closed: a Dialog that closes takes them with it. */
+export function closeWithin(id: string) {
+  const inside = (e: Entry) => {
+    for (let p = e.parent; p; p = stack.find((o) => o.id === p)?.parent)
+      if (p === id) return true
+    return false
+  }
+  for (const e of [...stack].reverse()) if (inside(e)) e.close?.(true)
 }
 
 /** Holds an overlay in the one stack while `open`. Escape closes the topmost

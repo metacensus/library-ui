@@ -14,6 +14,7 @@ import { cn } from '../../ground/cn.js'
 import {
   OverlayHost,
   OverlayScope,
+  closeWithin,
   useOverlay,
   useOverlayHost,
   useOverlayScope,
@@ -79,7 +80,7 @@ export function Dialog(props: DialogProps) {
 }
 
 /** Marks the trail and the levels as part of a panel's layer, so a panel left
- *  open under a level neither hides them nor closes on a press in them. */
+ *  open under a level does not hide them. */
 const inLayer = { 'data-react-aria-top-layer': true }
 
 type ModalProps = DialogProps & {
@@ -109,6 +110,7 @@ function LevelModal({
   children,
 }: ModalProps & { host: Host }) {
   const id = useId()
+  const [opener] = useState(() => document.activeElement)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const joined = useRef<Joined>(null)
   const latest = useRef(onClose)
@@ -120,6 +122,7 @@ function LevelModal({
     busy,
     onClose: () => latest.current(),
     mount: setBody,
+    opener,
   }
   useEffect(() => {
     const j = host.join(level)
@@ -169,6 +172,7 @@ function NativeModal({
   const outer = useOverlayScope()
   const [joined, setJoined] = useState<{ key: number; level: Level }[]>([])
   const keys = useRef(0)
+  const departed = useRef<{ at: number; opener: Element | null } | null>(null)
   const own = levels?.length ?? 0
   const depth = own + joined.length
   const shown = useRef(depth)
@@ -198,7 +202,16 @@ function NativeModal({
             setJoined((all) =>
               all.map((j) => (j.key === key ? { key, level: next } : j)),
             ),
-          leave: () => setJoined((all) => all.filter((j) => j.key !== key)),
+          leave: () => {
+            // Stepping back past several levels returns to the shallowest's.
+            const at = latest.current.joined.findIndex((j) => j.key === key)
+            if (at >= 0 && at < (departed.current?.at ?? Infinity))
+              departed.current = {
+                at,
+                opener: latest.current.joined[at]!.level.opener,
+              }
+            setJoined((all) => all.filter((j) => j.key !== key))
+          },
           back: () => {
             const now = latest.current
             now.back(now.own + now.joined.findIndex((j) => j.key === key))
@@ -217,13 +230,23 @@ function NativeModal({
   })
 
   // A level swaps the content under focus, so focus moves to its heading,
-  // focusable only until it is left (a dialog opens on its first focusable),
+  // focusable only until it is left. Stepping back from a focus mode opened
+  // inside returns focus to what opened it, while that is shown. (a dialog opens on its first focusable),
   // or, with no heading, to the first focusable of the content shown.
   useEffect(() => {
     const dialog = ref.current!
+    const left = departed.current?.opener
+    departed.current = null
     if (shown.current !== depth && dialog.open) {
       const el = heading.current
-      if (el) {
+      if (
+        depth < shown.current &&
+        left instanceof HTMLElement &&
+        left.isConnected &&
+        left.checkVisibility()
+      )
+        left.focus({ preventScroll: true })
+      else if (el) {
         el.tabIndex = -1
         el.focus({ preventScroll: true })
         el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
@@ -248,6 +271,7 @@ function NativeModal({
     } else if (!open && dialog.open) {
       dialog.close()
       popJoined()
+      closeWithin(id)
       settle(false)
     }
   }, [open])
@@ -275,6 +299,7 @@ function NativeModal({
   const dismiss = () => {
     ref.current!.close()
     popJoined()
+    closeWithin(id)
     settle(true)
   }
 
@@ -318,7 +343,11 @@ function NativeModal({
       }}
     >
       {(title !== undefined || closeControl || depth > 0) && (
-        <div className="mc-dialog-header" {...inLayer}>
+        <div
+          key={joined.length > 0 ? 'level' : 'root'}
+          className="mc-dialog-header"
+          {...(joined.length > 0 ? inLayer : {})}
+        >
           {depth > 0 ? (
             <nav aria-label={trailLabel} className="mc-dialog-trail">
               <ol role="list" className="mc-dialog-trail-list">
