@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useState,
-  type CSSProperties,
-  type HTMLAttributes,
-} from 'react'
+import { useEffect, useState, type HTMLAttributes } from 'react'
 import { cn } from './cn.js'
 
 type RevealProps = HTMLAttributes<HTMLElement> & {
@@ -17,11 +12,14 @@ export function Reveal({
   as: Tag = 'div',
   delay = 0,
   className,
-  style,
   ...props
 }: RevealProps) {
   const [element, setElement] = useState<HTMLElement | null>(null)
   const [state, setState] = useState<'shown' | 'armed' | 'in'>('shown')
+
+  useEffect(() => {
+    element?.style.setProperty('--mc-reveal-delay', `${delay}ms`)
+  }, [element, delay])
 
   useEffect(() => {
     if (!element || typeof IntersectionObserver === 'undefined') return
@@ -48,7 +46,6 @@ export function Reveal({
         state !== 'shown' && `mc-reveal-${state}`,
         className,
       )}
-      style={{ '--mc-reveal-delay': `${delay}ms`, ...style } as CSSProperties}
       {...props}
     />
   )

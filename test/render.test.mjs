@@ -861,13 +861,13 @@ test('a Notice takes a tone: info adds its class and tone stays off the DOM', ()
   assert.ok(!ok.includes('mc-notice-info'))
 })
 
-test('a Reveal renders shown: its element, mc-reveal alone and its delay, with no script', () => {
+test('a Reveal renders shown: its element and mc-reveal alone, with no script', () => {
   const html = renderToString(
     h(ui.Reveal, { as: 'section', delay: 120 }, 'Body'),
   )
   assert.match(html, /^<section [^>]*>Body<\/section>$/)
   assert.match(html, / class="mc-reveal"/)
-  assert.match(html, / style="--mc-reveal-delay:120ms"/)
+  assert.doesNotMatch(html, / style=/)
   assert.doesNotMatch(html, /<script/)
 })
 
@@ -882,12 +882,9 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.match(mark({ 'aria-hidden': true }), /aria-hidden="true"/)
   assert.match(
     mark({ image: '/ada.webp' }),
-    />AL<span class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"><\/span>/,
+    />AL<img class="mc-person-mark-photo" src="\/ada.webp" alt=""\/><\/span>/,
   )
-  assert.match(
-    mark({ image: '/a"b\\c\nd.webp' }),
-    /style="background-image:url\(&quot;\/a\\22 b\\5c c\\a d\.webp&quot;\)"/,
-  )
+  assert.doesNotMatch(mark({ image: '/ada.webp' }), / style=/)
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
@@ -2522,7 +2519,7 @@ test('a SplitView renders two named regions at its default share, the divider be
   )
   const id = /<section id="([^"]+)" aria-label="The task"/.exec(html)?.[1]
   assert.ok(id)
-  assert.match(html, /--mc-split-share:75%/)
+  assert.doesNotMatch(html, / style=/)
   const separator = /<div role="separator"[^>]*>/.exec(html)?.[0] ?? ''
   for (const attribute of [
     'aria-orientation="vertical"',
@@ -3483,7 +3480,7 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   const bare = card({ image: '/ada.webp' })
   assert.match(
     bare,
-    /class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"/,
+    /<img class="mc-person-mark-photo" src="\/ada.webp" alt=""\/>/,
   )
   assert.doesNotMatch(bare, /mc-contributor-bio|mc-flavor/)
   assert.match(

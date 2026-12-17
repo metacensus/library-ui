@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { ChartFrame } from '@metacensus/library-ui'
 import { sampler } from './origins'
 import { expectSaidInWords } from './rules/words.js'
 
@@ -339,5 +342,44 @@ test.describe('the catalogue page', () => {
       await page.keyboard.press('Enter')
       await expect(cell).toBeVisible()
     })
+  })
+})
+
+test.describe('under style-src self, with JS disabled', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 600 } })
+
+  test('a plot with a least width scrolls the page instead of shrinking', async ({
+    page,
+  }) => {
+    await page.route('/chart', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        headers: {
+          'content-security-policy': "default-src 'self'; style-src 'self'",
+        },
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Chart</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+          h(ChartFrame, {
+            label: 'Wide',
+            height: 100,
+            marks: [],
+            table: h('table'),
+            initialWidth: 300,
+            minPlotWidth: 600,
+            children: () => null,
+          }),
+        )}</body></html>`,
+      }),
+    )
+    await page.goto('/chart')
+    expect(await page.locator('[style]').count()).toBe(0)
+    const svg = page.getByRole('group', { name: 'Wide' })
+    await expect(svg).toHaveAttribute('data-scrolls', '')
+    const width = (await svg.boundingBox())!.width
+    expect(width).toBeGreaterThanOrEqual(600)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+    ).toBe(true)
   })
 })

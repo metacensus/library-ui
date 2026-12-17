@@ -228,3 +228,25 @@ test('axe finds nothing in light or dark', async ({ page }) => {
     ).toEqual([])
   }
 })
+
+test('under style-src self, the delay reaches the element through the CSSOM', async ({
+  page,
+}) => {
+  await page.route('/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      headers: {
+        ...response.headers(),
+        'content-security-policy': "default-src 'self'; style-src 'self'",
+      },
+    })
+  })
+  await mount(page)
+  const second = page.locator('.mc-reveal').nth(1)
+  expect(
+    await second.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue('--mc-reveal-delay'),
+    ),
+  ).toBe('300ms')
+})

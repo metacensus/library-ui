@@ -7,16 +7,12 @@ type PersonMarkProps = Omit<
 > & {
   /** Its accessible name, and the source of its initials. */
   name: string
-  /** A photo URL, drawn over the initials as a background, so a failed load
-   *  draws nothing and leaves them. */
+  /** A photo URL, drawn over the initials, so a failed load draws nothing and
+   *  leaves them. */
   image?: string
   /** 'compact' 1.25rem, 'default' 2rem, 'large' 3rem. */
   size?: 'compact' | 'default' | 'large'
 }
-
-/** `url` as a CSS string, its quote, backslash and line breaks escaped. */
-const cssUrl = (url: string) =>
-  `url("${url.replace(/["\\\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}")`
 
 /** The first letter of the first and of the last word of a name, splitting on
  *  spaces and dots: 'Ada B. Lovelace' is 'AL', 'Plato' is 'P'. */
@@ -46,12 +42,7 @@ export function PersonMark({
       {...props}
     >
       {initials(name)}
-      {image && (
-        <span
-          className="mc-person-mark-photo"
-          style={{ backgroundImage: cssUrl(image) }}
-        />
-      )}
+      {image && <img className="mc-person-mark-photo" src={image} alt="" />}
     </span>
   )
 }
