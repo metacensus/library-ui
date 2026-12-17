@@ -146,3 +146,32 @@ export function Levels() {
     </div>
   )
 }
+
+export function PageRooted() {
+  const [levels, setLevels] = useState<DialogLevel[]>([])
+  const open = levels.length > 0
+  return (
+    <div>
+      <Button
+        variant="secondary"
+        onClick={() =>
+          setLevels([
+            {
+              title: 'Note',
+              content: <p>A focus mode opened from the page.</p>,
+            },
+          ])
+        }
+      >
+        Open
+      </Button>
+      <Dialog
+        page="Report"
+        open={open}
+        levels={levels}
+        onBack={(depth) => setLevels((l) => l.slice(0, depth))}
+        onClose={() => setLevels([])}
+      />
+    </div>
+  )
+}

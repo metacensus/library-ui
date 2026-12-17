@@ -5,6 +5,19 @@ import { faded } from './rules/fade'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
 
+/** Compile-only: a page-rooted dialog names a page and takes no title. */
+export function typeChecks(
+  ui: typeof window.harness.ui,
+  maybe: string | undefined,
+) {
+  const base = { open: true, levels: [], onBack() {}, onClose() {} }
+  ui.Dialog({ ...base, page: 'Report' })
+  // @ts-expect-error a page that may be absent leaves the dialog unnamed
+  ui.Dialog({ ...base, page: maybe })
+  // @ts-expect-error a page-rooted dialog takes no title
+  ui.Dialog({ ...base, page: 'Report', title: 'Report' })
+}
+
 type Opts = {
   open: boolean
   title?: string
@@ -509,6 +522,114 @@ test('Escape steps back a level, then closes it', async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => window.calls))
     .toEqual([['back', 0], ['close']])
+})
+
+/** A Dialog rooted at the page "Report", holding `levels` itself: the opener
+ *  opens it on "Note", and `busy` holds it. */
+async function showPage(page: Page, levels: Level[], busy = false) {
+  await page.evaluate(
+    ([levels, busy]) => {
+      const { ui, h, mount } = window.harness
+      window.calls = []
+      let held = levels
+      const render = (open: boolean) =>
+        mount(
+          h(
+            'main',
+            null,
+            h(
+              'button',
+              { id: 'opener', onClick: () => void render(true) },
+              'Open',
+            ),
+            h(ui.Dialog, {
+              open,
+              page: 'Report',
+              levels: held,
+              busy,
+              onBack: (depth: number) => {
+                window.calls.push(['back', depth])
+                held = held.slice(0, depth)
+                void render(true)
+              },
+              onClose: () => {
+                window.calls.push(['close'])
+                void render(false)
+              },
+            } as never),
+          ),
+        )
+      return render(false)
+    },
+    [levels, busy] as const,
+  )
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+}
+
+const note: Level = { title: 'Note', content: 'Note body' }
+const detail: Level = { title: 'Detail', content: 'Detail body' }
+
+test('a page-rooted dialog names the page in its trail and the deepest level in its name', async ({
+  page,
+}) => {
+  await showPage(page, [note])
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await expect(trail.getByRole('button', { name: 'Report' })).toBeVisible()
+  await expect(trail.getByRole('heading', { name: 'Note' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
+  await expect(page.getByText('Note body')).toBeVisible()
+})
+
+test('the page crumb closes a page-rooted dialog through onClose and focus returns to the opener', async ({
+  page,
+}) => {
+  await showPage(page, [note])
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('button', { name: 'Report' })
+    .click()
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([['close']])
+})
+
+test('Escape at the first level of a page-rooted dialog closes it through onClose', async ({
+  page,
+}) => {
+  await showPage(page, [note])
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([['close']])
+})
+
+test('a page-rooted dialog with two levels steps back to the first by onBack(1)', async ({
+  page,
+}) => {
+  await showPage(page, [note, detail])
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('button', { name: 'Note' })
+    .click()
+  await expect(dialog(page)).toBeVisible()
+  await expect(page.getByText('Note body')).toBeVisible()
+  expect(await page.evaluate(() => window.calls)).toEqual([['back', 1]])
+})
+
+test('a busy page-rooted dialog holds the page crumb', async ({ page }) => {
+  await showPage(page, [note], true)
+  const crumb = page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('button', { name: 'Report' })
+  await expect(crumb).toHaveAttribute('aria-disabled', 'true')
+  await crumb.click({ force: true })
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeVisible()
+  expect(await page.evaluate(() => window.calls)).toEqual([])
 })
 
 test('a level passes axe once the fade ends', async ({ page }) => {

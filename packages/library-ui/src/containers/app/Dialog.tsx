@@ -30,30 +30,29 @@ export type Naming =
 /** A level of the trail below the root: its breadcrumb text and its content. */
 export type DialogLevel = { title: ReactNode; content: ReactNode }
 
-type DialogProps = Naming &
-  Omit<
-    DialogHTMLAttributes<HTMLDialogElement>,
-    'open' | 'title' | 'onClose'
-  > & {
-    open: boolean
-    /** Called when the dialog closes by Escape, the close control or a press
-     *  on the backdrop, never while `busy`; not when `open` goes false. */
-    onClose: () => void
-    closeLabel?: ReactNode
-    /** Whether the header shows a close button; `false` leaves Escape and the
-     *  backdrop as the ways out. */
-    closeControl?: boolean
-    /** Whether a press on the backdrop closes it; `false` leaves Escape and the
-     *  close control. */
-    backdropClose?: boolean
-    /** While a step runs: nothing the reader does closes it. `open` going false
-     *  still does. */
-    busy?: boolean
-    /** The breadcrumb's name for assistive technology. */
-    trailLabel?: string
-  } & (
-    | { levels?: undefined; onBack?: undefined }
-    | {
+type DialogProps = Omit<
+  DialogHTMLAttributes<HTMLDialogElement>,
+  'open' | 'title' | 'onClose'
+> & {
+  open: boolean
+  /** Called when the dialog closes by Escape, the close control or a press
+   *  on the backdrop, never while `busy`; not when `open` goes false. */
+  onClose: () => void
+  closeLabel?: ReactNode
+  /** Whether the header shows a close button; `false` leaves Escape and the
+   *  backdrop as the ways out. */
+  closeControl?: boolean
+  /** Whether a press on the backdrop closes it; `false` leaves Escape and the
+   *  close control. */
+  backdropClose?: boolean
+  /** While a step runs: nothing the reader does closes it. `open` going false
+   *  still does. */
+  busy?: boolean
+  /** The breadcrumb's name for assistive technology. */
+  trailLabel?: string
+} & (
+    | (Naming & { levels?: undefined; onBack?: undefined; page?: undefined })
+    | (Naming & {
         /** The levels pushed into the open dialog, shallowest first, below
          *  the root (`children` under `title` or `label`). The deepest shows
          *  and the shallower ones stay mounted, hidden; push by appending,
@@ -64,6 +63,20 @@ type DialogProps = Naming &
          *  opened inside the dialog joins the trail after these levels, and is
          *  not counted in `depth`. */
         onBack: (depth: number) => void
+        page?: undefined
+      })
+    | {
+        /** The page the dialog opened from, the first crumb: there is no root
+         *  content, so `levels` is never empty while open, the deepest level
+         *  names the dialog, and stepping back to the page closes it through
+         *  `onClose`. */
+        page: NonNullable<ReactNode>
+        levels: DialogLevel[]
+        /** As above, never called with 0: that closes the dialog. */
+        onBack: (depth: number) => void
+        children?: undefined
+        title?: undefined
+        label?: undefined
       }
   )
 
@@ -158,6 +171,7 @@ function NativeModal({
   trailLabel = 'Breadcrumb',
   levels,
   onBack,
+  page,
   className,
   children,
   ...props
@@ -183,6 +197,7 @@ function NativeModal({
     busy || joined.slice(Math.max(keep - own, 0)).some((j) => j.level.busy)
   const back = (keep: number) => {
     if (holds(keep)) return
+    if (page != null && keep === 0) return dismiss()
     for (const j of joined.slice(Math.max(keep - own, 0)).reverse())
       j.level.onClose()
     if (keep < own) onBack!(keep)
@@ -352,7 +367,7 @@ function NativeModal({
             <nav aria-label={trailLabel} className="mc-dialog-trail">
               <ol role="list" className="mc-dialog-trail-list">
                 {[
-                  title ?? label,
+                  page != null ? page : (title ?? label),
                   ...(levels ?? []).map((l) => l.title),
                   ...joined.map((j) => j.level.title),
                 ].map((crumb, i) => (
@@ -403,11 +418,12 @@ function NativeModal({
       <OverlayHost value={kind === 'focus' ? host : null}>
         <OverlayScope value={kind === 'focus' ? { id, kind: 'focus' } : outer}>
           {[children, ...(levels ?? []).map((l) => l.content)].map(
-            (body, i) => (
-              <div key={i} className="mc-dialog-body" hidden={i !== depth}>
-                {body}
-              </div>
-            ),
+            (body, i) =>
+              (i > 0 || page == null) && (
+                <div key={i} className="mc-dialog-body" hidden={i !== depth}>
+                  {body}
+                </div>
+              ),
           )}
         </OverlayScope>
       </OverlayHost>
