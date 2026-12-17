@@ -1472,7 +1472,7 @@
   }
   /* The frame scrolls, which would clip the summary's ring: it draws 1px
      inside the summary, which sits 1px in from the frame's edge. */
-  .mc-chart-frame:has(> svg[data-scrolls]) {
+  .mc-chart-frame:has(> svg[data-scrolls]) > .mc-chart-table {
     padding: 1px;
   }
   .mc-chart-frame:has(> svg[data-scrolls])
