@@ -386,9 +386,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
       }
     return tally
   }
-  /** Each row's collection key back to its key; a band's is not here. */
+  /** Each row's collection key back to its key; a band's is not here. The
+   *  selected keys are in it, so a selection of rows not loaded, on another
+   *  page, survives a change; a loaded row's own key comes last and wins. */
   const ids = new Map(
-    [...rows.map(rowKey), ...selected].map((key) => [rowId(key), key]),
+    [...selected, ...rows.map(rowKey)].map((key) => [rowId(key), key]),
   )
   const open = (id: Value) => {
     const key = ids.get(String(id))
