@@ -728,11 +728,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
 
     /** A Dialog "Layer" logging `close`, over `content`; `busy` holds it. A
      *  `levels` Dialog starts with one caller level, "Note", whose content
-     *  is `content`, and logs `['back', depth]`. A `direct` Dialog's content
+     *  is `content`, and logs `['back', depth]`. A `page` Dialog is a
+     *  `levels` Dialog rooted at the page "Layer", with no title. A `direct` Dialog's content
      *  opens a `Dialog` "Inner" inside it. */
     const mountIn = (
       page: Page,
-      content: 'popover' | 'three' | 'menu' | 'direct' | 'levels',
+      content: 'popover' | 'three' | 'menu' | 'direct' | 'levels' | 'page',
       busy = false,
     ) =>
       page.evaluate(
@@ -782,6 +783,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 'Open inner',
               ),
               levels: h('p', null, 'Root.'),
+              page: null,
             })[content]
           const render = (open: boolean): Promise<void> =>
             mount(
@@ -793,9 +795,13 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                   ui.Dialog,
                   {
                     open,
-                    title: 'Layer',
+                    title: content === 'page' ? undefined : 'Layer',
+                    page: content === 'page' ? 'Layer' : undefined,
                     busy,
-                    levels: content === 'levels' ? levels : undefined,
+                    levels:
+                      content === 'levels' || content === 'page'
+                        ? levels
+                        : undefined,
                     onBack: (depth: number) => {
                       window.calls.push(['back', depth])
                       levels = levels.slice(0, depth)
@@ -824,7 +830,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 ),
               ),
             )
-          if (content === 'levels')
+          if (content === 'levels' || content === 'page')
             levels = [{ title: 'Note', content: more(h('p', null, 'Deeper.')) }]
           ;(window as unknown as { show: typeof render }).show = render
           return render(true)
@@ -970,6 +976,37 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       expect(await calls(page)).toEqual([['back', 0]])
     })
 
+    test('a page-rooted Dialog under a panel: the page crumb pops the panel, then closes through onClose', async ({
+      page,
+    }) => {
+      await mountIn(page, 'page')
+      await expect(page.getByText('Root.')).toHaveCount(0)
+      await openMore(page)
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Note',
+        'More',
+      ])
+      await trail(page).getByRole('button', { name: 'Layer' }).click()
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      await expect(page.locator('[inert]')).toHaveCount(0)
+      expect(await calls(page)).toEqual([['close']])
+    })
+
+    test('a page-rooted Dialog stepping back to its first level closes the panel and keeps the Dialog', async ({
+      page,
+    }) => {
+      await mountIn(page, 'page')
+      await openMore(page)
+      await page.keyboard.press('Escape')
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Note',
+      ])
+      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      expect(await calls(page)).toEqual([])
+    })
+
     test('closing the Dialog resets each nested opener', async ({ page }) => {
       await mountIn(page, 'popover')
       await openMore(page)
@@ -1003,7 +1040,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     }) => {
       await mountIn(page, 'levels')
       await openMore(page)
-      await expect(trail(page)).toBeVisible()
+      await expect(trail(page).getByRole('listitem')).toHaveText([
+        'Layer',
+        'Note',
+        'More',
+      ])
       await page.evaluate(() =>
         (window as unknown as { show: (o: boolean) => void }).show(false),
       )
