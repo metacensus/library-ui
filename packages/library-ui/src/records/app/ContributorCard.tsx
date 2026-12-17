@@ -34,12 +34,21 @@ const clipped = (card: HTMLElement | null) =>
     (el) => el.scrollHeight > el.clientHeight,
   )
 
+const bioLinks = (root: ParentNode) =>
+  Array.from(root.querySelectorAll<HTMLElement>('.mc-contributor-bio a'))
+
 /** The panel repeats the bio the card holds: hide the copy from assistive tech
- *  and the tab order. */
-const settle = (copy: HTMLDivElement | null) =>
+ *  and the tab order, and mark the link matching the card's focused one, which
+ *  the clamp may hide. */
+const settle = (copy: HTMLDivElement | null, focus: number | null) => {
   copy
     ?.querySelectorAll<HTMLElement>('a, button, [tabindex]')
     .forEach((el) => (el.tabIndex = -1))
+  copy?.querySelectorAll('a').forEach((a, i) => {
+    if (i === focus) a.setAttribute('data-focus', '')
+    else a.removeAttribute('data-focus')
+  })
+}
 
 /** A person who contributes: photo or initials, name, role, flavor and bio,
  *  in a fixed 18rem by 12rem footprint. Hovered or focused, a bio the card
@@ -62,6 +71,8 @@ export function ContributorCard({
   const { locate, raise, portal, layer } = useLayer()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  // The card bio's link holding focus, by position, for the panel's copy.
+  const [focusLink, setFocusLink] = useState<number | null>(null)
   // Measured as hover or focus begins: a bio that fits opens no panel.
   const [clamped, setClamped] = useState(false)
   // Escape holds the panel down until a new focus, or until hover and focus
@@ -84,12 +95,22 @@ export function ContributorCard({
         setHovered(true)
       }}
       onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => {
+      onFocusCapture={(event) => {
+        const card = cardRef.current
+        if (card) {
+          const at = bioLinks(card).indexOf(event.target as HTMLElement)
+          setFocusLink(at < 0 ? null : at)
+          // Focusing a clipped link may scroll the clamp.
+          card
+            .querySelectorAll<HTMLElement>('.mc-contributor-bio > *')
+            .forEach((el) => (el.scrollTop = 0))
+        }
         setClamped(clipped(cardRef.current))
         setFocused(true)
         setDismissed(false)
       }}
       onBlurCapture={(event) => {
+        setFocusLink(null)
         if (!event.currentTarget.contains(event.relatedTarget as Node | null))
           setFocused(false)
       }}
@@ -145,7 +166,11 @@ export function ContributorCard({
           offset={0}
           UNSTABLE_portalContainer={portal}
         >
-          <div ref={settle} aria-hidden className="mc-contributor-bio">
+          <div
+            ref={(copy) => settle(copy, focusLink)}
+            aria-hidden
+            className="mc-contributor-bio"
+          >
             {children}
           </div>
         </Popover>

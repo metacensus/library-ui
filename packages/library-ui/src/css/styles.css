@@ -3922,8 +3922,12 @@
     justify-content: normal;
     gap: 0.5rem;
   }
+  /* The card's width, which the popover surface's minimum would exceed. */
   .mc-contributor-panel {
     padding: 0.75rem 1rem;
+    min-inline-size: 0;
+    inline-size: 18rem;
+    max-inline-size: min(18rem, 100vw - 24px);
   }
   .mc-contributor-flavor {
     position: absolute;
@@ -3988,6 +3992,11 @@
     font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 2px;
+  }
+  .mc-contributor .mc-contributor-bio a:focus-visible,
+  .mc-contributor-panel a[data-focus] {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
   }
 
   /* Flavor chips: a family's tint, the pair drawn as one object. */

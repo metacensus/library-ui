@@ -27,6 +27,7 @@ const portrait = `data:image/svg+xml,${encodeURIComponent(
 )}`
 const longBio =
   'Invented for this page. Writes the sampling code, reviews the statistics, keeps the build green and answers the questions nobody else has the patience for. The bio is clamped to the card until it is hovered or focused, when a panel below the card shows it whole.'
+const linkedBio = `Invented for this page. See the <a href="https://example.org">project notes</a>. ${longBio}`
 const shortBio = 'Invented for this page, and short.'
 ---
 
@@ -51,6 +52,16 @@ const shortBio = 'Invented for this page, and short.'
         </ContributorCard>
         <ContributorCard client:visible name="Cy Placeholder" role="Executive Director" metacensusTitle href="https://example.org" flavor="quantitative" level={2}>
           {longBio}
+        </ContributorCard>
+      </div>
+    </Example>
+    <Example id="cards" title="Two cards side by side, a link in the long bio">
+      <div class="cards">
+        <ContributorCard client:visible name="Fay Sample" role="Statistics" level={2}>
+          <p set:html={linkedBio} />
+        </ContributorCard>
+        <ContributorCard client:visible name="Gus Example" role="Review" level={2}>
+          <p set:html={linkedBio} />
         </ContributorCard>
       </div>
     </Example>
