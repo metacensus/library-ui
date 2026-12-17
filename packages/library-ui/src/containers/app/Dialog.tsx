@@ -230,9 +230,9 @@ function NativeModal({
   })
 
   // A level swaps the content under focus, so focus moves to its heading,
-  // focusable only until it is left. Stepping back from a focus mode opened
-  // inside returns focus to what opened it, while that is shown. (a dialog opens on its first focusable),
-  // or, with no heading, to the first focusable of the content shown.
+  // focusable only until it is left, or, with no heading, to the first
+  // focusable of the content shown. Stepping back from a focus mode opened
+  // inside returns focus to what opened it, while that is shown.
   useEffect(() => {
     const dialog = ref.current!
     const left = departed.current?.opener
