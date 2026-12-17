@@ -964,3 +964,15 @@ test('a Dialog opened while another is not busy replaces it at once', async ({
   await expect(page.locator('dialog[open]')).toHaveCount(1)
   await expect.poll(() => calls(page)).toBe(1)
 })
+
+test('a Dialog opened in the update that makes another busy waits for it', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: false })
+  await setPair(page, { busy: true, second: true })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+})

@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -205,7 +206,7 @@ export function useOverlay(
   const latest = useRef({ close, trigger, busy })
   const own = useRef<Entry>(undefined)
   const [, retry] = useState(0)
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { close, trigger, busy }
     if (own.current) changed()
   })
@@ -221,6 +222,8 @@ export function useOverlay(
   }, [waiting, kind, parent])
   useEffect(() => {
     if (!open || waiting) return
+    // A render before this update's own busy flag settled may have missed it.
+    if (defers && held(kind, parent, own.current)) return retry((n) => n + 1)
     const entry: Entry = {
       kind,
       id,
