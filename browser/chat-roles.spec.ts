@@ -58,12 +58,21 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(contrast(agent!, action!)).toBeGreaterThanOrEqual(1.5)
     })
 
-    test('the confirmed mark is not caution', async ({ page }) => {
-      const [confirmed, caution] = await drawn(page.locator('#p'), [
+    test('the confirmed mark is not caution or series 3', async ({ page }) => {
+      const [confirmed, caution, series3] = await drawn(page.locator('#p'), [
         'var(--mc-confirmed)',
         'var(--mc-tone-caution-ink)',
+        'var(--mc-series-3)',
       ])
-      expect(contrast(confirmed!, caution!)).toBeGreaterThanOrEqual(1.5)
+      for (const [name, other, floor] of [
+        ['caution', caution, 1.5],
+        // Light series 3 measures 1.47 against confirmed; only dark is floored at 1.5.
+        ['series 3', series3, scheme === 'dark' ? 1.5 : 1.4],
+      ] as const)
+        expect(
+          contrast(confirmed!, other!),
+          `confirmed against ${name}`,
+        ).toBeGreaterThanOrEqual(floor)
     })
   })
 }
