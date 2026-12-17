@@ -1473,6 +1473,41 @@ for (const dir of ['ltr', 'rtl'] as const)
     await expect(icon).toHaveCSS('rotate', dir === 'rtl' ? '-90deg' : '90deg')
   })
 
+test('a band key never equals a row key: rows keyed a and a·detail each resolve once, a band opens nothing, a row opens, and selecting reports the row key', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    void mount(
+      h(ui.DataTable<{ id: string }>, {
+        label: 'Surveys',
+        rows: [{ id: 'a' }, { id: 'a\u00b7detail' }],
+        columns: [{ key: 'id', header: 'Id' }],
+        rowKey: (r) => r.id,
+        selectable: true,
+        defaultExpanded: ['a'],
+        detail: (r) => h('p', null, `Detail of ${r.id}`),
+        onOpen: (r) => calls.push(['open', r.id]),
+        onSelectedChange: (k) => calls.push(['selected', k]),
+      }),
+    )
+  })
+  const keyed = (key: string) => grid(page).locator(`[data-key="${key}"]`)
+  await expect(keyed('row\u00b7a')).toHaveCount(1)
+  await expect(keyed('band\u00b7a')).toHaveCount(1)
+  await expect(keyed('row\u00b7a\u00b7detail')).toHaveCount(1)
+  await grid(page).getByRole('gridcell', { name: 'Detail of a' }).focus()
+  await page.keyboard.press('Enter')
+  expect(await calls(page)).toEqual([])
+  await clickCell(grid(page).getByRole('rowheader', { name: 'a\u00b7detail' }))
+  await page.keyboard.press('Space')
+  expect(await calls(page)).toEqual([
+    ['open', 'a\u00b7detail'],
+    ['selected', ['a\u00b7detail']],
+  ])
+})
+
 test('expanded is controlled when given', async ({ page }) => {
   await mount(page, { expanded: [1] }, ['detail'])
   await toggle(page, 'Wave 4').click()

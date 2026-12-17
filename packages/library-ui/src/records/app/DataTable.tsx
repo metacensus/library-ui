@@ -147,9 +147,11 @@ const blank = (v: Value | undefined) => v === undefined || v === ''
 
 const SELECT = 'mc-select'
 const EXPAND = 'mc-expand'
-/** A band's row key, which no row key equals. It holds no character
- *  `CSS.escape` rewrites, so React Aria finds it by `data-key`. */
-const bandKey = (key: Value) => `${key}\u00b7detail`
+/** A row's collection key and a band's, each with a prefix of its own, so no
+ *  row key equals a band key whatever `rowKey` returns. Neither holds a
+ *  character `CSS.escape` rewrites, so React Aria finds them by `data-key`. */
+const rowId = (key: Value) => `row\u00b7${key}`
+const bandKey = (key: Value) => `band\u00b7${key}`
 /** What a press or key in a cell leaves to its own control. */
 const CONTROL =
   'button, a[href], input, select, textarea, label, summary, [role=button], [role=link], [role=checkbox], [role=switch], [contenteditable]:not([contenteditable=false])'
@@ -271,9 +273,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const keys =
     reported.current &&
     reported.current.size === selected.length &&
-    selected.every((k) => reported.current!.has(k))
+    selected.every((k) => reported.current!.has(rowId(k)))
       ? reported.current
-      : new Set(selected)
+      : new Set(selected.map(rowId))
   const filterId = useId()
   const filterName = filterLabel || 'Filter rows'
   const hintId = useId()
@@ -384,7 +386,14 @@ export function DataTable<R>(props: DataTableProps<R>) {
       }
     return tally
   }
-  const open = (key: Value) => {
+  /** Each row's collection key back to its key; a band's is not here. The
+   *  selected keys are in it, so a selection of rows not loaded, on another
+   *  page, survives a change; a loaded row's own key comes last and wins. */
+  const ids = new Map(
+    [...selected, ...rows.map(rowKey)].map((key) => [rowId(key), key]),
+  )
+  const open = (id: Value) => {
+    const key = ids.get(String(id))
     const row = rows.find((r) => rowKey(r) === key)
     if (row) onOpen?.(row)
   }
@@ -561,11 +570,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
           disabledBehavior="selection"
           selectedKeys={keys}
           onSelectionChange={(next) => {
-            reported.current = next === 'all' ? undefined : (next as Set<Value>)
+            reported.current = next === 'all' ? undefined : next
             setSelected(
               next === 'all'
                 ? [...new Set([...selected, ...paged.map(rowKey)])]
-                : [...next],
+                : [...next].flatMap((id) => ids.get(String(id)) ?? []),
             )
           }}
           onRowAction={onOpen && open}
@@ -663,7 +672,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
               const band = details.get(key) ?? null
               const open = band !== null && expanded.includes(key)
               const rowEl = (
-                <Row key={key} id={key}>
+                <Row key={rowId(key)} id={rowId(key)}>
                   {detail && (
                     <Cell className="mc-data-table-expand">
                       {band !== null && (
