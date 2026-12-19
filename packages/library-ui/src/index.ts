@@ -31,7 +31,7 @@ export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
 export { PersonMark } from './records/PersonMark.js'
-export { ProtectionMark } from './records/ProtectionMark.js'
+export { ProtectionMark, type Protection } from './records/ProtectionMark.js'
 export { ListDiff } from './review/ListDiff.js'
 export { TextDiff } from './review/TextDiff.js'
 export {

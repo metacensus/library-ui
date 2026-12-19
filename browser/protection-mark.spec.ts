@@ -49,10 +49,10 @@ const mount = (page: Page) =>
         h(
           'p',
           { id: 'line' },
-          'Ada ',
+          h('span', { id: 'words' }, 'Ada '),
           h(ui.ProtectionMark, {
             protections: cases.all!,
-            label: 'Protected: signed by Ada',
+            signer: 'Ada',
           }),
           ' 14 Dec',
         ),
@@ -68,7 +68,7 @@ test.beforeEach(async ({ page }) => {
   await mount(page)
 })
 
-test('a mark names each protection, a label replaces that, and none draws nothing', async ({
+test('a mark names each protection, a signer replaces its author, and none draws nothing', async ({
   page,
 }) => {
   await expect(mark(page, 'one')).toHaveAttribute(
@@ -80,7 +80,9 @@ test('a mark names each protection, a label replaces that, and none draws nothin
     'Protected: signed by its author, signed by an organization, recorded in the hash chain',
   )
   await expect(
-    page.getByRole('img', { name: 'Protected: signed by Ada' }),
+    page.getByRole('img', {
+      name: 'Protected: signed by Ada, signed by an organization, recorded in the hash chain',
+    }),
   ).toHaveCount(1)
   await expect(mark(page, 'none')).toHaveCount(0)
   await expect(mark(page, 'all')).toHaveText('')
@@ -128,8 +130,15 @@ test('marks line up in a column, and stand on the line of text', async ({
     ),
   )
   expect(new Set(heights).size).toBe(1)
-  const line = (await page.locator('#line').boundingBox())!
-  expect(line.height).toBeLessThan(40)
+  const centre = async (selector: string) => {
+    const box = (await page.locator(selector).boundingBox())!
+    return box.y + box.height / 2
+  }
+  expect(
+    Math.abs(
+      (await centre('#line .mc-protection-mark')) - (await centre('#words')),
+    ),
+  ).toBeLessThanOrEqual(3)
 })
 
 test('the lock reads at 4.5 to 1 on the lavender, and the keys on the white, in light and dark', async ({
@@ -143,7 +152,10 @@ test('the lock reads at 4.5 to 1 on the lavender, and the keys on the white, in 
     const how = outer.locator('.mc-protection-mark-how')
     const [key, white] = await drawn(how, ['color', 'background-color'])
     expect(contrast(key!, white!), `${scheme} keys`).toBeGreaterThanOrEqual(4.5)
-    expect(white, `${scheme} inner pill differs`).not.toEqual(fill)
+    expect(
+      contrast(white!, fill!),
+      `${scheme} the pills`,
+    ).toBeGreaterThanOrEqual(1.25)
   }
 })
 
@@ -165,10 +177,14 @@ test('under forced colours both pills keep a visible edge and the glyphs a visib
   await page.emulateMedia({ forcedColors: 'active' })
   const outer = mark(page, 'all')
   for (const pill of [outer, outer.locator('.mc-protection-mark-how')]) {
-    const { edge, canvas } = await pill.evaluate((el) => ({
+    const { edge, canvas, width, style } = await pill.evaluate((el) => ({
       edge: getComputedStyle(el).borderTopColor,
       canvas: getComputedStyle(el).backgroundColor,
+      width: getComputedStyle(el).borderTopWidth,
+      style: getComputedStyle(el).borderTopStyle,
     }))
+    expect(width).toBe('1px')
+    expect(style).toBe('solid')
     expect(edge).not.toBe(canvas)
     expect(edge).not.toMatch(/^rgba\(.*,\s*0\)$/)
   }

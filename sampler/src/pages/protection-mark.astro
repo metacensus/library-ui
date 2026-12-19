@@ -1,5 +1,5 @@
 ---
-import { ProtectionMark, type ButtonBadge } from '@metacensus/library-ui'
+import { ProtectionMark, type Protection } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import Ground from '../components/Ground.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
@@ -9,7 +9,7 @@ export const rule =
   'ProtectionMark shows that a saved record is protected and by what, as one mark beside the words that name it; a press that makes the protection is a Button with badges, and a lock never goes on a button.'
 
 const grounds = ['light', 'dark'] as const
-const cases: { id: string; words: string; protections: ButtonBadge[] }[] = [
+const cases: { id: string; words: string; protections: Protection[] }[] = [
   { id: 'one-key', words: 'One key', protections: ['user-signature'] },
   {
     id: 'two-keys',
@@ -32,7 +32,7 @@ const cases: { id: string; words: string; protections: ButtonBadge[] }[] = [
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="protections ('user-signature' | 'org-signature' | 'hash-chain')[], label, className"
+  props="protections: Protection[] ('user-signature' | 'org-signature' | 'hash-chain'), signer, className"
 >
   <Fragment slot="variants">
     <Example id="in-a-line" title="In a line of text, on light and dark grounds">
@@ -95,18 +95,22 @@ const cases: { id: string; words: string; protections: ButtonBadge[] }[] = [
         }
       </div>
     </Example>
-    <Example id="repeats" title="A kind repeating, and a label naming the signer">
+    <Example id="named" title="Repeats counted, and a signer named">
       <div class="row">
         <ProtectionMark protections={['user-signature', 'user-signature']} />
+        <ProtectionMark protections={['org-signature', 'org-signature']} />
         <ProtectionMark
-          protections={['user-signature']}
-          label="Protected: signed by Ada Lovelace"
+          protections={['user-signature', 'org-signature', 'hash-chain']}
+          signer="Ada Lovelace"
         />
       </div>
       <p class="note">
-        The first is named "Protected: signed twice by its author", the second
-        by its label. Each text alternative names every protection in the past
-        tense.
+        The first is named "Protected: 2 user signatures", since each may be by
+        someone else, and the second "Protected: 2 organization signatures".
+        The third names its one user signature: "Protected: signed by Ada
+        Lovelace, signed by an organization, recorded in the hash chain". A
+        consumer passes <code>signer</code> wherever the record's title is
+        someone else's, as in an admission.
       </p>
     </Example>
   </Fragment>
