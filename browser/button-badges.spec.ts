@@ -778,3 +778,25 @@ test('the pointer on the badges ends a press, so focus opens the panel again aft
   await page.keyboard.press('Escape')
   await expect.poll(() => shown(page)).toBe(false)
 })
+
+test('a busy blur while the window has lost focus ends the press, so Tab back to the button opens the panel', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await page.keyboard.press('Enter')
+  await expect.poll(() => shown(page)).toBe(false)
+  await page.evaluate(() => {
+    document.hasFocus = () => false
+  })
+  await busyBlur(page)
+  await page.evaluate(() => {
+    delete (document as { hasFocus?: unknown }).hasFocus
+  })
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+})

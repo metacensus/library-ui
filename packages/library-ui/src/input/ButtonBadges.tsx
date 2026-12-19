@@ -111,10 +111,13 @@ type BadgedProps = {
  *  sit beside the `<button>`, never inside it, so that a tap on a badge does
  *  not press it and the panel's link is no control nested in a control. Hover
  *  on the badges or the panel, and keyboard focus on the button, open the
- *  panel with no script; the script adds the tap, Escape, the press that
- *  closes it until focus leaves and returns or the pointer comes back to the
- *  badges, its place on the screen and the link's place in the tab order,
- *  which it holds open while focus moves from the button to the link. */
+ *  panel with no script; the script adds the tap, Escape, its place on the
+ *  screen, the link's place in the tab order, which it holds open while focus
+ *  moves from the button to the link, and the press that closes it. A press
+ *  closes the panel so that it never covers what the press shows, and it
+ *  stays closed through the button's busy spell and the focus the page
+ *  returns after it, until focus moves to another element or out of the
+ *  window and back, or the pointer comes back to the badges. */
 export function ButtonBadges({
   badges,
   compact,
@@ -126,9 +129,6 @@ export function ButtonBadges({
 }: BadgedProps) {
   const root = useRef<HTMLSpanElement>(null)
   const touch = useRef(false)
-  // A press of the focused button closes the panel, which stays closed through
-  // a busy spell and a focus the page returns, until focus leaves and returns
-  // or the pointer comes back to the badges.
   const pressed = useRef(false)
   const [tapped, setTapped] = useState(false)
   const [dismissed, setDismissed] = useState(false)
