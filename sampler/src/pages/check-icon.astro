@@ -7,6 +7,7 @@ import {
   ChevronRightIcon,
   CloseIcon,
   KeyIcon,
+  LockIcon,
   MinusIcon,
   PlusIcon,
   ProgressIcon,
@@ -25,6 +26,7 @@ export const shows = [
   'ChevronRightIcon',
   'CloseIcon',
   'KeyIcon',
+  'LockIcon',
   'MinusIcon',
   'PlusIcon',
   'ProgressIcon',
@@ -43,6 +45,7 @@ const icons = [
   { id: 'ChevronRightIcon', Icon: ChevronRightIcon },
   { id: 'CloseIcon', Icon: CloseIcon },
   { id: 'KeyIcon', Icon: KeyIcon },
+  { id: 'LockIcon', Icon: LockIcon },
   { id: 'MinusIcon', Icon: MinusIcon },
   { id: 'PlusIcon', Icon: PlusIcon },
   { id: 'ProgressIcon', Icon: ProgressIcon },
@@ -61,11 +64,13 @@ const icons = [
             <span class="beside">
               <Icon /> Beside text, 1.25em
             </span>
-            <button type="button" class="alone" aria-label={`${id}, icon-only`}>
-              <Icon />
-            </button>
+            {id !== 'LockIcon' && (
+              <button type="button" class="alone" aria-label={`${id}, icon-only`}>
+                <Icon />
+              </button>
+            )}
             <Icon label={`${id}, labelled`} />
-            <span class="note">unlabelled beside text, in an icon-only control (1.5rem), labelled</span>
+            <span class="note">{id === 'LockIcon' ? 'unlabelled beside text, labelled; a lock never goes on a control' : 'unlabelled beside text, in an icon-only control (1.5rem), labelled'}</span>
           </div>
         </Example>
       ))

@@ -1,0 +1,80 @@
+import type { HTMLAttributes } from 'react'
+import { cn } from '../ground/cn.js'
+import { ChainIcon } from '../glyphs/icons/ChainIcon.js'
+import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
+import { LockIcon } from '../glyphs/icons/LockIcon.js'
+import type { ButtonBadge } from '../input/ButtonBadges.js'
+
+/** One protection a saved record has, in the words `Button`'s `badges` use for
+ *  what a press makes: a signature of the member's own, a signature by an
+ *  organization, or a place in the hash chain. */
+export type Protection = ButtonBadge
+
+type ProtectionMarkProps = Omit<
+  HTMLAttributes<HTMLSpanElement>,
+  'children' | 'role' | 'aria-label' | 'aria-labelledby'
+> & {
+  /** What protects the record: a kind repeats for each signature or place in
+   *  the chain. Empty draws nothing. */
+  protections: readonly Protection[]
+  /** Who made the one user signature, when the record's title is someone
+   *  else's, as in an admission; it replaces "its author" in the text
+   *  alternative and is ignored for none or several. */
+  signer?: string
+}
+
+const count = (list: readonly Protection[], kind: Protection) =>
+  list.filter((b) => b === kind).length
+
+const times = (n: number) => (n === 1 ? '' : n === 2 ? ' twice' : ` ${n} times`)
+
+/** Each protection in the past tense, for a record already saved. Signatures
+ *  that repeat may be by different people, so they are counted, not
+ *  attributed. */
+function describe(protections: readonly Protection[], signer?: string) {
+  const user = count(protections, 'user-signature')
+  const org = count(protections, 'org-signature')
+  const chain = count(protections, 'hash-chain')
+  return `Protected: ${[
+    user === 1 && `signed by ${signer || 'its author'}`,
+    user > 1 && `${user} user signatures`,
+    org === 1 && 'signed by an organization',
+    org > 1 && `${org} organization signatures`,
+    chain > 0 && `recorded${times(chain)} in the hash chain`,
+  ]
+    .filter(Boolean)
+    .join(', ')}`
+}
+
+/** A saved record's protection as one mark: a lock in a lavender pill (a deep
+ *  purple one on dark), holding a white pill (a dark one on dark) with a key
+ *  for each signature and a chain where the record is in the hash chain. The
+ *  lock says the data is protected; the keys and chain say how. It only
+ *  displays, and names each protection for assistive tech, "Protected: signed
+ *  by its author, signed by an organization, recorded in the hash chain", from
+ *  `protections` alone; `signer` names the one user signature. Words such as
+ *  a signer's name go beside it, not inside. Inside a link or button, put it
+ *  after the words, so its text does not come first in the name. */
+export function ProtectionMark({
+  protections,
+  signer,
+  className,
+  ...props
+}: ProtectionMarkProps) {
+  if (protections.length === 0) return null
+  return (
+    <span
+      role="img"
+      aria-label={describe(protections, signer)}
+      className={cn('mc-protection-mark', className)}
+      {...props}
+    >
+      <LockIcon />
+      <span className="mc-protection-mark-how">
+        {protections.map((kind, i) =>
+          kind === 'hash-chain' ? <ChainIcon key={i} /> : <KeyIcon key={i} />,
+        )}
+      </span>
+    </span>
+  )
+}

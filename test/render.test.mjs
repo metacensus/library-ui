@@ -213,6 +213,10 @@ const STATIC = {
     props: { name: 'Ada Lovelace' },
     text: ['AL'],
   },
+  ProtectionMark: {
+    props: { protections: ['user-signature', 'hash-chain'] },
+    label: ['Protected: signed by its author, recorded in the hash chain'],
+  },
   Checklist: {
     props: {
       items: [
@@ -389,6 +393,7 @@ const STATIC = {
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
+  LockIcon: { props: { label: 'Locked' }, label: ['Locked'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
@@ -896,6 +901,81 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   )
   assert.doesNotMatch(mark({ image: '/ada.webp' }), / style=|preload/)
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
+})
+
+test('a ProtectionMark draws a lock and a key per signature and a chain per place in the chain, named in the past tense, and nothing for none', () => {
+  const mark = (protections, props) =>
+    renderToString(h(ui.ProtectionMark, { protections, ...props }))
+  const count = (html, start) => html.split(start).length - 1
+  const glyphs = (html) => ({
+    locks: count(html, 'M7.3 11.53'),
+    keys: count(html, 'M10.99 9.4A'),
+    chains: count(html, 'M3.87 14.03'),
+  })
+  const name = (html) => /aria-label="([^"]*)"/.exec(html)?.[1]
+  assert.equal(mark([]), '')
+  const one = mark(['user-signature'])
+  assert.match(
+    one,
+    /^<span role="img" aria-label="Protected: signed by its author" class="mc-protection-mark">/,
+  )
+  assert.deepEqual(glyphs(one), { locks: 1, keys: 1, chains: 0 })
+  const all = mark(['user-signature', 'org-signature', 'hash-chain'])
+  assert.equal(
+    name(all),
+    'Protected: signed by its author, signed by an organization, recorded in the hash chain',
+  )
+  assert.deepEqual(glyphs(all), { locks: 1, keys: 2, chains: 1 })
+  // A repeated kind is counted, never attributed: it may be several people.
+  const repeats = mark([
+    'user-signature',
+    'user-signature',
+    'org-signature',
+    'org-signature',
+    'org-signature',
+    'hash-chain',
+    'hash-chain',
+  ])
+  assert.equal(
+    name(repeats),
+    'Protected: 2 user signatures, 3 organization signatures, recorded twice in the hash chain',
+  )
+  assert.deepEqual(glyphs(repeats), { locks: 1, keys: 5, chains: 2 })
+  assert.equal(count(repeats, 'aria-hidden="true"'), 8)
+  assert.deepEqual(
+    glyphs(mark(['hash-chain', 'user-signature', 'hash-chain'])),
+    {
+      locks: 1,
+      keys: 1,
+      chains: 2,
+    },
+  )
+  assert.equal(
+    name(mark(['hash-chain', 'hash-chain', 'hash-chain'])),
+    'Protected: recorded 3 times in the hash chain',
+  )
+  // The signer replaces "its author" for the one user signature, and the rest
+  // is still generated from the protections.
+  assert.equal(
+    name(
+      mark(['user-signature', 'org-signature', 'hash-chain'], {
+        signer: 'Ada Lovelace',
+      }),
+    ),
+    'Protected: signed by Ada Lovelace, signed by an organization, recorded in the hash chain',
+  )
+  assert.equal(
+    name(
+      mark(['user-signature', 'user-signature'], { signer: 'Ada Lovelace' }),
+    ),
+    'Protected: 2 user signatures',
+  )
+  assert.equal(
+    name(mark(['org-signature'], { signer: 'Ada Lovelace' })),
+    'Protected: signed by an organization',
+  )
+  assert.doesNotMatch(all, /<script|<button| style=|tabindex/)
+  assert.equal(count(all, 'aria-hidden="true"'), 4)
 })
 
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
