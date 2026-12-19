@@ -1,6 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { ButtonBadge } from '@metacensus/library-ui'
 
+declare global {
+  interface Window {
+    /** Ends the press the page's click handler began. */
+    finish: () => void
+    /** When the panel showed. */
+    seen: number[]
+  }
+}
+
 const tab = (browserName: string) =>
   browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
 
@@ -680,6 +689,121 @@ test('Enter on the focused button closes its panel, runs its click, and the pane
     .toEqual(['press', 'refocused'])
   await page.waitForTimeout(200)
   expect(await shown(page)).toBe(false)
+})
+
+/** A badged button whose press goes busy and opens a ConfirmDialog; Continue
+ *  ends the busy spell. With `after` the button is disabled while busy, so the
+ *  dialog cannot return focus to it, and the page moves focus to a link after
+ *  it. */
+const mountDialogPress = (page: Page, after: boolean) =>
+  page.evaluate((after) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (open: boolean) =>
+      mount(
+        h(
+          'main',
+          { style: { padding: '4rem 1.5rem' } },
+          h('a', { href: '#before' }, 'Before'),
+          h(
+            'p',
+            null,
+            h(
+              ui.Button,
+              {
+                badges: ['user-signature', 'hash-chain'],
+                onClick: (event: { currentTarget: HTMLButtonElement }) => {
+                  // The page's click handler: busy, then a question, then the
+                  // work, which ends the busy spell.
+                  const el = event.currentTarget
+                  if (after) el.disabled = true
+                  else el.setAttribute('aria-busy', 'true')
+                  void render(true)
+                  window.calls.push(['press'])
+                  window.finish = () => {
+                    void render(false)
+                    if (after)
+                      setTimeout(
+                        () => document.getElementById('after')?.focus(),
+                        50,
+                      )
+                    setTimeout(() => {
+                      el.removeAttribute('aria-busy')
+                      el.disabled = false
+                      window.calls.push(['done'])
+                    }, 400)
+                  }
+                },
+              },
+              'Register',
+            ),
+          ),
+          h('a', { href: '#after', id: 'after' }, 'After'),
+          h(ui.ConfirmDialog, {
+            open,
+            title: 'Before it signs',
+            confirmLabel: 'Continue',
+            onCancel: () => void render(false),
+            onConfirm: () => window.finish(),
+            children: 'Your device will ask for your passkey.',
+          }),
+        ),
+      )
+    return render(false)
+  }, after)
+
+test('Enter on a button whose press opens a modal dialog keeps the panel closed through the busy spell, including the focus the dialog returns', async ({
+  page,
+  browserName,
+}) => {
+  await mountDialogPress(page, false)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await page.evaluate(() => {
+    window.seen = []
+    const watch = () => {
+      const el = document.querySelector('.mc-badge-panel')!
+      if (getComputedStyle(el).visibility === 'visible')
+        window.seen.push(performance.now())
+      if (!window.calls.some(([c]) => c === 'done'))
+        requestAnimationFrame(watch)
+    }
+    watch()
+  })
+  await page.getByRole('button', { name: 'Continue' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(button(page)).toBeFocused()
+  await expect
+    .poll(() => page.evaluate(() => window.calls.map(([c]) => c)))
+    .toEqual(['press', 'done'])
+  expect(
+    await page.evaluate(() => window.seen.length),
+    'the panel never shows while the press is busy',
+  ).toBe(0)
+})
+
+test('When the dialog a press opened closes to another element, a later Tab back to the button opens the panel', async ({
+  page,
+  browserName,
+}) => {
+  await mountDialogPress(page, true)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+  await expect
+    .poll(() => page.evaluate(() => window.calls.map(([c]) => c)))
+    .toEqual(['press', 'done'])
+  await page.keyboard.press(`Shift+${tab(browserName)}`)
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
 })
 
 test('Space and a pointer press also close the panel, and focus or the pointer returning to the badges opens it again', async ({
