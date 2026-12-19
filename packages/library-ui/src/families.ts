@@ -83,6 +83,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ChevronRightIcon: 'glyphs',
   CloseIcon: 'glyphs',
   KeyIcon: 'glyphs',
+  LockIcon: 'glyphs',
   MinusIcon: 'glyphs',
   PlusIcon: 'glyphs',
   ProgressIcon: 'glyphs',
@@ -182,6 +183,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   DescriptionList: 'records',
   PersonMark: 'records',
+  ProtectionMark: 'records',
   Checklist: 'records',
   EstimateHeadline: 'records',
   DataTable: 'records',

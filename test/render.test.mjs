@@ -213,6 +213,10 @@ const STATIC = {
     props: { name: 'Ada Lovelace' },
     text: ['AL'],
   },
+  ProtectionMark: {
+    props: { protections: ['user-signature', 'hash-chain'] },
+    label: ['Protected: signed by its author, recorded in the hash chain'],
+  },
   Checklist: {
     props: {
       items: [
@@ -389,6 +393,7 @@ const STATIC = {
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
+  LockIcon: { props: { label: 'Locked' }, label: ['Locked'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
@@ -896,6 +901,49 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   )
   assert.doesNotMatch(mark({ image: '/ada.webp' }), / style=|preload/)
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
+})
+
+test('a ProtectionMark draws a lock and a key per signature and a chain per place in the chain, named in the past tense, and nothing for none', () => {
+  const mark = (protections, props) =>
+    renderToString(h(ui.ProtectionMark, { protections, ...props }))
+  const keys = (html) => html.match(/M10\.99 9\.4A/g)?.length ?? 0
+  const chains = (html) => html.match(/M3\.87 14\.03/g)?.length ?? 0
+  assert.equal(mark([]), '')
+  const one = mark(['user-signature'])
+  assert.match(
+    one,
+    /^<span role="img" aria-label="Protected: signed by its author" class="mc-protection-mark">/,
+  )
+  assert.deepEqual([keys(one), chains(one)], [1, 0])
+  const all = mark(['user-signature', 'org-signature', 'hash-chain'])
+  assert.match(
+    all,
+    /aria-label="Protected: signed by its author, signed by an organization, recorded in the hash chain"/,
+  )
+  assert.deepEqual([keys(all), chains(all)], [2, 1])
+  assert.match(
+    mark([
+      'user-signature',
+      'user-signature',
+      'org-signature',
+      'org-signature',
+    ]),
+    /aria-label="Protected: signed twice by its author, signed twice by an organization"/,
+  )
+  assert.match(
+    mark(['user-signature', 'user-signature', 'user-signature']),
+    /signed 3 times by its author/,
+  )
+  assert.match(
+    mark(['hash-chain']),
+    /aria-label="Protected: recorded in the hash chain"/,
+  )
+  assert.match(
+    mark(['user-signature'], { label: 'Signed by Ada Lovelace' }),
+    /aria-label="Signed by Ada Lovelace"/,
+  )
+  assert.doesNotMatch(all, /<script|<button| style=|tabindex/)
+  assert.equal(all.match(/aria-hidden="true"/g).length, 4)
 })
 
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {

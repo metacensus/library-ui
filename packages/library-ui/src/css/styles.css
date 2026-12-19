@@ -2102,6 +2102,48 @@
     height: 3rem;
     font-size: 0.875rem;
   }
+  /* A record's protection: a lock in a lavender pill that holds a white pill
+     of keys and a chain. The glyphs are 0.9375rem and the gaps keep them apart;
+     the white pill is the ground, so it reads on a card too, and on dark the
+     lavender deepens to the bold purple so the two pills stay apart. */
+  .mc-protection-mark {
+    --mc-icon-size: 0.9375rem;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3125rem;
+    block-size: 1.5rem;
+    padding: 0.125rem;
+    padding-inline-start: 0.4375rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: light-dark(var(--mc-tint-purple-fill), var(--mc-fill-solid));
+    color: var(--mc-tint-purple-ink);
+    vertical-align: middle;
+  }
+  .mc-protection-mark .mc-icon {
+    vertical-align: baseline;
+  }
+  .mc-protection-mark-how {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1875rem;
+    block-size: 100%;
+    padding-inline: 0.4375rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--mc-ground);
+    color: var(--mc-ink-accent);
+  }
+  @media (forced-colors: active) {
+    .mc-protection-mark,
+    .mc-protection-mark-how {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
   .mc-person-mark-photo {
     position: absolute;
     inset: 0;
