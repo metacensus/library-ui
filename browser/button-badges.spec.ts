@@ -57,6 +57,14 @@ const settled = (page: Page) =>
       ),
     )
     .toBe(0)
+/** Blurs the button while it is busy, which keeps its press, and then ends
+ *  the busy spell. */
+const busyBlur = (page: Page) =>
+  button(page).evaluate((el) => {
+    el.setAttribute('aria-busy', 'true')
+    el.blur()
+    el.removeAttribute('aria-busy')
+  })
 const shown = (page: Page) =>
   panel(page).evaluate((el) => getComputedStyle(el).visibility === 'visible')
 
@@ -202,6 +210,30 @@ test.describe('on a touch screen', () => {
     await page.touchscreen.tap(5, 600)
     await expect.poll(() => shown(page)).toBe(false)
     expect(await page.evaluate(() => window.calls)).toEqual([])
+  })
+
+  test('a tap on the badges ends a keyboard press, so focus opens the panel again and Escape closes it', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page)
+    await page.getByRole('link', { name: 'Before' }).focus()
+    await page.keyboard.press(tab(browserName))
+    await page.keyboard.press('Enter')
+    await expect.poll(() => shown(page)).toBe(false)
+    await busyBlur(page)
+    const box = (await strip(page).boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect.poll(() => shown(page)).toBe(true)
+    await settled(page)
+    await page.touchscreen.tap(5, 600)
+    await expect.poll(() => shown(page)).toBe(false)
+    await page.getByRole('link', { name: 'Before' }).focus()
+    await page.keyboard.press(tab(browserName))
+    await expect(button(page)).toBeFocused()
+    await expect.poll(() => shown(page)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect.poll(() => shown(page)).toBe(false)
   })
 })
 
@@ -683,4 +715,66 @@ test('Space and a pointer press also close the panel, and focus or the pointer r
     ['press'],
     ['press'],
   ])
+})
+
+test('focus that leaves for the page itself ends a press: Tab back to the button opens the panel', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await page.keyboard.press('Enter')
+  await expect.poll(() => shown(page)).toBe(false)
+  await page.mouse.click(5, 5)
+  await expect(button(page)).not.toBeFocused()
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+})
+
+test('a press made while focus is elsewhere, by script or by the mouse, leaves keyboard focus to open the panel', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await button(page).evaluate((el) => (el as HTMLButtonElement).click())
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+  await page.mouse.move(1, 1)
+  await button(page).click({ position: { x: 20, y: 20 } })
+  await expect.poll(() => shown(page)).toBe(false)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['press'],
+    ['press'],
+  ])
+})
+
+test('the pointer on the badges ends a press, so focus opens the panel again after a busy blur and Escape closes it', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await page.keyboard.press('Enter')
+  await expect.poll(() => shown(page)).toBe(false)
+  await busyBlur(page)
+  await strip(page).hover()
+  await expect.poll(() => shown(page)).toBe(true)
+  await page.mouse.move(1, 1)
+  await expect.poll(() => shown(page)).toBe(false)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => shown(page)).toBe(false)
 })

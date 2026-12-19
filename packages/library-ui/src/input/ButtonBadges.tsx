@@ -112,7 +112,8 @@ type BadgedProps = {
  *  not press it and the panel's link is no control nested in a control. Hover
  *  on the badges or the panel, and keyboard focus on the button, open the
  *  panel with no script; the script adds the tap, Escape, the press that
- *  closes it, its place on the screen and the link's place in the tab order,
+ *  closes it until focus leaves and returns or the pointer comes back to the
+ *  badges, its place on the screen and the link's place in the tab order,
  *  which it holds open while focus moves from the button to the link. */
 export function ButtonBadges({
   badges,
@@ -125,9 +126,9 @@ export function ButtonBadges({
 }: BadgedProps) {
   const root = useRef<HTMLSpanElement>(null)
   const touch = useRef(false)
-  // A press of the button closes the panel, which stays closed, through a busy
-  // spell and a focus the page returns, until the pointer comes back to the
-  // badges or focus has gone elsewhere.
+  // A press of the focused button closes the panel, which stays closed through
+  // a busy spell and a focus the page returns, until focus leaves and returns
+  // or the pointer comes back to the badges.
   const pressed = useRef(false)
   const [tapped, setTapped] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -201,7 +202,7 @@ export function ButtonBadges({
       onClickCapture={(event) => {
         const own = root.current?.querySelector(':scope > .mc-button')
         if (!own?.contains(event.target as Node)) return
-        pressed.current = true
+        pressed.current = own === document.activeElement
         setDismissed(true)
         setTapped(false)
       }}
@@ -216,7 +217,12 @@ export function ButtonBadges({
       onBlur={(event) => {
         const next = event.relatedTarget as Node | null
         if (root.current?.contains(next)) return
-        if (next) pressed.current = false
+        // Focus the page takes from a busy button is still the press's; focus
+        // that goes elsewhere, or leaves the window, ends it.
+        const busy = root.current?.querySelector(
+          ':scope > .mc-button:is(:disabled, [aria-busy="true"])',
+        )
+        if (next || !busy || !document.hasFocus()) pressed.current = false
         delete root.current?.dataset.focused
         setFocused(false)
       }}
