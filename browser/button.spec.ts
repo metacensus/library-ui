@@ -305,7 +305,7 @@ test('a button with badges keeps its words as its name, is described by what the
 })
 
 for (const dir of ['ltr', 'rtl'] as const)
-  test(`in ${dir} the badges stand centred on the button's top edge, the last at its end corner, overlapping toward its start, none past its end edge, and the label stays centred, in every variant and size`, async ({
+  test(`in ${dir} the badges stand on the button's top edge clear of its label, the last at its end corner, overlapping toward its start, none past its end edge, and the label stays centred, in every variant and size`, async ({
     page,
   }) => {
     const variants = [...actions, 'inverse'] as const
@@ -370,8 +370,16 @@ for (const dir of ['ltr', 'rtl'] as const)
               range.selectNodeContents(el.firstChild!)
               const text = range.getBoundingClientRect()
               const ink = getComputedStyle(el).color
+              const pen = document.createElement('canvas').getContext('2d')!
+              pen.font = getComputedStyle(el).font
+              const tall = pen.measureText('l')
+              const letters =
+                text.top +
+                tall.fontBoundingBoxAscent -
+                tall.actualBoundingBoxAscent
               return {
                 n: marks.length,
+                clear: letters - Math.max(...marks.map((m) => m.bottom)),
                 centre: marks.map((m) => m.top + m.height / 2 - box.top),
                 end:
                   dir === 'ltr'
@@ -398,7 +406,10 @@ for (const dir of ['ltr', 'rtl'] as const)
               }
             }, dir)
           expect(at.n, name).toBe(badges.length)
-          for (const c of at.centre) expect(Math.abs(c), name).toBeLessThan(1.5)
+          const rise = size === 'compact' ? 3 : 0
+          for (const c of at.centre)
+            expect(Math.abs(c + rise), name).toBeLessThan(1.5)
+          expect(at.clear, `${name} clears its label`).toBeGreaterThan(0)
           expect(at.end, name).toBeGreaterThanOrEqual(-0.01)
           expect(at.end, name).toBeLessThan(1)
           expect(at.last, name).toBe(at.most)

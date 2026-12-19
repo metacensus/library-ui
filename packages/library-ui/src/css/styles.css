@@ -791,6 +791,7 @@
     --mc-badge-icon: 1rem;
     --mc-badge-size: calc(var(--mc-badge-icon) + 0.5rem);
     --mc-badge-overlap: 0.375rem;
+    --mc-badge-rise: 0rem;
     --mc-badge-pad: 0.125rem;
     position: relative;
     display: inline-flex;
@@ -800,18 +801,20 @@
   .mc-button-badged-compact {
     --mc-badge-icon: 0.875rem;
     --mc-badge-overlap: 0.3125rem;
+    --mc-badge-rise: 0.1875rem;
   }
   .mc-button-badged > .mc-button {
     flex: 1 1 auto;
     min-inline-size: 0;
     max-inline-size: 100%;
   }
-  /* The strip stands half out of the button's top edge, its last badge at the
-     end corner, and the rest extend toward the start, each overlapping the
-     next. It is a sibling of the button, so a tap on it never presses it. */
+  /* The strip stands half out of the button's top edge, a little further on a
+     compact button so it clears the label, its last badge at the end corner,
+     and the rest extend toward the start, each overlapping the next. It is a
+     sibling of the button, so a tap on it never presses it. */
   .mc-badge-strip {
     position: absolute;
-    inset-block-start: calc(var(--mc-badge-size) / -2);
+    inset-block-start: calc(var(--mc-badge-size) / -2 - var(--mc-badge-rise));
     inset-inline-end: 0;
     z-index: 1;
     display: flex;
