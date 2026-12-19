@@ -26,6 +26,7 @@ type Rest<P> = P extends unknown
       | 'badgesHref'
       | 'badgesLinkLabel'
       | 'badgesLinkProps'
+      | 'wrapperClassName'
     >
   : never
 

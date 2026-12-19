@@ -282,7 +282,7 @@ test('a button with badges keeps its words as its name, is described by what the
   await expect(
     page.getByRole('button', { name: 'Publish' }),
   ).toHaveAccessibleDescription(
-    'Saves the value. Signs with your passkey. Your organization signs it. Recorded in the hash chain',
+    'Saves the value. Signs with your passkey. An organization signs it. Recorded in the hash chain',
   )
   await expect(
     page.getByRole('button', { name: 'Create topic' }),

@@ -36,6 +36,9 @@ type ButtonProps = Own &
         badgesLinkLabel?: string
         /** Read only with `badgesHref`. */
         badgesLinkProps?: LinkProps
+        /** The wrapper the badges need round the button: its width, margin,
+         *  flex and `align-self` go here, not on `className`. */
+        wrapperClassName?: string
       } & ComponentProps<'button'>)
     | ({
         href: string
@@ -44,6 +47,7 @@ type ButtonProps = Own &
         badgesHref?: undefined
         badgesLinkLabel?: undefined
         badgesLinkProps?: undefined
+        wrapperClassName?: undefined
       } & ComponentProps<'a'>)
   )
 
@@ -66,6 +70,7 @@ export function Button({
   badgesHref,
   badgesLinkLabel = 'About these marks',
   badgesLinkProps,
+  wrapperClassName,
   className,
   ...props
 }: ButtonProps) {
@@ -89,6 +94,7 @@ export function Button({
       href={badgesHref}
       linkLabel={badgesLinkLabel}
       linkProps={badgesLinkProps}
+      className={wrapperClassName}
     >
       <button
         type="button"

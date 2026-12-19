@@ -409,3 +409,211 @@ for (const where of [
     )
     expect(onTop, 'the panel is on top').toBe(true)
   })
+
+for (const layer of ['Dialog', 'Drawer'] as const)
+  for (const how of ['focus', 'hover'] as const)
+    test(`in a ${layer}, Escape closes the panel opened by ${how} and a second Escape closes the ${layer}`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.evaluate((layer) => {
+        const { ui, h, mount } = window.harness
+        window.calls = []
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+        const badges: ButtonBadge[] = ['user-signature', 'hash-chain']
+        return mount(
+          h(
+            'main',
+            null,
+            h(
+              layer === 'Dialog' ? ui.Dialog : ui.Drawer,
+              {
+                open: true,
+                title: 'Layer',
+                onClose: () => window.calls.push(['close']),
+              } as never,
+              h('p', null, 'Body'),
+              h(ui.Button, { badges }, 'Register'),
+            ),
+          ),
+        )
+      }, layer)
+      const wrap = page.locator('.mc-button-badged')
+      const open = wrap.locator('.mc-badge-panel')
+      const visible = () =>
+        open.evaluate((el) => getComputedStyle(el).visibility === 'visible')
+      if (how === 'hover') await wrap.locator('.mc-badge-strip').hover()
+      else {
+        await page.getByRole('button', { name: 'Register' }).focus()
+        await page.keyboard.press(tab(browserName))
+        await page.keyboard.press(`Shift+${tab(browserName)}`)
+        await page.getByRole('button', { name: 'Register' }).focus()
+      }
+      await expect.poll(visible).toBe(true)
+      await page.keyboard.press('Escape')
+      await expect.poll(visible).toBe(false)
+      expect(await page.evaluate(() => window.calls)).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toEqual([['close']])
+    })
+
+test('hovering the badges lights the KeyControl for a user signature only', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    document.body.style.background = 'var(--mc-ground)'
+    document.body.style.color = 'var(--mc-ink)'
+    return mount(
+      h(
+        'main',
+        { style: { padding: '4rem' } },
+        h(ui.Button, { badges: ['user-signature'] }, 'Mine'),
+        h(ui.Button, { badges: ['org-signature'] }, 'Theirs'),
+        h(ui.KeyControl, { state: 'ready' }),
+      ),
+    )
+  })
+  const lit = () =>
+    page.locator('.mc-key-control-trigger').evaluate((el) => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--mc-line-accent)'
+      el.append(probe)
+      const accent = getComputedStyle(probe).color
+      probe.remove()
+      return getComputedStyle(el).boxShadow.includes(accent)
+    })
+  await page.mouse.move(1, 1)
+  expect(await lit()).toBe(false)
+  await page
+    .locator('.mc-button-badged', {
+      has: page.getByRole('button', { name: 'Mine' }),
+    })
+    .locator('.mc-badge-strip')
+    .hover()
+  await expect.poll(lit).toBe(true)
+  await page.mouse.move(1, 1)
+  await page
+    .locator('.mc-button-badged', {
+      has: page.getByRole('button', { name: 'Theirs' }),
+    })
+    .locator('.mc-badge-strip')
+    .hover()
+  await page.waitForTimeout(200)
+  expect(await lit()).toBe(false)
+})
+
+test('the wrapper keeps layout set on it: a button fills a grid cell or a stretched column, takes its wrapper width and margin, and dims its badges when aria-disabled', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const style = document.createElement('style')
+    style.textContent =
+      '.t-wide{inline-size:20rem}.t-margin{margin-inline-start:3rem}'
+    document.head.append(style)
+    const badges: ButtonBadge[] = ['user-signature']
+    return mount(
+      h(
+        'main',
+        { style: { padding: '2rem', inlineSize: '30rem' } },
+        h(
+          'div',
+          {
+            id: 'grid',
+            style: { display: 'grid', gridTemplateColumns: '18rem' },
+          },
+          h(ui.Button, { badges }, 'Grid'),
+        ),
+        h(
+          'div',
+          {
+            id: 'column',
+            style: {
+              display: 'flex',
+              flexDirection: 'column',
+              inlineSize: '18rem',
+            },
+          },
+          h(ui.Button, { badges }, 'Column'),
+        ),
+        h(
+          'div',
+          { id: 'wide' },
+          h(ui.Button, { badges, wrapperClassName: 't-wide' }, 'Wide'),
+        ),
+        h(
+          'div',
+          { id: 'margin' },
+          h(ui.Button, { badges, wrapperClassName: 't-margin' }, 'Margin'),
+        ),
+        h(
+          'div',
+          { id: 'aria' },
+          h(ui.Button, { badges, 'aria-disabled': true }, 'Aria'),
+        ),
+      ),
+    )
+  })
+  const width = (id: string) =>
+    page
+      .locator(`#${id} button`)
+      .evaluate((el) => el.getBoundingClientRect().width)
+  expect(await width('grid')).toBeCloseTo(288, 0)
+  expect(await width('column')).toBeCloseTo(288, 0)
+  expect(await width('wide')).toBeCloseTo(320, 0)
+  const left = await page.evaluate(() => {
+    const row = document.querySelector('#margin')!.getBoundingClientRect()
+    const mark = document
+      .querySelector('#margin .mc-button-badged')!
+      .getBoundingClientRect()
+    return mark.left - row.left
+  })
+  expect(left).toBeCloseTo(48, 0)
+  expect(
+    await page
+      .locator('#aria .mc-badge-strip')
+      .evaluate((el) => getComputedStyle(el).opacity),
+  ).toBe('0.5')
+})
+
+test('the panel finds its place under a transformed ancestor', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const badges: ButtonBadge[] = ['user-signature', 'hash-chain']
+    return mount(
+      h(
+        'main',
+        { style: { padding: '8rem 2rem' } },
+        h(
+          'div',
+          { style: { transform: 'translate(37px, 53px)' } },
+          h(ui.Button, { badges }, 'Moved'),
+        ),
+      ),
+    )
+  })
+  await page.locator('.mc-badge-strip').hover()
+  const open = page.locator('.mc-badge-panel')
+  await expect
+    .poll(() => open.evaluate((el) => getComputedStyle(el).visibility))
+    .toBe('visible')
+  const gap = await page.evaluate(() => {
+    const bar = document
+      .querySelector('.mc-badge-strip')!
+      .getBoundingClientRect()
+    const box = document
+      .querySelector('.mc-badge-panel')!
+      .getBoundingClientRect()
+    return Math.min(
+      Math.abs(bar.top - box.bottom),
+      Math.abs(box.top - bar.bottom),
+    )
+  })
+  expect(gap).toBeLessThan(40)
+})

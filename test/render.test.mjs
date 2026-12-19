@@ -1949,7 +1949,7 @@ test('a Button with badges draws them and their panel beside its button, describ
   })
   assert.match(
     all,
-    /Signs twice with your passkey\. Your organization signs it\. Recorded in the hash chain/,
+    /Signs twice with your passkey\. An organization signs it\. Recorded in the hash chain/,
   )
   assert.equal(all.match(/class="mc-badge" data-badge/g).length, 4)
   assert.match(all, /User signature<span class="mc-badge-count"> \(2\)<\/span>/)

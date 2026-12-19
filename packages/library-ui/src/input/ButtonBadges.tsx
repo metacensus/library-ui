@@ -2,7 +2,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from 'react'
@@ -11,8 +10,8 @@ import type { LinkProps } from '../ground/link.js'
 import { ChainIcon } from '../glyphs/icons/ChainIcon.js'
 import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
 
-/** What a press makes: a signature of the member's own, a signature of the
- *  member's organization, or a place in the hash chain. */
+/** What a press makes: a signature of the member's own, a signature by an
+ *  organization, or a place in the hash chain. */
 export type ButtonBadge = 'user-signature' | 'org-signature' | 'hash-chain'
 
 const NAMES: Record<ButtonBadge, string> = {
@@ -37,16 +36,17 @@ export function describeBadges(badges: readonly ButtonBadge[]) {
   const chain = count('hash-chain')
   return [
     user > 0 && `Signs${times(user)} with your passkey`,
-    org > 0 && `Your organization signs it${times(org)}`,
-    chain > 0 && 'Recorded in the hash chain',
+    org > 0 && `An organization signs it${times(org)}`,
+    chain > 0 && `Recorded in the hash chain${times(chain)}`,
   ]
     .filter(Boolean)
     .join('. ')
 }
 
-/** Whether a press makes a signature, which lights the page's KeyControl. */
+/** Whether a press asks for the member's passkey, which lights the page's
+ *  KeyControl. */
 export const signs = (badges: readonly ButtonBadge[]) =>
-  badges.some((badge) => badge !== 'hash-chain')
+  badges.includes('user-signature')
 
 const GAP = 8
 const EDGE = 12
@@ -72,10 +72,17 @@ function place(root: HTMLElement, rows = true) {
   const y = above ? bar.top - height - GAP : face.bottom + GAP
   panel.style.setProperty('--mc-badge-x', `${x}px`)
   panel.style.setProperty('--mc-badge-y', `${y}px`)
+  panel.dataset.placed = above ? 'above' : 'below'
+  // Under a transformed ancestor, fixed is relative to that ancestor: move by
+  // what the panel missed.
+  const at = panel.getBoundingClientRect()
+  if (Math.abs(at.left - x) > 0.5 || Math.abs(at.top - y) > 0.5) {
+    panel.style.setProperty('--mc-badge-x', `${2 * x - at.left}px`)
+    panel.style.setProperty('--mc-badge-y', `${2 * y - at.top}px`)
+  }
   panel.style.transformOrigin = `${bar.left + bar.width / 2 - x}px ${
     bar.top + bar.height / 2 - y
   }px`
-  panel.dataset.placed = above ? 'above' : 'below'
   if (!rows) return
   const from = [...strip.children]
   panel.querySelectorAll<HTMLElement>('.mc-badge-row').forEach((row) => {
@@ -96,6 +103,7 @@ type BadgedProps = {
   href?: string
   linkLabel: string
   linkProps?: LinkProps
+  className?: string
   children: ReactNode
 }
 
@@ -112,6 +120,7 @@ export function ButtonBadges({
   href,
   linkLabel,
   linkProps,
+  className,
   children,
 }: BadgedProps) {
   const root = useRef<HTMLSpanElement>(null)
@@ -140,8 +149,15 @@ export function ButtonBadges({
 
   useEffect(() => {
     if (!hovered && !tapped && !focused) return
+    // On the window in the capture phase, ahead of the overlay stack's own
+    // listener, so the first Escape closes the panel and a second reaches the
+    // Dialog or Drawer around it.
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.isComposing) return
+      const panel = root.current?.querySelector('.mc-badge-panel')
+      if (!panel || getComputedStyle(panel).visibility !== 'visible') return
+      event.preventDefault()
+      event.stopPropagation()
       setDismissed(true)
       setTapped(false)
     }
@@ -152,10 +168,10 @@ export function ButtonBadges({
       const target = event.target as Node
       if (![...(own ?? [])].some((el) => el.contains(target))) setTapped(false)
     }
-    document.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     document.addEventListener('pointerdown', onDown)
     return () => {
-      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
       document.removeEventListener('pointerdown', onDown)
     }
   }, [hovered, tapped, focused])
@@ -167,23 +183,16 @@ export function ButtonBadges({
     if (root.current) place(root.current)
   }
   const leave = () => setHovered(false)
-  const key = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return
-    const panel = root.current?.querySelector('.mc-badge-panel')
-    if (!panel || getComputedStyle(panel).visibility !== 'visible') return
-    event.preventDefault()
-    event.stopPropagation()
-    setDismissed(true)
-    setTapped(false)
-  }
-
   return (
     <span
       ref={root}
-      className={cn('mc-button-badged', compact && 'mc-button-badged-compact')}
+      className={cn(
+        'mc-button-badged',
+        compact && 'mc-button-badged-compact',
+        className,
+      )}
       data-tapped={tapped || undefined}
       data-dismissed={dismissed || undefined}
-      onKeyDown={key}
       onFocus={(event) => {
         if (!event.target.matches(':focus-visible') || !root.current) return
         root.current.dataset.focused = ''
@@ -237,7 +246,7 @@ export function ButtonBadges({
               <span className="mc-badge">
                 <Icon />
               </span>
-              <span>
+              <span className="mc-badge-name">
                 {NAMES[kind]}
                 {n > 1 && <span className="mc-badge-count">{` (${n})`}</span>}
               </span>

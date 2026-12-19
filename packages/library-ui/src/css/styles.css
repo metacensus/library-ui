@@ -802,6 +802,7 @@
     --mc-badge-overlap: 0.3125rem;
   }
   .mc-button-badged > .mc-button {
+    flex: 1 1 auto;
     min-inline-size: 0;
     max-inline-size: 100%;
   }
@@ -843,7 +844,8 @@
     background: var(--mc-ink-on-fill);
     color: var(--mc-action);
   }
-  .mc-button-badged:has(> .mc-button:disabled) .mc-badge-strip {
+  .mc-button-badged:has(> .mc-button:is(:disabled, [aria-disabled='true']))
+    .mc-badge-strip {
     opacity: 0.5;
   }
   /* The panel names every badge and holds back until asked for: laid out but
@@ -913,7 +915,7 @@
   /* Open: a tap on the badges, keyboard focus on the button or the link, or
      the pointer on the badges or the panel. Escape closes it until the next
      time. It unfolds: the panel fades in, each badge flies from its place on
-     the button to its row, and each name follows. */
+     the button to its row, and each name fades in after it. */
   .mc-button-badged:not([data-dismissed]):is(
       [data-tapped],
       [data-focused],
@@ -934,6 +936,16 @@
     animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
       calc(var(--mc-badge-i, 0) * 45ms) both;
   }
+  .mc-button-badged:not([data-dismissed]):is(
+      [data-tapped],
+      [data-focused],
+      :has(:focus-visible)
+    )
+    > .mc-badge-panel
+    .mc-badge-name {
+    animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
+      both;
+  }
   @media (hover: hover) {
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
@@ -952,6 +964,15 @@
       .mc-badge {
       animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
         calc(var(--mc-badge-i, 0) * 45ms) both;
+    }
+    .mc-button-badged:not([data-dismissed]):is(
+        :has(> .mc-badge-strip:hover),
+        :has(> .mc-badge-panel:hover)
+      )
+      > .mc-badge-panel
+      .mc-badge-name {
+      animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
+        both;
     }
   }
   .mc-badge-row:nth-child(2) {
@@ -972,12 +993,12 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .mc-button-badged .mc-badge-panel,
-    .mc-button-badged .mc-badge-panel .mc-badge {
+    .mc-button-badged .mc-badge-panel :is(.mc-badge, .mc-badge-name) {
       animation: none !important;
     }
   }
   :root.still .mc-button-badged .mc-badge-panel,
-  :root.still .mc-button-badged .mc-badge-panel .mc-badge {
+  :root.still .mc-button-badged .mc-badge-panel :is(.mc-badge, .mc-badge-name) {
     animation: none !important;
   }
   @media (forced-colors: active) {
@@ -3893,7 +3914,10 @@
     color: var(--mc-tone-caution-ink);
   }
   .mc-key-control-trigger:hover,
-  :root:has(.mc-button-signs:is(:hover, :focus-visible))
+  :root:has(
+      .mc-button-signs:is(:hover, :focus-visible),
+      .mc-button-badged:hover > .mc-button-signs
+    )
     .mc-key-control-trigger {
     background: var(--mc-fill-emphasis);
     color: var(--mc-ink);
@@ -3902,7 +3926,10 @@
       var(--mc-float-shadow);
   }
   .mc-key-control-trigger:hover > svg,
-  :root:has(.mc-button-signs:is(:hover, :focus-visible))
+  :root:has(
+      .mc-button-signs:is(:hover, :focus-visible),
+      .mc-button-badged:hover > .mc-button-signs
+    )
     .mc-key-control-trigger
     > svg {
     color: var(--mc-ink-accent);
@@ -3921,7 +3948,10 @@
   /* Forced colours drop the shadow: a dashed outline lights each instead. */
   @media (forced-colors: active) {
     .mc-key-control-trigger:hover,
-    :root:has(.mc-button-signs:is(:hover, :focus-visible))
+    :root:has(
+        .mc-button-signs:is(:hover, :focus-visible),
+        .mc-button-badged:hover > .mc-button-signs
+      )
       .mc-key-control-trigger,
     :root:has(
         .mc-key-control-trigger:is(
