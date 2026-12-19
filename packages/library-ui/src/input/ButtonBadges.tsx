@@ -111,9 +111,9 @@ type BadgedProps = {
  *  sit beside the `<button>`, never inside it, so that a tap on a badge does
  *  not press it and the panel's link is no control nested in a control. Hover
  *  on the badges or the panel, and keyboard focus on the button, open the
- *  panel with no script; the script adds the tap, Escape, its place on the
- *  screen and the link's place in the tab order, which it holds open while
- *  focus moves from the button to the link. */
+ *  panel with no script; the script adds the tap, Escape, the press that
+ *  closes it, its place on the screen and the link's place in the tab order,
+ *  which it holds open while focus moves from the button to the link. */
 export function ButtonBadges({
   badges,
   compact,
@@ -125,6 +125,10 @@ export function ButtonBadges({
 }: BadgedProps) {
   const root = useRef<HTMLSpanElement>(null)
   const touch = useRef(false)
+  // A press of the button closes the panel, which stays closed, through a busy
+  // spell and a focus the page returns, until the pointer comes back to the
+  // badges or focus has gone elsewhere.
+  const pressed = useRef(false)
   const [tapped, setTapped] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -178,6 +182,7 @@ export function ButtonBadges({
 
   const enter = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return
+    pressed.current = false
     setHovered(true)
     setDismissed(false)
     if (root.current) place(root.current)
@@ -193,7 +198,15 @@ export function ButtonBadges({
       )}
       data-tapped={tapped || undefined}
       data-dismissed={dismissed || undefined}
+      onClickCapture={(event) => {
+        const own = root.current?.querySelector(':scope > .mc-button')
+        if (!own?.contains(event.target as Node)) return
+        pressed.current = true
+        setDismissed(true)
+        setTapped(false)
+      }}
       onFocus={(event) => {
+        if (pressed.current) return
         if (!event.target.matches(':focus-visible') || !root.current) return
         root.current.dataset.focused = ''
         setDismissed(false)
@@ -201,7 +214,9 @@ export function ButtonBadges({
         place(root.current)
       }}
       onBlur={(event) => {
-        if (root.current?.contains(event.relatedTarget as Node | null)) return
+        const next = event.relatedTarget as Node | null
+        if (root.current?.contains(next)) return
+        if (next) pressed.current = false
         delete root.current?.dataset.focused
         setFocused(false)
       }}
@@ -219,6 +234,7 @@ export function ButtonBadges({
           if (!touch.current || !root.current) return
           touch.current = false
           if (!tapped) {
+            pressed.current = false
             setDismissed(false)
             place(root.current)
           }

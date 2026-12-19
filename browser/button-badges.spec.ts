@@ -617,3 +617,70 @@ test('the panel finds its place under a transformed ancestor', async ({
   })
   expect(gap).toBeLessThan(40)
 })
+
+test('Enter on the focused button closes its panel, runs its click, and the panel stays closed through a busy spell and a focus the page returns', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page, { badgesHref: '#marks' })
+  // The page's own click handler: it goes busy, then returns focus.
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLButtonElement>('.mc-button')!
+    el.addEventListener('click', () => {
+      el.setAttribute('aria-busy', 'true')
+      el.disabled = true
+      setTimeout(() => {
+        el.disabled = false
+        el.removeAttribute('aria-busy')
+        el.focus()
+        window.calls.push(['refocused'])
+      }, 300)
+    })
+  })
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+  await page.keyboard.press('Enter')
+  await expect.poll(() => shown(page)).toBe(false)
+  await expect
+    .poll(() => page.evaluate(() => window.calls.map(([c]) => c)))
+    .toEqual(['press', 'refocused'])
+  await page.waitForTimeout(200)
+  expect(await shown(page)).toBe(false)
+})
+
+test('Space and a pointer press also close the panel, and focus or the pointer returning to the badges opens it again', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect.poll(() => shown(page)).toBe(true)
+  await page.keyboard.press('Space')
+  await expect.poll(() => shown(page)).toBe(false)
+  // Focus has gone elsewhere and comes back: it opens.
+  await page.keyboard.press(tab(browserName))
+  await page.keyboard.press(`Shift+${tab(browserName)}`)
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+  // The pointer returns to the badges, with the keyboard focus gone.
+  await page.keyboard.press('Enter')
+  await expect.poll(() => shown(page)).toBe(false)
+  await button(page).evaluate((el) => el.blur())
+  await strip(page).hover()
+  await expect.poll(() => shown(page)).toBe(true)
+  await page.mouse.move(1, 1)
+  await expect.poll(() => shown(page)).toBe(false)
+  // A pointer press while the badges are hovered closes it too.
+  await strip(page).hover()
+  await expect.poll(() => shown(page)).toBe(true)
+  await button(page).click({ position: { x: 20, y: 20 } })
+  await expect.poll(() => shown(page)).toBe(false)
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['press'],
+    ['press'],
+    ['press'],
+  ])
+})
