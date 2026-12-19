@@ -77,6 +77,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   useTheme: 'ground',
 
   AlertIcon: 'glyphs',
+  ChainIcon: 'glyphs',
   CheckIcon: 'glyphs',
   ChevronLeftIcon: 'glyphs',
   ChevronRightIcon: 'glyphs',
