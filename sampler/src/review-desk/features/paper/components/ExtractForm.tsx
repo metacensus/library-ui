@@ -149,7 +149,7 @@ export default function ExtractForm({
           </p>
         </div>
         <div>
-          <Button type="submit" signs>
+          <Button type="submit" badges={['user-signature']}>
             Record value
           </Button>
         </div>

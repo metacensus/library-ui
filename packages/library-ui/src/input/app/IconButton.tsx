@@ -21,8 +21,12 @@ type Rest<P> = P extends unknown
       | 'aria-label'
       | 'aria-pressed'
       | 'size'
-      | 'signs'
-      | 'signsLabel'
+      | 'badges'
+      | 'badgesLabel'
+      | 'badgesHref'
+      | 'badgesLinkLabel'
+      | 'badgesLinkProps'
+      | 'wrapperClassName'
     >
   : never
 

@@ -28,7 +28,10 @@ const mount = (page: Page, props: object = {}, within?: 'dialog' | 'drawer') =>
           h('a', { href: '#before' }, 'Before'),
           h(
             ui.Button,
-            { signs: true, 'aria-describedby': (props as { id?: string }).id },
+            {
+              badges: ['user-signature'],
+              'aria-describedby': (props as { id?: string }).id,
+            },
             'Record value',
           ),
           h(ui.Button, { variant: 'secondary' }, 'Cancel'),

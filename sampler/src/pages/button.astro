@@ -10,6 +10,12 @@ export const rule =
 
 const variants = ['primary', 'secondary', 'text', 'danger', 'inverse'] as const
 const onLight = variants.filter((variant) => variant !== 'inverse')
+const sizes = ['default', 'compact'] as const
+const shapes = [
+  ['one badge', ['user-signature']],
+  ['two badges', ['user-signature', 'org-signature']],
+  ['three badges', ['user-signature', 'org-signature', 'hash-chain']],
+] as const
 const quoted = variants.map((variant) => `'${variant}'`).join(' | ')
 const calls = [
   ['cn()', cn()],
@@ -19,7 +25,7 @@ const calls = [
 ] as const
 ---
 
-<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; size: 'default' | 'compact'; href; disabled; signs, signsLabel (without href)`}>
+<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; size: 'default' | 'compact'; href; disabled; badges, badgesLabel, badgesHref, badgesLinkLabel, badgesLinkProps (without href)`}>
   <Fragment slot="variants">
     <Example id="variants" title="Each variant, as a button and as a link">
       <table class="sampler">
@@ -63,30 +69,44 @@ const calls = [
         <Button slot="action" size="compact" href="#compact">Upload a paper</Button>
       </EmptyState>
     </Example>
-    <Example id="signs" title="Signs: a key marks a press that makes a passkey signature">
+    <Example id="badges" title="Badges: what a press makes, on the button's top edge">
       <p class="note">
-        Its name stays its words, and it is described as signing. Hovering or
-        focusing one lights the page's <a href="/key-control">KeyControl</a>.
+        A key for each signature, a chain for the hash chain. Hovering the
+        badges, tapping them or focusing the button opens one panel that names
+        them; Escape closes it. The button's name stays its words, and it is
+        described by what the press makes. Hovering or focusing one with a
+        signature lights the page's <a href="/key-control">KeyControl</a>.
       </p>
-      <table class="sampler">
-        <tr><th></th><th>default</th><th>compact</th><th>disabled</th></tr>
-        {
-          onLight.map((variant) => (
-            <tr>
-              <th>{variant}</th>
-              <td><Button variant={variant} signs>Record value</Button></td>
-              <td><Button variant={variant} size="compact" signs>Record value</Button></td>
-              <td><Button variant={variant} signs disabled>Record value</Button></td>
-            </tr>
-          ))
-        }
-      </table>
+      {
+        sizes.map((size) => (
+          <table class="sampler badges">
+            <tr><th>{size}</th>{shapes.map(([name]) => <th>{name}</th>)}</tr>
+            {
+              onLight.map((variant) => (
+                <tr>
+                  <th>{variant}</th>
+                  {shapes.map(([, badges]) => (
+                    <td><Button client:visible variant={variant} size={size} badges={badges}>Record value</Button></td>
+                  ))}
+                </tr>
+              ))
+            }
+          </table>
+        ))
+      }
       <Ground ground="brand">
-        <div class="row">
-          <Button variant="inverse" signs>Publish version 3</Button>
-          <Button variant="inverse" size="compact" signs>Publish version 3</Button>
+        <div class="row badges">
+          <Button client:visible variant="inverse" badges={['user-signature']}>Publish version 3</Button>
+          <Button client:visible variant="inverse" size="compact" badges={shapes[2][1]}>Publish version 3</Button>
         </div>
       </Ground>
+    </Example>
+    <Example id="badges-more" title="Badges: a link to the page that explains them, two of a kind, disabled">
+      <div class="row badges">
+        <Button client:visible badges={['user-signature', 'user-signature']} badgesHref="#badges-more">Create topic</Button>
+        <Button client:visible variant="secondary" badges={shapes[2][1]} badgesHref="#badges-more" badgesLinkLabel="What these marks mean">Register protocol</Button>
+        <Button client:visible badges={shapes[1][1]} disabled>Disabled</Button>
+      </div>
     </Example>
     <Example id="inverse" title="Inverse, on the brand and dark grounds">
       <p class="note">
@@ -125,3 +145,10 @@ const calls = [
     </Example>
   </Fragment>
 </CataloguePage>
+
+<style is:global>
+  table.sampler.badges td,
+  .badges.row {
+    padding-block-start: 1.375rem;
+  }
+</style>

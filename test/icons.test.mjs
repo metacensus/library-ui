@@ -30,7 +30,7 @@ test('the library has icons, each one file named for its export', () => {
 })
 
 for (const name of icons) {
-  test(`${name} is a stroke SVG in currentColor that names its source and its label`, async () => {
+  test(`${name} is an SVG in currentColor that names its source and its label`, async () => {
     const Icon = ui[name]
     assert.match(Icon.source, /^(Lucide [a-z0-9-]+|drawn here)$/)
 
@@ -51,10 +51,10 @@ for (const name of icons) {
       'aria-hidden': 'true',
       class: 'mc-icon',
     })
-    assert.match(plain, /<path d="[^"]+"><\/path>/)
+    assert.match(plain, /<path d="[^"]+"[^>]*><\/path>/)
     assert.doesNotMatch(
       plain,
-      /<(text|title)\b|fill="(?!none)|stroke="(?!currentColor)/,
+      /<(text|title)\b|fill="(?!none|currentColor)|stroke="(?!currentColor|none)/,
     )
 
     const named = attrs(

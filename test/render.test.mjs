@@ -174,6 +174,15 @@ const STATIC = {
   },
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
+  ButtonBadges: {
+    props: {
+      badges: ['user-signature', 'hash-chain'],
+      compact: false,
+      href: '/marks',
+      linkLabel: 'About these marks',
+    },
+    text: ['User signature', 'Hash chain', 'About these marks'],
+  },
   CreateButton: {
     props: { label: 'New person', href: '/new' },
     text: ['New person'],
@@ -374,6 +383,7 @@ const STATIC = {
   FundingGlyph: { props: { label: 'Funding' }, label: ['Funding'] },
   PartnershipGlyph: { props: { label: 'Partnership' }, label: ['Partnership'] },
   AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
+  ChainIcon: { props: { label: 'Chain' }, label: ['Chain'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
@@ -1900,9 +1910,11 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.doesNotMatch(labelled + named, /<script/)
 })
 
-test('a signing Button draws a hidden key and is described, not named, by its signsLabel, after a description of its own', () => {
+test('a Button with badges draws them and their panel beside its button, described, not named, by what the press makes, after a description of its own', () => {
   const render = (props) =>
-    renderToString(h(ui.Button, { signs: true, ...props }, 'Record value'))
+    renderToString(
+      h(ui.Button, { badges: ['user-signature'], ...props }, 'Record value'),
+    )
   const html = render()
   const said =
     /<span id="([^"]+)" hidden="">Signs with your passkey<\/span>/.exec(
@@ -1911,19 +1923,49 @@ test('a signing Button draws a hidden key and is described, not named, by its si
   assert.ok(said, 'the description is a hidden span')
   assert.match(
     html,
-    /^<button type="button" class="mc-button mc-button-primary mc-button-signs"/,
+    /^<span class="mc-button-badged"><button type="button" class="mc-button mc-button-primary mc-button-marked mc-button-signs"/,
   )
   assert.ok(html.includes(`aria-describedby="${said}"`))
+  const button = /<button[\s\S]*?<\/button>/.exec(html)[0]
+  assert.doesNotMatch(
+    button,
+    /<svg|<a |mc-badge/,
+    'nothing in the button element',
+  )
   assert.match(
     html,
-    /Record value<svg[^>]* aria-hidden="true" class="mc-icon mc-button-key"/,
+    /<\/button><span class="mc-badge-strip" aria-hidden="true"><span class="mc-badge" data-badge="user-signature"><svg/,
   )
-  assert.doesNotMatch(html, /aria-label/)
-  const joined = render({ 'aria-describedby': 'hint', signsLabel: 'Signs it' })
+  assert.match(html, /class="mc-badge-panel"[\s\S]*User signature/)
+  assert.doesNotMatch(html, /<a |aria-label|tabindex/)
+  const joined = render({ 'aria-describedby': 'hint', badgesLabel: 'Signs it' })
   assert.match(joined, /aria-describedby="hint [^"]+"/)
   assert.match(joined, /hidden="">Signs it<\/span>/)
+  const all = render({
+    badges: ['user-signature', 'user-signature', 'org-signature', 'hash-chain'],
+    badgesHref: '/marks',
+    badgesLinkLabel: 'What these mean',
+    badgesLinkProps: { rel: 'help' },
+  })
+  assert.match(
+    all,
+    /Signs twice with your passkey\. An organization signs it\. Recorded in the hash chain/,
+  )
+  assert.equal(all.match(/class="mc-badge" data-badge/g).length, 4)
+  assert.match(all, /User signature<span class="mc-badge-count"> \(2\)<\/span>/)
+  assert.match(all, /Org signature[\s\S]*Hash chain/)
+  assert.match(
+    all,
+    /<a rel="help" class="mc-badge-link" href="\/marks">What these mean<\/a>/,
+  )
+  const chain = render({ badges: ['hash-chain'] })
+  assert.doesNotMatch(chain, /mc-button-signs/)
   const plain = renderToString(h(ui.Button, null, 'Save'))
-  assert.doesNotMatch(plain, /mc-button-signs|aria-describedby|<svg/)
+  assert.doesNotMatch(plain, /mc-button-badged|aria-describedby|<svg/)
+  assert.doesNotMatch(
+    renderToString(h(ui.Button, { badges: [] }, 'Save')),
+    /mc-button-badged/,
+  )
 })
 
 test('a KeyControl renders its pill, named by its state, with no script and its explanation closed', () => {
