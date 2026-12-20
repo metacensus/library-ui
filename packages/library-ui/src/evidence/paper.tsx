@@ -53,8 +53,13 @@ export function paperNamer(
   // A non-breaking space keeps the year from ending a line alone.
   const name = (year: string | undefined, author: string, mark = '') =>
     `${year ? year + mark : noYearLabel + (mark && '-' + mark)}\u00a0${author}`
+  // An id given twice keeps its first copy, so papers appended after a
+  // topic's never rename one of the topic's.
+  const first = new Map<string, PaperRefPaper>()
+  for (const paper of papers)
+    if (!first.has(paper.id)) first.set(paper.id, paper)
   const alike = new Map<string, [PaperRefPaper, ReturnType<typeof parts>][]>()
-  for (const paper of new Map(papers.map((p) => [p.id, p])).values()) {
+  for (const paper of first.values()) {
     const at = parts(paper, untitledLabel)
     const key = name(...at).toLowerCase()
     alike.set(key, [...(alike.get(key) ?? []), [paper, at]])

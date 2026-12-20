@@ -81,12 +81,22 @@ test('a paper with no year is lettered after n.d. and a hyphen', () => {
   ])
 })
 
-test('an id given twice is one paper, taking one letter', () => {
+test('an id given twice is one paper, taking one letter, and its first copy names it', () => {
   const a = paper({ id: 'a' })
   const b = paper({ id: 'b' })
   const name = paperNamer([a, a, b])
   assert.deepEqual([a, b].map(name).map(plain), ['2023a Smith', '2023b Smith'])
   assert.equal(plain(paperNamer([a, a])(a)), '2023 Smith')
+  const later = paper({
+    id: 'a',
+    published: '2019',
+    authors: [{ family: 'Chen', given: 'Wei', literal: '' }],
+  })
+  const kept = paperNamer([a, b, later])
+  assert.deepEqual([a, later].map(kept).map(plain), [
+    '2023a Smith',
+    '2023a Smith',
+  ])
 })
 
 test('a paper outside the set is named unlettered', () => {

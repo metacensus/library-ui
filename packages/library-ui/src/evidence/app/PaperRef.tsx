@@ -25,7 +25,8 @@ const LISTED = 3
 /** "Smith JA": the surname, then the given names' initials; a group's name in full. */
 function cited({ family, given, literal }: PaperRefPaper['authors'][number]) {
   if (!family) return literal || given
-  // A run of capitals is initials already, as PubMed gives them.
+  // A run of capitals is initials already, as PubMed gives them, so an
+  // all-caps given name of three letters or fewer, LI or ANN, reads as initials.
   const initials = given
     .split(/[\s.-]+/)
     .map((word) => (/^[A-Z]{1,3}$/.test(word) ? word : word.charAt(0)))
