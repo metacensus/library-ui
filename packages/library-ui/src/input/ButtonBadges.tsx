@@ -119,7 +119,7 @@ type BadgedProps = {
  *  returns after it, until focus moves to another element or out of the
  *  window and back, or the pointer comes back to the badges. A modal dialog
  *  the press opens takes focus without ending the press, and focus that
- *  leaves it for anywhere but the button ends it. */
+ *  lands anywhere but the button or that dialog ends it. */
 export function ButtonBadges({
   badges,
   compact,
@@ -186,6 +186,12 @@ export function ButtonBadges({
 
   useEffect(() => () => unwatch.current?.(), [])
 
+  /** The modal around a node, unless the button sits in it too. */
+  const otherModal = (node: Node | null) => {
+    const modal = node instanceof Element ? node.closest(':modal') : null
+    return modal && !modal.contains(root.current) ? modal : null
+  }
+
   const enter = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return
     pressed.current = false
@@ -223,19 +229,18 @@ export function ButtonBadges({
         const next = event.relatedTarget as Node | null
         if (root.current?.contains(next)) return
         // Focus the page takes from a busy button is still the press's, and so
-        // is focus a modal dialog takes from it, until focus lands outside
-        // both the button and the modal; focus that goes elsewhere, or leaves
-        // the window, ends it.
+        // is focus a modal dialog opened elsewhere takes from it, until focus
+        // lands outside both the button and that modal; focus that goes to
+        // another element, or leaves the window, ends it.
         const busy = root.current?.querySelector(
           ':scope > .mc-button:is(:disabled, [aria-busy="true"])',
         )
-        const modal = next instanceof Element && next.closest(':modal')
-        if ((next && !modal) || !busy || !document.hasFocus())
+        if ((next && !otherModal(next)) || !busy || !document.hasFocus())
           pressed.current = false
-        if (pressed.current && modal && !unwatch.current) {
+        if (pressed.current && !unwatch.current) {
           const settle = (e: FocusEvent) => {
             const to = e.target as Node
-            if (to instanceof Element && to.closest(':modal')) return
+            if (otherModal(to)) return
             if (!root.current?.contains(to)) pressed.current = false
             unwatch.current?.()
           }

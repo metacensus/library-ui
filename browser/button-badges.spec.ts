@@ -806,6 +806,65 @@ test('When the dialog a press opened closes to another element, a later Tab back
   await expect.poll(() => shown(page)).toBe(true)
 })
 
+test('In a Dialog around the button, focus moving to a sibling ends the press, so Shift+Tab back opens the panel', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Dialog,
+          { open: true, title: 'Layer', onClose: () => {} } as never,
+          h(
+            ui.Button,
+            {
+              badges: ['user-signature', 'hash-chain'],
+              onClick: (event: { currentTarget: HTMLButtonElement }) => {
+                const el = event.currentTarget
+                el.setAttribute('aria-busy', 'true')
+                setTimeout(() => el.removeAttribute('aria-busy'), 400)
+              },
+            },
+            'Register',
+          ),
+          h(ui.Button, { variant: 'secondary' }, 'Sibling'),
+        ),
+      ),
+    )
+  })
+  await button(page).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press(tab(browserName))
+  await expect(page.getByRole('button', { name: 'Sibling' })).toBeFocused()
+  await expect(button(page)).not.toHaveAttribute('aria-busy', 'true')
+  await page.keyboard.press(`Shift+${tab(browserName)}`)
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+})
+
+test('Focus that falls to the page during a busy spell and then lands on another element ends the press, so Tab back opens the panel', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await button(page).evaluate((el) => {
+    el.setAttribute('aria-busy', 'true')
+    ;(el as HTMLButtonElement).click()
+    ;(el as HTMLButtonElement).blur()
+  })
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await button(page).evaluate((el) => el.removeAttribute('aria-busy'))
+  await page.keyboard.press(tab(browserName))
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+})
+
 test('Space and a pointer press also close the panel, and focus or the pointer returning to the badges opens it again', async ({
   page,
   browserName,
