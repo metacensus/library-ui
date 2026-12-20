@@ -2422,6 +2422,11 @@
     font-weight: 600;
   }
 
+  /* PaperRef: the year in tabular figures, so a column of names lines up. */
+  .mc-paper-ref {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Dialog, focus mode: the native modal, centred by auto margins, which a
      margin reset would zero, at most 960 by 640. The top layer outranks any
      z-index, so `--mc-layer-focus` has nothing to order here. */
