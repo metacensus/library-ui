@@ -2,13 +2,13 @@
 import { paperNamer } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import { PAPERS, PaperOptions, PaperRefs } from '../evidence/PaperRefs.tsx'
+import { PaperOptions, PaperRefs, TOPIC } from '../evidence/PaperRefs.tsx'
 
 export const shows = ['PaperRef', 'PaperNames', 'paperNamer', 'usePaperName']
 export const rule =
   'PaperRef names a paper by year and first author and previews its details on hover, focus or a long press; inside something pressable, an option or a label, the name is text from usePaperName.'
 
-const name = paperNamer(Object.values(PAPERS))
+const name = paperNamer(TOPIC)
 ---
 
 <CataloguePage
@@ -44,7 +44,7 @@ const name = paperNamer(Object.values(PAPERS))
       </p>
     </Example>
     <Example id="namer" title="paperNamer, on the server">
-      <p>{Object.values(PAPERS).map(name).join(', ')}</p>
+      <p>{TOPIC.map(name).join(', ')}</p>
     </Example>
   </Fragment>
 </CataloguePage>

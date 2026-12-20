@@ -32,7 +32,7 @@ const anchored = (id: string, exact: string): Place => {
 }
 
 const evidence: Evidence = {
-  sources: [{ sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }],
+  sources: [{ sha256: sha, title: 'A paper', cite: '2026 Example' }],
   places: [
     anchored('a', 'the first words'),
     anchored('b', 'the second words'),
@@ -165,7 +165,7 @@ test('a hover shows the summary, two Excerpts and "and 1 more", and the descript
     'and 1 more',
   )
   await expect(preview(page).locator('figcaption').first()).toContainText(
-    'Example et al. 2026',
+    '2026 Example',
   )
   await expect(ref(page)).toHaveAccessibleDescription(/3 places.*3 places/)
   await page.mouse.move(1, 1)

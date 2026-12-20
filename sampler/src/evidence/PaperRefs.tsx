@@ -73,7 +73,7 @@ export const PAPERS = {
 } satisfies Record<string, PaperRefPaper>
 
 /** The topic's papers, in the order it added them. */
-const TOPIC = Object.values(PAPERS)
+export const TOPIC = Object.values(PAPERS)
 
 /** A PaperRef to each of `shown`, named among the topic's papers. */
 export function PaperRefs({ shown }: { shown: (keyof typeof PAPERS)[] }) {

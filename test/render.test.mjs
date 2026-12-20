@@ -1445,7 +1445,7 @@ const words = {
   prefix: 'about three times the ',
   suffix: ' in carriers',
 }
-const cite = { sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }
+const cite = { sha256: sha, title: 'A paper', cite: '2026 Example' }
 
 test('an Excerpt is a figure: the anchor quote framed by its context, then a caption with the badge, cite and page, then its children', () => {
   const html = renderToString(
@@ -1464,7 +1464,7 @@ test('an Excerpt is a figure: the anchor quote framed by its context, then a cap
   assert.deepEqual(badgesIn(caption), ['positive: Exact'])
   assert.equal(
     text(caption.replace(/<svg.*?<\/svg>/, '')),
-    'ExactExample et al. 2026p. 2',
+    'Exact2026 Examplep. 2',
   )
   assert.match(
     html,
@@ -1488,7 +1488,7 @@ test('an Excerpt falls back from the quote to what a region shows, to the page a
   assert.match(nothing, /Nothing in this paper matches/)
   assert.deepEqual(badgesIn(nothing), ['problem: Not found'])
   assert.match(text(nothing), /no page/)
-  assert.doesNotMatch(nothing, /Example et al/)
+  assert.doesNotMatch(nothing, /2026 Example/)
   // The quote wins over a description, and a given resolution over the derived one.
   const both = excerpt(quoted([quad, words], { describes: 'Figure 1' }), {
     resolution: 'approximate',

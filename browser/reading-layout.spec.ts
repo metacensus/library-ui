@@ -59,9 +59,9 @@ const at = (id: string, file: typeof one, target: number): Place => ({
 // second place was anchored on, though the app says both are exact.
 const evidence: Evidence = {
   sources: [
-    source(one, 'Edition one', 'One 2026'),
-    source(hyphens, 'Hyphens', 'Hyphens 2026'),
-    source(two, 'Edition two', 'Two 2026'),
+    source(one, 'Edition one', '2026 One'),
+    source(hyphens, 'Hyphens', '2026 Hyphens'),
+    source(two, 'Edition two', '2026 Two'),
   ],
   places: [
     at('a1', one, 0),
@@ -510,7 +510,7 @@ test.describe('in Review desk', () => {
     await page.getByRole('button', { name: 'Note 1', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Note 1' })
     await expect(dialog).toContainText(
-      /Example et al\. 2026 enrolled 1,284 or 1,248 participants/,
+      /2026 Example enrolled 1,284 or 1,248 participants/,
     )
     await expect(
       dialog.getByRole('button', { name: 'Open the paper here' }).first(),

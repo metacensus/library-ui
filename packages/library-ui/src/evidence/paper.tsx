@@ -10,7 +10,7 @@ export type PaperRefPaper = {
   authors: readonly { family: string; given: string; literal: string }[]
   title?: string
   journal?: string
-  /** `scheme` as DataCite names it, any case: DOI, PMID, PMCID, arXiv, ISBN, Handle. */
+  /** `scheme` as DataCite names it, in any case. */
   identifiers?: readonly { scheme: string; value: string }[]
 }
 
@@ -25,7 +25,6 @@ export type PaperNameWords = {
  *  "2019 Dec-2020 Jan" 2019. */
 const YEAR = /(?<!\d)\d{4}(?!\d)/
 
-/** The unlettered parts of a paper's name: its year, or none, and who wrote it. */
 function parts(
   paper: PaperRefPaper,
   untitledLabel: string,

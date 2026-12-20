@@ -32,7 +32,7 @@ function reviewEvidence(): Evidence {
       {
         sha256: second.sha256,
         title: second.title,
-        cite: 'Second et al. 2025',
+        cite: '2025 Second',
         pdf: { url: `/papers/${second.file}`, sha256: second.sha256 },
       },
     ],

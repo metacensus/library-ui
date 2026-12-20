@@ -16,7 +16,7 @@ const held = 't-1'
 const signedOff = 't-4'
 const published = 't-5'
 
-const claim = /Example et al\. 2026 enrolled 1,284 or 1,248 participants/
+const claim = /2026 Example enrolled 1,284 or 1,248 participants/
 const cannot = (page: Page) =>
   page.getByRole('note').filter({ hasText: 'This report cannot be published' })
 const card = (page: Page, text: string | RegExp) =>
@@ -40,7 +40,7 @@ test.describe('the report', () => {
     const note = cannot(page)
     await expect(note).toContainText('A disagreement is unresolved')
     await expect(
-      note.getByRole('link', { name: 'Participants in Example et al. 2026' }),
+      note.getByRole('link', { name: 'Participants in 2026 Example' }),
     ).toBeVisible()
     await expect(note).toContainText('1,284 or 1,248')
     await expect(page.getByRole('button', { name: /^Publish/ })).toHaveCount(0)
@@ -74,7 +74,7 @@ test.describe('the report', () => {
   }) => {
     await page.goto(`/app/#/topics/${held}/report`)
     await expect(screen(page, 'report')).toContainText(
-      'Example et al. 2026 enrolled 1,284 or 1,248 participants',
+      '2026 Example enrolled 1,284 or 1,248 participants',
     )
     await page.getByRole('button', { name: 'Note 1', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Note 1' })
@@ -125,7 +125,7 @@ test.describe('the report', () => {
   }) => {
     await page.goto(`/app/#/topics/${signedOff}/report`)
     await cannot(page)
-      .getByRole('link', { name: 'Participants in Example et al. 2008' })
+      .getByRole('link', { name: 'Participants in 2008 Example' })
       .click()
     const keep = page.getByRole('group', { name: 'Keep for Participants' })
     await keep.getByText('Keep the first').click()

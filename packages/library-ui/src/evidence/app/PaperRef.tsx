@@ -34,7 +34,7 @@ function cited({ family, given, literal }: PaperRefPaper['authors'][number]) {
   return initials ? `${family} ${initials}` : family
 }
 
-/** A paper named by year and first author, linking to `href`; hover, focus or a long press previews its title, authors, journal and date, and identifiers. */
+/** A paper's name as a link, its details previewed on hover, focus or a long press. */
 export function PaperRef({
   paper,
   href,
@@ -46,7 +46,7 @@ export function PaperRef({
   paper: PaperRefPaper
   href: string
   linkProps?: LinkProps
-  /** Shown in the preview, as EntityRef shows it. */
+  /** As EntityRef's `status`. */
   status?: { tone: Tone; label: string }
 }) {
   const name = usePaperName()(paper)
