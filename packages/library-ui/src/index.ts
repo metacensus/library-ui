@@ -170,6 +170,14 @@ export { Excerpt } from './evidence/Excerpt.js'
 export { MatchBadge } from './evidence/MatchBadge.js'
 export { Backlinks } from './evidence/app/Backlinks.js'
 export { SourceRef } from './evidence/app/SourceRef.js'
+export { PaperRef, type PaperRefWords } from './evidence/app/PaperRef.js'
+export {
+  PaperNames,
+  paperNamer,
+  usePaperName,
+  type PaperNameWords,
+  type PaperRefPaper,
+} from './evidence/paper.js'
 export {
   resolutionOf,
   type Evidence,

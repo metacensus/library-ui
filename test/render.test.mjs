@@ -312,6 +312,7 @@ const STATIC = {
     text: ['It failed', 'Try again'],
   },
   Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  PaperNames: { props: { papers: [], children: 'Named' }, text: ['Named'] },
   SteadyText: { props: { children: 'Week' }, text: ['Week'] },
   Field: {
     props: { error: 'Required', children: h(ui.Label, null, 'Name') },
@@ -2142,6 +2143,26 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
     plain,
     /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
   )
+})
+
+test('a PaperRef renders, with no script, a link named by its kind and its lettered name', () => {
+  const paper = (id) => ({
+    id,
+    published: '2023 Mar 4',
+    authors: [{ family: 'Smith', given: 'Jane A', literal: '' }],
+    title: 'Sleep duration and next-day recall',
+  })
+  const html = renderToString(
+    h(
+      ui.PaperNames,
+      { papers: [paper('a'), paper('b')] },
+      h(ui.PaperRef, { paper: paper('a'), href: '/papers/a' }),
+    ),
+  )
+  const link = /<a [^>]*>/.exec(html)?.[0] ?? ''
+  assert.ok(link.includes('href="/papers/a"'))
+  assert.equal(text(html), 'Paper: 2023a\u00a0Smith')
+  assert.doesNotMatch(html, /role="dialog"|<script/)
 })
 
 const note = 'Responses are weighted to the census of that year, by region.'
