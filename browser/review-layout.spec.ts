@@ -59,9 +59,9 @@ const at = (id: string, file: typeof one, target: number): Place => ({
 // second place was anchored on, though the app says both are exact.
 const evidence: Evidence = {
   sources: [
-    source(one, 'Edition one', 'One 2026'),
-    source(hyphens, 'Hyphens', 'Hyphens 2026'),
-    source(two, 'Edition two', 'Two 2026'),
+    source(one, 'Edition one', '2026 One'),
+    source(hyphens, 'Hyphens', '2026 Hyphens'),
+    source(two, 'Edition two', '2026 Two'),
   ],
   places: [
     at('a1', one, 0),
@@ -342,7 +342,7 @@ test('opening a subject marks its places in the paper of its first, the current 
   )
   const excerpt = strip(page).locator('figure.mc-excerpt')
   await expect(excerpt.locator('q')).toHaveText('final')
-  await expect(excerpt).toContainText('One 2026')
+  await expect(excerpt).toContainText('2026 One')
   const also = strip(page).getByRole('list', { name: 'Also cited by' })
   await expect(also.getByRole('listitem')).toHaveCount(1)
   await expect(also).toContainText('A claim that cites the first place')
@@ -547,7 +547,7 @@ test('a source with no pdf shows words in place of the paper', async ({
 })
 
 const alone = (title: string): Evidence => ({
-  sources: [source(one, title, 'Paper 2026')],
+  sources: [source(one, title, '2026 Paper')],
   places: [],
   subjects: [],
   links: [],

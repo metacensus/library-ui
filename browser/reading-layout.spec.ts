@@ -59,9 +59,9 @@ const at = (id: string, file: typeof one, target: number): Place => ({
 // second place was anchored on, though the app says both are exact.
 const evidence: Evidence = {
   sources: [
-    source(one, 'Edition one', 'One 2026'),
-    source(hyphens, 'Hyphens', 'Hyphens 2026'),
-    source(two, 'Edition two', 'Two 2026'),
+    source(one, 'Edition one', '2026 One'),
+    source(hyphens, 'Hyphens', '2026 Hyphens'),
+    source(two, 'Edition two', '2026 Two'),
   ],
   places: [
     at('a1', one, 0),

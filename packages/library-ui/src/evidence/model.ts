@@ -9,7 +9,7 @@ import type { Landing, PdfSource } from './pdf/source.js'
 export type Source = {
   sha256: string
   title: string
-  /** The short in-text form, as `paperNamer` names a paper: '2026 Example'. */
+  /** The short in-text form, as `paperNamer` gives it, '2026 Example': a consumer takes it from the namer, its letter and non-breaking space included. */
   cite: string
   /** Where a layout reads it; absent, no paper opens. */
   pdf?: PdfSource

@@ -43,7 +43,7 @@ export type Paper = {
   id: string
   topic: Topic['id']
   title: string
-  /** The short in-text form: '2026 Example'. */
+  /** As `Source.cite`. */
   cite: string
   year: number
   /** Its PDF under the sampler's /papers/ or /evidence/; absent, it has none. */

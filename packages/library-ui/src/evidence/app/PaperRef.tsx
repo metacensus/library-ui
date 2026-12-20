@@ -46,6 +46,7 @@ export function PaperRef({
   paper: PaperRefPaper
   href: string
   linkProps?: LinkProps
+  /** As EntityRef's `status`. */
   status?: { tone: Tone; label: string }
 }) {
   const name = usePaperName()(paper)

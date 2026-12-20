@@ -156,9 +156,9 @@ test.describe('Summary', () => {
   }) => {
     await open(page, 't-1', 'summary')
     const papers = screen(page, 'summary')
-      .getByRole('definition')
-      .filter({ hasText: /\d{4} \S+:/ })
-      .first()
+      .getByRole('term')
+      .filter({ hasText: 'Participants' })
+      .locator('xpath=following-sibling::dd')
       .getByRole('listitem')
     await expect(papers).toHaveCount(4)
     await expect(papers.filter({ hasText: 'In dispute' })).toHaveCount(1)
