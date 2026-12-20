@@ -117,7 +117,9 @@ type BadgedProps = {
  *  closes the panel so that it never covers what the press shows, and it
  *  stays closed through the button's busy spell and the focus the page
  *  returns after it, until focus moves to another element or out of the
- *  window and back, or the pointer comes back to the badges. */
+ *  window and back, or the pointer comes back to the badges. A modal dialog
+ *  the press opens takes focus without ending the press, and focus that
+ *  lands anywhere but the button or that dialog ends it. */
 export function ButtonBadges({
   badges,
   compact,
@@ -130,6 +132,7 @@ export function ButtonBadges({
   const root = useRef<HTMLSpanElement>(null)
   const touch = useRef(false)
   const pressed = useRef(false)
+  const unwatch = useRef<() => void>(undefined)
   const [tapped, setTapped] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -181,6 +184,14 @@ export function ButtonBadges({
     }
   }, [hovered, tapped, focused])
 
+  useEffect(() => () => unwatch.current?.(), [])
+
+  /** The modal around a node, unless the button sits in it too. */
+  const otherModal = (node: Node | null) => {
+    const modal = node instanceof Element ? node.closest(':modal') : null
+    return modal && !modal.contains(root.current) ? modal : null
+  }
+
   const enter = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return
     pressed.current = false
@@ -217,12 +228,28 @@ export function ButtonBadges({
       onBlur={(event) => {
         const next = event.relatedTarget as Node | null
         if (root.current?.contains(next)) return
-        // Focus the page takes from a busy button is still the press's; focus
-        // that goes elsewhere, or leaves the window, ends it.
+        // Focus the page takes from a busy button is still the press's, and so
+        // is focus a modal dialog opened elsewhere takes from it, until focus
+        // lands outside both the button and that modal; focus that goes to
+        // another element, or leaves the window, ends it.
         const busy = root.current?.querySelector(
           ':scope > .mc-button:is(:disabled, [aria-busy="true"])',
         )
-        if (next || !busy || !document.hasFocus()) pressed.current = false
+        if ((next && !otherModal(next)) || !busy || !document.hasFocus())
+          pressed.current = false
+        if (pressed.current && !unwatch.current) {
+          const settle = (e: FocusEvent) => {
+            const to = e.target as Node
+            if (otherModal(to)) return
+            if (!root.current?.contains(to)) pressed.current = false
+            unwatch.current?.()
+          }
+          document.addEventListener('focusin', settle)
+          unwatch.current = () => {
+            document.removeEventListener('focusin', settle)
+            unwatch.current = undefined
+          }
+        }
         delete root.current?.dataset.focused
         setFocused(false)
       }}
