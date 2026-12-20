@@ -6,7 +6,7 @@ const sha = 'f'.repeat(64)
 
 // Links list the sentence first, so link order is not subject order.
 const evidence: Evidence = {
-  sources: [{ sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }],
+  sources: [{ sha256: sha, title: 'A paper', cite: '2026 Example' }],
   places: [
     { id: 'shared', source: sha, page: 1, quote: 'the shared words' },
     { id: 'alone', source: sha, page: 2, quote: 'the lone words' },

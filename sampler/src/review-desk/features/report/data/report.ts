@@ -98,7 +98,7 @@ export type Claim = {
 export type Dispute = {
   id: string
   paper: Paper['id']
-  /** 'Participants in Example et al. 2026'. */
+  /** 'Participants in 2026 Example'. */
   name: string
   /** The two values read, '1,284 or 1,248'. */
   reads: string

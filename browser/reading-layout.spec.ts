@@ -510,7 +510,7 @@ test.describe('in Review desk', () => {
     await page.getByRole('button', { name: 'Note 1', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Note 1' })
     await expect(dialog).toContainText(
-      /Example et al\. 2026 enrolled 1,284 or 1,248 participants/,
+      /2026 Example enrolled 1,284 or 1,248 participants/,
     )
     await expect(
       dialog.getByRole('button', { name: 'Open the paper here' }).first(),

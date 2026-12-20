@@ -60,7 +60,7 @@ const reopened = async (
 ) => {
   await open(page, path, id)
   await page.evaluate((source) => {
-    const key = 'review-desk:records:v3'
+    const key = 'review-desk:records:v4'
     const db = JSON.parse(sessionStorage.getItem(key)!)
     ;(0, eval)(source)(db)
     sessionStorage.setItem(key, JSON.stringify(db))
@@ -93,7 +93,7 @@ test.describe('Summary', () => {
     await expect(held).toContainText('Publishing waits on 1 unresolved')
     await expect(
       held.getByRole('link', {
-        name: 'Participants in Example et al. 2026',
+        name: 'Participants in 2026 Example',
         exact: true,
       }),
     ).toHaveAttribute('href', /#\/topics\/t-1\/papers\/pa-1$/)
@@ -157,7 +157,7 @@ test.describe('Summary', () => {
     await open(page, 't-1', 'summary')
     const papers = screen(page, 'summary')
       .getByRole('definition')
-      .filter({ hasText: /et al\. \d{4}:/ })
+      .filter({ hasText: /\d{4} \S+:/ })
       .first()
       .getByRole('listitem')
     await expect(papers).toHaveCount(4)
@@ -392,13 +392,13 @@ test.describe('Evidence', () => {
     await expect(marks).toHaveCount(4)
     await expect(plot).toContainText('No effect')
     await expect(marks.first()).toHaveAccessibleName(
-      'Example et al. 2026: odds ratio 2.9, 95% CI 1.9 to 4.4',
+      '2026 Example: odds ratio 2.9, 95% CI 1.9 to 4.4',
     )
 
     await screen(page, 'evidence').getByText('Show the data as a table').click()
     await expect(
       screen(page, 'evidence').getByRole('row', {
-        name: 'Example et al. 2026 2.9 1.9 to 4.4',
+        name: '2026 Example 2.9 1.9 to 4.4',
       }),
     ).toBeVisible()
     await expectAccessible(page)
@@ -460,7 +460,7 @@ test.describe('Evidence', () => {
       name: 'What each paper has read',
     })
     const papers = tree.locator('[aria-level="1"]')
-    await expect(papers.first()).toHaveAccessibleName(/^Example et al\. 2026: /)
+    await expect(papers.first()).toHaveAccessibleName(/^2026 Example: /)
     for (const name of await papers.allTextContents()) {
       expect(name).toMatch(/: (every field read|\d+ fields? not read)$/)
     }

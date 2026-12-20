@@ -173,7 +173,7 @@ export function generate(): Db {
         id: `pa-${db.papers.length + 1}`,
         topic: topic.id,
         title: `${pick(DESIGNS)} of ${intervention.toLowerCase()} ${pick(SETTINGS)}`,
-        cite: `${pick(FAMILY)} et al. ${year}`,
+        cite: `${year} ${pick(FAMILY)}`,
         year,
       }
       if (i < 3) {
@@ -187,7 +187,7 @@ export function generate(): Db {
       Object.assign(papers[0]!, {
         title:
           'Genotype-guided fluoropyrimidine dosing and severe toxicity in DPYD variant carriers: a retrospective cohort',
-        cite: 'Example et al. 2026',
+        cite: '2026 Example',
         year: 2026,
         file: EVIDENCE,
         pages: EVIDENCE_PAGES,

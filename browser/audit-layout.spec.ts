@@ -668,7 +668,7 @@ test.describe('in Review desk', () => {
   test('a claim shows in the paper beside its card', async ({ page }) => {
     await page.goto('/app/#/topics/t-1/audit')
     await expect(screen(page, 'audit')).toBeVisible()
-    const claim = /Example et al\. 2026 enrolled 1,284 or 1,248 participants/
+    const claim = /2026 Example enrolled 1,284 or 1,248 participants/
     const showing = page
       .getByRole('listitem')
       .filter({ hasText: claim })

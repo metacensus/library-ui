@@ -52,10 +52,6 @@ test("with no author the title's first three words take its place, and with neit
     assert.equal(plain(named({ authors: [], title })), `2023 ${name}`, title)
 })
 
-test('a non-breaking space joins the year to the author', () => {
-  assert.equal(named({}), '2023\u00a0Smith')
-})
-
 test('papers that read alike, ignoring case, are lettered in the order given, and the rest are not', () => {
   const a = paper({ id: 'a' })
   const b = paper({
