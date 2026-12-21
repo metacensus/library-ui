@@ -862,13 +862,13 @@
   .mc-badge-strip > .mc-badge + .mc-badge {
     margin-inline-start: calc(-1 * var(--mc-badge-overlap));
   }
-  .mc-button-badged:has(> .mc-button-inverse) .mc-badge-strip .mc-badge {
+  .mc-button-badged:has(> .mc-button-inverse) > .mc-badge-strip .mc-badge {
     --mc-badge-ground: var(--mc-ink-on-fill);
     border-color: var(--mc-action);
     color: var(--mc-action);
   }
   .mc-button-badged:has(> .mc-button:is(:disabled, [aria-disabled='true']))
-    .mc-badge-strip {
+    > .mc-badge-strip {
     opacity: 0.5;
   }
   /* The panel names every badge and holds back until asked for: laid out but
@@ -2144,7 +2144,7 @@
   }
   .mc-protection-mark > .mc-badge-strip {
     position: static;
-    cursor: auto;
+    cursor: inherit;
   }
   @media (forced-colors: active) {
     .mc-protection-mark {
