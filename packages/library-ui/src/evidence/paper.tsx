@@ -16,7 +16,6 @@ export type PublicationDate = {
 export type PaperRefPaper = {
   /** One id, one paper. */
   id: string
-  /** As the provider dates it. */
   published?: PublicationDate
   /** In the provider's order; the first with any name leads. */
   authors: readonly { family: string; given: string; literal: string }[]
@@ -40,7 +39,10 @@ const LEADING_YEAR = /^\d{4}(?!\d)/
 export function publicationYear(
   date: PublicationDate | undefined,
 ): string | undefined {
-  return date?.year || LEADING_YEAR.exec(date?.medlineDate?.trim() ?? '')?.[0]
+  return (
+    date?.year?.trim() ||
+    LEADING_YEAR.exec(date?.medlineDate?.trim() ?? '')?.[0]
+  )
 }
 
 /** The date's parts as PubMed prints them, "2021 Mar 4" or "2020 Spring",
@@ -49,6 +51,7 @@ export function publicationDateText(
   date: PublicationDate | undefined,
 ): string | undefined {
   const printed = [date?.year, date?.season, date?.month, date?.day]
+    .map((part) => part?.trim())
     .filter(Boolean)
     .join(' ')
   return printed || date?.medlineDate?.trim() || undefined
