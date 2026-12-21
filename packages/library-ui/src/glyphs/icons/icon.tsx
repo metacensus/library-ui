@@ -1,4 +1,4 @@
-import { Fragment, useId, type ReactElement, type SVGProps } from 'react'
+import { Fragment, type ReactElement, type SVGProps } from 'react'
 import { cn } from '../../ground/cn.js'
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
@@ -6,21 +6,13 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
   label?: string
 }
 
-type Paths = readonly (string | ReactElement)[]
-
-/** `source` credits the drawing, in the format the README's Icons section gives.
- *  `base` is a class the icon always carries, for a rule of the icon's own.
- *  A drawing that refers to its own parts, a clip path, is a function of an id
- *  its icon makes unique on the page. */
+/** `source` credits the drawing, in the format the README's Icons section gives. */
 export function icon(
   name: string,
   source: string,
-  drawing: Paths | ((id: string) => Paths),
-  base?: string,
+  paths: readonly (string | ReactElement)[],
 ) {
   function Icon({ label, className, ...props }: IconProps) {
-    const id = useId().replace(/\W/g, '')
-    const paths = typeof drawing === 'function' ? drawing(id) : drawing
     return (
       <svg
         viewBox="0 0 24 24"
@@ -33,7 +25,7 @@ export function icon(
         {...(label
           ? { role: 'img', 'aria-label': label }
           : { 'aria-hidden': true })}
-        className={cn('mc-icon', base, className)}
+        className={cn('mc-icon', className)}
       >
         {paths.map((d, i) =>
           typeof d === 'string' ? (

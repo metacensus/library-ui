@@ -984,7 +984,7 @@ test('a busy blur while the window has lost focus ends the press, so Tab back to
   await expect.poll(() => shown(page)).toBe(true)
 })
 
-test("an organization's keys cut their gaps in the badge's own ground, on a primary button and on an inverse one", async ({
+test("an organization's keys cut their gaps in the badge's own ground, on a primary button and on an inverse one, in light, dark and forced colours", async ({
   page,
 }) => {
   await page.evaluate(() => {
@@ -1007,30 +1007,35 @@ test("an organization's keys cut their gaps in the badge's own ground, on a prim
       ),
     )
   })
-  for (const [scheme, id] of [
-    ['light', 'primary'],
-    ['light', 'inverse'],
-    ['dark', 'primary'],
-    ['dark', 'inverse'],
+  for (const [emulation, id] of [
+    [{ colorScheme: 'light' }, 'primary'],
+    [{ colorScheme: 'light' }, 'inverse'],
+    [{ colorScheme: 'dark' }, 'primary'],
+    [{ colorScheme: 'dark' }, 'inverse'],
+    [{ forcedColors: 'active' }, 'primary'],
+    [{ forcedColors: 'active' }, 'inverse'],
   ] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
+    await page.emulateMedia(emulation)
     const badge = page
       .locator(`#${id}`)
       .locator('xpath=..')
       .locator('.mc-badge-strip .mc-badge')
-    const [ground, gaps, filled] = await badge.evaluate((el) => {
-      const ground = getComputedStyle(el).backgroundColor
-      return [
-        ground,
-        [...el.querySelectorAll('.mc-keys-gap')].map(
-          (p) => getComputedStyle(p).stroke,
-        ),
-        [...el.querySelectorAll('.mc-keys-ground')].map(
-          (p) => getComputedStyle(p).fill,
-        ),
-      ] as const
-    })
-    expect(gaps.length).toBeGreaterThan(0)
-    for (const colour of [...gaps, ...filled]) expect(colour).toBe(ground)
+    // Every gap's colour less the badge's own: empty when each is its ground.
+    await expect
+      .poll(() =>
+        badge.evaluate((el) => {
+          const ground = getComputedStyle(el).backgroundColor
+          const gaps = [
+            ...[...el.querySelectorAll('.mc-keys-gap')].map(
+              (p) => getComputedStyle(p).stroke,
+            ),
+            ...[...el.querySelectorAll('.mc-keys-ground')].map(
+              (p) => getComputedStyle(p).fill,
+            ),
+          ]
+          return gaps.length > 0 ? gaps.filter((c) => c !== ground) : ['none']
+        }),
+      )
+      .toEqual([])
   }
 })

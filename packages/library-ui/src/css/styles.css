@@ -844,21 +844,19 @@
      leave gaps in the ground where the ring and each key cut what lies under
      them. */
   .mc-keys {
+    --mc-keys-ground: var(--mc-badge-ground, var(--mc-ground));
     overflow: visible;
   }
   .mc-keys-gap {
     fill: none;
-    stroke: var(--mc-badge-ground, var(--mc-ground));
+    stroke: var(--mc-keys-ground);
   }
   .mc-keys-ground {
-    fill: var(--mc-badge-ground, var(--mc-ground));
+    fill: var(--mc-keys-ground);
   }
   @media (forced-colors: active) {
-    .mc-keys-gap {
-      stroke: Canvas;
-    }
-    .mc-keys-ground {
-      fill: Canvas;
+    .mc-keys {
+      --mc-keys-ground: Canvas;
     }
   }
   .mc-badge-strip > .mc-badge + .mc-badge {
