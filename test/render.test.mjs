@@ -2232,7 +2232,7 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
 test('a PaperRef renders, with no script, a link named by its kind and its lettered name', () => {
   const paper = (id) => ({
     id,
-    published: '2023 Mar 4',
+    published: { year: '2023', month: 'Mar', day: '4' },
     authors: [{ family: 'Smith', given: 'Jane A', literal: '' }],
     title: 'Sleep duration and next-day recall',
   })

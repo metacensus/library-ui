@@ -181,8 +181,11 @@ export { PaperRef, type PaperRefWords } from './evidence/app/PaperRef.js'
 export {
   PaperNames,
   paperNamer,
+  publicationDateText,
+  publicationYear,
   usePaperName,
   type PaperNameWords,
+  type PublicationDate,
   type PaperRefPaper,
 } from './evidence/paper.js'
 export {

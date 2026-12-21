@@ -1,11 +1,22 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
+/** A date as the provider prints it, in parts; the contract's PublicationDate assigns to it. Each part is empty or absent when the provider gives none. */
+export type PublicationDate = {
+  year?: string
+  /** As printed: "Mar". */
+  month?: string
+  day?: string
+  /** In the month's place: "Spring". */
+  season?: string
+  /** The provider's own text, for a date its parts cannot hold: "2019 Dec-2020 Jan". */
+  medlineDate?: string
+}
+
 /** A paper as PaperRef reads it; the contract's Publication assigns to it. */
 export type PaperRefPaper = {
   /** One id, one paper. */
   id: string
-  /** As the provider dates it: "2021 Mar 4", "Spring 2020". */
-  published: string
+  published?: PublicationDate
   /** In the provider's order; the first with any name leads. */
   authors: readonly { family: string; given: string; literal: string }[]
   title?: string
@@ -21,15 +32,36 @@ export type PaperNameWords = {
   untitledLabel?: string
 }
 
-/** The year is the first run of exactly four digits: "Spring 2020" is 2020,
- *  "2019 Dec-2020 Jan" 2019. */
-const YEAR = /(?<!\d)\d{4}(?!\d)/
+const LEADING_YEAR = /^\d{4}(?!\d)/
+
+/** The date's `year`, else the four digits `medlineDate` opens with
+ *  ("2019 Dec-2020 Jan" is 2019), else undefined. */
+export function publicationYear(
+  date: PublicationDate | undefined,
+): string | undefined {
+  return (
+    date?.year?.trim() ||
+    LEADING_YEAR.exec(date?.medlineDate?.trim() ?? '')?.[0]
+  )
+}
+
+/** The date's parts as PubMed prints them, "2021 Mar 4" or "2020 Spring",
+ *  else its `medlineDate`, else undefined. */
+export function publicationDateText(
+  date: PublicationDate | undefined,
+): string | undefined {
+  const printed = [date?.year, date?.season, date?.month, date?.day]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(' ')
+  return printed || date?.medlineDate?.trim() || undefined
+}
 
 function parts(
   paper: PaperRefPaper,
   untitledLabel: string,
 ): [year: string | undefined, author: string] {
-  const year = YEAR.exec(paper.published)?.[0]
+  const year = publicationYear(paper.published)
   const lead = paper.authors.find((a) => a.family || a.literal || a.given)
   if (lead) return [year, lead.family || lead.literal || lead.given]
   // With no author, the title's first words take the author's place, as APA

@@ -1,31 +1,75 @@
 // paperNamer's names, run against the built package.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { paperNamer } from '@metacensus/library-ui'
+import {
+  paperNamer,
+  publicationDateText,
+  publicationYear,
+} from '@metacensus/library-ui'
 
 const person = { family: 'Smith', given: 'Jane A', literal: '' }
 const paper = (rest) => ({
   id: rest.id ?? 'p',
-  published: '2023 Mar 4',
+  published: { year: '2023', month: 'Mar', day: '4' },
   authors: [person],
   ...rest,
 })
 const named = (rest, words) => paperNamer([], words)(paper(rest))
 const plain = (name) => name.replace('\u00a0', ' ')
 
-test('the year is the first run of exactly four digits in published, else n.d.', () => {
+test('the year is the published year, else the four digits a medlineDate opens with, else n.d.', () => {
   for (const [published, year] of [
-    ['2021 Mar 4', '2021'],
-    ['2021', '2021'],
-    ['2021-03', '2021'],
-    ['2021-03-04', '2021'],
-    ['Spring 2020', '2020'],
-    ['2019 Dec-2020 Jan', '2019'],
-    ['', 'n.d.'],
-    ['Mar 4', 'n.d.'],
-    ['12345 2018', '2018'],
+    [{ year: '2021', month: 'Mar', day: '4' }, '2021'],
+    [{ year: '2020', season: 'Spring' }, '2020'],
+    [{ year: '2021', medlineDate: '2019 Dec-2020 Jan' }, '2021'],
+    [{ medlineDate: '2019 Dec-2020 Jan' }, '2019'],
+    [{ medlineDate: '2019 Spring' }, '2019'],
+    [{ medlineDate: 'Spring 2020' }, 'n.d.'],
+    [{ medlineDate: '12345 2018' }, 'n.d.'],
+    [{ month: 'Mar', day: '4' }, 'n.d.'],
+    [{}, 'n.d.'],
+    [undefined, 'n.d.'],
   ])
-    assert.equal(named({ published }), `${year}\u00a0Smith`, published)
+    assert.equal(
+      named({ published }),
+      `${year}\u00a0Smith`,
+      JSON.stringify(published),
+    )
+})
+
+test('publicationYear is the year, else the leading four digits of medlineDate, else nothing', () => {
+  for (const [date, year] of [
+    [{ year: '2021' }, '2021'],
+    [{ year: '2021', medlineDate: '2019 Dec-2020 Jan' }, '2021'],
+    [{ medlineDate: '2019 Dec-2020 Jan' }, '2019'],
+    [{ year: ' ', medlineDate: '2019 Dec-2020 Jan' }, '2019'],
+    [{ medlineDate: ' 2018 Fall' }, '2018'],
+    [{ medlineDate: 'Spring 2020' }, undefined],
+    [{ medlineDate: '12345' }, undefined],
+    [{ season: 'Spring' }, undefined],
+    [{}, undefined],
+    [undefined, undefined],
+  ])
+    assert.equal(publicationYear(date), year, JSON.stringify(date))
+})
+
+test('publicationDateText prints the parts in PubMed order, else the medlineDate, else nothing', () => {
+  for (const [date, text] of [
+    [{ year: '2021', month: 'Mar', day: '4' }, '2021 Mar 4'],
+    [{ year: '2020', season: 'Spring' }, '2020 Spring'],
+    [{ year: '2021', month: 'Jun' }, '2021 Jun'],
+    [{ year: '2021' }, '2021'],
+    [{ month: 'Mar', day: '4' }, 'Mar 4'],
+    [{ year: '2021', medlineDate: '2019 Dec-2020 Jan' }, '2021'],
+    [{ medlineDate: '2019 Dec-2020 Jan' }, '2019 Dec-2020 Jan'],
+    [{ year: '', medlineDate: '2019 Dec-2020 Jan' }, '2019 Dec-2020 Jan'],
+    [{ year: ' ', medlineDate: '2019 Dec-2020 Jan' }, '2019 Dec-2020 Jan'],
+    [{ year: ' 2021 ', month: ' Mar ' }, '2021 Mar'],
+    [{ medlineDate: ' ' }, undefined],
+    [{}, undefined],
+    [undefined, undefined],
+  ])
+    assert.equal(publicationDateText(date), text, JSON.stringify(date))
 })
 
 test('the author is the first with any name: a person by family, a group by its literal in full, else the given name', () => {
@@ -58,7 +102,7 @@ test('papers that read alike, ignoring case, are lettered in the order given, an
     id: 'b',
     authors: [{ family: 'SMITH', given: 'W', literal: '' }],
   })
-  const c = paper({ id: 'c', published: '2021' })
+  const c = paper({ id: 'c', published: { year: '2021' } })
   const name = paperNamer([b, c, a])
   assert.deepEqual([a, b, c].map(name).map(plain), [
     '2023b Smith',
@@ -68,8 +112,8 @@ test('papers that read alike, ignoring case, are lettered in the order given, an
 })
 
 test('a paper with no year is lettered after n.d. and a hyphen', () => {
-  const a = paper({ id: 'a', published: '' })
-  const b = paper({ id: 'b', published: 'Spring' })
+  const a = paper({ id: 'a', published: {} })
+  const b = paper({ id: 'b', published: { season: 'Spring' } })
   const name = paperNamer([a, b])
   assert.deepEqual([a, b].map(name).map(plain), [
     'n.d.-a Smith',
@@ -85,7 +129,7 @@ test('an id given twice is one paper, taking one letter, and its first copy name
   assert.equal(plain(paperNamer([a, a])(a)), '2023 Smith')
   const later = paper({
     id: 'a',
-    published: '2019',
+    published: { year: '2019' },
     authors: [{ family: 'Chen', given: 'Wei', literal: '' }],
   })
   const kept = paperNamer([a, b, later])
@@ -113,10 +157,10 @@ test('past z the letters run on as aa, ab', () => {
 test('noYearLabel and untitledLabel say the two words otherwise', () => {
   const words = { noYearLabel: 's.f.', untitledLabel: 'Sin título' }
   assert.equal(
-    plain(named({ published: '', authors: [] }, words)),
+    plain(named({ published: {}, authors: [] }, words)),
     's.f. Sin título',
   )
-  const a = paper({ id: 'a', published: '' })
-  const b = paper({ id: 'b', published: '' })
+  const a = paper({ id: 'a', published: {} })
+  const b = paper({ id: 'b', published: {} })
   assert.equal(plain(paperNamer([a, b], words)(b)), 's.f.-b Smith')
 })

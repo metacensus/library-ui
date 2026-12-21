@@ -224,6 +224,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   PaperNames: 'evidence',
   paperNamer: 'evidence',
   usePaperName: 'evidence',
+  publicationYear: 'evidence',
+  publicationDateText: 'evidence',
   resolutionOf: 'evidence',
   'pdf/AuditLayout': 'evidence',
   'pdf/PdfPage': 'evidence',
