@@ -233,7 +233,37 @@ test('an answer for the readAs shown before draws nothing for the one shown now'
   await expect(drawn(page)).toHaveCount(1)
 })
 
-test('an answer after the mark is gone raises nothing', async ({ page }) => {
+test('a late answer for the record shown before leaves the one shown now drawn', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await deferred(page)
+  await show(page, 'a')
+  await show(page, 'b')
+  await answer(page, 1)
+  await expect(drawn(page)).toHaveCount(1)
+  await answer(page, 0)
+  await page.waitForTimeout(100)
+  await expect(drawn(page)).toHaveCount(1)
+})
+
+test('a late answer for the readAs shown before leaves the one shown now drawn', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await deferred(page)
+  await show(page, 'a', 'x.First')
+  await show(page, 'a', 'x.Second')
+  await answer(page, 1)
+  await expect(drawn(page)).toHaveCount(1)
+  await answer(page, 0)
+  await page.waitForTimeout(100)
+  await expect(drawn(page)).toHaveCount(1)
+})
+
+test('an answer after the mark is gone raises no error (a regression check: React 19 would not warn either way)', async ({
+  page,
+}) => {
   await page.goto('/')
   await deferred(page)
   await show(page, 'a')
