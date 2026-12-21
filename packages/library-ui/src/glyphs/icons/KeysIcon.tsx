@@ -77,20 +77,27 @@ const over = (hole: string, d: string, clip: string) => {
  *  `KeyIcon` at 85%, the back one turned a little and set up and to the left.
  *  The bold ring threads both holes and runs off to the upper right, cut by a
  *  circle of 14.3 units about the icon's centre, so that a badge's rim leaves
- *  it a thin gap. The gaps are drawn in `--mc-badge-ground`, which a badge sets
- *  to its background, so the glyph overflows its box to that circle. */
-export const KeysIcon = icon('KeysIcon', 'drawn here', (id) => [
-  <g
-    key="keys"
-    transform="translate(12 12) scale(0.85) translate(-9.568 -7.59)"
-  >
-    <clipPath id={id}>
-      <circle cx="9.568" cy="7.59" r="16.824" />
-    </clipPath>
-    <g clipPath={`url(#${id})`}>{ring(RING_WHOLE)}</g>
-    {key(0.941, 'translate(-5.374 -6.223) rotate(10 18.055 5.945)')}
-    {over(BACK_HOLE, RING_BACK, id)}
-    {key(1.765)}
-    {over(FRONT_HOLE, RING_FRONT, id)}
-  </g>,
-])
+ *  it a thin gap. It is drawn for a badge and for the protection mark: the gaps
+ *  take `--mc-badge-ground`, which a badge sets to its background and which
+ *  falls back to the page's ground, and the glyph overflows its box to that
+ *  circle. */
+export const KeysIcon = icon(
+  'KeysIcon',
+  'drawn here',
+  (id) => [
+    <g
+      key="keys"
+      transform="translate(12 12) scale(0.85) translate(-9.568 -7.59)"
+    >
+      <clipPath id={id}>
+        <circle cx="9.568" cy="7.59" r="16.824" />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>{ring(RING_WHOLE)}</g>
+      {key(0.941, 'translate(-5.374 -6.223) rotate(10 18.055 5.945)')}
+      {over(BACK_HOLE, RING_BACK, id)}
+      {key(1.765)}
+      {over(FRONT_HOLE, RING_FRONT, id)}
+    </g>,
+  ],
+  'mc-keys',
+)

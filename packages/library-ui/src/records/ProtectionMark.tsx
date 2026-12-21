@@ -49,7 +49,8 @@ function describe(protections: readonly Protection[], signer?: string) {
 
 /** A saved record's protection as one mark: a lock in a lavender pill (a deep
  *  purple one on dark), holding a white pill (a dark one on dark) with a key
- *  for each signature and a chain where the record is in the hash chain. The
+ *  for each user signature, two keys on a ring for each organization's, and a
+ *  chain where the record is in the hash chain. The
  *  lock says the data is protected; the keys and chain say how. It only
  *  displays, and names each protection for assistive tech, "Protected: signed
  *  by its author, signed by an organization, recorded in the hash chain", from

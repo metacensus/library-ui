@@ -843,7 +843,7 @@
   /* The organization's keys draw past the icon's box, to the ring's cut, and
      leave gaps in the ground where the ring and each key cut what lies under
      them. */
-  :is(.mc-badge, .mc-protection-mark) .mc-icon {
+  .mc-keys {
     overflow: visible;
   }
   .mc-keys-gap {
@@ -852,6 +852,14 @@
   }
   .mc-keys-ground {
     fill: var(--mc-badge-ground, var(--mc-ground));
+  }
+  @media (forced-colors: active) {
+    .mc-keys-gap {
+      stroke: Canvas;
+    }
+    .mc-keys-ground {
+      fill: Canvas;
+    }
   }
   .mc-badge-strip > .mc-badge + .mc-badge {
     margin-inline-start: calc(-1 * var(--mc-badge-overlap));

@@ -49,7 +49,7 @@ for (const name of icons) {
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       'aria-hidden': 'true',
-      class: 'mc-icon',
+      class: name === 'KeysIcon' ? 'mc-icon mc-keys' : 'mc-icon',
     })
     assert.match(plain, /<path d="[^"]+"[^>]*><\/path>/)
     assert.doesNotMatch(
@@ -63,7 +63,10 @@ for (const name of icons) {
     assert.equal(named.role, 'img')
     assert.equal(named['aria-label'], 'Close')
     assert.equal(named['aria-hidden'], undefined)
-    assert.equal(named.class, 'mc-icon x')
+    assert.equal(
+      named.class,
+      name === 'KeysIcon' ? 'mc-icon mc-keys x' : 'mc-icon x',
+    )
     assert.equal(Icon.displayName, name)
 
     // A caller's props never override the switch.

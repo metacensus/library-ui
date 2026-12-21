@@ -983,3 +983,54 @@ test('a busy blur while the window has lost focus ends the press, so Tab back to
   await expect(button(page)).toBeFocused()
   await expect.poll(() => shown(page)).toBe(true)
 })
+
+test("an organization's keys cut their gaps in the badge's own ground, on a primary button and on an inverse one", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    document.body.style.background = 'var(--mc-ground)'
+    return mount(
+      h(
+        'main',
+        { style: { padding: '4rem 1.5rem', display: 'flex', gap: '2rem' } },
+        h(ui.Button, { id: 'primary', badges: ['org-signature'] }, 'Sign'),
+        h(
+          'span',
+          { style: { background: 'var(--mc-fill-solid)', padding: '1rem' } },
+          h(
+            ui.Button,
+            { id: 'inverse', variant: 'inverse', badges: ['org-signature'] },
+            'Sign',
+          ),
+        ),
+      ),
+    )
+  })
+  for (const [scheme, id] of [
+    ['light', 'primary'],
+    ['light', 'inverse'],
+    ['dark', 'primary'],
+    ['dark', 'inverse'],
+  ] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const badge = page
+      .locator(`#${id}`)
+      .locator('xpath=..')
+      .locator('.mc-badge-strip .mc-badge')
+    const [ground, gaps, filled] = await badge.evaluate((el) => {
+      const ground = getComputedStyle(el).backgroundColor
+      return [
+        ground,
+        [...el.querySelectorAll('.mc-keys-gap')].map(
+          (p) => getComputedStyle(p).stroke,
+        ),
+        [...el.querySelectorAll('.mc-keys-ground')].map(
+          (p) => getComputedStyle(p).fill,
+        ),
+      ] as const
+    })
+    expect(gaps.length).toBeGreaterThan(0)
+    for (const colour of [...gaps, ...filled]) expect(colour).toBe(ground)
+  }
+})
