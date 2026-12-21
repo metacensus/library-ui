@@ -905,7 +905,7 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
-test('a ProtectionMark draws a lock and a key per signature and a chain per place in the chain, named in the past tense, and nothing for none', () => {
+test('a ProtectionMark draws a lock and a badge per protection and a chain per place in the chain, named in the past tense, and nothing for none', () => {
   const mark = (protections, props) =>
     renderToString(h(ui.ProtectionMark, { protections, ...props }))
   const count = (html, start) => html.split(start).length - 1

@@ -3,8 +3,6 @@ import type { ButtonBadge } from '@metacensus/library-ui'
 
 declare global {
   interface Window {
-    /** Ends the press the page's click handler began. */
-    finish: () => void
     /** When the panel showed. */
     seen: number[]
   }
@@ -699,6 +697,7 @@ const mountDialogPress = (page: Page, after: boolean) =>
   page.evaluate((after) => {
     const { ui, h, mount } = window.harness
     window.calls = []
+    let finish = () => {}
     const render = (open: boolean) =>
       mount(
         h(
@@ -713,14 +712,12 @@ const mountDialogPress = (page: Page, after: boolean) =>
               {
                 badges: ['user-signature', 'hash-chain'],
                 onClick: (event: { currentTarget: HTMLButtonElement }) => {
-                  // The page's click handler: busy, then a question, then the
-                  // work, which ends the busy spell.
                   const el = event.currentTarget
                   if (after) el.disabled = true
                   else el.setAttribute('aria-busy', 'true')
                   void render(true)
                   window.calls.push(['press'])
-                  window.finish = () => {
+                  finish = () => {
                     void render(false)
                     if (after)
                       setTimeout(
@@ -744,7 +741,7 @@ const mountDialogPress = (page: Page, after: boolean) =>
             title: 'Before it signs',
             confirmLabel: 'Continue',
             onCancel: () => void render(false),
-            onConfirm: () => window.finish(),
+            onConfirm: () => finish(),
             children: 'Your device will ask for your passkey.',
           }),
         ),
@@ -841,6 +838,104 @@ test('In a Dialog around the button, focus moving to a sibling ends the press, s
   await page.keyboard.press(tab(browserName))
   await expect(page.getByRole('button', { name: 'Sibling' })).toBeFocused()
   await expect(button(page)).not.toHaveAttribute('aria-busy', 'true')
+  await page.keyboard.press(`Shift+${tab(browserName)}`)
+  await expect(button(page)).toBeFocused()
+  await expect.poll(() => shown(page)).toBe(true)
+})
+
+/** A Dialog around a badged button whose press goes busy and mounts a nested
+ *  Dialog among its children, a level of the one around it, then sits a
+ *  sibling button after. */
+const mountLevelPress = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (level: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(
+            ui.Dialog,
+            { open: true, title: 'Layer', onClose: () => {} } as never,
+            h(
+              ui.Button,
+              {
+                badges: ['user-signature', 'hash-chain'],
+                onClick: (event: { currentTarget: HTMLButtonElement }) => {
+                  const el = event.currentTarget
+                  el.setAttribute('aria-busy', 'true')
+                  void render(true)
+                  window.calls.push(['press'])
+                  setTimeout(() => {
+                    el.removeAttribute('aria-busy')
+                    window.calls.push(['done'])
+                  }, 1200)
+                },
+              },
+              'Register',
+            ),
+            h(ui.Button, { variant: 'secondary' }, 'Sibling'),
+            h(
+              ui.Dialog,
+              {
+                open: level,
+                title: 'Before it signs',
+                onClose: () => void render(false),
+              } as never,
+              h('p', null, 'Your device will ask for your passkey.'),
+            ),
+          ),
+        ),
+      )
+    return render(false)
+  })
+
+test('In a Dialog around the button, a nested Dialog its press opens keeps the panel closed through the busy spell and the focus it returns', async ({
+  page,
+}) => {
+  await mountLevelPress(page)
+  await button(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Your device will ask')).toBeVisible()
+  await page.evaluate(() => {
+    window.seen = []
+    const watch = () => {
+      const el = document.querySelector('.mc-badge-panel')!
+      if (getComputedStyle(el).visibility === 'visible')
+        window.seen.push(performance.now())
+      if (!window.calls.some(([c]) => c === 'done'))
+        requestAnimationFrame(watch)
+    }
+    watch()
+  })
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Your device will ask')).toBeHidden()
+  await expect(button(page)).toBeFocused()
+  await expect
+    .poll(() => page.evaluate(() => window.calls.map(([c]) => c)))
+    .toEqual(['press', 'done'])
+  expect(
+    await page.evaluate(() => window.seen.length),
+    'the panel never shows while the press is busy',
+  ).toBe(0)
+})
+
+test('After a nested Dialog closes, focus moving to a sibling and back opens the panel', async ({
+  page,
+  browserName,
+}) => {
+  await mountLevelPress(page)
+  await button(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Your device will ask')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page)).toBeFocused()
+  await expect
+    .poll(() => page.evaluate(() => window.calls.map(([c]) => c)))
+    .toEqual(['press', 'done'])
+  await page.keyboard.press(tab(browserName))
+  await expect(page.getByRole('button', { name: 'Sibling' })).toBeFocused()
   await page.keyboard.press(`Shift+${tab(browserName)}`)
   await expect(button(page)).toBeFocused()
   await expect.poll(() => shown(page)).toBe(true)
