@@ -1,16 +1,7 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '../ground/cn.js'
-import { ChainIcon } from '../glyphs/icons/ChainIcon.js'
-import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
-import { KeysIcon } from '../glyphs/icons/KeysIcon.js'
 import { LockIcon } from '../glyphs/icons/LockIcon.js'
-import type { ButtonBadge } from '../input/ButtonBadges.js'
-
-const ICONS: Record<ButtonBadge, typeof KeyIcon> = {
-  'user-signature': KeyIcon,
-  'org-signature': KeysIcon,
-  'hash-chain': ChainIcon,
-}
+import { ICONS, type ButtonBadge } from '../input/ButtonBadges.js'
 
 /** One protection a saved record has, in the words `Button`'s `badges` use for
  *  what a press makes: a signature of the member's own, a signature by an
@@ -56,12 +47,13 @@ function describe(protections: readonly Protection[], signer?: string) {
 /** A saved record's protection as one mark: a lock beside the round, stacked
  *  badges a signing `Button` shows, one for each user signature (a key), each
  *  organization's signature (two keys on a ring) and each place in the hash
- *  chain (a chain). The lock says the data is protected; the badges say how. It only
- *  displays, and names each protection for assistive tech, "Protected: signed
- *  by its author, signed by an organization, recorded in the hash chain", from
- *  `protections` alone; `signer` names the one user signature. Words such as
- *  a signer's name go beside it, not inside. Inside a link or button, put it
- *  after the words, so its text does not come first in the name. */
+ *  chain (a chain). The lock says the data is protected; the badges say how.
+ *  It only displays, and names each protection for assistive tech,
+ *  "Protected: signed by its author, signed by an organization, recorded in
+ *  the hash chain", from `protections` alone; `signer` names the one user
+ *  signature. Words such as a signer's name go beside it, not inside. Inside a
+ *  link or button, put it after the words, so its text does not come first in
+ *  the name. */
 export function ProtectionMark({
   protections,
   signer,

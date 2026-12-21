@@ -21,7 +21,8 @@ const NAMES: Record<ButtonBadge, string> = {
   'hash-chain': 'Hash chain',
 }
 
-const ICONS: Record<ButtonBadge, typeof KeyIcon> = {
+/** The icon each badge draws. */
+export const ICONS: Record<ButtonBadge, typeof KeyIcon> = {
   'user-signature': KeyIcon,
   'org-signature': KeysIcon,
   'hash-chain': ChainIcon,
@@ -116,11 +117,11 @@ type BadgedProps = {
  *  screen, the link's place in the tab order, which it holds open while focus
  *  moves from the button to the link, and the press that closes it. A press
  *  closes the panel so that it never covers what the press shows, and it
- *  stays closed through the button's busy spell and the focus the page
- *  returns after it, until focus moves to another element or out of the
- *  window and back, or the pointer comes back to the badges. A modal dialog
- *  the press opens takes focus without ending the press, and focus that
- *  lands anywhere but the button or that dialog ends it. */
+ *  stays closed while the button is busy and through the focus the page, or a
+ *  dialog the press opened, takes and returns, until focus lands on any other
+ *  element, the window takes focus from the button, or the pointer comes back
+ *  to the badges. A dialog the press opens is a modal of its own or a level of
+ *  the one around the button, and either keeps the press. */
 export function ButtonBadges({
   badges,
   compact,
@@ -187,10 +188,18 @@ export function ButtonBadges({
 
   useEffect(() => () => unwatch.current?.(), [])
 
-  /** The modal around a node, unless the button sits in it too. */
-  const otherModal = (node: Node | null) => {
-    const modal = node instanceof Element ? node.closest(':modal') : null
-    return modal && !modal.contains(root.current) ? modal : null
+  /** The modal or level around a node that the button is not in, which a
+   *  press or its caller opened over it. A level focuses its heading in the
+   *  header, so that counts while the button's own body is hidden. */
+  const otherLevel = (node: Node | null) => {
+    if (!(node instanceof Element)) return null
+    for (const level of [':modal', '.mc-dialog-body']) {
+      const found = node.closest(level)
+      if (found && !found.contains(root.current)) return found
+    }
+    const covered =
+      root.current?.closest<HTMLElement>('.mc-dialog-body')?.hidden
+    return covered ? node.closest('.mc-dialog-title') : null
   }
 
   const enter = (event: PointerEvent) => {
@@ -230,18 +239,18 @@ export function ButtonBadges({
         const next = event.relatedTarget as Node | null
         if (root.current?.contains(next)) return
         // Focus the page takes from a busy button is still the press's, and so
-        // is focus a modal dialog opened elsewhere takes from it, until focus
-        // lands outside both the button and that modal; focus that goes to
-        // another element, or leaves the window, ends it.
+        // is focus a dialog or one of its levels opened over it takes, until
+        // focus lands elsewhere; focus that goes to another element, or
+        // leaves the window, ends it.
         const busy = root.current?.querySelector(
           ':scope > .mc-button:is(:disabled, [aria-busy="true"])',
         )
-        if ((next && !otherModal(next)) || !busy || !document.hasFocus())
+        if ((next && !otherLevel(next)) || !busy || !document.hasFocus())
           pressed.current = false
         if (pressed.current && !unwatch.current) {
           const settle = (e: FocusEvent) => {
             const to = e.target as Node
-            if (otherModal(to)) return
+            if (otherLevel(to)) return
             if (!root.current?.contains(to)) pressed.current = false
             unwatch.current?.()
           }
