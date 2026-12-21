@@ -394,6 +394,7 @@ const STATIC = {
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
+  KeysIcon: { props: { label: 'Keys' }, label: ['Keys'] },
   LockIcon: { props: { label: 'Locked' }, label: ['Locked'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
@@ -910,7 +911,8 @@ test('a ProtectionMark draws a lock and a key per signature and a chain per plac
   const count = (html, start) => html.split(start).length - 1
   const glyphs = (html) => ({
     locks: count(html, 'M7.3 11.53'),
-    keys: count(html, 'M10.99 9.4A'),
+    keys: count(html, 'ZM10.902 10.902L'),
+    orgs: count(html, 'translate(12 12) scale(0.85)'),
     chains: count(html, 'M3.87 14.03'),
   })
   const name = (html) => /aria-label="([^"]*)"/.exec(html)?.[1]
@@ -920,13 +922,13 @@ test('a ProtectionMark draws a lock and a key per signature and a chain per plac
     one,
     /^<span role="img" aria-label="Protected: signed by its author" class="mc-protection-mark">/,
   )
-  assert.deepEqual(glyphs(one), { locks: 1, keys: 1, chains: 0 })
+  assert.deepEqual(glyphs(one), { locks: 1, keys: 1, orgs: 0, chains: 0 })
   const all = mark(['user-signature', 'org-signature', 'hash-chain'])
   assert.equal(
     name(all),
     'Protected: signed by its author, signed by an organization, recorded in the hash chain',
   )
-  assert.deepEqual(glyphs(all), { locks: 1, keys: 2, chains: 1 })
+  assert.deepEqual(glyphs(all), { locks: 1, keys: 1, orgs: 1, chains: 1 })
   // A repeated kind is counted, never attributed: it may be several people.
   const repeats = mark([
     'user-signature',
@@ -941,13 +943,14 @@ test('a ProtectionMark draws a lock and a key per signature and a chain per plac
     name(repeats),
     'Protected: 2 user signatures, 3 organization signatures, recorded twice in the hash chain',
   )
-  assert.deepEqual(glyphs(repeats), { locks: 1, keys: 5, chains: 2 })
+  assert.deepEqual(glyphs(repeats), { locks: 1, keys: 2, orgs: 3, chains: 2 })
   assert.equal(count(repeats, 'aria-hidden="true"'), 8)
   assert.deepEqual(
     glyphs(mark(['hash-chain', 'user-signature', 'hash-chain'])),
     {
       locks: 1,
       keys: 1,
+      orgs: 0,
       chains: 2,
     },
   )
@@ -1989,6 +1992,32 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   for (const attribute of ['type="button"', 'aria-label="Clear search"'])
     assert.ok(button.includes(attribute), attribute)
   assert.doesNotMatch(labelled + named, /<script/)
+})
+
+test('an organization signature is two keys on one ring, each KeysIcon cutting its ring with a clip path of its own id', () => {
+  const html = renderToString(
+    h(
+      'div',
+      null,
+      h(ui.KeysIcon),
+      h(ui.KeysIcon),
+      h(ui.Button, { badges: ['org-signature'] }, 'Sign'),
+    ),
+  )
+  const ids = [...html.matchAll(/<clipPath id="([^"]+)"/g)].map((m) => m[1])
+  assert.equal(ids.length, 4, 'one for each strip, panel and bare icon')
+  assert.equal(new Set(ids).size, 4, 'no id repeats')
+  for (const id of ids) assert.ok(html.includes(`url(#${id})`), id)
+  assert.match(html, /class="mc-keys-gap"/)
+  const mark = renderToString(
+    h(ui.ProtectionMark, { protections: ['user-signature', 'org-signature'] }),
+  )
+  assert.equal(mark.match(/<clipPath/g).length, 1)
+  assert.equal(
+    renderToString(h(ui.KeyIcon)).match(/ZM10\.902 10\.902L/g).length,
+    1,
+    'the member key carries its rail',
+  )
 })
 
 test('a Button with badges draws them and their panel beside its button, described, not named, by what the press makes, after a description of its own', () => {

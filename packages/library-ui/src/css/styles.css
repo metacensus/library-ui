@@ -833,18 +833,32 @@
     block-size: var(--mc-badge-size);
     border: 1.5px solid var(--mc-ink-accent);
     border-radius: 50%;
-    background: var(--mc-ground);
+    --mc-badge-ground: var(--mc-ground);
+    background: var(--mc-badge-ground);
     color: var(--mc-ink-accent);
   }
   .mc-badge .mc-icon {
     vertical-align: baseline;
   }
+  /* The organization's keys draw past the icon's box, to the ring's cut, and
+     leave gaps in the ground where the ring and each key cut what lies under
+     them. */
+  :is(.mc-badge, .mc-protection-mark) .mc-icon {
+    overflow: visible;
+  }
+  .mc-keys-gap {
+    fill: none;
+    stroke: var(--mc-badge-ground, var(--mc-ground));
+  }
+  .mc-keys-ground {
+    fill: var(--mc-badge-ground, var(--mc-ground));
+  }
   .mc-badge-strip > .mc-badge + .mc-badge {
     margin-inline-start: calc(-1 * var(--mc-badge-overlap));
   }
   .mc-button-badged:has(> .mc-button-inverse) .mc-badge-strip .mc-badge {
+    --mc-badge-ground: var(--mc-ink-on-fill);
     border-color: var(--mc-action);
-    background: var(--mc-ink-on-fill);
     color: var(--mc-action);
   }
   .mc-button-badged:has(> .mc-button:is(:disabled, [aria-disabled='true']))

@@ -9,6 +9,7 @@ import { cn } from '../ground/cn.js'
 import type { LinkProps } from '../ground/link.js'
 import { ChainIcon } from '../glyphs/icons/ChainIcon.js'
 import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
+import { KeysIcon } from '../glyphs/icons/KeysIcon.js'
 
 /** What a press makes: a signature of the member's own, a signature by an
  *  organization, or a place in the hash chain. */
@@ -22,7 +23,7 @@ const NAMES: Record<ButtonBadge, string> = {
 
 const ICONS: Record<ButtonBadge, typeof KeyIcon> = {
   'user-signature': KeyIcon,
-  'org-signature': KeyIcon,
+  'org-signature': KeysIcon,
   'hash-chain': ChainIcon,
 }
 
