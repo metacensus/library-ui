@@ -32,6 +32,12 @@ export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
 export { PersonMark } from './records/PersonMark.js'
 export { ProtectionMark, type Protection } from './records/ProtectionMark.js'
+export {
+  ProtectionVerifierProvider,
+  SignedRecordMark,
+  type SignedRecordShape,
+  type VerifyRecord,
+} from './records/SignedRecordMark.js'
 export { ListDiff } from './review/ListDiff.js'
 export { TextDiff } from './review/TextDiff.js'
 export {

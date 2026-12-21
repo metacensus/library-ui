@@ -217,6 +217,13 @@ const STATIC = {
     props: { protections: ['user-signature', 'hash-chain'] },
     label: ['Protected: signed by its author, recorded in the hash chain'],
   },
+  SignedRecordMark: {
+    props: { record: { userSignature: { keyId: 'k' } }, readAs: 'x.Record' },
+  },
+  ProtectionVerifierProvider: {
+    props: { verify: () => Promise.resolve([]), children: 'Inside' },
+    text: ['Inside'],
+  },
   Checklist: {
     props: {
       items: [
@@ -980,6 +987,54 @@ test('a ProtectionMark draws a lock and a badge per protection and a chain per p
   )
   assert.doesNotMatch(all, /<script|<button| style=|tabindex/)
   assert.equal(count(all, 'aria-hidden="true"'), 4)
+})
+
+test('a record claims a signature for each of its signature fields, a seal or a countersignature, and none once removed', async () => {
+  const { claimsOf } = await import(
+    pathToFileURL(
+      join(
+        dirname(
+          createRequire(import.meta.url).resolve('@metacensus/library-ui'),
+        ),
+        'records/SignedRecordMark.js',
+      ),
+    ).href
+  )
+  const key = { keyId: 'k' }
+  for (const [form, record, claims] of [
+    ['unsigned', { content: {} }, []],
+    ['signed', { userSignature: key }, ['user-signature']],
+    [
+      'countersigned',
+      { userSignature: key, institutionalSignature: key },
+      ['user-signature', 'org-signature'],
+    ],
+    ['sealed', { seal: { institutionalSignature: key } }, ['org-signature']],
+    ['a seal with nothing in it', { seal: {} }, []],
+    ['removed', { userSignature: key, removal: {} }, []],
+    ['undefined signatures', { userSignature: undefined }, []],
+  ]) {
+    assert.deepEqual(claimsOf(record), claims, form)
+  }
+})
+
+test('a SignedRecordMark draws nothing on the server, where no check has run', () => {
+  const record = { userSignature: { keyId: 'k' } }
+  const verify = () => Promise.resolve(['user-signature'])
+  assert.equal(
+    renderToString(h(ui.SignedRecordMark, { record, readAs: 'x.Record' })),
+    '',
+  )
+  assert.equal(
+    renderToString(
+      h(
+        ui.ProtectionVerifierProvider,
+        { verify },
+        h(ui.SignedRecordMark, { record, readAs: 'x.Record' }),
+      ),
+    ),
+    '',
+  )
 })
 
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
