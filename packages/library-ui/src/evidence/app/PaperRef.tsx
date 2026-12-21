@@ -1,7 +1,11 @@
 import type { LinkProps } from '../../ground/link.js'
 import type { Tone } from '../../ground/tone.js'
 import { EntityRef } from '../../records/app/EntityRef.js'
-import { usePaperName, type PaperRefPaper } from '../paper.js'
+import {
+  publicationDateText,
+  usePaperName,
+  type PaperRefPaper,
+} from '../paper.js'
 
 export type PaperRefWords = {
   /** Hidden before the name in the link's name, and atop the preview. */
@@ -56,7 +60,9 @@ export function PaperRef({
     paper.title,
     authors.slice(0, LISTED).join(', ') +
       (more > 0 ? ` ${moreAuthorsLabel.replace('{count}', String(more))}` : ''),
-    [paper.journal, paper.published].filter(Boolean).join(' · '),
+    [paper.journal, publicationDateText(paper.published)]
+      .filter(Boolean)
+      .join(' · '),
     (paper.identifiers ?? [])
       .filter(({ value }) => value)
       .map(({ scheme, value }) => {

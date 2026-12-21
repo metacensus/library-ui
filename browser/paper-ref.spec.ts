@@ -9,7 +9,7 @@ const person = (family: string, given: string) => ({
 })
 const first = {
   id: 'first',
-  published: '2023 Mar 4',
+  published: { year: '2023', month: 'Mar', day: '4' },
   authors: [
     person('Smith', 'Jane A'),
     person('Chen', 'Wei'),
@@ -27,12 +27,12 @@ const first = {
 }
 const second = {
   id: 'second',
-  published: '2023 Nov',
+  published: { year: '2023', month: 'Nov' },
   authors: [person('Smith', 'Rae')],
 }
 const group = {
   id: 'group',
-  published: 'Spring 2019',
+  published: { year: '2019', season: 'Spring' },
   authors: [{ family: '', given: '', literal: 'Sleep Study Group' }],
   journal: 'Sleep Health',
 }
@@ -106,7 +106,7 @@ test('a fact with nothing to say is left out, and a group reads in full', async 
     'Paper',
     '2019 Sleep Study Group',
     'Sleep Study Group',
-    'Sleep Health · Spring 2019',
+    'Sleep Health · 2019 Spring',
   ])
 })
 

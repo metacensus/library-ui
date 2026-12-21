@@ -20,7 +20,7 @@ const person = (family: string, given: string) => ({
 export const PAPERS = {
   person: {
     id: 'okafor-2021',
-    published: '2021 Jun',
+    published: { year: '2021', month: 'Jun' },
     authors: [person('Okafor', 'Ngozi'), person('Chen', 'Wei')],
     title: 'Napping and afternoon attention in shift workers',
     journal: 'J Sleep Res',
@@ -28,26 +28,26 @@ export const PAPERS = {
   },
   group: {
     id: 'sleep-study-group-2019',
-    published: 'Spring 2019',
+    published: { year: '2019', season: 'Spring' },
     authors: [{ family: '', given: '', literal: 'Sleep Study Group' }],
     title: 'A survey of sleep habits across five regions',
     journal: 'Sleep Health',
   },
   anonymous: {
     id: 'sleep-memory-2020',
-    published: '2020',
+    published: { medlineDate: '2020 Dec-2021 Jan' },
     authors: [],
     title: 'Sleep and memory in older adults: a review',
   },
   undated: {
     id: 'smith-nd',
-    published: '',
+    published: {},
     authors: [person('Smith', 'Jane A')],
     title: 'Notes on measuring recall at home',
   },
   first: {
     id: 'smith-2023-recall',
-    published: '2023 Mar 4',
+    published: { year: '2023', month: 'Mar', day: '4' },
     authors: [
       person('Smith', 'Jane A'),
       person('Chen', 'Wei'),
@@ -64,7 +64,7 @@ export const PAPERS = {
   },
   second: {
     id: 'smith-2023-naps',
-    published: '2023 Nov',
+    published: { year: '2023', month: 'Nov' },
     authors: [person('Smith', 'Rae'), person('Lund', 'Anna')],
     title: 'Short naps and recall: a randomised trial',
     journal: 'Sleep Med',
