@@ -129,3 +129,149 @@ test('axe finds nothing in light or dark', async ({ page }) => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
 })
+
+/** A verifier whose answers the spec gives, one at a time, and a root the spec
+ *  renders a record into again. */
+const deferred = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const w = window as unknown as {
+      pending: ((protections: Protection[]) => void)[]
+      show: (name: string, readAs?: string) => Promise<void>
+      errors: string[]
+    }
+    w.pending = []
+    w.errors = []
+    window.addEventListener('error', (e) => w.errors.push(e.message))
+    const origin = console.error
+    console.error = (...args) => {
+      w.errors.push(args.join(' '))
+      origin(...args)
+    }
+    const records: Record<string, SignedRecordShape> = {
+      a: { userSignature: { keyId: 'a' } },
+      b: { userSignature: { keyId: 'b' } },
+    }
+    const verify: VerifyRecord = () =>
+      new Promise((resolve) => w.pending.push(resolve))
+    w.show = (name, readAs = 'x.Record') =>
+      mount(
+        h(ui.ProtectionVerifierProvider, {
+          verify,
+          children: h('div', { id: 'host' }, [
+            h(ui.SignedRecordMark, {
+              key: 'm',
+              record: records[name]!,
+              readAs,
+            }),
+          ]),
+        }),
+      )
+  })
+
+const answer = (page: Page, index: number) =>
+  page.evaluate(
+    (index) =>
+      (window as unknown as { pending: ((p: string[]) => void)[] }).pending[
+        index
+      ]!(['user-signature']),
+    index,
+  )
+
+const show = (page: Page, name: string, readAs?: string) =>
+  page.evaluate(
+    ([name, readAs]) =>
+      (
+        window as unknown as { show: (n: string, r?: string) => Promise<void> }
+      ).show(name!, readAs),
+    [name, readAs],
+  )
+
+const drawn = (page: Page) => page.locator('#host .mc-protection-mark')
+
+test('an answer for the record shown before draws nothing for the one shown now', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await deferred(page)
+  await show(page, 'a')
+  await show(page, 'b')
+  await answer(page, 0)
+  await page.waitForTimeout(100)
+  await expect(drawn(page)).toHaveCount(0)
+  await answer(page, 1)
+  await expect(drawn(page)).toHaveCount(1)
+})
+
+test('a drawn answer is not kept for the next record or the next readAs', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await deferred(page)
+  await show(page, 'a')
+  await answer(page, 0)
+  await expect(drawn(page)).toHaveCount(1)
+  await show(page, 'b')
+  await expect(drawn(page)).toHaveCount(0)
+  await answer(page, 1)
+  await expect(drawn(page)).toHaveCount(1)
+  await show(page, 'b', 'x.Other')
+  await expect(drawn(page)).toHaveCount(0)
+})
+
+test('an answer for the readAs shown before draws nothing for the one shown now', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await deferred(page)
+  await show(page, 'a', 'x.First')
+  await show(page, 'a', 'x.Second')
+  await answer(page, 0)
+  await page.waitForTimeout(100)
+  await expect(drawn(page)).toHaveCount(0)
+  await answer(page, 1)
+  await expect(drawn(page)).toHaveCount(1)
+})
+
+test('an answer after the mark is gone raises nothing', async ({ page }) => {
+  await page.goto('/')
+  await deferred(page)
+  await show(page, 'a')
+  await page.evaluate(() => window.harness.mount(null))
+  await answer(page, 0)
+  await page.waitForTimeout(100)
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { errors: string[] }).errors,
+    ),
+  ).toEqual([])
+})
+
+test('a verifier that throws draws nothing and raises nothing', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const verify: VerifyRecord = () => {
+      throw new Error('no key')
+    }
+    return mount(
+      h(ui.ProtectionVerifierProvider, {
+        verify,
+        children: h('div', { id: 'host' }, [
+          h(ui.SignedRecordMark, {
+            key: 'm',
+            record: { userSignature: { keyId: 'k' } },
+            readAs: 'x.Record',
+          }),
+        ]),
+      }),
+    )
+  })
+  await expect(page.locator('#host')).toBeAttached()
+  await expect(drawn(page)).toHaveCount(0)
+  expect(errors).toEqual([])
+})

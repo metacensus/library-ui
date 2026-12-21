@@ -76,7 +76,9 @@ type SignedRecordMarkProps = Omit<
  *  verifier from `ProtectionVerifierProvider` returns for it. A record that
  *  claims no signature is not checked. Nothing draws while the check runs,
  *  when it fails or throws, or with no provider; an anchored record, whose
- *  form its fields do not carry, draws as signed. */
+ *  form its fields do not carry, draws as signed. Pass a stable `record`, as
+ *  from a query cache, and a stable `verify`: a fresh object re-runs the check
+ *  and blanks the mark until it answers. */
 export function SignedRecordMark({
   record,
   readAs,
@@ -88,7 +90,9 @@ export function SignedRecordMark({
   useEffect(() => {
     if (!verify || !claims) return
     let current = true
-    verify(record, readAs).then(
+    new Promise<readonly Protection[]>((resolve) =>
+      resolve(verify(record, readAs)),
+    ).then(
       (protections) => {
         if (current) setChecked({ record, readAs, protections })
       },

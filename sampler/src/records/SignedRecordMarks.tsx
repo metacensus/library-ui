@@ -46,7 +46,8 @@ export const RECORDS: {
   },
 ]
 
-/** A stand-in for the app's check: a known key verifies what the record
+/** A stand-in for the app's check, deliberately independent of the element's
+ *  own reading of a record: a known key verifies what the record
  *  claims, an unknown one is refused, and a slow one never answers. */
 const verify: VerifyRecord = (record) => {
   const keyId = record.userSignature?.keyId
