@@ -68,6 +68,11 @@ export type Family = (typeof FAMILIES)[number]['id']
 /** Each element's family, keyed as the sampler's `shows` names it: bare for the main entry, else under its entry's path. */
 export const FAMILY_OF: Readonly<Record<string, Family>> = {
   cn: 'ground',
+  plural: 'ground',
+  counted: 'ground',
+  shortDate: 'ground',
+  longDate: 'ground',
+  latestRecorded: 'ground',
   Reveal: 'ground',
   'tokens.css': 'ground',
   'fonts.css': 'ground',
