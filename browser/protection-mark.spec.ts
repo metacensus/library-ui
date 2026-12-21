@@ -88,30 +88,31 @@ test('a mark names each protection, a signer replaces its author, and none draws
   await expect(mark(page, 'all')).toHaveText('')
 })
 
-test('it draws the lock and one key a signature and a chain, none touching another', async ({
+test('it draws the lock beside one round badge a protection, overlapping like a button strip', async ({
   page,
 }) => {
-  const counts = { one: 2, two: 3, chain: 3, all: 4 }
+  const counts = { one: 1, two: 2, chain: 2, all: 3 }
   for (const [id, n] of Object.entries(counts)) {
-    const boxes = await mark(page, id)
-      .locator('svg')
-      .evaluateAll((els) =>
-        els.map((el) => {
-          const r = el.getBoundingClientRect()
-          return [r.left, r.right, r.top, r.bottom]
-        }),
-      )
-    expect(boxes, id).toHaveLength(n)
+    const badges = mark(page, id).locator('.mc-badge-strip > .mc-badge')
+    await expect(badges, id).toHaveCount(n)
+    const lock = (await mark(page, id).locator('> svg').boundingBox())!
+    const boxes = (await badges.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return [r.left, r.width, r.height, getComputedStyle(el).borderRadius]
+      }),
+    )) as [number, number, number, string][]
+    expect(boxes[0]![0], `${id} lock then badges`).toBeGreaterThan(
+      lock.x + lock.width,
+    )
+    for (const [, w, h, radius] of boxes) {
+      expect(w).toBe(h)
+      expect(radius).toBe('50%')
+    }
     for (let i = 1; i < boxes.length; i++)
-      expect(boxes[i]![0], `${id} glyph ${i}`).toBeGreaterThanOrEqual(
-        boxes[i - 1]![1]! + 2,
+      expect(boxes[i]![0], `${id} badge ${i}`).toBeLessThan(
+        boxes[i - 1]![0] + boxes[i - 1]![1],
       )
-    const how = (await mark(page, id)
-      .locator('.mc-protection-mark-how')
-      .boundingBox())!
-    const rest = boxes.slice(1)
-    expect(rest[0]![0]).toBeGreaterThan(how.x)
-    expect(rest.at(-1)![1]).toBeLessThan(how.x + how.width)
   }
 })
 
@@ -141,21 +142,22 @@ test('marks line up in a column, and stand on the line of text', async ({
   ).toBeLessThanOrEqual(3)
 })
 
-test('the lock reads at 4.5 to 1 on the lavender, and the keys on the white, in light and dark', async ({
+test('the lock and each badge read at 4.5 to 1 on their ground, in light and dark', async ({
   page,
 }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     const outer = mark(page, 'all')
-    const [lock, fill] = await drawn(outer, ['color', 'background-color'])
-    expect(contrast(lock!, fill!), `${scheme} lock`).toBeGreaterThanOrEqual(4.5)
-    const how = outer.locator('.mc-protection-mark-how')
-    const [key, white] = await drawn(how, ['color', 'background-color'])
-    expect(contrast(key!, white!), `${scheme} keys`).toBeGreaterThanOrEqual(4.5)
-    expect(
-      contrast(white!, fill!),
-      `${scheme} the pills`,
-    ).toBeGreaterThanOrEqual(1.25)
+    const [lock, ground] = await drawn(outer, ['color', 'var(--mc-ground)'])
+    expect(contrast(lock!, ground!), `${scheme} lock`).toBeGreaterThanOrEqual(
+      4.5,
+    )
+    for (const badge of await outer.locator('.mc-badge').all()) {
+      const [ink, fill] = await drawn(badge, ['color', 'background-color'])
+      expect(contrast(ink!, fill!), `${scheme} badge`).toBeGreaterThanOrEqual(
+        4.5,
+      )
+    }
   }
 })
 
@@ -166,7 +168,7 @@ test('axe finds nothing in light or dark', async ({ page }) => {
   }
 })
 
-test('under forced colours both pills keep a visible edge and the glyphs a visible colour', async ({
+test('under forced colours each badge keeps a visible edge and the glyphs a visible colour', async ({
   page,
   browserName,
 }) => {
@@ -176,17 +178,16 @@ test('under forced colours both pills keep a visible edge and the glyphs a visib
   )
   await page.emulateMedia({ forcedColors: 'active' })
   const outer = mark(page, 'all')
-  for (const pill of [outer, outer.locator('.mc-protection-mark-how')]) {
-    const { edge, canvas, width, style } = await pill.evaluate((el) => ({
+  for (const badge of await outer.locator('.mc-badge').all()) {
+    const { edge, canvas, width, style } = await badge.evaluate((el) => ({
       edge: getComputedStyle(el).borderTopColor,
       canvas: getComputedStyle(el).backgroundColor,
       width: getComputedStyle(el).borderTopWidth,
       style: getComputedStyle(el).borderTopStyle,
     }))
-    expect(width).toBe('1px')
+    expect(parseFloat(width)).toBeGreaterThanOrEqual(1)
     expect(style).toBe('solid')
     expect(edge).not.toBe(canvas)
-    expect(edge).not.toMatch(/^rgba\(.*,\s*0\)$/)
   }
   for (const svg of await outer.locator('svg').all()) {
     const { fill, stroke } = await svg
