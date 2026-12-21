@@ -83,6 +83,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   ChevronRightIcon: 'glyphs',
   CloseIcon: 'glyphs',
   KeyIcon: 'glyphs',
+  KeysIcon: 'glyphs',
   LockIcon: 'glyphs',
   MinusIcon: 'glyphs',
   PlusIcon: 'glyphs',

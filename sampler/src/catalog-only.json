@@ -55,6 +55,7 @@
   "EvidenceConsensus": "The footer lockup that plays evidence becoming consensus, a public-site flourish; the desk has no such footer.",
   "playEvidenceConsensus": "Runs the clock of the footer lockup's evidence-to-consensus play, a public-site flourish; the desk has no such footer.",
   "AlertIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
+  "KeysIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ChainIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "CheckIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ChevronLeftIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",

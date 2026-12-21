@@ -2,6 +2,7 @@ import type { HTMLAttributes } from 'react'
 import { cn } from '../ground/cn.js'
 import { ChainIcon } from '../glyphs/icons/ChainIcon.js'
 import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
+import { KeysIcon } from '../glyphs/icons/KeysIcon.js'
 import { LockIcon } from '../glyphs/icons/LockIcon.js'
 import type { ButtonBadge } from '../input/ButtonBadges.js'
 
@@ -48,7 +49,8 @@ function describe(protections: readonly Protection[], signer?: string) {
 
 /** A saved record's protection as one mark: a lock in a lavender pill (a deep
  *  purple one on dark), holding a white pill (a dark one on dark) with a key
- *  for each signature and a chain where the record is in the hash chain. The
+ *  for each user signature, two keys on a ring for each organization's, and a
+ *  chain where the record is in the hash chain. The
  *  lock says the data is protected; the keys and chain say how. It only
  *  displays, and names each protection for assistive tech, "Protected: signed
  *  by its author, signed by an organization, recorded in the hash chain", from
@@ -72,7 +74,13 @@ export function ProtectionMark({
       <LockIcon />
       <span className="mc-protection-mark-how">
         {protections.map((kind, i) =>
-          kind === 'hash-chain' ? <ChainIcon key={i} /> : <KeyIcon key={i} />,
+          kind === 'hash-chain' ? (
+            <ChainIcon key={i} />
+          ) : kind === 'org-signature' ? (
+            <KeysIcon key={i} />
+          ) : (
+            <KeyIcon key={i} />
+          ),
         )}
       </span>
     </span>

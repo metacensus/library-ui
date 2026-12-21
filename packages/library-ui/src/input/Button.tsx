@@ -58,10 +58,10 @@ type ButtonProps = Own &
  *  Purple or night ground, where `primary` matches it. `size` `compact` is
  *  for dense rows and empty states. With an `href` it renders a link, which
  *  never makes badges. With `badges`, circles on the top edge show what a
- *  press makes, a key for each signature and a chain for the hash chain; they
- *  sit beside the button element, which keeps its words as its name and is
- *  described by what the press makes. The guidelines' Actions pattern does not
- *  bind yet. */
+ *  press makes, a key for each signature, an organization's as two keys on a
+ *  ring, and a chain for the hash chain; they sit beside the button element,
+ *  which keeps its words as its name and is described by what the press makes.
+ *  The guidelines' Actions pattern does not bind yet. */
 export function Button({
   variant = 'primary',
   size = 'default',
