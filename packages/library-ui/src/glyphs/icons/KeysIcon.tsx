@@ -1,14 +1,14 @@
 import { useId } from 'react'
 import { cn } from '../../ground/cn.js'
-import { HOLE, OUTLINE } from './KeyIcon.js'
+import { KEY_HOLE, KEY_OUTLINE } from './KeyIcon.js'
 import type { IconProps } from './icon.js'
 
 /** The rail's cut in the keys' units: `KeyIcon`'s rail keeps its pixels at the
  *  pair's 85% scale only with its width and inset divided by 0.85. */
 const RAIL = 'M11.027 11.027L3.532 18.522L3.432 20.119L11.776 11.776Z'
 
-/** The ring is a circle of 8.5 units through both holes; each piece below is
- *  an arc of it. */
+/** The ring is a circle of 8.5 units through both holes. `RING_WHOLE` is the
+ *  whole circle, and the pieces below it are arcs of it. */
 type Point = [number, number]
 const BACK_HOLE: Point = [12.681, -0.278]
 const FRONT_HOLE: Point = [18.055, 5.945]
@@ -41,10 +41,10 @@ const cut = (d: string, width: number, round = false) => (
  *  runs under. */
 const key = (edge: number, transform?: string) => (
   <g transform={transform}>
-    {cut(OUTLINE, 2 * edge, true)}
-    {cut(HOLE, 1.882)}
+    {cut(KEY_OUTLINE, 2 * edge, true)}
+    {cut(KEY_HOLE, 1.882)}
     <path
-      d={OUTLINE + RAIL + HOLE}
+      d={KEY_OUTLINE + RAIL + KEY_HOLE}
       fill="currentColor"
       fillRule="evenodd"
       stroke="none"

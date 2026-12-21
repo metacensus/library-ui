@@ -2122,46 +2122,33 @@
     height: 3rem;
     font-size: 0.875rem;
   }
-  /* A record's protection: a lock in a lavender pill that holds a white pill
-     of keys and a chain. The glyphs are 0.9375rem and the gaps keep them apart;
-     the white pill is the ground, so it reads on a card too, and on dark the
-     lavender deepens to the bold purple so the two pills stay apart. */
+  /* A record's protection: a lock beside the stacked round badges a signing
+     button shows, in the strip's and badge's own rules. The strip sits in the
+     line here, not on an edge, so it is static and does not answer a hover. */
   .mc-protection-mark {
     --mc-icon-size: 0.9375rem;
+    --mc-badge-icon: 1rem;
+    --mc-badge-size: calc(var(--mc-badge-icon) + 0.5rem);
+    --mc-badge-overlap: 0.375rem;
     box-sizing: border-box;
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 0.3125rem;
-    block-size: 1.5rem;
-    padding: 0.125rem;
-    padding-inline-start: 0.4375rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: light-dark(var(--mc-tint-purple-fill), var(--mc-fill-solid));
-    color: var(--mc-tint-purple-ink);
+    gap: 0.375rem;
+    block-size: var(--mc-badge-size);
+    color: var(--mc-ink-accent);
     vertical-align: middle;
   }
   .mc-protection-mark .mc-icon {
     vertical-align: baseline;
   }
-  .mc-protection-mark-how {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.1875rem;
-    block-size: 100%;
-    padding-inline: 0.4375rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--mc-ground);
-    color: var(--mc-ink-accent);
+  .mc-protection-mark > .mc-badge-strip {
+    position: static;
+    cursor: auto;
   }
   @media (forced-colors: active) {
-    .mc-protection-mark,
-    .mc-protection-mark-how {
-      border-color: CanvasText;
-      background: Canvas;
+    .mc-protection-mark {
+      color: CanvasText;
     }
   }
   .mc-person-mark-photo {

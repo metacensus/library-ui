@@ -6,6 +6,12 @@ import { KeysIcon } from '../glyphs/icons/KeysIcon.js'
 import { LockIcon } from '../glyphs/icons/LockIcon.js'
 import type { ButtonBadge } from '../input/ButtonBadges.js'
 
+const ICONS: Record<ButtonBadge, typeof KeyIcon> = {
+  'user-signature': KeyIcon,
+  'org-signature': KeysIcon,
+  'hash-chain': ChainIcon,
+}
+
 /** One protection a saved record has, in the words `Button`'s `badges` use for
  *  what a press makes: a signature of the member's own, a signature by an
  *  organization, or a place in the hash chain. */
@@ -47,11 +53,10 @@ function describe(protections: readonly Protection[], signer?: string) {
     .join(', ')}`
 }
 
-/** A saved record's protection as one mark: a lock in a lavender pill (a deep
- *  purple one on dark), holding a white pill (a dark one on dark) with a key
- *  for each user signature, two keys on a ring for each organization's, and a
- *  chain where the record is in the hash chain. The
- *  lock says the data is protected; the keys and chain say how. It only
+/** A saved record's protection as one mark: a lock beside the round, stacked
+ *  badges a signing `Button` shows, one for each user signature (a key), each
+ *  organization's signature (two keys on a ring) and each place in the hash
+ *  chain (a chain). The lock says the data is protected; the badges say how. It only
  *  displays, and names each protection for assistive tech, "Protected: signed
  *  by its author, signed by an organization, recorded in the hash chain", from
  *  `protections` alone; `signer` names the one user signature. Words such as
@@ -72,16 +77,15 @@ export function ProtectionMark({
       {...props}
     >
       <LockIcon />
-      <span className="mc-protection-mark-how">
-        {protections.map((kind, i) =>
-          kind === 'hash-chain' ? (
-            <ChainIcon key={i} />
-          ) : kind === 'org-signature' ? (
-            <KeysIcon key={i} />
-          ) : (
-            <KeyIcon key={i} />
-          ),
-        )}
+      <span className="mc-badge-strip">
+        {protections.map((kind, i) => {
+          const Icon = ICONS[kind]
+          return (
+            <span key={i} className="mc-badge" data-badge={kind}>
+              <Icon />
+            </span>
+          )
+        })}
       </span>
     </span>
   )
