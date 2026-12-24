@@ -2923,7 +2923,11 @@ const resolve = (value, dark = false) => {
   }
   const fn = /^([\w-]+)\(([\s\S]*)\)$/.exec(v)
   if (!fn) return v
-  if (fn[1] === 'oklch') return hex(paints(v))
+  if (fn[1] === 'oklch') {
+    const colour = paints(v)
+    assert.equal(colour[3], 1, `${v} is translucent, which a hex cannot carry`)
+    return hex(colour)
+  }
   const args = split(fn[2])
   if (fn[1] === 'light-dark') return resolve(args[dark ? 1 : 0], dark)
   if (fn[1] === 'color-mix') {
@@ -3161,7 +3165,7 @@ test("the rail's current section reads the purple tint fill and the accent ink, 
   }
 })
 
-test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark', () => {
+test('a control borders with --mc-line-input, 3:1 on the ground, the card and the surface in light and dark', () => {
   const rule = /\.mc-control \{([^}]*)\}/.exec(styles)[1]
   assert.equal(
     /border:\s*1px solid ([^;]+);/.exec(rule)[1],
@@ -3169,8 +3173,10 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
   )
   for (const dark of [false, true]) {
     const line = resolve('var(--mc-line-input)', dark)
-    const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+    for (const ground of ['ground', 'card', 'surface']) {
+      const on = resolve(`var(--mc-${ground})`, dark)
+      assert.ok(contrast(line, on) >= 3, `${ground} ${dark ? 'dark' : 'light'}`)
+    }
   }
 })
 

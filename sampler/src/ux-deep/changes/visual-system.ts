@@ -1,5 +1,6 @@
-/** The visual system's entries on the deep pass's review sheet. */
-export const task = {
+import type { Task } from '../changes'
+
+export const task: Task = {
   issue: 783,
   name: 'The visual system',
   changes: [
@@ -106,7 +107,7 @@ export const task = {
       before:
         'One float shadow, a 3px contact layer and a 28px lift layer in night, deeper in dark; the public site’s hard offset was `--mc-shadow`, which no element read.',
       after:
-        '`--mc-shadow-raised`, `--mc-shadow-float`, `--mc-shadow-lift` and `--mc-shadow-modal`, from `--mc-shade-faint`, `-soft`, `-firm` and `--mc-sheen`. Every overlay casts `--mc-shadow-float`; the dialog and drawer adopt modal in a later Task.',
+        '`--mc-shadow-raised`, `--mc-shadow-float`, `--mc-shadow-lift` and `--mc-shadow-modal`, from `--mc-shade-faint`, `-soft`, `-firm` and `--mc-sheen`. Every overlay, dialog and drawer included, casts `--mc-shadow-float`; lift and modal wait for the elements that adopt them.',
       breaks: [
         '`--mc-float-shadow` is `--mc-shadow-float` (Tailwind `shadow-mc-float` keeps its name)',
         '`--mc-shadow` is `--mc-shadow-block`, and Tailwind `shadow-mc` is `shadow-mc-block`',

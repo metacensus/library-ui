@@ -1832,7 +1832,8 @@ export const MET: { rule: Rule; where: string }[] = [
       anchor: 'space-and-depth',
       says: 'Build a shadow from two or three layers.',
     },
-    where: '`--mc-shadow-float`: a 3px contact layer and a 28px lift layer.',
+    where:
+      '`--mc-shadow-float`: a contact, a mid and an ambient layer, and a sheen along the top edge in dark.',
   },
   {
     rule: {

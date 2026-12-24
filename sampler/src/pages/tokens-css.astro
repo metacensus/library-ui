@@ -16,15 +16,15 @@ type Group = { title: string; tokens: { name: string; value: string; note?: stri
 const groups: Group[] = []
 const steps = (
   [
-    ['display', 'display'],
-    ['2xl', 'display'],
-    ['xl', 'heading'],
-    ['lg', 'heading'],
-    ['base', 'body'],
-    ['sm', 'body'],
-    ['xs', 'body'],
+    ['display', 'display', 'heavy'],
+    ['2xl', 'display', 'bold'],
+    ['xl', 'heading', 'bold'],
+    ['lg', 'heading', 'semibold'],
+    ['base', 'body', 'regular'],
+    ['sm', 'body', 'regular'],
+    ['xs', 'body', 'regular'],
   ] as const
-).map(([step, role]) => ({ step, role }))
+).map(([step, role, weight]) => ({ step, role, weight }))
 const spaces = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl']
 const elevations = ['raised', 'float', 'lift', 'modal']
 const families = ['purple', 'grey', 'red', 'blue', 'gold']
@@ -87,14 +87,14 @@ for (const [, title, name, value, note] of root.matchAll(
       </p>
       <div class="type">
         {
-          steps.map(({ step, role }) => (
+          steps.map(({ step, role, weight }) => (
             <div class="step">
               <code>
                 --mc-text-{step} · --mc-leading-{role}
-                {role !== 'body' && ` · --mc-tracking-${role}`}
+                {role !== 'body' && ` · --mc-tracking-${role}`} · --mc-weight-{weight}
               </code>
               <p
-                style={`font-size: var(--mc-text-${step}); line-height: var(--mc-leading-${role}); letter-spacing: ${role === 'body' ? 0 : `var(--mc-tracking-${role})`}; font-weight: ${role === 'body' ? 400 : 700};`}
+                style={`font-size: var(--mc-text-${step}); line-height: var(--mc-leading-${role}); letter-spacing: ${role === 'body' ? 0 : `var(--mc-tracking-${role})`}; font-weight: var(--mc-weight-${weight});`}
               >
                 {role === 'body'
                   ? 'Body text wraps with room between its lines, so the eye finds the start of the next one without hunting for it.'

@@ -364,7 +364,7 @@ Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the hal
 
 `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them. `--mc-mark-halo` is deprecated: no mark reads it.
 
-`--mc-float-fill`, `--mc-float-line` and `--mc-shadow-float` are the one fill, edge and shadow every overlay floats on; a dialog or drawer casts `--mc-shadow-modal` instead ([Elevation](#elevation)). A resting surface draws its edge with a border, and casts `--mc-shadow-raised` only where it acts as one object, such as a card that opens. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`, passing `'modal'` for a dialog.
+`--mc-float-fill`, `--mc-float-line` and `--mc-shadow-float` are the one fill, edge and shadow every overlay floats on, a dialog and a drawer included. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
 
 ### Tint fills
 
