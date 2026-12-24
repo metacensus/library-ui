@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { landed } from './rules/motion'
 
 /** Every default-size control is a target at least 44px tall, the size a
  *  thumb reliably hits; Button's, IconButton's, SearchInput's and
@@ -53,6 +54,7 @@ test('the form kit, a segment, a toggle pill and a Combobox option are each at l
   await page.getByRole('combobox', { name: 'Topic' }).focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('option')).toHaveCount(2)
+  await landed(page)
   for (const height of await heights('.mc-combobox-option'))
     expect(height).toBeGreaterThanOrEqual(44)
 })
