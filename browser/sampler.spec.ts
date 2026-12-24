@@ -131,9 +131,14 @@ test('/ links the UX overhaul sheet at /ux-overhaul/', async ({ page }) => {
   )
 })
 
-// One page of the catalogue, the home page, the frames and the sheet, apart
+// One page of the catalogue, the home page, the frames and the sheets, apart
 // from the element pages their own specs check.
-for (const path of ['/', '/frames/section-shell/', '/ux-overhaul/']) {
+for (const path of [
+  '/',
+  '/frames/section-shell/',
+  '/ux-overhaul/',
+  '/ux-deep/',
+]) {
   test(`${path} has no axe violation in light and dark`, async ({ page }) => {
     await page.goto(path)
     await expectAccessible(page)

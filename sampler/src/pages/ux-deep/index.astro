@@ -1,0 +1,98 @@
+---
+import Sampler from '../../layouts/Sampler.astro'
+import Sheet from '../../ux-deep/Sheet'
+import '../../ux-overhaul/sheet.css'
+
+export const title = 'Deep pass'
+export const summary = 'The deep pass’s review sheet: each change, where to see it, before and after, the API it breaks, and what keeping or reverting it takes.'
+---
+
+<Sampler title={title}>
+  <div class="ux-sheet">
+    <h1>{title}</h1>
+    <p class="ux-lede">
+      The review sheet for the <code>ux-deep</code> branch, a second and heavier pass of the{' '}
+      <a href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux">ux skill</a> over
+      library-ui. It goes past the <a href="/ux-overhaul/">first pass</a>, and each change may break
+      the public API.
+    </p>
+    <h2 id="how-to-review">How to review</h2>
+    <ol class="ux-list">
+      <li>Run <code>make sampler</code> and open <code>/ux-deep/</code>.</li>
+      <li>
+        Walk the changes in order, most seen by a consuming app first. Each links where it shows in
+        the sampler; the Review desk is at <a href="/app/">/app/</a>.
+      </li>
+      <li>See each in light and dark with the sampler’s display controls, bottom corner.</li>
+      <li>
+        Keep or revert each change. Its last line says why it stays and what a revert takes; its
+        API breaks are gathered by Task at the end.
+      </li>
+    </ol>
+    <Sheet client:load />
+  </div>
+</Sampler>
+
+<style>
+  .ux-sheet :global(.ux-filters) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem 2rem;
+    margin-block: 2rem 1rem;
+  }
+  .ux-sheet :global(.ux-filters .mc-field) {
+    flex: 0 1 22rem;
+    min-width: 0;
+  }
+  .ux-sheet :global(.ux-filters select) {
+    width: 100%;
+  }
+  .ux-sheet :global(.ux-lines) {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ux-sheet :global(.ux-pair) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+    line-height: var(--mc-leading-body);
+  }
+  .ux-sheet :global(.ux-side) {
+    min-width: 0;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .ux-sheet :global(.ux-side h4) {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+  }
+  .ux-sheet :global(.ux-side p) {
+    margin: 0;
+  }
+  .ux-sheet :global(.ux-shot) {
+    display: block;
+    margin-top: 0.75rem;
+    border: 1px solid var(--mc-hairline);
+  }
+  .ux-sheet :global(.ux-shot img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+  }
+  .ux-sheet :global(h3) {
+    margin-block: 1.5rem 0.5rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ux-sheet :global(.ux-shot:hover) {
+      border-color: var(--mc-ink-accent);
+    }
+  }
+</style>
