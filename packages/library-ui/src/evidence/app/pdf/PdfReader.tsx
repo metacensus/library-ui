@@ -53,9 +53,7 @@ type Props = Omit<
 > & {
   /** Scrolled to on load, when its page or mark changes, and when `jump` does:
    *  at once on opening a document, else smoothly unless motion is stopped.
-   *  A mark the window cuts off is scrolled into it too, while the frame
-   *  shows there, a target the reader mounts with included, so a page that
-   *  opens on a passage shows it. */
+   *  A mark is also scrolled whole into the window, on load too. */
   target?: PdfTarget
   jump?: number
   /** The page under the middle of the view. */
@@ -81,8 +79,7 @@ type Goal = {
   glides?: boolean
 }
 
-/** A glide: the place it ends at, the mark there, and once asked of the
- *  browser, its run. */
+/** A glide: the place it ends at, and once asked of the browser, its run. */
 type Glide = { place: Place; mark?: string; run?: Run }
 
 /** The offset a smooth scroll was asked for, and how far off it the view
@@ -327,7 +324,10 @@ export function PdfReader({
       stop()
       if (goal.glides && !stillNow())
         glide.current = { place: end, mark: goal.mark }
-      else [place.current, arrived] = [end, goal.mark]
+      else {
+        place.current = end
+        arrived = goal.mark
+      }
     }
     if (gesture.current) {
       sheet.current!.style.transform = ''
@@ -732,12 +732,11 @@ function shown(element: Element, box: Element) {
   )
 }
 
-/** Scrolls what holds `box` down or up, by the least it takes, to show its
- *  mark `id` whole, while any of `box` shows in the window: the reader keeps a
- *  mark in its own view, which the window or a scrolling ancestor may still cut
- *  off. A mark already shown, or a reader out of view, moves nothing, and
- *  nothing scrolls sideways. The mark's ring bounds it, and is measured for it. */
+/** Scrolls each scroller holding `box`, and the window, vertically by the
+ *  least that shows mark `id` whole inside its scroll padding, while any of
+ *  `box` shows in the window. */
 function uncover(box: Element, id: string | undefined, smooth: boolean) {
+  // The ring bounds the mark and its focus ring.
   const ring =
     id && box.querySelector(`[data-mark="${CSS.escape(id)}"] > .mc-pdf-ring`)
   if (!ring) return
@@ -746,15 +745,23 @@ function uncover(box: Element, id: string | undefined, smooth: boolean) {
   if (frame.bottom <= 0 || frame.top >= height) return
   let { top, bottom } = ring.getBoundingClientRect()
   for (let at = box.parentElement; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
     const root = at === document.scrollingElement
-    if (!root && !/auto|scroll/.test(getComputedStyle(at).overflowY)) continue
-    const view = root ? { top: 0, bottom: height } : at.getBoundingClientRect()
-    const by =
-      top < view.top
-        ? top - view.top
-        : bottom > view.bottom
-          ? Math.min(bottom - view.bottom, top - view.top)
+    if (!root && !/auto|scroll/.test(style.overflowY)) continue
+    const from = root ? 0 : at.getBoundingClientRect().top + at.clientTop
+    const to = root ? height : from + at.clientHeight
+    const low = from + (parseFloat(style.scrollPaddingTop) || 0)
+    const high = to - (parseFloat(style.scrollPaddingBottom) || 0)
+    const want =
+      top < low
+        ? top - low
+        : bottom > high
+          ? Math.min(bottom - high, top - low)
           : 0
+    const by = Math.max(
+      -at.scrollTop,
+      Math.min(want, at.scrollHeight - at.clientHeight - at.scrollTop),
+    )
     if (!by) continue
     at.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'instant' })
     top -= by

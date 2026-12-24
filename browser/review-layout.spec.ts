@@ -128,8 +128,8 @@ async function show(
     aside = false,
     selects = false,
     above,
+    bar = false,
   } = {} as {
-    /** CSS px, or a CSS length. */
     width?: number | string
     height?: number | string
     of?: Evidence
@@ -145,6 +145,8 @@ async function show(
     selects?: boolean
     /** A CSS length of space above the layout. */
     above?: string
+    /** Puts a top StickyBar above the layout. */
+    bar?: boolean
   },
 ) {
   await page.evaluate(
@@ -159,6 +161,7 @@ async function show(
       aside,
       selects,
       above,
+      bar,
     }) => {
       const { pdf, ui, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
@@ -211,6 +214,7 @@ async function show(
         h(
           'main',
           { key, style: { width, height, marginTop: above } },
+          bar && h(ui.StickyBar, { side: 'top', children: 'The bar' }),
           h(pdf.ReviewLayout, {
             evidence,
             label: 'The review',
@@ -246,6 +250,7 @@ async function show(
       aside,
       selects,
       above,
+      bar,
     },
   )
 }
@@ -990,6 +995,29 @@ for (const scheme of ['light', 'dark'] as const)
   })
 
 test.describe('a paper reaching past the window', () => {
+  const tall = { width: '100%', height: '80vh', aside: true }
+  /** Where the window and the paper stand once both have stopped moving. */
+  const still = async (page: Page) => {
+    const at = () =>
+      page.evaluate(() => [
+        scrollX,
+        scrollY,
+        document.querySelector('.mc-pdf-scroll')!.scrollTop,
+      ])
+    let before = await at()
+    for (;;) {
+      await page.waitForTimeout(250)
+      const now = await at()
+      if (now.every((n, i) => n === before[i])) return now
+      before = now
+    }
+  }
+  /** The ring of mark `id`, as the window shows it. */
+  const ring = (page: Page, id: string) =>
+    page
+      .locator(`[data-mark="${id}"] > .mc-pdf-ring`)
+      .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+
   for (const [width, height] of [
     [1440, 900],
     [1920, 1080],
@@ -1001,61 +1029,70 @@ test.describe('a paper reaching past the window', () => {
       await page.setViewportSize({ width, height })
       // The paper's frame starts just above the window's bottom, and the place
       // is near page 1's top, where the frame cannot scroll it any higher.
-      await show(page, {
-        width: '100%',
-        height: '80vh',
-        above: 'calc(100vh - 28rem)',
-        aside: true,
-      })
+      await show(page, { ...tall, above: 'calc(100vh - 28rem)' })
       await ref(page, 'three places').click()
       await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
       expect(await page.evaluate(() => scrollX)).toBe(0)
     })
 
-  test('shows a place Next glides to whole in the window', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await show(page, {
-      width: '100%',
-      height: '80vh',
-      above: 'calc(100vh - 28rem)',
-      aside: true,
-    })
-    await ref(page, 'three places').click()
-    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
-    await steps(page).getByRole('button', { name: 'Next' }).click()
-    await expect(position(page)).toHaveText('Place 2 of 3')
-    await expect(mark(page, 'a2')).toBeInViewport({ ratio: 0.99 })
-    expect(await page.evaluate(() => scrollX)).toBe(0)
-  })
-
-  test('leaves the window where it is while the place already shows in it', async ({
+  test('scrolls the window by the least that shows the place', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    // Most of the frame is below the window, but the place near page 1's top
-    // is above the window's bottom.
-    await show(page, {
-      width: '100%',
-      height: '80vh',
-      above: 'calc(100vh - 36rem)',
-      aside: true,
-    })
+    await show(page, { ...tall, above: 'calc(100vh - 28rem)' })
     await ref(page, 'three places').click()
     await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
-    await expect(position(page)).toHaveText('Place 1 of 3')
-    expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+    const [x, y] = await still(page)
+    expect(x).toBe(0)
+    expect(y).toBeGreaterThan(0)
+    expect((await ring(page, 'a1')).bottom).toBeCloseTo(900, 0)
+  })
+
+  test('shows a place Next glides to whole in the window, once the glide ends', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await show(page, { ...tall, above: 'calc(100vh - 28rem)' })
+    await ref(page, 'three places').click()
+    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
+    await still(page)
+    await steps(page).getByRole('button', { name: 'Next' }).click()
+    await expect(position(page)).toHaveText('Place 2 of 3')
+    const [x] = await still(page)
+    expect(x).toBe(0)
+    await expect(mark(page, 'a2')).toBeInViewport({ ratio: 0.99, timeout: 0 })
+  })
+
+  test('keeps the place clear of a top StickyBar', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await show(page, { ...tall, height: '200vh', bar: true })
+    await ref(page, 'three places').click()
+    await expect(mark(page, 'a1')).toBeInViewport()
+    await still(page)
+    // With the window scrolled past the place, near the frame's top, opening
+    // it again must move the window up, and no further than the bar's scroll
+    // padding allows.
+    const { top } = await ring(page, 'a1')
+    await page.evaluate((by) => scrollBy(0, by), top + 200)
+    await ref(page, 'three places').evaluate((el: HTMLElement) =>
+      el.focus({ preventScroll: true }),
+    )
+    await page.keyboard.press('Enter')
+    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
+    await still(page)
+    const bar = await page
+      .locator('.mc-sticky-bar')
+      .evaluate((el) => el.getBoundingClientRect().bottom)
+    const shown = (await ring(page, 'a1')).top
+    expect(shown).toBeGreaterThanOrEqual(bar)
+    expect(shown).toBeLessThan(bar + 8)
   })
 
   test('leaves the window where it is while the paper is out of view', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await show(page, {
-      width: '100%',
-      height: '80vh',
-      above: '100vh',
-      aside: true,
-    })
+    await show(page, { ...tall, above: '100vh' })
     await page.evaluate(() => scrollTo(0, 0))
     await ref(page, 'three places').evaluate((el: HTMLElement) =>
       el.focus({ preventScroll: true }),
