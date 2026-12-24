@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 
 type SwapProps = {
@@ -26,14 +26,19 @@ export function Swap({
   reserve,
   className,
 }: SwapProps) {
-  const [shown, setShown] = useState({ value, children, effect, key: 0 })
+  const [shown, setShown] = useState({ value, effect, key: 0 })
+  // The content last shown, which leaves as the next value enters.
+  const latest = useRef(children)
+  useEffect(() => {
+    latest.current = children
+  })
   const [leaving, setLeaving] = useState<{
     children: ReactNode
     key: number
   } | null>(null)
   if (value !== shown.value) {
-    setLeaving({ children: shown.children, key: shown.key })
-    setShown({ value, children, effect, key: shown.key + 1 })
+    setLeaving({ children: latest.current, key: shown.key })
+    setShown({ value, effect, key: shown.key + 1 })
   }
 
   // A leaving copy that runs no animation goes at once.

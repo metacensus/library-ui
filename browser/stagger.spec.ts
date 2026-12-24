@@ -117,6 +117,9 @@ test('once settled, an item added lands at once, and so does a re-render', async
 }) => {
   await mount(page)
   await expect(list(page)).toHaveAttribute('data-settled', '')
+  // The same list rendered again, under the same key.
+  await mount(page, { hold: true })
+  expect(await timings(page)).toEqual(Array(6).fill('none'))
   await list(page).evaluate((el) => el.append(document.createElement('li')))
   expect(await timings(page)).toEqual(Array(7).fill('none'))
 })

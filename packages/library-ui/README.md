@@ -447,7 +447,7 @@ They read `--mc-shade-faint`, `--mc-shade-soft`, `--mc-shade-firm` and `--mc-she
 - `--mc-stagger-step: 30ms`: between one item of a group and the next
 - `--mc-grow-from: 0.95`, `--mc-rise: 0.5rem`, `--mc-lift-scale: 1.03` and `--mc-swap-blur: 3px`: the scale a panel grows from, the distance a notice rises by, the scale of what is in the air, and the blur an icon passes through
 
-Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies every distance, scale offset and blur, and `--mc-pace: 1` every duration. `.still` on `<html>`, and the OS's reduced motion unless `.full` is there, set move to 0, so only fades remain. `displayScript` sets `data-mc-input` on `<html>`, `pointer` on a press and `key` on a key other than a modifier alone; under `key`, pace is 0 and the next animation lands at once, still firing `animationend`.
+Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies every kit distance, scale offset and blur, and `--mc-pace: 1` every kit duration; the elements that animate on their own, such as Drawer and Toast, take the kit up in their own changes. `.still` on `<html>`, and the OS's reduced motion unless `.full` is there, set move to 0, so only fades remain. `displayScript` sets `data-mc-input` on `<html>`, `pointer` on a press and `key` on a key other than a modifier alone; under `key`, pace is 0 and the next animation lands at once, still firing `animationend`.
 
 `styles.css` carries the kit's classes:
 
@@ -455,7 +455,7 @@ Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies eve
 - `.mc-rise` brings an element up into place as it mounts, or under `data-entering`, and down out under `data-exiting`; `--mc-rise-dir: -1` turns it over. For a toast, a new comment, an inline notice appearing.
 - `.mc-lift` marks what can be lifted: under `data-lifted` it scales by `--mc-lift-scale` and casts `--mc-shadow-lift`, and settles back when the attribute goes. Drag code sets it, as `fly` does for a flight; hover never does.
 
-Every transition reads these. In Tailwind the curves are `ease-mc-out` and `ease-mc-in-out`; Tailwind 4 has no duration theme, so a duration is `duration-(--mc-duration-enter)`.
+Every transition reads the curves and durations. In Tailwind the curves are `ease-mc-out` and `ease-mc-in-out`; Tailwind 4 has no duration theme, so a duration is `duration-(--mc-duration-enter)`.
 
 A hover style applies only under `@media (hover: hover) and (pointer: fine)`, so a tap on a touch screen leaves none behind; focus and pressed states apply everywhere.
 
@@ -474,6 +474,7 @@ The motion kit: the `motion` family, two switches, and Stagger, Swap, Odometer a
 
 - `--mc-duration` is `--mc-duration-enter`.
 - `.mc-pointer` on `<html>` is `[data-mc-input='pointer']`.
+- `Reveal` moves by `translate`, not `transform`.
 - `Reveal` moves to the `motion` family: a deep import of `ground/Reveal` is `motion/Reveal`, and `FAMILY_OF.Reveal` is `motion`. Its `delay` prop and `--mc-reveal-delay` are gone; a staggered row is a `Stagger`.
 
 ### 0.28.0

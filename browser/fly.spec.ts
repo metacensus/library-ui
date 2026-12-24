@@ -108,6 +108,35 @@ test('with lift it is raised for the flight, and settles back once it lands', as
   )
 })
 
+test('a second lifted flight just after the first stays lifted all the way, and settles once it lands', async ({
+  page,
+}) => {
+  const lifts = await page.evaluate(async () => {
+    const { fly } = window.harness.ui
+    const card = document.getElementById('card')!
+    const hop = (to: string) => {
+      const from = card.getBoundingClientRect()
+      document.getElementById(to)!.append(card)
+      return fly(card, from, { lift: true })
+    }
+    const look = () =>
+      `${card.classList.contains('mc-lift')} ${card.hasAttribute('data-lifted')}`
+    await hop('to')
+    // Before the first flight's lift has settled.
+    const second = hop('from')
+    const seen: string[] = []
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      seen.push(look())
+    }
+    await second
+    return seen
+  })
+  expect(lifts).toEqual(['true true', 'true true', 'true true'])
+  await expect(card(page)).not.toHaveAttribute('data-lifted')
+  await expect(card(page)).not.toHaveClass('mc-lift')
+})
+
 test('under both stops it fades in where it lands', async ({ page }) => {
   await stops(page, async () => {
     await mount(page)

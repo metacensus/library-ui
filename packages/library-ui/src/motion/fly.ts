@@ -1,3 +1,7 @@
+/** For each element whose `.mc-lift` a flight added, what removes the class
+ *  once its lift settles; a new flight takes it over. */
+const settling = new WeakMap<HTMLElement, () => void>()
+
 /** Flies `element` from `from`, its box before it moved, to where it is now,
  *  along an arc: x eases in and out while y eases out. Call it after the
  *  element has moved in the DOM, with React's state change under `flushSync`.
@@ -36,9 +40,11 @@ export async function fly(
   if (!dx && !dy) return
 
   const lifting = lift && !element.hasAttribute('data-lifted')
-  const marked = lifting && !element.classList.contains('mc-lift')
+  const owned = settling.has(element)
+  const marked = lifting && (owned || !element.classList.contains('mc-lift'))
   if (lifting) {
-    if (marked) element.classList.add('mc-lift')
+    settling.get(element)?.()
+    element.classList.add('mc-lift')
     element.setAttribute('data-lifted', '')
   }
   const flight = [
@@ -54,14 +60,23 @@ export async function fly(
   await Promise.allSettled(flight.map((animation) => animation.finished))
   if (lifting) {
     element.removeAttribute('data-lifted')
-    // The class it added goes once the lift has settled.
+    // The class it added goes once the lift has settled, unless a later
+    // flight has lifted it again.
     if (marked) {
+      const stop = () => {
+        element.removeEventListener('transitionend', settled)
+        element.removeEventListener('transitioncancel', settled)
+        settling.delete(element)
+      }
       const settled = (event: TransitionEvent) => {
         if (event.target !== element || event.propertyName !== 'scale') return
-        element.removeEventListener('transitionend', settled)
+        if (element.hasAttribute('data-lifted')) return
+        stop()
         element.classList.remove('mc-lift')
       }
       element.addEventListener('transitionend', settled)
+      element.addEventListener('transitioncancel', settled)
+      settling.set(element, stop)
     }
   }
 }
