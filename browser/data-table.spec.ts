@@ -31,7 +31,8 @@ const facetColumns = columns.map((c) =>
       : c,
 )
 
-type Also = 'facets' | 'texts' | 'selected' | 'page' | 'open' | 'detail'
+type Also =
+  'facets' | 'texts' | 'selected' | 'page' | 'open' | 'detail' | 'nested'
 
 /** Mounts Surveys with `props` between two links, each change logged to
  *  `window.calls`, and those of `also` too. */
@@ -47,6 +48,24 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
         selected: { onSelectedChange: log('selected') },
         page: { onPageChange: log('page') },
         open: { onOpen: (r: { id: number }) => calls.push(['open', r.id]) },
+        nested: {
+          detail: (r: { id: number; name: string }) =>
+            r.id % 2
+              ? h(ui.DataTable<{ id: number; name: string; place: string }>, {
+                  label: `Sites of ${r.name}`,
+                  rows: ['Dune', 'Fen', 'Ridge'].map((place, id) => ({
+                    id,
+                    name: `Plot ${id + 1}`,
+                    place,
+                  })),
+                  columns: [
+                    { key: 'name', header: 'Name' },
+                    { key: 'place', header: 'Place' },
+                  ],
+                  rowKey: (site) => site.id,
+                })
+              : null,
+        },
         detail: {
           onExpandedChange: log('expanded'),
           detail: (r: { id: number; name: string }) =>
@@ -1588,3 +1607,79 @@ test('a toggle clicked beside a selected row leaves the selection and reports th
   expect(await calls(page)).toEqual([['expanded', [3]]])
   expect(await ring(page)).toEqual(['none', expect.any(String)])
 })
+
+const sites = (page: Page) =>
+  page.getByRole('grid', { name: 'Sites of Wave 2' })
+
+/** Where focus is: the inner grid's body row and column, or null outside it. */
+const inInner = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement
+    const cell = el?.closest('td, th')
+    const inner = el?.closest('[aria-label="Sites of Wave 2"]')
+    if (!inner || !cell) return null
+    const tr = cell.closest('tr')!
+    return {
+      row: tr.closest('tbody')
+        ? [...tr.parentElement!.children].indexOf(tr)
+        : -1,
+      col: [...tr.children].indexOf(cell),
+    }
+  })
+
+const openNested = async (page: Page) => {
+  await mount(page, {}, ['detail', 'nested'])
+  await toggle(page, 'Wave 2').click()
+  await expect(sites(page)).toBeVisible()
+}
+
+test('a DataTable in a band keeps its own ArrowDown', async ({ page }) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  expect(await inInner(page)).toEqual({ row: 0, col: 0 })
+  await page.keyboard.press('ArrowDown')
+  expect(await inInner(page)).toEqual({ row: 1, col: 0 })
+})
+
+test('a DataTable in a band keeps focus at its edges and moves between its cells', async ({
+  page,
+}) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 3' }))
+  for (const key of ['ArrowDown', 'PageDown', 'End'])
+    await page.keyboard.press(key).then(async () => {
+      expect(await inInner(page), key).not.toBeNull()
+    })
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  for (const key of ['Home', 'PageUp', 'ArrowUp', 'ArrowUp'])
+    await page.keyboard.press(key).then(async () => {
+      expect(await inInner(page), key).not.toBeNull()
+    })
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 2' }))
+  await page.keyboard.press('ArrowRight')
+  expect(await inInner(page)).toEqual({ row: 1, col: 1 })
+  await page.keyboard.press('ArrowLeft')
+  expect(await inInner(page)).toEqual({ row: 1, col: 0 })
+})
+
+test('the outer table navigates again once focus leaves the nested one', async ({
+  page,
+}) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  await clickCell(grid(page).getByRole('gridcell', { name: 'Chile' }).first())
+  await page.keyboard.press('ArrowDown')
+  await expect(
+    grid(page).getByRole('gridcell', { name: 'Perú' }).first(),
+  ).toBeFocused()
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`with a nested DataTable open, axe passes in ${scheme}`, async ({
+    page,
+  }) => {
+    await openNested(page)
+    await schemes(page, async (s) => {
+      if (s === scheme) await axe(page, s)
+    })
+  })

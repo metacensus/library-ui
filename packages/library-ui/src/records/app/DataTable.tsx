@@ -1,4 +1,6 @@
 import {
+  useContext,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -18,6 +20,7 @@ import {
   Table,
   TableBody,
   TableHeader,
+  TableStateContext,
 } from 'react-aria-components/Table'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
@@ -33,6 +36,30 @@ import { usePressableStyle } from '../../ground/app/pressable.js'
 import { OverlayScope, useOverlayState } from '../../ground/app/overlay.js'
 
 type Value = string | number
+
+/** A band's content. While focus is in a grid inside it, that grid owns its
+ *  keys: the table it sits in stops navigating. */
+function Band({ id, children }: { id: string; children: ReactNode }) {
+  const hold = useContext(TableStateContext)?.setKeyboardNavigationDisabled
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => () => hold?.(false), [hold])
+  return (
+    <div
+      id={id}
+      ref={ref}
+      onFocus={(e) => {
+        const grid = (e.target as Element).closest('[role=grid]')
+        hold?.(grid !== null && ref.current!.contains(grid))
+      }}
+      onBlur={(e) => {
+        if (!ref.current!.contains(e.relatedTarget as Node | null))
+          hold?.(false)
+      }}
+    >
+      {children}
+    </div>
+  )
+}
 
 export type DataTableColumn<R> = {
   key: string
@@ -107,7 +134,7 @@ type DataTableProps<R> = {
   /** A click on a row, or Enter, opens it. */
   onOpen?: (row: R) => void
   /** What a row's band shows beneath it when expanded; a row it returns
-   *  `null` for has no toggle. */
+   *  `null` for has no toggle. A `DataTable` in the band keeps its own keys. */
   detail?: (row: R) => ReactNode | null
   /** The keys of the rows whose band is open. */
   expanded?: Value[]
@@ -711,7 +738,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                       className="mc-data-table-band"
                     >
                       <Cell colSpan={bandSpan} className="mc-data-table-detail">
-                        <div id={`${bandId}-${index}`}>{band}</div>
+                        <Band id={`${bandId}-${index}`}>{band}</Band>
                       </Cell>
                     </Row>,
                   ]
