@@ -234,7 +234,17 @@ for (const { name, surface, first, side } of floats)
         const open = await panel(page).evaluate(
           (el) => getComputedStyle(el).clipPath,
         )
+        // The fade out is held as it starts, so a slow page cannot finish it
+        // before it is read.
+        await panel(page).evaluate((el) =>
+          el.addEventListener('transitionrun', () =>
+            el.getAnimations().forEach((a) => a.pause()),
+          ),
+        )
         await button(page).click()
+        await expect
+          .poll(() => panel(page).evaluate((el) => el.getAnimations().length))
+          .toBeGreaterThan(0)
         // Halfway through the fade out, held there.
         const mid = await panel(page).evaluate((el) => {
           for (const a of el.getAnimations()) {
