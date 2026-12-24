@@ -6,6 +6,10 @@ import { icon } from '../glyphs/icons/icon.js'
 const ChevronDownIcon = icon('ChevronDownIcon', 'Lucide chevron-down', [
   'm6 9 6 6 6-6',
 ])
+const ArrowRightIcon = icon('ArrowRightIcon', 'Lucide arrow-right', [
+  'M5 12h14',
+  'm12 5 7 7-7 7',
+])
 
 type CardSlots = {
   title: ReactNode
@@ -17,8 +21,15 @@ type CardSlots = {
   status?: ReactNode
   /** Chips, or StatusChips for an attribute's state; nothing clickable. */
   tags?: ReactNode
-  /** Buttons. */
-  actions?: ReactNode
+  /** The one primary Button, at the action row's inline end. */
+  action?: ReactNode
+  /** Secondary Buttons, before the primary. */
+  secondaryActions?: ReactNode
+  /** A StatusLine saying how the primary's work stands, beside it. */
+  actionStatus?: ReactNode
+  /** A Button that destroys or discards, at the row's inline start, apart
+   *  from the rest. */
+  destructiveAction?: ReactNode
   /** The body. */
   children?: ReactNode
   as?: 'article' | 'section' | 'div'
@@ -66,16 +77,19 @@ type Collapsible = Pick<Plain, 'href' | 'current' | 'linkProps'> & {
 type CardProps = CardSlots & (Plain | Link | Collapsible)
 
 /** One thing: its title a heading at the level the page gives, its meta,
- *  status, tags, body and actions. Plain; a link, its title stretched over the
- *  card with the actions above it; or collapsible, a native `<details>` that
- *  opens with no JS and prints open. */
+ *  status, tags, body and one action row, with one primary. Plain; a link,
+ *  its title stretched over the card with the actions above it; or
+ *  collapsible, a native `<details>` that opens with no JS and prints open. */
 export function Card({
   title,
   level,
   meta,
   status,
   tags,
-  actions,
+  action,
+  secondaryActions,
+  actionStatus,
+  destructiveAction,
   children,
   as: Root = 'article',
   className,
@@ -84,16 +98,26 @@ export function Card({
   const Heading = `h${level}` as const
   const slots = (heading: ReactNode) => (
     <>
-      <Heading className="mc-card-title">{heading}</Heading>
+      <Heading className="mc-card-title mc-type-subheading">{heading}</Heading>
       {meta ? <span className="mc-card-meta">{meta}</span> : null}
       {status ? <span className="mc-card-status">{status}</span> : null}
       {tags ? <span className="mc-card-tags">{tags}</span> : null}
     </>
   )
+  const acts = action || secondaryActions || actionStatus || destructiveAction
   const content = (
     <>
       {children ? <div className="mc-card-body">{children}</div> : null}
-      {actions ? <div className="mc-card-actions">{actions}</div> : null}
+      {acts ? (
+        <div className="mc-card-actions">
+          {destructiveAction ? (
+            <span className="mc-card-destructive">{destructiveAction}</span>
+          ) : null}
+          {secondaryActions}
+          {actionStatus}
+          {action}
+        </div>
+      ) : null}
     </>
   )
 
@@ -117,7 +141,7 @@ export function Card({
             ) : null}
             <ChevronDownIcon className="mc-card-marker" />
           </summary>
-          {children || actions ? (
+          {children || acts ? (
             <div className="mc-card-content">{content}</div>
           ) : null}
         </details>
@@ -147,6 +171,7 @@ export function Card({
                 aria-current={current ? 'page' : linkProps?.['aria-current']}
               >
                 {title}
+                <ArrowRightIcon className="mc-card-arrow" />
               </a>
             ),
           )}

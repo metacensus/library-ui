@@ -28,10 +28,11 @@ const FILES: File[] = [
 const name = (file: File) => file.path.split('/').at(-1)!
 
 /** A file tree of links, open to the page it is on. */
-export function Files() {
+export function Files({ density }: { density?: 'comfortable' | 'compact' }) {
   return (
     <Tree
       label="Documents"
+      density={density}
       nodes={FILES}
       nodeKey={(f) => f.path}
       nodeLabel={name}

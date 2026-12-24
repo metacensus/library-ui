@@ -8,6 +8,7 @@ import {
   type ThreadComment,
 } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
+import { landed } from './rules/motion'
 
 /** Compile-only: a tool neither comments nor resolves. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -436,6 +437,8 @@ test('by keyboard alone Tab reaches the reply box, Reply and Resolve, in that or
 })
 
 const axe = async (page: Page, state: string) => {
+  // A fold just opened is read once its content has risen in.
+  await landed(page)
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     const { violations } = await new AxeBuilder({ page })

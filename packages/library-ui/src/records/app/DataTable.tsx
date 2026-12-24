@@ -1,9 +1,12 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useFilter } from 'react-aria-components/Autocomplete'
-import { useLocale } from 'react-aria-components/I18nProvider'
-import { Button as AriaButton } from 'react-aria-components/Button'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { Checkbox } from 'react-aria-components/Checkbox'
-import { Dialog, DialogTrigger, Popover } from 'react-aria-components/Popover'
 import {
   Cell,
   Column,
@@ -14,42 +17,43 @@ import {
 } from 'react-aria-components/Table'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
-import { Field, Label, Select } from '../../input/form.js'
-import { Menu } from '../../containers/app/Menu.js'
-import { panel } from '../../input/app/panel.js'
-import { ChoiceGroup } from '../../input/choice.js'
-import { SegmentedControl } from '../../input/SegmentedControl.js'
-import { SearchInput } from '../../input/app/SearchInput.js'
-import { EmptyState, LoadingState } from '../../status/states.js'
+import { EmptyState, ErrorState, LoadingState } from '../../status/states.js'
+import { Active } from './data-table/filters.js'
+import { Pager } from './data-table/pager.js'
+import { useTableState } from './data-table/state.js'
+import { Bar } from './data-table/toolbar.js'
 
-type Value = string | number
+export type Value = string | number
 
 export type DataTableColumn<R> = {
   key: string
-  /** Its header, and its item in the column menu. */
+  /** Its header, its item in the column menu, and its fieldset's legend in
+   *  the Filters panel. */
   header: string
   /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
   value?: (row: R) => Value
   /** What its cell shows, where that differs from `value`. */
   render?: (row: R) => ReactNode
+  /** A press on its header sorts it. */
   sortable?: boolean
   /** Hidden until the column menu shows it. */
   hidden?: boolean
-  /** What the column holds, shown from its header and read as its header's
-   *  description. */
+  /** What the column holds, shown in a tooltip on its header and read as its
+   *  header's description. */
   description?: string
-  /** Filters from its header by its values: `true` derives them from `rows`,
-   *  an array gives them (in server mode, give them). */
+  /** Filters, in the Filters panel, by its values: `true` derives them from
+   *  `rows`, an array gives them (in server mode, give them). */
   facet?: true | string[]
   /** Each facet value's row count, shown beside it. DataTable counts rows in
    *  memory; with `total`, give them, or none show. */
   facetCounts?: Record<string, number>
-  /** Filters from its header by text its value contains, ignoring case and
-   *  accents. A column with `facet` filters by its values instead. */
+  /** Filters, in the Filters panel, by text its value contains, ignoring case
+   *  and accents. A column with `facet` filters by its values instead. */
   textFilter?: boolean
   /** Holds numbers: its header and cells align to the end, in tabular
-   *  numerals, so a place's digits line up down the column. */
-  numeric?: boolean
+   *  numerals, so a place's digits line up down the column. A number with no
+   *  `render` is formatted in the locale, with these options if given. */
+  numeric?: boolean | Intl.NumberFormatOptions
 }
 
 /** Each faceted column's chosen values; a row passes when its value is one of
@@ -65,7 +69,7 @@ export type DataTableSort = {
   direction: 'ascending' | 'descending'
 }
 
-type DataTableProps<R> = {
+export type DataTableProps<R> = {
   /** The table's accessible name. */
   label: string
   rows: R[]
@@ -80,6 +84,12 @@ type DataTableProps<R> = {
   onFilterChange?: (filter: string) => void
   /** The filter's label, shown above it, for what the rows are; `Filter rows` unless set or empty. */
   filterLabel?: string
+  /** A filter on the common path, such as a stage, set in the toolbar after
+   *  the search. */
+  filters?: ReactNode
+  /** The toolbar's count, given the rows that pass and every row:
+   *  `128 rows`, or `42 of 128 rows` while narrowed. */
+  countLabel?: (shown: number, total: number) => string
   pageSize?: number
   defaultPageSize?: number
   onPageSizeChange?: (size: number) => void
@@ -97,6 +107,12 @@ type DataTableProps<R> = {
   selected?: Value[]
   defaultSelected?: Value[]
   onSelectedChange?: (keys: Value[]) => void
+  /** What the selection bar offers for the selected rows: one primary
+   *  Button, the bulk action most taken, and the rest secondary. */
+  selectionActions?: (keys: Value[]) => ReactNode
+  /** In server mode, selects every matching row, offered once the whole page
+   *  is selected; in memory, DataTable selects them itself. */
+  onSelectAll?: () => void
   /** A click on a row, or Enter, opens it. */
   onOpen?: (row: R) => void
   /** Zero-based. */
@@ -105,32 +121,26 @@ type DataTableProps<R> = {
   onPageChange?: (page: number) => void
   /** Every row's count on the server; `rows` is then the current page, shown as given. */
   total?: number
+  /** With no rows, placeholder rows; with rows, they stay, dimmed, under a
+   *  running bar. */
   loading?: boolean
-  /** What shows when `rows` is empty. */
+  /** Why the rows failed to load. With no rows it fills the body; with rows,
+   *  a notice over them says they are as last loaded. */
+  error?: ReactNode
+  /** Loads again, from the error's Try again. */
+  onRetry?: () => void
+  /** What shows when `rows` is empty: an EmptyState with the `action` that
+   *  adds the first row. */
   empty?: ReactNode
+  /** `compact` rows are about 2rem tall, for a dense view; `comfortable`
+   *  rows 44px. */
+  density?: 'comfortable' | 'compact'
   className?: string
 }
 
-function useHeld<T>(
-  value: T | undefined,
-  initial: T,
-  onChange?: (next: T) => void,
-  controlled = value !== undefined,
-) {
-  const [own, setOwn] = useState(initial)
-  return [
-    controlled ? (value as T) : own,
-    (next: T) => {
-      if (!controlled) setOwn(next)
-      onChange?.(next)
-    },
-  ] as const
-}
-
-const blank = (v: Value | undefined) => v === undefined || v === ''
-
 const SELECT = 'mc-select'
-const NUMERIC = 'mc-data-table-numeric'
+/** Placeholder rows on a first load, at most. */
+const PLACEHOLDERS = 8
 // `aria` validation: native mode sets an empty `title` on the input.
 const selectBox = (
   <Checkbox
@@ -142,319 +152,168 @@ const selectBox = (
   </Checkbox>
 )
 
-/** Rows held in memory, or paged from a server (`total`), filtered by one text
- *  match across the visible columns and, from each column's header, by its
- *  values or its text, sorted from a header, selected, opened, and paged, with
- *  a menu that shows and hides columns. A column that filters or describes
- *  itself opens a panel from its header. Each state is controlled with its
- *  prop, else not. */
+/** Rows held in memory, or paged from a server (`total`), under one toolbar:
+ *  a search across the visible columns, a common-path filter, one Filters
+ *  panel that narrows by each column's values or text, the count, and the
+ *  column menu. A header press sorts. Rows select, with a selection bar in
+ *  the toolbar's place, open, and page. Loading, refreshing, failing, empty
+ *  and matching nothing each have a row of their own. Each state is
+ *  controlled with its prop, else not. */
 export function DataTable<R>(props: DataTableProps<R>) {
   const {
     label,
-    filterLabel,
     rows,
-    columns,
     rowKey,
-    pageSizes = [10, 25, 50, 100],
     loading,
+    error,
+    onRetry,
     empty,
+    density = 'comfortable',
     className,
     selectable,
     onOpen,
-    total,
   } = props
-  const served = total !== undefined
-  const [sort, setSort] = useHeld(
-    props.sort,
-    props.defaultSort,
-    props.onSortChange,
-    'sort' in props,
-  )
-  const [filter, setFilter] = useHeld(
-    props.filter,
-    props.defaultFilter ?? '',
-    props.onFilterChange,
-  )
-  const [pageSize, setPageSize] = useHeld(
-    props.pageSize,
-    props.defaultPageSize ?? 25,
-    props.onPageSizeChange,
-  )
-  const [visible, setVisible] = useHeld(
-    props.visibleColumns,
-    columns.filter((c) => !c.hidden).map((c) => c.key),
-    props.onVisibleColumnsChange,
-  )
-  const [facets, setFacets] = useHeld(
-    props.facets,
-    props.defaultFacets ?? {},
-    props.onFacetsChange,
-  )
-  const [texts, setTexts] = useHeld(
-    props.textFilters,
-    props.defaultTextFilters ?? {},
-    props.onTextFiltersChange,
-  )
-  const [selected, setSelected] = useHeld(
-    props.selected,
-    props.defaultSelected ?? [],
-    props.onSelectedChange,
-  )
-  const [page, setPage] = useHeld(
-    props.page,
-    props.defaultPage ?? 0,
-    props.onPageChange,
-  )
+  const t = useTableState(props)
   // React Aria keeps a range's anchor on the Selection it reports; handing
   // back a plain Set would lose it, so the last one returns while it holds.
   const reported = useRef<Set<Value>>(undefined)
   const keys =
     reported.current &&
-    reported.current.size === selected.length &&
-    selected.every((k) => reported.current!.has(k))
+    reported.current.size === t.selected.length &&
+    t.selected.every((k) => reported.current!.has(k))
       ? reported.current
-      : new Set(selected)
-  const filterId = useId()
+      : new Set(t.selected)
+  const root = useRef<HTMLDivElement>(null)
   const hintId = useId()
-  const describedBy = (c: DataTableColumn<R>) =>
-    `${hintId}-${columns.indexOf(c)}`
-  const { locale } = useLocale()
-  const { contains } = useFilter({ sensitivity: 'base' })
+  const describedBy = (key: string) => `${hintId}-${key}`
 
-  const shown = columns.filter((c) => visible.includes(c.key))
-  const value = (c: DataTableColumn<R>, row: R): Value | undefined =>
-    c.value ? c.value(row) : (row as Record<string, Value | undefined>)[c.key]
+  const first = Boolean(loading) && rows.length === 0
+  const failed = error != null && !loading
+  const held = rows.length > 0
+  const shown = !first && !(failed && !held) && t.paged.length > 0
 
-  const collator = useMemo(
-    () => new Intl.Collator(locale, { numeric: true }),
-    [locale],
+  // Rows that arrive after a loading or empty state stagger in, once; a table
+  // rendered with rows starts settled, even with none matching its filter.
+  const [arrival, setArrival] = useState<'waiting' | 'arriving' | 'settled'>(
+    () => (held ? 'settled' : 'waiting'),
   )
-  const chosen = columns.filter((c) => facets[c.key]?.length)
-  const filters = (c: DataTableColumn<R>) => c.facet || c.textFilter
-  const texted = columns.filter((c) => c.textFilter && !c.facet && texts[c.key])
-  const isFiltered = (c: DataTableColumn<R>) =>
-    Boolean(facets[c.key]?.length || texted.includes(c))
-  const text = (c: DataTableColumn<R>, row: R) => String(value(c, row) ?? '')
-  /** Whether a row passes the row search, the text filters and every facet
-   *  but that of the column `except`. */
-  const passes = (row: R, except?: string) =>
-    chosen.every(
-      (c) => c.key === except || facets[c.key]!.includes(text(c, row)),
-    ) &&
-    texted.every((c) => contains(text(c, row), texts[c.key]!)) &&
-    (!filter || shown.some((c) => contains(text(c, row), filter)))
-  const matched = served ? rows : rows.filter((row) => passes(row))
-  const by = sort && columns.find((c) => c.key === sort.column)
-  const sorted =
-    !served && sort && by
-      ? [...matched].sort((a, b) => {
-          const [x, y] = [value(by, a), value(by, b)]
-          // Blank values sort last in either direction.
-          if (blank(x) || blank(y)) return Number(blank(x)) - Number(blank(y))
-          const order =
-            typeof x === 'number' && typeof y === 'number'
-              ? x - y
-              : collator.compare(String(x), String(y))
-          return sort.direction === 'descending' ? -order : order
-        })
-      : matched
+  if (arrival === 'waiting' && shown) setArrival('arriving')
+  useEffect(() => {
+    if (arrival !== 'arriving') return
+    let live = true
+    // React Aria draws the rows a commit after the body: read their
+    // animations a frame on.
+    const frame = requestAnimationFrame(() => {
+      const body = root.current?.querySelector('tbody')
+      void Promise.allSettled(
+        (body?.getAnimations({ subtree: true }) ?? []).map((a) => a.finished),
+      ).then(() => live && setArrival('settled'))
+    })
+    return () => {
+      live = false
+      cancelAnimationFrame(frame)
+    }
+  }, [arrival])
 
-  const count = served ? total : sorted.length
-  const last = Math.max(0, Math.ceil(count / pageSize) - 1)
-  const at = Math.min(page, last)
-  const first = at * pageSize
-  const paged = served ? rows : sorted.slice(first, first + pageSize)
-  const byColumn = chosen.length > 0 || texted.length > 0
-  const narrowed = Boolean(filter) || byColumn
+  // Whether the table fits its box: then the page scrolls it, and its header
+  // sticks to the viewport; else the box scrolls it both ways.
+  const [fits, setFits] = useState(false)
+  // Until measured, the box is uncapped, so the server's render holds.
+  const [measured, setMeasured] = useState(false)
+  const [head, setHead] = useState(0)
+  useEffect(() => {
+    const box = root.current?.querySelector<HTMLElement>(
+      '.mc-data-table-scroll',
+    )
+    const table = box?.querySelector('table')
+    if (!box || !table || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      // A box with no width, as in a closed details, scrolls until shown.
+      setFits(box.clientWidth > 0 && table.scrollWidth <= box.clientWidth)
+      setMeasured(true)
+      setHead(table.tHead?.offsetHeight ?? 0)
+    })
+    observer.observe(box)
+    observer.observe(table)
+    return () => observer.disconnect()
+  }, [])
 
-  const toFirst = () => {
-    if (page !== 0) setPage(0)
-  }
-  const sortTo = (next: DataTableSort | undefined) => {
-    setSort(next)
-    toFirst()
-  }
-  const filterTo = (text: string) => {
-    setFilter(text)
-    toFirst()
-  }
-  const facetTo = (key: string, values: string[]) => {
-    setFacets(
-      Object.fromEntries(
-        Object.entries({ ...facets, [key]: values }).filter(
-          ([, v]) => v.length,
-        ),
-      ),
+  const focusSearch = () =>
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLInputElement>(
+          '.mc-data-table-bar > :not(.mc-swap-out) input[type="search"]',
+        )
+        ?.focus(),
     )
-    toFirst()
-  }
-  const textTo = (key: string, text: string) => {
-    setTexts(
-      Object.fromEntries(
-        Object.entries({ ...texts, [key]: text }).filter(([, v]) => v),
-      ),
-    )
-    toFirst()
-  }
-  const clearColumn = (key: string) => {
-    if (facets[key]?.length) facetTo(key, [])
-    if (texts[key]) textTo(key, '')
-  }
-  const options = (c: DataTableColumn<R>) =>
-    c.facet === true
-      ? [
-          ...new Set(
-            rows.map((r) => String(value(c, r) ?? '')).filter(Boolean),
-          ),
-        ].sort(collator.compare)
-      : (c.facet ?? [])
-  /** A facet value's rows: counted in memory, else as given, if at all. */
-  const countsOf = (
-    c: DataTableColumn<R>,
-  ): Record<string, number> | undefined => {
-    if (served) return c.facetCounts
-    const tally: Record<string, number> = {}
-    for (const v of options(c)) tally[v] = 0
-    for (const row of rows)
-      if (passes(row, c.key)) {
-        const v = text(c, row)
-        if (v in tally) tally[v]!++
-      }
-    return tally
-  }
   const open = (key: Value) => {
     const row = rows.find((r) => rowKey(r) === key)
     if (row) onOpen?.(row)
   }
-  const show = (keys: string[]) => {
-    setVisible(keys)
-    const sortGone = sort && !keys.includes(sort.column)
-    if (sortGone) setSort(undefined)
-    // A filtered column hidden takes its filter with it.
-    const gone = visible.filter((k) => !keys.includes(k))
-    const without = <T,>(held: Record<string, T>) =>
-      Object.fromEntries(
-        Object.entries(held).filter(([k]) => !gone.includes(k)),
-      )
-    const facetGone = gone.some((k) => facets[k]?.length)
-    const textGone = gone.some((k) => texts[k])
-    if (facetGone) setFacets(without(facets))
-    if (textGone) setTexts(without(texts))
-    if (sortGone || facetGone || textGone) toFirst()
+  type Col = (typeof t.shown)[number]
+  const cell = (c: Col, row: R) => {
+    if (c.render) return c.render(row)
+    const v = t.value(c, row)
+    return c.numeric && typeof v === 'number'
+      ? new Intl.NumberFormat(
+          t.locale,
+          typeof c.numeric === 'object' ? c.numeric : undefined,
+        ).format(v)
+      : v
   }
-  const turn = (to: number, can: boolean) => ({
-    'aria-disabled': !can || undefined,
-    onClick: () => can && setPage(to),
-  })
+  const numeric = (c: Col) =>
+    c.numeric ? 'mc-data-table-numeric mc-numeric' : undefined
 
-  const body = (c: DataTableColumn<R>) => {
-    const counts = c.facet ? countsOf(c) : undefined
+  const state = () => {
+    if (failed && !held)
+      return <ErrorState onRetry={onRetry}>{error}</ErrorState>
+    if (first)
+      return <LoadingState lines={Math.min(t.pageSize, PLACEHOLDERS)} />
+    if (t.served ? !t.narrowing.length : !held)
+      return empty ?? <EmptyState>No rows.</EmptyState>
     return (
-      <>
-        {c.description && (
-          <p className="mc-data-table-description">{c.description}</p>
-        )}
-        {c.sortable && (
-          <SegmentedControl
-            label="Sort"
-            options={[
-              { value: 'ascending', label: 'Ascending' },
-              { value: 'descending', label: 'Descending' },
-            ]}
-            value={sort?.column === c.key ? sort.direction : null}
-            onChange={(direction) => sortTo({ column: c.key, direction })}
-          />
-        )}
-        {c.facet ? (
-          <ChoiceGroup<string>
-            label="Filter"
-            multiple
-            value={facets[c.key] ?? []}
-            onChange={(values) =>
-              // Held values outside the options stay, as the menu kept them.
-              facetTo(c.key, [
-                ...values,
-                ...(facets[c.key] ?? []).filter((v) => !options(c).includes(v)),
-              ])
-            }
-          >
-            {(control, id) => (
-              <div className="mc-data-table-values">
-                {options(c).map((v, i) => {
-                  const n = counts?.[v]
-                  return (
-                    <label key={v} className="mc-choice">
-                      {control(
-                        {
-                          value: v,
-                          label: v,
-                          description: n,
-                        },
-                        i,
-                        { className: 'mc-choice-input' },
-                      )}
-                      <span id={id(i, 'label')}>{v}</span>
-                      {n !== undefined && (
-                        <span
-                          id={id(i, 'description')}
-                          className="mc-data-table-count"
-                        >
-                          {n}
-                        </span>
-                      )}
-                    </label>
-                  )
-                })}
-              </div>
-            )}
-          </ChoiceGroup>
-        ) : (
-          c.textFilter && (
-            <SearchInput
-              label="Contains"
-              value={texts[c.key] ?? ''}
-              onChange={(text) => textTo(c.key, text)}
-            />
-          )
-        )}
-        {filters(c) && (
+      <EmptyState
+        action={
           <Button
             variant="secondary"
-            aria-disabled={!isFiltered(c) || undefined}
-            onClick={() => isFiltered(c) && clearColumn(c.key)}
+            onClick={() => {
+              t.clearAll(true)
+              focusSearch()
+            }}
           >
-            Clear filter
+            Clear filters
           </Button>
-        )}
-      </>
+        }
+      >
+        No rows match {t.narrowing.map((n) => n.said).join(' and ')}.
+      </EmptyState>
     )
   }
 
   return (
     <div
-      className={cn('mc-data-table', className)}
+      ref={root}
+      className={cn(
+        'mc-data-table',
+        density === 'compact' && 'mc-data-table-compact',
+        className,
+      )}
       aria-busy={loading || undefined}
+      data-openable={onOpen ? '' : undefined}
     >
-      <div className="mc-data-table-toolbar">
-        <SearchInput
-          label={filterLabel || 'Filter rows'}
-          id={filterId}
-          value={filter}
-          onChange={filterTo}
-        />
-        <Menu
-          trigger="Columns"
-          align="end"
-          items={columns.map((c) => ({
-            id: c.key,
-            label: c.header,
-            disabled: visible.length === 1 && visible[0] === c.key,
-          }))}
-          selected={visible}
-          onSelectionChange={show}
-        />
-      </div>
-      <div className="mc-data-table-scroll">
+      <Bar t={t} props={props} ready={!first} onUnpicked={focusSearch} />
+      <Active t={t} onCleared={focusSearch} />
+      {failed && held && (
+        <ErrorState onRetry={onRetry}>
+          These rows are as they last loaded. {error}
+        </ErrorState>
+      )}
+      <div
+        className="mc-data-table-scroll"
+        data-fits={fits ? '' : undefined}
+        data-measured={measured ? '' : undefined}
+        style={{ '--mc-data-table-head': `${head}px` } as CSSProperties}
+      >
         {onOpen && (
           <span id={hintId} hidden>
             {selectable
@@ -462,14 +321,15 @@ export function DataTable<R>(props: DataTableProps<R>) {
               : 'Enter opens a row.'}
           </span>
         )}
-        {shown.map(
+        {t.shown.map(
           (c) =>
             c.description && (
-              <span key={c.key} id={describedBy(c)} hidden>
+              <span key={c.key} id={describedBy(c.key)} hidden>
                 {c.description}
               </span>
             ),
         )}
+        {loading && held && <div className="mc-data-table-busy" aria-hidden />}
         <Table
           aria-label={label}
           aria-describedby={onOpen ? hintId : undefined}
@@ -478,16 +338,16 @@ export function DataTable<R>(props: DataTableProps<R>) {
           selectedKeys={keys}
           onSelectionChange={(next) => {
             reported.current = next === 'all' ? undefined : (next as Set<Value>)
-            setSelected(
+            t.setSelected(
               next === 'all'
-                ? [...new Set([...selected, ...paged.map(rowKey)])]
+                ? [...new Set([...t.selected, ...t.paged.map(rowKey)])]
                 : [...next],
             )
           }}
           onRowAction={onOpen && open}
-          sortDescriptor={sort}
+          sortDescriptor={t.sort}
           onSortChange={(d) =>
-            sortTo({ column: String(d.column), direction: d.direction })
+            t.sortTo({ column: String(d.column), direction: d.direction })
           }
         >
           <TableHeader>
@@ -496,83 +356,54 @@ export function DataTable<R>(props: DataTableProps<R>) {
                 {selectBox}
               </Column>
             )}
-            {shown.map((c, i) => (
+            {t.shown.map((c, i) => (
               <Column
                 key={c.key}
                 id={c.key}
                 isRowHeader={i === 0}
                 allowsSorting={c.sortable}
-                className={c.numeric ? NUMERIC : undefined}
+                textValue={c.header}
+                className={cn(
+                  numeric(c),
+                  i === 0 && 'mc-data-table-lead',
+                  c.description && 'mc-data-table-described',
+                )}
+                // React Aria's column takes no description of its own; the
+                // header keeps its sort description beside this one.
+                ref={(th) => {
+                  const id = c.description && describedBy(c.key)
+                  const now = th?.getAttribute('aria-describedby') ?? ''
+                  if (th && id && !now.split(' ').includes(id))
+                    th.setAttribute('aria-describedby', `${now} ${id}`.trim())
+                }}
               >
-                {filters(c) || c.description ? (
-                  <DialogTrigger>
-                    <AriaButton
-                      className="mc-data-table-head"
-                      aria-haspopup="dialog"
-                      aria-describedby={
-                        c.description ? describedBy(c) : undefined
-                      }
-                      data-described={c.description ? '' : undefined}
-                      data-filtered={isFiltered(c) ? '' : undefined}
-                    >
-                      {c.header}
-                      {filters(c) && (
-                        <span className="mc-data-table-chosen" aria-hidden>
-                          {facets[c.key]?.length || null}
-                        </span>
-                      )}
-                      {isFiltered(c) && (
-                        <span className="mc-data-table-said">, filtered</span>
-                      )}
-                    </AriaButton>
-                    <Popover {...panel({ className: 'mc-data-table-panel' })}>
-                      <Dialog aria-label={c.header}>{() => body(c)}</Dialog>
-                    </Popover>
-                  </DialogTrigger>
-                ) : (
-                  c.header
+                {c.header}
+                {c.description && (
+                  <span className="mc-data-table-tip mc-tooltip" aria-hidden>
+                    {c.description}
+                  </span>
                 )}
               </Column>
             ))}
           </TableHeader>
           <TableBody
-            renderEmptyState={() =>
-              loading ? (
-                <LoadingState />
-              ) : (served ? !narrowed : rows.length === 0) ? (
-                (empty ?? <EmptyState>No rows.</EmptyState>)
-              ) : (
-                <EmptyState
-                  action={
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        setFilter('')
-                        if (chosen.length) setFacets({})
-                        if (texted.length) setTexts({})
-                        toFirst()
-                        document.getElementById(filterId)?.focus()
-                      }}
-                    >
-                      {byColumn ? 'Clear filters' : 'Clear filter'}
-                    </Button>
-                  }
-                >
-                  {byColumn
-                    ? 'No rows match the filters.'
-                    : `No rows match “${filter}”.`}
-                </EmptyState>
-              )
-            }
+            className={cn(
+              loading && held && 'mc-data-table-refreshing',
+              arrival === 'arriving' && 'mc-data-table-arriving',
+            )}
+            renderEmptyState={state}
           >
-            {(loading ? [] : paged).map((row) => (
+            {(shown ? t.paged : []).map((row) => (
               <Row key={rowKey(row)} id={rowKey(row)}>
                 {selectable && (
                   <Cell className="mc-data-table-select">{selectBox}</Cell>
                 )}
-                {shown.map((c) => (
-                  <Cell key={c.key} className={c.numeric ? NUMERIC : undefined}>
-                    {c.render?.(row) ?? value(c, row)}
+                {t.shown.map((c, i) => (
+                  <Cell
+                    key={c.key}
+                    className={cn(numeric(c), i === 0 && 'mc-data-table-lead')}
+                  >
+                    {cell(c, row)}
                   </Cell>
                 ))}
               </Row>
@@ -580,47 +411,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
           </TableBody>
         </Table>
       </div>
-      <div className="mc-pager">
-        <Field className="mc-pager-size">
-          <Label>Rows per page</Label>
-          <Select
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value))
-              toFirst()
-            }}
-          >
-            {pageSizes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <p role="status" className="mc-pager-status">
-          {loading
-            ? ''
-            : `${
-                paged.length
-                  ? `Rows ${first + 1}–${first + paged.length} of ${count}`
-                  : 'No rows'
-              }${selected.length ? `, ${selected.length} selected` : ''}`}
-        </p>
-        <Button
-          variant="secondary"
-          aria-label="Previous page"
-          {...turn(at - 1, at > 0)}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="secondary"
-          aria-label="Next page"
-          {...turn(at + 1, at < last)}
-        >
-          Next
-        </Button>
-      </div>
+      <Pager t={t} loading={first} />
     </div>
   )
 }

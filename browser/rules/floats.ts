@@ -8,7 +8,7 @@ import { expect, type Locator } from '@playwright/test'
 export async function expectFloats(
   locator: Locator,
   scheme: 'light' | 'dark',
-  elevation: 'float' | 'modal' = 'float',
+  elevation: 'float' | 'modal' | 'lift' = 'float',
 ) {
   await expect(locator).toBeVisible()
   const { got, want, other } = await locator.evaluate(

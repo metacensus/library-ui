@@ -194,7 +194,7 @@ export function CommentThread({
               <When at={resolved.at} now={now} timeZone={timeZone} />
             </>
           }
-          actions={
+          secondaryActions={
             onReopen && (
               <Button variant="secondary" onClick={reopen}>
                 {reopenLabel}
@@ -209,7 +209,7 @@ export function CommentThread({
           title={about}
           level={level}
           status={<StatusChip tone="progress">{openLabel}</StatusChip>}
-          actions={
+          secondaryActions={
             onResolve && (
               <Button
                 variant="secondary"

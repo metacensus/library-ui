@@ -44,9 +44,9 @@ const settle = (copy: HTMLDivElement | null) => {
 }
 
 /** A person who contributes: photo or initials, name, role, flavor and bio,
- *  in a fixed 18rem by 12rem footprint. Hovered or focused, the card floats
- *  over the page at full height until both end or Escape is pressed, so it
- *  needs a `client:` directive to grow. */
+ *  in a fixed 18rem by 12rem footprint. Hovered or focused, the card grows
+ *  from its footprint to float, lifted, over the page at full height until
+ *  both end or Escape is pressed, so it needs a `client:` directive to grow. */
 export function ContributorCard({
   name,
   href,
@@ -67,6 +67,16 @@ export function ContributorCard({
   const [dismissed, setDismissed] = useState(false)
   if (dismissed && !hovered && !focused) setDismissed(false)
   const floating = rect !== null && (hovered || focused) && !dismissed
+  // The copy grows in, lifted, and leaves through `out` before it unmounts.
+  const [copy, setCopy] = useState<'in' | 'out' | null>(null)
+  if (floating && copy !== 'in') setCopy('in')
+  if (!floating && copy === 'in') setCopy('out')
+  const [lifted, setLifted] = useState(false)
+  useEffect(() => {
+    if (copy !== 'in') return setLifted(false)
+    const frame = requestAnimationFrame(() => setLifted(true))
+    return () => cancelAnimationFrame(frame)
+  }, [copy])
 
   const measure = () => {
     const r = shellRef.current?.getBoundingClientRect()
@@ -95,13 +105,30 @@ export function ContributorCard({
 
   const card = (style?: CSSProperties) => (
     <div
-      ref={style && ((copy) => settle(copy))}
+      ref={
+        style &&
+        ((el) => {
+          settle(el)
+          // A copy that runs no exit goes at once.
+          if (el && copy === 'out' && el.getAnimations().length === 0)
+            setCopy(null)
+        })
+      }
       aria-hidden={style && true}
       className={cn(
         'mc-contributor',
-        style ? 'mc-contributor-floating' : 'mc-contributor-resting',
+        style ? 'mc-contributor-floating mc-lift' : 'mc-contributor-resting',
         children != null && 'mc-contributor-with-bio',
       )}
+      data-lifted={style && lifted ? '' : undefined}
+      data-exiting={style && copy === 'out' ? '' : undefined}
+      onAnimationEnd={
+        style &&
+        ((event) => {
+          if (event.target === event.currentTarget && copy === 'out')
+            setCopy(null)
+        })
+      }
       style={style}
     >
       {flavor && (
@@ -158,7 +185,9 @@ export function ContributorCard({
       {card()}
       {/* A transformed ancestor, such as a marquee, would hold a fixed card
           inside it; the portal sets it against the viewport. */}
-      {floating && createPortal(card({ ...rect, zIndex: 50 }), document.body)}
+      {copy &&
+        rect &&
+        createPortal(card({ ...rect, zIndex: 50 }), document.body)}
     </div>
   )
 }
