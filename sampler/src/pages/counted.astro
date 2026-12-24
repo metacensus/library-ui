@@ -2,6 +2,7 @@
 import {
   counted,
   latestRecorded,
+  latestSealed,
   longDate,
   plural,
   shortDate,
@@ -9,22 +10,23 @@ import {
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['counted', 'plural', 'shortDate', 'longDate', 'latestRecorded']
+export const shows = ['counted', 'plural', 'shortDate', 'longDate', 'latestRecorded', 'latestSealed']
 export const rule =
-  'Pages say a count, a date and the latest record the same way: counted gives "1 paper" and "3 papers", shortDate and longDate print a day in UTC, and latestRecorded takes the record most recently recorded.'
+  'Pages say a count, a date and the latest record the same way: counted gives "1 paper" and "3 papers", shortDate and longDate print a day in UTC, latestRecorded takes the record most recently recorded, and latestSealed the newest among those sealed.'
 
 const day = new Date('2025-12-31T23:30:00Z')
 const runs = [
-  { name: 'First run', recorded: '2026-01-05T09:00:00Z' },
-  { name: 'Second run', recorded: '2026-02-10T09:00:00Z' },
+  { name: 'First run', recorded: '2026-01-05T09:00:00Z', seal: {} },
+  { name: 'Second run', recorded: '2026-02-10T09:00:00Z', seal: {} },
   { name: 'Unrecorded run' },
+  { name: 'Open run', recorded: '2026-03-01T09:00:00Z' },
 ]
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="counted(n, one, many = one + 's'); plural(n, one, many); shortDate(date); longDate(date); latestRecorded(records: { recorded?: string }[])"
+  props="counted(n, one, many = one + 's'); plural(n, one, many); shortDate(date); longDate(date); latestRecorded(records: { recorded?: string }[]); latestSealed(records: { recorded?: string; seal?: unknown }[])"
 >
   <Fragment slot="variants">
     <Example id="counted" title="counted, one or many">
@@ -38,6 +40,9 @@ const runs = [
     </Example>
     <Example id="latest" title="latestRecorded, an unrecorded record last">
       <p>{latestRecorded(runs)?.name}</p>
+    </Example>
+    <Example id="sealed" title="latestSealed, a run still being written passed over">
+      <p>{latestSealed(runs)?.name}</p>
     </Example>
   </Fragment>
 </CataloguePage>
