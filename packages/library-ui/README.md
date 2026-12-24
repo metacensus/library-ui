@@ -288,8 +288,8 @@ export const GET = () =>
 ```
 
 - `tokens.css` holds every `--mc-*` property below.
-- `fonts.css` loads Inter 400, 500, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). Medium over bold.
-- `theme.css` maps the roles, the font, the type scale, the shape and the curves into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
+- `fonts.css` loads Inter 400, 500, 600, 700 and 800 from [`@fontsource/inter`](https://fontsource.org/fonts/inter), under its own licence (SIL OFL 1.1). Medium over bold.
+- `theme.css` maps the roles, the font and its weights, the type scale with its leadings and tracking, the space scale, the radii, the elevations and the curves into a Tailwind 4 `@theme` (`bg-mc-card`, `text-mc-ink`, `p-mc-md`, `shadow-mc-raised`): on Tailwind 4, import it. With no Tailwind, nothing more is needed. Tailwind 3 is not supported.
 
 Roles resolve light or dark by the OS setting. `.dark` or `.light` on any element makes a scope: its subtree gets that scheme's roles, which is also how a light panel stays light on a dark page. A scope holds after a build lowers `light-dark()`, as Vite does by default. A `color-scheme` set by a rule of your own re-schemes the roles only where `light-dark()` reaches the browser as written, so make a scope with the class. To override a role, font or radius for scopes too, or to alias a role in a custom property of your own (`--app-card: var(--mc-card)`), declare it on `:root, .dark, .light`: lowered, a property declared on `:root` stays fixed there. Components read roles, never the palette.
 
@@ -309,56 +309,54 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 
 ### Roles
 
-| Role                      | Light                   | Dark                          |
-| ------------------------- | ----------------------- | ----------------------------- |
-| `--mc-ground`             | white                   | night                         |
-| `--mc-card`               | white                   | grey bold into the ground     |
-| `--mc-surface`            | grey tint               | grey bold, deeper             |
-| `--mc-hairline`           | grey tint               | grey bold, deepest            |
-| `--mc-ink`                | grey bold               | grey tint                     |
-| `--mc-ink-secondary`      | grey bold               | grey mid                      |
-| `--mc-line-input`         | grey mid                | grey mid                      |
-| `--mc-series`             | series 1                | series 1                      |
-| `--mc-series-1`           | `#125685`               | blue mid 80% into grey mid    |
-| `--mc-series-2`           | purple mid              | purple mid                    |
-| `--mc-series-3`           | `#A87C2C`               | `#A87C2C`                     |
-| `--mc-ink-accent`         | purple bold             | purple tint                   |
-| `--mc-line-accent`        | purple mid              | purple mid 70% into grey mid  |
-| `--mc-fill-solid`         | action                  | action                        |
-| `--mc-fill-emphasis`      | purple tint             | purple bold into the ground   |
-| `--mc-fill-check`         | action                  | action                        |
-| `--mc-action`             | purple bold             | purple mid 70% into grey tint |
-| `--mc-action-risk`        | red bold                | red tint ink                  |
-| `--mc-ink-on-fill`        | white                   | night                         |
-| `--mc-fill-inverse`       | white                   | white                         |
-| `--mc-ink-inverse`        | purple bold             | purple bold                   |
-| `--mc-fill-inverse-hover` | purple tint             | purple tint                   |
-| `--mc-alert-fill`         | red bold 12% into white | red bold into the ground      |
-| `--mc-alert-ink`          | red tint ink            | red tint ink                  |
-| `--mc-alert-border`       | red bold                | red bold                      |
-| `--mc-signal`             | red mid                 | red tint ink                  |
-| `--mc-scrim`              | night at 60%            | night at 60%                  |
-| `--mc-float-fill`         | white                   | grey bold, above the card     |
-| `--mc-float-line`         | grey mid                | grey mid                      |
-| `--mc-mark-auto`          | purple bold             | purple tint                   |
-| `--mc-mark-solid`         | purple bold             | purple bold                   |
-| `--mc-mark-reversed`      | white                   | white                         |
-| `--mc-arrow-reversed`     | purple mid              | purple mid                    |
-| `--mc-mark-halo`          | purple tint             | purple tint                   |
+| Role                      | Light                       | Dark                                   |
+| ------------------------- | --------------------------- | -------------------------------------- |
+| `--mc-ground`             | white, toward purple        | night                                  |
+| `--mc-card`               | white                       | grey bold into the ground              |
+| `--mc-surface`            | grey tint, toward purple    | grey bold, deeper                      |
+| `--mc-hairline`           | the surface, deeper         | grey bold, deepest                     |
+| `--mc-ink`                | grey bold 65% into night    | grey tint                              |
+| `--mc-ink-secondary`      | grey bold 70% into grey mid | grey mid                               |
+| `--mc-line-input`         | grey bold 25% into grey mid | grey mid                               |
+| `--mc-series`             | series 1                    | series 1                               |
+| `--mc-series-1`           | `#125685`                   | `#307CA8`, Azure's hue                 |
+| `--mc-series-2`           | purple mid                  | `#A17FDA`, purple mid's hue            |
+| `--mc-series-3`           | `#A87C2C`                   | `#A87C2C`                              |
+| `--mc-ink-accent`         | purple bold                 | purple tint                            |
+| `--mc-line-accent`        | purple mid                  | purple mid 70% into grey mid           |
+| `--mc-fill-solid`         | action                      | action                                 |
+| `--mc-fill-emphasis`      | purple tint                 | purple tint's hue, above the tint fill |
+| `--mc-fill-check`         | action                      | action                                 |
+| `--mc-action`             | purple bold                 | purple mid 70% into grey tint          |
+| `--mc-action-risk`        | red bold                    | red tint ink                           |
+| `--mc-ink-on-fill`        | white                       | night                                  |
+| `--mc-fill-inverse`       | white                       | white                                  |
+| `--mc-ink-inverse`        | purple bold                 | purple bold                            |
+| `--mc-fill-inverse-hover` | purple tint                 | purple tint                            |
+| `--mc-alert-fill`         | red bold 12% into white     | Garnet's hue, above the tint fill      |
+| `--mc-alert-ink`          | red tint ink                | red tint ink                           |
+| `--mc-alert-border`       | red bold                    | red bold                               |
+| `--mc-signal`             | red mid                     | red tint ink                           |
+| `--mc-scrim`              | purple night at 55%         | purple night at 55%                    |
+| `--mc-float-fill`         | white                       | grey bold, above the card              |
+| `--mc-float-line`         | line input                  | line input                             |
+| `--mc-mark-auto`          | purple bold                 | purple tint                            |
+| `--mc-mark-solid`         | purple bold                 | purple bold                            |
+| `--mc-mark-reversed`      | white                       | white                                  |
+| `--mc-arrow-reversed`     | purple mid                  | purple mid                             |
+| `--mc-mark-halo`          | purple tint                 | purple tint                            |
 
-Dark draws the action fills, the accent line, the red and blue inks, the signal and series 1 at lower saturation, each mixed toward a grey of the palette, and lifts the fills off the night ground, where Purple bold is 1.33:1. `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`: white in light, night in dark on the lifted fills. It is not for `--mc-signal`, which does not carry text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral in light and the red tint ink in dark: one use per surface, never in the logo, headings, chrome or an action.
+Light neutrals lean toward Purple's hue, so the ground, the surface and the hairline belong to the brand, and the white card stands off the ground. Dark draws the action fills and the accent line at lower saturation, each mixed toward a grey of the palette, sets each tint family and the emphasis and alert fills on the hue of the brand colour it is known by ([Tint fills](#tint-fills)), and lifts the fills off the night ground, where Purple bold is 1.33:1. `--mc-ink-on-fill` is the ink for text and icons on `--mc-fill-solid`, `--mc-action` and `--mc-action-risk`: white in light, night in dark on the lifted fills. It is not for `--mc-signal`, which does not carry text, or `--mc-fill-emphasis`, whose ink is `--mc-ink`. `--mc-signal` is Coral in light and the red tint ink in dark: one use per surface, never in the logo, headings, chrome or an action.
 
 `--mc-fill-inverse`, `--mc-ink-inverse` and `--mc-fill-inverse-hover` are the `inverse` Button's fill and ring, ink, and hover fill: white, Purple and Soft Lavender in both schemes, since it sits on the brand's Purple or night ground.
 
-`--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-card` in light and dark. `--mc-hairline` is a divider that need not be seen.
+`--mc-line-input` is the boundary a control must have: the border of a control, at least 3:1 against `--mc-ground`, `--mc-card` and `--mc-surface` in light and dark. `--mc-hairline` is a divider that need not be seen.
 
-`--mc-series-1`, `--mc-series-2` and `--mc-series-3` are the stroke or fill of a chart's first, second and third series. Series 1 in light is blue bold 85% into blue mid; series 3 is gold bold 85% into night, in both modes. Each holds 3:1 against `--mc-ground`, `--mc-card` and `--mc-surface` in light and dark. Any two differ by at least 8 (OKLab ΔE ×100) under protan and deutan simulation (Machado 2009, severity 1) and 15 unsimulated, and each stays in the mode's OKLCH lightness band (0.43 to 0.77 light, 0.48 to 0.67 dark) at 0.10 chroma or more; `test/series.test.mjs` holds all of it. `--mc-series` is `--mc-series-1`, for a chart of one series. A series is the same slot for the same entity in every chart, whatever its rank.
+`--mc-series-1`, `--mc-series-2` and `--mc-series-3` are the stroke or fill of a chart's first, second and third series. Series 1 in light is blue bold 85% into blue mid, and in dark Azure's hue at 0.56 lightness; series 2 in dark is purple mid's hue at 0.665, its chroma lowered, so series 1 and 2 part by lightness under protan and deutan simulation; series 3 is gold bold 85% into night, in both modes. Each holds 3:1 against `--mc-ground`, `--mc-card` and `--mc-surface` in light and dark. Any two differ by at least 8 (OKLab ΔE ×100) under protan and deutan simulation (Machado 2009, severity 1) and 15 unsimulated, and each stays in the mode's OKLCH lightness band (0.43 to 0.77 light, 0.48 to 0.67 dark) at 0.10 chroma or more; `test/series.test.mjs` holds all of it. `--mc-series` is `--mc-series-1`, for a chart of one series. A series is the same slot for the same entity in every chart, whatever its rank.
 
 - A series colour says identity only, never a state. A colour that means a state reads the `--mc-tone-*` roles and says the state in words. Series 3 and the caution tone are both gold, on different steps, and do not stand in for each other.
 - At most three series take colour. A fourth folds into "Other", becomes small multiples, or is told by shape alone.
 - Text in a chart, its ticks, labels, values and legend words, is never in a series colour: it is `--mc-ink` or `--mc-ink-secondary`.
-
-Release note: `--mc-series` now resolves to `--mc-series-1`, which moves its light value from `#0A4A78` to `#125685`; its dark value is unchanged.
 
 Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the halo. On dark the morph, white before, and the arrow, purple mid before, are lavender too.
 
@@ -366,11 +364,11 @@ Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the hal
 
 `--mc-scrim` dims the page behind a `Dialog` or `Drawer`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them. `--mc-mark-halo` is deprecated: no mark reads it.
 
-`--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
+`--mc-float-fill`, `--mc-float-line` and `--mc-shadow-float` are the one fill, edge and shadow every overlay floats on, a dialog and a drawer included. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
 
 ### Tint fills
 
-The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts: bold at 18% over the ground is the fill, mid is the ink and border, red's and blue's mixed toward grey mid. Purple's ink is its tint instead, since its mid falls under 4.5:1 on that fill.
+The default for a chip, pill, badge or callout: the family's tint as the fill, its bold step as ink and border. On dark each family inverts, on the hue of the brand colour it is known by: Soft Lavender for purple (309.6), Charcoal Slate for grey (269), Garnet for red (17), Azure for blue (237.8) and Ochre for gold (78.4). Every fill sits at OKLCH lightness 0.31, about 1.2:1 off the card, and every ink near 0.80, at lower chroma than its light twin; purple's ink is Soft Lavender itself. `test/tints.test.mjs` holds each family's fill and ink within 1° of one hue, the fills and the inks each within 0.01 of one lightness, each ink 4.5:1 on its fill in both modes, and each dark fill 1.15:1 off the card.
 
 `--mc-tint-<family>-fill` and `--mc-tint-<family>-ink` for `purple`, `grey`, `red`, `blue` and `gold`. The border takes the ink. Gold's light fill is its mid, since its tint is 1.07:1 on white, and its light ink is bold 45% into night. Red's light fill is bold 12% into white, which keeps the fill and its Garnet ink one hue, where Coral Wash leans orange.
 
@@ -388,19 +386,51 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 ### Slate Mist
 
-`--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Copy that is merely secondary starts in Charcoal, which is `--mc-ink`. `--mc-ink-secondary` is Charcoal in light, where Slate Mist is about 3.2:1 on white, and Slate Mist in dark, where it clears 4.5:1 on the night ground, so it holds small text in both. For an outline, use `--mc-line-input`.
+`--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Secondary copy, such as a caption or a description, is `--mc-ink-secondary`, a step lighter than `--mc-ink` in both modes, so primary and secondary text differ: in light it is Charcoal 70% into Slate Mist, 6.4:1 on the card and 5.1:1 on the surface, where Slate Mist alone is about 3.2:1 on white, and in dark it is Slate Mist, which clears 4.5:1 on the night ground. `--mc-ink` in light is Charcoal 65% into night, 11.9:1 on the card. For an outline, use `--mc-line-input`.
 
 ### Type
 
-Every size sits on the scale: `--mc-text-xs` 0.75rem, `--mc-text-sm` 0.875rem, `--mc-text-base` 1rem, `--mc-text-lg` 1.25rem and `--mc-text-xl` 1.5rem. Body text takes `--mc-leading-body`, 1.5, and a heading `--mc-leading-heading`, 1.2, so a wrapped heading reads as one line and a paragraph leaves room to find each next line. In Tailwind they are `text-mc-sm` and `leading-mc-body`.
+Every size sits on a major-third scale: `--mc-text-xs` 0.75rem, `--mc-text-sm` 0.875rem, `--mc-text-base` 1rem, `--mc-text-lg` 1.25rem, `--mc-text-xl` 1.5rem, `--mc-text-2xl` 2rem, and `--mc-text-display`, 2.5rem at 375px rising to 3.5rem at 1440px. A page title is 2xl, twice the body. Each role has its leading and tracking: running text, xs to lg, takes `--mc-leading-body`, 1.5, untracked; a heading, lg or xl, `--mc-leading-heading`, 1.2, and `--mc-tracking-heading`, -0.018em; 2xl and display `--mc-leading-display`, 1.1, and `--mc-tracking-display`, -0.022em, following Inter's own tighter spacing at size. The weights are `--mc-weight-regular` 400, `-medium` 500, `-semibold` 600, `-bold` 700 and `-heavy` 800, the heavy for display.
 
-### Shape (provisional)
+Each role is one class in `styles.css`, so like text looks alike: `.mc-type-display`, `.mc-type-title` (2xl), `.mc-type-heading` (xl), `.mc-type-subheading` (lg, 600), `.mc-type-body`, `.mc-type-label` (sm, 500) and `.mc-type-caption` (sm, the secondary ink). `.mc-numeric` sets tabular numerals, and `.mc-visually-hidden` hides text from sight but not from a reader. In Tailwind they are `text-mc-2xl`, `leading-mc-display`, `tracking-mc-heading` and `font-mc-semibold`.
 
+### Space
+
+The unit is one body line, `--mc-line`, 1.5rem, and every step is a fraction or multiple of it, so spacing follows the text:
+
+| Token            | Of the line | rem   |
+| ---------------- | ----------- | ----- |
+| `--mc-space-2xs` | 1/6         | 0.25  |
+| `--mc-space-xs`  | 1/4         | 0.375 |
+| `--mc-space-sm`  | 1/3         | 0.5   |
+| `--mc-space-md`  | 1/2         | 0.75  |
+| `--mc-space-lg`  | 2/3         | 1     |
+| `--mc-space-xl`  | 1           | 1.5   |
+| `--mc-space-2xl` | 4/3         | 2     |
+| `--mc-space-3xl` | 2           | 3     |
+| `--mc-space-4xl` | 3           | 4.5   |
+
+The semantic gaps carry proximity: `--mc-gap-within` (sm) between the parts of one group, `--mc-gap-between` (xl), three times it, between groups, and `--mc-gap-section`, 2rem to 3rem with the viewport. A heading takes `--mc-space-heading-above` (xl) over it and `--mc-space-heading-below` (md) under it, so it binds to what it opens. Text stacked on text, a caption under its title, takes no margin: the smaller text's line height spaces the pair. `browser/rules/rhythm.ts` checks all three: `expectHeadingSpace`, `expectStacked` and `expectProximity`. In Tailwind a step is `p-mc-md` or `gap-mc-within`.
+
+### Shape
+
+- `--mc-radius-sm: 4px`
 - `--mc-radius: 6px`
-- `--mc-shadow`: a hard `5px 5px 0` offset in `--mc-ink` at 90%
-- `--mc-float-shadow`: a tight layer for the edge and a wide one for the lift, deeper in dark
+- `--mc-radius-lg: 10px`
+- `--mc-radius-full: 999px`, a pill
 
-`--mc-radius` and `--mc-shadow` are the public site's values. The guidelines state no shape yet; the pending shape decision settles them. No element reads `--mc-shadow`: it stays for consumers, and every overlay casts `--mc-float-shadow`.
+A rounded box inside a rounded box takes the outer radius less the padding between them. `--mc-radius` is the public site's; the pending shape decision settles it. In Tailwind they are `rounded-mc-sm` to `rounded-mc-full`.
+
+### Elevation
+
+Four heights, each cast in three layers, a tight contact shadow, a mid one and a wide ambient one, from shadow ink that leans toward Purple's hue in light and is black in dark, where a 1px sheen lights the top edge of a float, a lift and a modal:
+
+- `--mc-shadow-raised`: a resting surface that acts as one object
+- `--mc-shadow-float`: a popover, menu, tooltip, toast, combobox or corner float
+- `--mc-shadow-lift`: what is in the air, dragged or flying
+- `--mc-shadow-modal`: a dialog or drawer
+
+They read `--mc-shade-faint`, `--mc-shade-soft`, `--mc-shade-firm` and `--mc-sheen`. `--mc-shadow-block` is the public site's hard `5px 5px 0` offset in `--mc-ink` at 90%, a graphic device that no element reads. In Tailwind they are `shadow-mc-raised`, `shadow-mc-float`, `shadow-mc-lift`, `shadow-mc-modal` and `shadow-mc-block`.
 
 ### Motion
 
@@ -415,6 +445,15 @@ Every transition reads them. In Tailwind the curves are `ease-mc-out` and `ease-
 A hover style applies only under `@media (hover: hover) and (pointer: fine)`, so a tap on a touch screen leaves none behind; focus and pressed states apply everywhere.
 
 ## Upgrading
+
+### Next minor
+
+The visual system: a type scale with display sizes, a space scale, four elevations, brand-tinted neutrals and dark tones by hue.
+
+- `--mc-float-shadow` is `--mc-shadow-float`; its Tailwind utility keeps its name, `shadow-mc-float`.
+- `--mc-shadow` is `--mc-shadow-block`, and `shadow-mc` is `shadow-mc-block`.
+- `expectFloats` in `browser/rules/floats.ts` takes an optional third argument, the elevation; a call with two still passes.
+- Light `--mc-ground`, `--mc-surface`, `--mc-hairline`, `--mc-line-input`, `--mc-ink` and `--mc-ink-secondary` change value, as do the dark tint pairs, `--mc-fill-emphasis`, `--mc-alert-fill`, series 1 and 2, and `--mc-scrim` in both modes; no name changes.
 
 ### 0.28.0
 

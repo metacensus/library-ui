@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { hex, resolve as paints } from './tokens.mjs'
 import { createElement as h, Fragment } from 'react'
 import { compile } from 'tailwindcss'
 // Loaded before the guards below: ContributorCard's portal imports react-dom and
@@ -2922,6 +2923,11 @@ const resolve = (value, dark = false) => {
   }
   const fn = /^([\w-]+)\(([\s\S]*)\)$/.exec(v)
   if (!fn) return v
+  if (fn[1] === 'oklch') {
+    const colour = paints(v)
+    assert.equal(colour[3], 1, `${v} is translucent, which a hex cannot carry`)
+    return hex(colour)
+  }
   const args = split(fn[2])
   if (fn[1] === 'light-dark') return resolve(args[dark ? 1 : 0], dark)
   if (fn[1] === 'color-mix') {
@@ -3159,7 +3165,7 @@ test("the rail's current section reads the purple tint fill and the accent ink, 
   }
 })
 
-test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark', () => {
+test('a control borders with --mc-line-input, 3:1 on the ground, the card and the surface in light and dark', () => {
   const rule = /\.mc-control \{([^}]*)\}/.exec(styles)[1]
   assert.equal(
     /border:\s*1px solid ([^;]+);/.exec(rule)[1],
@@ -3167,8 +3173,10 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
   )
   for (const dark of [false, true]) {
     const line = resolve('var(--mc-line-input)', dark)
-    const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+    for (const ground of ['ground', 'card', 'surface']) {
+      const on = resolve(`var(--mc-${ground})`, dark)
+      assert.ok(contrast(line, on) >= 3, `${ground} ${dark ? 'dark' : 'light'}`)
+    }
   }
 })
 
@@ -3869,18 +3877,18 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   ])
   assert.ok(css.includes('background-color: var(--mc-float-fill)'))
   assert.ok(css.includes('border-color: var(--mc-float-line)'))
-  assert.ok(css.includes('var(--mc-float-shadow)'))
+  assert.ok(css.includes('var(--mc-shadow-float)'))
 })
 
-test('styles.css casts no shadow but --mc-float-shadow, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-shadow-float, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
   )
-  assert.ok(shadows.includes('var(--mc-float-shadow)'))
+  assert.ok(shadows.includes('var(--mc-shadow-float)'))
   for (const value of shadows) {
     assert.ok(
-      value === 'var(--mc-float-shadow)' ||
+      value === 'var(--mc-shadow-float)' ||
         value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),
