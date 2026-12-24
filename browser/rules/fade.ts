@@ -1,13 +1,16 @@
 import type { Page } from '@playwright/test'
 
-/** Resolves once every finite animation has ended, so axe reads a dialog at
- *  full opacity: a fade in flight lowers every colour's contrast. */
+/** Resolves once no finite animation is running, so axe reads a dialog at
+ *  full opacity: a fade in flight lowers every colour's contrast. It polls
+ *  rather than reading the animations once, since one can start after the
+ *  read, as a Drawer's does a frame after it is visible. */
 export const faded = (page: Page) =>
-  page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.effect?.getComputedTiming().iterations === Infinity ||
+          a.playState !== 'running',
+      ),
   )

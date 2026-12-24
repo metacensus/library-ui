@@ -100,6 +100,7 @@ export async function expectAccessible(page: Page) {
   const size = page.viewportSize()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
+    await faded(page)
     const { violations } = await new AxeBuilder({ page })
       .withTags(wcagTags)
       .analyze()
