@@ -151,18 +151,23 @@ test('a preview on a trigger in a Dialog paints over the Dialog', async ({
   expect(await onTop(page.locator('.mc-preview'))).toBe(true)
 })
 
-test('a tab’s preview in a Dialog paints over the Dialog, and the tab’s name is its own', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
+/** Tabs in an open Dialog, the first tab previewing; the Dialog's `onClose`
+ *  logged to `window.calls`. */
+const mountTabs = (page: Page) =>
+  page.evaluate(() => {
     const { ui, h, mount } = window.harness
+    window.calls = []
     return mount(
       h(
         'main',
         null,
         h(
           ui.Dialog,
-          { open: true, title: 'Layer', onClose: () => {} } as never,
+          {
+            open: true,
+            title: 'Layer',
+            onClose: () => window.calls.push(['close']),
+          } as never,
           h(ui.Tabs, {
             label: 'Views',
             panels: [
@@ -179,12 +184,32 @@ test('a tab’s preview in a Dialog paints over the Dialog, and the tab’s name
       ),
     )
   })
+
+test('a tab’s preview in a Dialog paints over the Dialog, and the tab’s name is its own', async ({
+  page,
+}) => {
+  await mountTabs(page)
   const tab = page.getByRole('tab', { name: 'One' })
   await expect(tab).toHaveAccessibleName('One')
   await tab.focus()
   await expect(page.locator('dialog .mc-preview')).toBeVisible()
   expect(await onTop(page.locator('.mc-preview'))).toBe(true)
   await expect(tab).toHaveAccessibleName('One')
+})
+
+test('in a Dialog, Escape on a previewing tab closes the preview first and the Dialog next', async ({
+  page,
+}) => {
+  await mountTabs(page)
+  const tab = page.getByRole('tab', { name: 'One' })
+  await tab.focus()
+  await expect(page.locator('.mc-preview')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.mc-preview')).toBeHidden()
+  await expect(tab).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([])
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => window.calls)).toEqual([['close']])
 })
 
 test('Escape closes a popover in a Dialog and leaves the Dialog open, returning focus to its trigger', async ({

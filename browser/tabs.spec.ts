@@ -709,6 +709,35 @@ test.describe('a tab’s preview', () => {
       await expect(page.locator(`[role="tab"][${attribute}]`)).toHaveCount(0)
   })
 
+  test('a press on the open panel chooses no tab', async ({ page }) => {
+    await mount(page, { panels: previewed() })
+    await page.mouse.move(1, 1)
+    await tab(page, 'View 2').hover()
+    await expect(preview(page)).toBeVisible()
+    await preview(page).click()
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    expect(await calls(page)).toEqual([])
+  })
+
+  test('on the server a previewing tab renders alone', async ({ page }) => {
+    await page.evaluate(
+      (html) => {
+        document.getElementById('root')!.innerHTML = `<main>${html}</main>`
+      },
+      renderToStaticMarkup(
+        h(Tabs, {
+          label: 'Views',
+          panels: [
+            { value: 'one', label: 'One', panel: 'First', preview: 'Details' },
+          ],
+        }),
+      ),
+    )
+    await expect(tab(page, 'One')).toHaveAccessibleName('One')
+    await expect(tab(page, 'One')).toHaveAccessibleDescription('')
+    await expect(page.locator('.mc-preview')).toHaveCount(0)
+  })
+
   test('a tab without one has the attributes it has in Tabs with none', async ({
     page,
   }) => {
