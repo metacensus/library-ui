@@ -1,6 +1,7 @@
 ---
 import {
   counted,
+  fieldDisplayName,
   latestRecorded,
   latestSealed,
   longDate,
@@ -10,9 +11,9 @@ import {
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['counted', 'plural', 'shortDate', 'longDate', 'latestRecorded', 'latestSealed']
+export const shows = ['counted', 'plural', 'shortDate', 'longDate', 'latestRecorded', 'latestSealed', 'fieldDisplayName']
 export const rule =
-  'Pages say a count, a date and the latest record the same way: counted gives "1 paper" and "3 papers", shortDate and longDate print a day in UTC, latestRecorded takes the record most recently recorded, and latestSealed the newest among those sealed.'
+  'Pages say a count, a date and the latest record the same way: counted gives "1 paper" and "3 papers", shortDate and longDate print a day in UTC, latestRecorded takes the record most recently recorded, latestSealed the newest among those sealed, and fieldDisplayName the name of a field without its own table name leading it.'
 
 const day = new Date('2025-12-31T23:30:00Z')
 const runs = [
@@ -26,7 +27,7 @@ const runs = [
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="counted(n, one, many = one + 's'); plural(n, one, many); shortDate(date); longDate(date); latestRecorded(records: { recorded?: string }[]); latestSealed(records: { recorded?: string; seal?: unknown }[])"
+  props="counted(n, one, many = one + 's'); plural(n, one, many); shortDate(date); longDate(date); latestRecorded(records: { recorded?: string }[]); latestSealed(records: { recorded?: string; seal?: unknown }[]); fieldDisplayName(table, field)"
 >
   <Fragment slot="variants">
     <Example id="counted" title="counted, one or many">
@@ -43,6 +44,9 @@ const runs = [
     </Example>
     <Example id="sealed" title="latestSealed, a run still being written passed over">
       <p>{latestSealed(runs)?.name}</p>
+    </Example>
+    <Example id="field" title="fieldDisplayName, its own table's name dropped where something remains">
+      <p>{fieldDisplayName('sample', 'sample.weight')}, {fieldDisplayName('sample', 'sample.')}, {fieldDisplayName('sample', 'other.weight')}.</p>
     </Example>
   </Fragment>
 </CataloguePage>

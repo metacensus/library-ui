@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   counted,
+  fieldDisplayName,
   latestRecorded,
   latestSealed,
   longDate,
@@ -72,4 +73,18 @@ test('latestSealed is the newest recorded of the sealed records, else null', () 
   assert.equal(latestSealed([old, open, mid]), mid)
   assert.equal(latestSealed([mid, tie]), mid)
   assert.equal(latestSealed([tie, mid]), tie)
+})
+
+test("fieldDisplayName drops its own table's leading name where something remains", () => {
+  assert.equal(fieldDisplayName('sample', 'sample.weight'), 'weight')
+  assert.equal(fieldDisplayName('sample', 'sample.a.b'), 'a.b')
+  assert.equal(fieldDisplayName('sample', 'sample.sample.x'), 'sample.x')
+})
+
+test('fieldDisplayName returns a name unchanged when nothing would remain or another table leads it', () => {
+  assert.equal(fieldDisplayName('sample', 'sample.'), 'sample.')
+  assert.equal(fieldDisplayName('sample', 'sample'), 'sample')
+  assert.equal(fieldDisplayName('sample', 'other.weight'), 'other.weight')
+  assert.equal(fieldDisplayName('sample', 'samples.weight'), 'samples.weight')
+  assert.equal(fieldDisplayName('sample', 'weight'), 'weight')
 })
