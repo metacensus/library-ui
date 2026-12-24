@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { FieldError, useControl, useValidation } from './form.js'
+import { FieldError, useControl, useInField, useValidation } from './form.js'
 
 export type ChoiceOption<V extends string> = {
   value: V
@@ -24,7 +24,8 @@ export type ChoiceProps<V extends string, O = object> = {
   disabled?: boolean
   /** Under the label, describing the group; it stays while the error shows. */
   hint?: ReactNode
-  /** Shown under the options; it wins over the native check. */
+  /** Shown under the options; it wins over the native check. Inside a
+   *  Field, the Field's error shows instead. */
   error?: ReactNode
   /** One must be chosen; with `multiple`, at least one. */
   required?: boolean
@@ -61,7 +62,8 @@ export type ChoiceControl<V extends string> = (
 
 /** A fieldset of native radios, or with `multiple` checkboxes, under `label`,
  *  sharing one name: its own field, with a hint under the legend, an error
- *  under the options, and its native `required` checked as a Field's is.
+ *  under the options, and its native `required` checked as a Field's is;
+ *  inside a Field, the Field checks it and says its error.
  *  `children` lays the options out, placing the input `control` makes for
  *  each; an option with a `description` has its control named by the element
  *  given `id(i, 'label')` and described by the one given
@@ -87,11 +89,13 @@ export function ChoiceGroup<V extends string>({
   }) {
   const generated = useId()
   const fieldset = useRef<HTMLFieldSetElement>(null)
-  const checked = useValidation(fieldset)
+  // Inside a Field, the Field checks it and says its error, once.
+  const inField = useInField()
+  const checked = useValidation(fieldset, undefined, inField)
   // The index, not the value, names the ids: a value may hold a space.
   const id = (index: number, part: OptionPart) =>
     `${generated}-${index}-${part}`
-  const shown = error || checked.error
+  const shown = inField ? null : error || checked.error
   const control = useControl({
     'aria-describedby': props['aria-describedby'],
     'aria-invalid': shown ? true : undefined,

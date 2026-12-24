@@ -923,7 +923,7 @@ test.describe('segments', () => {
 })
 
 test.describe('cards', () => {
-  type ChoiceCardsProps = ComponentProps<typeof Choice>
+  type CardsProps = ComponentProps<typeof Choice>
 
   const TONES: Tone[] = [
     'positive',
@@ -1002,7 +1002,7 @@ test.describe('cards', () => {
           look: 'cards',
           ...verdict,
           ...props,
-        } as ChoiceCardsProps),
+        } as CardsProps),
       ),
     )
 
@@ -1764,8 +1764,14 @@ test.describe('every look', () => {
     const start = await at()
     await page.evaluate(() => new Function(window.harness.ui.displayScript)())
     await page.getByText('Week', { exact: true }).click()
+    // Read as a duration, not a running transition: a slow runner can see it
+    // end before it is read.
     expect(
-      await thumb.evaluate((el) => el.getAnimations().length),
+      await thumb.evaluate((el) =>
+        Math.max(
+          ...getComputedStyle(el).transitionDuration.split(',').map(parseFloat),
+        ),
+      ),
       'the thumb transitions',
     ).toBeGreaterThan(0)
     await expect.poll(at).toBeCloseTo(start + width, 0)

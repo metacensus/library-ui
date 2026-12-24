@@ -186,7 +186,7 @@ export const task: Task = {
       before:
         '`.mc-form` was a class on a caller’s `<form>`; checking, the submit guard and the answer were each caller’s.',
       after:
-        '`<Form onSubmit>` renders `form.mc-form noValidate`. A submit checks every Field and, if one fails, shows each error, opens its folds and focuses the first; a promise holds it pending, then done for `doneFor` (1500ms) or failed with its message; a submit while pending is dropped; `status` and `error` hand it to a form library.',
+        '`<Form onSubmit>` renders `form.mc-form`, `noValidate` once hydrated, the browser’s own checks standing in until then. A submit checks every Field and, if one fails, shows each error, opens its folds and focuses the first; a promise holds it pending, then done for `doneFor` (1500ms) or failed with its message; a submit while pending is dropped; `status` and `error` hand it to a form library.',
       breaks: [],
       keep: 'Keep: a form behaves one way everywhere with no code per form. A revert removes Form; callers keep `.mc-form` on their own element.',
       reach: 4,
@@ -445,7 +445,7 @@ export const task: Task = {
       before:
         'A checkbox tick scaled from 0; a pressed pill swapped its check by `visibility`; each carried its own reduced-motion block.',
       after:
-        'The check runs Swap’s `mc-swap-blur-in` keyframes as it is checked, by `--mc-move` and `--mc-pace`, drawn in CSS so it needs no JS. A pressed pill is the purple tint fill with the accent border and the check; a chosen card keeps its full fill and 3px outline.',
+        'The check fades in from Swap’s blur and 0.9 scale, a transition on being checked, by `--mc-move` and `--mc-pace`, drawn in CSS so it needs no JS and a box first drawn checked shows plainly. A pressed pill is the purple tint fill with the accent border and the check; a chosen card keeps its full fill and 3px outline.',
       breaks: [],
       keep: 'Keep: chosen reads alike in every look, and a key lands it at once. A revert restores the scale tick and the pill’s visibility check.',
       reach: 4,
@@ -521,8 +521,10 @@ export const task: Task = {
       where: ['/choice/#long'],
       before: 'Every option of a long group showed at once.',
       after:
-        '`visible` (7) options and each one checked; a text Button "Show N more" reveals the rest in place, moves focus to the first revealed and swaps to "Show fewer" by `Swap`.',
-      breaks: [],
+        'Once hydrated, `visible` (7) options, the value and each one checked; the server renders them all. A text Button "Show N more" reveals the rest in place, moves focus to the first revealed and swaps to "Show fewer" by `Swap`.',
+      breaks: [
+        'a `Choice` list of 8 or more options folds past its first 7 once hydrated',
+      ],
       keep: 'Keep: a long list scans. A revert drops `visible` and the button.',
       reach: 2,
     },
@@ -565,7 +567,7 @@ export const task: Task = {
       where: ['/combobox/#searching', '/combobox/#failed'],
       before: 'A fetch under way or failed showed "No matches".',
       after:
-        '`loading` and `loadingLabel`; `error`, `onRetry` and `retryLabel`, in an alert row. Either replaces the empty label.',
+        '`loading` and `loadingLabel`, by a spinner in place of the empty label; `loadError`, said under the input where the Field’s error goes, with `onRetry` and `retryLabel` beside it, where Tab reaches it.',
       breaks: [],
       keep: 'Keep: a fetched list tells waiting and failure from empty. A revert removes the props.',
       reach: 2,

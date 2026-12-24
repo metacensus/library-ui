@@ -187,41 +187,67 @@ test('each text control pads twice as much on its sides as above and below', asy
   }
 })
 
-/** Checks Subscribe and reads its tick's first frame: the animation running
- *  on it, held at its start. */
-const tick = (page: Page) =>
-  page.getByLabel('Subscribe').evaluate((el: HTMLInputElement) => {
-    el.checked = false
-    // Read once unchecked, so the next check starts the animation again.
-    void getComputedStyle(el, '::before').opacity
-    el.click()
-    const animations = el
+/** Unchecks Subscribe and lets that land, then checks it and reads the
+ *  tick's transitions held at their start. */
+const tick = async (page: Page) => {
+  await page.getByLabel('Subscribe').evaluate((el: HTMLInputElement) => {
+    if (el.checked) el.click()
+    for (const a of el
       .getAnimations({ subtree: true })
-      .filter((a) => (a as CSSAnimation).animationName === 'mc-swap-blur-in')
-    for (const a of animations) {
+      .filter(
+        (a) =>
+          (a.effect as KeyframeEffect | null)?.pseudoElement === '::before',
+      ))
+      a.finish()
+  })
+  await landed(page)
+  return page.getByLabel('Subscribe').evaluate((el: HTMLInputElement) => {
+    el.click()
+    const transitions = el
+      .getAnimations({ subtree: true })
+      .filter(
+        (a) =>
+          (a.effect as KeyframeEffect | null)?.pseudoElement === '::before',
+      )
+    for (const a of transitions) {
       a.pause()
       a.currentTime = 0
     }
     const s = getComputedStyle(el, '::before')
     const first = [
-      animations.map((a) => a.effect!.getComputedTiming().duration),
+      transitions.map((a) => a.effect!.getComputedTiming().duration),
       s.scale,
       s.filter,
-    ]
-    for (const a of animations) a.finish()
+    ] as const
+    for (const a of transitions) a.finish()
     return first
   })
+}
+
+test('a box first drawn checked shows its tick plainly, with nothing running', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(h(ui.Checkbox, { label: 'Kept', defaultChecked: true }))
+  })
+  expect(
+    await page
+      .getByLabel('Kept')
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0)
+})
 
 test('the tick blurs in; under reduced motion, by the OS or by `still`, it only fades; after a key it lands at once', async ({
   page,
 }) => {
   const [durations, scale, filter] = await tick(page)
-  expect(durations).toEqual([200])
+  expect(durations.length).toBeGreaterThan(0)
+  for (const d of durations) expect(d).toBe(200)
   expect(scale).not.toBe('1')
   expect(filter).not.toBe('blur(0px)')
   await stops(page, async () => {
-    const [running, scale, filter] = await tick(page)
-    expect(running).toEqual([200])
+    const [, scale, filter] = await tick(page)
     expect(['1', 'none']).toContain(scale)
     expect(['blur(0px)', 'none']).toContain(filter)
   })
@@ -270,6 +296,7 @@ test('the form, its error shown, has no accessibility violations in light and da
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
     })
+    await landed(page)
     expect(
       (await new AxeBuilder({ page }).analyze()).violations,
       scheme,

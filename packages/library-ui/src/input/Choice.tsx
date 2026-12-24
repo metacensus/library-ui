@@ -24,6 +24,7 @@ import {
   type ManyChoiceProps,
   type OneChoiceProps,
 } from './ChoiceGroup.js'
+import { useHydrated } from './form.js'
 
 type OneOf<V extends string> = OneChoiceProps<V> & {
   /** Called once with the chosen value when the choice is settled: a click,
@@ -40,7 +41,7 @@ type Looks<V extends string> =
       /** A column of radios or checkboxes, the default. */
       look?: 'list'
       /** Past this many options, 7 by default, the rest fold behind
-       *  "Show N more". */
+       *  "Show N more" once hydrated; the server renders them all. */
       visible?: number
     } & ChoiceProps<V, { description?: ReactNode }> &
       (OneOf<V> | ManyOf<V>))
@@ -146,20 +147,43 @@ export function Choice<V extends string>(
     props.onCommit as ((value: V) => void) | undefined,
   )
 
-  // A long list shows its first `visible` and each option checked when it
-  // last folded, so nothing leaves from under a press.
+  const count = look === 'segments' ? options.length : 0
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' && count > 4)
+      console.warn(
+        `Choice: segments hold 2 to 4 short options, not ${count}; use a list.`,
+      )
+  }, [count])
+
+  // A long list renders whole on the server and folds once hydrated, showing
+  // its first `visible`, the value and each option checked when it last
+  // folded, so nothing leaves from under a press.
+  const hydrated = useHydrated()
   const [kept, setKept] = useState(
     () =>
       new Set<string>(
-        [props.value ?? props.defaultValue ?? []]
-          .flat()
-          .filter((v): v is V => v != null),
+        [props.defaultValue ?? []].flat().filter((v): v is V => v != null),
       ),
   )
+  const values = new Set<string>(
+    [props.value ?? []].flat().filter((v): v is V => v != null),
+  )
+  // Checked before hydration, uncontrolled: read from the page as it folds.
+  useEffect(() => {
+    const checked = Array.from(
+      body.current?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
+      (input) => input.value,
+    )
+    if (checked.length) setKept((was) => new Set([...was, ...checked]))
+  }, [])
   const [open, setOpen] = useState(false)
-  const folds = look === 'list' && options.length > visible
+  const folds = hydrated && look === 'list' && options.length > visible
   const hidden = (i: number) =>
-    folds && !open && i >= visible && !kept.has(options[i]!.value)
+    folds &&
+    !open &&
+    i >= visible &&
+    !kept.has(options[i]!.value) &&
+    !values.has(options[i]!.value)
   const more = options.filter((_, i) => hidden(i)).length
   const revealed = useRef<number | null>(null)
   useEffect(() => {

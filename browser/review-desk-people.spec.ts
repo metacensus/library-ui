@@ -43,6 +43,11 @@ const worksOn = (db: Records, person: string) =>
       ),
   )
 
+/** The invite's alerts that say something: FormActions keeps its alert
+ *  region in the page, empty until a submit fails. */
+const said = (page: Page) =>
+  invite(page).getByRole('alert').filter({ hasText: /\S/ })
+
 const tellMe = (page: Page) =>
   page.getByRole('group', { name: 'Tell me about' })
 
@@ -307,19 +312,15 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill('ada@example.org')
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
-    await expect(invite(page).getByRole('alert')).toHaveText(
-      'ada@example.org is already invited.',
-    )
+    await expect(said(page)).toHaveText('ada@example.org is already invited.')
     // A fresh form, so the alert below comes from this submit alone.
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await openInvite(page)
-    await expect(invite(page).getByRole('alert')).toHaveCount(0)
+    await expect(said(page)).toHaveCount(0)
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill(' Ada@Example.org ')
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
-    await expect(invite(page).getByRole('alert')).toHaveText(
-      'ada@example.org is already invited.',
-    )
+    await expect(said(page)).toHaveText('ada@example.org is already invited.')
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await expectListed(page, people.length)
   })
@@ -334,7 +335,7 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Email').fill('iris@example.org')
     await failNext(page)
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
-    await expect(invite(page).getByRole('alert')).toBeVisible()
+    await expect(said(page)).toBeVisible()
     await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
     await expect(invite(page).getByLabel('Email')).toHaveValue(
       'iris@example.org',

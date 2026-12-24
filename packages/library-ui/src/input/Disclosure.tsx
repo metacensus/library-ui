@@ -27,7 +27,8 @@ function counted(box: HTMLElement) {
 /** A section a reader opens on request, a native `<details>`: `label` in its
  *  summary, then how many controls inside hold a value, "2 set", so a closed
  *  section never hides a value. Inside a `Form` it opens itself when a Field
- *  inside is invalid on submit. It opens and closes with no JS. */
+ *  inside is invalid on submit, and recounts when its form resets. It opens
+ *  and closes with no JS. */
 export function Disclosure({
   label,
   set,
@@ -50,7 +51,14 @@ export function Disclosure({
   const [own, setOwn] = useState(0)
   const [rising, setRising] = useState(false)
   useEffect(() => {
-    if (body.current) setOwn(counted(body.current))
+    const box = body.current
+    if (!box) return
+    setOwn(counted(box))
+    // A reset fires before the controls clear, so it recounts after.
+    const form = box.closest('form')
+    const reset = () => setTimeout(() => setOwn(counted(box)))
+    form?.addEventListener('reset', reset)
+    return () => form?.removeEventListener('reset', reset)
   }, [])
   const count = set ?? own
   const recount = () => {

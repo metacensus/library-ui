@@ -144,7 +144,8 @@ export function Searching() {
   )
 }
 
-/** The fetch failed: the list says so, with a retry that fetches again. */
+/** The fetch failed: said under the input, with a retry beside it that
+ *  fetches again. */
 export function Failed() {
   const [tries, setTries] = useState(0)
   return (
@@ -155,7 +156,7 @@ export function Failed() {
           items={[]}
           {...byCountry}
           openOn="focus"
-          error="The countries did not load."
+          loadError="The countries did not load."
           onRetry={() => setTries((n) => n + 1)}
         />
       </Field>

@@ -20,6 +20,7 @@ import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
 import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
 import { cn } from '../../ground/cn.js'
+import { Button } from '../Button.js'
 import { useControl, useLabelId } from '../form.js'
 import { panel } from './panel.js'
 
@@ -72,9 +73,9 @@ type ComboboxProps<T, K extends string> = Picks<T, K> & {
   /** Matches are being fetched: the list says `loadingLabel` by a spinner. */
   loading?: boolean
   loadingLabel?: string
-  /** The fetch failed: the list says this, with `retryLabel` calling
-   *  `onRetry` where it is given. */
-  error?: ReactNode
+  /** The fetch failed: said under the input, where the Field's error
+   *  goes, with `retryLabel` calling `onRetry` beside it where it is given. */
+  loadError?: ReactNode
   onRetry?: () => void
   retryLabel?: string
   id?: string
@@ -138,7 +139,7 @@ export function Combobox<T, K extends string = string>({
   emptyLabel = 'No matches',
   loading = false,
   loadingLabel = 'Searching',
-  error,
+  loadError,
   onRetry,
   retryLabel = 'Try again',
   className,
@@ -179,7 +180,11 @@ export function Combobox<T, K extends string = string>({
     (props.multiple && props.defaultValue) || [],
   )
   const keys = props.multiple ? (props.value ?? ownKeys) : []
-  const [leaving, setLeaving] = useState<{ key: K; at: number }[]>([])
+  // Each removal is its own leaving chip, under its own id.
+  const [leaving, setLeaving] = useState<{ key: K; at: number; id: number }[]>(
+    [],
+  )
+  const removals = useRef(0)
   const [said, setSaid] = useState('')
   // A pick mounts a fresh picker, which takes focus with its list closed.
   const [picks, setPicks] = useState(0)
@@ -205,7 +210,8 @@ export function Combobox<T, K extends string = string>({
     )
   }
   const remove = (key: K) => {
-    setLeaving((was) => [...was, { key, at: keys.indexOf(key) }])
+    const id = ++removals.current
+    setLeaving((was) => [...was, { key, at: keys.indexOf(key), id }])
     setKeys(keys.filter((k) => k !== key))
     setSaid(`Removed ${labelOf(key)}`)
     input.current?.focus()
@@ -234,16 +240,6 @@ export function Combobox<T, K extends string = string>({
         <ProgressIcon className="mc-combobox-spin" />
         {loadingLabel}
       </p>
-    ) : error ? (
-      <div role="alert" className="mc-combobox-empty mc-combobox-failed">
-        <AlertIcon />
-        <span>{error}</span>
-        {onRetry && (
-          <button type="button" className="mc-combobox-retry" onClick={onRetry}>
-            {retryLabel}
-          </button>
-        )}
-      </div>
     ) : (
       <p className="mc-combobox-empty">{emptyLabel}</p>
     )
@@ -332,51 +328,82 @@ export function Combobox<T, K extends string = string>({
       )}
     </ComboBox>
   )
-  if (!props.multiple) return picker
+  // Rendered wherever a fetch can fail, so a screen reader hears the failure
+  // as it fills.
+  const failure = (loadError || onRetry) && (
+    <div role="alert" className="mc-combobox-alert">
+      {loadError && (
+        <p className="mc-error mc-combobox-failed">
+          <AlertIcon className="mc-error-icon" />
+          <span>{loadError}</span>
+          {onRetry && (
+            <Button
+              variant="text"
+              size="compact"
+              className="mc-combobox-retry"
+              onClick={onRetry}
+            >
+              {retryLabel}
+            </Button>
+          )}
+        </p>
+      )}
+    </div>
+  )
+  if (!props.multiple)
+    return (
+      <>
+        {picker}
+        {failure}
+      </>
+    )
 
   // A removed chip stays where it was while it fades out.
-  const chips = keys.map((key) => ({ key, gone: false }))
-  for (const { key, at } of leaving)
-    chips.splice(Math.min(at, chips.length), 0, { key, gone: true })
+  const chips: { key: K; gone?: number }[] = keys.map((key) => ({ key }))
+  for (const { key, at, id } of leaving)
+    chips.splice(Math.min(at, chips.length), 0, { key, gone: id })
   const verb = props.removeLabel ?? 'Remove'
   return (
-    <div
-      className={cn('mc-combobox-many mc-control', className)}
-      data-invalid={control['aria-invalid'] || undefined}
-      data-disabled={disabled || undefined}
-    >
-      {chips.map(({ key, gone }) => (
-        <span
-          key={gone ? `${key} gone` : key}
-          className="mc-chip mc-chip-purple mc-combobox-chip"
-          data-exiting={gone || undefined}
-          aria-hidden={gone || undefined}
-          inert={gone}
-          onAnimationEnd={(event) => {
-            if (gone && event.target === event.currentTarget)
-              setLeaving((was) => was.filter((l) => l.key !== key))
-          }}
-        >
-          {labelOf(key)}
-          <button
-            type="button"
-            className="mc-chip-remove"
-            aria-label={`${verb} ${labelOf(key)}`}
-            disabled={disabled}
-            onClick={() => remove(key)}
+    <>
+      <div
+        className={cn('mc-combobox-many mc-control', className)}
+        data-invalid={control['aria-invalid'] || undefined}
+        data-disabled={disabled || undefined}
+      >
+        {chips.map(({ key, gone }) => (
+          <span
+            key={gone ? `${key} gone ${gone}` : key}
+            className="mc-chip mc-chip-purple mc-combobox-chip"
+            data-exiting={gone ? true : undefined}
+            aria-hidden={gone ? true : undefined}
+            inert={gone !== undefined}
+            onAnimationEnd={(event) => {
+              if (gone && event.target === event.currentTarget)
+                setLeaving((was) => was.filter((l) => l.id !== gone))
+            }}
           >
-            <CloseIcon />
-          </button>
-        </span>
-      ))}
-      {picker}
-      {props.name !== undefined &&
-        keys.map((key) => (
-          <input key={key} type="hidden" name={props.name} value={key} />
+            {labelOf(key)}
+            <button
+              type="button"
+              className="mc-chip-remove"
+              aria-label={`${verb} ${labelOf(key)}`}
+              disabled={disabled}
+              onClick={() => remove(key)}
+            >
+              <CloseIcon />
+            </button>
+          </span>
         ))}
-      <span aria-live="polite" className="mc-visually-hidden">
-        {said}
-      </span>
-    </div>
+        {picker}
+        {props.name !== undefined &&
+          keys.map((key) => (
+            <input key={key} type="hidden" name={props.name} value={key} />
+          ))}
+        <span aria-live="polite" className="mc-visually-hidden">
+          {said}
+        </span>
+      </div>
+      {failure}
+    </>
   )
 }

@@ -10,6 +10,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type FocusEvent,
   type FormEvent,
@@ -65,12 +66,26 @@ const filled = (node: ReactNode): boolean =>
       : child !== '',
   )
 
+const subscribeNever = () => () => {}
+
+/** False on the server and while hydrating, true once hydrated: what a
+ *  component draws differently once its script runs. Internal. */
+export const useHydrated = () =>
+  useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  )
+
 /** The native constraints of the controls in `box`, checked as focus leaves
- *  it, again on each input once it shows an error, and on its Form's submit.
- *  Internal: Field and Choice are the fields that use it. */
+ *  it, again on each input once it shows an error, and on its Form's submit;
+ *  with `off`, nothing is checked, as a field inside another field leaves the
+ *  checking to that one. Internal: Field and Choice are the fields that use
+ *  it. */
 export function useValidation(
   box: RefObject<HTMLElement | null>,
   messages?: ValidityMessages,
+  off = false,
 ) {
   const [error, setError] = useState<string | null>(null)
   const form = useContext(FormContext)
@@ -92,19 +107,24 @@ export function useValidation(
   useEffect(() => {
     latest.current = check
   })
-  useEffect(() => form?.register(() => latest.current()), [form])
+  useEffect(
+    () => (off ? undefined : form?.register(() => latest.current())),
+    [form, off],
+  )
   const recheck = () => {
     if (error !== null) check()
   }
   return {
-    error,
-    events: {
-      onBlur: (event: FocusEvent<HTMLElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) check()
-      },
-      onInput: recheck,
-      onChange: recheck,
-    },
+    error: off ? null : error,
+    events: off
+      ? {}
+      : {
+          onBlur: (event: FocusEvent<HTMLElement>) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) check()
+          },
+          onInput: recheck,
+          onChange: recheck,
+        },
   }
 }
 
@@ -129,7 +149,7 @@ type FormProps = Omit<
 }
 
 /** A form that times its Fields' checks, guards its submit and answers it in
- *  place. A submit checks every Field and calls nothing while one is
+ *  place. Until it hydrates the browser's own validation stands in. A submit checks every Field and calls nothing while one is
  *  invalid: each shows its error, a closed Disclosure holding one opens, and
  *  focus moves to the first. A submit while pending is dropped. Its
  *  `SubmitButton` and `FormActions` read its state. */
@@ -143,6 +163,7 @@ export function Form({
   ...props
 }: FormProps) {
   const self = useRef<HTMLFormElement>(null)
+  const hydrated = useHydrated()
   const checks = useRef(new Set<() => HTMLElement | null>())
   const register = useCallback((check: () => HTMLElement | null) => {
     checks.current.add(check)
@@ -229,7 +250,7 @@ export function Form({
       <form
         ref={self}
         {...props}
-        noValidate
+        noValidate={hydrated}
         aria-busy={shown === 'pending' || undefined}
         className={cn('mc-form', className)}
         onSubmit={submit}
@@ -273,6 +294,9 @@ export function useControl(props: {
     'aria-invalid': props['aria-invalid'] ?? (field?.invalid || undefined),
   }
 }
+
+/** Whether a Field surrounds the caller. */
+export const useInField = () => useContext(FieldContext) !== null
 
 /** The id of the Field's Label, for a control whose popup it also names. */
 export const useLabelId = () => useContext(FieldContext)?.labelId
@@ -593,12 +617,15 @@ export function FormActions({
   className?: string
 }) {
   const form = useContext(FormContext)
-  if (process.env.NODE_ENV !== 'production') {
-    if (solids(action) !== 1)
+  const primaries = solids(action)
+  const extra = solids([secondaryActions, destructiveAction])
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return
+    if (primaries !== 1)
       console.warn('FormActions: `action` is not a primary Button.')
-    if (solids([secondaryActions, destructiveAction]) > 0)
+    if (extra > 0)
       console.warn('FormActions: a second solid Button is in the row.')
-  }
+  }, [primaries, extra])
   return (
     <div className={cn('mc-form-actions', className)}>
       <div role="alert" className="mc-form-alert">

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { landed } from './rules/motion'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 /** Mounts a SearchInput with `props`, between two stops, its `onChange` logged
  *  to `window.calls`. */
@@ -299,4 +299,46 @@ test('with text, the focus ring shows on the input and the button, and axe passe
     await landed(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
+})
+
+test('the search glyph blurs to a spinner while pending, and the clear button grows in, each only fading under reduced motion and landing at once after a key', async ({
+  page,
+}) => {
+  const glyph = page.locator('.mc-search-glyph')
+  await stops(page, async () => {
+    await mount(page, { label: 'Filter' })
+    await box(page).fill('')
+    await landed(page)
+    // Mounted and held in one task, so a slow runner reads the swap at its
+    // start rather than after it ends.
+    await page.evaluate(async () => {
+      const { ui, h, mount } = window.harness
+      await mount(h(ui.SearchInput, { label: 'Filter', pending: true }))
+      void getComputedStyle(document.querySelector('.mc-search-glyph')!).opacity
+      for (const a of document.getAnimations()) a.pause()
+    })
+    await expect(glyph.locator('.mc-search-spin')).toBeAttached()
+    await expectFadeOnly(glyph)
+    await box(page).pressSequentially('x')
+    await expect(clear(page)).toBeVisible()
+    await expectFadeOnly(clear(page))
+    await landed(page)
+    await mount(page, { label: 'Filter' })
+    await landed(page)
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await box(page).fill('')
+  await box(page).focus()
+  await page.keyboard.press('y')
+  await expectInstant(clear(page))
+  await mount(page, { label: 'Filter', pending: true })
+  // The spinner turns on; the swap to it lands at once.
+  const swapping = await glyph.evaluate((el) =>
+    el
+      .getAnimations({ subtree: true })
+      .filter((a) => (a as CSSAnimation).animationName !== 'mc-turn')
+      .map((a) => Number(a.effect!.getComputedTiming().endTime))
+      .filter((end) => end > 0),
+  )
+  expect(swapping).toEqual([])
 })

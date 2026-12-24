@@ -1908,7 +1908,7 @@ test('each Choice look renders a fieldset of native inputs under its label, chec
   }
 })
 
-test('a long Choice list shows its first seven and each checked option, and says how many more', () => {
+test('a long Choice list renders every option on the server, folding only once hydrated', () => {
   const options = Array.from({ length: 10 }, (_, i) => ({
     value: `v${i}`,
     label: `Option ${i}`,
@@ -1916,8 +1916,32 @@ test('a long Choice list shows its first seven and each checked option, and says
   const html = renderToString(
     h(ui.Choice, { label: 'L', options, multiple: true, defaultValue: ['v9'] }),
   )
-  assert.equal(html.match(/<label class="mc-choice" hidden="">/g)?.length, 2)
-  assert.match(html, /Show 2 more/)
+  assert.equal(html.match(/<label class="mc-choice"/g)?.length, 10)
+  assert.doesNotMatch(html, /hidden=""|Show \d+ more/)
+})
+
+test('a Form renders without noValidate, so the browser checks it until it hydrates', () => {
+  const html = renderToString(
+    h(ui.Form, { onSubmit: () => {} }, h('button', { type: 'submit' }, 'Go')),
+  )
+  assert.match(html, /^<form class="mc-form">/)
+  assert.doesNotMatch(html, /novalidate/i)
+})
+
+test('a Choice inside a Field leaves its error to the Field, said once', () => {
+  const html = renderToString(
+    h(ui.Field, {
+      error: 'Pick one.',
+      children: h(ui.Choice, {
+        label: 'L',
+        options: [{ value: 'a', label: 'A' }],
+        error: 'Own.',
+      }),
+    }),
+  )
+  assert.equal(html.match(/class="mc-error/g)?.length, 1)
+  assert.match(html, /Pick one\./)
+  assert.doesNotMatch(html, /Own\./)
 })
 
 test("no react-aria-components import is reachable from Choice's module", () => {
@@ -3340,7 +3364,7 @@ test('a described radio is named by its label and described by its description, 
   }
 })
 
-test('ChoiceCards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
+test('Choice cards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
   const html = renderToString(
     h(ui.Choice, {
       look: 'cards',
@@ -3392,7 +3416,7 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   assert.doesNotMatch(html, /<script|title=/)
 })
 
-test('ChoiceCards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
+test('Choice cards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
   const html = renderToString(
     h(ui.Choice, {
       look: 'cards',
@@ -3428,7 +3452,7 @@ test('ChoiceCards with multiple renders a fieldset of native checkboxes under on
   assert.doesNotMatch(html, /<script|type="radio"/)
 })
 
-test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
+test('each Choice cards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
   const rule = (selector) =>
     new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(
       styles,

@@ -2988,6 +2988,11 @@
     background: var(--mc-ink-on-fill);
     clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
     opacity: 0;
+    scale: calc(1 - 0.1 * var(--mc-move));
+    filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+    transition-property: opacity, scale, filter;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition-timing-function: var(--mc-ease-out);
   }
   .mc-choice-input[type='radio']::before {
     display: none;
@@ -2999,14 +3004,12 @@
     border-color: var(--mc-fill-check);
     background: var(--mc-fill-check);
   }
-  /* The check blurs in as Swap's blur does: an animation, run only as it
-     is checked, so switching motion off moves nothing at rest. */
   .mc-choice-input[type='checkbox']:is(:checked, :indeterminate)::before,
   .mc-data-table-check:is([data-selected], [data-indeterminate])
     > .mc-choice-input::before {
     opacity: 1;
-    animation: mc-swap-blur-in calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out);
+    scale: none;
+    filter: none;
   }
   .mc-choice-input[type='checkbox']:indeterminate::before,
   .mc-data-table-check[data-indeterminate] > .mc-choice-input::before {
@@ -3134,10 +3137,11 @@
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--mc-gap-within);
   }
-  .mc-form-alert:empty {
-    display: none;
+  /* The alert region stays rendered, empty at no size, so a screen reader
+     hears what fills it; the line it holds carries the gap. */
+  .mc-form-alert > p {
+    margin-block-end: var(--mc-gap-within);
   }
   .mc-form-actions-row {
     display: flex;
@@ -3184,7 +3188,8 @@
     border-radius: var(--mc-radius-sm);
   }
   .mc-disclosure-chevron {
-    transition: rotate calc(var(--mc-duration-enter) * var(--mc-pace))
+    transition: rotate
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
       var(--mc-ease-out);
   }
   .mc-disclosure-chevron:dir(rtl) {
@@ -3282,22 +3287,12 @@
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
   }
-  .mc-combobox-failed {
-    color: var(--mc-alert-ink);
-  }
-  .mc-combobox-retry {
-    min-block-size: 24px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--mc-ink-accent);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .mc-combobox-retry:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+  /* A failed fetch, said under the input where the Field's error goes, its
+     retry beside it. */
+  .mc-combobox-alert > p {
+    flex-wrap: wrap;
+    align-items: center;
+    margin-block-start: var(--mc-gap-within);
   }
   /* The run matching the typed text: heavier, the same ink. */
   .mc-combobox-match {
@@ -4206,6 +4201,11 @@
   .mc-pill-check {
     --mc-icon-size: 1rem;
     opacity: 0;
+    scale: calc(1 - 0.1 * var(--mc-move));
+    filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+    transition-property: opacity, scale, filter;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition-timing-function: var(--mc-ease-out);
   }
   .mc-pill:has(:checked) {
     border-color: var(--mc-line-accent);
@@ -4214,8 +4214,8 @@
   }
   .mc-pill:has(:checked) .mc-pill-check {
     opacity: 1;
-    animation: mc-swap-blur-in calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out);
+    scale: none;
+    filter: none;
   }
   .mc-pill:has(:focus-visible) {
     outline: 2px solid var(--mc-ink-accent);
