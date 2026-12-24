@@ -28,7 +28,7 @@ export function Tooltip({ label, children }: TooltipProps) {
         }
       </Focusable>
       <AriaTooltip
-        className="mc-tooltip"
+        className="mc-tooltip mc-grow"
         offset={6}
         render={(props) => <div {...props} aria-hidden="true" />}
       >

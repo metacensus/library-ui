@@ -23,13 +23,28 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear())
 })
 
-// `mc-pointer` marks a press, not a choice.
 const classes = (page: Page) =>
-  page.evaluate(() =>
-    Array.from(document.documentElement.classList).filter(
-      (c) => c !== 'mc-pointer',
-    ),
-  )
+  page.evaluate(() => Array.from(document.documentElement.classList))
+
+test('the input last used is on <html>: a press marks pointer, a key marks key, and a modifier alone changes nothing', async ({
+  page,
+}) => {
+  await mount(page)
+  const input = () =>
+    page.evaluate(() => document.documentElement.dataset.mcInput)
+  expect(await input()).toBeUndefined()
+  await page.getByRole('link', { name: 'Elsewhere' }).click()
+  expect(await input()).toBe('pointer')
+  await page.keyboard.press('Shift')
+  expect(await input()).toBe('pointer')
+  await page.keyboard.press('Tab')
+  expect(await input()).toBe('key')
+  await page.keyboard.press('Meta')
+  expect(await input()).toBe('key')
+  await page.mouse.down()
+  expect(await input()).toBe('pointer')
+  await page.mouse.up()
+})
 
 test('the surface sits at the bottom-left corner, 2.75rem square, panel closed', async ({
   page,

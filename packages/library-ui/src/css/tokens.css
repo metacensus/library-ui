@@ -29,6 +29,13 @@
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
   --mc-white: #fff;
   --mc-night: #121318; /* the dark ground */
+
+  /* Motion switches: every kit distance, scale offset and blur is multiplied
+     by move, and every kit duration by pace. Reduced motion sets move to 0,
+     so only fades remain; a key press sets pace to 0, so everything lands at
+     once. Here alone, since a `.dark` or `.light` scope would reset them. */
+  --mc-move: 1;
+  --mc-pace: 1;
 }
 
 :root,
@@ -225,13 +232,19 @@
   --mc-shadow-block: 5px 5px 0
     color-mix(in srgb, var(--mc-ink) 90%, transparent); /* the public site's hard offset */
 
-  /* Motion: the curves and durations every transition reads. Ease out to
-     enter and leave, ease in and out to move what is already on screen. */
+  /* Motion: the curves, durations and distances every transition reads. Ease
+     out to enter and leave, ease in and out to move what is already on screen. */
   --mc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --mc-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --mc-duration-press: 120ms; /* a press, and a control's own state */
-  --mc-duration: 200ms;
-  --mc-duration-exit: 150ms;
+  --mc-duration-enter: 200ms; /* something arriving */
+  --mc-duration-exit: 150ms; /* something leaving */
+  --mc-duration-move: 250ms; /* something already on screen moving */
+  --mc-stagger-step: 30ms; /* between one item of a group and the next */
+  --mc-grow-from: 0.95; /* the scale a panel grows from */
+  --mc-rise: 0.5rem; /* the distance a notice rises in by */
+  --mc-lift-scale: 1.03; /* the scale of what is in the air */
+  --mc-swap-blur: 3px; /* the blur an icon passes through as it changes */
 }
 
 .dark {
@@ -240,4 +253,18 @@
 
 .light {
   color-scheme: light;
+}
+
+:root.still {
+  --mc-move: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.full) {
+    --mc-move: 0;
+  }
+}
+
+:root[data-mc-input='key'] {
+  --mc-pace: 0;
 }

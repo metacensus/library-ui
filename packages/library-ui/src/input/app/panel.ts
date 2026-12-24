@@ -4,7 +4,7 @@ import { cn } from '../../ground/cn.js'
 export type Align = 'start' | 'end'
 
 /** A floating panel's place and class, shared by Menu, Popover, Combobox and
- *  the previews. React Aria sets a z-index inline; dropping it leaves
+ *  the previews; it grows from its trigger. React Aria sets a z-index inline; dropping it leaves
  *  `.mc-popover`'s layer. */
 export const panel = ({
   align = 'start',
@@ -14,6 +14,6 @@ export const panel = ({
   className?: string
 }) => ({
   placement: `bottom ${align}` as const,
-  className: cn('mc-popover', className),
+  className: cn('mc-popover mc-grow', className),
   style: { zIndex: undefined },
 })

@@ -8,7 +8,7 @@ export const rule =
   'Reveal fades a section in the first time it scrolls into view, on a page read top to bottom; what a reader acts on, or sees first, renders plainly.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="as, delay (ms), children">
+<CataloguePage shows={shows} rule={rule} props="as, children">
   <Fragment slot="variants">
     <Example id="scrolled" title="Scrolled into view">
       <div class="box" tabindex="0" role="region" aria-label="Scrolled into view">
@@ -19,15 +19,10 @@ export const rule =
         </Reveal>
       </div>
     </Example>
-    <Example id="staggered" title="A row, staggered by delay">
-      <div class="box" tabindex="0" role="region" aria-label="A row, staggered by delay">
-        <div class="spacer"></div>
-        <div class="grid3">
-          <Reveal client:idle><div class="card">delay 0</div></Reveal>
-          <Reveal client:idle delay={40}><div class="card">delay 40</div></Reveal>
-          <Reveal client:idle delay={80}><div class="card">delay 80</div></Reveal>
-        </div>
-      </div>
+    <Example id="staggered" title="A staggered row">
+      <p class="note">
+        A row whose items arrive one after another is <a href="/stagger/#view">Stagger</a>'s, with <code>on="view"</code>.
+      </p>
     </Example>
     <Example id="figure" title="As a figure">
       <div class="box" tabindex="0" role="region" aria-label="As a figure">
@@ -58,11 +53,5 @@ export const rule =
   }
   .spacer {
     height: 100%;
-  }
-  .card {
-    padding: 1.5rem 1rem;
-    border: 1px solid var(--mc-hairline);
-    border-radius: var(--mc-radius);
-    background: var(--mc-surface);
   }
 </style>

@@ -1,0 +1,137 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+/** The two ways motion stops: the viewer's `.still`, and the OS's reduced
+ *  motion read by the media query, with no script to set `.still`. */
+export const STOPS = ['still', 'reduce'] as const
+
+/** Runs `check` once under each stop, then lets motion run again. */
+export async function stops(
+  page: Page,
+  check: (stop: (typeof STOPS)[number]) => Promise<void>,
+) {
+  for (const stop of STOPS)
+    await test.step(`under ${stop}`, async () => {
+      await page.emulateMedia({
+        reducedMotion: stop === 'reduce' ? 'reduce' : 'no-preference',
+      })
+      await page.evaluate(
+        (still) => document.documentElement.classList.toggle('still', still),
+        stop === 'still',
+      )
+      await check(stop)
+    })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+}
+
+/** Holds every animation running in `locator` at its start, and expects it to
+ *  move nothing there: no translate, scale, transform or filter off rest, so
+ *  what remains is a fade. Fails on a locator with nothing running. */
+export async function expectFadeOnly(locator: Locator) {
+  const { running, moved } = await locator.evaluateAll((elements) => {
+    const rest: Record<string, string[]> = {
+      translate: ['none', '0px', '0px 0px', '0px 0%'],
+      scale: ['none', '1', '1 1'],
+      transform: ['none', 'matrix(1, 0, 0, 1, 0, 0)'],
+      filter: ['none', 'blur(0px)'],
+    }
+    const animations = elements.flatMap((el) =>
+      el.getAnimations({ subtree: true }),
+    )
+    for (const animation of animations) {
+      animation.pause()
+      animation.currentTime = 0
+    }
+    const targets = new Set<Element>(elements)
+    for (const animation of animations) {
+      const target = (animation.effect as KeyframeEffect | null)?.target
+      if (target) targets.add(target)
+    }
+    const moved = [...targets].flatMap((target) => {
+      const style = getComputedStyle(target)
+      return Object.entries(rest)
+        .map(([property, values]) => {
+          const value = style.getPropertyValue(property)
+          return values.includes(value)
+            ? ''
+            : `${target.className} ${property}: ${value}`
+        })
+        .filter(Boolean)
+    })
+    for (const animation of animations) animation.play()
+    return { running: animations.length, moved }
+  })
+  expect(running, 'animations running').toBeGreaterThan(0)
+  expect(moved).toEqual([])
+}
+
+/** Expects `locator` to land at once, as it does after a key press: no
+ *  animation in it lasts or waits, and none of its own durations or delays
+ *  is more than 0. */
+export async function expectInstant(locator: Locator) {
+  const timed = await locator.evaluateAll((elements) => [
+    ...elements
+      .flatMap((el) => el.getAnimations({ subtree: true }))
+      .map((animation) => animation.effect!.getComputedTiming())
+      .filter(({ endTime }) => Number(endTime) > 0)
+      .map(({ endTime }) => `an animation ending at ${endTime}ms`),
+    ...elements.flatMap((el) => {
+      const style = getComputedStyle(el)
+      return [
+        style.animationDuration,
+        style.animationDelay,
+        style.transitionDuration,
+        style.transitionDelay,
+      ]
+        .flatMap((times) => times.split(', '))
+        .filter((time) => parseFloat(time) > 0)
+        .map((time) => `${el.className}: ${time}`)
+    }),
+  ])
+  expect(timed).toEqual([])
+}
+
+/** Expects every animation running in `locator` to have ended, its delay
+ *  included, by `ms`. Fails on a locator with nothing running. */
+export async function expectWithin(locator: Locator, ms: number) {
+  const ends = await locator.evaluateAll((elements) =>
+    elements
+      .flatMap((el) => el.getAnimations({ subtree: true }))
+      .map((animation) =>
+        Number(animation.effect!.getComputedTiming().endTime),
+      ),
+  )
+  expect(ends.length, 'animations running').toBeGreaterThan(0)
+  expect(Math.max(...ends)).toBeLessThanOrEqual(ms)
+}
+
+/** Expects `locator` to grow from the point React Aria anchors it to its
+ *  trigger at, `--trigger-anchor-point`. */
+export async function expectOrigin(locator: Locator) {
+  const [origin, anchor] = await locator.evaluate((el) => {
+    const style = getComputedStyle(el)
+    const point = (value: string) => value.trim().split(/\s+/).map(parseFloat)
+    return [
+      point(style.transformOrigin),
+      point(style.getPropertyValue('--trigger-anchor-point')),
+    ]
+  })
+  expect(anchor).toHaveLength(2)
+  expect(origin[0]).toBeCloseTo(anchor[0]!, 0)
+  expect(origin[1]).toBeCloseTo(anchor[1]!, 0)
+}
+
+/** Resolves once every animation on the page that ends has ended, so a panel
+ *  that grows in is read whole. */
+export const landed = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.effect?.getComputedTiming().endTime !== Infinity,
+        )
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  )

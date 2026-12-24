@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { landed } from './rules/motion'
 
 type Mount = {
   /** Mounts it outside a Field, named by `aria-label`. */
@@ -307,10 +308,12 @@ test('axe passes closed, open with an active option, and with an error, in light
     await schemes(page, async () => {
       await page.keyboard.press('Escape')
       await box(page).focus()
+      await landed(page)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowDown')
       await expect(box(page)).toHaveAttribute('aria-activedescendant', /.+/)
+      await landed(page)
       // Open, React Aria hides all but the input and the list, which sits in
       // its portal at the end of the body, so this run reads those two; the
       // closed run reads the page.
@@ -332,6 +335,8 @@ for (const scheme of ['light', 'dark'] as const)
     await box(page).focus()
     await page.keyboard.press('ArrowDown')
     const panel = page.locator('.mc-popover')
+    await expect(panel).toBeVisible()
+    await landed(page)
     await expectFloats(panel, scheme)
     const [input, float] = await Promise.all([
       box(page).boundingBox(),

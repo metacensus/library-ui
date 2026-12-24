@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
+import { landed } from './rules/motion'
 
 const actions = {
   trigger: 'Actions',
@@ -231,9 +232,12 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
   const open = async (props: Mount) => {
+    // The panel before shrinks out first.
+    await landed(page)
     await mount(page, props)
     await trigger(page).click()
     await expect(menu(page)).toBeVisible()
+    await landed(page)
     return {
       panel: (await page.locator('.mc-popover').boundingBox())!,
       opener: (await trigger(page).boundingBox())!,
@@ -310,6 +314,7 @@ for (const selected of [undefined, ['rename']])
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
       await page.keyboard.press('ArrowDown')
       await expect(item(page, 'Rename')).toBeFocused()
+      await landed(page)
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     })

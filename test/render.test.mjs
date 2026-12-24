@@ -296,6 +296,15 @@ const STATIC = {
     text: ['It failed', 'Try again'],
   },
   Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  Stagger: {
+    props: { as: 'ul', children: [h('li', { key: 1 }, 'One')] },
+    text: ['One'],
+  },
+  Swap: {
+    props: { value: 'copy', reserve: ['Copied'], children: 'Copy link' },
+    text: ['Copy link'],
+  },
+  Odometer: { props: { value: 1234 }, text: ['1,234'] },
   SteadyText: { props: { children: 'Week' }, text: ['Week'] },
   Field: {
     props: { error: 'Required', children: h(ui.Label, null, 'Name') },
@@ -875,14 +884,43 @@ test("a Notice leads with its tone's glyph, hidden from assistive technology", (
   }
 })
 
-test('a Reveal renders shown: its element, mc-reveal alone and its delay, with no script', () => {
-  const html = renderToString(
-    h(ui.Reveal, { as: 'section', delay: 120 }, 'Body'),
+test('a Reveal renders shown: its element and mc-reveal alone, with no script', () => {
+  const html = renderToString(h(ui.Reveal, { as: 'section' }, 'Body'))
+  assert.equal(html, '<section class="mc-reveal">Body</section>')
+})
+
+test('a Stagger renders its element and children plainly; on view it renders shown', () => {
+  const list = (on) =>
+    renderToString(
+      h(ui.Stagger, { as: 'ol', on }, h('li', null, 'A'), h('li', null, 'B')),
+    )
+  assert.equal(list(), '<ol class="mc-stagger"><li>A</li><li>B</li></ol>')
+  assert.equal(
+    list('view'),
+    '<ol class="mc-stagger" data-arrival="shown"><li>A</li><li>B</li></ol>',
   )
-  assert.match(html, /^<section [^>]*>Body<\/section>$/)
-  assert.match(html, / class="mc-reveal"/)
-  assert.match(html, / style="--mc-reveal-delay:120ms"/)
-  assert.doesNotMatch(html, /<script/)
+})
+
+test('a Swap renders its content first, then each reserve hidden, with nothing leaving', () => {
+  assert.equal(
+    renderToString(
+      h(ui.Swap, { value: 0, effect: 'blur', reserve: ['Copied'] }, 'Copy'),
+    ),
+    '<span class="mc-swap mc-swap-blur"><span>Copy</span><span class="mc-swap-reserve" aria-hidden="true">Copied</span></span>',
+  )
+})
+
+test('an Odometer is read as its formatted number once, and draws a cell per character', () => {
+  const html = renderToString(
+    h(ui.Odometer, { value: 0.125, format: { style: 'percent' } }),
+  )
+  assert.match(
+    html,
+    /^<span class="mc-odometer mc-numeric"><span class="mc-visually-hidden">13%<\/span><span class="mc-odometer-row" aria-hidden="true">/,
+  )
+  assert.equal(text(html), '13%13%')
+  assert.equal(html.match(/class="mc-swap mc-swap-up"/g).length, 2)
+  assert.equal(html.match(/class="mc-swap mc-swap-fade"/g).length, 1)
 })
 
 test('a PersonMark names itself, draws first-and-last initials and lays a photo over them', () => {
@@ -2780,22 +2818,61 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   const timed = [
     ...styles.matchAll(/\n {4}(?:transition|animation):([^;]*\d+m?s[^;]*);/g),
   ].map((m) => m[1].replace(/\s+/g, ' ').trim())
+  const exit = 'calc(var(--mc-duration-exit) * var(--mc-pace))'
+  const enter = 'calc(var(--mc-duration-enter) * var(--mc-pace))'
   assert.deepEqual(timed, [
     'mc-spin 1s linear infinite',
     'mc-pulse 1.5s ease-in-out infinite',
-    'clip-path var(--mc-duration-exit) var(--mc-ease-out), opacity var(--mc-duration-exit) var(--mc-ease-out), visibility 0s linear var(--mc-duration-exit)',
-    'clip-path var(--mc-duration) var(--mc-ease-out), opacity var(--mc-duration) var(--mc-ease-out), visibility 0s',
-    'clip-path 0s linear var(--mc-duration-exit), opacity var(--mc-duration-exit) var(--mc-ease-out), visibility 0s linear var(--mc-duration-exit)',
-    'clip-path 0s, opacity var(--mc-duration) var(--mc-ease-out), visibility 0s',
+    `clip-path ${exit} var(--mc-ease-out), opacity ${exit} var(--mc-ease-out), visibility 0s linear ${exit}`,
+    `clip-path ${enter} var(--mc-ease-out), opacity ${enter} var(--mc-ease-out), visibility 0s`,
   ])
   for (const name of [
     '--mc-ease-out',
     '--mc-ease-in-out',
     '--mc-duration-press',
-    '--mc-duration',
+    '--mc-duration-enter',
     '--mc-duration-exit',
+    '--mc-duration-move',
+    '--mc-stagger-step',
+    '--mc-grow-from',
+    '--mc-rise',
+    '--mc-lift-scale',
+    '--mc-swap-blur',
+    '--mc-move',
+    '--mc-pace',
   ])
     assert.match(tokens, new RegExp(`${name}: [^;]+;`))
+})
+
+/** The rules of styles.css from the comment opening `title` to the next
+ *  section's. */
+const section = (title) => {
+  const start = styles.indexOf(`  /* ${title}`)
+  assert.ok(start > 0, title)
+  const next = styles.slice(start + 1).search(/\n\n {2}\/\* [A-Z]/)
+  return styles.slice(start, start + 1 + next)
+}
+
+test('the Motion section times every animation by --mc-pace and moves only by --mc-move', () => {
+  const motion = [
+    'Motion:',
+    'Grow:',
+    'Rise:',
+    'Lift:',
+    'Reveal, and Stagger',
+    'Stagger:',
+    'Swap:',
+    'Odometer:',
+  ]
+    .map(section)
+    .join('\n')
+  for (const duration of motion.matchAll(/var\(--mc-duration-\w+\)/g))
+    assert.match(
+      motion.slice(duration.index - 5, duration.index + 50),
+      /^calc\(var\(--mc-duration-\w+\) \* var\(--mc-pace\)\)/,
+    )
+  for (const move of motion.matchAll(/(?:translate|scale|filter): ([^;]+);/g))
+    assert.match(move[1], /--mc-move|^none$/, move[0])
 })
 
 test('a primary Button fills Purple and a danger Button Garnet, in light', () => {
@@ -2886,9 +2963,12 @@ const styles = read('../packages/library-ui/src/css/styles.css')
 
 test('styles.css reads roles, never a palette variable', () => {
   const palette = new Set(
-    [...tokens.split('/* Roles. */')[0].matchAll(/(--mc-[\w-]+):/g)].map(
-      (m) => m[1],
-    ),
+    [
+      ...tokens
+        .split('/* Roles. */')[0]
+        .split('/* Motion switches')[0]
+        .matchAll(/(--mc-[\w-]+):/g),
+    ].map((m) => m[1]),
   )
   const reads = [
     ...styles.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\((--mc-[\w-]+)/g),
@@ -3880,7 +3960,7 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   assert.ok(css.includes('var(--mc-shadow-float)'))
 })
 
-test('styles.css casts no shadow but --mc-shadow-float, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-shadow-float and, in the air, --mc-shadow-lift, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
@@ -3889,6 +3969,7 @@ test('styles.css casts no shadow but --mc-shadow-float, besides none, inset and 
   for (const value of shadows) {
     assert.ok(
       value === 'var(--mc-shadow-float)' ||
+        value === 'var(--mc-shadow-lift)' ||
         value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),

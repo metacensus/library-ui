@@ -11,9 +11,11 @@ const REDUCE = '(prefers-reduced-motion: reduce)'
  *  `<html>` as the `.light` or `.dark` class that tokens.css honours, and
  *  `.still` when animations are stopped, by the viewer or by the OS's
  *  `prefers-reduced-motion`, and `.full` when the viewer runs them against the
- *  OS's, which styles.css reads in place of the media query. It also marks `<html>` with `mc-pointer` from a
- *  pointer press until the next key, so a clicked radio shows no ring. */
-export const displayScript = `var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}},t=g(${JSON.stringify(THEME_KEY)}),m=g(${JSON.stringify(MOTION_KEY)});if(t==="light"||t==="dark")r.classList.add(t);if(m==="still"||m!=="full"&&matchMedia(${JSON.stringify(REDUCE)}).matches)r.classList.add("still");else if(m==="full")r.classList.add("full");document.addEventListener("pointerdown",function(){r.classList.add("mc-pointer")},true);document.addEventListener("keydown",function(){r.classList.remove("mc-pointer")},true)`
+ *  OS's, which the CSS reads in place of the media query. It also sets
+ *  `data-mc-input` on `<html>`, `pointer` on a press and `key` on a key other
+ *  than a modifier alone: a clicked radio shows no ring, and after a key
+ *  everything lands at once. */
+export const displayScript = `var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}},t=g(${JSON.stringify(THEME_KEY)}),m=g(${JSON.stringify(MOTION_KEY)});if(t==="light"||t==="dark")r.classList.add(t);if(m==="still"||m!=="full"&&matchMedia(${JSON.stringify(REDUCE)}).matches)r.classList.add("still");else if(m==="full")r.classList.add("full");document.addEventListener("pointerdown",function(){r.dataset.mcInput="pointer"},true);document.addEventListener("keydown",function(e){if(!/^(Shift|Control|Alt|AltGraph|Meta|CapsLock|Fn|OS)$/.test(e.key))r.dataset.mcInput="key"},true)`
 
 const listeners = new Set<() => void>()
 

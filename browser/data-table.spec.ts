@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
 import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
+import { landed } from './rules/motion'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
 const rows = Array.from({ length: 30 }, (_, i) => ({
@@ -538,8 +539,10 @@ test('axe passes with the column menu open, and with nothing matching, in light 
   await schemes(page, async (scheme) => {
     await columnsTrigger(page).click()
     await expect(page.getByRole('menu')).toBeVisible()
+    await landed(page)
     await axe(page, scheme)
     await page.keyboard.press('Escape')
+    await landed(page)
     await filter(page).fill('nothing')
     await expect(grid(page)).toContainText('No rows match')
     await axe(page, scheme)
@@ -895,10 +898,12 @@ for (const name of ['Country', 'Name']) {
     await schemes(page, async (scheme) => {
       await columnButton(page, name).click()
       await expect(panel(page, name)).toBeVisible()
+      await landed(page)
       // `region` flags the portal that holds the open dialog outside the
       // page's landmarks, as in popover.spec.ts; the closed run checks it.
       await axe(page, scheme, ['region'])
       await page.keyboard.press('Escape')
+      await landed(page)
       await expect(panel(page, name)).toBeHidden()
     })
   })
