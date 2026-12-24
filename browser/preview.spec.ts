@@ -29,6 +29,11 @@ const mount = (page: Page, described?: string) =>
               'button',
               {
                 type: 'button',
+                // A browser's own button colours are not the page's.
+                style: {
+                  color: 'var(--mc-ink)',
+                  background: 'var(--mc-ground)',
+                },
                 'aria-describedby': described ? 'own' : undefined,
                 onClick: () => window.calls.push(['press']),
               },
