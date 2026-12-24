@@ -18,7 +18,7 @@ import {
 } from './findings'
 
 /** The findings' text, its `**bold**` and `` `code` `` drawn. */
-function Marked({ text }: { text: string }) {
+export function Marked({ text }: { text: string }) {
   const code = (part: string) =>
     part
       .split(/(`[^`]+`)/)
@@ -36,7 +36,7 @@ function Marked({ text }: { text: string }) {
     )
 }
 
-const RuleLink = ({ rule }: { rule: Rule }) => (
+export const RuleLink = ({ rule }: { rule: Rule }) => (
   <a href={ruleHref(rule)}>
     {CHAPTERS[rule.chapter]}: {rule.says}
   </a>
