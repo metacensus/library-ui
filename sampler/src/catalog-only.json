@@ -118,5 +118,6 @@
   "shortDate": "Not composed yet: the desk's pages print no date.",
   "longDate": "Not composed yet: the desk's pages print no date.",
   "latestRecorded": "Not composed yet: the desk's pages choose no latest record.",
-  "latestSealed": "Not composed yet: the desk's pages choose no latest sealed record."
+  "latestSealed": "Not composed yet: the desk's pages choose no latest sealed record.",
+  "Preview": "Previews a trigger that is not a link; Review desk's previews are EntityRef's and SourceRef's."
 }

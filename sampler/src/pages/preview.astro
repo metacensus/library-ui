@@ -1,0 +1,17 @@
+---
+import Example from '../components/Example.astro'
+import { Details } from '../controls/Previews.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Preview']
+export const rule =
+  'Preview shows details for one focusable element on hover, focus or a long press, and the element keeps its own press; a link to a thing is an EntityRef, a name for an icon is a Tooltip, and anything clickable is a Popover.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="details; children: one focusable element; className">
+  <Fragment slot="variants">
+    <Example id="button" title="Round a button">
+      <Details client:visible />
+    </Example>
+  </Fragment>
+</CataloguePage>

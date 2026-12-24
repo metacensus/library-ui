@@ -20,13 +20,13 @@ export function useLayer(): {
   }
   locate: (opener: Element | null) => void
   raise: (panel: HTMLElement | null) => void
-  portal: HTMLDivElement | undefined
+  portal: HTMLSpanElement | undefined
   layer: ReactNode
 } {
   const trigger = useRef<HTMLElement | null>(null)
   const panel = useRef<HTMLElement | null>(null)
   const [inDialog, setInDialog] = useState(false)
-  const [node, setNode] = useState<HTMLDivElement | null>(null)
+  const [node, setNode] = useState<HTMLSpanElement | null>(null)
   const locate = useCallback((opener: Element | null) => {
     trigger.current = opener as HTMLElement | null
     if (opener) setInDialog(Boolean(opener.closest('dialog')))
@@ -47,7 +47,7 @@ export function useLayer(): {
     raise,
     portal: node ?? undefined,
     layer: inDialog && (
-      <div ref={setNode} popover="manual" className="mc-layer" />
+      <span ref={setNode} popover="manual" className="mc-layer" />
     ),
   }
 }

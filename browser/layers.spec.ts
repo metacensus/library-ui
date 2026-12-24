@@ -126,6 +126,31 @@ test('a tooltip on a control in a Dialog paints over the Dialog', async ({
   expect(await onTop(tooltip(page))).toBe(true)
 })
 
+test('a preview on a trigger in a Dialog paints over the Dialog', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Dialog,
+          { open: true, title: 'Layer', onClose: () => {} } as never,
+          h(ui.Preview, {
+            details: h('p', null, 'Details'),
+            children: h('button', { type: 'button' }, 'Trigger'),
+          }),
+        ),
+      ),
+    )
+  })
+  await page.getByRole('button', { name: 'Trigger' }).focus()
+  await expect(page.locator('dialog .mc-preview')).toBeVisible()
+  expect(await onTop(page.locator('.mc-preview'))).toBe(true)
+})
+
 test('Escape closes a popover in a Dialog and leaves the Dialog open, returning focus to its trigger', async ({
   page,
 }) => {

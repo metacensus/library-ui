@@ -1,0 +1,215 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { Preview } from '@metacensus/library-ui'
+import { expectFloats } from './rules/floats'
+import { expectSurface, settled } from './rules/preview'
+
+const details = 'Counts are drawn from the public tables.'
+
+/** Mounts a Preview round a button, between two links; `described` gives the
+ *  button a description of its own. */
+const mount = (page: Page, described?: string) =>
+  page.evaluate(
+    ({ details, described }) => {
+      const { ui, h, mount } = window.harness
+      window.calls = []
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Preview'),
+          h('a', { href: '#before' }, 'Before'),
+          described && h('span', { id: 'own' }, described),
+          h(ui.Preview, {
+            details: h('p', null, details),
+            className: 'probe',
+            children: h(
+              'button',
+              {
+                type: 'button',
+                'aria-describedby': described ? 'own' : undefined,
+                onClick: () => window.calls.push(['press']),
+              },
+              'Show the counts',
+            ),
+          }),
+          h('a', { href: '#after' }, 'After'),
+          h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+        ),
+      )
+    },
+    { details, described },
+  )
+
+const trigger = (page: Page) =>
+  page.getByRole('button', { name: 'Show the counts' })
+const preview = (page: Page) => page.locator('.mc-preview')
+
+/** The milliseconds from `start` on the trigger to the preview appearing. */
+const opensAfter = async (
+  page: Page,
+  start: 'pointerenter' | 'focus',
+  act: () => Promise<unknown>,
+) => {
+  const watch = await page.evaluateHandle((start) => {
+    let began: number | undefined
+    document
+      .querySelector('button')!
+      .addEventListener(start, () => (began ??= performance.now()))
+    const opened = new Promise<number>((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('.mc-preview')) return
+        observer.disconnect()
+        if (began === undefined) reject(new Error(`no ${start} on the button`))
+        else resolve(performance.now() - began)
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    })
+    opened.catch(() => {})
+    return { opened }
+  }, start)
+  await act()
+  return watch.evaluate(({ opened }) => opened)
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('with no JavaScript it is the button alone, named by its own text', async ({
+  page,
+}) => {
+  await page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML = `<main>${html}</main>`
+    },
+    renderToString(
+      createElement(Preview, {
+        details,
+        children: createElement(
+          'button',
+          { type: 'button' },
+          'Show the counts',
+        ),
+      }),
+    ),
+  )
+  await expect(page.getByRole('button')).toHaveAccessibleName('Show the counts')
+  await expect(page.locator('.mc-preview')).toHaveCount(0)
+})
+
+test('a hover opens it after its delay with the details, which describe the button while it is open, and crossing onto it keeps it open', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  const shown = await opensAfter(page, 'pointerenter', () =>
+    trigger(page).hover(),
+  )
+  expect(shown).toBeGreaterThanOrEqual(590)
+  await expect(preview(page)).toContainText(details)
+  // React Aria ends the preview with a hidden Dismiss button.
+  await expect(trigger(page)).toHaveAccessibleDescription(`${details} Dismiss`)
+  await preview(page).hover()
+  // Longer than the 200 ms React Aria waits before it closes.
+  await page.waitForTimeout(600)
+  await expect(preview(page)).toBeVisible()
+  await page.mouse.move(1, 1)
+  await expect(preview(page)).toBeHidden()
+  await expect(trigger(page)).toHaveAccessibleDescription('')
+})
+
+test('keyboard focus opens it after its delay, Escape closes it keeping focus, Space still presses the button and Tab away closes it', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit tabs to links only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await mount(page)
+  await page.getByRole('link', { name: 'Before' }).focus()
+  const shown = await opensAfter(page, 'focus', () => page.keyboard.press(tab))
+  await expect(trigger(page)).toBeFocused()
+  expect(shown).toBeGreaterThanOrEqual(590)
+  await expect(preview(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(preview(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await page.keyboard.press('Space')
+  expect(await page.evaluate(() => window.calls)).toEqual([['press']])
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(tab)
+  await expect(preview(page)).toBeVisible()
+  await page.keyboard.press(tab)
+  await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
+  await expect(preview(page)).toBeHidden()
+})
+
+test('a button with a description of its own keeps it, and the details follow it while the preview is open', async ({
+  page,
+}) => {
+  await mount(page, 'Opens nothing.')
+  await expect(trigger(page)).toHaveAccessibleDescription('Opens nothing.')
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(preview(page)).toBeVisible()
+  await expect(trigger(page)).toHaveAccessibleDescription(
+    `Opens nothing. ${details} Dismiss`,
+  )
+})
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`its panel floats on the float tokens in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expectFloats(preview(page), scheme)
+  })
+
+test('axe passes with the preview open, in light and dark', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(preview(page)).toBeVisible()
+  await settled(page)
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+    })
+    const { violations } = await new AxeBuilder({ page })
+      .disableRules(['aria-dialog-name'])
+      .analyze()
+    expect(violations, scheme).toEqual([])
+  }
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test(`its panel is on the Popover surface with ${reducedMotion} motion`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expectSurface(preview(page), reducedMotion === 'no-preference')
+  })
+
+test('opening a Popover closes it', async ({ page }) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(preview(page)).toBeVisible()
+  await page.getByRole('button', { name: 'About' }).focus()
+  // The pointer stays on the button, so only the stack closes the preview.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+  await expect(preview(page)).toBeHidden()
+})
