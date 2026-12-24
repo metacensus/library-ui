@@ -40,20 +40,29 @@ type Value = string | number
 /** A band's content. While focus is in a grid inside it, that grid owns its
  *  keys: the table it sits in stops navigating. */
 function Band({ id, children }: { id: string; children: ReactNode }) {
-  const hold = useContext(TableStateContext)?.setKeyboardNavigationDisabled
+  const setHeld = useContext(TableStateContext)?.setKeyboardNavigationDisabled
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => () => hold?.(false), [hold])
+  const held = useRef(false)
+  const hold = (on: boolean) => {
+    held.current = on
+    setHeld?.(on)
+  }
+  useEffect(
+    () => () => {
+      if (held.current) setHeld?.(false)
+    },
+    [setHeld],
+  )
   return (
     <div
       id={id}
       ref={ref}
       onFocus={(e) => {
         const grid = (e.target as Element).closest('[role=grid]')
-        hold?.(grid !== null && ref.current!.contains(grid))
+        hold(grid !== null && ref.current!.contains(grid))
       }}
       onBlur={(e) => {
-        if (!ref.current!.contains(e.relatedTarget as Node | null))
-          hold?.(false)
+        if (!ref.current!.contains(e.relatedTarget as Node | null)) hold(false)
       }}
     >
       {children}

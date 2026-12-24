@@ -1608,15 +1608,16 @@ test('a toggle clicked beside a selected row leaves the selection and reports th
   expect(await ring(page)).toEqual(['none', expect.any(String)])
 })
 
-const sites = (page: Page) =>
-  page.getByRole('grid', { name: 'Sites of Wave 2' })
+const sites = (page: Page, wave = 'Wave 2') =>
+  page.getByRole('grid', { name: `Sites of ${wave}` })
 
-/** Where focus is: the inner grid's body row and column, or null outside it. */
-const inInner = (page: Page) =>
-  page.evaluate(() => {
+/** Where focus is: a nested grid's body row (-1 for its header) and column,
+ *  or null outside it. */
+const inInner = (page: Page, wave = 'Wave 2') =>
+  page.evaluate((name) => {
     const el = document.activeElement
     const cell = el?.closest('td, th')
-    const inner = el?.closest('[aria-label="Sites of Wave 2"]')
+    const inner = el?.closest(`[aria-label="Sites of ${name}"]`)
     if (!inner || !cell) return null
     const tr = cell.closest('tr')!
     return {
@@ -1625,13 +1626,17 @@ const inInner = (page: Page) =>
         : -1,
       col: [...tr.children].indexOf(cell),
     }
-  })
+  }, wave)
 
-const openNested = async (page: Page) => {
+const openNested = async (page: Page, waves = ['Wave 2']) => {
   await mount(page, {}, ['detail', 'nested'])
-  await toggle(page, 'Wave 2').click()
-  await expect(sites(page)).toBeVisible()
+  for (const wave of waves) await toggle(page, wave).click()
+  await expect(sites(page, waves[0])).toBeVisible()
 }
+
+/** Collapses a band without moving focus, as a controlled `expanded` would. */
+const collapse = (page: Page, wave: string) =>
+  toggle(page, wave).evaluate((el) => (el as HTMLElement).click())
 
 test('a DataTable in a band keeps its own ArrowDown', async ({ page }) => {
   await openNested(page)
@@ -1646,15 +1651,24 @@ test('a DataTable in a band keeps focus at its edges and moves between its cells
 }) => {
   await openNested(page)
   await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 3' }))
-  for (const key of ['ArrowDown', 'PageDown', 'End'])
-    await page.keyboard.press(key).then(async () => {
-      expect(await inInner(page), key).not.toBeNull()
-    })
+  for (const [key, at] of [
+    ['ArrowDown', { row: 2, col: 0 }],
+    ['PageDown', { row: 2, col: 0 }],
+    ['End', { row: 2, col: 1 }],
+  ] as const) {
+    await page.keyboard.press(key)
+    expect(await inInner(page), key).toEqual(at)
+  }
   await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
-  for (const key of ['Home', 'PageUp', 'ArrowUp', 'ArrowUp'])
-    await page.keyboard.press(key).then(async () => {
-      expect(await inInner(page), key).not.toBeNull()
-    })
+  for (const [key, at] of [
+    ['Home', { row: 0, col: 0 }],
+    ['PageUp', { row: 0, col: 0 }],
+    ['ArrowUp', { row: 0, col: 0 }],
+    ['ArrowUp', { row: 0, col: 0 }],
+  ] as const) {
+    await page.keyboard.press(key)
+    expect(await inInner(page), key).toEqual(at)
+  }
   await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 2' }))
   await page.keyboard.press('ArrowRight')
   expect(await inInner(page)).toEqual({ row: 1, col: 1 })
@@ -1674,12 +1688,36 @@ test('the outer table navigates again once focus leaves the nested one', async (
   ).toBeFocused()
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`with a nested DataTable open, axe passes in ${scheme}`, async ({
-    page,
-  }) => {
-    await openNested(page)
-    await schemes(page, async (s) => {
-      if (s === scheme) await axe(page, s)
-    })
-  })
+test('collapsing a band with focus inside it gives the outer table its keys back', async ({
+  page,
+}) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  await collapse(page, 'Wave 2')
+  await expect(sites(page)).toHaveCount(0)
+  await clickCell(grid(page).getByRole('gridcell', { name: 'Chile' }).first())
+  await page.keyboard.press('ArrowDown')
+  await expect(
+    grid(page).getByRole('gridcell', { name: 'Perú' }).first(),
+  ).toBeFocused()
+})
+
+test('closing one band leaves the keys of the nested table focus is in', async ({
+  page,
+}) => {
+  await openNested(page, ['Wave 2', 'Wave 4'])
+  await clickCell(
+    sites(page, 'Wave 4').getByRole('rowheader', { name: 'Plot 1' }),
+  )
+  await collapse(page, 'Wave 2')
+  await expect(sites(page)).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  expect(await inInner(page, 'Wave 4')).toEqual({ row: 1, col: 0 })
+})
+
+test('with a nested DataTable open, axe passes in light and dark', async ({
+  page,
+}) => {
+  await openNested(page)
+  await schemes(page, (scheme) => axe(page, scheme))
+})
