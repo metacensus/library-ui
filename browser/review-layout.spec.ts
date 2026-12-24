@@ -1045,7 +1045,9 @@ test.describe('a paper reaching past the window', () => {
     const [x, y] = await still(page)
     expect(x).toBe(0)
     expect(y).toBeGreaterThan(0)
-    expect((await ring(page, 'a1')).bottom).toBeCloseTo(900, 0)
+    const { bottom } = await ring(page, 'a1')
+    expect(bottom).toBeLessThanOrEqual(900)
+    expect(bottom).toBeGreaterThan(899)
   })
 
   test('shows a place Next glides to whole in the window, once the glide ends', async ({

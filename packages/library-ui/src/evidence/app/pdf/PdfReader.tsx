@@ -758,9 +758,11 @@ function uncover(box: Element, id: string | undefined, smooth: boolean) {
         : bottom > high
           ? Math.min(bottom - high, top - low)
           : 0
+    // Whole px, as a smooth scroll may land on one.
+    const whole = want > 0 ? Math.ceil(want) : Math.floor(want)
     const by = Math.max(
       -at.scrollTop,
-      Math.min(want, at.scrollHeight - at.clientHeight - at.scrollTop),
+      Math.min(whole, at.scrollHeight - at.clientHeight - at.scrollTop),
     )
     if (!by) continue
     at.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'instant' })
