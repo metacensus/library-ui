@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
-import { landed } from './rules/motion'
+import { landed, whole } from './rules/motion'
 
 type Mount = {
   /** Draws the trigger as an icon; give it a `label`. */
@@ -137,7 +137,7 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
     await mount(page, props)
     await trigger(page).click()
     await expect(dialog(page)).toBeVisible()
-    await landed(page)
+    await whole(page.locator('.mc-popover'))
     return {
       panel: (await page.locator('.mc-popover').boundingBox())!,
       opener: (await trigger(page).boundingBox())!,

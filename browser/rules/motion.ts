@@ -135,3 +135,15 @@ export const landed = (page: Page) =>
         .map((animation) => animation.finished.catch(() => {})),
     ),
   )
+
+/** Resolves once `locator` has grown in whole: opaque, unscaled, and running
+ *  nothing. A panel React Aria is still placing has not started to grow. */
+export const whole = (locator: Locator) =>
+  expect
+    .poll(() =>
+      locator.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return `${style.opacity} ${style.scale} ${el.getAnimations().length}`
+      }),
+    )
+    .toBe('1 none 0')

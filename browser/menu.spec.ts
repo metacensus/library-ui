@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
-import { landed } from './rules/motion'
+import { landed, whole } from './rules/motion'
 
 const actions = {
   trigger: 'Actions',
@@ -237,7 +237,7 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
     await mount(page, props)
     await trigger(page).click()
     await expect(menu(page)).toBeVisible()
-    await landed(page)
+    await whole(page.locator('.mc-popover'))
     return {
       panel: (await page.locator('.mc-popover').boundingBox())!,
       opener: (await trigger(page).boundingBox())!,
