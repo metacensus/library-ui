@@ -72,7 +72,18 @@ function Trigger({
     props.onKeyUp = (e: KeyboardEvent<Element>) => {
       const pressed = e.defaultPrevented && (e.key === 'Enter' || e.key === ' ')
       if (typeof up === 'function') up(e)
-      if (pressed) click(new MouseEvent('click', { bubbles: true }))
+      if (!pressed) return
+      const { currentTarget: target, shiftKey, ctrlKey, metaKey, altKey } = e
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        shiftKey,
+        ctrlKey,
+        metaKey,
+        altKey,
+      })
+      Object.defineProperty(event, 'target', { value: target })
+      Object.defineProperty(event, 'currentTarget', { value: target })
+      click(event)
     }
   }
   return cloneElement(child, {
@@ -85,12 +96,7 @@ function Trigger({
   } as Own)
 }
 
-/** Shows `details` for its one focusable child, on the Popover's surface.
- *  Hover or keyboard focus opens it after 600 ms, and so does a long press on a
- *  touch screen. Escape, blur or the pointer leaving closes it, and the pointer
- *  may cross onto it. While it is open it describes the child, after any
- *  description the child has of its own; the child keeps its name and its
- *  press. Until hydrated it is the child alone. */
+/** Shows `details` for its one focusable child on hover, focus or a long press. */
 export function Preview({ details, children, className }: PreviewProps) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()

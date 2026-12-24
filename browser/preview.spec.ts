@@ -239,7 +239,11 @@ const mountIn = (page: Page, child: 'submit' | 'link' | 'button') =>
             'button',
             {
               type: child === 'submit' ? 'submit' : 'button',
-              onClick: () => window.calls.push(['click']),
+              onClick: (event: { currentTarget: Element | null }) =>
+                window.calls.push([
+                  'click',
+                  event.currentTarget?.tagName ?? 'none',
+                ]),
             },
             'Go',
           )
@@ -265,6 +269,8 @@ const mountIn = (page: Page, child: 'submit' | 'link' | 'button') =>
     )
   }, child)
 
+// React Aria's press stops a click reaching an ancestor, a mouse click's too, so
+// no test here expects the `parent` the mount records.
 const calls = (page: Page) => page.evaluate(() => window.calls)
 
 test('Enter and Space press a button once each, as a click does', async ({
@@ -274,8 +280,14 @@ test('Enter and Space press a button once each, as a click does', async ({
   await page.getByRole('button', { name: 'Go' }).focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Space')
+  const keys = await calls(page)
+  expect(keys.filter(([c]) => c === 'click')).toEqual([
+    ['click', 'BUTTON'],
+    ['click', 'BUTTON'],
+  ])
   await page.getByRole('button', { name: 'Go' }).click()
-  expect((await calls(page)).filter(([c]) => c === 'click')).toHaveLength(3)
+  expect(await calls(page)).toHaveLength(3)
+  expect((await calls(page)).filter(([c]) => c === 'parent')).toEqual([])
 })
 
 test('a submit button submits its form once, on a click and on a key', async ({
@@ -286,7 +298,8 @@ test('a submit button submits its form once, on a click and on a key', async ({
   await go.click()
   await go.focus()
   await page.keyboard.press('Enter')
-  expect((await calls(page)).filter(([c]) => c === 'submit')).toHaveLength(2)
+  const all = await calls(page)
+  expect(all.filter(([c]) => c === 'submit')).toHaveLength(2)
 })
 
 test('a link child still follows on a click and on Enter, and calls its own click', async ({
@@ -300,5 +313,6 @@ test('a link child still follows on a click and on Enter, and calls its own clic
   await go.focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#target$/)
-  expect((await calls(page)).filter(([c]) => c === 'click')).toHaveLength(2)
+  const all = await calls(page)
+  expect(all.filter(([c]) => c === 'click')).toHaveLength(2)
 })

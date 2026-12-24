@@ -79,7 +79,7 @@ function Trigger({
 /** The words that carry a claim's or value's evidence, or a note's number,
  *  saying where that evidence is: in words, under the words, and by the
  *  underline's style. Hover, keyboard focus or a long press previews its
- *  places, on the Popover's surface, as EntityRef does; a click or Enter calls
+ *  places, on the Popover's surface, as Preview does; a click or Enter calls
  *  `onOpen`, else the layout's, else shows the preview. A subject with no place
  *  is plain text. */
 export function SourceRef({

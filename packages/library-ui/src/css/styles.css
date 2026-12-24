@@ -3764,10 +3764,7 @@
   :root.still .mc-popover-surface {
     transition: none;
   }
-  .mc-preview {
-    padding: 0.75rem 1rem;
-    outline: none;
-  }
+  .mc-preview,
   .mc-popover > [role='dialog'] {
     padding: 0.75rem 1rem;
     outline: none;
