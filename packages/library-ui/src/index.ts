@@ -146,6 +146,7 @@ export { ToggleGroup } from './input/app/ToggleGroup.js'
 export { Tooltip } from './input/app/Tooltip.js'
 export { Menu } from './containers/app/Menu.js'
 export { Popover } from './containers/app/Popover.js'
+export { Preview } from './containers/app/Preview.js'
 export { Drawer } from './containers/app/Drawer.js'
 export {
   AUDIENCES,

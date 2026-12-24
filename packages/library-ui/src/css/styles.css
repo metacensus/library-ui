@@ -2415,8 +2415,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
-    padding: 0.75rem 1rem;
-    outline: none;
   }
   .mc-entity-ref-preview p {
     margin: 0;
@@ -3766,6 +3764,7 @@
   :root.still .mc-popover-surface {
     transition: none;
   }
+  .mc-preview,
   .mc-popover > [role='dialog'] {
     padding: 0.75rem 1rem;
     outline: none;

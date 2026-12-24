@@ -119,5 +119,6 @@
   "longDate": "Not composed yet: the desk's pages print no date.",
   "latestRecorded": "Not composed yet: the desk's pages choose no latest record.",
   "latestSealed": "Not composed yet: the desk's pages choose no latest sealed record.",
-  "fieldDisplayName": "Not composed yet: the desk's pages head no column with a field."
+  "fieldDisplayName": "Not composed yet: the desk's pages head no column with a field.",
+  "Preview": "Previews a trigger that is not a link; Review desk's previews are EntityRef's and SourceRef's."
 }

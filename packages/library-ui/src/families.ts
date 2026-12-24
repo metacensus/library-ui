@@ -160,6 +160,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Drawer: 'containers',
   Menu: 'containers',
   Popover: 'containers',
+  Preview: 'containers',
 
   Notice: 'status',
   StatusChip: 'status',
