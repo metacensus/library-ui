@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { baselines } from './rules/baseline'
 import { expectLeading } from './rules/leading'
+import { expectFadeOnly, expectInstant, stops } from './rules/motion'
 import { expectWidePadding } from './rules/pad'
 
 /** Compile-only: the three modes exclude one another, and the level is the page's. */
@@ -52,7 +53,7 @@ const mount = (
                 children: 'In progress',
               }),
               tags: h(ui.Chip, { id: 'tag' }, 'Survey'),
-              actions: [
+              secondaryActions: [
                 h(
                   ui.Button,
                   {
@@ -290,35 +291,164 @@ test('each card pads its sides about twice its top and bottom; a collapsible car
   )
 })
 
-test('its title is set at the heading leading', async ({ page }) => {
+test('its title takes the title role, at the display leading', async ({
+  page,
+}) => {
   await mount(page, 'plain')
-  await expectLeading(page.locator('.mc-card-title'), 'heading')
+  await expect(page.locator('.mc-card-title')).toHaveClass(/mc-type-title/)
+  await expectLeading(page.locator('.mc-card-title'), 'display')
 })
 
-test('from 24rem of card the title and its status slot share a baseline', async ({
+test('under 24rem of card the status follows the title, a meta line under it', async ({
   page,
 }) => {
-  await mount(page, 'plain', { width: '32rem' })
-  const [title, status] = await baselines(page, [
-    '.mc-card-title',
-    'line:.mc-card-status',
-  ])
-  expect(Math.abs(title! - status!)).toBeLessThan(1)
+  await mount(page, 'plain', { width: '23.9rem' })
+  const title = (await page.locator('.mc-card-title').boundingBox())!
+  const status = (await page.locator('.mc-card-status').boundingBox())!
+  expect(status.y).toBeGreaterThan(title.y + title.height)
+  expect(Math.abs(status.x - title.x)).toBeLessThan(1)
 })
 
-test('under 24rem of card the status sits under the title, and at 24rem beside it', async ({
+test('on a wide card the status sits at the head’s end, on the title’s baseline', async ({
   page,
 }) => {
-  for (const [width, beside] of [
-    ['23.9rem', false],
-    ['24rem', true],
-  ] as const) {
+  for (const width of ['32rem', '48rem']) {
     await mount(page, 'plain', { width })
-    const title = (await page.locator('.mc-card-title').boundingBox())!
-    const status = (await page.locator('.mc-card-status').boundingBox())!
-    expect(status.y >= title.y + title.height, width).toBe(!beside)
-    expect(status.x > title.x, width).toBe(beside)
+    const [title, status] = await baselines(page, [
+      '.mc-card-title',
+      'line:.mc-card-status',
+    ])
+    expect(Math.abs(title! - status!), width).toBeLessThan(1)
+    const head = (await page.locator('.mc-card-head').boundingBox())!
+    const chip = (await page.locator('.mc-card-status').boundingBox())!
+    expect(head.x + head.width - (chip.x + chip.width), width).toBeLessThan(1)
   }
+})
+
+test('the meta sits under the title, and the tags under the meta, each a meta line apart', async ({
+  page,
+}) => {
+  await mount(page, 'plain')
+  const line = await page
+    .locator('.mc-card-meta')
+    .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))
+  const box = (selector: string) =>
+    page.locator(selector).first().boundingBox() as Promise<{
+      y: number
+      height: number
+    }>
+  const [title, meta, tags] = await Promise.all(
+    ['.mc-card-title', '.mc-card-meta', '.mc-card-tags'].map(box),
+  )
+  // Within a pixel: the title's line box rounds.
+  expect(Math.abs(meta!.y - (title!.y + title!.height) - line)).toBeLessThan(1)
+  expect(Math.abs(tags!.y - (meta!.y + meta!.height) - line)).toBeLessThan(1)
+})
+
+test('one action row: the destructive action at the start, then the secondary ones, the status, and the primary at the end, with no rule above', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        { style: { width: '40rem' } },
+        h(ui.Card, {
+          title: 'Wave 4',
+          level: 2,
+          children: h('p', null, 'Drafted.'),
+          destructiveAction: h(ui.Button, { variant: 'danger' }, 'Delete'),
+          secondaryActions: h(ui.Button, { variant: 'secondary' }, 'Preview'),
+          actionStatus: h(ui.StatusLine, { state: 'done', children: 'Saved' }),
+          action: h(ui.Button, null, 'Publish'),
+        }),
+      ),
+    )
+  })
+  const row = page.locator('.mc-card-actions')
+  await expect(row).toHaveCSS('border-top-style', 'none')
+  const x = async (name: string) =>
+    (await page.getByRole('button', { name }).boundingBox())!.x
+  const [del, preview, publish] = [
+    await x('Delete'),
+    await x('Preview'),
+    await x('Publish'),
+  ]
+  const status = (await row.locator('.mc-status-line').boundingBox())!.x
+  const start = (await row.boundingBox())!.x
+  expect(del - start).toBeLessThan(1)
+  expect(del).toBeLessThan(preview)
+  expect(preview).toBeLessThan(status)
+  expect(status).toBeLessThan(publish)
+  // The destructive action stands apart: more room than between the rest.
+  const gap = preview - del
+  expect(gap).toBeGreaterThan(publish - status)
+})
+
+/** Moves the pointer onto `selector`'s centre, under the stretched link. */
+const pointAt = async (page: Page, selector: string) => {
+  const { x, y, width, height } = (await page.locator(selector).boundingBox())!
+  await page.mouse.move(x + width / 2, y + height / 2)
+}
+
+test.describe('a linked card under the pointer', () => {
+  test.skip(({ isMobile }) => isMobile, 'hover needs a fine pointer')
+
+  test('hovered, its box rises and lifts while the root stays still, and its arrow leans on; still, nothing moves', async ({
+    page,
+  }) => {
+    await mount(page, 'link')
+    const arrow = page.locator('.mc-card-link > svg.mc-card-arrow')
+    await expect(arrow).toHaveAttribute('aria-hidden', 'true')
+    const box = page.locator('.mc-card-box')
+    const translate = () => box.evaluate((el) => getComputedStyle(el).translate)
+    await pointAt(page, '.mc-card-meta')
+    await expect.poll(translate).toBe('0px -2px')
+    await expect(box).not.toHaveCSS('box-shadow', 'none')
+    await expect
+      .poll(() => arrow.evaluate((el) => getComputedStyle(el).translate))
+      .toBe('2px')
+    await expect(page.locator('.mc-card')).toHaveCSS('translate', 'none')
+    await page.evaluate(() => document.documentElement.classList.add('still'))
+    await expect.poll(translate).toMatch(/^(none|0px( 0px)?)$/)
+  })
+
+  test('a press gives the card to 0.99', async ({ page }) => {
+    await mount(page, 'link')
+    await pointAt(page, '.mc-card-meta')
+    await page.mouse.down()
+    await expect
+      .poll(() =>
+        page
+          .locator('.mc-card-box')
+          .evaluate((el) => getComputedStyle(el).scale),
+      )
+      .toBe('0.99')
+    await page.mouse.up()
+  })
+})
+
+test('opened, a collapsible card’s content rises in; reduced motion leaves a fade, and a key lands it at once', async ({
+  page,
+}) => {
+  await mount(page, 'collapsible')
+  const content = page.locator('.mc-card-content')
+  await page.locator('summary').click()
+  await expect
+    .poll(() => content.evaluate((el) => el.getAnimations().length))
+    .toBe(1)
+  await stops(page, async () => {
+    await page.locator('summary').click()
+    await expect(content).toBeHidden()
+    await page.locator('summary').click()
+    await expectFadeOnly(content)
+  })
+  await page.locator('summary').click()
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  await expectInstant(content)
 })
 
 for (const [mode, open] of [

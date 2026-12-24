@@ -230,7 +230,7 @@ test.describe('Summary', () => {
         .getByRole('term')
         .filter({ hasText: 'Participants' })
         .locator('xpath=following-sibling::dd'),
-    ).toHaveText('—')
+    ).toHaveText('—Not given')
     await expectAccessible(page)
   })
 })

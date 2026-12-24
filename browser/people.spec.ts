@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -77,6 +78,8 @@ test('the card, floating, and the audience icons pass axe', async ({
 }) => {
   await point(page)
   await expect(page.locator(floating)).toHaveAttribute('aria-hidden', 'true')
+  // Read once it has grown in whole.
+  await landed(page)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   for (const label of [
     'Engineers',
@@ -87,10 +90,43 @@ test('the card, floating, and the audience icons pass axe', async ({
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`the floating card floats on the float tokens in ${scheme}`, async ({
+  test(`the floating card floats on the float tokens, lifted, in ${scheme}`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
     await point(page)
-    await expectFloats(page.locator(floating), scheme)
+    await expect(page.locator(floating)).toHaveAttribute('data-lifted', '')
+    await expect
+      .poll(() =>
+        page.locator(floating).evaluate((el) => el.getAnimations().length),
+      )
+      .toBe(0)
+    await expectFloats(page.locator(floating), scheme, 'lift')
   })
+
+test('the floating card grows down from its resting footprint and leaves before it unmounts; reduced motion leaves a fade, and a key lands it at once', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit moves focus to a link only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const copy = page.locator(floating)
+  await point(page)
+  await expect(copy).toHaveCount(1)
+  await expect(copy).toHaveCSS('animation-name', 'mc-contributor-open')
+  await page.mouse.move(0, 0)
+  await expect(copy).toHaveAttribute('data-exiting', '')
+  await expect(copy).toHaveCount(0)
+  await stops(page, async () => {
+    await point(page)
+    await expectFadeOnly(copy)
+    await page.mouse.move(0, 0)
+    await expect(copy).toHaveCount(0)
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.getByRole('link', { name: 'Ada Example' }).focus()
+  await page.keyboard.press(`Shift+${tab}`)
+  await page.keyboard.press(tab)
+  await expect(copy).toHaveCount(1)
+  await expectInstant(copy)
+})

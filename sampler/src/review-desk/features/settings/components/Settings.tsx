@@ -45,19 +45,17 @@ export default function Settings() {
       <Card
         title="Notifications"
         level={2}
-        actions={
-          <>
-            <Button
-              disabled={write.isPending || edited === null}
-              onClick={() =>
-                write.mutate(pressed, { onSuccess: () => setEdited(null) })
-              }
-            >
-              Save notifications
-            </Button>
-            <StatusLine state={status}>{words}</StatusLine>
-          </>
+        action={
+          <Button
+            disabled={write.isPending || edited === null}
+            onClick={() =>
+              write.mutate(pressed, { onSuccess: () => setEdited(null) })
+            }
+          >
+            Save notifications
+          </Button>
         }
+        actionStatus={<StatusLine state={status}>{words}</StatusLine>}
       >
         <ToggleGroup
           label="Tell me about"

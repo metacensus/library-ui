@@ -35,9 +35,10 @@ export async function expectFadeOnly(locator: Locator) {
       transform: ['none', 'matrix(1, 0, 0, 1, 0, 0)'],
       filter: ['none', 'blur(0px)'],
     }
-    const animations = elements.flatMap((el) =>
-      el.getAnimations({ subtree: true }),
-    )
+    // One a scroll drives is no entrance.
+    const animations = elements
+      .flatMap((el) => el.getAnimations({ subtree: true }))
+      .filter((animation) => animation.timeline === document.timeline)
     for (const animation of animations) {
       animation.pause()
       animation.currentTime = 0
@@ -72,6 +73,7 @@ export async function expectInstant(locator: Locator) {
   const timed = await locator.evaluateAll((elements) => [
     ...elements
       .flatMap((el) => el.getAnimations({ subtree: true }))
+      .filter((animation) => animation.timeline === document.timeline)
       .map((animation) => animation.effect!.getComputedTiming())
       .filter(({ endTime }) => Number(endTime) > 0)
       .map(({ endTime }) => `an animation ending at ${endTime}ms`),
@@ -97,6 +99,7 @@ export async function expectWithin(locator: Locator, ms: number) {
   const ends = await locator.evaluateAll((elements) =>
     elements
       .flatMap((el) => el.getAnimations({ subtree: true }))
+      .filter((animation) => animation.timeline === document.timeline)
       .map((animation) =>
         Number(animation.effect!.getComputedTiming().endTime),
       ),
@@ -121,8 +124,9 @@ export async function expectOrigin(locator: Locator) {
   expect(origin[1]).toBeCloseTo(anchor[1]!, 0)
 }
 
-/** Resolves once every animation on the page that ends has ended, so a panel
- *  that grows in is read whole. */
+/** Resolves once every animation on the page that ends in time has ended, so
+ *  a panel that grows in is read whole. One a scroll drives ends only at the
+ *  scroll's end. */
 export const landed = (page: Page) =>
   page.evaluate(() =>
     Promise.all(
@@ -130,6 +134,7 @@ export const landed = (page: Page) =>
         .getAnimations()
         .filter(
           (animation) =>
+            animation.timeline === document.timeline &&
             animation.effect?.getComputedTiming().endTime !== Infinity,
         )
         .map((animation) => animation.finished.catch(() => {})),

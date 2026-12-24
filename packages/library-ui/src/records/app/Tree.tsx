@@ -41,6 +41,9 @@ type TreeProps<T, K extends string = string> = {
   onSelectionChange?: (key: NoInfer<K>) => void
   /** The route's node: aria-current="page". */
   current?: NoInfer<K>
+  /** `comfortable` rows are 44px tall; `compact` rows 2rem, for a dense
+   *  view. */
+  density?: 'comfortable' | 'compact'
   className?: string
 }
 
@@ -80,6 +83,7 @@ export function Tree<T, K extends string = string>({
   selected,
   onSelectionChange,
   current,
+  density = 'comfortable',
   className,
 }: TreeProps<T, K>) {
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded)
@@ -275,7 +279,15 @@ export function Tree<T, K extends string = string>({
   }
 
   return (
-    <div role="tree" aria-label={label} className={cn('mc-tree', className)}>
+    <div
+      role="tree"
+      aria-label={label}
+      className={cn(
+        'mc-tree',
+        density === 'compact' && 'mc-tree-compact',
+        className,
+      )}
+    >
       {roots.map(row)}
     </div>
   )

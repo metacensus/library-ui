@@ -237,3 +237,57 @@ test('axe finds nothing in light or dark', async ({ page }) => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
 })
+
+test('its table reads as DataTable’s: row hairlines and no vertical rules, the header in secondary ink at 600, the cells in tabular numerals', async ({
+  page,
+}) => {
+  await mount(page)
+  const th = prose(page).locator('th').first()
+  const td = prose(page).locator('td').first()
+  for (const cell of [th, td]) {
+    await expect(cell).toHaveCSS('border-left-style', 'none')
+    await expect(cell).toHaveCSS('border-right-style', 'none')
+    await expect(cell).toHaveCSS('border-bottom-style', 'solid')
+  }
+  await expect(th).toHaveCSS('font-weight', '600')
+  await expect(th).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const secondary = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--mc-ink-secondary)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(th).toHaveCSS('color', secondary)
+  await expect(td).toHaveCSS('font-variant-numeric', 'tabular-nums')
+})
+
+test('an image reserves its box from its width and height, and narrows to its column keeping its ratio', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'div',
+        { style: { width: '200px' } },
+        h(
+          ui.Prose,
+          null,
+          h('img', {
+            alt: 'A chart',
+            width: 800,
+            height: 400,
+            src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"/>')}`,
+          }),
+        ),
+      ),
+    )
+  })
+  await expect(page.locator('img')).toHaveJSProperty('complete', true)
+  const { width, height } = (await page.locator('img').boundingBox())!
+  expect(width).toBe(200)
+  expect(height).toBe(100)
+})

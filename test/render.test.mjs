@@ -943,7 +943,7 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
-test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
+test('a DescriptionList renders div groups, a node value as given and an empty value as a dash heard as Not given', () => {
   const html = renderToString(
     h(ui.DescriptionList, {
       className: 'extra',
@@ -958,11 +958,12 @@ test('a DescriptionList renders div groups, a node value as given and an empty v
   )
   assert.ok(
     html.startsWith(
-      '<dl class="mc-dl extra"><div><dt>Title</dt><dd>A record</dd></div>',
+      '<dl class="mc-dl mc-dl-grid extra"><div><dt>Title</dt><dd>A record</dd></div>',
     ),
   )
   assert.ok(html.includes('<dd><a href="/ada">Ada</a></dd>'))
-  const dash = '<dd class="mc-dl-empty">—</dd>'
+  const dash =
+    '<dd class="mc-dl-empty"><span aria-hidden="true">—</span><span class="mc-visually-hidden">Not given</span></dd>'
   assert.ok(html.includes(`<dt>Funding</dt>${dash}`))
   assert.ok(html.includes(`<dt>Source</dt>${dash}`))
   assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
@@ -974,12 +975,20 @@ test('a Card is plain, a link its title carries, or a native details whose summa
       h(ui.Card, { title: 'T', level: 3, ...props }, h('p', null, 'B')),
     )
   assert.equal(
-    card({ className: 'extra', as: 'section', meta: 'M', actions: 'A' }),
-    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions">A</div></div></section>',
+    card({
+      className: 'extra',
+      as: 'section',
+      meta: 'M',
+      action: 'A',
+      secondaryActions: 'S',
+      actionStatus: 'W',
+      destructiveAction: 'D',
+    }),
+    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title mc-type-title">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions"><span class="mc-card-destructive">D</span>S<!-- -->W<!-- -->A</div></div></section>',
   )
   assert.match(
     card({ href: '/t', current: true, linkProps: { rel: 'next' } }),
-    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<\/a><\/h3>/,
+    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title mc-type-title"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<svg [^>]*class="mc-icon mc-card-arrow"[^>]*>.*?<\/svg><\/a><\/h3>/,
   )
   assert.doesNotMatch(card({ href: '/t' }), /aria-current/)
   const folded = card({
@@ -990,7 +999,7 @@ test('a Card is plain, a link its title carries, or a native details whose summa
   })
   assert.match(
     folded,
-    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
+    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title mc-type-title">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
   )
   assert.doesNotMatch(folded, /role=|aria-expanded|<script| open=""/)
   assert.match(
@@ -1009,13 +1018,20 @@ test('a Checklist says each state in hidden words when read-only, and is native 
       '<!-- -->',
       '',
     )
-  assert.equal(
-    list({ className: 'extra' }),
-    '<ul role="list" class="mc-checklist extra"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span>Draft</li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span>Field</li></ul>',
+  const read = list({ className: 'extra' })
+  assert.ok(read.startsWith('<div class="mc-checklist-box extra">'))
+  assert.match(
+    read,
+    /<div role="meter" aria-label="1 of 2 done" aria-valuenow="1"/,
+  )
+  assert.ok(
+    read.endsWith(
+      '<ul role="list" class="mc-checklist"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span><span class="mc-checklist-label">Draft</span></li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span><span class="mc-checklist-label">Field</span></li></ul></div>',
+    ),
   )
   assert.match(
     list({ doneLabel: 'Fait', notDoneLabel: 'À faire' }),
-    /Fait: <\/span>Draft.*À faire: <\/span>Field/,
+    /Fait: <\/span><span class="mc-checklist-label">Draft<\/span>.*À faire: <\/span><span class="mc-checklist-label">Field/,
   )
   const togglable = list({ onToggle: () => {} })
   const boxes = togglable.match(/<input[^>]*>/g) ?? []
@@ -1023,7 +1039,11 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.ok(boxes.every((box) => box.includes('type="checkbox"')))
   assert.ok(boxes[0].includes('checked=""'))
   assert.ok(!boxes[1].includes('checked'))
-  assert.ok(togglable.includes('<span>Draft</span></label>'))
+  assert.ok(
+    togglable.includes(
+      '<span><span class="mc-checklist-label">Draft</span></span></label>',
+    ),
+  )
   assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
 })
 
@@ -1615,7 +1635,7 @@ test('a CommentThread renders its subject as a heading and its comments in time 
     )
   const read = thread({ id: 'dose' })
   assert.match(read, /^<div id="dose" class="mc-comment-thread">/)
-  assert.match(read, /<h3 class="mc-card-title">The dose<\/h3>/)
+  assert.match(read, /<h3 class="mc-card-title mc-type-title">The dose<\/h3>/)
   assert.match(
     said(read),
     /Open.*A\. Example 1 Dec 2026, 10:40 UTCIs 46% right\?B\. Sample 2 Dec 2026, 09:05 UTCAgreed\./,
@@ -2233,6 +2253,15 @@ const table = (props) =>
   )
 const outsideTemplates = (html) =>
   html.replace(/<template>.*?<\/template>/gs, '')
+/** The words a reader hears: an Odometer's rolling digits, hidden from
+ *  assistive tech, left out. */
+const said = (html) =>
+  text(
+    html.replace(
+      /<span class="mc-odometer-row" aria-hidden="true">(?:<span class="mc-swap[^"]*"><span>[^<]*<\/span><\/span>)*<\/span>/g,
+      '',
+    ),
+  )
 const rowHeaders = (html) =>
   [...outsideTemplates(html).matchAll(/role="rowheader"[^>]*>([^<]*)</g)].map(
     (m) => m[1],
@@ -2265,13 +2294,15 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
     'Wave 5',
     'Wave 12',
   ])
-  assert.ok(text(html).includes('Rows 1–10 of 30'))
+  assert.ok(said(html).includes('30 rows'))
+  assert.ok(text(html).includes('1–10'))
   assert.doesNotMatch(html, /<script/)
 })
 
 test('a DataTable labels its filter, above it, by filterLabel, else Filter rows, with no script', () => {
   const label = (html) => {
-    const id = /<input[^>]* id="([^"]+)"[^>]* type="search"/.exec(html)?.[1]
+    const input = /<input[^>]* type="search"[^>]*>/.exec(html)?.[0] ?? ''
+    const id = / id="([^"]+)"/.exec(input)?.[1]
     assert.ok(id)
     return new RegExp(`<label[^>]* for="${id}"[^>]*>([^<]*)</label>`).exec(
       html,
@@ -2300,7 +2331,8 @@ test('a DataTable with a default filter renders only the matching rows', () => {
     'Wave 27',
     'Wave 28',
   ])
-  assert.ok(text(html).includes('Rows 1–10 of 11'))
+  assert.ok(said(html).includes('11 of 30 rows'))
+  assert.ok(text(html).includes('1–10'))
 })
 
 test('a DataTable sorts blank values last in either direction, keeping their order', () => {
@@ -2333,8 +2365,8 @@ test('a DataTable sorts blank values last in either direction, keeping their ord
 test('a DataTable with no rows renders `empty`, and loading renders LoadingState in a busy table', () => {
   const empty = table({ rows: [], empty: h('b', null, 'No surveys yet.') })
   assert.match(outsideTemplates(empty), /<td[^>]*><b>No surveys yet.<\/b>/)
-  assert.ok(text(empty).includes('No rows'))
-  const loading = table({ loading: true })
+  assert.ok(said(empty).includes('0 rows'))
+  const loading = table({ rows: [], loading: true })
   assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
   assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
@@ -2354,18 +2386,15 @@ test('a DataTable with a default facet renders only the chosen values, and its h
     'Wave 18',
     'Wave 25',
   ])
-  const head = /<button [^>]*mc-data-table-head[^>]*>.*?<\/button>/s.exec(
-    html,
-  )?.[0]
-  assert.ok(head)
-  assert.match(head, /data-filtered/)
-  assert.match(head, /aria-haspopup="dialog"/)
+  // The header is the name alone; the filter shows on the Filters button and
+  // as a chip.
+  assert.match(html, /<th [^>]*>Year<\/th>/)
   assert.match(
-    head,
-    /^<button [^>]*>Year<span [^>]*aria-hidden="true">1<\/span>/,
+    html,
+    /<span class="mc-data-table-badge mc-numeric" aria-hidden="true">1<\/span>/,
   )
-  assert.match(head, /class="mc-data-table-said">, filtered<\/span>/)
-  assert.ok(text(html).includes('Rows 1–4 of 4'))
+  assert.match(text(html), /Year: 2003Remove/)
+  assert.ok(said(html).includes('4 of 30 rows'))
 })
 
 test('a DataTable with a default text filter renders only the rows that contain it, ignoring case and accents', () => {
@@ -2377,11 +2406,11 @@ test('a DataTable with a default text filter renders only the rows that contain 
     defaultTextFilters: { name: 'WAVE 3' },
   })
   assert.deepEqual(rowHeaders(html), ['Wave 3', 'Wave 30'])
-  assert.match(html, /data-filtered/)
-  assert.ok(text(html).includes('Rows 1–2 of 2'))
+  assert.match(text(html), /Name contains “WAVE 3”Remove/)
+  assert.ok(said(html).includes('2 of 30 rows'))
 })
 
-test('a DataTable with a described column names its description in a hidden span, and its header button points at it, with no script', () => {
+test('a DataTable with a described column names its description in a hidden span, and shows it in a tooltip under its header, with no script', () => {
   const html = table({
     columns: [
       { key: 'name', header: 'Name' },
@@ -2393,16 +2422,13 @@ test('a DataTable with a described column names its description in a hidden span
       },
     ],
   })
-  const button = /<button [^>]*mc-data-table-head[^>]*>/.exec(html)?.[0]
-  assert.ok(button)
-  assert.match(button, /data-described/)
-  const id = /aria-describedby="([^"]+)"/.exec(button)?.[1]
-  assert.ok(id)
+  const head = /<th [^>]*mc-data-table-described[^>]*>.*?<\/th>/.exec(html)?.[0]
+  assert.ok(head)
   assert.match(
-    html,
-    new RegExp(`<span id="${id}" hidden="">When the survey ran\\.</span>`),
+    head,
+    /<span class="mc-data-table-tip mc-tooltip" aria-hidden="true">When the survey ran\.<\/span>/,
   )
-  // The name has no panel of its own: it is plain text.
+  assert.match(html, /<span id="[^"]+" hidden="">When the survey ran\.<\/span>/)
   assert.match(html, /<th [^>]*>Name<\/th>/)
 })
 
@@ -2430,14 +2456,15 @@ test('a DataTable with selectable renders its selected rows, a select-all header
   )
   assert.equal(rows.filter((r) => r.includes('aria-selected="true"')).length, 2)
   assert.match(html, /aria-label="Select All"/i)
-  assert.ok(text(html).includes('Rows 1–10 of 30, 2 selected'))
+  assert.ok(said(html).includes('2 selected'))
+  assert.ok(text(html).includes('Clear selection'))
 })
 
 test('a DataTable renders its default page, clamped to the last', () => {
   assert.equal(rowHeaders(table({ defaultPage: 1 }))[0], 'Wave 11')
   const last = table({ defaultPage: 9 })
   assert.equal(rowHeaders(last)[0], 'Wave 21')
-  assert.ok(text(last).includes('Rows 21–30 of 30'))
+  assert.ok(text(last).includes('21–30'))
 })
 
 test('a DataTable given total shows its rows as given, paged by the total', () => {
@@ -2461,7 +2488,8 @@ test('a DataTable given total shows its rows as given, paged by the total', () =
       .map((s) => s.name)
       .join(),
   )
-  assert.ok(text(html).includes('Rows 21–30 of 30'))
+  assert.ok(text(html).includes('21–30'))
+  assert.ok(said(html).includes('30 rows'))
 })
 
 const chart = (props) =>
@@ -3960,7 +3988,7 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   assert.ok(css.includes('var(--mc-shadow-float)'))
 })
 
-test('styles.css casts no shadow but --mc-shadow-float and, in the air, --mc-shadow-lift, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-shadow-float, in the air --mc-shadow-lift, and on a held table column --mc-shadow-raised, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
@@ -3970,6 +3998,7 @@ test('styles.css casts no shadow but --mc-shadow-float and, in the air, --mc-sha
     assert.ok(
       value === 'var(--mc-shadow-float)' ||
         value === 'var(--mc-shadow-lift)' ||
+        value === 'var(--mc-shadow-raised)' ||
         value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),
