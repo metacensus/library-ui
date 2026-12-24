@@ -942,6 +942,24 @@ test('the count reads every row, or the rows that pass of every row, rolls as it
     { surveys },
   )
   await expect.poll(() => heard(count(page))).toBe('30 surveys')
+  // A grouped number keeps its zeros, rolled and heard.
+  await page.evaluate(
+    ({ surveys }) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(ui.DataTable<(typeof surveys.rows)[number]>, {
+          ...surveys,
+          rowKey: (r) => r.id,
+          countLabel: () => '1,024 surveys',
+        }),
+      )
+    },
+    { surveys },
+  )
+  await expect.poll(() => heard(count(page))).toBe('1,024 surveys')
+  await expect(
+    count(page).locator('.mc-odometer > .mc-visually-hidden').nth(1),
+  ).toHaveText('024')
 })
 
 test('rows selected swap a selection bar into the toolbar’s box: by the pointer it fades, by Space it lands at once', async ({
@@ -993,6 +1011,14 @@ test('rows selected swap a selection bar into the toolbar’s box: by the pointe
   await page.keyboard.press('Space')
   await expectStatus(page, '1–10', 30, 1)
   await expectInstant(bar.locator('> *'))
+  await page.getByRole('button', { name: 'Clear selection' }).click()
+  await stops(page, async () => {
+    await page.mouse.move(0, 0)
+    await box(page, 'Wave 1').click()
+    await expectFadeOnly(bar)
+    await page.getByRole('button', { name: 'Clear selection' }).click()
+    await expect(filter(page)).toBeFocused()
+  })
 })
 
 test('with the whole page selected and more rows matching, Select all selects every row that passes', async ({
@@ -1006,6 +1032,19 @@ test('with the whole page selected and more rows matching, Select all selects ev
   await page.getByRole('button', { name: 'Select all 30 rows' }).click()
   await expectStatus(page, '1–10', 30, 30)
   await expect(page.getByRole('button', { name: /Select all/ })).toHaveCount(0)
+  // Select all adds to a selection made outside the filter.
+  await unmount(page)
+  await mount(
+    page,
+    { selectable: true, defaultSelected: [1], defaultFilter: 'wave 1' },
+    ['selected'],
+  )
+  for (const name of await shownRows(page).allTextContents())
+    await box(page, name).click()
+  await page.getByRole('button', { name: 'Select all 11 rows' }).click()
+  await expect
+    .poll(() => heard(page.locator('.mc-data-table-picked')))
+    .toBe('12 selected')
   await mount(page, { rows: rows.slice(0, 10), total: 30, selectable: true }, [
     'selected',
   ])
@@ -1099,10 +1138,21 @@ test('a table that overflows scrolls in its box both ways, its header and its se
   })
   const scroller = page.locator('.mc-data-table-scroll')
   await expect(scroller).not.toHaveAttribute('data-fits')
+  // Where a scroll drives it, the held column's shadow shows only once
+  // scrolled.
+  const timeline = await page.evaluate(() =>
+    CSS.supports('animation-timeline', 'scroll()'),
+  )
+  const shadow = () =>
+    shownRows(page)
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
+  if (timeline) expect(await shadow()).toBe(0)
   await scroller.evaluate((el) => {
     el.scrollTop = 200
     el.scrollLeft = 200
   })
+  if (timeline) await expect.poll(shadow).toBeGreaterThan(0)
   const top = (await scroller.boundingBox())!
   await expect
     .poll(async () => (await header(page, 'Name').boundingBox())!.y)
@@ -1168,6 +1218,42 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
         .evaluate((tr) => getComputedStyle(tr).opacity),
     )
     .toBe('0.6')
+  // The dim waits 300ms with the rows whole, after a key too: the wait is no
+  // motion.
+  const waits = () =>
+    grid(page)
+      .locator('tbody tr')
+      .first()
+      .evaluate((tr) => {
+        const [dim] = tr.getAnimations()
+        return {
+          delay: dim!.effect!.getComputedTiming().delay,
+          opacity: getComputedStyle(tr).opacity,
+        }
+      })
+  const refresh = async () => {
+    await unmount(page)
+    await mount(page)
+    await mount(page, { loading: true })
+    const { delay, opacity } = await waits()
+    expect(delay).toBeCloseTo(300, 6)
+    expect(opacity).toBe('1')
+  }
+  await refresh()
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.keyboard.press('Shift')
+  await page.keyboard.press('a')
+  await refresh()
+  // Stopped, the rows still dim and the bar stands still; a press leaves the
+  // key's pace.
+  await page.mouse.click(1, 1)
+  await stops(page, async () => {
+    await unmount(page)
+    await mount(page)
+    await mount(page, { loading: true })
+    await expectFadeOnly(grid(page).locator('tbody tr').first())
+    await expectFadeOnly(page.locator('.mc-data-table-busy'))
+  })
   await mount(page, { rows: [], loading: true })
   await expect(page.locator('.mc-data-table-busy')).toHaveCount(0)
   await expect(grid(page).locator('.mc-loading-bar')).toHaveCount(8)
@@ -1462,6 +1548,20 @@ test('a described header is dotted, heard with its description, and shows it und
   await expect(th).toBeFocused()
   await expect(tip).toBeVisible()
   await expect(tip).toHaveText(DESCRIPTION)
+  // Under the pointer it shows after a rest; stopped, nothing in it moves.
+  await stops(page, async () => {
+    await mount(page, { columns: described })
+    await header(page, 'Country').hover()
+    const hovered = header(page, 'Country').locator('.mc-data-table-tip')
+    const moving = await hovered.evaluate((el) =>
+      el
+        .getAnimations()
+        .map((a) => (a as CSSTransition).transitionProperty)
+        .filter((p) => p !== 'opacity' && p !== 'visibility'),
+    )
+    expect(moving).toEqual([])
+    await expect(hovered).toBeVisible()
+  })
 })
 
 test('served, the panel shows the counts given, none otherwise, and only reports', async ({

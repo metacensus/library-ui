@@ -270,7 +270,7 @@ export const task: Task = {
     {
       id: 'card-head',
       title:
-        'A Card’s title takes the title role; the status sits at the head’s end on its baseline, and the meta and tags follow a meta line apart.',
+        'A Card’s title takes the subheading role; the status sits at the head’s end on its baseline, and the meta and tags follow a meta line apart.',
       rules: [
         {
           chapter: 'visual',
@@ -287,9 +287,9 @@ export const task: Task = {
       before:
         'A 1rem title at 600; the status under it under 24rem of card, else beside it; meta and tags 0.25rem apart.',
       after:
-        'The title is `.mc-type-title` (2rem, 700, 1.1); the status sits at the head’s inline end on the title’s baseline, under it below 24rem of card; meta and tags each follow a meta line (`0.875rem × 1.5`) apart. The box pads `--mc-space-lg --mc-space-2xl` at `--mc-radius-lg`.',
+        'The title is `.mc-type-subheading` (1.25rem, 600, 1.2): the Design’s title role, 2rem bold, over-weighted every card on pages that stack them, such as a CommentThread’s, a Compare’s and the PDF audit’s, so the subheading was chosen instead. The status sits at the head’s inline end on the title’s baseline, under it below 24rem of card; meta and tags each follow a meta line (`0.875rem × 1.5`) apart. The box pads `--mc-space-lg --mc-space-2xl` at `--mc-radius-lg`.',
       breaks: ['A Card’s title is larger'],
-      keep: 'Keep: the card reads title first. A revert takes `.mc-type-title` off and the head’s gaps back.',
+      keep: 'Keep: the card reads title first. A revert takes `.mc-type-subheading` off and the head’s gaps back.',
       reach: 5,
     },
     {

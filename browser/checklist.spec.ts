@@ -153,8 +153,8 @@ test('the progress says how many are done, in words and as a meter, under its la
     'Before the release',
   )
   await expect(
-    page.getByRole('meter', { name: '1 of 3 done' }),
-  ).toHaveAttribute('aria-valuenow', '1')
+    page.getByRole('meter', { name: 'Before the release' }),
+  ).toHaveAttribute('aria-valuetext', '1 of 3 done')
   await expect(page.locator('.mc-checklist-progress .mc-odometer')).toHaveCount(
     2,
   )

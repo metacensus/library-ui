@@ -3240,6 +3240,9 @@
     position: relative;
     contain: inline-size;
     overflow: auto;
+  }
+  /* Capped once measured, so the server's render does not shift. */
+  .mc-data-table-scroll[data-measured]:not([data-fits]) {
     max-block-size: var(--mc-data-table-max-block-size, 70dvh);
   }
   /* Clipped sideways, not scrolled, so the header sticks to the viewport and
@@ -3248,7 +3251,6 @@
   .mc-data-table-scroll[data-fits] {
     overflow-x: clip;
     overflow-y: visible;
-    max-block-size: none;
   }
   .mc-table {
     width: 100%;
@@ -3497,11 +3499,11 @@
     --mc-i: 6;
   }
   /* Refreshing: the rows stay, dimmed once the wait passes 300ms, under a
-     bar that runs below the header, and stands still without movement. */
+     bar that runs below the header, and stands still without movement. The
+     wait is no motion, so it holds after a key too. */
   .mc-data-table-refreshing > tr {
     animation: mc-data-table-dim calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out) calc(var(--mc-duration-enter) * 1.5 * var(--mc-pace))
-      both;
+      var(--mc-ease-out) calc(var(--mc-duration-enter) * 1.5) both;
   }
   @keyframes mc-data-table-dim {
     to {

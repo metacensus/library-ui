@@ -1,7 +1,8 @@
 import { Odometer } from '../motion/Odometer.js'
 
 /** Words holding counts, each run of digits rolled by an Odometer as it
- *  changes. Internal. */
+ *  changes, its leading zeros kept, so a grouped "1,024" reads whole.
+ *  Internal. */
 export const rolled = (text: string, locale?: string) =>
   text
     .split(/(\d+)/)
@@ -11,7 +12,7 @@ export const rolled = (text: string, locale?: string) =>
           key={i}
           value={Number(part)}
           locale={locale}
-          format={{ useGrouping: false }}
+          format={{ useGrouping: false, minimumIntegerDigits: part.length }}
         />
       ) : (
         part

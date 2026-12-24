@@ -8,11 +8,13 @@ import { rolled } from '../../rolled.js'
 import { Filters } from './filters.js'
 import type { TableState } from './state.js'
 
-const COUNT = (shown: number, total: number) => {
-  const rows = (n: number) => (n === 1 ? 'row' : 'rows')
-  return shown === total
-    ? `${total} ${rows(total)}`
-    : `${shown} of ${total} ${rows(total)}`
+/** The default count, its numbers grouped in the locale. */
+const counter = (locale: string) => {
+  const number = new Intl.NumberFormat(locale).format
+  return (shown: number, total: number) => {
+    const rows = `${number(total)} ${total === 1 ? 'row' : 'rows'}`
+    return shown === total ? rows : `${number(shown)} of ${rows}`
+  }
 }
 
 /** The count, announced as it changes. */
@@ -39,7 +41,8 @@ export function Bar<R>({
   /** After Clear selection, whose button leaves with the bar. */
   onUnpicked: () => void
 }) {
-  const { filterLabel, filters, columns, countLabel = COUNT } = props
+  const { filterLabel, filters, columns } = props
+  const countLabel = props.countLabel ?? counter(t.locale)
   const total = t.served ? t.count : props.rows.length
   const picked = t.selected.length
   const toolbar = (
@@ -97,15 +100,25 @@ function Selection<R>({
   props: DataTableProps<R>
   onUnpicked: () => void
 }) {
-  const { rowKey, selectionActions, onSelectAll, countLabel = COUNT } = props
+  const { rowKey, selectionActions, onSelectAll } = props
+  const countLabel = props.countLabel ?? counter(t.locale)
   const keys = t.selected
   const page = t.paged.map(rowKey)
   const whole = page.length > 0 && page.every((k) => keys.includes(k))
-  const more = t.count > keys.length
+  // Served, only the caller knows the rows past this page.
+  const more = t.served
+    ? t.count > keys.length
+    : t.sorted.some((r) => !keys.includes(rowKey(r)))
   const all =
     whole &&
     more &&
-    (t.served ? onSelectAll : () => t.setSelected(t.sorted.map(rowKey)))
+    (t.served
+      ? onSelectAll
+      : () =>
+          t.setSelected([
+            ...keys,
+            ...t.sorted.map(rowKey).filter((k) => !keys.includes(k)),
+          ]))
   return (
     <div className="mc-data-table-toolbar mc-data-table-selection">
       <p className="mc-data-table-picked">

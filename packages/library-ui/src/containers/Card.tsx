@@ -98,7 +98,7 @@ export function Card({
   const Heading = `h${level}` as const
   const slots = (heading: ReactNode) => (
     <>
-      <Heading className="mc-card-title mc-type-title">{heading}</Heading>
+      <Heading className="mc-card-title mc-type-subheading">{heading}</Heading>
       {meta ? <span className="mc-card-meta">{meta}</span> : null}
       {status ? <span className="mc-card-status">{status}</span> : null}
       {tags ? <span className="mc-card-tags">{tags}</span> : null}

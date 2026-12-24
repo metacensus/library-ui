@@ -984,11 +984,11 @@ test('a Card is plain, a link its title carries, or a native details whose summa
       actionStatus: 'W',
       destructiveAction: 'D',
     }),
-    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title mc-type-title">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions"><span class="mc-card-destructive">D</span>S<!-- -->W<!-- -->A</div></div></section>',
+    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title mc-type-subheading">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions"><span class="mc-card-destructive">D</span>S<!-- -->W<!-- -->A</div></div></section>',
   )
   assert.match(
     card({ href: '/t', current: true, linkProps: { rel: 'next' } }),
-    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title mc-type-title"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<svg [^>]*class="mc-icon mc-card-arrow"[^>]*>.*?<\/svg><\/a><\/h3>/,
+    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title mc-type-subheading"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<svg [^>]*class="mc-icon mc-card-arrow"[^>]*>.*?<\/svg><\/a><\/h3>/,
   )
   assert.doesNotMatch(card({ href: '/t' }), /aria-current/)
   const folded = card({
@@ -999,7 +999,7 @@ test('a Card is plain, a link its title carries, or a native details whose summa
   })
   assert.match(
     folded,
-    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title mc-type-title">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
+    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title mc-type-subheading">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
   )
   assert.doesNotMatch(folded, /role=|aria-expanded|<script| open=""/)
   assert.match(
@@ -1022,7 +1022,7 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.ok(read.startsWith('<div class="mc-checklist-box extra">'))
   assert.match(
     read,
-    /<div role="meter" aria-label="1 of 2 done" aria-valuenow="1"/,
+    /<div role="meter" aria-label="Progress" aria-valuenow="1"[^>]* aria-valuetext="1 of 2 done"/,
   )
   assert.ok(
     read.endsWith(
@@ -1635,7 +1635,10 @@ test('a CommentThread renders its subject as a heading and its comments in time 
     )
   const read = thread({ id: 'dose' })
   assert.match(read, /^<div id="dose" class="mc-comment-thread">/)
-  assert.match(read, /<h3 class="mc-card-title mc-type-title">The dose<\/h3>/)
+  assert.match(
+    read,
+    /<h3 class="mc-card-title mc-type-subheading">The dose<\/h3>/,
+  )
   assert.match(
     said(read),
     /Open.*A\. Example 1 Dec 2026, 10:40 UTCIs 46% right\?B\. Sample 2 Dec 2026, 09:05 UTCAgreed\./,
@@ -2297,6 +2300,13 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
   assert.ok(said(html).includes('30 rows'))
   assert.ok(text(html).includes('1–10'))
   assert.doesNotMatch(html, /<script/)
+  // The default count groups its numbers in the locale.
+  const many = Array.from({ length: 1200 }, (_, i) => ({
+    id: i,
+    name: `Wave ${i + 1}`,
+    year: 2000,
+  }))
+  assert.ok(said(table({ rows: many })).includes('1,200 rows'))
 })
 
 test('a DataTable labels its filter, above it, by filterLabel, else Filter rows, with no script', () => {

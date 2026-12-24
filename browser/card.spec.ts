@@ -291,12 +291,12 @@ test('each card pads its sides about twice its top and bottom; a collapsible car
   )
 })
 
-test('its title takes the title role, at the display leading', async ({
+test('its title takes the subheading role, at the heading leading', async ({
   page,
 }) => {
   await mount(page, 'plain')
-  await expect(page.locator('.mc-card-title')).toHaveClass(/mc-type-title/)
-  await expectLeading(page.locator('.mc-card-title'), 'display')
+  await expect(page.locator('.mc-card-title')).toHaveClass(/mc-type-subheading/)
+  await expectLeading(page.locator('.mc-card-title'), 'heading')
 })
 
 test('under 24rem of card the status follows the title, a meta line under it', async ({
@@ -339,11 +339,15 @@ test('the meta sits under the title, and the tags under the meta, each a meta li
       y: number
       height: number
     }>
-  const [title, meta, tags] = await Promise.all(
-    ['.mc-card-title', '.mc-card-meta', '.mc-card-tags'].map(box),
+  const [title, status, meta, tags] = await Promise.all(
+    ['.mc-card-title', '.mc-card-status', '.mc-card-meta', '.mc-card-tags'].map(
+      box,
+    ),
   )
-  // Within a pixel: the title's line box rounds.
-  expect(Math.abs(meta!.y - (title!.y + title!.height) - line)).toBeLessThan(1)
+  // The head's first row ends below the title or the status, whichever its
+  // baseline sets lower; within a pixel, as the line box rounds.
+  const row = Math.max(title!.y + title!.height, status!.y + status!.height)
+  expect(Math.abs(meta!.y - row - line)).toBeLessThan(1)
   expect(Math.abs(tags!.y - (meta!.y + meta!.height) - line)).toBeLessThan(1)
 })
 

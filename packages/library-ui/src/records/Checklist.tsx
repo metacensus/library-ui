@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 import type { LinkProps } from '../ground/link.js'
 import { Checkbox } from '../input/form.js'
@@ -48,6 +48,7 @@ export function Checklist({
 }: ChecklistProps) {
   const done = items.filter((item) => item.done).length
   const progress = progressLabel(done, items.length)
+  const titleId = useId()
   const words = ({ label, done, href, linkProps, detail }: ChecklistItem) => (
     <>
       <span className="mc-checklist-label">
@@ -65,13 +66,19 @@ export function Checklist({
   return (
     <div className={cn('mc-checklist-box', className)}>
       <div className="mc-checklist-head">
-        {label ? <p className="mc-checklist-title">{label}</p> : null}
+        {label ? (
+          <p id={titleId} className="mc-checklist-title">
+            {label}
+          </p>
+        ) : null}
         <p className="mc-checklist-progress" aria-hidden="true">
           <span>{rolled(progress)}</span>
         </p>
         {items.length > 0 && (
           <Meter
-            aria-label={progress}
+            // Named by the title, else "Progress"; the count is its value.
+            aria-label="Progress"
+            aria-labelledby={label ? titleId : undefined}
             value={done}
             max={items.length}
             valueText={progress}

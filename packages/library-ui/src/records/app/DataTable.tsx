@@ -193,9 +193,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const shown = !first && !(failed && !held) && t.paged.length > 0
 
   // Rows that arrive after a loading or empty state stagger in, once; a table
-  // rendered with rows starts settled.
+  // rendered with rows starts settled, even with none matching its filter.
   const [arrival, setArrival] = useState<'waiting' | 'arriving' | 'settled'>(
-    () => (shown ? 'settled' : 'waiting'),
+    () => (held ? 'settled' : 'waiting'),
   )
   if (arrival === 'waiting' && shown) setArrival('arriving')
   useEffect(() => {
@@ -218,6 +218,8 @@ export function DataTable<R>(props: DataTableProps<R>) {
   // Whether the table fits its box: then the page scrolls it, and its header
   // sticks to the viewport; else the box scrolls it both ways.
   const [fits, setFits] = useState(false)
+  // Until measured, the box is uncapped, so the server's render holds.
+  const [measured, setMeasured] = useState(false)
   const [head, setHead] = useState(0)
   useEffect(() => {
     const box = root.current?.querySelector<HTMLElement>(
@@ -228,6 +230,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
     const observer = new ResizeObserver(() => {
       // A box with no width, as in a closed details, scrolls until shown.
       setFits(box.clientWidth > 0 && table.scrollWidth <= box.clientWidth)
+      setMeasured(true)
       setHead(table.tHead?.offsetHeight ?? 0)
     })
     observer.observe(box)
@@ -308,6 +311,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       <div
         className="mc-data-table-scroll"
         data-fits={fits ? '' : undefined}
+        data-measured={measured ? '' : undefined}
         style={{ '--mc-data-table-head': `${head}px` } as CSSProperties}
       >
         {onOpen && (
