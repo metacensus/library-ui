@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 
 export const baseURL = `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`
 
@@ -94,6 +95,8 @@ export async function expectAccessible(page: Page) {
             get: () => null,
           })
     })
+  // A panel just opened is read once it has grown in.
+  await landed(page)
   const size = page.viewportSize()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })

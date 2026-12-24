@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { stops } from './rules/motion'
 
 const floats = [
   { name: 'Display', surface: '.mc-display', first: 'radio', side: 'left' },
@@ -202,15 +203,20 @@ for (const { name, surface, first, side } of floats)
         ...moving,
         '0.2s, 0.2s, 0s',
       ])
+      await settle(page)
+      const open = await panel(page).evaluate(
+        (el) => getComputedStyle(el).clipPath,
+      )
       await button(page).click()
       await expect(panel(page)).toBeHidden()
 
-      const fading = ['0s', 'clip-path, opacity, visibility', '0s, 0.15s, 0s']
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      expect((await timing()).slice(0, 3)).toEqual(fading)
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await page.evaluate(() => document.documentElement.classList.add('still'))
-      expect((await timing()).slice(0, 3)).toEqual(fading)
+      // Stopped, the closed clip is already the open one: only the fade moves.
+      await stops(page, async () => {
+        await settle(page)
+        expect(
+          await panel(page).evaluate((el) => getComputedStyle(el).clipPath),
+        ).toBe(open)
+      })
     })
 
     for (const stop of ['still', 'reduce'] as const)
@@ -228,7 +234,17 @@ for (const { name, surface, first, side } of floats)
         const open = await panel(page).evaluate(
           (el) => getComputedStyle(el).clipPath,
         )
+        // The fade out is held as it starts, so a slow page cannot finish it
+        // before it is read.
+        await panel(page).evaluate((el) =>
+          el.addEventListener('transitionrun', () =>
+            el.getAnimations().forEach((a) => a.pause()),
+          ),
+        )
         await button(page).click()
+        await expect
+          .poll(() => panel(page).evaluate((el) => el.getAnimations().length))
+          .toBeGreaterThan(0)
         // Halfway through the fade out, held there.
         const mid = await panel(page).evaluate((el) => {
           for (const a of el.getAnimations()) {

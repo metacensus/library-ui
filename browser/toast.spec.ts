@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { landed } from './rules/motion'
 
 type Toasts = ReturnType<Window['harness']['ui']['useToast']>
 type Input = Parameters<Toasts['show']>[0]
@@ -311,6 +312,7 @@ for (const scheme of ['light', 'dark'] as const)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('button', { name: 'Dismiss' }).first().focus()
     await expect(page.locator('.mc-tooltip')).toHaveText('Dismiss')
+    await landed(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 

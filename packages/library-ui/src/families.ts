@@ -7,6 +7,12 @@ export const FAMILIES = [
       'What every element stands on: the tokens, fonts and styles, and the helpers they share.',
   },
   {
+    id: 'motion',
+    name: 'Motion',
+    holds:
+      'How elements enter, leave, swap and move: the curves, durations and switches every transition reads, and the primitives built on them.',
+  },
+  {
     id: 'glyphs',
     name: 'Glyphs and marks',
     holds:
@@ -68,13 +74,18 @@ export type Family = (typeof FAMILIES)[number]['id']
 /** Each element's family, keyed as the sampler's `shows` names it: bare for the main entry, else under its entry's path. */
 export const FAMILY_OF: Readonly<Record<string, Family>> = {
   cn: 'ground',
-  Reveal: 'ground',
   'tokens.css': 'ground',
   'fonts.css': 'ground',
   'styles.css': 'ground',
   displayScript: 'ground',
   useStill: 'ground',
   useTheme: 'ground',
+
+  Reveal: 'motion',
+  Stagger: 'motion',
+  Swap: 'motion',
+  Odometer: 'motion',
+  fly: 'motion',
 
   AlertIcon: 'glyphs',
   CheckIcon: 'glyphs',

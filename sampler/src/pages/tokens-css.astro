@@ -174,29 +174,37 @@ for (const [, title, name, value, note] of root.matchAll(
         }
       </div>
     </Example>
-    <Example id="motion" title="Motion: each curve over its duration">
+    <Example id="motion" title="Motion: each curve over each duration, and the switches">
       <p class="note">
-        Tick to run each dot on its pair, and untick to run it back over its
-        exit, <code>--mc-duration-exit</code>. Under reduced motion the dots jump.
+        Tick to run each dot over its duration on its curve, and untick to run it back. Every
+        distance is multiplied by <code>--mc-move</code> and every duration by <code>--mc-pace</code>: under reduced motion the dots only fade, and after a key press they
+        land at once.
+      </p>
+      <p class="switches">
+        <code>--mc-move</code> <span class="switch move"></span>
+        <code>--mc-pace</code> <span class="switch pace"></span>
       </p>
       <div class="motion">
         <label><input type="checkbox" /> Moved</label>
         {
-          [
-            ['--mc-ease-out', '--mc-duration'],
-            ['--mc-ease-in-out', '--mc-duration'],
-            ['--mc-ease-out', '--mc-duration-press'],
-          ].map(([ease, duration]) => (
-            <div class="track">
-              <span
-                class="dot"
-                style={`--ease: var(${ease}); --duration: var(${duration});`}
-              />
-              <code>
-                {ease}, {duration}
-              </code>
-            </div>
-          ))
+          ['--mc-ease-out', '--mc-ease-in-out'].flatMap((ease) =>
+            [
+              '--mc-duration-press',
+              '--mc-duration-enter',
+              '--mc-duration-exit',
+              '--mc-duration-move',
+            ].map((duration) => (
+              <div class="track">
+                <span
+                  class="dot"
+                  style={`--ease: var(${ease}); --duration: var(${duration});`}
+                />
+                <code>
+                  {ease}, {duration}
+                </code>
+              </div>
+            )),
+          )
         }
       </div>
     </Example>
@@ -306,19 +314,33 @@ for (const [, title, name, value, note] of root.matchAll(
     block-size: 1rem;
     border-radius: 50%;
     background: var(--mc-action);
-    transition: translate var(--mc-duration-exit) var(--ease);
+    opacity: 0.4;
+    transition:
+      translate calc(var(--duration) * var(--mc-pace)) var(--ease),
+      opacity calc(var(--duration) * var(--mc-pace)) var(--ease);
   }
   .motion:has(:checked) .dot {
-    translate: 19rem 0;
-    transition-duration: var(--duration);
+    opacity: 1;
+    translate: calc(19rem * var(--mc-move)) 0;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .dot {
-      transition: none;
-    }
+  .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: baseline;
   }
-  :root.still .dot {
-    transition: none;
+  /* A switch's value, read live by a counter. */
+  .switch::after {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  .move::after {
+    counter-reset: switch var(--mc-move);
+    content: counter(switch);
+  }
+  .pace::after {
+    counter-reset: switch var(--mc-pace);
+    content: counter(switch);
   }
   .tile .swatch {
     height: 4rem;
