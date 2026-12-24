@@ -14,6 +14,20 @@ export const rule =
 const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n.dark {'))
 type Group = { title: string; tokens: { name: string; value: string; note?: string }[] }
 const groups: Group[] = []
+const steps = (
+  [
+    ['display', 'display'],
+    ['2xl', 'display'],
+    ['xl', 'heading'],
+    ['lg', 'heading'],
+    ['base', 'body'],
+    ['sm', 'body'],
+    ['xs', 'body'],
+  ] as const
+).map(([step, role]) => ({ step, role }))
+const spaces = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl']
+const elevations = ['raised', 'float', 'lift', 'modal']
+const families = ['purple', 'grey', 'red', 'blue', 'gold']
 for (const [, title, name, value, note] of root.matchAll(
   /\/\*([\s\S]*?)\*\/|(--mc-[\w-]+):\s*([^;]+);(?:[ \t]*\/\*([\s\S]*?)\*\/)?/g,
 )) {
@@ -65,24 +79,97 @@ for (const [, title, name, value, note] of root.matchAll(
         </Example>
       ))
     }
-    <Example id="type" title="Type: the scale and its two leadings">
+    <Example id="type" title="Type: the scale, each step at its role's leading and tracking">
       <p class="note">
-        Each size on the scale, wrapped at the body leading; a heading takes the
-        heading leading.
+        Each size on the major-third scale. Display and 2xl set at the display
+        leading and tracking, xl and lg at the heading's, and base to xs at the
+        body's, untracked.
       </p>
       <div class="type">
         {
-          ['xl', 'lg', 'base', 'sm', 'xs'].map((step) => (
+          steps.map(({ step, role }) => (
             <div class="step">
-              <code>--mc-text-{step}</code>
+              <code>
+                --mc-text-{step} · --mc-leading-{role}
+                {role !== 'body' && ` · --mc-tracking-${role}`}
+              </code>
               <p
-                style={`font-size: var(--mc-text-${step}); line-height: var(--mc-leading-${step === 'xl' || step === 'lg' ? 'heading' : 'body'});`}
+                style={`font-size: var(--mc-text-${step}); line-height: var(--mc-leading-${role}); letter-spacing: ${role === 'body' ? 0 : `var(--mc-tracking-${role})`}; font-weight: ${role === 'body' ? 400 : 700};`}
               >
-                {step === 'xl' || step === 'lg'
-                  ? 'A heading wraps tight, so its lines read as one'
-                  : 'Body text wraps with room between its lines, so the eye finds the start of the next one without hunting for it.'}
+                {role === 'body'
+                  ? 'Body text wraps with room between its lines, so the eye finds the start of the next one without hunting for it.'
+                  : 'A heading wraps tight, so its lines read as one'}
               </p>
             </div>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="space" title="Space: the rhythm">
+      <p class="note">
+        Each step is a fraction or multiple of one body line, <code>--mc-line</code>. A caption stacked on its title takes no margin:
+        its own line height spaces the pair.
+      </p>
+      <div class="bars">
+        {
+          spaces.map((step) => (
+            <div class="bar">
+              <code>--mc-space-{step}</code>
+              <span style={`inline-size: var(--mc-space-${step})`} />
+            </div>
+          ))
+        }
+      </div>
+      <div class="stacked">
+        <p class="mc-type-subheading">A title over its caption</p>
+        <p class="mc-type-caption">The caption sits on the title's line, with no margin between.</p>
+      </div>
+    </Example>
+    <Example id="elevation" title="Elevation: four heights on each ground">
+      <p class="note">
+        Raised for a resting surface, float for an overlay, lift for what is in
+        the air, modal for a dialog. In light the shadow leans purple; in dark a
+        sheen lights the top edge.
+      </p>
+      <div class="row">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <div class="heights">
+                {elevations.map((height) => (
+                  <div
+                    class="height"
+                    style={`box-shadow: var(--mc-shadow-${height})`}
+                  >
+                    <code>--mc-shadow-{height}</code>
+                  </div>
+                ))}
+              </div>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="tones" title="Tones in dark: each tint pair, light beside dark">
+      <p class="note">
+        In dark each family keeps its brand colour's hue, every fill at one
+        lightness and every ink at another, so the tones read as one set.
+      </p>
+      <div class="row">
+        {
+          (['light', 'dark'] as const).map((ground) => (
+            <Ground ground={ground}>
+              <div class="pairs">
+                {families.map((family) => (
+                  <span
+                    class="pair"
+                    style={`background: var(--mc-tint-${family}-fill); color: var(--mc-tint-${family}-ink); border-color: var(--mc-tint-${family}-ink);`}
+                  >
+                    {family}
+                  </span>
+                ))}
+              </div>
+            </Ground>
           ))
         }
       </div>
@@ -162,6 +249,47 @@ for (const [, title, name, value, note] of root.matchAll(
   }
   .step p {
     margin: 0.25rem 0 0;
+  }
+  .bars {
+    display: grid;
+    gap: var(--mc-gap-within);
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 9rem auto;
+    align-items: center;
+  }
+  .bar span {
+    block-size: var(--mc-space-sm);
+    background: var(--mc-line-accent);
+  }
+  .stacked {
+    margin-block-start: var(--mc-gap-between);
+  }
+  .stacked p {
+    margin: 0;
+  }
+  .heights {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--mc-space-xl);
+    min-inline-size: min(22rem, 70vw);
+  }
+  .height {
+    padding: var(--mc-space-xl) var(--mc-space-lg);
+    background: var(--mc-card);
+    border-radius: var(--mc-radius-lg);
+  }
+  .pairs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-gap-within);
+  }
+  .pair {
+    padding: var(--mc-space-2xs) var(--mc-space-sm);
+    border: 1px solid;
+    border-radius: var(--mc-radius-full);
+    font-size: var(--mc-text-sm);
   }
   .motion {
     display: grid;

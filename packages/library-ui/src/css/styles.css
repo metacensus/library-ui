@@ -2,6 +2,63 @@
    tokens.css, which a page imports first, and needs no Tailwind. */
 
 @layer mc {
+  /* Ground: the type roles, one decision each, and the shared helpers. */
+  .mc-type-display {
+    font-size: var(--mc-text-display);
+    line-height: var(--mc-leading-display);
+    letter-spacing: var(--mc-tracking-display);
+    font-weight: var(--mc-weight-heavy);
+    text-wrap: balance;
+  }
+  .mc-type-title {
+    font-size: var(--mc-text-2xl);
+    line-height: var(--mc-leading-display);
+    letter-spacing: var(--mc-tracking-display);
+    font-weight: var(--mc-weight-bold);
+    text-wrap: balance;
+  }
+  .mc-type-heading {
+    font-size: var(--mc-text-xl);
+    line-height: var(--mc-leading-heading);
+    letter-spacing: var(--mc-tracking-heading);
+    font-weight: var(--mc-weight-bold);
+    text-wrap: balance;
+  }
+  .mc-type-subheading {
+    font-size: var(--mc-text-lg);
+    line-height: var(--mc-leading-heading);
+    letter-spacing: var(--mc-tracking-heading);
+    font-weight: var(--mc-weight-semibold);
+  }
+  .mc-type-body {
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
+    font-weight: var(--mc-weight-regular);
+    text-wrap: pretty;
+  }
+  .mc-type-label {
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+    font-weight: var(--mc-weight-medium);
+  }
+  .mc-type-caption {
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+    font-weight: var(--mc-weight-regular);
+    color: var(--mc-ink-secondary);
+  }
+  .mc-numeric {
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* Marks. Minimum height 24px on screen. */
   .mc-mark,
   .mc-lockup,
@@ -525,7 +582,7 @@
     grid-column: 1 / -1;
     margin: 0;
     padding-block-start: 1.5rem;
-    /* --mc-hairline is the surface's own colour in light, so the rule takes the ground's. */
+    /* --mc-hairline sits too near the surface in light, so the rule takes the ground's. */
     border-block-start: 1px solid var(--mc-ground);
     font-size: var(--mc-text-sm);
     overflow-wrap: anywhere;
@@ -779,7 +836,7 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
   }
@@ -904,7 +961,7 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
   }
@@ -1492,7 +1549,10 @@
     );
   }
   .mc-stepper-done {
-    background: var(--mc-tone-positive-fill);
+    background: light-dark(
+      var(--mc-tone-positive-fill),
+      var(--mc-fill-emphasis)
+    );
     color: var(--mc-tone-positive-ink);
   }
   .mc-stepper-current {
@@ -1500,7 +1560,7 @@
     color: var(--mc-ground);
   }
   .mc-stepper-todo {
-    background: light-dark(var(--mc-tone-neutral-fill), var(--mc-hairline));
+    background: light-dark(var(--mc-tone-neutral-fill), var(--mc-card));
     color: light-dark(var(--mc-tone-neutral-ink), var(--mc-ink));
   }
   .mc-stepper-mark {
@@ -1975,7 +2035,7 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     line-height: var(--mc-leading-body);
   }
   /* A layered `display` beats the UA's hiding of a closed dialog. */
@@ -2031,7 +2091,7 @@
     width: min(24rem, calc(100vw - 3rem));
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
@@ -3316,7 +3376,7 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
   }
   .mc-popover > [role='dialog'] {
     padding: 0.75rem 1.25rem;
@@ -3391,7 +3451,7 @@
     border-radius: 1.375rem;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
   }
   .mc-float-button {
     position: relative;
@@ -3438,7 +3498,7 @@
     border: 1px solid var(--mc-float-line);
     border-radius: 1.375rem;
     background: var(--mc-float-fill);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
   }
   .mc-float[data-open] .mc-float-panel {
     visibility: visible;
@@ -3535,7 +3595,7 @@
     border-radius: 1rem;
     background: var(--mc-action);
     color: var(--mc-ink-on-fill);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     font: inherit;
     font-weight: 600;
     text-decoration: none;
@@ -3614,7 +3674,7 @@
     border-radius: 999px;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     font: inherit;
     font-size: var(--mc-text-sm);
     font-weight: 500;
@@ -3630,7 +3690,7 @@
     color: var(--mc-ink);
     box-shadow:
       0 0 0 2px var(--mc-line-accent),
-      var(--mc-float-shadow);
+      var(--mc-shadow-float);
   }
   :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger > svg {
     color: var(--mc-ink-accent);
@@ -3646,7 +3706,7 @@
       color: var(--mc-ink);
       box-shadow:
         0 0 0 2px var(--mc-line-accent),
-        var(--mc-float-shadow);
+        var(--mc-shadow-float);
     }
     .mc-key-control-trigger:hover > svg,
     :root:has(.mc-button-signs:hover) .mc-key-control-trigger > svg {
@@ -3830,7 +3890,7 @@
     min-height: 12rem;
     border-color: var(--mc-float-line);
     background: var(--mc-float-fill);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
   }
   .mc-contributor-flavor {
     position: absolute;

@@ -1832,7 +1832,7 @@ export const MET: { rule: Rule; where: string }[] = [
       anchor: 'space-and-depth',
       says: 'Build a shadow from two or three layers.',
     },
-    where: '`--mc-float-shadow`: a 3px contact layer and a 28px lift layer.',
+    where: '`--mc-shadow-float`: a 3px contact layer and a 28px lift layer.',
   },
   {
     rule: {
@@ -1979,7 +1979,7 @@ export const NOT_APPLIED: { rule: Rule; where: string; reason: string }[] = [
       anchor: 'space-and-depth',
       says: 'Build a shadow from two or three layers.',
     },
-    where: '--mc-shadow',
+    where: '--mc-shadow-block',
     reason:
       'A hard 5px offset with no blur, the public site’s graphic device rather than a cast shadow; no component reads it.',
   },
