@@ -255,7 +255,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
 
     const nest = (
       page: Page,
-      inner: 'popover' | 'menu' | 'combobox' | 'card' | 'ref' | 'value',
+      inner:
+        'popover' | 'opener' | 'menu' | 'combobox' | 'card' | 'ref' | 'value',
     ) =>
       page.evaluate((inner) => {
         const { ui, h, mount } = window.harness
@@ -263,6 +264,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         const content = {
           popover: h(ui.Popover, {
             trigger: 'More',
+            children: h('p', null, 'Deeper.'),
+          }),
+          opener: h(ui.Popover, {
+            opener: h('button', { 'aria-label': 'Sort and filter Year' }),
+            label: 'Year',
             children: h('p', null, 'Deeper.'),
           }),
           menu: h(ui.Menu, {
@@ -329,6 +335,22 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press('Escape')
       await expect(panel(page)).toBeHidden()
       await expect(outer(page)).toBeFocused()
+    })
+
+    test('a Popover with an opener in a Popover opens focus mode titled by its label, and Escape steps back to the opener', async ({
+      page,
+    }) => {
+      await nest(page, 'opener')
+      await outer(page).click()
+      const opener = page.getByRole('button', { name: 'Sort and filter Year' })
+      await opener.click()
+      const focus = page.getByRole('dialog', { name: 'Year' })
+      await expect(focus).toBeVisible()
+      await expect(focus.getByText('Deeper.')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(focus).toBeHidden()
+      await expect(opener).toBeFocused()
+      await expect(panel(page)).toBeVisible()
     })
 
     test('a Menu in a Popover opens its items in focus mode, and an action closes it', async ({

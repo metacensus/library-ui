@@ -6,6 +6,18 @@ import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
 
+export function typeChecks(ui: typeof window.harness.ui) {
+  const opener = createElement('button')
+  // @ts-expect-error an opener's panel is named by `label`
+  ui.Popover({ opener, children: 'Text' })
+  // @ts-expect-error an opener replaces the trigger
+  ui.Popover({ opener, label: 'Year', trigger: 'About', children: 'Text' })
+  // @ts-expect-error an opener takes no button variant
+  ui.Popover({ opener, label: 'Year', variant: 'primary', children: 'Text' })
+  // @ts-expect-error a Menu opens from its trigger alone
+  ui.Menu({ opener, label: 'Year', trigger: 'Actions', items: [] })
+}
+
 type Mount = {
   /** Draws the trigger as an icon; give it a `label`. */
   icon?: boolean
@@ -63,7 +75,56 @@ const unhydrated = (page: Page) =>
     ),
   )
 
+/** Mounts a Popover opened from a button outside the Tab order, in a `div`
+ *  that records each key it hears, between two links. */
+const mountOpener = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Popover'),
+        h('a', { href: '#' }, 'Before'),
+        h(
+          'div',
+          { onKeyDown: (e: KeyboardEvent) => window.calls.push([e.key]) },
+          h(ui.Popover, {
+            opener: h(
+              'button',
+              { tabIndex: -1, 'aria-label': 'Sort and filter Year' },
+              'Year',
+            ),
+            label: 'Year',
+            children: h('a', { href: '#a' }, 'Method'),
+          }),
+        ),
+        h('a', { href: '#' }, 'After'),
+      ),
+    )
+  })
+
+const unhydratedOpener = (page: Page) =>
+  page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML =
+        `<main><h1>Popover</h1>${html}</main>`
+    },
+    renderToString(
+      createElement(Popover, {
+        opener: createElement('button', {
+          'aria-label': 'Sort and filter Year',
+        }),
+        label: 'Year',
+        children: 'Text',
+      }),
+    ),
+  )
+
 const trigger = (page: Page) => page.locator('button.mc-button')
+const opener = (page: Page) =>
+  page.getByRole('button', { name: 'Sort and filter Year' })
 const dialog = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
 const tooltip = (page: Page) => page.locator('.mc-tooltip')
@@ -417,4 +478,71 @@ test('a function child inside a popover closes its focus mode and leaves the pan
   await expect(page.getByRole('button', { name: 'Done' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Inner' })).toBeFocused()
   await expect(page.getByRole('dialog')).toHaveCount(1)
+})
+
+test('an opener opens it by Enter, its dialog named by `label`, and Escape returns focus to it', async ({
+  page,
+}) => {
+  await mountOpener(page)
+  await expect(opener(page)).toHaveAttribute('aria-haspopup', 'dialog')
+  await opener(page).focus()
+  await page.keyboard.press('Enter')
+  const year = page.getByRole('dialog', { name: 'Year' })
+  await expect(year).toBeFocused()
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(opener(page)).toHaveAttribute(
+    'aria-controls',
+    (await year.getAttribute('id'))!,
+  )
+  await page.keyboard.press('Escape')
+  await expect(year).toBeHidden()
+  await expect(opener(page)).toBeFocused()
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(opener(page)).not.toHaveAttribute('aria-controls')
+  await expect(opener(page)).toHaveAttribute('tabindex', '-1')
+})
+
+test('an opener opens it by a click, and a press outside returns focus to it', async ({
+  page,
+}) => {
+  await mountOpener(page)
+  await opener(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await page.mouse.click(600, 400)
+  await expect(dialog(page)).toBeHidden()
+  await expect(opener(page)).toBeFocused()
+})
+
+test('an opener keeps its own `tabIndex` and lets arrow keys through', async ({
+  page,
+  browserName,
+}) => {
+  await mountOpener(page)
+  await link(page, 'Before').focus()
+  // WebKit tabs to buttons and links only with Alt.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(link(page, 'After')).toBeFocused()
+  await opener(page).focus()
+  await page.keyboard.press('ArrowRight')
+  expect(await page.evaluate(() => window.calls)).toContainEqual(['ArrowRight'])
+})
+
+test('axe passes on an opener closed and open, in light and dark', async ({
+  page,
+}) => {
+  await mountOpener(page)
+  await axe(page)
+  await opener(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await settled(page)
+  // As the trigger's open run skips.
+  await axe(page, ['region', 'landmark-one-main'])
+})
+
+test('before hydration, an opener is collapsed and axe passes in light and dark', async ({
+  page,
+}) => {
+  await unhydratedOpener(page)
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'false')
+  await axe(page)
 })

@@ -28,6 +28,21 @@ export function Help() {
   )
 }
 
+export function Opener() {
+  return (
+    <Popover
+      opener={
+        <button type="button" aria-label="Sort and filter Year">
+          Year
+        </button>
+      }
+      label="Year"
+    >
+      <p>Opened from the app's own button, which keeps its name.</p>
+    </Popover>
+  )
+}
+
 export function Actions() {
   return (
     <Popover trigger="Actions">
