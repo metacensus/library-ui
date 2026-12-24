@@ -73,6 +73,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   shortDate: 'ground',
   longDate: 'ground',
   latestRecorded: 'ground',
+  latestSealed: 'ground',
   Reveal: 'ground',
   'tokens.css': 'ground',
   'fonts.css': 'ground',

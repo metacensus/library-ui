@@ -16,3 +16,11 @@ export function latestRecorded<T extends { recorded?: string }>(
     null,
   )
 }
+
+/** The record most recently `recorded` among those whose `seal` is neither
+ *  null nor undefined, by `latestRecorded`'s rules, else null. */
+export function latestSealed<T extends { recorded?: string; seal?: unknown }>(
+  records: readonly T[],
+): T | null {
+  return latestRecorded(records.filter((record) => record.seal != null))
+}
