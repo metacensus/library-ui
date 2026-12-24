@@ -3,7 +3,7 @@ import {
   ErrorState,
   PageHeader,
   PersonMark,
-  SegmentedControl,
+  Choice,
   StatusChip,
   type DataTableColumn,
 } from '@metacensus/library-ui'
@@ -79,7 +79,8 @@ export default function Topics() {
         title="Topics"
         description="Find a topic by its words, or narrow the list to one stage."
       />
-      <SegmentedControl
+      {/* Six stages are past the segments' four, so they are a list. */}
+      <Choice
         label="Stage"
         options={FILTERS}
         value={stage ?? 'all'}

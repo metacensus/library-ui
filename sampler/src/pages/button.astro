@@ -2,13 +2,14 @@
 import { Button, EmptyState, cn } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import Ground from '../components/Ground.astro'
+import { Icons, Sending, Soft } from '../forms/Buttons.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Button', 'cn']
 export const rule =
-  'Button is the one control that acts or navigates, with a variant for how loud the action is; a choice among a few options is a SegmentedControl, and a control that opens a list is a Menu.'
+  'Button is the one control that acts or navigates, its variant how loud the action is and danger what kind; a choice among a few options is a Choice, and a control that opens a list is a Menu.'
 
-const variants = ['primary', 'secondary', 'text', 'danger', 'inverse'] as const
+const variants = ['primary', 'secondary', 'text', 'inverse'] as const
 const onLight = variants.filter((variant) => variant !== 'inverse')
 const quoted = variants.map((variant) => `'${variant}'`).join(' | ')
 const calls = [
@@ -19,7 +20,7 @@ const calls = [
 ] as const
 ---
 
-<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; size: 'default' | 'compact' | 'large'; href; disabled; signs, signsLabel (without href)`}>
+<CataloguePage shows={shows} rule={rule} props={`variant: ${quoted}; danger; size: 'default' | 'compact' | 'large'; icon, iconEnd; href; disabled; without href: state ('idle' | 'pending' | 'done') with pendingLabel and doneLabel, softDisabled, signs, signsLabel`}>
   <Fragment slot="variants">
     <Example id="variants" title="Each variant, as a button and as a link">
       <table class="sampler">
@@ -35,6 +36,32 @@ const calls = [
           ))
         }
       </table>
+    </Example>
+    <Example id="danger" title="Danger: an intent on each emphasis, so a bar never holds two solids">
+      <table class="sampler">
+        <tr><th></th><th>button</th><th>disabled</th></tr>
+        {
+          onLight.map((variant) => (
+            <tr>
+              <th>{variant}</th>
+              <td><Button variant={variant} danger>Delete draft</Button></td>
+              <td><Button variant={variant} danger disabled>Delete draft</Button></td>
+            </tr>
+          ))
+        }
+      </table>
+      <p class="note">
+        A solid Garnet primary is the confirm of a destructive step, in its ConfirmDialog; in a bar the destructive
+        action is the secondary outline, beside the bar's one solid.
+      </p>
+      <div class="row">
+        <Button>Save changes</Button>
+        <Button variant="text">Cancel</Button>
+        <Button variant="secondary" danger>Delete draft</Button>
+      </div>
+    </Example>
+    <Example id="icons" title="An icon before or after the words, the padding on its side less">
+      <Icons />
     </Example>
     <Example id="compact" title="Compact, in each variant on the page ground, in a dense row and in an empty state">
       <table class="sampler">
@@ -125,6 +152,15 @@ const calls = [
           </div>
         </Ground>
       </div>
+    </Example>
+    <Example id="state" title="State: pending, then done, swapped in place at one width">
+      <Sending client:load />
+      <p class="note">
+        Pending ignores presses and keeps focus, where <code>disabled</code> would drop it to the page.
+      </p>
+    </Example>
+    <Example id="soft-disabled" title="Soft disabled: focusable, its reason reachable">
+      <Soft />
     </Example>
     <Example
       id="cn"

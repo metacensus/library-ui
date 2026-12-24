@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
+import { expectInstant, landed, stops } from './rules/motion'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -36,7 +37,7 @@ test.beforeEach(async ({ page }) => {
             ),
           ),
           h(ui.Checkbox, { label: 'Subscribe' }),
-          h(ui.RadioGroup, {
+          h(ui.Choice, {
             label: 'Plan',
             name: 'plan',
             defaultValue: 'plus',
@@ -186,24 +187,75 @@ test('each text control pads twice as much on its sides as above and below', asy
   }
 })
 
-const transitions = (page: Page) =>
-  page
-    .getByLabel('Subscribe')
-    .evaluate((el) =>
-      [getComputedStyle(el), getComputedStyle(el, '::before')].map(
-        (s) => s.transitionDuration,
-      ),
-    )
+/** Unchecks Subscribe and lets that land, then checks it and reads the
+ *  tick's transitions held at their start. */
+const tick = async (page: Page) => {
+  await page.getByLabel('Subscribe').evaluate((el: HTMLInputElement) => {
+    if (el.checked) el.click()
+    for (const a of el
+      .getAnimations({ subtree: true })
+      .filter(
+        (a) =>
+          (a.effect as KeyframeEffect | null)?.pseudoElement === '::before',
+      ))
+      a.finish()
+  })
+  await landed(page)
+  return page.getByLabel('Subscribe').evaluate((el: HTMLInputElement) => {
+    el.click()
+    const transitions = el
+      .getAnimations({ subtree: true })
+      .filter(
+        (a) =>
+          (a.effect as KeyframeEffect | null)?.pseudoElement === '::before',
+      )
+    for (const a of transitions) {
+      a.pause()
+      a.currentTime = 0
+    }
+    const s = getComputedStyle(el, '::before')
+    const first = [
+      transitions.map((a) => a.effect!.getComputedTiming().duration),
+      s.scale,
+      s.filter,
+    ] as const
+    for (const a of transitions) a.finish()
+    return first
+  })
+}
 
-test('the tick scales in, and under reduced motion, by the OS or by `still`, appears at once as the fill still fades', async ({
+test('a box first drawn checked shows its tick plainly, with nothing running', async ({
   page,
 }) => {
-  expect(await transitions(page)).toEqual(['0.12s, 0.12s', '0.12s'])
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await transitions(page)).toEqual(['0.12s, 0.12s', '0s'])
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.evaluate(() => document.documentElement.classList.add('still'))
-  expect(await transitions(page)).toEqual(['0.12s, 0.12s', '0s'])
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(h(ui.Checkbox, { label: 'Kept', defaultChecked: true }))
+  })
+  expect(
+    await page
+      .getByLabel('Kept')
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0)
+})
+
+test('the tick blurs in; under reduced motion, by the OS or by `still`, it only fades; after a key it lands at once', async ({
+  page,
+}) => {
+  const [durations, scale, filter] = await tick(page)
+  expect(durations.length).toBeGreaterThan(0)
+  for (const d of durations) expect(d).toBe(200)
+  expect(scale).not.toBe('1')
+  expect(filter).not.toBe('blur(0px)')
+  await stops(page, async () => {
+    const [, scale, filter] = await tick(page)
+    expect(['1', 'none']).toContain(scale)
+    expect(['blur(0px)', 'none']).toContain(filter)
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.getByLabel('Subscribe').focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Space')
+  await expectInstant(page.getByLabel('Subscribe'))
 })
 
 const appearance = (page: Page) =>
@@ -244,6 +296,7 @@ test('the form, its error shown, has no accessibility violations in light and da
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
     })
+    await landed(page)
     expect(
       (await new AxeBuilder({ page }).analyze()).violations,
       scheme,
@@ -334,7 +387,7 @@ test('turning a Field’s description on and off keeps the control’s value and
   }
 })
 
-test('in `.mc-form` the Fields sit 1rem apart, more than a label sits from its control, and the actions row is last', async ({
+test('in a Form the Fields sit a gap between apart, more than a label sits from its control, and the actions row is last', async ({
   page,
 }) => {
   await page.evaluate(() => {
@@ -348,16 +401,22 @@ test('in `.mc-form` the Fields sit 1rem apart, more than a label sits from its c
       })
     return mount(
       h(
-        'form',
-        { className: 'mc-form' },
+        ui.Form,
+        { onSubmit: () => {} },
         field('Name'),
         field('Email'),
-        h(
-          'div',
-          { className: 'mc-form-actions' },
-          h(ui.Button, { type: 'submit' }, 'Send message'),
-          h(ui.Button, { variant: 'text', type: 'reset' }, 'Clear'),
-        ),
+        h(ui.FormActions, {
+          action: h(
+            ui.SubmitButton,
+            { pendingLabel: 'Sending', doneLabel: 'Sent' },
+            'Send message',
+          ),
+          secondaryActions: h(
+            ui.Button,
+            { variant: 'text', type: 'reset' },
+            'Clear',
+          ),
+        }),
       ),
     )
   })
@@ -373,15 +432,15 @@ test('in `.mc-form` the Fields sit 1rem apart, more than a label sits from its c
     })
   const name = await rect('Name')
   const email = await rect('Email')
-  expect(name.within).toBeCloseTo(6, 1)
-  expect(email.top - name.bottom).toBeCloseTo(16, 1)
+  expect(name.within).toBeCloseTo(8, 1)
+  expect(email.top - name.bottom).toBeCloseTo(24, 1)
   const send = (await page
     .getByRole('button', { name: 'Send message' })
     .boundingBox())!
   const clear = (await page
     .getByRole('button', { name: 'Clear' })
     .boundingBox())!
-  expect(send.y - email.bottom).toBeCloseTo(16, 1)
+  expect(send.y - email.bottom).toBeCloseTo(24, 1)
   // The actions keep their own width, side by side.
   expect(clear.x - (send.x + send.width)).toBeCloseTo(8, 1)
 })
@@ -413,4 +472,202 @@ test('a hint, an error and a choice’s words sit on the scale’s small size at
   expect(await type('.mc-field-description')).toEqual(['14px', '21px'])
   expect(await type('.mc-error')).toEqual(['14px', '21px'])
   expect(await type('.mc-choice')).toEqual(['16px', '24px'])
+})
+
+test.describe('the form pattern', () => {
+  /** Mounts a Form of a required name and email, a fold holding a required
+   *  protocol, and FormActions; each onSubmit is logged to `window.calls`,
+   *  and resolves after `ms`. */
+  const pattern = (page: Page, ms = 300) =>
+    page.evaluate((ms) => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      const field = (label: string, props: object) =>
+        h(ui.Field, {
+          messages: { valueMissing: `Enter ${label}.` },
+          children: [
+            h(ui.Label, { key: 'label' }, label),
+            h(ui.Input, { key: 'control', name: label, ...props }),
+          ],
+        })
+      return mount(
+        h(
+          ui.Form,
+          {
+            onSubmit: (_: unknown, data: FormData) => {
+              calls.push([...data])
+              return new Promise((done) => setTimeout(done, ms))
+            },
+          },
+          field('Name', { required: true }),
+          field('Email', { required: true, type: 'email' }),
+          h(ui.Disclosure, {
+            label: 'More options',
+            children: field('Protocol', { required: true }),
+          }),
+          h(ui.FormActions, {
+            action: h(
+              ui.SubmitButton,
+              { pendingLabel: 'Sending invite', doneLabel: 'Invite sent' },
+              'Send invite',
+            ),
+            secondaryActions: h(ui.Button, { variant: 'text' }, 'Cancel'),
+            destructiveAction: h(
+              ui.Button,
+              { variant: 'secondary', danger: true },
+              'Delete draft',
+            ),
+          }),
+        ),
+      )
+    }, ms)
+  const error = (page: Page, name: string) =>
+    page
+      .locator('.mc-field', { has: page.getByLabel(name) })
+      .locator('.mc-error')
+  const fill = async (page: Page) => {
+    await page.getByLabel('Name').fill('Ana')
+    await page.getByLabel('Email').fill('ana@example.org')
+    await page.getByText('More options').click()
+    await page.getByLabel('Protocol').fill('P-1')
+  }
+
+  test('no error while typing, one as focus leaves, cleared on the first valid keystroke', async ({
+    page,
+  }) => {
+    await pattern(page)
+    const email = page.getByLabel('Email')
+    await email.focus()
+    await page.keyboard.type('ana')
+    await expect(error(page, 'Email')).toHaveCount(0)
+    await page.getByLabel('Name').focus()
+    await expect(error(page, 'Email')).toBeVisible()
+    await expect(email).toHaveAttribute('aria-invalid', 'true')
+    await email.focus()
+    await page.keyboard.type('@example')
+    await expect(error(page, 'Email')).toHaveCount(0)
+    await expect(error(page, 'Name')).toBeVisible()
+    await expect(error(page, 'Name')).toHaveText('Enter Name.')
+  })
+
+  test('a submit with invalid fields calls nothing, shows each error, opens the fold and focuses the first', async ({
+    page,
+  }) => {
+    await pattern(page)
+    await page.getByLabel('Name').fill('Ana')
+    await page.getByRole('button', { name: 'Send invite' }).click()
+    expect(await page.evaluate(() => window.calls)).toEqual([])
+    await expect(error(page, 'Email')).toBeVisible()
+    await expect(error(page, 'Protocol')).toBeVisible()
+    await expect(page.locator('details.mc-disclosure')).toHaveAttribute('open')
+    await expect(page.getByLabel('Email')).toBeFocused()
+  })
+
+  test('a closed Disclosure opens for its invalid field alone', async ({
+    page,
+  }) => {
+    await pattern(page)
+    await page.getByLabel('Name').fill('Ana')
+    await page.getByLabel('Email').fill('ana@example.org')
+    await expect(page.locator('details.mc-disclosure')).not.toHaveAttribute(
+      'open',
+    )
+    await page.getByLabel('Email').press('Enter')
+    await expect(page.locator('details.mc-disclosure')).toHaveAttribute('open')
+    await expect(page.getByLabel('Protocol')).toBeFocused()
+  })
+
+  test('Enter in a field submits, and a double click sends once', async ({
+    page,
+  }) => {
+    await pattern(page, 600)
+    await fill(page)
+    await page.getByLabel('Protocol').press('Enter')
+    await expect(
+      page.getByRole('button', { name: 'Sending invite' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Invite sent' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Send invite' }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Send invite' }).dblclick()
+    await expect(
+      page.getByRole('button', { name: 'Invite sent' }),
+    ).toBeVisible()
+    expect(await page.evaluate(() => window.calls.length)).toBe(2)
+  })
+
+  test('FormActions runs the primary, the secondary and the destructive one in DOM order, the last at the far end', async ({
+    page,
+  }) => {
+    await pattern(page)
+    const names = await page
+      .locator('.mc-form-actions-row button')
+      .evaluateAll((els) =>
+        els.map(
+          (el) =>
+            (el.querySelector('.mc-button-row:not(.mc-button-reserve)') ?? el)
+              .textContent,
+        ),
+      )
+    expect(names).toEqual(['Send invite', 'Cancel', 'Delete draft'])
+    const row = (await page.locator('.mc-form-actions-row').boundingBox())!
+    const destroy = (await page
+      .getByRole('button', { name: 'Delete draft' })
+      .boundingBox())!
+    expect(destroy.x + destroy.width).toBeCloseTo(row.x + row.width, 0)
+  })
+
+  test('under 24rem of its own width FormActions stacks full width, in the same order', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 340, height: 700 })
+    await pattern(page)
+    await landed(page)
+    const boxes = await page
+      .locator('.mc-form-actions-row .mc-button')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect()
+          return [r.top, r.width]
+        }),
+      )
+    const row = await page
+      .locator('.mc-form-actions-row')
+      .evaluate((el) => el.getBoundingClientRect().width)
+    for (let i = 1; i < boxes.length; i++)
+      expect(boxes[i]![0]).toBeGreaterThan(boxes[i - 1]![0]!)
+    for (const [, width] of boxes) expect(width).toBeCloseTo(row, 0)
+  })
+
+  test('a failed submit says why above the actions, and the submit reads as the retry', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          ui.Form,
+          {
+            onSubmit: () =>
+              Promise.reject(new Error('The server did not answer.')),
+          },
+          h(ui.FormActions, {
+            action: h(
+              ui.SubmitButton,
+              { pendingLabel: 'Sending', doneLabel: 'Sent' },
+              'Send',
+            ),
+          }),
+        ),
+      )
+    })
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('alert')).toHaveText(
+      'The server did not answer.',
+    )
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible()
+  })
 })

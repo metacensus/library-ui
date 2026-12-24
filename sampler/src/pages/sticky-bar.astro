@@ -5,7 +5,7 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['StickyBar']
 export const rule =
-  "StickyBar pins a long page's steps to the top or its actions to the bottom and scrolls a focused control clear of it; use PageHeader for a heading that scrolls away, and CreateButton for a lone create action."
+  "StickyBar pins a long page's steps to the top or its actions to the bottom and scrolls a focused control clear of it; use PageHeader for a heading that scrolls away, and CreateButton in the PageHeader for a lone create action."
 ---
 
 <CataloguePage shows={shows} rule={rule} props="side ('top' or 'bottom'), children, className">

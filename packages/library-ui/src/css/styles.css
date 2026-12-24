@@ -873,7 +873,8 @@
     }
   }
 
-  /* Button: at least 44px tall, the size a thumb reliably hits. */
+  /* Button: at least 44px tall, the size a thumb reliably hits. Emphasis is
+     its variant and intent its `danger`, so a bar never holds two solids. */
   .mc-button {
     box-sizing: border-box;
     display: inline-flex;
@@ -894,9 +895,13 @@
     outline-offset: 2px;
   }
   .mc-button:disabled,
-  .mc-button[aria-disabled='true'] {
+  .mc-button[aria-disabled='true']:not([aria-busy='true']) {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+  /* Pending keeps its look and focus, and ignores presses. */
+  .mc-button[aria-busy='true'] {
+    cursor: progress;
   }
   .mc-button-primary {
     background: var(--mc-action);
@@ -905,15 +910,6 @@
   @media (hover: hover) and (pointer: fine) {
     .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
       background: color-mix(in srgb, var(--mc-action) 85%, black);
-    }
-  }
-  .mc-button-danger {
-    background: var(--mc-action-risk);
-    color: var(--mc-ink-on-fill);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
-      background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
     }
   }
   /* For a Purple or night ground, where primary vanishes. */
@@ -949,36 +945,94 @@
       text-decoration: underline;
     }
   }
-  /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
+  /* Danger: Garnet as a solid on primary, the confirm of a destructive step;
+     as an outline and ink on secondary; as ink on text. */
+  .mc-button-primary.mc-button-danger {
+    background: var(--mc-action-risk);
+  }
+  .mc-button-secondary.mc-button-danger {
+    border-color: var(--mc-action-risk);
+  }
+  .mc-button-secondary.mc-button-danger,
+  .mc-button-text.mc-button-danger {
+    color: var(--mc-tint-red-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-primary.mc-button-danger:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+    }
+    .mc-button-secondary.mc-button-danger:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-tint-red-fill);
+    }
+  }
+  /* Icons: 1.25em beside the words, the padding on the icon's side 0.25rem
+     less, so the optical sides stay at 2:1. */
+  .mc-button-glyph,
+  .mc-button-glyph-end {
+    display: inline-flex;
+  }
+  .mc-button-glyph {
+    margin-inline-end: var(--mc-gap-within);
+  }
+  .mc-button-glyph-end {
+    margin-inline-start: var(--mc-gap-within);
+  }
+  .mc-button-icon-start {
+    padding-inline-start: 0.75rem;
+  }
+  .mc-button-icon-end {
+    padding-inline-end: 0.75rem;
+  }
+  /* A state: the live row over a hidden copy of each state's, so the button
+     holds the widest one's width and nothing beside it moves. */
+  .mc-button-body {
+    display: inline-grid;
+    justify-items: center;
+  }
+  .mc-button-row {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    align-items: center;
+  }
+  .mc-button-reserve {
+    visibility: hidden;
+    block-size: 0;
+    overflow: clip;
+  }
+  .mc-button-reserve .mc-button-spin {
+    animation: none;
+  }
+  /* A spinner turns while a request is out; reduced motion holds it still. */
+  :is(.mc-button-spin, .mc-combobox-spin, .mc-search-spin) {
+    animation: mc-turn 1s linear infinite;
+  }
+  @keyframes mc-turn {
+    to {
+      rotate: calc(360deg * var(--mc-move));
+    }
+  } /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
   .mc-button-compact {
     min-block-size: max(1.75rem, 24px);
     min-inline-size: 24px;
     padding: 0.25rem 0.625rem;
     font-size: var(--mc-text-sm);
   }
-  /* A press answers at once: the control gives to 0.97 under the pointer, and
-     under reduced motion stays still. A trigger, `aria-expanded`, stays
-     still: its panel is placed from its box. */
-  :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
-    transition: scale var(--mc-duration-press) var(--mc-ease-out);
+  /* A press answers at once: the control gives to 0.97 under the pointer, by
+     `--mc-move`, so reduced motion holds it still. A trigger,
+     `aria-expanded`, stays still: its panel is placed from its box. */
+  :is(.mc-button, .mc-pill, .mc-segment) {
+    transition: scale calc(var(--mc-duration-press) * var(--mc-pace))
+      var(--mc-ease-out);
   }
-  :is(.mc-button, .mc-create-button-action, .mc-toggle):active:not(
-      :disabled,
-      [aria-disabled='true'],
-      [aria-expanded]
-    ),
-  .mc-segment:active:not(:has(:disabled)) {
-    scale: 0.97;
-  }
-  :root.still
-    :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
-    scale: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full)
-      :is(.mc-button, .mc-create-button-action, .mc-toggle, .mc-segment) {
-      scale: none;
-    }
+  .mc-button:active:not(:disabled, [aria-disabled='true'], [aria-expanded]),
+  :is(.mc-pill, .mc-segment):active:not(:has(:disabled)) {
+    scale: calc(1 - 0.03 * var(--mc-move));
   }
   /* A landing page's one call to action: the largest control on the page,
      about 1.5× the default. */
@@ -1011,12 +1065,16 @@
     inset-inline-end: 0.1875rem;
   }
 
-  /* IconButton: a 1.5rem icon in a 2.75rem square, filled while pressed. */
+  /* IconButton: a 1.5rem icon in a 2.75rem square, filled while pressed;
+     its `pressedIcon` blurs in over the rest one. */
   .mc-icon-button {
     --mc-icon-size: 1.5rem;
     inline-size: 2.75rem;
     block-size: 2.75rem;
     padding: 0;
+  }
+  .mc-icon-button .mc-button-glyph {
+    margin: 0;
   }
   .mc-icon-button[aria-pressed='true'] {
     background: var(--mc-fill-solid);
@@ -2804,35 +2862,53 @@
     }
   }
 
-  /* Form kit. */
+  /* Form kit: label, hint, control, error, a gap within apart, and Fields a
+     gap between apart, so a label binds to its own control. */
   .mc-field {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: var(--mc-gap-within);
   }
-  /* A form's Fields 1rem apart, more than the 0.375rem inside each, so a label
-     binds to its own control; `.mc-form-actions` is its last row. */
+  /* An invalid Field: a bar in the alert ink outside its start, so shape
+     marks it as well as colour, and nothing beside it moves. */
+  :is(.mc-field, .mc-choice-group)[data-invalid]::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -0.75rem;
+    inline-size: 3px;
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-alert-ink);
+  }
   .mc-form {
     display: grid;
     /* In a box taller than its fields, the rows keep their height. */
     align-content: start;
-    gap: 1rem;
-  }
-  .mc-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+    gap: var(--mc-gap-between);
   }
   .mc-label {
     color: var(--mc-ink);
-    font-weight: 500;
+  }
+  .mc-field-optional {
+    color: var(--mc-ink-secondary);
+    font-weight: var(--mc-weight-regular);
+  }
+  /* The hint row: the hint, and a Textarea's count at its end. */
+  .mc-field-hint {
+    display: flex;
+    gap: var(--mc-gap-within);
+    align-items: baseline;
   }
   .mc-field-description {
+    flex: 1;
     margin: 0;
+  }
+  .mc-field-count {
+    margin-inline-start: auto;
     color: var(--mc-ink-secondary);
     font-size: var(--mc-text-sm);
-    line-height: var(--mc-leading-body);
+    white-space: nowrap;
   }
   .mc-control {
     box-sizing: border-box;
@@ -2849,8 +2925,16 @@
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 1px;
   }
-  .mc-control[aria-invalid='true'] {
+  :is(.mc-control[aria-invalid='true'], .mc-control[data-invalid]) {
     border-color: var(--mc-alert-ink);
+  }
+  /* A Textarea grows with its content from `rows` lines, and scrolls past 20. */
+  .mc-textarea {
+    field-sizing: content;
+    min-block-size: max(2.75rem, calc(var(--mc-rows, 3) * 1lh + 1rem + 2px));
+    max-block-size: calc(20lh + 1rem + 2px);
+    overflow-y: auto;
+    resize: vertical;
   }
   .mc-choice {
     display: flex;
@@ -2858,6 +2942,9 @@
     gap: 0.5rem;
     color: var(--mc-ink);
     line-height: var(--mc-leading-body);
+  }
+  .mc-choice[hidden] {
+    display: none;
   }
   .mc-choice > span {
     min-width: 0;
@@ -2877,8 +2964,10 @@
     cursor: pointer;
     appearance: none;
     transition:
-      background-color var(--mc-duration-press) var(--mc-ease-out),
-      border-color var(--mc-duration-press) var(--mc-ease-out);
+      background-color calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out),
+      border-color calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out);
   }
   .mc-choice > .mc-choice-input {
     margin-block-start: calc((1lh - 1.125rem) / 2);
@@ -2891,14 +2980,19 @@
       border-color: var(--mc-ink-accent);
     }
   }
+  /* The check blurs in as Swap's `blur` does, and lands at once after a key. */
   .mc-choice-input::before {
     content: '';
     inline-size: 0.75rem;
     block-size: 0.75rem;
     background: var(--mc-ink-on-fill);
     clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
-    transform: scale(0);
-    transition: transform var(--mc-duration-press) var(--mc-ease-out);
+    opacity: 0;
+    scale: calc(1 - 0.1 * var(--mc-move));
+    filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+    transition-property: opacity, scale, filter;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition-timing-function: var(--mc-ease-out);
   }
   .mc-choice-input[type='radio']::before {
     display: none;
@@ -2910,15 +3004,17 @@
     border-color: var(--mc-fill-check);
     background: var(--mc-fill-check);
   }
-  .mc-choice-input[type='checkbox']:checked::before,
-  .mc-data-table-check[data-selected] > .mc-choice-input::before {
-    transform: scale(1);
+  .mc-choice-input[type='checkbox']:is(:checked, :indeterminate)::before,
+  .mc-data-table-check:is([data-selected], [data-indeterminate])
+    > .mc-choice-input::before {
+    opacity: 1;
+    scale: none;
+    filter: none;
   }
   .mc-choice-input[type='checkbox']:indeterminate::before,
   .mc-data-table-check[data-indeterminate] > .mc-choice-input::before {
     block-size: 0.1875rem;
     clip-path: none;
-    transform: scale(1);
   }
   .mc-choice-input[type='radio']:checked {
     box-shadow: inset 0 0 0 0.2rem var(--mc-ground);
@@ -2934,15 +3030,6 @@
   .mc-choice-input:disabled {
     cursor: not-allowed;
     opacity: 0.5;
-  }
-  /* Reduced motion: the tick appears at once, and the fill keeps its fade. */
-  :root.still .mc-choice-input::before {
-    transition: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-choice-input::before {
-      transition: none;
-    }
   }
   /* A drawn fill is a background, which forced colours and paper drop. The
      selector outranks every state rule above. */
@@ -2969,31 +3056,160 @@
     color: var(--mc-ink-secondary);
     font-size: var(--mc-text-sm);
   }
-  :is(.mc-radio-group, .mc-checkbox-group) {
+  .mc-choice-count {
+    color: var(--mc-ink-secondary);
+  }
+  /* Choice: its own field, a fieldset whose legend is its label, its hint
+     and error a gap within from its options. */
+  .mc-choice-group {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: var(--mc-gap-within);
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
   /* A legend sits outside its fieldset's flex box, so the gap misses it. */
-  :is(
-      .mc-radio-group,
-      .mc-checkbox-group,
-      .mc-segmented,
-      .mc-choice-cards,
-      .mc-toggles
-    )
-    > legend {
-    margin-block-end: 0.375rem;
+  .mc-choice-group > legend {
+    margin-block-end: var(--mc-gap-within);
     padding: 0;
   }
+  .mc-choice-list > .mc-choice-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+  .mc-choice-more {
+    align-self: flex-start;
+  }
   .mc-error {
+    display: flex;
+    gap: var(--mc-space-xs);
+    align-items: baseline;
     margin: 0;
     color: var(--mc-alert-ink);
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
+  }
+  .mc-error-icon {
+    --mc-icon-size: 1.125em;
+    align-self: center;
+  }
+
+  /* Fieldset: a group of Fields drawn as one region, its padding twice as
+     wide on the sides; one inside another draws only its legend. */
+  .mc-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mc-gap-between);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--mc-space-lg) calc(2 * var(--mc-space-lg));
+    border: 0;
+    border-radius: var(--mc-radius-lg);
+    background: var(--mc-surface);
+  }
+  .mc-fieldset + .mc-fieldset {
+    margin-block-start: calc(var(--mc-gap-section) - var(--mc-gap-between));
+  }
+  /* The legend floats into the region's first row, so the padding holds it. */
+  .mc-fieldset-legend {
+    float: inline-start;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .mc-fieldset-hint {
+    margin: calc(var(--mc-gap-within) - var(--mc-gap-between)) 0 0;
+  }
+  .mc-fieldset .mc-fieldset {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  /* Form actions: the primary first, its secondaries, a status, and a
+     destructive action pushed to the far end; below 24rem of its own width
+     they stack, full width, in that order. The Form's failure sits above. */
+  .mc-form-actions {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+  /* The alert region stays rendered, empty at no size, so a screen reader
+     hears what fills it; the line it holds carries the gap. */
+  .mc-form-alert > p {
+    margin-block-end: var(--mc-gap-within);
+  }
+  .mc-form-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mc-gap-within);
+  }
+  .mc-form-actions-destructive {
+    display: flex;
+    margin-inline-start: auto;
+  }
+  @container (width < 24rem) {
+    .mc-form-actions-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .mc-form-actions-row > .mc-button,
+    .mc-form-actions-destructive > .mc-button {
+      inline-size: 100%;
+    }
+    .mc-form-actions-destructive {
+      margin-block-start: calc(var(--mc-gap-between) - var(--mc-gap-within));
+      margin-inline-start: 0;
+    }
+  }
+
+  /* Disclosure: a summary row whose chevron turns as it opens, its label and
+     how many inside are set; the content rises in. */
+  .mc-disclosure-summary {
+    display: flex;
+    gap: var(--mc-gap-within);
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--mc-ink);
+    font-weight: var(--mc-weight-medium);
+    cursor: pointer;
+  }
+  .mc-disclosure-summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-disclosure-summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+    border-radius: var(--mc-radius-sm);
+  }
+  .mc-disclosure-chevron {
+    transition: rotate
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-out);
+  }
+  .mc-disclosure-chevron:dir(rtl) {
+    scale: -1 1;
+  }
+  .mc-disclosure[open] > summary > .mc-disclosure-chevron {
+    rotate: 90deg;
+  }
+  .mc-disclosure[open] > summary > .mc-disclosure-chevron:dir(rtl) {
+    rotate: -90deg;
+  }
+  .mc-disclosure-count {
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    font-weight: var(--mc-weight-regular);
+  }
+  .mc-disclosure-body {
+    display: grid;
+    gap: var(--mc-gap-between);
+    padding-block: var(--mc-gap-within) 0;
   }
 
   /* Combobox: the form kit's input over a Popover's panel, as wide as the
@@ -3062,19 +3278,81 @@
     color: var(--mc-ink-accent);
   }
   .mc-combobox-empty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-gap-within);
+    align-items: center;
     margin: 0;
     line-height: var(--mc-leading-body);
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
   }
+  /* A failed fetch, said under the input where the Field's error goes, its
+     retry beside it. */
+  .mc-combobox-alert > p {
+    flex-wrap: wrap;
+    align-items: center;
+    margin-block-start: var(--mc-gap-within);
+  }
+  /* The run matching the typed text: heavier, the same ink. */
+  .mc-combobox-match {
+    font-weight: var(--mc-weight-semibold);
+  }
+  /* Many picks: the chips and the input share the field's box, which takes
+     the ring while the input has focus. */
+  .mc-combobox-many {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-space-xs);
+    align-items: center;
+    padding-block: 0.375rem;
+    cursor: text;
+  }
+  .mc-combobox-many:has(input:focus-visible) {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 1px;
+  }
+  .mc-combobox-many > .mc-combobox {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+  .mc-combobox-input {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .mc-combobox-chip {
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-combobox-chip[data-exiting] {
+    animation: mc-vanish calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
 
-  /* Search input: one clear button, the library's, at the inline end. */
+  /* Search input: a search glyph at the inline start, a spinner while
+     pending, and one clear button, the library's, at the inline end. */
   .mc-search-box {
     position: relative;
   }
+  .mc-search-glyph {
+    --mc-icon-size: 1.25rem;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0.75rem;
+    align-content: center;
+    color: var(--mc-ink-secondary);
+    pointer-events: none;
+  }
   .mc-search-input {
     appearance: none;
-    padding-inline-end: 2.25rem;
+    padding-inline: 2.5rem 2.25rem;
   }
   .mc-search-input::-webkit-search-cancel-button,
   .mc-search-input::-webkit-search-decoration {
@@ -3092,6 +3370,8 @@
     margin-block: auto;
     border: 0;
     color: var(--mc-ink-secondary);
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-search-clear::after {
     content: '';
@@ -3680,20 +3960,17 @@
     font-weight: var(--mc-rest-weight, 400);
   }
 
-  /* Segmented control: a row of native radios, each hidden inside its
-     segment, which draws its state. */
-  .mc-segmented {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
+  /* Choice segments: 2 to 4 short options in equal columns, each a native
+     radio hidden inside its segment, under one thumb that moves to the
+     checked one; its label reads in the on-fill ink over it. The thumb lands
+     at once after a key, and without moving under reduced motion. */
   .mc-segments {
-    display: inline-flex;
-    flex-wrap: wrap;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    grid-auto-flow: column;
+    /* Each column as wide as the widest label, so all are equal. */
+    grid-auto-columns: 1fr;
     align-self: flex-start;
     max-inline-size: 100%;
     border: 1px solid var(--mc-line-input);
@@ -3704,16 +3981,16 @@
     position: relative;
     box-sizing: border-box;
     display: inline-flex;
+    gap: 0.375rem;
     align-items: center;
     justify-content: center;
     min-block-size: 2.75rem;
     padding: 0.375rem 0.875rem;
-    border: 1px solid transparent;
     border-radius: var(--mc-radius);
     color: var(--mc-ink);
     --mc-rest-weight: 500;
     font-weight: var(--mc-rest-weight);
-    white-space: nowrap;
+    text-align: center;
     cursor: pointer;
   }
   .mc-segment-input {
@@ -3722,6 +3999,39 @@
     margin: 0;
     opacity: 0;
     pointer-events: none;
+  }
+  .mc-segments-thumb {
+    --mc-index: 0;
+    --mc-dir: 1;
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: calc(100% / var(--mc-count));
+    border-radius: var(--mc-radius);
+    background: var(--mc-fill-solid);
+    translate: calc(var(--mc-index) * 100% * var(--mc-dir));
+    transition: translate
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
+  }
+  .mc-segments-thumb:dir(rtl) {
+    --mc-dir: -1;
+  }
+  .mc-segments:not(:has(:checked)) > .mc-segments-thumb {
+    visibility: hidden;
+  }
+  .mc-segments:has(> :nth-child(2) :checked) > .mc-segments-thumb {
+    --mc-index: 1;
+  }
+  .mc-segments:has(> :nth-child(3) :checked) > .mc-segments-thumb {
+    --mc-index: 2;
+  }
+  .mc-segments:has(> :nth-child(4) :checked) > .mc-segments-thumb {
+    --mc-index: 3;
+  }
+  .mc-segments:has(> :nth-child(5) :checked) > .mc-segments-thumb {
+    --mc-index: 4;
   }
   @media (hover: hover) and (pointer: fine) {
     .mc-segment:hover:not(:has(:disabled, :checked)) {
@@ -3733,12 +4043,20 @@
     opacity: 0.5;
   }
   .mc-segment:has(:checked) {
-    border-color: var(--mc-line-accent);
-    background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
   }
   .mc-segment:has(:checked) .mc-steady {
     font-weight: 700;
+  }
+  .mc-segment:has(:checked) .mc-choice-count {
+    color: inherit;
+  }
+  /* Forced colours drop the thumb's fill: the checked segment is outlined. */
+  @media (forced-colors: active) {
+    .mc-segment:has(:checked) {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
   }
   /* A radio rings on :focus, since WebKit withholds :focus-visible from one an
      arrow key reaches; `displayScript` sets `data-mc-input` on a press. */
@@ -3757,13 +4075,7 @@
      and wash, read from that tone's roles. A chosen card swaps the wash's fade
      for its whole fill and adds an outline, which takes no room, so no card
      changes width. Below 24rem of the group's own width the cards stack. */
-  .mc-choice-cards {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .mc-choice-cards-body {
+  .mc-choice-cards > .mc-choice-body {
     container-type: inline-size;
   }
   .mc-choice-cards-grid {
@@ -3846,19 +4158,16 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
-  /* Toggle group: separate pills, each its own button with its own border. A
-     pressed pill shows the check, drawn in the room every pill reserves. */
-  .mc-toggles {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .mc-toggle-row {
+  /* Choice pills: separate pills, each a label round a hidden native
+     checkbox. A pressed pill takes the tint fill, the accent border and the
+     check, which blurs in, in room every pill reserves. */
+  .mc-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--mc-gap-within);
   }
-  .mc-toggle {
+  .mc-pill {
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -3866,38 +4175,57 @@
     min-block-size: 2.75rem;
     padding: 0.375rem 0.875rem 0.375rem 0.625rem;
     border: 1px solid var(--mc-line-input);
-    border-radius: 999px;
+    border-radius: var(--mc-radius-full);
     background: var(--mc-card);
     color: var(--mc-ink);
-    font: inherit;
-    font-weight: 500;
+    font-weight: var(--mc-weight-medium);
     white-space: nowrap;
     cursor: pointer;
   }
+  .mc-pill-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
   @media (hover: hover) and (pointer: fine) {
-    .mc-toggle:hover:not(:disabled, [aria-pressed='true']) {
+    .mc-pill:hover:not(:has(:disabled, :checked)) {
       background: var(--mc-surface);
     }
   }
-  .mc-toggle:disabled {
+  .mc-pill:has(:disabled) {
     cursor: not-allowed;
     opacity: 0.5;
   }
-  .mc-toggle-check {
+  .mc-pill-check {
     --mc-icon-size: 1rem;
-    visibility: hidden;
+    opacity: 0;
+    scale: calc(1 - 0.1 * var(--mc-move));
+    filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+    transition-property: opacity, scale, filter;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition-timing-function: var(--mc-ease-out);
   }
-  .mc-toggle[aria-pressed='true'] {
+  .mc-pill:has(:checked) {
     border-color: var(--mc-line-accent);
     background: var(--mc-tint-purple-fill);
     color: var(--mc-tint-purple-ink);
   }
-  .mc-toggle[aria-pressed='true'] .mc-toggle-check {
-    visibility: visible;
+  .mc-pill:has(:checked) .mc-pill-check {
+    opacity: 1;
+    scale: none;
+    filter: none;
   }
-  .mc-toggle:focus-visible {
+  .mc-pill:has(:focus-visible) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .mc-pill:has(:checked) {
+      outline: 2px solid CanvasText;
+      outline-offset: -3px;
+    }
   }
 
   /* Menu and Popover: a panel portalled to the end of the body, at the
@@ -4081,81 +4409,70 @@
     padding-block-end: 5rem;
   }
 
-  /* Create button: a page's create action, fixed at the bottom-end corner.
-     Its own box is the room at the page's foot; it hides under any modal. */
-  .mc-create-button {
-    block-size: 5.5rem;
-  }
-  .mc-create-button-action {
-    position: fixed;
-    inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
-    inset-inline-end: calc(
-      1rem +
-        max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
-    );
-    z-index: 40;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    block-size: 3.5rem;
-    min-inline-size: 3.5rem;
-    max-inline-size: calc(100vw - 6rem);
-    padding-inline: 1rem;
-    border: 1px solid light-dark(transparent, var(--mc-line-accent));
-    border-radius: 1rem;
-    background: var(--mc-action);
-    color: var(--mc-ink-on-fill);
-    box-shadow: var(--mc-shadow-float);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .mc-create-button-action:hover {
-      background: color-mix(in srgb, var(--mc-action) 85%, black);
+  /* Create button: a page's create action, a primary Button in its
+     PageHeader's actions from 48rem of viewport. Below, the same element
+     docks to the bottom-end corner as a round button showing the plus alone,
+     growing in from that corner; its own box is the room at the page's foot,
+     and it hides under any modal. */
+  @media (width < 48rem) {
+    /* The room at the foot of the page, after the content it docks over. */
+    main:has(.mc-create-button)::after {
+      content: '';
+      display: block;
+      block-size: 5.5rem;
     }
-  }
-  .mc-create-button-action:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
-  }
-  .mc-create-button-icon {
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-  .mc-create-button-icon > svg {
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-  }
-  .mc-create-button-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  @media (width < 36rem) {
+    /* A container would hold the fixed button inside the header. */
+    .mc-page-header:has(.mc-create-button) {
+      container-type: normal;
+    }
+    .mc-create-button-action {
+      --mc-origin: 100% 100%;
+      position: fixed;
+      inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+      inset-inline-end: calc(
+        1rem +
+          max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+      );
+      z-index: 40;
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+      padding: 0;
+      border: 1px solid light-dark(transparent, var(--mc-line-accent));
+      border-radius: var(--mc-radius-full);
+      box-shadow: var(--mc-shadow-raised);
+      transform-origin: var(--mc-origin);
+      animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out);
+    }
+    .mc-create-button-action:dir(rtl) {
+      --mc-origin: 0% 100%;
+    }
+    .mc-create-button-action > .mc-button-glyph {
+      --mc-icon-size: 1.5rem;
+      margin: 0;
+    }
     .mc-create-button-label {
       position: absolute;
       width: 1px;
       height: 1px;
+      overflow: hidden;
       clip-path: inset(50%);
+      white-space: nowrap;
     }
-    .mc-create-button-action {
-      padding-inline: 0;
+    :root:has(dialog:modal) .mc-create-button-action,
+    [inert] .mc-create-button-action {
+      visibility: hidden;
     }
-  }
-  :root:has(dialog:modal) .mc-create-button-action,
-  [inert] .mc-create-button-action {
-    visibility: hidden;
-  }
-  /* The footer's last line, and the toasts, stay clear of it. */
-  :root:has(.mc-create-button) .mc-footer {
-    padding-block-end: 5.5rem;
-  }
-  :root:has(.mc-create-button) .mc-toasts {
-    inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    /* The footer's last line, and the toasts, stay clear of it. */
+    :root:has(.mc-create-button) .mc-footer {
+      padding-block-end: 5.5rem;
+    }
+    :root:has(.mc-create-button) .mc-toasts {
+      inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    }
+    :root:has(.mc-sticky-bar-bottom) .mc-create-button-action {
+      translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
+    }
   }
 
   /* Key control: where passkey signing stands, a pill at the bottom-end
@@ -4298,8 +4615,10 @@
   :root:has(.mc-key-control):has(.mc-cite) {
     --mc-key-control-lift: 4.25rem;
   }
-  :root:has(.mc-key-control):has(.mc-create-button) {
-    --mc-key-control-lift: 5.25rem;
+  @media (width < 48rem) {
+    :root:has(.mc-key-control):has(.mc-create-button) {
+      --mc-key-control-lift: 5.25rem;
+    }
   }
   /* Out of CiteThisPage's panel's way while open. */
   :root:has(.mc-cite[data-open]) .mc-key-control {
@@ -4354,8 +4673,7 @@
     scroll-padding-block: 0;
   }
   /* The corner floats rise above a bottom bar. */
-  :root:has(.mc-sticky-bar-bottom)
-    :is(.mc-float, .mc-create-button-action, .mc-key-control, .mc-toasts) {
+  :root:has(.mc-sticky-bar-bottom) :is(.mc-float, .mc-key-control, .mc-toasts) {
     translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
   }
 

@@ -43,6 +43,11 @@ const worksOn = (db: Records, person: string) =>
       ),
   )
 
+/** The invite's alerts that say something: FormActions keeps its alert
+ *  region in the page, empty until a submit fails. */
+const said = (page: Page) =>
+  invite(page).getByRole('alert').filter({ hasText: /\S/ })
+
 const tellMe = (page: Page) =>
   page.getByRole('group', { name: 'Tell me about' })
 
@@ -120,7 +125,11 @@ test.describe('when the server answers at once', () => {
   test('a contributor’s topic is a link to it', async ({ page }) => {
     await page.goto('/app/#/people')
     const work = page.getByRole('list', { name: 'Bram Sample’s work' })
-    await work.getByRole('link', { name: /^Topic: Genotype-guided/ }).click()
+    // Pressed inside its words: the link's first box is its 1px hidden kind,
+    // which sits on the line above them.
+    await work
+      .getByRole('link', { name: /^Topic: Genotype-guided/ })
+      .click({ position: { x: 8, y: 8 } })
     await expect(screen(page, 'summary')).toBeVisible()
     await expect(page).toHaveURL(/#\/topics\/t-1$/)
   })
@@ -192,7 +201,7 @@ test.describe('when the server answers at once', () => {
     const emailField = await control('Email')
     const between = emailLabel.y - (nameField.y + nameField.height)
     const within = emailField.y - (emailLabel.y + emailLabel.height)
-    expect(between, 'Fields sit 1rem apart').toBeCloseTo(16, 0)
+    expect(between, 'Fields sit a gap between apart').toBeCloseTo(24, 0)
     expect(within).toBeLessThan(between)
   })
 
@@ -303,19 +312,15 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill('ada@example.org')
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
-    await expect(invite(page).getByRole('alert')).toHaveText(
-      'ada@example.org is already invited.',
-    )
+    await expect(said(page)).toHaveText('ada@example.org is already invited.')
     // A fresh form, so the alert below comes from this submit alone.
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await openInvite(page)
-    await expect(invite(page).getByRole('alert')).toHaveCount(0)
+    await expect(said(page)).toHaveCount(0)
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill(' Ada@Example.org ')
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
-    await expect(invite(page).getByRole('alert')).toHaveText(
-      'ada@example.org is already invited.',
-    )
+    await expect(said(page)).toHaveText('ada@example.org is already invited.')
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await expectListed(page, people.length)
   })
@@ -330,7 +335,7 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Email').fill('iris@example.org')
     await failNext(page)
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
-    await expect(invite(page).getByRole('alert')).toBeVisible()
+    await expect(said(page)).toBeVisible()
     await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
     await expect(invite(page).getByLabel('Email')).toHaveValue(
       'iris@example.org',
@@ -343,15 +348,15 @@ test.describe('when the server answers at once', () => {
     await page.goto('/app/#/settings')
     const save = page.getByRole('button', { name: 'Save notifications' })
     await expect(save).toBeDisabled()
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await expect(save).toBeEnabled()
     await settled(page)
     await failNext(page)
     await save.click()
     await expect(page.getByRole('alert')).toContainText(/\S/)
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Disagreements'])
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Disagreements',
+    ])
     await expect(save).toBeEnabled()
   })
 
@@ -388,9 +393,10 @@ test.describe('when the server answers at once', () => {
     await expect(
       page.getByRole('heading', { name: 'Notifications' }),
     ).toBeVisible()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads', 'Disagreements'])
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Threads',
+      'Disagreements',
+    ])
     await settled(page)
     await expectAccessible(page)
   })
@@ -399,20 +405,21 @@ test.describe('when the server answers at once', () => {
     page,
   }) => {
     await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await page.reload()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads', 'Disagreements'])
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Threads',
+      'Disagreements',
+    ])
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
     ).toBeVisible()
     await page.reload()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Disagreements'])
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Disagreements',
+    ])
   })
 
   test('a kind of notification the setting leaves out is not toasted when it happens, and the others still are', async ({
@@ -420,7 +427,7 @@ test.describe('when the server answers at once', () => {
   }) => {
     const toasts = page.getByRole('region', { name: 'Notifications' })
     await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
@@ -479,10 +486,10 @@ test.describe('when the server answers at once', () => {
   }) => {
     await storeNotify(page, ['votes', 'threads', 'stages'])
     await page.goto('/app/#/settings')
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads'])
-    await tellMe(page).getByRole('button', { name: 'Disagreements' }).click()
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Threads',
+    ])
+    await tellMe(page).locator('.mc-pill', { hasText: 'Disagreements' }).click()
     await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
-import { landed } from './rules/motion'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 /** Compile-only: IconButton takes no `size`. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -99,4 +99,38 @@ test('axe finds nothing with a tooltip shown, pressed and not, in light and dark
       ).toEqual([])
     }
   }
+})
+
+test('a pressed icon blurs in over the rest icon, only fading under reduced motion, and lands at once after a key', async ({
+  page,
+}) => {
+  /** Mounts a Keep toggle, `pressed` as given, its pressed icon a check. */
+  const keep = (pressed: boolean) =>
+    page.evaluate((pressed) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(ui.IconButton, {
+          icon: h(ui.PlusIcon),
+          pressedIcon: h(ui.CheckIcon),
+          label: 'Keep',
+          pressed,
+        }),
+      )
+    }, pressed)
+  const button = page.getByRole('button', { name: 'Keep' })
+  await stops(page, async () => {
+    await keep(false)
+    await landed(page)
+    await keep(true)
+    await expectFadeOnly(button)
+    await landed(page)
+  })
+  await keep(false)
+  await landed(page)
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await button.focus()
+  await page.keyboard.press('a')
+  await keep(true)
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expectInstant(button)
 })

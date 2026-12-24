@@ -1,6 +1,6 @@
 import { useId, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { Button } from '../../input/Button.js'
-import { SegmentedControl } from '../../input/SegmentedControl.js'
+import { Choice } from '../../input/Choice.js'
 import { StatusChip } from '../../status/StatusChip.js'
 import { StatusLine } from '../../status/StatusLine.js'
 import { cn } from '../../ground/cn.js'
@@ -198,7 +198,8 @@ export function Compare({
                     </div>
                   ))
                 )}
-                <SegmentedControl
+                <Choice
+                  look="segments"
                   label={
                     <span className="mc-compare-said">
                       Keep for {field.label}

@@ -15,8 +15,13 @@ const mount = (page: Page) =>
         h(ui.Button, null, 'Save'),
         h(ui.Button, { disabled: true }, 'Off'),
         h(ui.IconButton, { icon: h(ui.PlusIcon), label: 'Add' }),
-        h(ui.ToggleGroup, { label: 'Only show', options }),
-        h(ui.SegmentedControl, { label: 'Span', name: 'span', options }),
+        h(ui.Choice, { look: 'pills', label: 'Only show', options }),
+        h(ui.Choice, {
+          look: 'segments',
+          label: 'Span',
+          name: 'span',
+          options,
+        }),
         h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
         h(ui.Menu, {
           trigger: 'Actions',
@@ -51,7 +56,7 @@ const held = async (page: Page, control: Locator, expected: string) => {
     .toBe(expected)
     .catch(() => {})
   // A scale that should stay put gets the transition's time to move.
-  if (expected === 'none') await page.waitForTimeout(200)
+  if (expected !== '0.97') await page.waitForTimeout(200)
   const got = await scale(control)
   await page.mouse.up()
   return got
@@ -60,7 +65,7 @@ const held = async (page: Page, control: Locator, expected: string) => {
 const pressable = (page: Page) => [
   page.getByRole('button', { name: 'Save' }),
   page.getByRole('button', { name: 'Add' }),
-  page.getByRole('button', { name: 'Day' }),
+  page.locator('.mc-pill').first(),
   page.locator('.mc-segment').first(),
   page.getByRole('button', { name: 'New topic' }),
 ]
@@ -99,9 +104,9 @@ test('under reduced motion, by the OS or by `still`, a press leaves the scale as
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const control of pressable(page))
-    expect(await held(page, control, 'none')).toBe('none')
+    expect(await held(page, control, '1')).toBe('1')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate(() => document.documentElement.classList.add('still'))
   for (const control of pressable(page))
-    expect(await held(page, control, 'none')).toBe('none')
+    expect(await held(page, control, '1')).toBe('1')
 })

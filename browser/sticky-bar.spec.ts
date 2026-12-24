@@ -375,7 +375,12 @@ for (const [name, surface] of [
   ['a toast', '.mc-toast'],
 ] as const)
   test(`${name} rises above the bottom bar`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
+    // A CreateButton docks to the corner only below 48rem.
+    await page.setViewportSize(
+      surface === '.mc-create-button-action'
+        ? { width: 375, height: 812 }
+        : { width: 1280, height: 800 },
+    )
     // A CreateButton lifts the toasts on its own, so only its case mounts one.
     await mount(page, {
       display: true,

@@ -3,7 +3,7 @@ import {
   Button,
   DataTable,
   EmptyState,
-  SegmentedControl,
+  Choice,
   type DataTableColumn,
   type DataTableFacets,
   type DataTableSort,
@@ -246,7 +246,7 @@ export function States({ state: given }: { state?: State }) {
   return (
     <div>
       {!given && (
-        <SegmentedControl
+        <Choice
           label="State"
           options={STATES}
           value={state}

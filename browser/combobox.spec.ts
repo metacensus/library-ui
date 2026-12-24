@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
-import { landed } from './rules/motion'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 type Mount = {
   /** Mounts it outside a Field, named by `aria-label`. */
@@ -44,7 +44,8 @@ const mount = (
         itemLabel: (t) => t.title,
         itemDisabled: (t) => t.id === off,
         name: 'topic',
-        onChange: (key, item) => calls.push(['change', key, item?.title]),
+        onChange: (key: string | null, item?: { title: string }) =>
+          calls.push(['change', key, item?.title]),
         ...(bare && { 'aria-label': 'Topic' }),
         ...props,
       })
@@ -344,3 +345,142 @@ for (const scheme of ['light', 'dark'] as const)
     ])
     expect(Math.round(float!.width)).toBe(Math.round(input!.width))
   })
+
+test.describe('multiple', () => {
+  const chips = (page: Page) =>
+    page.locator('.mc-combobox-chip:not([data-exiting])')
+  const pick = async (page: Page, typed: string, name: string) => {
+    await box(page).pressSequentially(typed)
+    await option(page, name).click()
+  }
+
+  test('each pick is a chip before the input; the text clears, the list stays closed, focus stays in the input, and the pick leaves the list', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true } })
+    await pick(page, 'd', 'Dosing')
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await expect(box(page)).toHaveValue('')
+    await expect(box(page)).toHaveAttribute('aria-expanded', 'false')
+    await expect(box(page)).toBeFocused()
+    await box(page).pressSequentially('o')
+    await expect(page.getByRole('option')).toHaveText(['École cohorts'])
+    await option(page, 'École cohorts').click()
+    await expect(chips(page)).toHaveText(['Dosing', 'École cohorts'])
+    await expect(box(page)).toBeFocused()
+    expect(await calls(page)).toEqual([
+      ['change', ['dose'], undefined],
+      ['change', ['dose', 'ecole'], undefined],
+    ])
+    await page.getByRole('button', { name: 'Save' }).click()
+    expect((await calls(page)).at(-1)).toEqual(['submit', 'dose'])
+  })
+
+  test('Backspace in the empty input removes the last pick and says so; a chip’s remove takes its pick and returns focus to the input', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true } })
+    await pick(page, 'd', 'Dosing')
+    await pick(page, 'w', 'Warfarin')
+    await page.keyboard.press('Backspace')
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await expect(page.locator('.mc-combobox-many [aria-live]')).toHaveText(
+      'Removed Warfarin',
+    )
+    await expect(box(page)).toBeFocused()
+    await page.getByRole('button', { name: 'Remove Dosing' }).click()
+    await expect(chips(page)).toHaveCount(0)
+    await expect(box(page)).toBeFocused()
+    expect((await calls(page)).at(-1)).toEqual(['change', [], undefined])
+  })
+
+  test('a chip grows in and fades out, only fading under reduced motion, and lands at once after a key', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true } })
+    const chip = page.locator('.mc-combobox-chip').first()
+    await stops(page, async () => {
+      await pick(page, 'd', 'Dosing')
+      await expectFadeOnly(chip)
+      await landed(page)
+      await page.getByRole('button', { name: 'Remove Dosing' }).click()
+      await expectFadeOnly(page.locator('.mc-combobox-chip[data-exiting]'))
+      await landed(page)
+    })
+    await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+    await box(page).pressSequentially('d')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await expectInstant(chip)
+  })
+})
+
+test('while matches load, the list says Searching by a spinner in place of the empty label', async ({
+  page,
+}) => {
+  await mount(page, { props: { loading: true } })
+  await box(page).pressSequentially('zz')
+  const row = page.locator('.mc-combobox-empty')
+  await expect(row).toHaveText('Searching')
+  await expect(row.locator('.mc-combobox-spin')).toBeVisible()
+  await expect(page.getByText('No matches')).toHaveCount(0)
+})
+
+test('a failed fetch is said under the input where the error goes, in an alert, its retry beside it the next Tab stop', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Field, {
+          children: [
+            h(ui.Label, { key: 'label' }, 'Topic'),
+            h(ui.Combobox<{ id: string }>, {
+              key: 'control',
+              items: [],
+              itemKey: (t) => t.id,
+              itemLabel: (t) => t.id,
+              loadError: 'The topics did not load.',
+              onRetry: () => calls.push(['retry']),
+            }),
+          ],
+        }),
+      ),
+    )
+  })
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('The topics did not load.')
+  const under = await page.evaluate(
+    () =>
+      document.querySelector('.mc-combobox-alert')!.getBoundingClientRect()
+        .top >=
+      document.querySelector('[role="combobox"]')!.getBoundingClientRect()
+        .bottom,
+  )
+  expect(under).toBe(true)
+  await box(page).focus()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  expect(await calls(page)).toEqual([['retry']])
+})
+
+test('each option sets the run matching the typed text at 600, accents and case aside, and keeps its name', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).pressSequentially('COLE')
+  const ecole = option(page, 'École cohorts')
+  await expect(ecole).toBeVisible()
+  const match = ecole.locator('.mc-combobox-match')
+  await expect(match).toHaveText('cole')
+  expect(await match.evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
+    '600',
+  )
+})

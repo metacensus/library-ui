@@ -365,7 +365,11 @@ test('one action row: the destructive action at the start, then the secondary on
           title: 'Wave 4',
           level: 2,
           children: h('p', null, 'Drafted.'),
-          destructiveAction: h(ui.Button, { variant: 'danger' }, 'Delete'),
+          destructiveAction: h(
+            ui.Button,
+            { variant: 'secondary', danger: true },
+            'Delete',
+          ),
           secondaryActions: h(ui.Button, { variant: 'secondary' }, 'Preview'),
           actionStatus: h(ui.StatusLine, { state: 'done', children: 'Saved' }),
           action: h(ui.Button, null, 'Publish'),

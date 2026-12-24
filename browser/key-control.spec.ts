@@ -236,9 +236,11 @@ for (const dir of ['ltr', 'rtl'] as const)
     expect(dir === 'ltr' ? at.right : at.left).toBeCloseTo(16, 1)
   })
 
-test('it sits above a CreateButton, and the toasts rise above it', async ({
+test('it sits above a docked CreateButton, and the toasts rise above it', async ({
   page,
 }) => {
+  // A CreateButton docks to the corner below 48rem.
+  await page.setViewportSize({ width: 375, height: 812 })
   await mount(page)
   const bottom = () =>
     page.evaluate(() => {
@@ -270,7 +272,13 @@ test('it sits above a CreateButton, and the toasts rise above it', async ({
         'main',
         null,
         h(ui.KeyControl, { state: 'ready' }),
-        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+        h(ui.PageHeader, {
+          title: 'Topics',
+          actions: h(ui.CreateButton, {
+            label: 'New topic',
+            onPress: () => {},
+          }),
+        }),
       ),
     )
   })
@@ -320,9 +328,10 @@ test("it sits above CiteThisPage's button, and hides while its panel is open", a
   await expect(trigger(page)).toBeVisible()
 })
 
-test('with a CreateButton and CiteThisPage on one page, it sits above both', async ({
+test('with a docked CreateButton and CiteThisPage on one page, it sits above both', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
   await page.evaluate((cite) => {
     const { ui, h, mount } = window.harness
     return mount(
@@ -331,7 +340,13 @@ test('with a CreateButton and CiteThisPage on one page, it sits above both', asy
         null,
         h(ui.KeyControl, { state: 'ready' }),
         h(ui.CiteThisPage, cite),
-        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+        h(ui.PageHeader, {
+          title: 'Topics',
+          actions: h(ui.CreateButton, {
+            label: 'New topic',
+            onPress: () => {},
+          }),
+        }),
       ),
     )
   }, cite)
