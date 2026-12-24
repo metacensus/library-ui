@@ -17,10 +17,8 @@ export function latestRecorded<T extends { recorded?: string }>(
   )
 }
 
-/** The newest `recorded` of the records whose `seal` is set, by
- *  `latestRecorded`'s rules, else null with none sealed. A run still being
- *  written has no seal, so every page of a topic shows the same complete run.
- *  The contract's Run satisfies it. */
+/** The record most recently `recorded` among those whose `seal` is neither
+ *  null nor undefined, by `latestRecorded`'s rules, else null. */
 export function latestSealed<T extends { recorded?: string; seal?: unknown }>(
   records: readonly T[],
 ): T | null {

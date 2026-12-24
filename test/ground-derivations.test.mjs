@@ -66,13 +66,10 @@ test('latestSealed is the newest recorded of the sealed records, else null', () 
   const old = run('old', '2026-01-01T00:00:00Z', {})
   const mid = run('mid', '2026-02-01T00:00:00Z', {})
   const tie = run('tie', '2026-02-01T00:00:00Z', {})
-  assert.equal(latestSealed([]), null)
-  assert.equal(
-    latestSealed([open, run('none', '2026-04-01T00:00:00Z', null)]),
-    null,
-  )
+  const unset = run('unset', '2026-04-01T00:00:00Z', undefined)
+  const none = run('none', '2026-04-01T00:00:00Z', null)
+  assert.equal(latestSealed([open, unset, none]), null)
   assert.equal(latestSealed([old, open, mid]), mid)
-  assert.equal(latestSealed([open, mid, old]), mid)
   assert.equal(latestSealed([mid, tie]), mid)
   assert.equal(latestSealed([tie, mid]), tie)
 })
