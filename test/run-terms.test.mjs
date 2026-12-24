@@ -1,0 +1,202 @@
+// How a run's terms read for a member, run against the built package.
+import assert from 'node:assert/strict'
+import console from 'node:console'
+import { test } from 'node:test'
+import { RUN_WORDS, runFieldName, runTerms } from '@metacensus/library-ui'
+
+const colour = {
+  name: 'colour',
+  entries: [
+    { id: 'red', label: 'Red' },
+    { id: 'crimson', label: 'Crimson' },
+  ],
+  retired: [
+    { oldId: 'scarlet', reason: 'duplicate', replacedBy: 'crimson' },
+    { oldId: 'maroon', reason: 'split', replacedBy: 'scarlet' },
+    { oldId: 'a', reason: 'duplicate', replacedBy: 'b' },
+    { oldId: 'b', reason: 'duplicate', replacedBy: 'a' },
+    { oldId: 'gone', reason: 'erroneous', replacedBy: '' },
+  ],
+}
+
+function reader(extra = {}) {
+  const gaps = []
+  const terms = runTerms({
+    vocabularies: [colour],
+    engineVersion: 'v1',
+    report: (g) => gaps.push(g),
+    ...extra,
+  })
+  return { terms, gaps }
+}
+
+const blank = {
+  kind: 'Unspecified',
+  text: '',
+  number: '',
+  flag: false,
+  missing: '',
+}
+const val = (o) => ({ ...blank, ...o })
+const term = (id, printed = '') =>
+  val({ kind: 'Term', term: { vocabulary: 'colour', id, printed } })
+const quantity = (q) =>
+  val({
+    kind: 'Quantity',
+    quantity: { asPrinted: '', scale: 'pct', value: '', ...q },
+  })
+
+test('a retired id reads as the live entry it became', () => {
+  const { terms, gaps } = reader()
+  assert.deepEqual(terms.entry('colour', 'scarlet'), {
+    text: 'Crimson',
+    id: 'crimson',
+    status: 'listed',
+    retired: { reason: 'duplicate', text: 'Duplicate of another entry' },
+  })
+  const two = terms.entry('colour', 'maroon')
+  assert.equal(two.text, 'Crimson')
+  assert.equal(two.status, 'listed')
+  assert.equal(two.retired.text, 'Split into narrower entries')
+  assert.deepEqual(gaps, [])
+})
+
+test('a retired cycle reads as retired and is reported once', () => {
+  const { terms, gaps } = reader()
+  const read = terms.entry('colour', 'a')
+  assert.equal(read.text, 'Retired term')
+  assert.equal(read.status, 'retired')
+  terms.entry('colour', 'a')
+  assert.deepEqual(gaps, [
+    { family: 'entry', word: 'a', vocabulary: 'colour', engineVersion: 'v1' },
+  ])
+})
+
+test('a retired id with no replacement reads as retired and is reported', () => {
+  const { terms, gaps } = reader()
+  assert.equal(terms.entry('colour', 'gone').text, 'Retired term')
+  assert.deepEqual(gaps, [
+    {
+      family: 'entry',
+      word: 'gone',
+      vocabulary: 'colour',
+      engineVersion: 'v1',
+    },
+  ])
+})
+
+test('an unknown id or vocabulary reads as unknown and is reported once', () => {
+  const { terms, gaps } = reader()
+  assert.equal(terms.entry('colour', 'violet').text, 'Unknown term')
+  assert.equal(terms.entry('shape', 'round').text, 'Unknown term')
+  terms.entry('colour', 'violet')
+  assert.equal(gaps.length, 2)
+  assert.equal(gaps[1].vocabulary, 'shape')
+})
+
+test('a pending request reads as its printed label and is no gap', () => {
+  const { terms, gaps } = reader()
+  assert.equal(terms.value(term('', 'rose')), 'rose')
+  assert.equal(terms.value(term('')), 'Not yet in the list')
+  assert.equal(terms.entry('colour', '').text, 'Not yet in the list')
+  assert.equal(terms.entry('colour', '').status, 'pending')
+  assert.deepEqual(gaps, [])
+})
+
+test('with the vocabularies not read, a term reads as printed and nothing is reported', () => {
+  const gaps = []
+  const terms = runTerms({ report: (g) => gaps.push(g) })
+  assert.equal(terms.value(term('red', 'rojo')), 'rojo')
+  assert.equal(terms.value(term('red')), 'Unknown term')
+  assert.equal(terms.entry('colour', 'red').status, 'unread')
+  assert.deepEqual(gaps, [])
+})
+
+test('each kind of Value reads as text, never as an id', () => {
+  const { terms } = reader()
+  assert.equal(terms.value(val({ kind: 'Text', text: 'hello' })), 'hello')
+  assert.equal(terms.value(val({ kind: 'Number', number: '12.50' })), '12.50')
+  assert.equal(terms.value(val({ kind: 'Flag', flag: true })), 'Yes')
+  assert.equal(terms.value(val({ kind: 'Flag', flag: false })), 'No')
+  assert.equal(terms.value(term('red', 'rojo')), 'Red')
+  assert.equal(terms.value(term('red', 'rojo'), { term: 'printed' }), 'rojo')
+  assert.equal(terms.value(term('red'), { term: 'printed' }), 'Red')
+  assert.equal(terms.value(term('scarlet')), 'Crimson')
+  assert.equal(
+    terms.value(val({ kind: 'Missing', missing: 'not_reported' })),
+    'Not reported',
+  )
+  assert.equal(terms.value(val({ kind: 'Missing' })), 'Not given')
+  assert.equal(terms.value(blank), '')
+})
+
+test('a quantity reads as printed, by its bounds, or by value, and never shows its scale', () => {
+  const { terms } = reader()
+  assert.equal(
+    terms.value(quantity({ asPrinted: '33.3%', value: '0.333' })),
+    '33.3%',
+  )
+  const lower = { asPrinted: '', value: '1.2' }
+  const upper = { asPrinted: '3.4%', value: '3.4' }
+  assert.equal(terms.value(quantity({ lower, upper })), '1.2–3.4%')
+  assert.equal(terms.value(quantity({ lower })), '≥ 1.2')
+  assert.equal(terms.value(quantity({ upper })), '≤ 3.4%')
+  assert.equal(terms.value(quantity({ value: '7' })), '7')
+  assert.ok(!terms.value(quantity({ value: '7' })).includes('pct'))
+})
+
+test('a field name drops its own entity prefix and reads underscores as spaces', () => {
+  const entity = { name: 'colour' }
+  assert.equal(
+    runFieldName(entity, { name: 'colour.shade_name' }),
+    'shade name',
+  )
+  assert.equal(runFieldName(entity, { name: 'shade_name' }), 'shade name')
+  assert.equal(runFieldName(entity, { name: 'other.shade' }), 'other.shade')
+})
+
+test('every fixed word reads as the table says; an unlisted one reads unknown and is reported', () => {
+  const { terms, gaps } = reader()
+  const readers = {
+    mode: (w) => terms.mode({ name: 'f', mode: w }),
+    reviewKind: terms.reviewKind,
+    retiredReason: terms.retiredReason,
+    tier: terms.tier,
+  }
+  for (const [family, { writtenFor, words }] of Object.entries(RUN_WORDS)) {
+    assert.notEqual(writtenFor, '', family)
+    for (const [word, text] of Object.entries(words))
+      assert.equal(readers[family](word), text, `${family} ${word}`)
+    assert.equal(readers[family]('nonesuch'), 'Unknown')
+  }
+  assert.deepEqual(
+    gaps.map((g) => g.family),
+    ['mode', 'reviewKind', 'retiredReason', 'tier'],
+  )
+  assert.ok(
+    gaps.every((g) => g.word === 'nonesuch' && g.engineVersion === 'v1'),
+  )
+  assert.equal(terms.tier(''), '')
+  assert.equal(
+    terms.mode({ name: 'f', mode: 'nonesuch', computed: {} }),
+    RUN_WORDS.mode.words.computed,
+  )
+  assert.equal(terms.mode({ name: 'f', mode: 'constructor' }), 'Unknown')
+})
+
+test('the default reporter warns once per family and word', () => {
+  const warns = []
+  const original = console.warn
+  console.warn = (m) => warns.push(m)
+  try {
+    const a = runTerms({})
+    const b = runTerms({})
+    a.reviewKind('zzz')
+    a.reviewKind('zzz')
+    b.reviewKind('zzz')
+    b.retiredReason('zzz')
+  } finally {
+    console.warn = original
+  }
+  assert.equal(warns.length, 2)
+})
