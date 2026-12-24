@@ -52,7 +52,8 @@ type Props = Omit<
   'page' | 'crop' | 'label' | 'className'
 > & {
   /** Scrolled to on load, when its page or mark changes, and when `jump` does:
-   *  at once on opening a document, else smoothly unless motion is stopped. */
+   *  at once on opening a document, else smoothly unless motion is stopped.
+   *  A mark is also scrolled whole into the window, on load too. */
   target?: PdfTarget
   jump?: number
   /** The page under the middle of the view. */
@@ -79,7 +80,7 @@ type Goal = {
 }
 
 /** A glide: the place it ends at, and once asked of the browser, its run. */
-type Glide = { place: Place; run?: Run }
+type Glide = { place: Place; mark?: string; run?: Run }
 
 /** The offset a smooth scroll was asked for, and how far off it the view
  *  was when asked and at its closest since. */
@@ -301,6 +302,7 @@ export function PdfReader({
   // A glide ends where it was going, which is the reader's place from then on.
   const landed = () => {
     place.current = glide.current!.place
+    uncover(box!, glide.current!.mark, true)
     glide.current = undefined
   }
 
@@ -311,6 +313,7 @@ export function PdfReader({
   useLayoutEffect(() => {
     if (!box || !scale || (gesture.current && !gesture.current.done)) return
     const page = goal && fetched[goal.page]
+    let arrived: string | undefined
     if (
       goal &&
       goal !== reached.current &&
@@ -319,8 +322,12 @@ export function PdfReader({
       reached.current = goal
       const end = aim(box, goal, scale, drawn ?? [], page)
       stop()
-      if (goal.glides && !stillNow()) glide.current = { place: end }
-      else place.current = end
+      if (goal.glides && !stillNow())
+        glide.current = { place: end, mark: goal.mark }
+      else {
+        place.current = end
+        arrived = goal.mark
+      }
     }
     if (gesture.current) {
       sheet.current!.style.transform = ''
@@ -328,6 +335,7 @@ export function PdfReader({
     }
     const stopped = place.current && restore(box, place.current, scale)
     place.current ??= placeOf(box, scale)
+    uncover(box, arrived, false)
     const glided = glide.current
     if (glided) {
       const to = spot(box, glided.place, scale)
@@ -722,6 +730,45 @@ function shown(element: Element, box: Element) {
     along(at.top, at.bottom, view.top, view.bottom) &&
     along(at.left, at.right, view.left, view.right)
   )
+}
+
+/** Scrolls each scroller holding `box`, and the window, vertically by the
+ *  least that shows mark `id` whole inside its scroll padding, while any of
+ *  `box` shows in the window. */
+function uncover(box: Element, id: string | undefined, smooth: boolean) {
+  // The ring bounds the mark and its focus ring.
+  const ring =
+    id && box.querySelector(`[data-mark="${CSS.escape(id)}"] > .mc-pdf-ring`)
+  if (!ring) return
+  const height = document.documentElement.clientHeight
+  const frame = box.getBoundingClientRect()
+  if (frame.bottom <= 0 || frame.top >= height) return
+  let { top, bottom } = ring.getBoundingClientRect()
+  for (let at = box.parentElement; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    const root = at === document.scrollingElement
+    if (!root && !/auto|scroll/.test(style.overflowY)) continue
+    const from = root ? 0 : at.getBoundingClientRect().top + at.clientTop
+    const to = root ? height : from + at.clientHeight
+    const low = from + (parseFloat(style.scrollPaddingTop) || 0)
+    const high = to - (parseFloat(style.scrollPaddingBottom) || 0)
+    const want =
+      top < low
+        ? top - low
+        : bottom > high
+          ? Math.min(bottom - high, top - low)
+          : 0
+    // Whole px, as a smooth scroll may land on one.
+    const whole = want > 0 ? Math.ceil(want) : Math.floor(want)
+    const by = Math.max(
+      -at.scrollTop,
+      Math.min(whole, at.scrollHeight - at.clientHeight - at.scrollTop),
+    )
+    if (!by) continue
+    at.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'instant' })
+    top -= by
+    bottom -= by
+  }
 }
 
 /** Where the view goes for `goal`: a mark's or a match's centre to the
