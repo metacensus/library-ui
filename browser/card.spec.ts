@@ -312,7 +312,9 @@ test('under 24rem of card the status follows the title, a meta line under it', a
 test('on a wide card the status sits at the head’s end, on the title’s baseline', async ({
   page,
 }) => {
-  for (const width of ['32rem', '48rem']) {
+  // Wide enough that the title keeps to one line in every face, as the
+  // baseline probe reads a text's box whole.
+  for (const width of ['40rem', '48rem']) {
     await mount(page, 'plain', { width })
     const [title, status] = await baselines(page, [
       '.mc-card-title',

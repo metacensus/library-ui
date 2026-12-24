@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { CompareField } from '@metacensus/library-ui'
 import { expectLeading } from './rules/leading'
+import { landed } from './rules/motion'
 
 const NOTE =
   'Severe toxicity was 46% in carriers against 22% in non-carriers. Table 1 gives the counts.'
@@ -249,6 +250,8 @@ for (const width of ['48rem', '30rem'])
     await mount(page, { value: { verdict: 'b' } }, width)
     await page.locator('summary').click()
     await expect(page.locator('details')).toHaveAttribute('open')
+    // Read once the fold's content has risen in.
+    await landed(page)
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       const { violations } = await new AxeBuilder({ page })
