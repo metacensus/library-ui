@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
 import { expectFloats } from './rules/floats'
+import { landed } from './rules/motion'
 
 /** Mounts a KeyControl, `props` over its own, between a link and two Buttons,
  *  one that signs and one that does not. */
@@ -375,6 +376,7 @@ test('it has no accessibility violations, closed and open, in each state, light 
       ).toEqual([])
       await trigger(page).hover()
       await expect(panel(page)).toBeVisible()
+      await landed(page)
       expect(
         (await new AxeBuilder({ page }).analyze()).violations,
         `${state} ${scheme} open`,

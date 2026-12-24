@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
+import { landed } from './rules/motion'
 
 /** Compile-only: IconButton takes no `size`. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -85,6 +86,7 @@ test('axe finds nothing with a tooltip shown, pressed and not, in light and dark
     }
     await toggle(page).focus()
     await expect(page.locator('.mc-tooltip')).toHaveText('Mark as checked')
+    await landed(page)
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.evaluate(() => {
