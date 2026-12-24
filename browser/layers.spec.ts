@@ -151,6 +151,42 @@ test('a preview on a trigger in a Dialog paints over the Dialog', async ({
   expect(await onTop(page.locator('.mc-preview'))).toBe(true)
 })
 
+test('a tab’s preview in a Dialog paints over the Dialog, and the tab’s name is its own', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Dialog,
+          { open: true, title: 'Layer', onClose: () => {} } as never,
+          h(ui.Tabs, {
+            label: 'Views',
+            panels: [
+              {
+                value: 'one',
+                label: 'One',
+                panel: 'First',
+                preview: 'Details',
+              },
+              { value: 'two', label: 'Two', panel: 'Second' },
+            ],
+          }),
+        ),
+      ),
+    )
+  })
+  const tab = page.getByRole('tab', { name: 'One' })
+  await expect(tab).toHaveAccessibleName('One')
+  await tab.focus()
+  await expect(page.locator('dialog .mc-preview')).toBeVisible()
+  expect(await onTop(page.locator('.mc-preview'))).toBe(true)
+  await expect(tab).toHaveAccessibleName('One')
+})
+
 test('Escape closes a popover in a Dialog and leaves the Dialog open, returning focus to its trigger', async ({
   page,
 }) => {

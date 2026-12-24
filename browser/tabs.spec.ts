@@ -6,6 +6,8 @@ import { Tabs } from '@metacensus/library-ui'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { drawn } from './rules/contrast.js'
 import { expectSaidInWords } from './rules/words'
+import { expectFloats } from './rules/floats'
+import { expectSurface, settled } from './rules/preview'
 
 // @ts-expect-error: a Tabs takes links or panels, never both.
 h(Tabs, { label: 'Both', links: [], panels: [] })
@@ -572,6 +574,181 @@ test.describe('panel mode', () => {
         return [s.outlineStyle, s.outlineWidth]
       })
       expect(ring, scheme).toEqual(['solid', '2px'])
+    }
+  })
+})
+
+test.describe('a tab’s preview', () => {
+  const about = (n: number) => `What view ${n} holds.`
+  /** Three panels: the first with a value line and progress, the second
+   *  previewing, the third plain; `first` previews the first as well. */
+  const previewed = (first = false) =>
+    views(3).map((v, i) => ({
+      ...v,
+      ...(i === 0 && { detail: '1 of 3 checked', progress: 0.4 }),
+      ...(((i === 0 && first) || i === 1) && { preview: about(i + 1) }),
+    }))
+  const preview = (page: Page) => page.locator('.mc-preview')
+
+  /** The milliseconds from `start` on the tab named `name` to a preview
+   *  appearing. */
+  const opensAfter = async (
+    page: Page,
+    name: string,
+    start: 'pointerenter' | 'focus',
+    act: () => Promise<unknown>,
+  ) => {
+    const watch = await page.evaluateHandle(
+      ({ name, start }) => {
+        let began: number | undefined
+        const tab = [...document.querySelectorAll('[role="tab"]')].find((t) =>
+          t.textContent?.startsWith(name),
+        )!
+        tab.addEventListener(start, () => (began ??= performance.now()))
+        const opened = new Promise<number>((resolve, reject) => {
+          const observer = new MutationObserver(() => {
+            if (!document.querySelector('.mc-preview')) return
+            observer.disconnect()
+            if (began === undefined) reject(new Error(`no ${start} on ${name}`))
+            else resolve(performance.now() - began)
+          })
+          observer.observe(document.body, { childList: true, subtree: true })
+        })
+        opened.catch(() => {})
+        return { opened }
+      },
+      { name, start },
+    )
+    await act()
+    return watch.evaluate(({ opened }) => opened)
+  }
+
+  test('a hover opens it after its delay, it describes the tab while open, and crossing onto it keeps it open', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed() })
+    await page.mouse.move(1, 1)
+    const shown = await opensAfter(page, 'View 2', 'pointerenter', () =>
+      tab(page, 'View 2').hover(),
+    )
+    expect(shown).toBeGreaterThanOrEqual(590)
+    await expect(preview(page)).toHaveText(about(2))
+    // React Aria ends the preview with a hidden Dismiss button.
+    await expect(tab(page, 'View 2')).toHaveAccessibleDescription(
+      `${about(2)} Dismiss`,
+    )
+    await preview(page).hover()
+    // Longer than the 200 ms React Aria waits before it closes.
+    await page.waitForTimeout(600)
+    await expect(preview(page)).toBeVisible()
+    await page.mouse.move(1, 1)
+    await expect(preview(page)).toBeHidden()
+    await expect(tab(page, 'View 2')).toHaveAccessibleDescription('')
+  })
+
+  test('keyboard focus opens it after its delay, after the value line and progress, and Escape closes it keeping focus and the choice', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { panels: previewed(true), defaultValue: 'view-1' })
+    await page.getByRole('link', { name: 'Before' }).focus()
+    const shown = await opensAfter(page, 'View 1', 'focus', () =>
+      page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'),
+    )
+    await expect(tab(page, 'View 1')).toBeFocused()
+    expect(shown).toBeGreaterThanOrEqual(590)
+    await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
+      `1 of 3 checked In progress, 40% ${about(1)} Dismiss`,
+    )
+    await page.keyboard.press('Escape')
+    await expect(preview(page)).toBeHidden()
+    await expect(tab(page, 'View 1')).toBeFocused()
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
+      '1 of 3 checked In progress, 40%',
+    )
+    expect(await calls(page)).toEqual([])
+  })
+
+  test('with it open, arrows, Home and End still move and choose, and it follows focus', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed(true) })
+    await tab(page, 'View 1').focus()
+    await expect(preview(page)).toHaveText(about(1))
+    for (const [key, name, shows] of [
+      ['ArrowRight', 'View 2', about(2)],
+      ['End', 'View 3', null],
+      ['Home', 'View 1', about(1)],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(tab(page, name), key).toBeFocused()
+      await expect(tab(page, name), key).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      if (shows) await expect(preview(page), key).toHaveText(shows)
+      else await expect(preview(page), key).toHaveCount(0)
+    }
+    expect(await calls(page)).toEqual([['view-2'], ['view-3'], ['view-1']])
+  })
+
+  test('with it open, the tab controls its own panel, which it labels, and carries no popup state', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed(true) })
+    await tab(page, 'View 1').focus()
+    await expect(preview(page)).toBeVisible()
+    const panel = page.getByRole('tabpanel', { name: 'View 1' })
+    await expect(panel).toBeVisible()
+    await expect(tab(page, 'View 1')).toHaveAttribute(
+      'aria-controls',
+      (await panel.getAttribute('id'))!,
+    )
+    for (const attribute of ['aria-expanded', 'aria-haspopup'])
+      await expect(page.locator(`[role="tab"][${attribute}]`)).toHaveCount(0)
+  })
+
+  test('a tab without one has the attributes it has in Tabs with none', async ({
+    page,
+  }) => {
+    const read = () =>
+      tab(page, 'View 3').evaluate((el) =>
+        el
+          .getAttributeNames()
+          .sort()
+          .map((n) => [
+            n,
+            /^(id|aria-controls)$/.test(n) || el.getAttribute(n),
+          ]),
+      )
+    await mount(page, {
+      panels: previewed().map((p) => ({ ...p, preview: undefined })),
+    })
+    const plain = await read()
+    await mount(page, { panels: previewed() })
+    expect(await read()).toEqual(plain)
+  })
+
+  test('axe passes with it open, on the Popover surface and the float tokens, in light and dark', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed() })
+    await page.mouse.move(1, 1)
+    await tab(page, 'View 2').hover()
+    await expectSurface(preview(page), true)
+    await settled(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expectFloats(preview(page), scheme)
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      const { violations } = await new AxeBuilder({ page })
+        .disableRules(['aria-dialog-name'])
+        .analyze()
+      expect(violations, scheme).toEqual([])
     }
   })
 })

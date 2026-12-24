@@ -4,8 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Tab,
   TabList,
@@ -17,6 +20,7 @@ import { SteadyText } from '../../ground/SteadyText.js'
 import type { NavLink } from '../chrome/Nav.js'
 import { TabLinks } from '../chrome/TabLinks.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { usePreview } from '../../containers/app/Preview.js'
 
 type Panel<V extends string> = {
   value: V
@@ -26,6 +30,9 @@ type Panel<V extends string> = {
   /** 0 to 1 filled, or true while running with no share; a value that is
    *  not a number shows as running. */
   progress?: number | true
+  /** Previews from the tab on hover or keyboard focus, as `Preview` does, and
+   *  describes it while open. */
+  preview?: string
 }
 
 type TabsProps<V extends string> = { label: string; className?: string } & (
@@ -123,6 +130,55 @@ function TabBody({
   )
 }
 
+type Typed = KeyboardEvent<Element> & { continuePropagation: () => void }
+
+/** A tab that previews `preview`. Its panel renders in the tab's children,
+ *  which React Aria draws for real, and its layer portals into `slot`, beside
+ *  the tablist, so the panel never joins the tab's name. The popup attributes
+ *  stay off the tab, whose `aria-controls` names its own panel. */
+function PreviewTab({
+  preview,
+  slot,
+  describedBy,
+  children,
+  ...tab
+}: ComponentProps<typeof Tab> & {
+  preview: string
+  slot: HTMLElement | null
+  describedBy: string | undefined
+  children: ReactNode
+}) {
+  const { trigger, describes, panel, layer } = usePreview(preview)
+  const { ref, onKeyDown, onKeyUp, ...on } = trigger
+  for (const popup of ['aria-haspopup', 'aria-expanded', 'aria-controls'])
+    delete on[popup as keyof typeof on]
+  // React carries the panel's keys up through its portal, and React Aria
+  // stops a tab's keys unless told on, which the tablist's arrows need.
+  const own = (handle?: (e: KeyboardEvent<Element>) => void) => (e: Typed) => {
+    e.continuePropagation()
+    if (e.target === e.currentTarget) handle?.(e)
+  }
+  // TabProps types no key handlers, but useTab hands a tab's to useKeyboard.
+  const keys = { onKeyDown: own(onKeyDown), onKeyUp: own(onKeyUp) }
+  return (
+    <>
+      <Tab
+        {...tab}
+        {...on}
+        ref={ref}
+        aria-describedby={
+          [describedBy, describes].filter(Boolean).join(' ') || undefined
+        }
+        {...keys}
+      >
+        {children}
+        {panel}
+      </Tab>
+      {slot && createPortal(layer, slot)}
+    </>
+  )
+}
+
 /** Views named under `label`. With `links`, a bar of links to other addresses,
  *  which renders whole on the server and needs no JS. With `panels`, a
  *  tablist over a framed panel that swaps in place, never changing the
@@ -148,6 +204,7 @@ export function Tabs<V extends string>({
   const [hovered, setHovered] = useState<V | null>(null)
   const [focused, setFocused] = useState<V | null>(null)
   const [spots, setSpots] = useState<{ left: number; top: number }[]>([])
+  const [slot, setSlot] = useState<HTMLSpanElement | null>(null)
   const check = checked ? { checked, onCheckedChange } : undefined
   const shape = panels?.map((p) => p.value).join('\n')
   const [own, setOwn] = useState(defaultValue ?? panels?.[0]?.value)
@@ -209,25 +266,38 @@ export function Tabs<V extends string>({
             const line = `${ids}-${i}-detail`
             const track = (set: typeof setHovered) => (on: boolean) =>
               set((was) => (on ? p.value : was === p.value ? null : was))
-            return (
-              <Tab
+            const props = {
+              id: p.value,
+              className: 'mc-tab',
+              'data-checkable': check && true,
+              onHoverChange: track(setHovered),
+              onFocusChange: track(setFocused),
+            }
+            const describedBy =
+              [p.detail && line, p.progress !== undefined && note]
+                .filter(Boolean)
+                .join(' ') || undefined
+            const body = (
+              <TabBody panel={p} detailId={line} describedBy={note} />
+            )
+            return p.preview ? (
+              <PreviewTab
                 key={p.value}
-                id={p.value}
-                className="mc-tab"
-                data-checkable={check && true}
-                aria-describedby={
-                  [p.detail && line, p.progress !== undefined && note]
-                    .filter(Boolean)
-                    .join(' ') || undefined
-                }
-                onHoverChange={track(setHovered)}
-                onFocusChange={track(setFocused)}
+                {...props}
+                preview={p.preview}
+                slot={slot}
+                describedBy={describedBy}
               >
-                <TabBody panel={p} detailId={line} describedBy={note} />
+                {body}
+              </PreviewTab>
+            ) : (
+              <Tab key={p.value} {...props} aria-describedby={describedBy}>
+                {body}
               </Tab>
             )
           })}
         </TabList>
+        {panels.some((p) => p.preview) && <span ref={setSlot} />}
         {check && (
           <div className="mc-tab-checks">
             {panels.map((p, i) => {
