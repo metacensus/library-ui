@@ -1009,7 +1009,42 @@ test.describe('a paper reaching past the window', () => {
       })
       await ref(page, 'three places').click()
       await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
+      expect(await page.evaluate(() => scrollX)).toBe(0)
     })
+
+  test('shows a place Next glides to whole in the window', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await show(page, {
+      width: '100%',
+      height: '80vh',
+      above: 'calc(100vh - 28rem)',
+      aside: true,
+    })
+    await ref(page, 'three places').click()
+    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
+    await steps(page).getByRole('button', { name: 'Next' }).click()
+    await expect(position(page)).toHaveText('Place 2 of 3')
+    await expect(mark(page, 'a2')).toBeInViewport({ ratio: 0.99 })
+    expect(await page.evaluate(() => scrollX)).toBe(0)
+  })
+
+  test('leaves the window where it is while the place already shows in it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    // Most of the frame is below the window, but the place near page 1's top
+    // is above the window's bottom.
+    await show(page, {
+      width: '100%',
+      height: '80vh',
+      above: 'calc(100vh - 36rem)',
+      aside: true,
+    })
+    await ref(page, 'three places').click()
+    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
+    await expect(position(page)).toHaveText('Place 1 of 3')
+    expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+  })
 
   test('leaves the window where it is while the paper is out of view', async ({
     page,

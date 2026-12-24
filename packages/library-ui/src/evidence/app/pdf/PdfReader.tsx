@@ -54,7 +54,8 @@ type Props = Omit<
   /** Scrolled to on load, when its page or mark changes, and when `jump` does:
    *  at once on opening a document, else smoothly unless motion is stopped.
    *  A mark the window cuts off is scrolled into it too, while the frame
-   *  shows there. */
+   *  shows there, a target the reader mounts with included, so a page that
+   *  opens on a passage shows it. */
   target?: PdfTarget
   jump?: number
   /** The page under the middle of the view. */
@@ -731,24 +732,34 @@ function shown(element: Element, box: Element) {
   )
 }
 
-/** Scrolls what holds `box`, by the least it takes, to show its mark `id`
- *  whole, while any of `box` shows in the window: the reader keeps a mark in
- *  its own view, which the window or a scrolling ancestor may still cut off,
- *  and never pulls into view a reader that is out of it. Firefox scrolls no
- *  `g` into view, so the mark's ring, which bounds it, is scrolled. */
+/** Scrolls what holds `box` down or up, by the least it takes, to show its
+ *  mark `id` whole, while any of `box` shows in the window: the reader keeps a
+ *  mark in its own view, which the window or a scrolling ancestor may still cut
+ *  off. A mark already shown, or a reader out of view, moves nothing, and
+ *  nothing scrolls sideways. The mark's ring bounds it, and is measured for it. */
 function uncover(box: Element, id: string | undefined, smooth: boolean) {
   const ring =
     id && box.querySelector(`[data-mark="${CSS.escape(id)}"] > .mc-pdf-ring`)
   if (!ring) return
-  const { top, bottom, left, right } = box.getBoundingClientRect()
-  const { clientWidth, clientHeight } = document.documentElement
-  if (bottom <= 0 || top >= clientHeight || right <= 0 || left >= clientWidth)
-    return
-  ring.scrollIntoView({
-    block: 'nearest',
-    inline: 'nearest',
-    behavior: smooth ? 'smooth' : 'instant',
-  })
+  const height = document.documentElement.clientHeight
+  const frame = box.getBoundingClientRect()
+  if (frame.bottom <= 0 || frame.top >= height) return
+  let { top, bottom } = ring.getBoundingClientRect()
+  for (let at = box.parentElement; at; at = at.parentElement) {
+    const root = at === document.scrollingElement
+    if (!root && !/auto|scroll/.test(getComputedStyle(at).overflowY)) continue
+    const view = root ? { top: 0, bottom: height } : at.getBoundingClientRect()
+    const by =
+      top < view.top
+        ? top - view.top
+        : bottom > view.bottom
+          ? Math.min(bottom - view.bottom, top - view.top)
+          : 0
+    if (!by) continue
+    at.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'instant' })
+    top -= by
+    bottom -= by
+  }
 }
 
 /** Where the view goes for `goal`: a mark's or a match's centre to the
