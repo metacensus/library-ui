@@ -127,9 +127,11 @@ async function show(
     typed = false,
     aside = false,
     selects = false,
+    above,
   } = {} as {
-    width?: number
-    height?: number
+    /** CSS px, or a CSS length. */
+    width?: number | string
+    height?: number | string
     of?: Evidence
     props?: object
     /** Renders into the mount before, keeping its state. */
@@ -141,10 +143,23 @@ async function show(
     aside?: boolean
     /** Logs `onSelect` to `window.selections`. */
     selects?: boolean
+    /** A CSS length of space above the layout. */
+    above?: string
   },
 ) {
   await page.evaluate(
-    ({ evidence, width, height, props, key, again, typed, aside, selects }) => {
+    ({
+      evidence,
+      width,
+      height,
+      props,
+      key,
+      again,
+      typed,
+      aside,
+      selects,
+      above,
+    }) => {
       const { pdf, ui, h, mount } = window.harness
       pdf.configurePdf({ assets: '/pdf-assets/' })
       document.body.style.background = 'var(--mc-ground)'
@@ -195,7 +210,7 @@ async function show(
       return mount(
         h(
           'main',
-          { key, style: { width, height } },
+          { key, style: { width, height, marginTop: above } },
           h(pdf.ReviewLayout, {
             evidence,
             label: 'The review',
@@ -230,6 +245,7 @@ async function show(
       typed,
       aside,
       selects,
+      above,
     },
   )
 }
@@ -972,6 +988,49 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(mark(page, 'a1')).toBeInViewport()
     await axe()
   })
+
+test.describe('a paper reaching past the window', () => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 1080],
+    [390, 844],
+  ] as const)
+    test(`shows the place opened whole in the window, at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      // The paper's frame starts just above the window's bottom, and the place
+      // is near page 1's top, where the frame cannot scroll it any higher.
+      await show(page, {
+        width: '100%',
+        height: '80vh',
+        above: 'calc(100vh - 28rem)',
+        aside: true,
+      })
+      await ref(page, 'three places').click()
+      await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99 })
+    })
+
+  test('leaves the window where it is while the paper is out of view', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await show(page, {
+      width: '100%',
+      height: '80vh',
+      above: '100vh',
+      aside: true,
+    })
+    await page.evaluate(() => scrollTo(0, 0))
+    await ref(page, 'three places').evaluate((el: HTMLElement) =>
+      el.focus({ preventScroll: true }),
+    )
+    await page.keyboard.press('Enter')
+    await expect(mark(page, 'a1')).toBeAttached()
+    await expect(position(page)).toHaveText('Place 1 of 3')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+})
 
 test.describe('in Review desk', () => {
   test.use({ baseURL })

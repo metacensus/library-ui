@@ -52,7 +52,9 @@ type Props = Omit<
   'page' | 'crop' | 'label' | 'className'
 > & {
   /** Scrolled to on load, when its page or mark changes, and when `jump` does:
-   *  at once on opening a document, else smoothly unless motion is stopped. */
+   *  at once on opening a document, else smoothly unless motion is stopped.
+   *  A mark the window cuts off is scrolled into it too, while the frame
+   *  shows there. */
   target?: PdfTarget
   jump?: number
   /** The page under the middle of the view. */
@@ -78,8 +80,9 @@ type Goal = {
   glides?: boolean
 }
 
-/** A glide: the place it ends at, and once asked of the browser, its run. */
-type Glide = { place: Place; run?: Run }
+/** A glide: the place it ends at, the mark there, and once asked of the
+ *  browser, its run. */
+type Glide = { place: Place; mark?: string; run?: Run }
 
 /** The offset a smooth scroll was asked for, and how far off it the view
  *  was when asked and at its closest since. */
@@ -301,6 +304,7 @@ export function PdfReader({
   // A glide ends where it was going, which is the reader's place from then on.
   const landed = () => {
     place.current = glide.current!.place
+    uncover(box!, glide.current!.mark, true)
     glide.current = undefined
   }
 
@@ -311,6 +315,7 @@ export function PdfReader({
   useLayoutEffect(() => {
     if (!box || !scale || (gesture.current && !gesture.current.done)) return
     const page = goal && fetched[goal.page]
+    let arrived: string | undefined
     if (
       goal &&
       goal !== reached.current &&
@@ -319,8 +324,9 @@ export function PdfReader({
       reached.current = goal
       const end = aim(box, goal, scale, drawn ?? [], page)
       stop()
-      if (goal.glides && !stillNow()) glide.current = { place: end }
-      else place.current = end
+      if (goal.glides && !stillNow())
+        glide.current = { place: end, mark: goal.mark }
+      else [place.current, arrived] = [end, goal.mark]
     }
     if (gesture.current) {
       sheet.current!.style.transform = ''
@@ -328,6 +334,7 @@ export function PdfReader({
     }
     const stopped = place.current && restore(box, place.current, scale)
     place.current ??= placeOf(box, scale)
+    uncover(box, arrived, false)
     const glided = glide.current
     if (glided) {
       const to = spot(box, glided.place, scale)
@@ -722,6 +729,26 @@ function shown(element: Element, box: Element) {
     along(at.top, at.bottom, view.top, view.bottom) &&
     along(at.left, at.right, view.left, view.right)
   )
+}
+
+/** Scrolls what holds `box`, by the least it takes, to show its mark `id`
+ *  whole, while any of `box` shows in the window: the reader keeps a mark in
+ *  its own view, which the window or a scrolling ancestor may still cut off,
+ *  and never pulls into view a reader that is out of it. Firefox scrolls no
+ *  `g` into view, so the mark's ring, which bounds it, is scrolled. */
+function uncover(box: Element, id: string | undefined, smooth: boolean) {
+  const ring =
+    id && box.querySelector(`[data-mark="${CSS.escape(id)}"] > .mc-pdf-ring`)
+  if (!ring) return
+  const { top, bottom, left, right } = box.getBoundingClientRect()
+  const { clientWidth, clientHeight } = document.documentElement
+  if (bottom <= 0 || top >= clientHeight || right <= 0 || left >= clientWidth)
+    return
+  ring.scrollIntoView({
+    block: 'nearest',
+    inline: 'nearest',
+    behavior: smooth ? 'smooth' : 'instant',
+  })
 }
 
 /** Where the view goes for `goal`: a mark's or a match's centre to the
