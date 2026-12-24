@@ -22,13 +22,14 @@ test('the form kit, a segment, a toggle pill and a Combobox option are each at l
         h(ui.Input, { 'aria-label': 'Name' }),
         h(ui.Select, { 'aria-label': 'Country' }, h('option', null, 'Japan')),
         h(ui.Textarea, { 'aria-label': 'Notes', rows: 1 }),
-        h(ui.SegmentedControl, {
+        h(ui.Choice, {
+          look: 'segments',
           label: 'Span',
           name: 'span',
           options,
           defaultValue: 'week',
         }),
-        h(ui.ToggleGroup, { label: 'Only show', options }),
+        h(ui.Choice, { look: 'pills', label: 'Only show', options }),
         h(ui.Combobox<{ id: string }>, {
           'aria-label': 'Topic',
           items: [{ id: 'Dosing' }, { id: 'Warfarin' }],
@@ -45,7 +46,7 @@ test('the form kit, a segment, a toggle pill and a Combobox option are each at l
   // Desktop WebKit draws a select natively, at its text's height alone.
   const kit =
     browserName === 'webkit' ? '.mc-control:not(select)' : '.mc-control'
-  for (const selector of [kit, '.mc-segment', '.mc-toggle']) {
+  for (const selector of [kit, '.mc-segment', '.mc-pill']) {
     const got = await heights(selector)
     expect(got.length, selector).toBeGreaterThan(0)
     for (const height of got)

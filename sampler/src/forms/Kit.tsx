@@ -2,13 +2,15 @@ import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   Checkbox,
+  Choice,
   Field,
   FieldError,
+  Form as FormKit,
+  FormActions,
   Input,
   Label,
-  RadioGroup,
-  CheckboxGroup,
   Select,
+  SubmitButton,
   Textarea,
 } from '@metacensus/library-ui'
 
@@ -68,6 +70,45 @@ export function Area() {
     <Field>
       <Label>Message</Label>
       <Textarea rows={3} />
+    </Field>
+  )
+}
+
+/** Grows as it fills, and counts against its limit at the hint's end. */
+export function Counted() {
+  return (
+    <Field description="What the reviewer should know first.">
+      <Label>Summary</Label>
+      <Textarea
+        rows={2}
+        maxLength={120}
+        defaultValue="The cohort is smaller than the abstract says."
+      />
+    </Field>
+  )
+}
+
+export function Optional() {
+  return (
+    <Field optional description="Shown beside your name.">
+      <Label>Affiliation</Label>
+      <Input />
+    </Field>
+  )
+}
+
+/** Checked as focus leaves, and again on each keystroke once invalid. */
+export function Checked() {
+  return (
+    <Field
+      description="The address we reply to."
+      messages={{
+        valueMissing: 'Enter an email address.',
+        typeMismatch: 'Enter an email address, such as ana@example.org.',
+      }}
+    >
+      <Label>Email address</Label>
+      <Input type="email" required />
     </Field>
   )
 }
@@ -135,12 +176,7 @@ export function DescribedCheck() {
 
 export function Uncontrolled() {
   return (
-    <RadioGroup
-      label="Uncontrolled"
-      name="u"
-      options={OPTIONS}
-      defaultValue="b"
-    />
+    <Choice label="Uncontrolled" name="u" options={OPTIONS} defaultValue="b" />
   )
 }
 
@@ -148,7 +184,7 @@ export function Controlled() {
   const [value, setValue] = useState('c')
   return (
     <div>
-      <RadioGroup
+      <Choice
         label="Controlled"
         name="c"
         options={OPTIONS}
@@ -162,9 +198,10 @@ export function Controlled() {
 
 export function Described() {
   return (
-    <RadioGroup
+    <Choice
       label="Described"
       name="d"
+      hint="Each says what it means where it needs to."
       options={[
         { value: 'a', label: 'Option A', description: 'The first choice.' },
         { value: 'b', label: 'Option B', description: 'The second choice.' },
@@ -177,7 +214,7 @@ export function Described() {
 
 export function DisabledGroup() {
   return (
-    <RadioGroup
+    <Choice
       label="Disabled"
       name="x"
       options={OPTIONS}
@@ -189,37 +226,80 @@ export function DisabledGroup() {
 
 export function InvalidGroup() {
   return (
-    <Field error="Choose one to go on.">
-      <RadioGroup label="Invalid" name="i" options={OPTIONS} />
-    </Field>
+    <Choice
+      label="Invalid"
+      name="i"
+      options={OPTIONS}
+      error="Choose one to go on."
+    />
   )
 }
 
-/** A whole form in `.mc-form`: its fields 1rem apart, each label 0.375rem
- *  over its own control, and its actions the last row. */
+const COUNTRIES = [
+  'Brazil',
+  'Denmark',
+  'France',
+  'Iceland',
+  'Kenya',
+  'Peru',
+  'Portugal',
+  'Senegal',
+  'Spain',
+  'Uruguay',
+  'Viet Nam',
+].map((name) => ({ value: name.toLowerCase(), label: name }))
+
+/** Eleven options: the first seven and the checked one, the rest a press away. */
+export function Long() {
+  return (
+    <Choice
+      multiple
+      label="Countries"
+      name="countries"
+      options={COUNTRIES}
+      defaultValue={['uruguay']}
+    />
+  )
+}
+
+/** A whole Form: its Fields a gap between apart, each label a gap within
+ *  over its own control, checked on leaving and on submit, and its actions
+ *  the last row, the submit answering in place. */
 export function Form() {
   return (
-    <form className="mc-form" onSubmit={(e) => e.preventDefault()}>
-      <Field>
+    <FormKit onSubmit={() => new Promise((done) => setTimeout(done, 900))}>
+      <Field messages={{ valueMissing: 'Enter your name.' }}>
         <Label>Name</Label>
-        <Input autoComplete="name" />
+        <Input autoComplete="name" required />
       </Field>
-      <Field description="We reply here.">
+      <Field
+        description="We reply here."
+        messages={{
+          valueMissing: 'Enter an email address.',
+          typeMismatch: 'Enter an email address, such as ana@example.org.',
+        }}
+      >
         <Label>Email address</Label>
-        <Input type="email" autoComplete="email" />
+        <Input type="email" autoComplete="email" required />
       </Field>
-      <Field>
+      <Field optional>
         <Label>Message</Label>
-        <Textarea rows={3} />
+        <Textarea rows={3} maxLength={400} />
       </Field>
       <Checkbox label="Send me a copy" />
-      <div className="mc-form-actions">
-        <Button type="submit">Send message</Button>
-        <Button variant="text" type="reset">
-          Clear
-        </Button>
-      </div>
-    </form>
+      <FormActions
+        action={
+          <SubmitButton pendingLabel="Sending message" doneLabel="Message sent">
+            Send message
+          </SubmitButton>
+        }
+        secondaryActions={
+          <Button variant="text" type="reset">
+            Clear
+          </Button>
+        }
+      />
+    </FormKit>
   )
 }
 
@@ -235,7 +315,8 @@ const BOXES = [
 
 export function UncontrolledBoxes() {
   return (
-    <CheckboxGroup
+    <Choice
+      multiple
       label="Uncontrolled"
       name="bu"
       options={BOXES}
@@ -248,7 +329,8 @@ export function ControlledBoxes() {
   const [value, setValue] = useState<string[]>(['a', 'c'])
   return (
     <div>
-      <CheckboxGroup
+      <Choice
+        multiple
         label="Controlled"
         name="bc"
         options={BOXES}
@@ -260,51 +342,30 @@ export function ControlledBoxes() {
   )
 }
 
-export function DescribedBoxes() {
+export function Counts() {
   return (
-    <CheckboxGroup
-      label="Described"
-      name="bd"
+    <Choice
+      multiple
+      label="Stage"
+      name="bn"
       options={[
-        { value: 'a', label: 'Option A', description: 'The first choice.' },
-        { value: 'b', label: 'Option B', description: 'The second choice.' },
-        { value: 'c', label: 'Option C' },
+        { value: 'scoping', label: 'Scoping', count: 2 },
+        { value: 'voting', label: 'Voting', count: 3 },
+        { value: 'published', label: 'Published', count: 40 },
       ]}
-      defaultValue={['a']}
-    />
-  )
-}
-
-export function DisabledBoxes() {
-  return (
-    <CheckboxGroup
-      label="Disabled"
-      name="bx"
-      options={BOXES}
-      defaultValue={['b']}
-      disabled
-    />
-  )
-}
-
-export function OneDisabledBox() {
-  return (
-    <CheckboxGroup
-      label="One disabled"
-      name="bo"
-      options={[
-        { value: 'a', label: 'Option A' },
-        { value: 'b', label: 'Option B', disabled: true },
-        { value: 'c', label: 'Option C' },
-      ]}
+      defaultValue={['voting']}
     />
   )
 }
 
 export function InvalidBoxes() {
   return (
-    <Field error="Choose at least one to go on.">
-      <CheckboxGroup label="Invalid" name="bi" options={BOXES} />
-    </Field>
+    <Choice
+      multiple
+      label="Invalid"
+      name="bi"
+      options={BOXES}
+      error="Choose at least one to go on."
+    />
   )
 }

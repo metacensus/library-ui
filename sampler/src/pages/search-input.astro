@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Filter, Named } from '../forms/Search.tsx'
+import { Filter, Named, Pending } from '../forms/Search.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['SearchInput']
@@ -11,7 +11,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label or aria-label; defaultValue, or value and onChange; clearLabel"
+  props="label or aria-label; defaultValue, or value and onChange; clearLabel; pending"
 >
   <Fragment slot="variants">
     <Example id="labelled" title="With a label">
@@ -19,6 +19,11 @@ export const rule =
     </Example>
     <Example id="named" title="With an aria-label">
       <Named client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="pending" title="Pending: the glyph turns to a spinner">
+      <Pending client:load />
     </Example>
   </Fragment>
 </CataloguePage>

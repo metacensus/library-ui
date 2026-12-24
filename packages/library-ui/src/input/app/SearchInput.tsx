@@ -6,8 +6,11 @@ import {
 } from 'react'
 import { cn } from '../../ground/cn.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
+import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
+import { Swap } from '../../motion/Swap.js'
 import { Field, Input, Label } from '../form.js'
 import { IconButton } from './IconButton.js'
+import { SearchIcon } from './SearchIcon.js'
 
 type Naming =
   | { label: ReactNode; 'aria-label'?: undefined }
@@ -23,17 +26,20 @@ type SearchInputProps = Naming &
     /** Called as the user types, and once with `''` when the input clears. */
     onChange?: (value: string) => void
     clearLabel?: string
+    /** Results are on their way: the search glyph turns to a spinner. */
+    pending?: boolean
   }
 
-/** A search input whose clear button, or Escape, empties it; controlled with
- *  `value`, else not. A `label` shows above it; without one, `aria-label`
- *  names it. */
+/** A search input, a search glyph at its start, whose clear button, or
+ *  Escape, empties it; controlled with `value`, else not. A `label` shows
+ *  above it; without one, `aria-label` names it. */
 export function SearchInput({
   label,
   value,
   defaultValue = '',
   onChange,
   clearLabel = 'Clear search',
+  pending = false,
   className,
   onKeyDown,
   ...props
@@ -62,6 +68,17 @@ export function SearchInput({
         </Label>
       )}
       <div className="mc-search-box">
+        <Swap
+          value={pending ? 'pending' : 'idle'}
+          effect="blur"
+          className="mc-search-glyph"
+        >
+          {pending ? (
+            <ProgressIcon className="mc-search-spin" />
+          ) : (
+            <SearchIcon />
+          )}
+        </Swap>
         <Input
           {...props}
           ref={input}

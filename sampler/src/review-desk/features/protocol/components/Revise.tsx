@@ -1,6 +1,6 @@
 import {
   Button,
-  CheckboxGroup,
+  Choice,
   Field,
   Input,
   Label,
@@ -117,28 +117,28 @@ export default function Revise({ current }: { current: Edition }) {
           <Label>Inclusion criteria, one to a line</Label>
           <Textarea rows={5} {...register('criteria')} />
         </Field>
-        <Field error={errors.fields?.message}>
-          <Controller
-            control={control}
-            name="fields"
-            render={({ field }) => (
-              <CheckboxGroup
-                label="Fields read from each paper"
-                name={field.name}
-                ref={field.ref}
-                options={(Object.keys(FIELDS) as ReadField[]).map((value) => ({
-                  value,
-                  label: FIELDS[value],
-                }))}
-                value={field.value}
-                onChange={(fields) => {
-                  field.onChange(fields)
-                  recheck('fields')
-                }}
-              />
-            )}
-          />
-        </Field>
+        <Controller
+          control={control}
+          name="fields"
+          render={({ field }) => (
+            <Choice
+              multiple
+              label="Fields read from each paper"
+              name={field.name}
+              ref={field.ref}
+              error={errors.fields?.message}
+              options={(Object.keys(FIELDS) as ReadField[]).map((value) => ({
+                value,
+                label: FIELDS[value],
+              }))}
+              value={field.value}
+              onChange={(fields) => {
+                field.onChange(fields)
+                recheck('fields')
+              }}
+            />
+          )}
+        />
         <div className="review-desk-revise-send">
           <Button type="submit" signs>
             Publish version {current.version + 1}

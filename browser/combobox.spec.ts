@@ -44,7 +44,8 @@ const mount = (
         itemLabel: (t) => t.title,
         itemDisabled: (t) => t.id === off,
         name: 'topic',
-        onChange: (key, item) => calls.push(['change', key, item?.title]),
+        onChange: (key: string | null, item?: { title: string }) =>
+          calls.push(['change', key, item?.title]),
         ...(bare && { 'aria-label': 'Topic' }),
         ...props,
       })

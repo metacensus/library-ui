@@ -84,8 +84,7 @@
   "pdf/pdfPageGeometry": "The desk stores quads, so it has no page fractions to convert.",
   "pdf/quadFromRect": "The PDF helpers for a consumer that builds its own reader or marks a passage; the desk takes them from the layouts.",
   "pdf/quadsFromFractions": "The desk stores quads, so it has no page fractions to convert.",
-  "Checkbox": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
-  "RadioGroup": "Not composed yet: the desk's choices are ToggleGroup, SegmentedControl and Select; no form asks a yes-or-no or a pick of one in a list.",
+  "Checkbox": "Not composed yet: the desk's choices are Choice and Select; no form asks a single yes-or-no.",
   "Legend": "Not composed yet: the desk's one chart, the forest plot, draws its key in its own words.",
   "Excerpt": "Not composed yet: Audit reads each claim's places through AuditLayout, and the desk composes no Excerpt of its own.",
   "DisplayControls": "A round button fixed to the corner of a page, rendered once from a layout; the desk's Settings puts DisplayChoices in a Card.",
@@ -98,5 +97,9 @@
   "useStill": "Whether animations are stopped, for the elements that play them; the desk plays none.",
   "useTheme": "Reads and sets the theme; the desk takes its theme from DisplayChoices.",
   "StickyBar": "Not composed yet: no desk screen is a long form with steps at its top or actions at its foot.",
-  "Tooltip": "Not composed yet: no desk control is an icon alone that needs a name on hover."
+  "Tooltip": "Not composed yet: no desk control is an icon alone that needs a name on hover.",
+  "Form": "Not composed yet: the desk's forms submit through react-hook-form's handleSubmit on a plain form.",
+  "SubmitButton": "Not composed yet: it reads a Form's state, and the desk's forms are not Forms yet.",
+  "Fieldset": "Not composed yet: no desk form is long enough to group its Fields into regions.",
+  "Disclosure": "Not composed yet: no desk form has options a reader opens on request."
 }

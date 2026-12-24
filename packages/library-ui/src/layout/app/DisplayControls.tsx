@@ -2,7 +2,7 @@ import { cn } from '../../ground/cn.js'
 import { useStill, useTheme, type Theme } from '../../ground/app/display.js'
 import { SlidersIcon } from '../../glyphs/icons/SlidersIcon.js'
 import { Checkbox } from '../../input/form.js'
-import { RadioGroup } from '../../input/RadioGroup.js'
+import { Choice } from '../../input/Choice.js'
 import { Float } from '../../containers/app/Float.js'
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -18,7 +18,7 @@ export function DisplayChoices({ className }: { className?: string }) {
   const { still, setStill } = useStill()
   return (
     <div className={cn('mc-display-choices', className)}>
-      <RadioGroup
+      <Choice
         label="Theme"
         options={THEME_OPTIONS}
         value={theme}

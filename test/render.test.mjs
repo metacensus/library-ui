@@ -318,7 +318,7 @@ const STATIC = {
     text: ['Apples'],
   },
   Checkbox: { props: { label: 'Agree' }, text: ['Agree'] },
-  RadioGroup: {
+  Choice: {
     props: {
       label: 'Size',
       name: 'size',
@@ -329,41 +329,34 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
-  CheckboxGroup: {
-    props: {
-      label: 'Sizes',
-      name: 'sizes',
-      options: [
-        { value: 's', label: 'Small' },
-        { value: 'l', label: 'Large' },
-      ],
-    },
-    text: ['Sizes', 'Small', 'Large'],
+  Fieldset: {
+    props: { legend: 'Contact', hint: 'How we reach you', children: 'Body' },
+    text: ['Contact', 'How we reach you', 'Body'],
   },
-  ChoiceCards: {
+  Form: {
+    props: { onSubmit: () => {}, children: h(ui.Label, null, 'Name') },
+    text: ['Name'],
+  },
+  FormActions: {
+    props: { action: h(ui.Button, { type: 'submit' }, 'Send') },
+    text: ['Send'],
+  },
+  SubmitButton: {
     props: {
-      label: 'Verdict',
-      options: [
-        { value: 'yes', label: 'Supports', description: 'Says what it says.' },
-        { value: 'no', label: 'Contradicts', description: 'Says no.' },
-      ],
+      pendingLabel: 'Sending',
+      doneLabel: 'Sent',
+      children: 'Send',
     },
-    text: ['Verdict', 'Supports', 'Says what it says.', 'Contradicts'],
+    text: ['Send'],
+  },
+  Disclosure: {
+    props: { label: 'More options', defaultOpen: true, children: 'Inside' },
+    text: ['More options', 'Inside'],
   },
   TabLinks: {
     props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
     text: ['Link'],
     label: ['Pages'],
-  },
-  SegmentedControl: {
-    props: {
-      label: 'Span',
-      options: [
-        { value: 'day', label: 'Day' },
-        { value: 'week', label: 'Week' },
-      ],
-    },
-    text: ['Span', 'Day', 'Week'],
   },
   ChoiceGroup: {
     props: {
@@ -776,7 +769,7 @@ test('the tools render on the server', () => {
       h(ui.Textarea),
       h(ui.Select, null, h('option', null, 'One')),
       h(ui.Checkbox, { label: 'Agree' }),
-      h(ui.RadioGroup, {
+      h(ui.Choice, {
         label: 'Pick',
         name: 'pick',
         options: [{ value: 'a', label: 'A' }],
@@ -785,7 +778,7 @@ test('the tools render on the server', () => {
       h(ui.Notice, { title: 'Heads up' }, 'Body'),
       h(ui.Chip, { family: 'blue' }, 'Chip'),
       h(ui.Button, { variant: 'secondary' }, 'Save'),
-      h(ui.Button, { variant: 'danger' }, 'Delete'),
+      h(ui.Button, { danger: true }, 'Delete'),
       h(ui.Button, { variant: 'inverse' }, 'Join'),
       h(ui.DisplayControls),
     ),
@@ -795,7 +788,7 @@ test('the tools render on the server', () => {
     'mc-control',
     'mc-choice',
     'mc-choice-input',
-    'mc-radio-group',
+    'mc-choice-list',
     'mc-notice',
     'mc-chip-blue',
     'mc-button-secondary',
@@ -1651,7 +1644,7 @@ test('a CommentThread renders its subject as a heading and its comments in time 
   assert.match(
     open,
     new RegExp(
-      `<label id="${box}-label" class="mc-label" for="${box}">Your reply</label>`,
+      `<label id="${box}-label" class="mc-label mc-type-label" for="${box}">Your reply</label>`,
     ),
   )
   assert.match(text(open), /You reply as A\. Example/)
@@ -1826,7 +1819,7 @@ test('a Field puts its description between the label and the control, and before
   assert.match(
     html,
     new RegExp(
-      `</label><p id="${id}-description" class="mc-field-description">Hint</p><input`,
+      `</label><div class="mc-field-hint"><p id="${id}-description" class="mc-field-description mc-type-caption">Hint</p></div><input`,
     ),
   )
   assert.ok(html.includes(`aria-describedby="${id}-description"`))
@@ -1856,18 +1849,19 @@ test('a Choice group in a Field is described by the Field description', () => {
     { value: 'a', label: 'A' },
     { value: 'b', label: 'B' },
   ]
-  for (const group of [
-    ui.RadioGroup,
-    ui.CheckboxGroup,
-    ui.SegmentedControl,
-    ui.ToggleGroup,
+  for (const look of [
+    { look: 'list' },
+    { look: 'list', multiple: true },
+    { look: 'segments' },
+    { look: 'cards' },
+    { look: 'pills' },
   ]) {
     const html = renderToString(
       h(
         ui.Field,
         { description: 'Hint' },
         h(ui.Label, null, 'N'),
-        h(group, { label: 'L', options, name: 'n' }),
+        h(ui.Choice, { label: 'L', options, name: 'n', ...look }),
       ),
     )
     const id = /<p id="([^"]+)-description"/.exec(html)?.[1]
@@ -1879,57 +1873,54 @@ test('a Choice group in a Field is described by the Field description', () => {
   }
 })
 
-test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {
-  const html = renderToString(
-    h(ui.SegmentedControl, {
-      label: 'Span',
-      name: 'span',
-      options: [
-        { value: 'day', label: 'Day' },
-        { value: 'week', label: 'Week' },
-      ],
-      defaultValue: 'week',
-    }),
-  )
-  assert.match(
-    html,
-    /^<fieldset class="mc-segmented"><legend class="mc-label">Span<\/legend>/,
-  )
-  const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
-  for (const attribute of ['type="radio"', 'name="span"', 'value="week"'])
-    assert.ok(checked.includes(attribute), attribute)
-  assert.doesNotMatch(html, /<script|title=/)
+test('each Choice look renders a fieldset of native inputs under its label, checked from defaultValue, with no script', () => {
+  const options = [
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week', count: 3 },
+  ]
+  for (const [look, type, defaultValue] of [
+    ['list', 'radio', 'week'],
+    ['segments', 'radio', 'week'],
+    ['cards', 'radio', 'week'],
+    ['pills', 'checkbox', ['week']],
+  ]) {
+    const html = renderToString(
+      h(ui.Choice, {
+        look,
+        label: 'Span',
+        name: 'span',
+        options: options.map((o) => ({ ...o, description: `${o.label}.` })),
+        defaultValue,
+      }),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `^<fieldset class="mc-choice-group mc-choice-${look}"><legend class="mc-label mc-type-label">Span</legend>`,
+      ),
+      look,
+    )
+    const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [`type="${type}"`, 'name="span"', 'value="week"'])
+      assert.ok(checked.includes(attribute), `${look} ${attribute}`)
+    assert.match(html, /<span class="mc-choice-count mc-numeric">3<\/span>/)
+    assert.doesNotMatch(html, /<script|title=|aria-pressed/, look)
+  }
 })
 
-test('a ToggleGroup renders a fieldset of pill buttons under its label, pressed from defaultValue, each pressed one carried by name', () => {
+test('a long Choice list shows its first seven and each checked option, and says how many more', () => {
+  const options = Array.from({ length: 10 }, (_, i) => ({
+    value: `v${i}`,
+    label: `Option ${i}`,
+  }))
   const html = renderToString(
-    h(ui.ToggleGroup, {
-      label: 'Only show',
-      name: 'only',
-      options: [
-        { value: 'mine', label: 'Mine' },
-        { value: 'flagged', label: 'Flagged' },
-        { value: 'late', label: 'Late' },
-      ],
-      defaultValue: ['mine', 'late'],
-    }),
+    h(ui.Choice, { label: 'L', options, multiple: true, defaultValue: ['v9'] }),
   )
-  assert.match(
-    html,
-    /^<fieldset class="mc-toggles"><legend class="mc-label">Only show<\/legend>/,
-  )
-  assert.equal(html.match(/aria-pressed="true"/g)?.length, 2)
-  assert.equal(html.match(/aria-pressed="false"/g)?.length, 1)
-  assert.deepEqual(
-    [...html.matchAll(/<input type="hidden" name="only" value="(\w+)"/g)].map(
-      (m) => m[1],
-    ),
-    ['mine', 'late'],
-  )
-  assert.match(html, /<svg[^>]*aria-hidden="true"/)
+  assert.equal(html.match(/<label class="mc-choice" hidden="">/g)?.length, 2)
+  assert.match(html, /Show 2 more/)
 })
 
-test("no react-aria-components import is reachable from SegmentedControl's module", () => {
+test("no react-aria-components import is reachable from Choice's module", () => {
   const dist = dirname(
     createRequire(import.meta.url).resolve('@metacensus/library-ui'),
   )
@@ -1946,7 +1937,7 @@ test("no react-aria-components import is reachable from SegmentedControl's modul
       else bare.add(specifier)
     }
   }
-  walk(join(dist, 'input/SegmentedControl.js'))
+  walk(join(dist, 'input/Choice.js'))
   assert.ok(seen.size > 1)
   assert.deepEqual(
     [...bare].filter((s) => s.startsWith('react-aria')),
@@ -2033,7 +2024,7 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   const button = render()
   const tag = opens(button, 'button', [
     'type="button"',
-    'class="mc-button mc-button-secondary mc-icon-button"',
+    'class="mc-button mc-button-secondary mc-button-icon-start mc-icon-button"',
     'aria-label="Check"',
   ])
   assert.doesNotMatch(tag, /aria-pressed/)
@@ -2041,7 +2032,7 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   assert.doesNotMatch(button, /role="tooltip"|<script/)
   const link = opens(render({ href: '/check', variant: 'text' }), 'a', [
     'href="/check"',
-    'class="mc-button mc-button-text mc-icon-button"',
+    'class="mc-button mc-button-text mc-button-icon-start mc-icon-button"',
     'aria-label="Check"',
   ])
   assert.doesNotMatch(link, /aria-pressed/)
@@ -2859,6 +2850,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   const exit = 'calc(var(--mc-duration-exit) * var(--mc-pace))'
   const enter = 'calc(var(--mc-duration-enter) * var(--mc-pace))'
   assert.deepEqual(timed, [
+    'mc-turn 1s linear infinite',
     'mc-spin 1s linear infinite',
     'mc-pulse 1.5s ease-in-out infinite',
     `clip-path ${exit} var(--mc-ease-out), opacity ${exit} var(--mc-ease-out), visibility 0s linear ${exit}`,
@@ -2933,13 +2925,12 @@ test('a primary Button fills Purple and a danger Button Garnet, in light', () =>
       'div',
       null,
       h(ui.Button, null, 'P'),
-      h(ui.Button, { variant: 'danger' }, 'D'),
+      h(ui.Button, { danger: true }, 'D'),
     ),
   )
-  assert.ok(html.includes('mc-button-primary'))
-  assert.ok(html.includes('mc-button-danger'))
+  assert.ok(html.includes('mc-button-primary mc-button-danger'))
   assert.equal(background('primary'), '#3B0E75')
-  assert.equal(background('danger'), '#91042A')
+  assert.equal(background('primary\\.mc-button-danger'), '#91042A')
 })
 
 test('theme.css builds bg-mc-card under Tailwind 4, with and without a modifier', async () => {
@@ -3115,12 +3106,17 @@ test('the deprecated --mc-mark-halo stays defined, as a token and a Tailwind col
 })
 
 test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers, in light and dark', () => {
-  for (const variant of ['primary', 'danger']) {
-    const rule = new RegExp(`\\.mc-button-${variant} \\{([^}]*)\\}`).exec(
-      styles,
-    )[1]
-    assert.equal(/color:\s*([^;]+);/.exec(rule)[1], 'var(--mc-ink-on-fill)')
-  }
+  const rule = (selector) =>
+    new RegExp(`${selector} \\{([^}]*)\\}`).exec(styles)[1]
+  assert.equal(
+    /color:\s*([^;]+);/.exec(rule('\\.mc-button-primary'))[1],
+    'var(--mc-ink-on-fill)',
+  )
+  // The danger solid keeps the primary's ink.
+  assert.doesNotMatch(
+    rule('\\.mc-button-primary\\.mc-button-danger'),
+    /(^|[^-])color:/,
+  )
   for (const dark of [false, true]) {
     const ink = resolve('var(--mc-ink-on-fill)', dark)
     for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check']) {
@@ -3310,7 +3306,7 @@ test("a SearchInput's clear button draws in --mc-ink-secondary, 3:1 on --mc-card
 
 test('a described radio is named by its label and described by its description, in the secondary ink', () => {
   const html = renderToString(
-    h(ui.RadioGroup, {
+    h(ui.Choice, {
       label: 'Pick',
       name: 'pick',
       options: [
@@ -3346,7 +3342,8 @@ test('a described radio is named by its label and described by its description, 
 
 test('ChoiceCards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
   const html = renderToString(
-    h(ui.ChoiceCards, {
+    h(ui.Choice, {
+      look: 'cards',
       label: 'Verdict',
       name: 'verdict',
       defaultValue: 'no',
@@ -3364,7 +3361,7 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   )
   assert.match(
     html,
-    /^<fieldset class="mc-choice-cards" aria-describedby="status"><legend class="mc-label">Verdict<\/legend>/,
+    /^<fieldset class="mc-choice-group mc-choice-cards" aria-describedby="status"><legend class="mc-label mc-type-label">Verdict<\/legend>/,
   )
   const cards = html.match(/<label class="mc-choice-card [^"]*">/g)
   assert.deepEqual(cards, [
@@ -3397,7 +3394,8 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
 
 test('ChoiceCards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
   const html = renderToString(
-    h(ui.ChoiceCards, {
+    h(ui.Choice, {
+      look: 'cards',
       label: 'Verdict',
       name: 'verdict',
       multiple: true,
@@ -3512,16 +3510,19 @@ test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, out
   assert.match(label, /color:\s*var\(--mc-choice-card-ink\)/)
 })
 
-test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
-  const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
-  assert.equal(
-    /border-color:\s*([^;]+);/.exec(rule)[1],
-    'var(--mc-line-accent)',
-  )
+test('the segments thumb fills with --mc-fill-solid, 3:1 on --mc-card, and the label over it reads the on-fill ink, 4.5:1, in light and dark', () => {
+  const thumb = /\.mc-segments-thumb \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(/background:\s*([^;]+);/.exec(thumb)[1], 'var(--mc-fill-solid)')
+  const label = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(/color:\s*([^;]+);/.exec(label)[1], 'var(--mc-ink-on-fill)')
   for (const dark of [false, true]) {
-    const line = resolve('var(--mc-line-accent)', dark)
-    const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+    const fill = resolve('var(--mc-fill-solid)', dark)
+    const mode = dark ? 'dark' : 'light'
+    assert.ok(contrast(fill, resolve('var(--mc-card)', dark)) >= 3, mode)
+    assert.ok(
+      contrast(resolve('var(--mc-ink-on-fill)', dark), fill) >= 4.5,
+      mode,
+    )
   }
 })
 
@@ -3965,7 +3966,7 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
       'form',
       null,
       h(ui.Checkbox, { label: 'Agree' }),
-      h(ui.RadioGroup, {
+      h(ui.Choice, {
         label: 'Pick',
         name: 'pick',
         options: [
@@ -3998,7 +3999,7 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   assert.ok(css.includes('var(--mc-shadow-float)'))
 })
 
-test('styles.css casts no shadow but --mc-shadow-float, in the air --mc-shadow-lift, and on a held table column --mc-shadow-raised, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-shadow-float, --mc-shadow-raised on a docked button and a held table column and, in the air, --mc-shadow-lift, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
@@ -4007,8 +4008,8 @@ test('styles.css casts no shadow but --mc-shadow-float, in the air --mc-shadow-l
   for (const value of shadows) {
     assert.ok(
       value === 'var(--mc-shadow-float)' ||
-        value === 'var(--mc-shadow-lift)' ||
         value === 'var(--mc-shadow-raised)' ||
+        value === 'var(--mc-shadow-lift)' ||
         value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),

@@ -46,14 +46,19 @@ export {
   Checkbox,
   Field,
   FieldError,
+  Fieldset,
+  Form,
+  FormActions,
   Input,
   Label,
   Select,
+  SubmitButton,
   Textarea,
+  type ValidityMessages,
 } from './input/form.js'
-export { ChoiceCards } from './input/ChoiceCards.js'
-export { RadioGroup } from './input/RadioGroup.js'
-export { CheckboxGroup } from './input/CheckboxGroup.js'
+export { Choice } from './input/Choice.js'
+export { type ChoiceOption } from './input/ChoiceGroup.js'
+export { Disclosure } from './input/Disclosure.js'
 export { Notice } from './status/Notice.js'
 export { Stepper } from './status/Stepper.js'
 export { Meter } from './status/Meter.js'
@@ -123,8 +128,6 @@ export {
   type Shape,
 } from './charts/marks.js'
 export { ChartFrame, ChartMark } from './charts/app/ChartFrame.js'
-export { SegmentedControl } from './input/SegmentedControl.js'
-export { ToggleGroup } from './input/app/ToggleGroup.js'
 export { Tooltip } from './input/app/Tooltip.js'
 export { Menu } from './containers/app/Menu.js'
 export { Popover } from './containers/app/Popover.js'

@@ -120,7 +120,11 @@ test.describe('when the server answers at once', () => {
   test('a contributor’s topic is a link to it', async ({ page }) => {
     await page.goto('/app/#/people')
     const work = page.getByRole('list', { name: 'Bram Sample’s work' })
-    await work.getByRole('link', { name: /^Topic: Genotype-guided/ }).click()
+    // Pressed inside its words: the link's first box is its 1px hidden kind,
+    // which sits on the line above them.
+    await work
+      .getByRole('link', { name: /^Topic: Genotype-guided/ })
+      .click({ position: { x: 8, y: 8 } })
     await expect(screen(page, 'summary')).toBeVisible()
     await expect(page).toHaveURL(/#\/topics\/t-1$/)
   })
@@ -192,7 +196,7 @@ test.describe('when the server answers at once', () => {
     const emailField = await control('Email')
     const between = emailLabel.y - (nameField.y + nameField.height)
     const within = emailField.y - (emailLabel.y + emailLabel.height)
-    expect(between, 'Fields sit 1rem apart').toBeCloseTo(16, 0)
+    expect(between, 'Fields sit a gap between apart').toBeCloseTo(24, 0)
     expect(within).toBeLessThan(between)
   })
 
@@ -343,15 +347,15 @@ test.describe('when the server answers at once', () => {
     await page.goto('/app/#/settings')
     const save = page.getByRole('button', { name: 'Save notifications' })
     await expect(save).toBeDisabled()
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await expect(save).toBeEnabled()
     await settled(page)
     await failNext(page)
     await save.click()
     await expect(page.getByRole('alert')).toContainText(/\S/)
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Disagreements'])
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Disagreements',
+    ])
     await expect(save).toBeEnabled()
   })
 
@@ -388,9 +392,10 @@ test.describe('when the server answers at once', () => {
     await expect(
       page.getByRole('heading', { name: 'Notifications' }),
     ).toBeVisible()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads', 'Disagreements'])
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Threads',
+      'Disagreements',
+    ])
     await settled(page)
     await expectAccessible(page)
   })
@@ -399,20 +404,21 @@ test.describe('when the server answers at once', () => {
     page,
   }) => {
     await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await page.reload()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads', 'Disagreements'])
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Threads',
+      'Disagreements',
+    ])
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
     ).toBeVisible()
     await page.reload()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Disagreements'])
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Disagreements',
+    ])
   })
 
   test('a kind of notification the setting leaves out is not toasted when it happens, and the others still are', async ({
@@ -420,7 +426,7 @@ test.describe('when the server answers at once', () => {
   }) => {
     const toasts = page.getByRole('region', { name: 'Notifications' })
     await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
+    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
     await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),
@@ -479,10 +485,10 @@ test.describe('when the server answers at once', () => {
   }) => {
     await storeNotify(page, ['votes', 'threads', 'stages'])
     await page.goto('/app/#/settings')
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads'])
-    await tellMe(page).getByRole('button', { name: 'Disagreements' }).click()
+    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
+      'Threads',
+    ])
+    await tellMe(page).locator('.mc-pill', { hasText: 'Disagreements' }).click()
     await page.getByRole('button', { name: 'Save notifications' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved' }),

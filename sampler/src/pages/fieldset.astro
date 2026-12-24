@@ -1,0 +1,17 @@
+---
+import Example from '../components/Example.astro'
+import { Regions } from '../forms/Pattern.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Fieldset']
+export const rule =
+  'Fieldset draws a group of a form’s Fields as one region under a legend; a single choice among options is a Choice, which is its own fieldset.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="legend, hint; a <fieldset>'s other attributes">
+  <Fragment slot="variants">
+    <Example id="regions" title="Two regions, one holding a nested group drawn only as its legend">
+      <Regions client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

@@ -1,7 +1,7 @@
 import {
   Button,
   Chip,
-  ChoiceCards,
+  Choice as ChoiceControl,
   EmptyState,
   Meter,
   Notice,
@@ -78,7 +78,8 @@ export default function Votes() {
           {STAGES[stage].label.toLowerCase()}.
         </Notice>
       )}
-      <ChoiceCards
+      <ChoiceControl
+        look="cards"
         label={`The motion: ${motion}`}
         options={CHOICES}
         value={(chosen?.topic === topic ? chosen.choice : mine) ?? null}

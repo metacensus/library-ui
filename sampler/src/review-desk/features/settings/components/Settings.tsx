@@ -1,10 +1,10 @@
 import {
   Button,
   Card,
+  Choice,
   DisplayChoices,
   PageHeader,
   StatusLine,
-  ToggleGroup,
 } from '@metacensus/library-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -57,7 +57,8 @@ export default function Settings() {
         }
         actionStatus={<StatusLine state={status}>{words}</StatusLine>}
       >
-        <ToggleGroup
+        <Choice
+          look="pills"
           label="Tell me about"
           options={OPTIONS}
           value={pressed}

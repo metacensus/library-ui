@@ -5,6 +5,7 @@ import {
   Dialog,
   Field,
   FieldError,
+  FormActions,
   Input,
   Label,
   Select,
@@ -155,11 +156,14 @@ export default function InviteDialog({
         {write.error && (
           <FieldError role="alert">{write.error.message}</FieldError>
         )}
-        <div className="mc-form-actions review-desk-form-actions">
-          <Button type="submit" disabled={write.isPending}>
-            {write.isPending ? 'Sending invite' : 'Send invite'}
-          </Button>
-        </div>
+        <FormActions
+          className="review-desk-form-actions"
+          action={
+            <Button type="submit" disabled={write.isPending}>
+              {write.isPending ? 'Sending invite' : 'Send invite'}
+            </Button>
+          }
+        />
       </form>
     </Dialog>
   )

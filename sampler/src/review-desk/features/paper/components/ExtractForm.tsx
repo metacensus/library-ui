@@ -2,6 +2,7 @@ import {
   Button,
   ErrorState,
   Field,
+  FormActions,
   Input,
   Label,
   Select,
@@ -153,11 +154,13 @@ export default function ExtractForm({
               : 'Select the value in the paper to cite where it says so.'}
           </p>
         </div>
-        <div className="mc-form-actions">
-          <Button type="submit" signs>
-            Record value
-          </Button>
-        </div>
+        <FormActions
+          action={
+            <Button type="submit" signs>
+              Record value
+            </Button>
+          }
+        />
       </form>
       {write.isError && (
         <ErrorState onRetry={() => record(write.variables)}>

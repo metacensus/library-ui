@@ -111,3 +111,55 @@ export function Disabled() {
     </Field>
   )
 }
+
+/** Many picks, each a chip before the input; Backspace takes the last. */
+export function Many() {
+  const [picked, setPicked] = useState<string[]>(['DK'])
+  return (
+    <div>
+      <Field description="Pick as many as the survey ran in.">
+        <Label>Countries</Label>
+        <Combobox
+          multiple
+          items={COUNTRIES}
+          {...byCountry}
+          value={picked}
+          onChange={setPicked}
+          name="countries"
+          placeholder="Add a country"
+        />
+      </Field>
+      <p className="note">value: [{picked.join(', ')}]</p>
+    </div>
+  )
+}
+
+/** Matches on their way: the list says so in place of "No matches". */
+export function Searching() {
+  return (
+    <Field>
+      <Label>Country</Label>
+      <Combobox items={[]} {...byCountry} openOn="focus" loading />
+    </Field>
+  )
+}
+
+/** The fetch failed: the list says so, with a retry that fetches again. */
+export function Failed() {
+  const [tries, setTries] = useState(0)
+  return (
+    <div>
+      <Field>
+        <Label>Country</Label>
+        <Combobox
+          items={[]}
+          {...byCountry}
+          openOn="focus"
+          error="The countries did not load."
+          onRetry={() => setTries((n) => n + 1)}
+        />
+      </Field>
+      <p className="note">retries: {tries}</p>
+    </div>
+  )
+}

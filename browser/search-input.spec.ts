@@ -216,6 +216,8 @@ test('the clear button draws a 24px icon and is hit across 44px', async ({
   page,
 }) => {
   await mount(page, { label: 'Filter', defaultValue: 'x' })
+  // It grows in, so it is measured once it has.
+  await landed(page)
   const icon = (await clear(page).locator('.mc-icon').boundingBox())!
   expect([icon.width, icon.height]).toEqual([24, 24])
   const centre = { x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 }
