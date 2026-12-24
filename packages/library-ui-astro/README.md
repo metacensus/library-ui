@@ -51,6 +51,20 @@ export default defineConfig({
 })
 ```
 
+## Security override
+
+`astro` pulls `svgo` 4.1, which asks for `css-select` ^6 and so installs a `domutils` with high-severity advisories. An `overrides` entry in this package's own `package.json` does not reach a site, and a direct `css-select` dependency here is installed beside svgo's copy rather than in its place, so the site's `package.json` carries the entry:
+
+```json
+{
+  "overrides": {
+    "svgo": { "css-select": "^7.0.0" }
+  }
+}
+```
+
+`npm audit --omit=dev --audit-level=high` then exits 0. The entry goes when `svgo` releases past 4.1.0 with `css-select` ^7 (its pull request is open, [svg/svgo#2357](https://github.com/svg/svgo/pull/2357)) and the site's `astro` requires that release.
+
 ## License
 
 The code is [`AGPL-3.0-only`](LICENSE).
