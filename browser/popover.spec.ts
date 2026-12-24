@@ -75,8 +75,9 @@ const unhydrated = (page: Page) =>
     ),
   )
 
-/** Mounts a Popover opened from a button outside the Tab order, in a `div`
- *  that records each key it hears, between two links. */
+/** Mounts a Popover opened from a bare button outside the Tab order, as a
+ *  grid's cell holds one, in a `div` that records each key it hears, between
+ *  two links. */
 const mountOpener = (page: Page) =>
   page.evaluate(() => {
     const { ui, h, mount } = window.harness
@@ -93,7 +94,11 @@ const mountOpener = (page: Page) =>
           h(ui.Popover, {
             opener: h(
               'button',
-              { tabIndex: -1, 'aria-label': 'Sort and filter Year' },
+              {
+                tabIndex: -1,
+                'aria-label': 'Sort and filter Year',
+                style: { all: 'unset' },
+              },
               'Year',
             ),
             label: 'Year',
