@@ -252,6 +252,22 @@ test.describe('without JavaScript', () => {
       catalogue.length,
     )
   })
+
+  test('/button/ shows every example, and none of the controls a script wires', async ({
+    page,
+  }) => {
+    await page.goto('/button/')
+    for (const control of [
+      '.catalogue-find',
+      '.catalogue-copy',
+      '.catalogue-ground',
+      '.example-flip',
+    ])
+      await expect(page.locator(control).first(), control).toBeHidden()
+    expect(await page.locator('.example-stage:visible').count()).toBe(
+      await page.locator('.example').count(),
+    )
+  })
 })
 
 test('the home’s top staggers in on a session’s first load only', async ({
@@ -263,6 +279,27 @@ test('the home’s top staggers in on a session’s first load only', async ({
   await page.goto('/')
   await expect(page.locator('html')).not.toHaveAttribute('data-enter')
   await expectInstant(entering)
+})
+
+test('after a key press the home’s entrance lands at once', async ({
+  page,
+}) => {
+  // As a key pressed while the page loads sets it, before the first paint.
+  await page.addInitScript(() => {
+    sessionStorage.clear()
+    const press = () => {
+      if (!document.documentElement) return false
+      document.documentElement.dataset.mcInput = 'key'
+      return true
+    }
+    if (!press())
+      new MutationObserver((_, observer) => {
+        if (press()) observer.disconnect()
+      }).observe(document, { childList: true })
+  })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-enter', '')
+  await expectInstant(page.locator('.home-enter'))
 })
 
 test('under both stops the home’s entrance only fades', async ({ page }) => {

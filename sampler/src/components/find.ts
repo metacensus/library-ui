@@ -33,8 +33,9 @@ export function mark(element: HTMLElement, terms: string[]) {
   )
 }
 
-/** Wires a find field's keys: `/` anywhere but another field focuses it,
- *  Escape empties it, and Enter opens `first()`, the first match. */
+/** Wires a find field's keys: `/` alone, anywhere but another field, focuses
+ *  it, Escape empties it, and Enter on a query opens `first()`, the first
+ *  match. */
 export function answer(
   input: HTMLInputElement,
   {
@@ -44,6 +45,7 @@ export function answer(
 ) {
   document.addEventListener('keydown', (event) => {
     if (event.key !== '/' || event.defaultPrevented) return
+    if (event.ctrlKey || event.metaKey || event.altKey) return
     const target = event.target as HTMLElement
     if (target.closest('input, textarea, select, [contenteditable]')) return
     event.preventDefault()
@@ -53,7 +55,7 @@ export function answer(
     if (event.key === 'Escape' && input.value) {
       event.preventDefault()
       clear()
-    } else if (event.key === 'Enter') {
+    } else if (event.key === 'Enter' && input.value.trim()) {
       const link = first()
       if (link) location.assign(link.href)
     }

@@ -25,7 +25,7 @@ const sections = [
     id: id!,
     heading: heading!,
     html: html!,
-    examples: [...html!.matchAll(/<section [^>]*class="example"[^>]*>/g)].map(
+    examples: [...html!.matchAll(/<section [^>]*class="example[\s"][^>]*>/g)].map(
       ([tag]) => ({
         id: /\bid="([^"]*)"/.exec(tag)![1]!,
         title: /\bdata-title="([^"]*)"/.exec(tag)![1]!,
@@ -151,6 +151,23 @@ const grounds = [
       </section>
     ))
   }
+  <script is:inline>
+    // The stored ground, applied as the stages are parsed so none flashes.
+    ;(() => {
+      let ground = 'page'
+      try {
+        ground = localStorage.getItem('sampler:ground') ?? ground
+      } catch {
+        // Blocked storage: the page's ground.
+      }
+      if (ground !== 'light' && ground !== 'dark') return
+      for (const stage of document.querySelectorAll('.example > .example-stage'))
+        stage.classList.add(ground)
+      document.querySelector(
+        `.catalogue-ground input[value="${ground}"]`,
+      ).checked = true
+    })()
+  </script>
   <nav class="catalogue-pager" aria-label="More elements">
     {
       pager.map(
@@ -169,12 +186,11 @@ const grounds = [
 </Sampler>
 
 <script>
-  const KEY = 'sampler:ground'
-  const GROUNDS = ['page', 'light', 'dark']
   const root = document.documentElement
 
   // Ground: a stage takes `.light` or `.dark`, which tokens.css scopes its
-  // roles by, or neither to show the page's. The swap is instant.
+  // roles by, or neither to show the page's. The swap is instant. The inline
+  // script after the sections applied the stored one.
   const stage = (example: Element) =>
     example.querySelector<HTMLElement>(':scope > .example-stage')!
   const set = (stage: HTMLElement, ground: string) => {
@@ -185,25 +201,16 @@ const grounds = [
   const radios = [
     ...document.querySelectorAll<HTMLInputElement>('.catalogue-ground input'),
   ]
-  let stored = 'page'
-  try {
-    stored = localStorage.getItem(KEY) ?? stored
-  } catch {
-    // Blocked storage: the choice lasts the page.
-  }
-  if (!GROUNDS.includes(stored)) stored = 'page'
   for (const radio of radios) {
-    radio.checked = radio.value === stored
     radio.addEventListener('change', () => {
       stages.forEach((stage) => set(stage, radio.value))
       try {
-        localStorage.setItem(KEY, radio.value)
+        localStorage.setItem('sampler:ground', radio.value)
       } catch {
-        // As above.
+        // Blocked storage: the choice lasts the page.
       }
     })
   }
-  stages.forEach((stage) => set(stage, stored))
   document.querySelector<HTMLElement>('.catalogue-ground')!.hidden = false
 
   const pageIsDark = () =>
@@ -273,6 +280,8 @@ const grounds = [
       now.textContent = label
       now.dataset.swapped = ''
       was.classList.add('mc-swap-out')
+      was.setAttribute('aria-hidden', 'true')
+      was.inert = true
       was.addEventListener('animationend', () => was.remove(), { once: true })
       box.prepend(now)
     }
@@ -472,6 +481,7 @@ const grounds = [
     }
     .catalogue-contents-fold {
       grid-column: 2;
+      /* Beside every other child of main, up to six of them. */
       grid-row: 1 / span 6;
       position: sticky;
       top: var(--mc-space-xl);

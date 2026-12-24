@@ -5,6 +5,10 @@
 @layer mc, sampler;
 
 @layer sampler {
+  /* What a script has not yet shown stays hidden, whatever its display. */
+  [hidden] {
+    display: none;
+  }
   body {
     margin: 0;
     background: var(--mc-ground);

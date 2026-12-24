@@ -65,9 +65,9 @@ const here = Astro.url.pathname.replace(/\/$/, '')
   // The nav scrolls itself, never the page, to show the current link.
   const current = nav.querySelector<HTMLElement>('[aria-current="page"]')
   if (current && nav.scrollHeight > nav.clientHeight) {
-    const top = current.offsetTop - nav.offsetTop
-    if (top + current.offsetHeight > nav.scrollTop + nav.clientHeight)
-      nav.scrollTop = top - nav.clientHeight / 2
+    const [link, box] = [current, nav].map((el) => el.getBoundingClientRect())
+    if (link!.top < box!.top || link!.bottom > box!.bottom)
+      nav.scrollTop += link!.top - box!.top - nav.clientHeight / 2
   }
 </script>
 
@@ -81,6 +81,9 @@ const here = Astro.url.pathname.replace(/\/$/, '')
     display: grid;
     gap: var(--mc-gap-within);
     padding: 0 0.5rem 0.75rem;
+  }
+  .catalogue-find[hidden] {
+    display: none;
   }
   summary {
     padding: 0.375rem 0.5rem;

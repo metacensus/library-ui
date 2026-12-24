@@ -236,13 +236,11 @@ const flow = [
   }
 
   bar.hidden = false
-  // Family headings clear the bar when a family link jumps to one.
-  new ResizeObserver(([entry]) =>
-    document.documentElement.style.setProperty(
-      '--home-find-block',
-      `${entry!.borderBoxSize[0]!.blockSize}px`,
-    ),
-  ).observe(bar)
+  // What a jump or focus scrolls to clears the bar.
+  new ResizeObserver(([entry]) => {
+    const block = entry!.borderBoxSize[0]!.blockSize
+    document.documentElement.style.scrollPaddingTop = `${block}px`
+  }).observe(bar)
   input.value = new URLSearchParams(location.search).get('q') ?? ''
   if (input.value) filter()
   input.addEventListener('input', filter)
@@ -489,7 +487,6 @@ const flow = [
   }
   .family h2 {
     margin: 0;
-    scroll-margin-top: calc(var(--home-find-block, 0px) + var(--mc-space-xl));
   }
   .holds {
     max-width: 60ch;

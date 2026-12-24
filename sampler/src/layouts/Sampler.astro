@@ -20,7 +20,7 @@ const home = title === 'Sampler'
 const page = home ? 'Home' : title
 // An element's page sits beside the catalogue, under Elements. The home's
 // own panel is its one link to the Review desk.
-const path = Astro.url.pathname
+const path = Astro.url.pathname.replace(/\/?$/, '/')
 const sections = [
   { href: '/#elements', label: 'Elements', current: home || Astro.slots.has('rail') },
   { href: '/app/', label: 'Review desk' },
