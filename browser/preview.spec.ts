@@ -218,3 +218,87 @@ test('opening a Popover closes it', async ({ page }) => {
   await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
   await expect(preview(page)).toBeHidden()
 })
+
+/** Mounts a Preview round `child` inside a form and a parent that counts the
+ *  clicks reaching it. */
+const mountIn = (page: Page, child: 'submit' | 'link' | 'button') =>
+  page.evaluate((child) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const trigger =
+      child === 'link'
+        ? h(
+            'a',
+            {
+              href: '#target',
+              onClick: () => window.calls.push(['click']),
+            },
+            'Go',
+          )
+        : h(
+            'button',
+            {
+              type: child === 'submit' ? 'submit' : 'button',
+              onClick: () => window.calls.push(['click']),
+            },
+            'Go',
+          )
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          'form',
+          {
+            onSubmit: (event: { preventDefault: () => void }) => {
+              event.preventDefault()
+              window.calls.push(['submit'])
+            },
+          },
+          h(
+            'div',
+            { onClick: () => window.calls.push(['parent']) },
+            h(ui.Preview, { details: h('p', null, 'D'), children: trigger }),
+          ),
+        ),
+      ),
+    )
+  }, child)
+
+const calls = (page: Page) => page.evaluate(() => window.calls)
+
+test('Enter and Space press a button once each, as a click does', async ({
+  page,
+}) => {
+  await mountIn(page, 'button')
+  await page.getByRole('button', { name: 'Go' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'Go' }).click()
+  expect((await calls(page)).filter(([c]) => c === 'click')).toHaveLength(3)
+})
+
+test('a submit button submits its form once, on a click and on a key', async ({
+  page,
+}) => {
+  await mountIn(page, 'submit')
+  const go = page.getByRole('button', { name: 'Go' })
+  await go.click()
+  await go.focus()
+  await page.keyboard.press('Enter')
+  expect((await calls(page)).filter(([c]) => c === 'submit')).toHaveLength(2)
+})
+
+test('a link child still follows on a click and on Enter, and calls its own click', async ({
+  page,
+}) => {
+  await mountIn(page, 'link')
+  const go = page.getByRole('link', { name: 'Go' })
+  await go.click()
+  await expect(page).toHaveURL(/#target$/)
+  await page.evaluate(() => (location.hash = ''))
+  await go.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#target$/)
+  expect((await calls(page)).filter(([c]) => c === 'click')).toHaveLength(2)
+})

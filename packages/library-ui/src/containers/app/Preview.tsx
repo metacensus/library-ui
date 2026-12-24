@@ -58,17 +58,21 @@ function Trigger({
         mine(...args)
         theirs(...args)
       }
+    else if (key === 'style')
+      props[key] = { ...(theirs as object), ...(mine as object) }
     else props[key] = mine
   }
   // React Aria's press, which the preview holds for a long press, stops the
   // browser clicking a button on Enter or Space and clicks only what it was
-  // given: the child's click is called as the key comes up.
+  // given: the child's own click is called as the key comes up, with a click
+  // event as React Aria makes one.
   const click = own.onClick
   if (typeof click === 'function') {
     const up = props.onKeyUp ?? own.onKeyUp
     props.onKeyUp = (e: KeyboardEvent<Element>) => {
+      const pressed = e.defaultPrevented && (e.key === 'Enter' || e.key === ' ')
       if (typeof up === 'function') up(e)
-      if (e.defaultPrevented && (e.key === 'Enter' || e.key === ' ')) click(e)
+      if (pressed) click(new MouseEvent('click', { bubbles: true }))
     }
   }
   return cloneElement(child, {
