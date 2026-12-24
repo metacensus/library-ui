@@ -1,18 +1,24 @@
 import type { Page } from '@playwright/test'
 
-/** Resolves once no finite animation is running or pending, so axe reads a
- *  dialog at full opacity: a fade in flight lowers every colour's contrast.
- *  It polls rather than reading the animations once, since one can start after
- *  the read, as a Drawer's does a frame after it is visible. */
-export const faded = (page: Page) =>
-  page.waitForFunction(() =>
+/** Resolves once no finite animation is running, so axe reads a dialog at
+ *  full opacity: a fade in flight lowers every colour's contrast. Two frames
+ *  pass first, so an animation still pending, as a Drawer's fade is for a
+ *  frame after it is visible, is running when it is read; it then polls, since
+ *  one can start after any read. */
+export const faded = async (page: Page) => {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  )
+  await page.waitForFunction(() =>
     document
       .getAnimations()
       .every(
         (a) =>
           a.effect?.getComputedTiming().iterations === Infinity ||
-          a.playState === 'paused' ||
-          a.playState === 'finished' ||
-          a.playState === 'idle',
+          a.playState !== 'running',
       ),
   )
+}
