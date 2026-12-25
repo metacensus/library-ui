@@ -25,6 +25,7 @@ import {
 } from 'react-aria-components/Table'
 import { Button } from '../../input/Button.js'
 import { cn } from '../../ground/cn.js'
+import { formatCount } from '../../ground/count.js'
 import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { Field, Label, Select } from '../../input/form.js'
 import { Menu } from '../../containers/app/Menu.js'
@@ -588,7 +589,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                           id={id(i, 'description')}
                           className="mc-data-table-count"
                         >
-                          {n}
+                          {formatCount(n)}
                         </span>
                       )}
                     </label>
@@ -861,7 +862,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
             ? ''
             : `${
                 paged.length
-                  ? `Rows ${first + 1}–${first + paged.length} of ${count}`
+                  ? `Rows ${first + 1}–${first + paged.length} of ${formatCount(count)}`
                   : 'No rows'
               }${selected.length ? `, ${selected.length} selected` : ''}`}
         </p>

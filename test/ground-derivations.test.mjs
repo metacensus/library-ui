@@ -25,6 +25,12 @@ test('counted is the number and its word, the plural an s on the singular unless
   assert.equal(counted(4, 'study', 'studies'), '4 studies')
 })
 
+test('counts group their digits by thousands', () => {
+  assert.equal(counted(12408, 'paper'), '12,408 papers')
+  assert.equal(counted(1111, 'paper'), '1,111 papers')
+  assert.equal(counted(999, 'paper'), '999 papers')
+})
+
 test('the dates read in UTC, with the year only in the long form', () => {
   const late = new Date('2025-12-31T23:30:00Z')
   assert.equal(shortDate(late), '31 Dec')
