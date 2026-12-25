@@ -549,6 +549,23 @@ test('loading keeps the rows it has, dimmed only once the wait has lasted', asyn
   await expect(table).not.toHaveAttribute('data-waiting')
 })
 
+test('rows and the pager status show the moment loading ends, after a shown wait', async ({
+  page,
+}) => {
+  await mount(page, { rows: [], loading: true })
+  const skeleton = grid(page).locator('.mc-data-table-skeleton')
+  await expect
+    .poll(() => skeleton.evaluate((el) => Number(getComputedStyle(el).opacity)))
+    .toBe(1)
+  await mount(page)
+  await expect(shownRows(page)).toHaveCount(10, { timeout: 200 })
+  await expect(status(page)).toHaveText('Rows 1–10 of 30', { timeout: 200 })
+  await expect(page.locator('.mc-data-table')).not.toHaveAttribute(
+    'data-waiting',
+    { timeout: 200 },
+  )
+})
+
 test('at 320px the page does not scroll sideways; the table scrolls in its box', async ({
   page,
 }) => {

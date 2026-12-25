@@ -3497,6 +3497,8 @@
     white-space: nowrap;
   }
   .mc-data-table-skeleton {
+    /* Cancels the cell padding of .mc-table td, so each skeleton row spans
+       the table as a row does. */
     margin: -0.5rem -0.75rem;
     animation: mc-wait-in var(--mc-duration-quick) var(--mc-ease-out)
       var(--mc-delay-wait) both;

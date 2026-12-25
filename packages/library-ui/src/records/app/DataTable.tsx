@@ -425,11 +425,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const byColumn = chosen.length > 0 || texted.length > 0
   const narrowed = Boolean(filter) || byColumn
   // A load keeps the rows it has, dimmed once the wait shows; with none it
-  // draws skeleton rows, kept for as long as the wait is shown.
-  const waiting = useShownBusy(Boolean(loading))
-  const [bare, setBare] = useState(false)
-  if (loading && bare !== (paged.length === 0)) setBare(paged.length === 0)
-  const skeleton = loading ? paged.length === 0 : waiting && bare
+  // draws skeleton rows. Rows that arrive show at once: no minimum holds them.
+  const waiting = useShownBusy(Boolean(loading), { min: 0 }) && Boolean(loading)
+  const skeleton = Boolean(loading) && paged.length === 0
   const listed = skeleton ? [] : paged
 
   const toFirst = () => {

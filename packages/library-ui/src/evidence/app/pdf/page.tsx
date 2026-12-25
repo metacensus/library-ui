@@ -120,8 +120,10 @@ export function PageView({
   const canvas = useRef<HTMLCanvasElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
-  // Whether the canvas holds a picture, so the empty frame pulses until then.
-  const [painted, setPainted] = useState(false)
+  // The page the canvas holds a picture of, so the frame pulses until the
+  // view's page is painted; a new size of the same page keeps its picture.
+  const [painted, setPainted] = useState<PDFPageProxy>()
+  const paintedRef = useRef<PDFPageProxy | undefined>(undefined)
   // Drawing the text layer drops a selection in it, so one kept for a
   // selection is drawn again only for a new view.
   const textFor = useRef<View | undefined>(undefined)
@@ -133,6 +135,13 @@ export function PageView({
   useEffect(() => watch(frame.current!, setNear, root), [root])
 
   useEffect(() => {
+    if (paintedRef.current && paintedRef.current !== view?.page) {
+      // Another page, or none yet: clear the old picture, so the pulse shows
+      // nothing stale.
+      canvas.current!.width = 0
+      paintedRef.current = undefined
+      setPainted(undefined)
+    }
     if (!near || !view) return
     const layer =
       cropped || textFor.current === view ? undefined : text.current!
@@ -142,7 +151,8 @@ export function PageView({
         draw(view, canvas.current!, layer, signal).then(
           () => {
             if (signal.aborted) return
-            setPainted(true)
+            paintedRef.current = view.page
+            setPainted(view.page)
             if (layer) textFor.current = view
           },
           (error) => {
@@ -156,7 +166,8 @@ export function PageView({
   useEffect(() => {
     if (near) return
     canvas.current!.width = 0
-    setPainted(false)
+    paintedRef.current = undefined
+    setPainted(undefined)
     view?.page.cleanup()
     const release = () => {
       if (inSelection(text.current)) return
@@ -194,7 +205,7 @@ export function PageView({
       role={cropped ? undefined : role}
       aria-label={cropped ? undefined : name}
       style={size}
-      data-painted={painted ? '' : undefined}
+      data-painted={view && painted === view.page ? '' : undefined}
       onClick={click}
     >
       <canvas

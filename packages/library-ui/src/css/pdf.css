@@ -33,6 +33,11 @@
   :root.still .mc-pdf-view:not([data-painted])::before {
     animation: none;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-pdf-view:not([data-painted])::before {
+      animation: none;
+    }
+  }
   .mc-pdf-view[data-painted] > canvas {
     animation: mc-pdf-in var(--mc-duration-quick) var(--mc-ease-out);
   }
