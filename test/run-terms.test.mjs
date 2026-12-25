@@ -160,7 +160,7 @@ test('a field name drops its own entity prefix and reads underscores as spaces',
 
 test('an entity name reads underscores as spaces and is trimmed', () => {
   assert.equal(runEntityName('colour_batch'), 'colour batch')
-  assert.equal(runEntityName('colour'), 'colour')
+  assert.equal(runFieldName('colour', 'colour._shade_'), 'shade')
   assert.equal(runEntityName('_colour_batch_'), 'colour batch')
 })
 

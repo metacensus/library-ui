@@ -5,7 +5,7 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['runTerms', 'runFieldName', 'runEntityName', 'RUN_WORDS']
 export const rule =
-  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix; runEntityName is an entity's name."
+  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix; runEntityName is an entity's name, underscores as spaces."
 
 const vocabularies = [
   {
@@ -82,7 +82,7 @@ const families = Object.entries(RUN_WORDS)
       </p>
     </Example>
     <Example id="entities" title="An entity's name in a member's words">
-      <p>{runEntityName('colour_batch')}, {runEntityName('colour')}.</p>
+      <p>{runEntityName('colour_batch')}.</p>
     </Example>
   </Fragment>
   <Fragment slot="states">

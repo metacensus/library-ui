@@ -217,7 +217,6 @@ export function runTerms(input: {
   }
 }
 
-/** A name as a member reads it: underscores as spaces, trimmed. */
 function plain(name: string): string {
   return name.replaceAll('_', ' ').trim()
 }
@@ -228,7 +227,6 @@ export function runFieldName(entityName: string, fieldName: string): string {
   return plain(fieldDisplayName(entityName, fieldName))
 }
 
-/** An entity's name for a member: underscores as spaces. */
 export function runEntityName(entityName: string): string {
   return plain(entityName)
 }
