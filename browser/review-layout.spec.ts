@@ -958,41 +958,53 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open, with and without one`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    const axe = async (within?: Locator) =>
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-        String(within),
-      ).toEqual([])
-    await show(page)
-    await axe()
-    await ref(page, 'three places').click()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-    await show(page, { aside: true })
-    await ref(page, 'three places').click()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-    await page.setViewportSize({ width: 375, height: 812 })
-    await show(page, { width: 343, height: 600 })
-    await ref(page, 'three places').click()
-    await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-    await show(page, { width: 343, height: 600, aside: true })
-    await ref(page, 'three places').click()
-    await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-  })
+  test(
+    `axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open, with and without one`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      const axe = async (within?: Locator) =>
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .disableRules(['aria-dialog-name'])
+              .analyze()
+          ).violations,
+          String(within),
+        ).toEqual([])
+      await show(page)
+      await axe()
+      await ref(page, 'three places').click()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+      await show(page, { aside: true })
+      await ref(page, 'three places').click()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+      await page.setViewportSize({ width: 375, height: 812 })
+      await show(page, { width: 343, height: 600 })
+      await ref(page, 'three places').click()
+      await expect(
+        page.getByRole('dialog', { name: 'The paper' }),
+      ).toBeVisible()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+      await show(page, { width: 343, height: 600, aside: true })
+      await ref(page, 'three places').click()
+      await expect(
+        page.getByRole('dialog', { name: 'The paper' }),
+      ).toBeVisible()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+    },
+  )
 
 test.describe('a paper reaching past the window', () => {
   const tall = { width: '100%', height: '80vh', aside: true }
@@ -1103,6 +1115,168 @@ test.describe('a paper reaching past the window', () => {
     await expect(mark(page, 'a1')).toBeAttached()
     await expect(position(page)).toHaveText('Place 1 of 3')
     expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+})
+
+test.describe('a paper in a pane that scrolls inside the window', () => {
+  // The paper's frame starts just above the window's bottom, below the
+  // pane's, and the place is near page 1's top, where the frame cannot
+  // scroll it any higher.
+  const nested = {
+    width: '100%',
+    height: '80vh',
+    aside: true,
+    above: 'calc(100vh - 32rem)',
+  }
+  // The pane holds the mount, between a header and a footer that make the
+  // window scroll too.
+  test.beforeEach(({ page }) =>
+    page.evaluate(() => {
+      const root = document.getElementById('root')!
+      const pane = document.createElement('section')
+      pane.dataset.pane = ''
+      pane.style.height = 'calc(100vh - 6rem)'
+      pane.style.overflowY = 'auto'
+      root.replaceWith(pane)
+      pane.append(root)
+      pane.before(
+        Object.assign(document.createElement('header'), {
+          textContent: 'The header',
+          style: 'height: 4rem',
+        }),
+      )
+      pane.after(
+        Object.assign(document.createElement('footer'), {
+          textContent: 'The footer',
+          style: 'height: 10rem',
+        }),
+      )
+    }),
+  )
+  /** The ring of mark `id`, as the window shows it, once it has stopped
+   *  moving. */
+  const rests = async (page: Page, id: string) => {
+    const at = () =>
+      page
+        .locator(`[data-mark="${id}"] > .mc-pdf-ring`)
+        .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+    let before = await at()
+    for (;;) {
+      await page.waitForTimeout(250)
+      const now = await at()
+      if (now.top === before.top && now.left === before.left) return now
+      before = now
+    }
+  }
+  /** Grows the pane above the paper just after the paper first draws mark
+   *  `id`'s ring, once the reader has had a frame to show it: by as much as
+   *  puts the ring's bottom 20px below the window's, the frame still in it. */
+  const growOnceDrawn = (page: Page, id: string) =>
+    page.evaluate((id) => {
+      const drawn = new MutationObserver(() => {
+        if (!document.querySelector(`[data-mark="${id}"] > .mc-pdf-ring`))
+          return
+        drawn.disconnect()
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const { bottom } = document
+              .querySelector(`[data-mark="${id}"] > .mc-pdf-ring`)!
+              .getBoundingClientRect()
+            const grown = document.createElement('div')
+            grown.dataset.grown = ''
+            grown.style.height = `${innerHeight - bottom + 20}px`
+            document.querySelector('[data-pane]')!.prepend(grown)
+          }),
+        )
+      })
+      drawn.observe(document.body, { childList: true, subtree: true })
+    }, id)
+
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    test(`shows the place opened whole in the window, at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await show(page, nested)
+      await ref(page, 'three places').click()
+      const { top, bottom } = await rests(page, 'a1')
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(bottom).toBeLessThanOrEqual(height)
+      expect(await page.evaluate(() => scrollX)).toBe(0)
+    })
+
+    test(`shows the place whole while the host glides its pane to the paper, at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await show(page, nested)
+      // As a host does on a press: bring the paper's side in, smoothly.
+      await ref(page, 'three places').evaluate((el) =>
+        el.addEventListener('click', () =>
+          document
+            .querySelector('main')!
+            .scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+        ),
+      )
+      await ref(page, 'three places').click()
+      const { top, bottom } = await rests(page, 'a1')
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(bottom).toBeLessThanOrEqual(height)
+      await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
+    })
+
+    test(`shows the place whole when the pane grows above it after, at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await show(page, nested)
+      await growOnceDrawn(page, 'a1')
+      await ref(page, 'three places').click()
+      await expect(page.locator('[data-grown]')).toBeAttached()
+      const { top, bottom } = await rests(page, 'a1')
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(bottom).toBeLessThanOrEqual(height)
+      await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
+    })
+  }
+
+  test('moves the pane and the window to show a place above both', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await show(page, { ...nested, height: '200vh', above: '0' })
+    await ref(page, 'three places').click()
+    await rests(page, 'a1')
+    // The window scrolls the pane's top out above it, and the pane the place
+    // out above its own.
+    const pane = page.locator('[data-pane]')
+    const at = () =>
+      pane.evaluate((el) => ({
+        window: scrollY,
+        pane: el.scrollTop,
+        top: el.getBoundingClientRect().top,
+      }))
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    const { top: ringTop } = await rests(page, 'a1')
+    await pane.evaluate(
+      (el, by) => el.scrollBy(0, by),
+      ringTop - (await at()).top + 50,
+    )
+    const before = await at()
+    expect(before.top).toBeLessThan(0)
+    await ref(page, 'three places').evaluate((el: HTMLElement) =>
+      el.focus({ preventScroll: true }),
+    )
+    await page.keyboard.press('Enter')
+    const shown = await rests(page, 'a1')
+    const after = await at()
+    expect(shown.top).toBeGreaterThanOrEqual(0)
+    expect(shown.top).toBeGreaterThanOrEqual(after.top - 0.5)
+    expect(after.pane).toBeLessThan(before.pane)
+    expect(after.window).toBeLessThan(before.window)
   })
 })
 

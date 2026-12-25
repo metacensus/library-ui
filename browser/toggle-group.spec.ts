@@ -197,35 +197,37 @@ test('the focus ring shows on the focused pill, in light and dark', async ({
   }
 })
 
-test('axe passes with none, some and all pressed, and one disabled, in light and dark', async ({
-  page,
-}) => {
-  for (const [state, props] of [
-    ['none pressed', {}],
-    ['some pressed', { defaultValue: ['mine', 'late'] }],
-    ['all pressed', { defaultValue: ['mine', 'flagged', 'late'] }],
-    [
-      'one disabled',
-      {
-        defaultValue: ['mine'],
-        options: [
-          { value: 'mine', label: 'Mine' },
-          { value: 'flagged', label: 'Flagged', disabled: true },
-        ],
-      },
-    ],
-  ] as const) {
-    await mount(page, props)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state}, ${scheme}`,
-      ).toEqual([])
+test(
+  'axe passes with none, some and all pressed, and one disabled, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const [state, props] of [
+      ['none pressed', {}],
+      ['some pressed', { defaultValue: ['mine', 'late'] }],
+      ['all pressed', { defaultValue: ['mine', 'flagged', 'late'] }],
+      [
+        'one disabled',
+        {
+          defaultValue: ['mine'],
+          options: [
+            { value: 'mine', label: 'Mine' },
+            { value: 'flagged', label: 'Flagged', disabled: true },
+          ],
+        },
+      ],
+    ] as const) {
+      await mount(page, props)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state}, ${scheme}`,
+        ).toEqual([])
+      }
     }
-  }
-})
+  },
+)

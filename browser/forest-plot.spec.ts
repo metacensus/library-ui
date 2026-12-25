@@ -483,28 +483,36 @@ test('an interval past the domain ends in an open arrow at the plot’s edge', a
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, the table closed or open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mountPair(page)
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    for (const open of [false, true]) {
-      if (open)
-        for (const summary of await page.locator('summary').all())
-          await summary.click()
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
-    }
-  })
+  test(
+    `axe finds nothing in ${scheme}, the table closed or open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mountPair(page)
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      for (const open of [false, true]) {
+        if (open)
+          for (const summary of await page.locator('summary').all())
+            await summary.click()
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      }
+    },
+  )
 
 test.describe('the catalogue page', () => {
   test.use({

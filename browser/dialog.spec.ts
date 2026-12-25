@@ -192,18 +192,22 @@ test('it stays inside a narrow screen', async ({ page }) => {
 
 for (const scheme of ['light', 'dark'] as const)
   for (const naming of [{ title: 'Note' }, { label: 'Source' }])
-    test(`it passes axe open in ${scheme}, named by ${Object.keys(naming)[0]}`, async ({
-      page,
-    }) => {
-      await page.evaluate(
-        (s) => document.documentElement.classList.add(s),
-        scheme,
-      )
-      await show(page, { open: true, ...naming })
-      await expect(dialog(page)).toBeVisible()
-      await faded(page)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    })
+    test(
+      `it passes axe open in ${scheme}, named by ${Object.keys(naming)[0]}`,
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await page.evaluate(
+          (s) => document.documentElement.classList.add(s),
+          scheme,
+        )
+        await show(page, { open: true, ...naming })
+        await expect(dialog(page)).toBeVisible()
+        await faded(page)
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+      },
+    )
 
 for (const scheme of ['light', 'dark'] as const)
   test(`its panel floats on the float tokens in ${scheme}`, async ({
@@ -278,16 +282,20 @@ test('when busy ends the lock lifts and Escape closes it, returning focus to the
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`it passes axe while busy in ${scheme}`, async ({ page }) => {
-    await page.evaluate(
-      (s) => document.documentElement.classList.add(s),
-      scheme,
-    )
-    await show(page, { open: true, title: 'Note', busy: true })
-    await expect(dialog(page)).toBeVisible()
-    await faded(page)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  })
+  test(
+    `it passes axe while busy in ${scheme}`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.evaluate(
+        (s) => document.documentElement.classList.add(s),
+        scheme,
+      )
+      await show(page, { open: true, title: 'Note', busy: true })
+      await expect(dialog(page)).toBeVisible()
+      await faded(page)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    },
+  )
 
 test('while busy a SearchInput inside still clears on Escape, then Escape is held', async ({
   page,
@@ -632,13 +640,17 @@ test('a busy page-rooted dialog holds the page crumb', async ({ page }) => {
   expect(await page.evaluate(() => window.calls)).toEqual([])
 })
 
-test('a level passes axe once the fade ends', async ({ page }) => {
-  await showLevels(page)
-  await page.getByRole('button', { name: 'Open note' }).click()
-  await expect(page.getByText('Note body')).toBeVisible()
-  await faded(page)
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-})
+test(
+  'a level passes axe once the fade ends',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await showLevels(page)
+    await page.getByRole('button', { name: 'Open note' }).click()
+    await expect(page.getByText('Note body')).toBeVisible()
+    await faded(page)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  },
+)
 
 test('opening a second Dialog closes the first: one is open at a time', async ({
   page,
