@@ -842,8 +842,11 @@ test.describe('onSelect', () => {
     // Waiting past the 250ms a selection settles in is the one way to show
     // nothing was given: the next selection would cancel the strip's.
     await expect(async () => {
-      expect(await page.evaluate(() => window.selections)).not.toEqual([])
-    }).not.toPass({ timeout: 400 })
+      expect(
+        await page.evaluate(() => window.selections),
+        'window.selections gained an entry',
+      ).not.toEqual([])
+    }).not.toPass({ intervals: [50], timeout: 400 })
     await select(page, one.targets[0]!.text)
     const [anchor] = await selected(page, 1)
     expect(anchor!.target.source.sha256).toBe(one.sha256)
@@ -1027,10 +1030,13 @@ test.describe('a paper reaching past the window', () => {
             last = now
             return rest
           },
-          { timeout: 10_000 },
+          { intervals: [250], timeout: 10_000 },
         )
         .toBe(true)
     } catch (error) {
+      if (!(error instanceof Error) || !/timeout/i.test(error.message)) {
+        throw error
+      }
       throw new Error(
         `the window and the paper kept moving; last [scrollX, scrollY, paper scrollTop] ${JSON.stringify(last)}`,
         { cause: error },
@@ -1185,10 +1191,13 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
             last = ring
             return rest
           },
-          { timeout: 10_000 },
+          { intervals: [250], timeout: 10_000 },
         )
         .toBe(true)
     } catch (error) {
+      if (!(error instanceof Error) || !/timeout/i.test(error.message)) {
+        throw error
+      }
       throw new Error(
         `mark ${id}'s ring kept moving; last top ${last?.top}, left ${last?.left}`,
         { cause: error },
