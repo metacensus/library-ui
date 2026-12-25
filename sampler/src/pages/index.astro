@@ -170,9 +170,8 @@ const flow = [
         </section>
       ))
     }
-    <EmptyState className="home-empty" hidden>
-      <span slot="title">No element matches “<span class="home-empty-query"></span>”</span>
-      Try a shorter word, or a family’s name.
+    <EmptyState className="home-empty" title="No element matches the search" hidden>
+      Nothing matches “<span class="home-empty-query"></span>”. Try a shorter word, or a family’s name.
       <Button slot="action" variant="secondary" size="compact" className="home-clear">
         Clear the search
       </Button>

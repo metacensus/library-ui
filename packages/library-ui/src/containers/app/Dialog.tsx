@@ -34,7 +34,7 @@ import {
   type OverlayKind,
 } from '../../ground/app/overlay.js'
 
-export type Naming =
+type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
 
 /** A level of the trail below the root: its breadcrumb text and its content. */

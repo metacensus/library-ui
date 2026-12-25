@@ -247,7 +247,6 @@ test('a description under the title describes it', async ({ page }) => {
 
 test('the body scrolls alone, the footer outside it, its hairline showing only while more is below', async ({
   page,
-  browserName,
 }) => {
   await page.setViewportSize({ width: 1280, height: 600 })
   await show(page, { open: true, title: 'Note', long: true })
@@ -271,8 +270,11 @@ test('the body scrolls alone, the footer outside it, its hairline showing only w
     )
   expect(await clear()).toBe(false)
   await body.evaluate((el) => el.scrollTo(0, el.scrollHeight))
-  // Firefox runs no scroll-driven animation, so its hairline always shows.
-  await expect.poll(clear).toBe(browserName !== 'firefox')
+  // An engine without scroll-driven animations shows the hairline always.
+  const driven = await page.evaluate(() =>
+    CSS.supports('animation-timeline: scroll()'),
+  )
+  await expect.poll(clear).toBe(driven)
 })
 
 test('the close control is named by closeLabel, and its tooltip paints above the dialog', async ({
