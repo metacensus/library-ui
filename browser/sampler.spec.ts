@@ -434,17 +434,19 @@ test('a catalogue page imports a bare name from the root, a pdf/ name from its e
   expect(await imports(page)).not.toContain('svg')
 })
 
-test('a catalogue page splits its props at each top-level ;', async ({
+test('a catalogue page splits its props at each top-level ;, never inside brackets', async ({
   page,
 }) => {
-  await page.goto('/button/')
-  await expect(page.locator('.catalogue-props code')).toHaveText([
-    "variant: 'primary' | 'secondary' | 'text' | 'danger' | 'inverse'",
-    "size: 'default' | 'compact' | 'large'",
-    'href',
-    'disabled',
-    'signs, signsLabel (without href)',
-  ])
+  const props = /^\s*props="([^"]*)"/m.exec(
+    readFileSync(
+      join(import.meta.dirname, '../sampler/src/pages/choice.astro'),
+      'utf8',
+    ),
+  )![1]!
+  await page.goto('/choice/')
+  const lines = await page.locator('.catalogue-props code').allInnerTexts()
+  expect(lines.join('; ')).toBe(props)
+  expect(lines).toContain('multiple (list, cards; pills always)')
 })
 
 /** Picks a ground, by its segment, as a pointer does. */

@@ -1,5 +1,5 @@
 ---
-import { Button, SegmentedControl } from '@metacensus/library-ui'
+import { Button, Choice } from '@metacensus/library-ui'
 import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 import { PAGES, importLines, splitProps } from '../components/catalogue'
 import CatalogueNav from '../components/CatalogueNav.astro'
@@ -139,7 +139,13 @@ const grounds = [
         }
       </ul>
       <div class="catalogue-ground" hidden>
-        <SegmentedControl label="Ground" name="catalogue-ground" options={grounds} defaultValue="page" />
+        <Choice
+          look="segments"
+          label="Ground"
+          name="catalogue-ground"
+          options={grounds}
+          defaultValue="page"
+        />
       </div>
     </nav>
   </details>
