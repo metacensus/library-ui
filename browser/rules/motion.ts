@@ -28,18 +28,18 @@ export async function stops(
  *  move nothing there: no translate, scale, transform or filter off rest, so
  *  what remains is a fade. Fails on a locator with nothing running. */
 export async function expectFadeOnly(locator: Locator) {
-  // WebKit can start a just-shown element's animation a frame late.
-  await expect
-    .poll(() =>
-      locator.evaluateAll(
-        (elements) =>
-          elements
-            .flatMap((el) => el.getAnimations({ subtree: true }))
-            .filter((animation) => animation.timeline === document.timeline)
-            .length,
-      ),
-    )
-    .toBeGreaterThan(0)
+  // WebKit can start a just-shown element's animation a frame late: with
+  // none yet, it is read again two frames on.
+  await locator.evaluateAll(async (elements) => {
+    const any = () =>
+      elements
+        .flatMap((el) => el.getAnimations({ subtree: true }))
+        .some((animation) => animation.timeline === document.timeline)
+    if (!any())
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      )
+  })
   const { running, moved } = await locator.evaluateAll((elements) => {
     const rest: Record<string, string[]> = {
       translate: ['none', '0px', '0px 0px', '0px 0%'],
