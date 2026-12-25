@@ -59,7 +59,6 @@
   "AlertIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "KeysIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ChainIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
-  "CheckIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ChevronLeftIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ChevronRightIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "CloseIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
@@ -106,9 +105,7 @@
   "ChatPane": "Not composed yet: the Review desk holds no conversation with an agent.",
   "ChatMessage": "Not composed yet: the Review desk holds no conversation with an agent.",
   "ChatBlock": "Not composed yet: the Review desk holds no conversation with an agent.",
-  "StickyBar": "Not composed yet: no desk screen is a long form with steps at its top or actions at its foot.",
   "Tooltip": "Not composed yet: no desk control is an icon alone that needs a name on hover.",
-  "Fieldset": "Not composed yet: no desk form is long enough to group its Fields into regions.",
   "ValueControl": "Not composed yet: no desk control is a named value another party proposes a change to.",
   "PaperRef": "Not composed yet: the desk's papers carry a cite in place of authors and a date to name them by.",
   "PaperNames": "Not composed yet: the desk's papers carry a cite in place of authors and a date to name them by.",
@@ -135,5 +132,6 @@
   "subOf": "Not composed yet: the desk's pages read no factory Operants.",
   "visibleText": "Not composed yet: the desk's pages read no factory Operants.",
   "waitsForPerson": "Not composed yet: the desk's pages read no factory Operants.",
-  "Tree": "A tree of nested records; the desk's papers are one level, listed in the Papers tab's table, read by field on each paper's screen."
+  "Tree": "A tree of nested records; the desk's papers are one level, listed in the Papers tab's table, read by field on each paper's screen.",
+  "FieldError": "A Field draws its own error and FormActions the form's; the desk's forms say every error through them."
 }

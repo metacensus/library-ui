@@ -18,7 +18,7 @@ const contributors = (page: Page) =>
 const invite = (page: Page) =>
   page.getByRole('dialog', { name: 'Invite a contributor' })
 const openInvite = (page: Page) =>
-  page.getByRole('button', { name: 'Invite person' }).click()
+  page.getByRole('button', { name: 'Invite a person' }).click()
 const expectListed = (page: Page, count: number) =>
   expect(contributors(page).getByRole('heading')).toHaveCount(count)
 /** The topics a person works on: those they lead or extract in. */
@@ -54,7 +54,7 @@ test.describe('when the server answers at once', () => {
     await expectAccessible(page)
   })
 
-  test('a person on more topics than it lists says how many more, and a topic’s link previews what they do there', async ({
+  test('a person on more topics than it lists shows the rest in place, and a topic’s link previews what they do there', async ({
     page,
   }) => {
     const db = await records(page)
@@ -62,12 +62,12 @@ test.describe('when the server answers at once', () => {
       (p) => p.role === 'Extractor' && worksOn(db, p.id).length > 3,
     )!
     expect(busy, 'the seed has someone on more than three topics').toBeDefined()
+    const all = worksOn(db, busy.id).length
     await page.goto('/app/#/people')
     const work = page.getByRole('list', { name: `${busy.name}’s work` })
-    await expect(work.getByRole('listitem').last()).toHaveText(
-      `and ${worksOn(db, busy.id).length - 3} more`,
-    )
     await expect(work.getByRole('link')).toHaveCount(3)
+    await work.getByText(`Show ${all - 3} more topics`).click()
+    await expect(work.getByRole('link')).toHaveCount(all)
 
     const lead = db.people.find((p) => p.id === db.topics[0]!.lead)!
     await page
@@ -199,22 +199,39 @@ test.describe('when the server answers at once', () => {
   }) => {
     const { people } = await records(page)
     await page.goto('/app/#/people')
-    const opener = page.getByRole('button', { name: 'Invite person' })
+    const opener = page.getByRole('button', { name: 'Invite a person' })
     // By key: a click does not focus a button in WebKit.
     await opener.focus()
     await page.keyboard.press('Enter')
     await invite(page).getByLabel('Name').fill('Iris Specimen')
     await invite(page).getByLabel('Email').fill('iris@example.org')
-    await invite(page).getByLabel('Role').selectOption('Statistician')
-    await invite(page).getByLabel('Work').selectOption('both')
+    await invite(page)
+      .getByRole('group', { name: 'Role' })
+      .getByRole('radio', { name: /^Statistician/ })
+      .check()
+    await invite(page)
+      .getByRole('group', { name: 'Work' })
+      .getByRole('radio', { name: /^Both/ })
+      .check()
+    await invite(page).getByText('Add a bio').click()
     await invite(page).getByLabel('Bio (optional)').fill('Counts carefully.')
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page)).toBeHidden()
     await expect(opener).toBeFocused()
+    await expect(page.locator('.mc-toast')).toContainText(
+      'Invite sent to iris@example.org',
+    )
     const iris = contributors(page).getByRole('heading', {
       name: 'Iris Specimen',
     })
     await expect(iris).toBeVisible()
+    await expect(
+      contributors(page).locator('li.review-desk-invited'),
+      'only the invited card arrives',
+    ).toHaveCount(1)
+    await expect(
+      contributors(page).locator('li.review-desk-invited'),
+    ).toContainText('Statistician')
     await expectListed(page, people.length + 1)
     await page.reload()
     await expect(iris).toBeVisible()
@@ -234,7 +251,6 @@ test.describe('when the server answers at once', () => {
     const picker = invite(page).getByRole('combobox', {
       name: 'Topics (optional)',
     })
-    const chosen = invite(page).getByRole('group', { name: 'Chosen topics' })
     for (const topic of topics.slice(0, 3)) {
       await picker.pressSequentially(topic.title.slice(0, 12))
       await page.getByRole('option', { name: topic.title }).click()
@@ -253,15 +269,13 @@ test.describe('when the server answers at once', () => {
     await expect(page.getByRole('option').first()).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(invite(page)).toBeVisible()
-    await expect(chosen.getByRole('button')).toHaveCount(3)
-    await chosen
+    const remove = invite(page).getByRole('button', { name: /^Remove topic/ })
+    await expect(remove).toHaveCount(3)
+    await invite(page)
       .getByRole('button', { name: `Remove topic ${topics[0]!.title}` })
-      .focus()
-    await page.keyboard.press('Enter')
-    await expect(chosen.getByRole('button')).toHaveCount(2)
-    await expect(
-      chosen.getByRole('button', { name: `Remove topic ${topics[1]!.title}` }),
-    ).toBeFocused()
+      .press('Enter')
+    await expect(remove).toHaveCount(2)
+    await expect(picker, 'a chip’s remove returns to the picker').toBeFocused()
     await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page)).toBeHidden()
     const work = page.getByRole('list', { name: 'Iris Specimen’s work' })
@@ -271,25 +285,29 @@ test.describe('when the server answers at once', () => {
     ])
   })
 
-  test('removing the last topic Chip returns focus to the topic picker', async ({
+  test('the invite groups its fields, shows the options of each choice, and keeps the bio folded until asked', async ({
     page,
   }) => {
-    const { topics } = await records(page)
     await page.goto('/app/#/people')
     await openInvite(page)
-    const picker = invite(page).getByRole('combobox', {
-      name: 'Topics (optional)',
-    })
-    await picker.pressSequentially(topics[0]!.title.slice(0, 12))
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
-    await invite(page)
-      .getByRole('button', { name: `Remove topic ${topics[0]!.title}` })
-      .press('Enter')
+    for (const legend of ['Who', 'Their part', 'About them'])
+      await expect(
+        invite(page).getByRole('group', { name: legend }),
+      ).toBeVisible()
     await expect(
-      invite(page).getByRole('group', { name: 'Chosen topics' }),
-    ).toHaveCount(0)
-    await expect(picker).toBeFocused()
+      invite(page).getByRole('group', { name: 'Role' }).getByRole('radio'),
+    ).toHaveCount(4)
+    await expect(
+      invite(page)
+        .getByRole('group', { name: 'Role' })
+        .getByRole('radio', { name: /^Extractor/ }),
+    ).toBeChecked()
+    await expect(invite(page).getByLabel('Bio (optional)')).toBeHidden()
+    await expect(
+      invite(page).getByRole('button', { name: 'Cancel' }),
+    ).toBeVisible()
+    await invite(page).getByRole('button', { name: 'Cancel' }).click()
+    await expect(invite(page)).toBeHidden()
   })
 
   test('inviting an email already on the list says so and adds no one', async ({
