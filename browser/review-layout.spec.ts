@@ -1167,12 +1167,13 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
         .locator(`[data-mark="${id}"] > .mc-pdf-ring`)
         .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
     let before = await at()
-    for (;;) {
+    for (let poll = 0; poll < 40; poll++) {
       await page.waitForTimeout(250)
       const now = await at()
       if (now.top === before.top && now.left === before.left) return now
       before = now
     }
+    throw new Error(`Mark ${id}'s ring did not rest within 10s`)
   }
   /** Grows the pane above the paper just after the paper first draws mark
    *  `id`'s ring, once the reader has had a frame to show it: by as much as

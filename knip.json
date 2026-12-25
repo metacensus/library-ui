@@ -18,6 +18,7 @@
         "browser/*.{ts,mjs}",
         "browser/site/astro.config.mjs",
         "browser/site/src/pages/**/*.astro",
+        "browser/site/policy/**/*.astro",
         "scripts/**/*.mjs",
         "test/**/*.mjs"
       ]
