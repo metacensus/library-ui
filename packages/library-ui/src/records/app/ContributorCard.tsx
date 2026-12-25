@@ -1,12 +1,10 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState, type ReactNode } from 'react'
+import { Popover } from 'react-aria-components/Popover'
 import { cn } from '../../ground/cn.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useLayer } from '../../ground/app/layer.js'
+import { useOverlay } from '../../ground/app/overlay.js'
+import { panel } from '../../input/app/panel.js'
 import { PersonMark } from '../PersonMark.js'
 import {
   FlavorChip,
@@ -23,30 +21,39 @@ type ContributorCardProps = {
   flavor?: ContributorFlavor
   /** The heading level of the name. */
   level: 1 | 2 | 3 | 4 | 5 | 6
-  /** The bio, clamped to the card and shown whole while it is hovered or
-   *  focused. */
+  /** The bio, clamped to the card and shown whole in a panel below it while
+   *  the card is hovered or focused. */
   children?: ReactNode
 }
 
-type Rect = { top: number; left: number; width: number }
+/** Whether the card holds more than it shows: a bio clamped to its lines, or
+ *  a card too short for its bio. */
+const clipped = (card: HTMLElement | null) =>
+  card !== null &&
+  [card, ...card.querySelectorAll<HTMLElement>('*')].some(
+    (el) => el.scrollHeight > el.clientHeight,
+  )
 
-/** The floated copy repeats the resting card, which keeps focus and the
- *  accessible content: hide the copy from assistive tech and the tab order,
- *  and keep its bottom on screen. */
-const settle = (copy: HTMLDivElement | null) => {
-  if (!copy) return
+const bioLinks = (root: ParentNode) =>
+  Array.from(root.querySelectorAll<HTMLElement>('.mc-contributor-bio a'))
+
+/** The panel repeats the bio the card holds: hide the copy from assistive tech
+ *  and the tab order, and mark the link matching the card's focused one, which
+ *  the clamp may hide. */
+const settle = (copy: HTMLDivElement | null, focus: number | null) => {
   copy
-    .querySelectorAll<HTMLElement>('a, button, [tabindex]')
+    ?.querySelectorAll<HTMLElement>('a, button, [tabindex]')
     .forEach((el) => (el.tabIndex = -1))
-  const over = copy.getBoundingClientRect().bottom - window.innerHeight
-  if (over > 0)
-    copy.style.top = `${Math.max(0, parseFloat(copy.style.top) - over)}px`
+  copy?.querySelectorAll('a').forEach((a, i) => {
+    if (i === focus) a.setAttribute('data-focus', '')
+    else a.removeAttribute('data-focus')
+  })
 }
 
 /** A person who contributes: photo or initials, name, role, flavor and bio,
- *  in a fixed 18rem by 12rem footprint. Hovered or focused, the card grows
- *  from its footprint to float, lifted, over the page at full height until
- *  both end or Escape is pressed, so it needs a `client:` directive to grow. */
+ *  in a fixed 18rem by 12rem footprint. Hovered or focused, a bio the card
+ *  clips opens whole in a Popover panel below the card until both end or Escape is
+ *  pressed, so it needs a `client:` directive to open. */
 export function ContributorCard({
   name,
   href,
@@ -57,137 +64,120 @@ export function ContributorCard({
   level,
   children,
 }: ContributorCardProps) {
+  usePressableStyle()
   const Name = `h${level}` as const
   const shellRef = useRef<HTMLDivElement>(null)
-  const [rect, setRect] = useState<Rect | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const { locate, raise, portal, layer } = useLayer()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
-  // Escape holds the card down until a new focus, or until hover and focus
-  // have both ended: removing the copy can fire a fresh mouseenter.
+  // The card bio's link holding focus, by position, for the panel's copy.
+  const [focusLink, setFocusLink] = useState<number | null>(null)
+  // Measured as hover or focus begins: a bio that fits opens no panel.
+  const [clamped, setClamped] = useState(false)
+  // Escape holds the panel down until a new focus, or until hover and focus
+  // have both ended: removing the panel can fire a fresh mouseenter.
   const [dismissed, setDismissed] = useState(false)
   if (dismissed && !hovered && !focused) setDismissed(false)
-  const floating = rect !== null && (hovered || focused) && !dismissed
-  // The copy grows in, lifted, and leaves through `out` before it unmounts.
-  const [copy, setCopy] = useState<'in' | 'out' | null>(null)
-  if (floating && copy !== 'in') setCopy('in')
-  if (!floating && copy === 'in') setCopy('out')
-  const [lifted, setLifted] = useState(false)
-  useEffect(() => {
-    if (copy !== 'in') return setLifted(false)
-    const frame = requestAnimationFrame(() => setLifted(true))
-    return () => cancelAnimationFrame(frame)
-  }, [copy])
+  const open = clamped && (hovered || focused) && !dismissed
 
-  const measure = () => {
-    const r = shellRef.current?.getBoundingClientRect()
-    if (r) setRect({ top: r.top, left: r.left, width: r.width })
-  }
-
-  // Keep the floating card on its shell while the page scrolls.
-  useEffect(() => {
-    if (!floating) return
-    window.addEventListener('scroll', measure, true)
-    window.addEventListener('resize', measure)
-    return () => {
-      window.removeEventListener('scroll', measure, true)
-      window.removeEventListener('resize', measure)
-    }
-  }, [floating])
-
-  // From mount, so an Escape that follows the hover at once is not lost.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDismissed(true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  const card = (style?: CSSProperties) => (
-    <div
-      ref={
-        style &&
-        ((el) => {
-          settle(el)
-          // A copy that runs no exit goes at once.
-          if (el && copy === 'out' && el.getAnimations().length === 0)
-            setCopy(null)
-        })
-      }
-      aria-hidden={style && true}
-      className={cn(
-        'mc-contributor',
-        style ? 'mc-contributor-floating mc-lift' : 'mc-contributor-resting',
-        children != null && 'mc-contributor-with-bio',
-      )}
-      data-lifted={style && lifted ? '' : undefined}
-      data-exiting={style && copy === 'out' ? '' : undefined}
-      onAnimationEnd={
-        style &&
-        ((event) => {
-          if (event.target === event.currentTarget && copy === 'out')
-            setCopy(null)
-        })
-      }
-      style={style}
-    >
-      {flavor && (
-        <span className="mc-contributor-flavor">
-          <FlavorChip flavor={flavor} />
-        </span>
-      )}
-      <div className="mc-contributor-head">
-        <PersonMark name={name} image={image} size="large" aria-hidden />
-        <div
-          className={cn(
-            'mc-contributor-names',
-            flavor && `mc-contributor-names-${flavor === 'both' ? 2 : 1}`,
-          )}
-        >
-          <Name className="mc-contributor-name">
-            {href ? <a href={href}>{name}</a> : name}
-          </Name>
-          {role && (
-            <p
-              className={cn(
-                'mc-contributor-role',
-                metacensusTitle && 'mc-contributor-title',
-              )}
-            >
-              {role}
-            </p>
-          )}
-        </div>
-      </div>
-      {children != null && <div className="mc-contributor-bio">{children}</div>}
-    </div>
-  )
+  useOverlay('popover', open, { close: () => setDismissed(true) })
 
   return (
     <div
-      ref={shellRef}
+      ref={(shell) => {
+        shellRef.current = shell
+        locate(shell)
+      }}
       className="mc-contributor-shell"
       onMouseEnter={() => {
-        measure()
+        setClamped(clipped(cardRef.current))
         setHovered(true)
       }}
       onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => {
-        measure()
+      onFocusCapture={(event) => {
+        const card = cardRef.current
+        if (card) {
+          const target = event.target as HTMLElement
+          const at = bioLinks(card).indexOf(target)
+          // The copy rings the link as the card's own ring rule would.
+          setFocusLink(at < 0 || !target.matches(':focus-visible') ? null : at)
+          // Focusing a clipped link scrolls the clamp or the card.
+          card.scrollTop = 0
+          card
+            .querySelectorAll<HTMLElement>('.mc-contributor-bio > *')
+            .forEach((el) => (el.scrollTop = 0))
+        }
+        setClamped(clipped(cardRef.current))
         setFocused(true)
         setDismissed(false)
       }}
       onBlurCapture={(event) => {
+        setFocusLink(null)
         if (!event.currentTarget.contains(event.relatedTarget as Node | null))
           setFocused(false)
       }}
     >
-      {card()}
-      {/* A transformed ancestor, such as a marquee, would hold a fixed card
-          inside it; the portal sets it against the viewport. */}
-      {copy &&
-        rect &&
-        createPortal(card({ ...rect, zIndex: 50 }), document.body)}
+      <div
+        ref={cardRef}
+        className={cn(
+          'mc-contributor',
+          children != null && 'mc-contributor-with-bio',
+        )}
+      >
+        {flavor && (
+          <span className="mc-contributor-flavor">
+            <FlavorChip flavor={flavor} />
+          </span>
+        )}
+        <div className="mc-contributor-head">
+          <PersonMark name={name} image={image} size="large" aria-hidden />
+          <div
+            className={cn(
+              'mc-contributor-names',
+              flavor && `mc-contributor-names-${flavor === 'both' ? 2 : 1}`,
+            )}
+          >
+            <Name className="mc-contributor-name">
+              {href ? <a href={href}>{name}</a> : name}
+            </Name>
+            {role && (
+              <p
+                className={cn(
+                  'mc-contributor-role',
+                  metacensusTitle && 'mc-contributor-title',
+                )}
+              >
+                {role}
+              </p>
+            )}
+          </div>
+        </div>
+        {children != null && (
+          <div className="mc-contributor-bio">{children}</div>
+        )}
+      </div>
+      {layer}
+      {children != null && (
+        <Popover
+          ref={raise}
+          {...panel({ className: 'mc-contributor-panel', surface: true })}
+          triggerRef={shellRef}
+          isOpen={open}
+          onOpenChange={(next) => next || setDismissed(true)}
+          isNonModal
+          offset={0}
+          UNSTABLE_portalContainer={portal}
+        >
+          <div
+            ref={(copy) => settle(copy, focusLink)}
+            aria-hidden
+            className="mc-contributor-bio"
+          >
+            {children}
+          </div>
+        </Popover>
+      )}
     </div>
   )
 }

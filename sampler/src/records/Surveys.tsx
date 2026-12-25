@@ -8,6 +8,7 @@ import {
   type DataTableFacets,
   type DataTableSort,
   type DataTableTextFilters,
+  type DataTableView,
 } from '@metacensus/library-ui'
 
 type Survey = {
@@ -133,6 +134,72 @@ export function Faceted() {
         ; selected: {picked.length}; opened: {opened ? opened.name : 'none'}
       </p>
     </div>
+  )
+}
+
+export function Expanding() {
+  const [flagged, setFlagged] = useState<string>()
+  const [opened, setOpened] = useState<Survey>()
+  return (
+    <div>
+      <DataTable
+        label="Surveys, with detail"
+        {...table}
+        columns={[
+          ...COLUMNS,
+          {
+            key: 'flag',
+            header: 'Flag',
+            render: (s) => (
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => setFlagged(s.name)}
+              >
+                Flag
+                <span className="note"> {s.name}</span>
+              </Button>
+            ),
+          },
+        ]}
+        defaultPageSize={5}
+        selectable
+        onOpen={setOpened}
+        detail={(s) =>
+          s.year % 2 ? (
+            <p>
+              {s.name}: {s.responses.toLocaleString('en')} responses in{' '}
+              {s.country}, {s.year}, licensed {s.licence}.
+            </p>
+          ) : null
+        }
+      />
+      <p className="note">
+        flagged: {flagged ?? 'none'}; opened: {opened ? opened.name : 'none'}
+      </p>
+    </div>
+  )
+}
+
+/** Country and Responses leave a narrow table; the name says the country then. */
+export function Fitting() {
+  return (
+    <DataTable
+      label="Surveys, by width"
+      {...table}
+      columns={COLUMNS.map((c) =>
+        c.key === 'country' || c.key === 'responses'
+          ? { ...c, hideBelow: 40 }
+          : c.key === 'name'
+            ? {
+                ...c,
+                render: (s: Survey, { shown }: DataTableView) =>
+                  shown.has('country') ? s.name : `${s.name}, ${s.country}`,
+              }
+            : c,
+      )}
+      defaultPageSize={10}
+    />
   )
 }
 

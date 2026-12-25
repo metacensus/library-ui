@@ -15,7 +15,7 @@ export { SectionShell } from './layout/chrome/SectionShell.js'
 export { SiteFooter } from './site/SiteFooter.js'
 export { SiteHeader } from './site/SiteHeader.js'
 export { OrganizationJsonLd } from './site/OrganizationJsonLd.js'
-export { Button } from './input/Button.js'
+export { Button, type ButtonBadge } from './input/Button.js'
 export { CreateButton } from './input/CreateButton.js'
 export { Attribution, type AttributionStep } from './review/Attribution.js'
 export { type Actor, type PersonActor, type ToolActor } from './review/actor.js'
@@ -25,11 +25,35 @@ export { Checklist } from './records/Checklist.js'
 export { Chip } from './containers/Chip.js'
 export { Prose } from './containers/Prose.js'
 export { cn } from './ground/cn.js'
+export { counted, plural } from './ground/count.js'
+export { longDate, shortDate } from './ground/dates.js'
+export { latestRecorded, latestSealed } from './ground/latest.js'
+export { fieldDisplayName } from './ground/fieldName.js'
 export { type LinkProps } from './ground/link.js'
 export { ConfirmDialog } from './containers/app/ConfirmDialog.js'
-export { Dialog } from './containers/app/Dialog.js'
+export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
+export { EstimateHeadline } from './records/EstimateHeadline.js'
+export {
+  runFieldName,
+  runTerms,
+  type EntryReading,
+  type RunField,
+  type RunTermGap,
+  type RunTerms,
+  type RunValue,
+  type RunVocabulary,
+  type RunWordFamily,
+} from './records/run/terms.js'
+export { RUN_WORDS } from './records/run/words.js'
 export { PersonMark } from './records/PersonMark.js'
+export { ProtectionMark, type Protection } from './records/ProtectionMark.js'
+export {
+  ProtectionVerifierProvider,
+  SignedRecordMark,
+  type SignedRecordShape,
+  type VerifyRecord,
+} from './records/SignedRecordMark.js'
 export { ListDiff } from './review/ListDiff.js'
 export { TextDiff } from './review/TextDiff.js'
 export {
@@ -39,6 +63,7 @@ export {
   type Citation,
 } from './site/cite.js'
 export { CiteThisPage } from './site/app/CiteThisPage.js'
+export { ChatPane, ChatMessage, ChatBlock } from './layout/app/ChatPane.js'
 export { SplitView } from './layout/app/SplitView.js'
 export { StickyBar } from './layout/app/StickyBar.js'
 export { Tabs } from './layout/app/Tabs.js'
@@ -72,13 +97,17 @@ export { Swap } from './motion/Swap.js'
 export { Odometer } from './motion/Odometer.js'
 export { fly } from './motion/fly.js'
 export { AlertIcon } from './glyphs/icons/AlertIcon.js'
+export { ChainIcon } from './glyphs/icons/ChainIcon.js'
 export { CheckIcon } from './glyphs/icons/CheckIcon.js'
 export { ChevronLeftIcon } from './glyphs/icons/ChevronLeftIcon.js'
 export { ChevronRightIcon } from './glyphs/icons/ChevronRightIcon.js'
 export { CloseIcon } from './glyphs/icons/CloseIcon.js'
 export { InfoIcon } from './glyphs/icons/InfoIcon.js'
 export { KeyIcon } from './glyphs/icons/KeyIcon.js'
+export { KeysIcon } from './glyphs/icons/KeysIcon.js'
+export { LockIcon } from './glyphs/icons/LockIcon.js'
 export { MinusIcon } from './glyphs/icons/MinusIcon.js'
+export { PinIcon } from './glyphs/icons/PinIcon.js'
 export { PlusIcon } from './glyphs/icons/PlusIcon.js'
 export { ProgressIcon } from './glyphs/icons/ProgressIcon.js'
 export { QuoteIcon } from './glyphs/icons/QuoteIcon.js'
@@ -90,12 +119,14 @@ export { NotFound } from './status/NotFound.js'
 export { IconButton } from './input/app/IconButton.js'
 export { SearchInput } from './input/app/SearchInput.js'
 export { Combobox, type ComboboxSection } from './input/app/Combobox.js'
+export { ValueControl } from './input/app/ValueControl.js'
 export {
   DataTable,
   type DataTableColumn,
   type DataTableFacets,
   type DataTableSort,
   type DataTableTextFilters,
+  type DataTableView,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export { Tree, type TreeNodeState } from './records/app/Tree.js'
@@ -128,9 +159,16 @@ export {
   type Shape,
 } from './charts/marks.js'
 export { ChartFrame, ChartMark } from './charts/app/ChartFrame.js'
+export {
+  ForestPlot,
+  forestDomain,
+  type ForestPlotProps,
+  type ForestRow,
+} from './charts/app/ForestPlot.js'
 export { Tooltip } from './input/app/Tooltip.js'
 export { Menu } from './containers/app/Menu.js'
 export { Popover } from './containers/app/Popover.js'
+export { Preview } from './containers/app/Preview.js'
 export { Drawer } from './containers/app/Drawer.js'
 export {
   AUDIENCES,
@@ -166,6 +204,17 @@ export { Excerpt } from './evidence/Excerpt.js'
 export { MatchBadge } from './evidence/MatchBadge.js'
 export { Backlinks } from './evidence/app/Backlinks.js'
 export { SourceRef } from './evidence/app/SourceRef.js'
+export { PaperRef, type PaperRefWords } from './evidence/app/PaperRef.js'
+export {
+  PaperNames,
+  paperNamer,
+  publicationDateText,
+  publicationYear,
+  usePaperName,
+  type PaperNameWords,
+  type PublicationDate,
+  type PaperRefPaper,
+} from './evidence/paper.js'
 export {
   resolutionOf,
   type Evidence,

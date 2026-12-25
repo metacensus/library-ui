@@ -1,7 +1,7 @@
 import {
   useContext,
   useId,
-  useState,
+  type CSSProperties,
   type ComponentProps,
   type ReactNode,
   type Ref,
@@ -10,6 +10,7 @@ import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
 import { panel } from '../../input/app/panel.js'
+import { useOverlayState } from '../../ground/app/overlay.js'
 import type { LinkProps } from '../../ground/link.js'
 import { Excerpt, type ExcerptWords } from '../Excerpt.js'
 import {
@@ -19,6 +20,7 @@ import {
   type Resolution,
 } from '../model.js'
 import { LayoutContext } from './context.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 /** A SourceRef's words, its Excerpts' too: one table an app translates and
  *  spreads onto every SourceRef and the elements that hold them. */
@@ -77,7 +79,7 @@ function Trigger({
 /** The words that carry a claim's or value's evidence, or a note's number,
  *  saying where that evidence is: in words, under the words, and by the
  *  underline's style. Hover, keyboard focus or a long press previews its
- *  places, on the Popover's surface, as EntityRef does; a click or Enter calls
+ *  places, on the Popover's surface, as Preview does; a click or Enter calls
  *  `onOpen`, else the layout's, else shows the preview. A subject with no place
  *  is plain text. */
 export function SourceRef({
@@ -96,9 +98,10 @@ export function SourceRef({
   moreLabel = 'and {count} more',
   ...words
 }: SourceRefProps) {
+  usePressableStyle()
   const layout = useContext(LayoutContext)
   const said = useId()
-  const [previewing, setPreviewing] = useState(false)
+  const overlay = useOverlayState('popover')
   const found = evidence.links
     .filter((link) => link.subject === subject)
     .flatMap(({ place: id }) => evidence.places.filter((p) => p.id === id))
@@ -146,12 +149,12 @@ export function SourceRef({
         summary,
         element,
       })
-    else setPreviewing(true)
+    else overlay.onOpenChange(true)
   }
 
   return (
     <>
-      <PreviewTrigger isOpen={previewing} onOpenChange={setPreviewing}>
+      <PreviewTrigger {...overlay}>
         <Pressable
           onPress={
             href === undefined
@@ -173,7 +176,12 @@ export function SourceRef({
             {shown}
           </Trigger>
         </Pressable>
-        <Popover {...panel({ className: 'mc-source-ref-preview' })}>
+        <Popover
+          {...panel({ surface: true, className: 'mc-source-ref-preview' })}
+          style={
+            { zIndex: undefined, '--trigger-width': '0px' } as CSSProperties
+          }
+        >
           <p className="mc-source-ref-summary">{summary}</p>
           {ranked.slice(0, PREVIEWED).map(({ place, resolution }) => (
             <Excerpt

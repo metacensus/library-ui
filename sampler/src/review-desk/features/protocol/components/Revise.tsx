@@ -140,7 +140,7 @@ export default function Revise({ current }: { current: Edition }) {
           )}
         />
         <div className="review-desk-revise-send">
-          <Button type="submit" signs>
+          <Button type="submit" badges={['user-signature']}>
             Publish version {current.version + 1}
           </Button>
           <StatusLine state={status[0]}>{status[1]}</StatusLine>

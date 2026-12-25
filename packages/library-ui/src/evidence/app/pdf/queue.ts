@@ -70,6 +70,9 @@ function observer(margin: string, near: boolean, root?: Element) {
       for (const { target, isIntersecting } of entries)
         if (isIntersecting === near) watched.get(target)?.(near)
     },
-    { root, rootMargin: `${margin} 0px` },
+    // Inline too, so an element sliding in from the side by a transform, as
+    // an entering Drawer's does, is near from its first observation: the
+    // slide causes no layout, and WebKit may not observe it again.
+    { root, rootMargin: margin },
   )
 }

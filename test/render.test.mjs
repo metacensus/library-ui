@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hex, resolve as paints } from './tokens.mjs'
 import { createElement as h, Fragment } from 'react'
 import { compile } from 'tailwindcss'
-// Loaded before the guards below: ContributorCard's portal imports react-dom and
+// Loaded before the guards below: the Popover's portal imports react-dom and
 // the composite controls import React Aria, and both probe for `window` as they
 // load, not as they render.
 import 'react-dom'
@@ -175,6 +175,15 @@ const STATIC = {
   },
   OrganizationJsonLd: { text: ['"name":"MetaCensus"'] },
   Button: { props: { children: 'Save' }, text: ['Save'] },
+  ButtonBadges: {
+    props: {
+      badges: ['user-signature', 'hash-chain'],
+      compact: false,
+      href: '/marks',
+      linkLabel: 'About these marks',
+    },
+    text: ['User signature', 'Hash chain', 'About these marks'],
+  },
   CreateButton: {
     props: { label: 'New person', href: '/new' },
     text: ['New person'],
@@ -205,6 +214,17 @@ const STATIC = {
     props: { name: 'Ada Lovelace' },
     text: ['AL'],
   },
+  ProtectionMark: {
+    props: { protections: ['user-signature', 'hash-chain'] },
+    label: ['Protected: signed by its author, recorded in the hash chain'],
+  },
+  SignedRecordMark: {
+    props: { record: { userSignature: { keyId: 'k' } }, readAs: 'x.Record' },
+  },
+  ProtectionVerifierProvider: {
+    props: { verify: () => Promise.resolve([]), children: 'Inside' },
+    text: ['Inside'],
+  },
   Checklist: {
     props: {
       items: [
@@ -213,6 +233,10 @@ const STATIC = {
       ],
     },
     text: ['Write', 'Done', 'Ship', 'Not done'],
+  },
+  EstimateHeadline: {
+    props: { measure: 'RR', estimate: 2.58, low: 1.98, high: 3.36 },
+    text: ['RR 2.58, interval 1.98 to 3.36', 'RR 2.58 (1.98–3.36)'],
   },
   Stepper: {
     props: { label: 'Progress', steps: ['Draft', 'Ship'], current: 1 },
@@ -305,6 +329,7 @@ const STATIC = {
     text: ['Copy link'],
   },
   Odometer: { props: { value: 1234 }, text: ['1,234'] },
+  PaperNames: { props: { papers: [], children: 'Named' }, text: ['Named'] },
   SteadyText: { props: { children: 'Week' }, text: ['Week'] },
   Field: {
     props: { error: 'Required', children: h(ui.Label, null, 'Name') },
@@ -373,13 +398,17 @@ const STATIC = {
   FundingGlyph: { props: { label: 'Funding' }, label: ['Funding'] },
   PartnershipGlyph: { props: { label: 'Partnership' }, label: ['Partnership'] },
   AlertIcon: { props: { label: 'Failed' }, label: ['Failed'] },
+  ChainIcon: { props: { label: 'Chain' }, label: ['Chain'] },
   CheckIcon: { props: { label: 'Done' }, label: ['Done'] },
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   InfoIcon: { props: { label: 'Note' }, label: ['Note'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
+  KeysIcon: { props: { label: 'Keys' }, label: ['Keys'] },
+  LockIcon: { props: { label: 'Locked' }, label: ['Locked'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
+  PinIcon: { props: { label: 'Pinned' }, label: ['Pinned'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
@@ -795,7 +824,6 @@ test('the tools render on the server', () => {
     'mc-button-danger',
     'mc-button-inverse',
     'mc-display',
-    'mc-display-choices',
   ])
     assert.ok(html.includes(c), c)
 })
@@ -927,13 +955,135 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.match(mark({ 'aria-hidden': true }), /aria-hidden="true"/)
   assert.match(
     mark({ image: '/ada.webp' }),
-    />AL<span class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"><\/span>/,
+    />AL<img class="mc-person-mark-photo" src="\/ada.webp" alt="" loading="lazy"\/><\/span>/,
   )
-  assert.match(
-    mark({ image: '/a"b\\c\nd.webp' }),
-    /style="background-image:url\(&quot;\/a\\22 b\\5c c\\a d\.webp&quot;\)"/,
-  )
+  assert.doesNotMatch(mark({ image: '/ada.webp' }), / style=|preload/)
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
+})
+
+test('a ProtectionMark draws a lock and a badge per protection and a chain per place in the chain, named in the past tense, and nothing for none', () => {
+  const mark = (protections, props) =>
+    renderToString(h(ui.ProtectionMark, { protections, ...props }))
+  const count = (html, start) => html.split(start).length - 1
+  const glyphs = (html) => ({
+    locks: count(html, 'M7.3 11.53'),
+    keys: count(html, 'ZM10.902 10.902L'),
+    orgs: count(html, 'translate(12 12) scale(0.85)'),
+    chains: count(html, 'M3.87 14.03'),
+  })
+  const name = (html) => /aria-label="([^"]*)"/.exec(html)?.[1]
+  assert.equal(mark([]), '')
+  const one = mark(['user-signature'])
+  assert.match(
+    one,
+    /^<span role="img" aria-label="Protected: signed by its author" class="mc-protection-mark">/,
+  )
+  assert.deepEqual(glyphs(one), { locks: 1, keys: 1, orgs: 0, chains: 0 })
+  const all = mark(['user-signature', 'org-signature', 'hash-chain'])
+  assert.equal(
+    name(all),
+    'Protected: signed by its author, signed by an organization, recorded in the hash chain',
+  )
+  assert.deepEqual(glyphs(all), { locks: 1, keys: 1, orgs: 1, chains: 1 })
+  // A repeated kind is counted, never attributed: it may be several people.
+  const repeats = mark([
+    'user-signature',
+    'user-signature',
+    'org-signature',
+    'org-signature',
+    'org-signature',
+    'hash-chain',
+    'hash-chain',
+  ])
+  assert.equal(
+    name(repeats),
+    'Protected: 2 user signatures, 3 organization signatures, recorded twice in the hash chain',
+  )
+  assert.deepEqual(glyphs(repeats), { locks: 1, keys: 2, orgs: 3, chains: 2 })
+  assert.equal(count(repeats, 'aria-hidden="true"'), 8)
+  assert.deepEqual(
+    glyphs(mark(['hash-chain', 'user-signature', 'hash-chain'])),
+    {
+      locks: 1,
+      keys: 1,
+      orgs: 0,
+      chains: 2,
+    },
+  )
+  assert.equal(
+    name(mark(['hash-chain', 'hash-chain', 'hash-chain'])),
+    'Protected: recorded 3 times in the hash chain',
+  )
+  // The signer replaces "its author" for the one user signature, and the rest
+  // is still generated from the protections.
+  assert.equal(
+    name(
+      mark(['user-signature', 'org-signature', 'hash-chain'], {
+        signer: 'Ada Lovelace',
+      }),
+    ),
+    'Protected: signed by Ada Lovelace, signed by an organization, recorded in the hash chain',
+  )
+  assert.equal(
+    name(
+      mark(['user-signature', 'user-signature'], { signer: 'Ada Lovelace' }),
+    ),
+    'Protected: 2 user signatures',
+  )
+  assert.equal(
+    name(mark(['org-signature'], { signer: 'Ada Lovelace' })),
+    'Protected: signed by an organization',
+  )
+  assert.doesNotMatch(all, /<script|<button| style=|tabindex/)
+  assert.equal(count(all, 'aria-hidden="true"'), 4)
+})
+
+test('a record claims a signature for each of its signature fields, a seal or a countersignature, and none once removed', async () => {
+  const { claimsOf } = await import(
+    pathToFileURL(
+      join(
+        dirname(
+          createRequire(import.meta.url).resolve('@metacensus/library-ui'),
+        ),
+        'records/SignedRecordMark.js',
+      ),
+    ).href
+  )
+  const key = { keyId: 'k' }
+  for (const [form, record, claims] of [
+    ['unsigned', { content: {} }, []],
+    ['signed', { userSignature: key }, ['user-signature']],
+    [
+      'countersigned',
+      { userSignature: key, institutionalSignature: key },
+      ['user-signature', 'org-signature'],
+    ],
+    ['sealed', { seal: { institutionalSignature: key } }, ['org-signature']],
+    ['a seal with nothing in it', { seal: {} }, []],
+    ['removed', { userSignature: key, removal: {} }, []],
+    ['undefined signatures', { userSignature: undefined }, []],
+  ]) {
+    assert.deepEqual(claimsOf(record), claims, form)
+  }
+})
+
+test('a SignedRecordMark draws nothing on the server, where no check has run', () => {
+  const record = { userSignature: { keyId: 'k' } }
+  const verify = () => Promise.resolve(['user-signature'])
+  assert.equal(
+    renderToString(h(ui.SignedRecordMark, { record, readAs: 'x.Record' })),
+    '',
+  )
+  assert.equal(
+    renderToString(
+      h(
+        ui.ProtectionVerifierProvider,
+        { verify },
+        h(ui.SignedRecordMark, { record, readAs: 'x.Record' }),
+      ),
+    ),
+    '',
+  )
 })
 
 test('a DescriptionList renders div groups, a node value as given and an empty value as a dash heard as Not given', () => {
@@ -1422,7 +1572,7 @@ const words = {
   prefix: 'about three times the ',
   suffix: ' in carriers',
 }
-const cite = { sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }
+const cite = { sha256: sha, title: 'A paper', cite: '2026 Example' }
 
 test('an Excerpt is a figure: the anchor quote framed by its context, then a caption with the badge, cite and page, then its children', () => {
   const html = renderToString(
@@ -1441,7 +1591,7 @@ test('an Excerpt is a figure: the anchor quote framed by its context, then a cap
   assert.deepEqual(badgesIn(caption), ['positive: Exact'])
   assert.equal(
     text(caption.replace(/<svg.*?<\/svg>/, '')),
-    'ExactExample et al. 2026p. 2',
+    'Exact2026 Examplep. 2',
   )
   assert.match(
     html,
@@ -1465,7 +1615,7 @@ test('an Excerpt falls back from the quote to what a region shows, to the page a
   assert.match(nothing, /Nothing in this paper matches/)
   assert.deepEqual(badgesIn(nothing), ['problem: Not found'])
   assert.match(text(nothing), /no page/)
-  assert.doesNotMatch(nothing, /Example et al/)
+  assert.doesNotMatch(nothing, /2026 Example/)
   // The quote wins over a description, and a given resolution over the derived one.
   const both = excerpt(quoted([quad, words], { describes: 'Figure 1' }), {
     resolution: 'approximate',
@@ -1993,9 +2143,37 @@ test('a SearchInput renders a labelled search input, its clear button only with 
   assert.doesNotMatch(labelled + named, /<script/)
 })
 
-test('a signing Button draws a hidden key and is described, not named, by its signsLabel, after a description of its own', () => {
+test('an organization signature is two keys on one ring, each KeysIcon cutting its ring with a clip path of its own id', () => {
+  const html = renderToString(
+    h(
+      'div',
+      null,
+      h(ui.KeysIcon),
+      h(ui.KeysIcon),
+      h(ui.Button, { badges: ['org-signature'] }, 'Sign'),
+    ),
+  )
+  const ids = [...html.matchAll(/<clipPath id="([^"]+)"/g)].map((m) => m[1])
+  assert.equal(ids.length, 4, 'one for each strip, panel and bare icon')
+  assert.equal(new Set(ids).size, 4, 'no id repeats')
+  for (const id of ids) assert.ok(html.includes(`url(#${id})`), id)
+  assert.match(html, /class="mc-keys-gap"/)
+  const mark = renderToString(
+    h(ui.ProtectionMark, { protections: ['user-signature', 'org-signature'] }),
+  )
+  assert.equal(mark.match(/<clipPath/g).length, 1)
+  assert.equal(
+    renderToString(h(ui.KeyIcon)).match(/ZM10\.902 10\.902L/g).length,
+    1,
+    'the member key carries its rail',
+  )
+})
+
+test('a Button with badges draws them and their panel beside its button, described, not named, by what the press makes, after a description of its own', () => {
   const render = (props) =>
-    renderToString(h(ui.Button, { signs: true, ...props }, 'Record value'))
+    renderToString(
+      h(ui.Button, { badges: ['user-signature'], ...props }, 'Record value'),
+    )
   const html = render()
   const said =
     /<span id="([^"]+)" hidden="">Signs with your passkey<\/span>/.exec(
@@ -2004,19 +2182,49 @@ test('a signing Button draws a hidden key and is described, not named, by its si
   assert.ok(said, 'the description is a hidden span')
   assert.match(
     html,
-    /^<button type="button" class="mc-button mc-button-primary mc-button-signs"/,
+    /^<span class="mc-button-badged"><button type="button" class="mc-button mc-button-primary mc-button-marked mc-button-signs"/,
   )
   assert.ok(html.includes(`aria-describedby="${said}"`))
+  const button = /<button[\s\S]*?<\/button>/.exec(html)[0]
+  assert.doesNotMatch(
+    button,
+    /<svg|<a |mc-badge/,
+    'nothing in the button element',
+  )
   assert.match(
     html,
-    /Record value<svg[^>]* aria-hidden="true" class="mc-icon mc-button-key"/,
+    /<\/button><span class="mc-badge-strip" aria-hidden="true"><span class="mc-badge" data-badge="user-signature"><svg/,
   )
-  assert.doesNotMatch(html, /aria-label/)
-  const joined = render({ 'aria-describedby': 'hint', signsLabel: 'Signs it' })
+  assert.match(html, /class="mc-badge-panel"[\s\S]*User signature/)
+  assert.doesNotMatch(html, /<a |aria-label|tabindex/)
+  const joined = render({ 'aria-describedby': 'hint', badgesLabel: 'Signs it' })
   assert.match(joined, /aria-describedby="hint [^"]+"/)
   assert.match(joined, /hidden="">Signs it<\/span>/)
+  const all = render({
+    badges: ['user-signature', 'user-signature', 'org-signature', 'hash-chain'],
+    badgesHref: '/marks',
+    badgesLinkLabel: 'What these mean',
+    badgesLinkProps: { rel: 'help' },
+  })
+  assert.match(
+    all,
+    /Signs twice with your passkey\. An organization signs it\. Recorded in the hash chain/,
+  )
+  assert.equal(all.match(/class="mc-badge" data-badge/g).length, 4)
+  assert.match(all, /User signature<span class="mc-badge-count"> \(2\)<\/span>/)
+  assert.match(all, /Org signature[\s\S]*Hash chain/)
+  assert.match(
+    all,
+    /<a rel="help" class="mc-badge-link" href="\/marks">What these mean<\/a>/,
+  )
+  const chain = render({ badges: ['hash-chain'] })
+  assert.doesNotMatch(chain, /mc-button-signs/)
   const plain = renderToString(h(ui.Button, null, 'Save'))
-  assert.doesNotMatch(plain, /mc-button-signs|aria-describedby|<svg/)
+  assert.doesNotMatch(plain, /mc-button-badged|aria-describedby|<svg/)
+  assert.doesNotMatch(
+    renderToString(h(ui.Button, { badges: [] }, 'Save')),
+    /mc-button-badged/,
+  )
 })
 
 test('a KeyControl renders its pill, named by its state, with no script and its explanation closed', () => {
@@ -2113,6 +2321,26 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
     plain,
     /^<a rel="next" data-probe="x" href="\/papers\/1" class="mc-entity-ref"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
   )
+})
+
+test('a PaperRef renders, with no script, a link named by its kind and its lettered name', () => {
+  const paper = (id) => ({
+    id,
+    published: { year: '2023', month: 'Mar', day: '4' },
+    authors: [{ family: 'Smith', given: 'Jane A', literal: '' }],
+    title: 'Sleep duration and next-day recall',
+  })
+  const html = renderToString(
+    h(
+      ui.PaperNames,
+      { papers: [paper('a'), paper('b')] },
+      h(ui.PaperRef, { paper: paper('a'), href: '/papers/a' }),
+    ),
+  )
+  const link = /<a [^>]*>/.exec(html)?.[0] ?? ''
+  assert.ok(link.includes('href="/papers/a"'))
+  assert.equal(text(html), 'Paper: 2023a\u00a0Smith')
+  assert.doesNotMatch(html, /role="dialog"|<script/)
 })
 
 const note = 'Responses are weighted to the census of that year, by region.'
@@ -2594,13 +2822,20 @@ test('a ChartMark is named by its words, the first one the tab stop, and its hit
     assert.ok(rect.includes(attribute), attribute)
 })
 
-test('a Drawer renders nothing on the server, open or closed', () => {
-  for (const open of [true, false])
-    for (const naming of [{ title: 'Person' }, { label: 'Person' }])
-      assert.equal(
-        renderToString(h(ui.Drawer, { open, onClose() {}, ...naming }, 'Body')),
-        '',
-      )
+test('a Drawer renders nothing on the server closed, and a named non-modal dialog open', () => {
+  for (const naming of [{ title: 'Person' }, { label: 'Person' }]) {
+    assert.equal(
+      renderToString(
+        h(ui.Drawer, { open: false, onClose() {}, ...naming }, 'Body'),
+      ),
+      '',
+    )
+    const html = renderToString(
+      h(ui.Drawer, { open: true, onClose() {}, ...naming }, 'Body'),
+    )
+    assert.match(html, /^<section role="dialog" /)
+    assert.doesNotMatch(html, /aria-modal/)
+  }
 })
 
 test('a ToastProvider renders its children alone on the server, and useToast outside one throws naming it', () => {
@@ -2628,7 +2863,7 @@ test('a SplitView renders two named regions at its default share, the divider be
   )
   const id = /<section id="([^"]+)" aria-label="The task"/.exec(html)?.[1]
   assert.ok(id)
-  assert.match(html, /--mc-split-share:75%/)
+  assert.doesNotMatch(html, / style=/)
   const separator = /<div role="separator"[^>]*>/.exec(html)?.[0] ?? ''
   for (const attribute of [
     'aria-orientation="vertical"',
@@ -2674,20 +2909,15 @@ test('a browser global read outside React Aria, or not as a probe, still throws'
   }
 })
 
-test('DisplayControls renders its button and a closed panel of theme and motion', () => {
+test('DisplayControls renders its button, and no panel until it opens', () => {
   const html = renderToString(h(ui.DisplayControls))
   assert.match(
     html,
-    /<button[^>]*aria-label="Display"[^>]*aria-expanded="false"/,
+    /<button[^>]*aria-expanded="false"[^>]*aria-label="Display"/,
   )
   assert.match(html, /<svg[^>]*aria-hidden="true"/)
-  assert.match(
-    html,
-    /aria-controls="([^"]+)"[\s\S]*id="\1" class="mc-float-panel"/,
-  )
-  assert.doesNotMatch(html, /data-open/)
-  assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
-  assert.match(html, /Stop animations/)
+  assert.match(html, /aria-haspopup="dialog"/)
+  assert.doesNotMatch(html, /<input|Stop animations/)
 })
 
 test('DisplayChoices renders the theme and motion in flow, with no float', () => {
@@ -2871,14 +3101,11 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   const timed = [
     ...styles.matchAll(/\n {4}(?:transition|animation):([^;]*\d+m?s[^;]*);/g),
   ].map((m) => m[1].replace(/\s+/g, ' ').trim())
-  const exit = 'calc(var(--mc-duration-exit) * var(--mc-pace))'
-  const enter = 'calc(var(--mc-duration-enter) * var(--mc-pace))'
   assert.deepEqual(timed, [
+    'mc-tab-run 1.5s ease-in-out infinite',
     'mc-turn 1s linear infinite',
     'mc-spin 1s linear infinite',
     'mc-pulse 1.5s ease-in-out infinite',
-    `clip-path ${exit} var(--mc-ease-out), opacity ${exit} var(--mc-ease-out), visibility 0s linear ${exit}`,
-    `clip-path ${enter} var(--mc-ease-out), opacity ${enter} var(--mc-ease-out), visibility 0s`,
   ])
   for (const name of [
     '--mc-ease-out',
@@ -3624,18 +3851,15 @@ test('RIS ends in `ER  - ` and BibTeX is one @misc entry', () => {
   assert.match(ui.formatBibtex({ ...citation, title: '{a}' }), /\\\{a\\\}/)
 })
 
-test('CiteThisPage is a labelled button with the citation and both downloads', () => {
+test('CiteThisPage is a labelled button, and renders nothing without a url', () => {
   const html = renderToString(
     h(ui.CiteThisPage, { citation, risHref: '/c.ris', bibHref: '/c.bib' }),
   )
   assert.match(html, /^<div class="mc-float mc-cite"/)
   assert.match(
     html,
-    /<button[^>]*aria-label="Cite this page"[^>]*aria-expanded="false"/,
+    /<button[^>]*aria-expanded="false"[^>]*aria-label="Cite this page"/,
   )
-  assert.ok(html.includes('href="/c.ris"'))
-  assert.ok(html.includes('href="/c.bib"'))
-  assert.ok(html.includes('Doe, Jane and Roe, Richard (2026-11-10)'))
   assert.doesNotMatch(html, /<script/)
   const none = renderToString(
     h(ui.CiteThisPage, {
@@ -3742,7 +3966,7 @@ test('a ContributorCard renders its name at its level, with or without a bio', (
   const bare = card({ image: '/ada.webp' })
   assert.match(
     bare,
-    /class="mc-person-mark-photo" style="background-image:url\(&quot;\/ada.webp&quot;\)"/,
+    /<img class="mc-person-mark-photo" src="\/ada.webp" alt="" loading="lazy"\/>/,
   )
   assert.doesNotMatch(bare, /mc-contributor-bio|mc-flavor/)
   assert.match(
@@ -3897,6 +4121,15 @@ test('every list styles.css unmarks says it is a list', () => {
         }),
       ),
       renderToString(h(ui.ContributorFlavorKey)),
+      renderToString(
+        h(ui.Dialog, {
+          open: false,
+          title: 'A',
+          levels: [{ title: 'B', content: 'C' }],
+          onBack() {},
+          onClose() {},
+        }),
+      ),
       renderToString(
         h(ui.Legend, {
           items: [{ label: 'A', series: 1, shape: 'circle' }],

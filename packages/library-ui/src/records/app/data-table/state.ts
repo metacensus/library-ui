@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useFilter } from 'react-aria-components/Autocomplete'
 import { useLocale } from 'react-aria-components/I18nProvider'
+import { usePressableStyle } from '../../../ground/app/pressable.js'
 import type {
   DataTableColumn,
   DataTableFacets,
@@ -40,8 +41,10 @@ export type Narrowing = {
 
 /** Every held state of a DataTable, the rows it passes, sorts and pages, and
  *  the changes that keep them in step: a change that narrows or reorders the
- *  rows returns to the first page. */
-export function useTableState<R>(props: DataTableProps<R>) {
+ *  rows returns to the first page. `width` is the table's own, in rem, once
+ *  measured: a column's `hideBelow` reads it. */
+export function useTableState<R>(props: DataTableProps<R>, width?: number) {
+  usePressableStyle()
   const { rows, columns, total, pageSizes = [10, 25, 50, 100] } = props
   const served = total !== undefined
   const [sort, setSort] = useHeld(
@@ -80,6 +83,11 @@ export function useTableState<R>(props: DataTableProps<R>) {
     props.defaultSelected ?? [],
     props.onSelectedChange,
   )
+  const [expanded, setExpanded] = useHeld<Value[]>(
+    props.expanded,
+    props.defaultExpanded ?? [],
+    props.onExpandedChange,
+  )
   const [page, setPage] = useHeld(
     props.page,
     props.defaultPage ?? 0,
@@ -92,7 +100,25 @@ export function useTableState<R>(props: DataTableProps<R>) {
     [locale],
   )
 
-  const shown = columns.filter((c) => visible.includes(c.key))
+  const squeezed = columns.filter(
+    (c) =>
+      c.hideBelow !== undefined && width !== undefined && width < c.hideBelow,
+  )
+  const fit = squeezed.map((c) => c.key).join(',')
+  // A menu choice made while columns are width-hidden holds for that fit.
+  const [chosenFit, setChosenFit] = useState<{ fit: string; keys: string[] }>()
+  if (chosenFit && chosenFit.fit !== fit) setChosenFit(undefined)
+  const choice = chosenFit?.fit === fit && fit ? chosenFit : undefined
+  /** The columns drawn now. */
+  const shown = choice
+    ? columns.filter((c) => choice.keys.includes(c.key))
+    : columns.filter((c) => visible.includes(c.key) && !squeezed.includes(c))
+  /** The columns the menu shows, drawn or hidden by the width alone: what the
+   *  row search and the Filters panel read never depends on the width. */
+  const listed = columns.filter(
+    (c) =>
+      shown.includes(c) || (squeezed.includes(c) && visible.includes(c.key)),
+  )
   const value = (c: DataTableColumn<R>, row: R): Value | undefined =>
     c.value ? c.value(row) : (row as Record<string, Value | undefined>)[c.key]
   const text = (c: DataTableColumn<R>, row: R) => String(value(c, row) ?? '')
@@ -105,7 +131,7 @@ export function useTableState<R>(props: DataTableProps<R>) {
       (c) => c.key === except || facets[c.key]!.includes(text(c, row)),
     ) &&
     texted.every((c) => contains(text(c, row), texts[c.key]!)) &&
-    (!filter || shown.some((c) => contains(text(c, row), filter)))
+    (!filter || listed.some((c) => contains(text(c, row), filter)))
   const matched = served ? rows : rows.filter((row) => passes(row))
   const by = sort && columns.find((c) => c.key === sort.column)
   const sorted =
@@ -187,11 +213,13 @@ export function useTableState<R>(props: DataTableProps<R>) {
     return tally
   }
   const show = (keys: string[]) => {
-    setVisible(keys)
-    const sortGone = sort && !keys.includes(sort.column)
+    if (fit) setChosenFit({ fit, keys })
+    else setVisible(keys)
+    // A column the menu hides takes its sort and filters with it; one the
+    // width hides keeps them.
+    const gone = shown.map((c) => c.key).filter((k) => !keys.includes(k))
+    const sortGone = sort && gone.includes(sort.column)
     if (sortGone) setSort(undefined)
-    // A filtered column hidden takes its filter with it.
-    const gone = visible.filter((k) => !keys.includes(k))
     const without = <T>(held: Record<string, T>) =>
       Object.fromEntries(
         Object.entries(held).filter(([k]) => !gone.includes(k)),
@@ -261,9 +289,19 @@ export function useTableState<R>(props: DataTableProps<R>) {
     clearAll,
     selected,
     setSelected,
+    expanded,
+    /** Opens a row's band, or closes it. */
+    flip: (key: Value) =>
+      setExpanded(
+        expanded.includes(key)
+          ? expanded.filter((k) => k !== key)
+          : [...expanded, key],
+      ),
     setPage,
     shown,
+    listed,
     value,
+    text,
     options,
     countsOf,
     /** The rows that pass, every page of them, in memory. */

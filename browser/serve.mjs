@@ -24,7 +24,9 @@ const { outputFiles } = await build({
   format: 'esm',
   outdir: '/',
   write: false,
-  define: { 'process.env.NODE_ENV': '"production"' },
+  // Development React, which runs effects twice under StrictMode as a
+  // consumer's development build does; production React never does.
+  define: { 'process.env.NODE_ENV': '"development"' },
   logLevel: 'error',
 })
 const bundle = new Map(outputFiles.map((file) => [file.path, file.contents]))

@@ -7,6 +7,7 @@
   --color-mc-hairline: var(--mc-hairline);
   --color-mc-ink: var(--mc-ink);
   --color-mc-ink-secondary: var(--mc-ink-secondary);
+  --color-mc-ink-placeholder: var(--mc-ink-placeholder);
   --color-mc-line-input: var(--mc-line-input);
   --color-mc-series: var(--mc-series);
   --color-mc-series-1: var(--mc-series-1);
@@ -19,6 +20,11 @@
   --color-mc-fill-check: var(--mc-fill-check);
   --color-mc-action: var(--mc-action);
   --color-mc-action-risk: var(--mc-action-risk);
+  --color-mc-agent: var(--mc-agent);
+  --color-mc-chat-surface: var(--mc-chat-surface);
+  --color-mc-ink-on-agent: var(--mc-ink-on-agent);
+  --color-mc-confirmed: var(--mc-confirmed);
+  --color-mc-code: var(--mc-code);
   --color-mc-ink-on-fill: var(--mc-ink-on-fill);
   --color-mc-fill-inverse: var(--mc-fill-inverse);
   --color-mc-ink-inverse: var(--mc-ink-inverse);

@@ -67,9 +67,9 @@ export function Bar<R>({
         items={columns.map((c) => ({
           id: c.key,
           label: c.header,
-          disabled: t.visible.length === 1 && t.visible[0] === c.key,
+          disabled: t.shown.length === 1 && t.shown[0]!.key === c.key,
         }))}
-        selected={t.visible}
+        selected={t.shown.map((c) => c.key)}
         onSelectionChange={t.show}
       />
     </div>

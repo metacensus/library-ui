@@ -69,6 +69,18 @@ test('nice widens the domain to ticks, keeping its direction', () => {
   assert.deepEqual(scaleLinear([0.7, 1.4], [0, 1], nice).domain, [0.7, 1.4])
 })
 
+test('scaleLog nice widens the domain to ticks, keeping its direction', () => {
+  const nice = { nice: true }
+  assert.deepEqual(scaleLog([0.41, 1.68], [0, 1], nice).domain, [0.2, 2])
+  assert.deepEqual(scaleLog([1.68, 0.41], [0, 1], nice).domain, [2, 0.2])
+  assert.deepEqual(scaleLog([0.41, 1.68], [0, 1]).domain, [0.41, 1.68])
+  // Past three decades the ticks are powers of ten, and so is the domain.
+  assert.deepEqual(scaleLog([0.03, 40], [0, 1], nice).domain, [0.01, 100])
+  // On their ticks already, or zero-width: the tick either side.
+  assert.deepEqual(scaleLog([0.5, 2], [0, 1], nice).domain, [0.5, 2])
+  assert.deepEqual(scaleLog([1, 1], [0, 1], nice).domain, [0.5, 2])
+})
+
 test('format writes -0 as 0', () => {
   assert.equal(scaleLinear([0, 1], [0, 1]).format(-0), '0')
 })

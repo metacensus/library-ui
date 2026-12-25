@@ -32,7 +32,16 @@ const facetColumns = columns.map((c) =>
       : c,
 )
 
-type Also = 'facets' | 'texts' | 'selected' | 'page' | 'open'
+type Also =
+  | 'facets'
+  | 'texts'
+  | 'selected'
+  | 'page'
+  | 'open'
+  | 'detail'
+  | 'nested'
+  | 'fitted'
+  | 'fittedDetail'
 
 /** Mounts Surveys with `props` between two links, each change logged to
  *  `window.calls`, and those of `also` too. */
@@ -42,12 +51,98 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const log = (name: string) => (v: unknown) => calls.push([name, v])
+      const fit = [
+        { key: 'name', header: 'Name', sortable: true },
+        {
+          key: 'country',
+          header: 'Country',
+          sortable: true,
+          facet: true,
+          hideBelow: 40,
+        },
+        {
+          key: 'year',
+          header: 'Year',
+          sortable: true,
+          description: 'Year of fieldwork.',
+        },
+        {
+          key: 'id',
+          header: 'Id',
+          render: (_: unknown, table: { shown: ReadonlySet<string> }) =>
+            table.shown.has('country') ? 'with' : 'without',
+        },
+        {
+          key: 'licence',
+          header: 'Licence',
+          hidden: true,
+          facet: ['CC BY', 'CC0'],
+        },
+      ]
       const extra = {
         facets: { onFacetsChange: log('facets') },
         texts: { onTextFiltersChange: log('texts') },
         selected: { onSelectedChange: log('selected') },
         page: { onPageChange: log('page') },
         open: { onOpen: (r: { id: number }) => calls.push(['open', r.id]) },
+        // Country leaves a table under 40rem wide; Id says whether it is drawn.
+        fitted: { columns: fit },
+        fittedDetail: {
+          columns: fit,
+          detail: (r: { id: number }, table: { shown: ReadonlySet<string> }) =>
+            r.id % 2
+              ? h(
+                  'p',
+                  null,
+                  table.shown.has('country') ? 'Detail with' : 'Detail without',
+                )
+              : null,
+        },
+        nested: {
+          detail: (r: { id: number; name: string }) =>
+            r.id % 2
+              ? h(ui.DataTable<{ id: number; name: string; place: string }>, {
+                  label: `Sites of ${r.name}`,
+                  rows: ['Dune', 'Fen', 'Ridge'].map((place, id) => ({
+                    id,
+                    name: `Plot ${id + 1}`,
+                    place,
+                  })),
+                  columns: [
+                    { key: 'name', header: 'Name' },
+                    { key: 'place', header: 'Place' },
+                  ],
+                  rowKey: (site) => site.id,
+                })
+              : null,
+        },
+        detail: {
+          onExpandedChange: log('expanded'),
+          detail: (r: { id: number; name: string }) =>
+            r.id % 2 ? h('p', null, `Detail of ${r.name}`) : null,
+          columns: [
+            ...surveys.columns,
+            {
+              key: 'act',
+              header: 'Action',
+              render: (r: { id: number; name: string }) =>
+                h(
+                  ui.Button,
+                  { onClick: () => calls.push(['act', r.id]) },
+                  `Act ${r.name}`,
+                ),
+            },
+            {
+              key: 'pick',
+              header: 'Pick',
+              render: (r: { id: number; name: string }) =>
+                h(ui.Checkbox, {
+                  label: `Pick ${r.name}`,
+                  onChange: () => calls.push(['pick', r.id]),
+                }),
+            },
+          ],
+        },
       }
       return mount(
         h(
@@ -476,6 +571,11 @@ test('at 320px the page does not scroll sideways; the table scrolls in its box',
   await page.setViewportSize({ width: 320, height: 640 })
   await mount(page, {
     visibleColumns: ['name', 'country', 'year', 'id', 'licence'],
+    columns: columns.map((c) =>
+      c.key === 'name'
+        ? { ...c, header: 'Name of the survey wave, in full' }
+        : c,
+    ),
   })
   await expect(grid(page)).toBeVisible()
   expect(
@@ -1130,7 +1230,8 @@ test('a table that fits its box lets the page scroll it, its header stuck to the
 test('a table that overflows scrolls in its box both ways, its header and its selection and row-header columns held, the column casting a shadow once scrolled', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 640 })
+  // Narrow enough that the table overflows even with a narrow table's padding.
+  await page.setViewportSize({ width: 300, height: 640 })
   await mount(page, {
     selectable: true,
     defaultPageSize: 25,
@@ -1774,3 +1875,534 @@ for (const scheme of ['light', 'dark'] as const)
       'underline',
     )
   })
+
+/** Arrows from a cell of Wave 2 to its toggle: left over the name and the checkbox. */
+const toToggle = async (page: Page) => {
+  await clickCell(page.getByRole('gridcell', { name: 'Perú' }).first())
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft')
+}
+
+const toggle = (page: Page, name: string) =>
+  grid(page).getByRole('button', {
+    name: `Show detail for ${name}`,
+    exact: true,
+  })
+
+test('a row with detail expands and collapses from the keyboard, aria-expanded set, its band one cell across every column and no row of the pager', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await expect(toggle(page, 'Wave 1')).toHaveCount(0)
+  const wave = toggle(page, 'Wave 2')
+  await expect(wave).toHaveAttribute('aria-expanded', 'false')
+  await expect(wave).not.toHaveAttribute('aria-controls')
+  await toToggle(page)
+  await expect(wave).toBeFocused()
+  await page.evaluate(() => (window.calls.length = 0))
+  await page.keyboard.press('Enter')
+  await expect(wave).toHaveAttribute('aria-expanded', 'true')
+  const band = grid(page).getByRole('gridcell', { name: 'Detail of Wave 2' })
+  await expect(band).toBeVisible()
+  await expect(
+    band.locator(`[id="${(await wave.getAttribute('aria-controls'))!}"]`),
+  ).toHaveText('Detail of Wave 2')
+  expect(await band.getAttribute('colspan')).toBe('8')
+  await expectStatus(page, '1–10', 30)
+  await page.keyboard.press('Space')
+  await expect(wave).toHaveAttribute('aria-expanded', 'false')
+  await expect(band).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect(band).toBeVisible()
+  expect(await calls(page)).toEqual([
+    ['expanded', [1]],
+    ['expanded', []],
+    ['expanded', [1]],
+  ])
+})
+
+test('toggling neither opens nor selects a row, a click toggles, and an open band is not selectable', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await toggle(page, 'Wave 2').click()
+  await expect(toggle(page, 'Wave 2')).toHaveAttribute('aria-expanded', 'true')
+  await grid(page).getByRole('gridcell', { name: 'Detail of Wave 2' }).click()
+  await page.keyboard.press('Control+A')
+  await page.keyboard.press('Meta+A')
+  await expectStatus(page, '1–10', 30, 10)
+  expect(
+    (await calls(page)).filter(([name]) => name === 'selected').at(-1),
+  ).toEqual(['selected', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]])
+  expect((await calls(page)).filter(([name]) => name === 'open')).toEqual([])
+})
+
+test('a per-row action neither opens nor selects its row, by click, Enter and Space', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  const act = grid(page).getByRole('button', { name: 'Act Wave 3' })
+  await act.click()
+  await act.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Space')
+  await expectStatus(page, '1–10', 30)
+  expect(await calls(page)).toEqual([
+    ['act', 2],
+    ['act', 2],
+    ['act', 2],
+  ])
+})
+
+test('a checkbox in a cell neither opens nor selects its row, by its box and by its label', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  const pick = grid(page).getByRole('checkbox', { name: 'Pick Wave 3' })
+  await pick.check()
+  await grid(page).getByText('Pick Wave 3').click()
+  await expectStatus(page, '1–10', 30)
+  expect(await calls(page)).toEqual([
+    ['pick', 2],
+    ['pick', 2],
+  ])
+})
+
+test('keyboard focus moves onto an open band and back, and Enter on it opens nothing', async ({
+  page,
+}) => {
+  await mount(page, {}, ['detail', 'open'])
+  await toggle(page, 'Wave 2').click()
+  const band = grid(page).getByRole('gridcell', { name: 'Detail of Wave 2' })
+  await page.keyboard.press('ArrowDown')
+  await expect(band).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowUp')
+  await expect(toggle(page, 'Wave 2')).toBeFocused()
+  await expect(grid(page)).toHaveAccessibleDescription(
+    /A row’s detail does not open\./,
+  )
+  expect((await calls(page)).filter(([name]) => name === 'open')).toEqual([])
+})
+
+for (const dir of ['ltr', 'rtl'] as const)
+  test(`the toggle's chevron points ${dir === 'rtl' ? 'left' : 'right'} in ${dir}, and down when open`, async ({
+    page,
+  }) => {
+    await page.evaluate((d) => (document.documentElement.dir = d), dir)
+    await mount(page, {}, ['detail'])
+    const icon = toggle(page, 'Wave 2').locator('.mc-icon')
+    const mirrored = () => icon.evaluate((e) => getComputedStyle(e).scale)
+    expect(await mirrored()).toBe(dir === 'rtl' ? '-1 1' : 'none')
+    await toggle(page, 'Wave 2').click()
+    await expect(icon).toHaveCSS('rotate', dir === 'rtl' ? '-90deg' : '90deg')
+  })
+
+test('a band key never equals a row key: rows keyed a and a·detail each resolve once, a band opens nothing, a row opens, and selecting reports the row key', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    void mount(
+      h(ui.DataTable<{ id: string }>, {
+        label: 'Surveys',
+        rows: [{ id: 'a' }, { id: 'a\u00b7detail' }],
+        columns: [{ key: 'id', header: 'Id' }],
+        rowKey: (r) => r.id,
+        selectable: true,
+        defaultExpanded: ['a'],
+        detail: (r) => h('p', null, `Detail of ${r.id}`),
+        onOpen: (r) => calls.push(['open', r.id]),
+        onSelectedChange: (k) => calls.push(['selected', k]),
+      }),
+    )
+  })
+  const keyed = (key: string) => grid(page).locator(`[data-key="${key}"]`)
+  await expect(keyed('row\u00b7a')).toHaveCount(1)
+  await expect(keyed('band\u00b7a')).toHaveCount(1)
+  await expect(keyed('row\u00b7a\u00b7detail')).toHaveCount(1)
+  await grid(page).getByRole('gridcell', { name: 'Detail of a' }).focus()
+  await page.keyboard.press('Enter')
+  expect(await calls(page)).toEqual([])
+  await clickCell(grid(page).getByRole('rowheader', { name: 'a\u00b7detail' }))
+  await page.keyboard.press('Space')
+  expect(await calls(page)).toEqual([
+    ['open', 'a\u00b7detail'],
+    ['selected', ['a\u00b7detail']],
+  ])
+})
+
+test('expanded is controlled when given', async ({ page }) => {
+  await mount(page, { expanded: [1] }, ['detail'])
+  await toggle(page, 'Wave 4').click()
+  await expect(toggle(page, 'Wave 4')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByText('Detail of Wave 2')).toBeVisible()
+  await expect(page.getByText('Detail of Wave 4')).toHaveCount(0)
+  expect(await calls(page)).toEqual([['expanded', [1, 3]]])
+})
+
+test('defaultExpanded opens rows at first', async ({ page }) => {
+  await mount(page, { defaultExpanded: [3] }, ['detail'])
+  await expect(page.getByText('Detail of Wave 4')).toBeVisible()
+})
+
+test('detailLabel names the toggle, and a table with detail renders its toggles before hydration', async ({
+  page,
+}) => {
+  await unhydrated(page, {
+    detail: (r: { id: number }) => (r.id % 2 ? 'More' : null),
+    detailLabel: (r: { name: string }) => `More on ${r.name}`,
+  })
+  await expect(
+    grid(page).getByRole('button', { name: 'More on Wave 2' }),
+  ).toHaveAttribute('aria-expanded', 'false')
+  await expect(grid(page).getByRole('button')).toHaveCount(5)
+})
+
+test('the toggle has the ring in light and dark', async ({ page }) => {
+  await mount(page, { selectable: true }, ['detail'])
+  await toggle(page, 'Wave 2').click()
+  await schemes(page, async (scheme) => {
+    await toToggle(page)
+    await expect(toggle(page, 'Wave 2')).toBeFocused()
+    expect(await ring(page), scheme).toEqual(['solid', '2px'])
+  })
+})
+
+// A fresh page for each scheme: Firefox crashes on a click after axe.
+for (const scheme of ['light', 'dark'] as const)
+  test(`with a band open, axe passes in ${scheme}`, async ({ page }) => {
+    await mount(page, { selectable: true }, ['detail'])
+    await toggle(page, 'Wave 2').click()
+    await schemes(page, async (s) => {
+      if (s === scheme) await axe(page, s)
+    })
+  })
+
+test('Tab is not held by a toggle or a cell Button: focus reaches the pager', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const out = async () => {
+    // Some engines tab through every control in the grid first.
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press(tab)
+      if (await page.evaluate(() => !document.activeElement!.closest('table')))
+        return true
+    }
+    return false
+  }
+  await mount(page, { selectable: true }, ['detail'])
+  await toToggle(page)
+  await expect(toggle(page, 'Wave 2')).toBeFocused()
+  expect(await out()).toBe(true)
+  await grid(page).getByRole('button', { name: 'Act Wave 3' }).focus()
+  expect(await out()).toBe(true)
+})
+
+test('a toggle clicked beside a selected row leaves the selection and reports the expansion; a click shows no ring', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['detail', 'selected', 'open'])
+  await box(page, 'Wave 1').click()
+  await page.evaluate(() => (window.calls.length = 0))
+  await toggle(page, 'Wave 4').click()
+  await expectStatus(page, '1–10', 30, 1)
+  expect(await calls(page)).toEqual([['expanded', [3]]])
+  expect(await ring(page)).toEqual(['none', expect.any(String)])
+})
+
+const sites = (page: Page, wave = 'Wave 2') =>
+  page.getByRole('grid', { name: `Sites of ${wave}` })
+
+/** Where focus is: a nested grid's body row (-1 for its header) and column,
+ *  or null outside it. */
+const inInner = (page: Page, wave = 'Wave 2') =>
+  page.evaluate((name) => {
+    const el = document.activeElement
+    const cell = el?.closest('td, th')
+    const inner = el?.closest(`[aria-label="Sites of ${name}"]`)
+    if (!inner || !cell) return null
+    const tr = cell.closest('tr')!
+    return {
+      row: tr.closest('tbody')
+        ? [...tr.parentElement!.children].indexOf(tr)
+        : -1,
+      col: [...tr.children].indexOf(cell),
+    }
+  }, wave)
+
+const openNested = async (page: Page, waves = ['Wave 2']) => {
+  await mount(page, {}, ['detail', 'nested'])
+  for (const wave of waves) await toggle(page, wave).click()
+  await expect(sites(page, waves[0])).toBeVisible()
+}
+
+/** Collapses a band without moving focus, as a controlled `expanded` would. */
+const collapse = (page: Page, wave: string) =>
+  toggle(page, wave).evaluate((el) => (el as HTMLElement).click())
+
+test('a DataTable in a band keeps its own ArrowDown', async ({ page }) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  expect(await inInner(page)).toEqual({ row: 0, col: 0 })
+  await page.keyboard.press('ArrowDown')
+  expect(await inInner(page)).toEqual({ row: 1, col: 0 })
+})
+
+test('a DataTable in a band keeps focus at its edges and moves between its cells', async ({
+  page,
+}) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 3' }))
+  for (const [key, at] of [
+    ['ArrowDown', { row: 2, col: 0 }],
+    ['PageDown', { row: 2, col: 0 }],
+    ['End', { row: 2, col: 1 }],
+  ] as const) {
+    await page.keyboard.press(key)
+    expect(await inInner(page), key).toEqual(at)
+  }
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  for (const [key, at] of [
+    ['Home', { row: 0, col: 0 }],
+    ['PageUp', { row: 0, col: 0 }],
+    ['ArrowUp', { row: 0, col: 0 }],
+    ['ArrowUp', { row: 0, col: 0 }],
+  ] as const) {
+    await page.keyboard.press(key)
+    expect(await inInner(page), key).toEqual(at)
+  }
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 2' }))
+  await page.keyboard.press('ArrowRight')
+  expect(await inInner(page)).toEqual({ row: 1, col: 1 })
+  await page.keyboard.press('ArrowLeft')
+  expect(await inInner(page)).toEqual({ row: 1, col: 0 })
+})
+
+test('the outer table navigates again once focus leaves the nested one', async ({
+  page,
+}) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  await clickCell(grid(page).getByRole('gridcell', { name: 'Chile' }).first())
+  await page.keyboard.press('ArrowDown')
+  await expect(
+    grid(page).getByRole('gridcell', { name: 'Perú' }).first(),
+  ).toBeFocused()
+})
+
+test('collapsing a band with focus inside it gives the outer table its keys back', async ({
+  page,
+}) => {
+  await openNested(page)
+  await clickCell(sites(page).getByRole('rowheader', { name: 'Plot 1' }))
+  await collapse(page, 'Wave 2')
+  await expect(sites(page)).toHaveCount(0)
+  await clickCell(grid(page).getByRole('gridcell', { name: 'Chile' }).first())
+  await page.keyboard.press('ArrowDown')
+  await expect(
+    grid(page).getByRole('gridcell', { name: 'Perú' }).first(),
+  ).toBeFocused()
+})
+
+test('closing one band leaves the keys of the nested table focus is in', async ({
+  page,
+}) => {
+  await openNested(page, ['Wave 2', 'Wave 4'])
+  await clickCell(
+    sites(page, 'Wave 4').getByRole('rowheader', { name: 'Plot 1' }),
+  )
+  await collapse(page, 'Wave 2')
+  await expect(sites(page)).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  expect(await inInner(page, 'Wave 4')).toEqual({ row: 1, col: 0 })
+})
+
+test('with a nested DataTable open, axe passes in light and dark', async ({
+  page,
+}) => {
+  await openNested(page)
+  await schemes(page, (scheme) => axe(page, scheme))
+})
+
+/** The headers' names, less the descriptions hidden from assistive tech. */
+const headerNames = (page: Page) =>
+  headers(page).evaluateAll((els) =>
+    els.map((el) => {
+      const copy = el.cloneNode(true) as Element
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove())
+      return copy.textContent!.trim()
+    }),
+  )
+
+const fitted = (page: Page, props: object = {}) =>
+  mount(page, props, ['fitted'])
+
+test('a column with hideBelow is not drawn while the table is under that width, and a live resize toggles it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await expect.poll(() => headerNames(page)).toEqual(['Name', 'Year', 'Id'])
+  await page.setViewportSize({ width: 1280, height: 812 })
+  // Measured wide, so the shrink below crosses the width again.
+  await expect(page.locator('.mc-data-table')).not.toHaveAttribute(
+    'data-narrow',
+  )
+  await expect
+    .poll(() => headerNames(page))
+    .toEqual(['Name', 'Country', 'Year', 'Id'])
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect.poll(() => headerNames(page)).toEqual(['Name', 'Year', 'Id'])
+})
+
+test('ArrowRight across a narrow row never stops on a missing cell', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await clickCell(page.getByRole('gridcell', { name: '2000' }).first())
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator(':focus')).toHaveText('without')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator(':focus')).toHaveText('Wave 1')
+})
+
+test('the column menu lists a width-hidden column unchecked and draws it when chosen, until the width changes the set', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await columnsTrigger(page).click()
+  await expect(item(page, 'Country')).toHaveAttribute('aria-checked', 'false')
+  await item(page, 'Country').click()
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(() => headerNames(page))
+    .toEqual(['Name', 'Country', 'Year', 'Id'])
+  await page.setViewportSize({ width: 1280, height: 812 })
+  // Measured wide, so the shrink below crosses the width again.
+  await expect(page.locator('.mc-data-table')).not.toHaveAttribute(
+    'data-narrow',
+  )
+  await expect
+    .poll(() => headerNames(page))
+    .toEqual(['Name', 'Country', 'Year', 'Id'])
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect.poll(() => headerNames(page)).toEqual(['Name', 'Year', 'Id'])
+})
+
+test('a width-hidden column keeps its facet, which a chip names and clears, and the row search still reads it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page, { defaultFacets: { country: ['Chile'] } })
+  await expectStatus(page, null, 6)
+  await expect(page.locator('.mc-data-table-active')).toContainText(
+    'Country: Chile',
+  )
+  await page.getByRole('button', { name: 'Remove Country: Chile' }).click()
+  await expectStatus(page, '1–10', 30)
+  await expect(page.locator('.mc-data-table-active')).toHaveCount(0)
+  await filter(page).fill('Perú')
+  await expectStatus(page, null, 6)
+})
+
+test('render and detail are told which columns are drawn', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await expect(page.getByRole('rowheader').first()).toBeVisible()
+  await expect(
+    grid(page).locator('tbody tr').first().getByRole('gridcell').last(),
+  ).toHaveText('without')
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect(
+    grid(page).locator('tbody tr').first().getByRole('gridcell').last(),
+  ).toHaveText('with')
+})
+
+test('a table under 40rem tightens its cell and header padding', async ({
+  page,
+}) => {
+  const padding = (selector: string) => () =>
+    grid(page)
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).paddingInlineStart)
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await fitted(page)
+  await expect(grid(page)).toBeVisible()
+  const [td, th] = [await padding('tbody td')(), await padding('thead th')()]
+  expect(td).not.toBe('4px')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect.poll(padding('tbody td')).toBe('4px')
+  await expect.poll(padding('thead th')).toBe('4px')
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect.poll(padding('tbody td')).toBe(td)
+  await expect.poll(padding('thead th')).toBe(th)
+})
+
+test('a sort on a width-hidden column survives a shrink and a widen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await fitted(page, {
+    defaultSort: { column: 'country', direction: 'descending' },
+  })
+  await expect(shownRows(page).first()).toHaveText('Wave 2')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect.poll(() => headerNames(page)).toEqual(['Name', 'Year', 'Id'])
+  await expect(shownRows(page).first()).toHaveText('Wave 2')
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect(header(page, 'Country')).toHaveAttribute(
+    'aria-sort',
+    'descending',
+  )
+  await expect(shownRows(page).first()).toHaveText('Wave 2')
+})
+
+test('a filter given by prop on a hidden column shows as a chip, and its remove restores the rows', async ({
+  page,
+}) => {
+  await mount(page, { defaultFacets: { licence: ['CC0'] } }, ['fitted'])
+  await expectStatus(page, '1–10', 15)
+  await expect(page.locator('.mc-data-table-active')).toContainText(
+    'Licence: CC0',
+  )
+  await page.getByRole('button', { name: 'Remove Licence: CC0' }).click()
+  await expectStatus(page, '1–10', 30)
+})
+
+test('detail is told which columns are drawn', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await mount(page, {}, ['fittedDetail'])
+  await page.getByRole('button', { name: 'Show detail for Wave 2' }).click()
+  await expect(grid(page)).toContainText('Detail without')
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect(grid(page)).toContainText('Detail with')
+  await expect(grid(page)).not.toContainText('Detail without')
+})
+
+test('at 320px a hideBelow column keeps the page from scrolling sideways and axe passes, and the server draws every column', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await fitted(page)
+  await expect.poll(() => headerNames(page)).toEqual(['Name', 'Year', 'Id'])
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+  await schemes(page, (scheme) => axe(page, scheme))
+  await page.goto('/')
+  await unhydrated(page, {
+    columns: columns.map((c) =>
+      c.key === 'country' ? { ...c, hideBelow: 40 } : c,
+    ),
+  })
+  await expect
+    .poll(() => headerNames(page))
+    .toEqual(['Name', 'Country', 'Year', 'Id'])
+})

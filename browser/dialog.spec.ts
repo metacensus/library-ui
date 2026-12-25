@@ -1,7 +1,22 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
+import { faded } from './rules/fade'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
+
+/** Compile-only: a page-rooted dialog names a page and takes no title. */
+export function typeChecks(
+  ui: typeof window.harness.ui,
+  maybe: string | undefined,
+) {
+  const base = { open: true, levels: [], onBack() {}, onClose() {} }
+  ui.Dialog({ ...base, page: 'Report' })
+  // @ts-expect-error a page that may be absent leaves the dialog unnamed
+  ui.Dialog({ ...base, page: maybe })
+  // @ts-expect-error a page-rooted dialog takes no title
+  ui.Dialog({ ...base, page: 'Report', title: 'Report' })
+}
 
 type Opts = {
   open: boolean
@@ -80,6 +95,24 @@ test('it pads its sides half again its top and bottom', async ({ page }) => {
   expect(
     await dialog(page).evaluate((el) => getComputedStyle(el).padding),
   ).toBe('16px 24px')
+})
+
+test('a press reopening it before the close event of Escape arrives opens it', async ({
+  page,
+}) => {
+  await show(page, { open: true, title: 'Note' })
+  await expect(dialog(page)).toBeVisible()
+  // The native close event is queued as a task, so nothing here lets it run.
+  await page.evaluate(async () => {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await Promise.resolve()
+    document.querySelector<HTMLElement>('#opener')!.click()
+  })
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await expect(dialog(page)).toBeVisible()
+  expect(await calls(page)).toBe(1)
 })
 
 test('it stays centred when a reset zeroes dialog margins', async ({
@@ -175,6 +208,7 @@ for (const scheme of ['light', 'dark'] as const)
       )
       await show(page, { open: true, ...naming })
       await expect(dialog(page)).toBeVisible()
+      await faded(page)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     })
 
@@ -187,6 +221,7 @@ for (const scheme of ['light', 'dark'] as const)
       scheme,
     )
     await show(page, { open: true, title: 'Note' })
+    await faded(page)
     await expectFloats(dialog(page), scheme)
   })
 
@@ -257,6 +292,7 @@ for (const scheme of ['light', 'dark'] as const)
     )
     await show(page, { open: true, title: 'Note', busy: true })
     await expect(dialog(page)).toBeVisible()
+    await faded(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
@@ -309,8 +345,6 @@ test('while busy Escape is held after the focused control goes disabled', async 
   await expect.poll(() => calls(page)).toBe(0)
 })
 
-const sampler = Number(process.env.HARNESS_PORT ?? 5919) + 2
-
 for (const scheme of ['light', 'dark'] as const)
   for (const [width, root] of [
     [375, 16],
@@ -321,7 +355,7 @@ for (const scheme of ['light', 'dark'] as const)
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto(`http://localhost:${sampler}/dialog/`)
+      await page.goto(`${sampler}/dialog/`)
       await page.evaluate(
         ([s, root]) => {
           document.documentElement.classList.add(s as string)
@@ -342,3 +376,610 @@ for (const scheme of ['light', 'dark'] as const)
         await expectRingInside(control, '.mc-dialog-body')
       }
     })
+
+test('it is at most 960 by 640', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1200 })
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        ui.Dialog,
+        { open: true, title: 'Note', onClose() {} },
+        h('div', { style: { width: 3000, height: 3000 } }),
+      ),
+    )
+  })
+  const box = (await dialog(page).boundingBox())!
+  expect(box.width).toBe(960)
+  expect(box.height).toBe(640)
+})
+
+test('its backdrop is a 55% scrim blurred by 6px', async ({ page }) => {
+  await show(page, { open: true, title: 'Note' })
+  const backdrop = await dialog(page).evaluate((el) => {
+    const s = getComputedStyle(el, '::backdrop')
+    return { fill: s.backgroundColor, filter: s.backdropFilter }
+  })
+  expect(backdrop.filter).toBe('blur(6px)')
+  expect(backdrop.fill).toMatch(/\/ 0?\.55\)|, 0\.55\)/)
+})
+
+/** Shows the dialog with its entrance delayed, and reads the keyframes it and
+ *  its backdrop run. */
+const entrance = async (page: Page) => {
+  await page.addStyleTag({
+    content:
+      '.mc-dialog, .mc-dialog::backdrop { animation-delay: 30s !important }',
+  })
+  await show(page, { open: true, title: 'Note' })
+  return dialog(page).evaluate((el) =>
+    el.getAnimations({ subtree: true }).map((a) => {
+      const effect = a.effect as KeyframeEffect
+      return {
+        ms: effect.getTiming().duration,
+        keyframes: effect.getKeyframes().map((k) => ({
+          opacity: k.opacity,
+          transform: k.transform,
+        })),
+      }
+    }),
+  )
+}
+
+for (const motion of ['no-preference', 'reduce', 'still'] as const)
+  test(`it and its backdrop only fade over 200 ms, ${motion}`, async ({
+    page,
+  }) => {
+    if (motion === 'reduce')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+    if (motion === 'still')
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    const runs = await entrance(page)
+    expect(runs).toHaveLength(2)
+    for (const { ms, keyframes } of runs) {
+      expect(ms).toBe(200)
+      expect(keyframes[0]?.opacity).toBe('0')
+      expect(keyframes.map((k) => k.transform).filter(Boolean)).toEqual([])
+    }
+  })
+
+type Level = { title: string; content: string }
+
+/** A Dialog whose parent holds its levels, as a caller does: the root has a
+ *  button that pushes "Note", and each level one that pushes the next. */
+async function showLevels(page: Page) {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    let levels: Level[] = []
+    const render = (open: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(
+            'button',
+            { id: 'opener', onClick: () => void render(true) },
+            'Open',
+          ),
+          h(
+            ui.Dialog,
+            {
+              open,
+              title: 'Report',
+              levels,
+              onBack: (depth: number) => {
+                window.calls.push(['back', depth])
+                levels = levels.slice(0, depth)
+                void render(true)
+              },
+              onClose: () => {
+                window.calls.push(['close'])
+                levels = []
+                void render(false)
+              },
+            } as never,
+            h(
+              'button',
+              {
+                onClick: () => {
+                  levels = [{ title: 'Note', content: 'Note body' }]
+                  void render(true)
+                },
+              },
+              'Open note',
+            ),
+          ),
+        ),
+      )
+    return render(true)
+  })
+}
+
+test('a level replaces the content, shows a breadcrumb and takes focus; the breadcrumb steps back', async ({
+  page,
+}) => {
+  await showLevels(page)
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open note' }).click()
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await expect(trail.getByRole('button', { name: 'Report' })).toBeVisible()
+  const heading = trail.getByRole('heading', { name: 'Note' })
+  await expect(heading).toHaveAttribute('aria-current', 'page')
+  await expect(heading).toBeFocused()
+  await expect(page.getByText('Note body')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open note' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
+  await trail.getByRole('button', { name: 'Report' }).click()
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open note' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Report' })).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([['back', 0]])
+})
+
+test('Escape steps back a level, then closes it', async ({ page }) => {
+  await showLevels(page)
+  await page.getByRole('button', { name: 'Open note' }).click()
+  await expect(page.getByText('Note body')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Open note' })).toBeVisible()
+  await expect(dialog(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toEqual([['back', 0], ['close']])
+})
+
+/** A Dialog rooted at the page "Report", holding `levels` itself: the opener
+ *  opens it on "Note", and `busy` holds it. */
+async function showPage(page: Page, levels: Level[], busy = false) {
+  await page.evaluate(
+    ([levels, busy]) => {
+      const { ui, h, mount } = window.harness
+      window.calls = []
+      let held = levels
+      const render = (open: boolean) =>
+        mount(
+          h(
+            'main',
+            null,
+            h(
+              'button',
+              { id: 'opener', onClick: () => void render(true) },
+              'Open',
+            ),
+            h(ui.Dialog, {
+              open,
+              page: 'Report',
+              levels: held,
+              busy,
+              onBack: (depth: number) => {
+                window.calls.push(['back', depth])
+                held = held.slice(0, depth)
+                void render(true)
+              },
+              onClose: () => {
+                window.calls.push(['close'])
+                void render(false)
+              },
+            } as never),
+          ),
+        )
+      return render(false)
+    },
+    [levels, busy] as const,
+  )
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+}
+
+const note: Level = { title: 'Note', content: 'Note body' }
+const detail: Level = { title: 'Detail', content: 'Detail body' }
+
+test('a page-rooted dialog names the page in its trail and the deepest level in its name', async ({
+  page,
+}) => {
+  await showPage(page, [note])
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await expect(trail.getByRole('button', { name: 'Report' })).toBeVisible()
+  await expect(trail.getByRole('heading', { name: 'Note' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
+  await expect(page.getByText('Note body')).toBeVisible()
+})
+
+test('the page crumb closes a page-rooted dialog through onClose and focus returns to the opener', async ({
+  page,
+}) => {
+  await showPage(page, [note])
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('button', { name: 'Report' })
+    .click()
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([['close']])
+})
+
+test('Escape at the first level of a page-rooted dialog closes it through onClose', async ({
+  page,
+}) => {
+  await showPage(page, [note])
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([['close']])
+})
+
+test('a page-rooted dialog with two levels steps back to the first by onBack(1)', async ({
+  page,
+}) => {
+  await showPage(page, [note, detail])
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('button', { name: 'Note' })
+    .click()
+  await expect(dialog(page)).toBeVisible()
+  await expect(page.getByText('Note body')).toBeVisible()
+  expect(await page.evaluate(() => window.calls)).toEqual([['back', 1]])
+})
+
+test('a busy page-rooted dialog holds the page crumb', async ({ page }) => {
+  await showPage(page, [note], true)
+  const crumb = page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('button', { name: 'Report' })
+  await expect(crumb).toHaveAttribute('aria-disabled', 'true')
+  await crumb.click({ force: true })
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeVisible()
+  expect(await page.evaluate(() => window.calls)).toEqual([])
+})
+
+test('a level passes axe once the fade ends', async ({ page }) => {
+  await showLevels(page)
+  await page.getByRole('button', { name: 'Open note' }).click()
+  await expect(page.getByText('Note body')).toBeVisible()
+  await faded(page)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
+
+test('opening a second Dialog closes the first: one is open at a time', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (first: boolean, second: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(ui.Dialog, {
+            open: first,
+            label: 'First',
+            onClose: () => {
+              window.calls.push(['first'])
+              void render(false, second)
+            },
+          }),
+          h(ui.Dialog, { open: second, label: 'Second', onClose() {} }),
+        ),
+      )
+    ;(window as unknown as { both: typeof render }).both = render
+    return render(true, false)
+  })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await page.evaluate(() =>
+    (window as unknown as { both: (a: boolean, b: boolean) => void }).both(
+      true,
+      true,
+    ),
+  )
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toEqual([['first']])
+})
+
+test('a second Dialog closes the first whole, though it holds a level', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (first: boolean, second: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(ui.Dialog, {
+            open: first,
+            label: 'First',
+            levels: [{ title: 'Deeper', content: 'Deep body' }],
+            onBack: () => window.calls.push(['back']),
+            onClose: () => {
+              window.calls.push(['first'])
+              void render(false, second)
+            },
+          } as never),
+          h(ui.Dialog, { open: second, label: 'Second', onClose() {} }),
+        ),
+      )
+    ;(window as unknown as { open2: typeof render }).open2 = render
+    return render(true, false)
+  })
+  await expect(page.getByText('Deep body')).toBeVisible()
+  await page.evaluate(() =>
+    (window as unknown as { open2: (a: boolean, b: boolean) => void }).open2(
+      true,
+      true,
+    ),
+  )
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toEqual([['first']])
+})
+
+test('a Dialog opened from the page closes the open one whole, though a focus mode inside it is a level', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    const render = (first: boolean, second: boolean) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(
+            ui.Dialog,
+            {
+              open: first,
+              label: 'First',
+              onClose: () => {
+                window.calls.push(['first'])
+                void render(false, second)
+              },
+            },
+            h(ui.Popover, {
+              trigger: 'Outer',
+              children: h(ui.Popover, {
+                trigger: 'More',
+                children: h('p', null, 'Deeper.'),
+              }),
+            }),
+          ),
+          h(ui.Dialog, { open: second, label: 'Second', onClose() {} }),
+        ),
+      )
+    ;(window as unknown as { open2: typeof render }).open2 = render
+    return render(true, false)
+  })
+  await page.getByRole('button', { name: 'Outer' }).click()
+  await page.getByRole('button', { name: 'More' }).click()
+  await expect(page.getByText('Deeper.')).toBeVisible()
+  await page.evaluate(() =>
+    (window as unknown as { open2: (a: boolean, b: boolean) => void }).open2(
+      true,
+      true,
+    ),
+  )
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toEqual([['first']])
+  await expect(page.locator('[inert]')).toHaveCount(0)
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(0)
+})
+
+/** A page whose popover holds a button that opens a Dialog, beside the popover
+ *  or, with `inside`, in a Dialog that holds the popover. */
+const fromPopover = (page: Page, inside: boolean) =>
+  page.evaluate((inside) => {
+    const { ui, h, mount } = window.harness
+    const render = (open: boolean): Promise<void> => {
+      const popover = h(ui.Popover, {
+        trigger: 'Actions',
+        children: (closePopover: () => void) =>
+          h(
+            'button',
+            {
+              onClick: () => {
+                closePopover()
+                void render(true)
+              },
+            },
+            'Details',
+          ),
+      })
+      const second = h(ui.Dialog, {
+        open,
+        title: 'Second',
+        onClose: () => void render(false),
+      })
+      return mount(
+        h(
+          'main',
+          null,
+          inside
+            ? h(
+                ui.Dialog,
+                { open: true, title: 'First', onClose() {} },
+                popover,
+                second,
+              )
+            : [popover, second],
+        ),
+      )
+    }
+    return render(false)
+  }, inside)
+
+test('a Dialog opened from a popover returns focus to the popover trigger', async ({
+  page,
+}) => {
+  await fromPopover(page, false)
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Actions' })).toBeFocused()
+})
+
+test('a Dialog opened from a popover inside a Dialog steps back to the popover trigger', async ({
+  page,
+}) => {
+  await fromPopover(page, true)
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('heading', { name: 'Second' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Second' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Actions' })).toBeFocused()
+})
+
+test('a Dialog opened by a click after a popover was dismissed does not return focus to that popover', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const render = (open: boolean): Promise<void> =>
+      mount(
+        h(
+          'main',
+          null,
+          h(ui.Popover, { trigger: 'Actions', children: h('p', null, 'Body') }),
+          h('button', { onClick: () => void render(true) }, 'Elsewhere'),
+          h(ui.Dialog, {
+            open,
+            title: 'Later',
+            onClose: () => void render(false),
+          }),
+        ),
+      )
+    return render(false)
+  })
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await expect(page.getByText('Body')).toBeVisible()
+  await page.mouse.click(5, 5)
+  await expect(page.getByText('Body')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Elsewhere' }).click()
+  await expect(page.getByRole('dialog', { name: 'Later' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Later' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Actions' })).not.toBeFocused()
+})
+
+/** Two Dialogs, "First" and "Second", each with `onClose` logged and closing
+ *  it; `set` changes which is open and whether the first is busy. */
+async function showPair(page: Page, state: PairState) {
+  await page.evaluate((initial) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    let state = initial
+    const render = () =>
+      mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Page'),
+          ...(['first', 'second'] as const).map((which) =>
+            h(
+              ui.Dialog,
+              {
+                key: which,
+                open: state[which],
+                busy: which === 'first' && state.busy,
+                title: which === 'first' ? 'First' : 'Second',
+                onClose: () => {
+                  window.calls.push([which])
+                  state = { ...state, [which]: false }
+                  void render()
+                },
+              } as never,
+              h('p', null, `${which} body`),
+            ),
+          ),
+        ),
+      )
+    ;(window as unknown as { set: (s: Partial<PairState>) => unknown }).set = (
+      next,
+    ) => {
+      state = { ...state, ...next }
+      return render()
+    }
+    return render()
+  }, state)
+}
+
+type PairState = { first: boolean; second: boolean; busy: boolean }
+
+const setPair = (page: Page, next: Partial<PairState>) =>
+  page.evaluate(
+    (n) =>
+      (window as unknown as { set: (s: Partial<PairState>) => unknown }).set(n),
+    next,
+  )
+
+test('a Dialog opened while another is busy waits closed, and replaces it once it is not', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: true })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await setPair(page, { second: true })
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  expect(await calls(page)).toBe(0)
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect.poll(() => calls(page)).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await expect.poll(() => calls(page)).toBe(2)
+})
+
+test('a Dialog that waits and is closed by its parent never opens', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: true })
+  await setPair(page, { second: true })
+  await setPair(page, { second: false })
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  expect(await calls(page)).toBe(0)
+})
+
+test('a Dialog opened while another is not busy replaces it at once', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: false })
+  await setPair(page, { second: true })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect.poll(() => calls(page)).toBe(1)
+})
+
+test('a Dialog opened in the update that makes another busy waits for it', async ({
+  page,
+}) => {
+  await showPair(page, { first: true, second: false, busy: false })
+  await setPair(page, { busy: true, second: true })
+  await expect(page.getByRole('dialog', { name: 'First' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await setPair(page, { busy: false })
+  await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+})

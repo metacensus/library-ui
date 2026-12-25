@@ -181,23 +181,3 @@ test('a second tooltip shown while one is open swaps in without growing', async 
     await page.evaluate(() => (window as { entered?: string[] }).entered),
   ).toEqual(['Settings'])
 })
-
-test('under both stops the Display float only fades: its clip is open before it opens', async ({
-  page,
-}) => {
-  const panel = page.locator('.mc-display .mc-float-panel')
-  const clip = () => panel.evaluate((el) => getComputedStyle(el).clipPath)
-  const open = await (async () => {
-    await page.getByRole('button', { name: 'Display' }).click()
-    await page.evaluate(() =>
-      Promise.all(document.getAnimations().map((a) => a.finished)),
-    )
-    const open = await clip()
-    await page.keyboard.press('Escape')
-    await expect(panel).toBeHidden()
-    return open
-  })()
-  await stops(page, async () => {
-    expect(await clip()).toBe(open)
-  })
-})

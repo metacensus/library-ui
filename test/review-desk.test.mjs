@@ -578,6 +578,8 @@ const SEEDS = {
     '00ee4ffb8f9112a73f9ff632d7bfac93ee3870fbcfb497cb6464d28fbdb4020a',
   'review-desk:records:v3':
     'b01c3b67c91317a584c220d44372276dd8aa768a2cf7ef750156002dcdbdb7fe',
+  'review-desk:records:v4':
+    '713d3ddbebd8412f53fd4a41abf9f1003f0a49bcfc7add1081ebd6871140fcbc',
 }
 
 test('the seed is the one its records key names', () => {

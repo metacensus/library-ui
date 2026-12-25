@@ -1,5 +1,6 @@
 import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -9,7 +10,7 @@ import { expectFadeOnly, expectInstant, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
 test.use({
-  baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+  baseURL: sampler,
 })
 
 const dist = join(import.meta.dirname, '../sampler/dist')
