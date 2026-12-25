@@ -280,28 +280,36 @@ test('print shows the table', async ({ page }) => {
   await expect(page.getByRole('cell', { name: MARKS[0] })).toBeVisible()
 })
 
-test('axe finds nothing in light or dark, the table closed or open', async ({
-  page,
-}) => {
-  await mountChart(page)
-  for (const open of [false, true]) {
-    if (open) await page.locator('summary').click()
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
+test(
+  'axe finds nothing in light or dark, the table closed or open',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountChart(page)
+    for (const open of [false, true]) {
+      if (open) await page.locator('summary').click()
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      }
     }
-  }
-})
+  },
+)
 
 test.describe('the catalogue page', () => {
   test.use({

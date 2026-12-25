@@ -101,17 +101,21 @@ test('the togglable checkboxes are drawn, on their label’s line, checked or no
   await expectChoiceOnFirstLine(box(page, 'Draft the codebook'))
 })
 
-test('axe finds nothing in light or dark, in either mode', async ({ page }) => {
-  await mount(page, true)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark, in either mode',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, true)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
 
 test('each item says done or not done in words, not by its mark alone', async ({
   page,

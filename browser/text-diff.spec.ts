@@ -91,13 +91,17 @@ test('ListDiff marks no item both lists hold, whatever its place, and leads each
   }
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)

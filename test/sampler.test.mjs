@@ -11,6 +11,8 @@ const root = join(import.meta.dirname, '..')
 const NOT_ELEMENTS = {
   'packages/library-ui': new Set([
     './families',
+    './plugin',
+    './plugin/vite',
     './pdf/anchor',
     './pdf/anchor.schema.json',
     './pdf/locate',

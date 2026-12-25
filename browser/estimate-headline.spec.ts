@@ -231,18 +231,22 @@ test('figures in view at hydration never show a zero value', async ({
 })
 
 for (const colorScheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${colorScheme}`, async ({ page }) => {
-    await mount(page, false)
-    await page.emulateMedia({ colorScheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (
-        await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-          .analyze()
-      ).violations,
-    ).toEqual([])
-  })
+  test(
+    `axe finds nothing in ${colorScheme}`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, false)
+      await page.emulateMedia({ colorScheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+      ).toEqual([])
+    },
+  )

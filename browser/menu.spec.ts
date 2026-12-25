@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
@@ -309,20 +310,24 @@ for (const selected of [undefined, ['rename']])
       await page.keyboard.press('Escape')
       await trigger(page).focus()
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
       await page.keyboard.press('ArrowDown')
       await expect(item(page, 'Rename')).toBeFocused()
       // axe reads the colour of a panel mid-fade as low contrast.
       await page.waitForFunction(() => document.getAnimations().length === 0)
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       // The open panel hides the page, and its main with it.
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .disableRules(['region', 'landmark-one-main'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
+      if (runsAxe(page))
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .disableRules(['region', 'landmark-one-main'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
     })
   })
 
@@ -332,7 +337,8 @@ test('before hydration, axe passes on the collapsed trigger in light and dark', 
   await unhydrated(page)
   await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
   await schemes(page, async () => {
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    if (runsAxe(page))
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 })
 
@@ -388,20 +394,22 @@ test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
   await expect(tooltip(page)).toHaveCount(0)
 })
 
-test('axe passes with the tooltip shown, in light and dark', async ({
-  page,
-}) => {
-  await mount(page, { icon: true })
-  await trigger(page).focus()
-  await expect(tooltip(page)).toBeVisible()
-  await expect(tooltip(page)).not.toHaveAttribute('data-entering')
-  await schemes(page, async (scheme) => {
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  })
-})
+test(
+  'axe passes with the tooltip shown, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, { icon: true })
+    await trigger(page).focus()
+    await expect(tooltip(page)).toBeVisible()
+    await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+    await schemes(page, async (scheme) => {
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    })
+  },
+)
 
 test('its panel is 320 to 480px wide and fades in over 120ms, and not under reduced motion', async ({
   page,

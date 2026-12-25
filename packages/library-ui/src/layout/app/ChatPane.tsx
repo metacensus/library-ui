@@ -29,8 +29,12 @@ type ChatPaneProps = {
   draft?: string
   defaultDraft?: string
   onDraftChange?: (text: string) => void
-  /** Enter sends; Shift+Enter breaks the line. */
+  /** Enter and the Send button send; Shift+Enter breaks the line. A send
+   *  scrolls the thread to its foot. */
   onSend: (text: string) => void
+  /** Draws the working line below the thread while a reply is due: the
+   *  words it says, as "Survey agent is reading your message". */
+  working?: string
   composerLabel?: string
   folded?: boolean
   defaultFolded?: boolean
@@ -54,6 +58,7 @@ export function ChatPane({
   defaultDraft = '',
   onDraftChange,
   onSend,
+  working,
   composerLabel = 'Message the agent',
   folded,
   defaultFolded = false,
@@ -62,6 +67,7 @@ export function ChatPane({
 }: ChatPaneProps) {
   const [ownDraft, setOwnDraft] = useState(defaultDraft)
   const [ownFolded, setOwnFolded] = useState(defaultFolded)
+  const [unread, setUnread] = useState(false)
   const text = draft ?? ownDraft
   const isFolded = folded ?? ownFolded
   const headingId = useId()
@@ -101,7 +107,16 @@ export function ChatPane({
       if (following.current) el.scrollTop = el.scrollHeight
     }
     el.scrollTop = following.current ? el.scrollHeight : offset.current
-    const observer = new MutationObserver(follow)
+    setUnread(false)
+    const observer = new MutationObserver((records) => {
+      follow()
+      // An entry that arrives out of the reader's sight is said by the pill.
+      if (
+        !following.current &&
+        records.some((r) => r.target === el && r.addedNodes.length > 0)
+      )
+        setUnread(true)
+    })
     observer.observe(el, {
       childList: true,
       subtree: true,
@@ -115,6 +130,25 @@ export function ChatPane({
     }
   }, [isFolded])
 
+  const send = () => {
+    if (!text.trim()) return
+    // The reader is at the foot from here on, and the next entry is theirs.
+    following.current = true
+    setUnread(false)
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight
+    onSend(text)
+    edit('')
+  }
+
+  const toNewest = () => {
+    const el = thread.current
+    if (!el) return
+    following.current = true
+    el.scrollTop = el.scrollHeight
+    setUnread(false)
+    el.focus()
+  }
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
       e.key !== 'Enter' ||
@@ -124,9 +158,7 @@ export function ChatPane({
     )
       return
     e.preventDefault()
-    if (!text.trim()) return
-    onSend(text)
-    edit('')
+    send()
   }
 
   if (isFolded)
@@ -167,24 +199,49 @@ export function ChatPane({
         />
       </header>
       <div id={bodyId} className="mc-chat-body">
-        <div
-          ref={thread}
-          role="log"
-          aria-live="polite"
-          aria-labelledby={headingId}
-          tabIndex={0}
-          className="mc-chat-thread"
-          onScroll={(e) => {
-            const el = e.currentTarget
-            // Only a scroll up leaves the foot: a follow's scroll event can
-            // land after the thread has shrunk, short of its new foot.
-            following.current =
-              el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR ||
-              (following.current && el.scrollTop >= offset.current)
-            offset.current = el.scrollTop
-          }}
-        >
-          {children}
+        <div className="mc-chat-scroller">
+          <div
+            ref={thread}
+            role="log"
+            aria-live="polite"
+            aria-labelledby={headingId}
+            tabIndex={0}
+            className="mc-chat-thread"
+            onScroll={(e) => {
+              const el = e.currentTarget
+              // Only a scroll up leaves the foot: a follow's scroll event can
+              // land after the thread has shrunk, short of its new foot.
+              following.current =
+                el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR ||
+                (following.current && el.scrollTop >= offset.current)
+              offset.current = el.scrollTop
+              if (following.current) setUnread(false)
+            }}
+          >
+            {children}
+          </div>
+          {unread && (
+            <Button
+              variant="text"
+              size="compact"
+              className="mc-chat-pill"
+              onClick={toNewest}
+            >
+              New message
+            </Button>
+          )}
+        </div>
+        <div role="status" aria-live="polite">
+          {working && (
+            <p className="mc-chat-working">
+              <span className="mc-chat-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              {working}
+            </p>
+          )}
         </div>
         <div className="mc-chat-foot">
           {suggestions.length > 0 && (
@@ -201,15 +258,18 @@ export function ChatPane({
               ))}
             </div>
           )}
-          <Textarea
-            ref={composer}
-            aria-label={composerLabel}
-            placeholder={composerLabel}
-            rows={2}
-            value={text}
-            onChange={(e) => edit(e.target.value)}
-            onKeyDown={onKeyDown}
-          />
+          <div className="mc-chat-compose">
+            <Textarea
+              ref={composer}
+              aria-label={composerLabel}
+              placeholder={composerLabel}
+              rows={2}
+              value={text}
+              onChange={(e) => edit(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            <Button onClick={send}>Send</Button>
+          </div>
         </div>
       </div>
     </section>
@@ -229,18 +289,30 @@ export function ChatMessage({
 }
 
 /** Work shown in the thread, full width and ruled, its leading edge the
- *  agent's colour or code's. */
+ *  agent's colour, code's, or the confirmed one. With an `id` it takes focus
+ *  from script, as an element the app points the reader to; `label` names it
+ *  to assistive technology. */
 export function ChatBlock({
   edge,
   title,
+  id,
+  label,
   children,
 }: {
-  edge: 'agent' | 'code'
+  edge: 'agent' | 'code' | 'confirmed'
   title?: ReactNode
+  id?: string
+  label?: string
   children: ReactNode
 }) {
   return (
-    <div className={`mc-chat-block mc-chat-block-${edge}`}>
+    <div
+      id={id}
+      tabIndex={id === undefined ? undefined : -1}
+      role={label === undefined ? undefined : 'group'}
+      aria-label={label}
+      className={`mc-chat-block mc-chat-block-${edge}`}
+    >
       {title !== undefined && <p className="mc-chat-block-title">{title}</p>}
       {children}
     </div>

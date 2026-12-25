@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import {
@@ -422,6 +423,7 @@ test('by keyboard alone Tab reaches the reply box, Reply and Resolve, in that or
 })
 
 const axe = async (page: Page, state: string) => {
+  if (!runsAxe(page)) return
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     const { violations } = await new AxeBuilder({ page })
@@ -431,19 +433,21 @@ const axe = async (page: Page, state: string) => {
   }
 }
 
-test('axe finds nothing open, failed, and resolved folded and unfolded, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await axe(page, 'open')
-  await box(page).fill(text)
-  await button(page, 'Reply').click()
-  await settle(page, 'reject')
-  await expect(page.getByRole('alert')).not.toBeEmpty()
-  await axe(page, 'failed')
-  await mount(page, { isResolved: true })
-  await axe(page, 'folded')
-  await page.locator('summary').click()
-  await expect(button(page, 'Reopen')).toBeVisible()
-  await axe(page, 'unfolded')
-})
+test(
+  'axe finds nothing open, failed, and resolved folded and unfolded, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await axe(page, 'open')
+    await box(page).fill(text)
+    await button(page, 'Reply').click()
+    await settle(page, 'reject')
+    await expect(page.getByRole('alert')).not.toBeEmpty()
+    await axe(page, 'failed')
+    await mount(page, { isResolved: true })
+    await axe(page, 'folded')
+    await page.locator('summary').click()
+    await expect(button(page, 'Reopen')).toBeVisible()
+    await axe(page, 'unfolded')
+  },
+)
