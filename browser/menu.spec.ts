@@ -27,19 +27,24 @@ type Mount = {
   /** Draws the trigger as an icon, named `Actions` by `label`. */
   icon?: boolean
   selected?: string[]
+  /** The checked id of a single-choice menu. */
+  chosen?: string
   align?: 'start' | 'end'
   place?: Record<string, string>
 }
 
 /** Mounts the Actions menu between two links, in a box styled `place`, its
- *  calls logged to `window.calls`. Given `selected`, it is controlled, and
- *  each change renders it again with the new set. */
-const mount = (page: Page, { icon, selected, align, place }: Mount = {}) =>
+ *  calls logged to `window.calls`. Given `selected` or `chosen`, it is
+ *  controlled, and each change renders it again with the new set or id. */
+const mount = (
+  page: Page,
+  { icon, selected, chosen, align, place }: Mount = {},
+) =>
   page.evaluate(
-    ({ actions, icon, selected, align, place }) => {
+    ({ actions, icon, selected, chosen, align, place }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
-      const render = (selected?: string[]) =>
+      const render = (selected?: string[], chosen?: string) =>
         mount(
           h(
             'main',
@@ -53,23 +58,34 @@ const mount = (page: Page, { icon, selected, align, place }: Mount = {}) =>
                 ...actions,
                 ...(icon && { trigger: h(ui.SlidersIcon), label: 'Actions' }),
                 align,
-                ...(selected
+                ...(chosen
                   ? {
-                      selected,
-                      onSelectionChange: (ids: string[]) => {
-                        calls.push(['select', ids])
-                        void render(ids)
+                      selectionMode: 'single',
+                      selected: chosen,
+                      onSelectionChange: (id: string) => {
+                        calls.push(['choose', id])
+                        void render(undefined, id)
                       },
                     }
-                  : { onAction: (id: string) => calls.push(['action', id]) }),
+                  : selected
+                    ? {
+                        selected,
+                        onSelectionChange: (ids: string[]) => {
+                          calls.push(['select', ids])
+                          void render(ids)
+                        },
+                      }
+                    : {
+                        onAction: (id: string) => calls.push(['action', id]),
+                      }),
               }),
             ),
             h('a', { href: '#' }, 'After'),
           ),
         )
-      return render(selected)
+      return render(selected, chosen)
     },
-    { actions, icon, selected, align, place },
+    { actions, icon, selected, chosen, align, place },
   )
 
 const unhydrated = (page: Page) =>
@@ -87,6 +103,7 @@ const item = (page: Page, name: string) =>
   page
     .getByRole('menuitem', { name })
     .or(page.getByRole('menuitemcheckbox', { name }))
+    .or(page.getByRole('menuitemradio', { name }))
 const calls = (page: Page) => page.evaluate(() => window.calls)
 const tooltip = (page: Page) => page.locator('.mc-tooltip')
 
@@ -203,6 +220,43 @@ test('with `selected`, items announce their state, a toggle reports the new set,
   ])
 })
 
+test('with `selectionMode="single"`, items are radio choices with one checked, a click or Enter reports the new id and closes, and choosing the checked one reports nothing', async ({
+  page,
+}) => {
+  await mount(page, { chosen: 'rename' })
+  await trigger(page).click()
+  await expect(page.getByRole('menuitemradio')).toHaveCount(5)
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCount(
+    1,
+  )
+  await expect(item(page, 'Rename')).toHaveAttribute('aria-checked', 'true')
+  await expect(item(page, 'Duplicate')).toHaveAttribute('aria-checked', 'false')
+  await item(page, 'Duplicate').click()
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(item(page, 'Duplicate')).toHaveAttribute('aria-checked', 'true')
+  await expect(item(page, 'Rename')).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCount(
+    1,
+  )
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await trigger(page).click()
+  await expect(item(page, 'Email')).toHaveAttribute('aria-checked', 'true')
+  await item(page, 'Email').click()
+  await expect(menu(page)).toBeHidden()
+  await trigger(page).click()
+  await expect(item(page, 'Email')).toHaveAttribute('aria-checked', 'true')
+  expect(await calls(page)).toEqual([
+    ['choose', 'duplicate'],
+    ['choose', 'email'],
+  ])
+})
+
 test('a section is a group named by its title', async ({ page }) => {
   await mount(page)
   await trigger(page).click()
@@ -301,11 +355,15 @@ const schemes = async (
   }
 }
 
-for (const selected of [undefined, ['rename']])
-  test(`axe passes closed and open${selected ? ' with `selected`' : ''}, in light and dark, with the ring on the trigger and the focused item`, async ({
+for (const [form, props] of [
+  ['', {}],
+  [' with `selected`', { selected: ['rename'] }],
+  [' with `selectionMode="single"`', { chosen: 'rename' }],
+] as [string, Mount][])
+  test(`axe passes closed and open${form}, in light and dark, with the ring on the trigger and the focused item`, async ({
     page,
   }) => {
-    await mount(page, { selected })
+    await mount(page, props)
     await schemes(page, async (scheme) => {
       await page.keyboard.press('Escape')
       await trigger(page).focus()
@@ -356,6 +414,17 @@ test('a selected item says it is checked in words, and one that is not does not'
   page,
 }) => {
   await mount(page, { selected: ['rename'] })
+  await trigger(page).click()
+  await expectSaidInWords(item(page, 'Rename'), ['Rename', 'checked'])
+  await expect(
+    expectSaidInWords(item(page, 'Duplicate'), 'checked'),
+  ).rejects.toThrow(/said in words/)
+})
+
+test('a single choice says it is checked in words, and one that is not does not', async ({
+  page,
+}) => {
+  await mount(page, { chosen: 'rename' })
   await trigger(page).click()
   await expectSaidInWords(item(page, 'Rename'), ['Rename', 'checked'])
   await expect(

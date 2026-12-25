@@ -13,6 +13,7 @@ import {
   MenuTrigger,
   Popover,
   RootMenuTriggerStateContext,
+  type Selection,
 } from 'react-aria-components/Menu'
 import { Pressable } from 'react-aria-components/Pressable'
 import type { Button as McButton } from '../../input/Button.js'
@@ -56,8 +57,21 @@ type MenuProps<K extends string> = TriggerProps & {
   items: (Item<K> | Section<K>)[]
   onAction?: (id: K) => void
 } & (
-    | { selected?: undefined; onSelectionChange?: undefined }
-    | { selected: K[]; onSelectionChange: (ids: K[]) => void }
+    | {
+        selectionMode?: undefined
+        selected?: undefined
+        onSelectionChange?: undefined
+      }
+    | {
+        selectionMode?: 'multiple'
+        selected: K[]
+        onSelectionChange: (ids: K[]) => void
+      }
+    | {
+        selectionMode: 'single'
+        selected: K
+        onSelectionChange: (id: K) => void
+      }
   )
 
 /** The trigger's button, shared with Popover. */
@@ -149,28 +163,26 @@ const option = <K extends string>(item: Item<K>) => (
 )
 
 /** A list of actions opened from a trigger. With `selected`, its items are
- *  checkboxes, and a toggle reports the new set. */
+ *  checkboxes, and a toggle reports the new set; with `selectionMode="single"`
+ *  too, they are radio choices, exactly one checked, and a choice reports its
+ *  id. */
 export function Menu<K extends string>(props: MenuProps<K>) {
   return useOverlayScope()?.kind === 'popover' ? (
     <FocusTrigger trigger={props}>
-      {(close) => list(props, selecting(props) ? undefined : close)}
+      {(close) => list(props, toggling(props) ? undefined : close)}
     </FocusTrigger>
   ) : (
     <Floating {...props} />
   )
 }
 
-const selecting = (p: { selected?: unknown }) => p.selected !== undefined
+/** Whether a choice leaves the list open: a multiple selection's toggle. */
+const toggling = <K extends string>(p: MenuProps<K>) =>
+  p.selected !== undefined && p.selectionMode !== 'single'
 
 /** The menu's list; an action in `after` mode also calls it. */
-function list<K extends string>(
-  { items, onAction, selected, onSelectionChange }: MenuProps<K>,
-  after?: () => void,
-) {
-  const enabled = items
-    .flatMap((i) => ('items' in i ? i.items : [i]))
-    .filter((i) => !i.disabled)
-    .map((i) => i.id)
+function list<K extends string>(props: MenuProps<K>, after?: () => void) {
+  const { items, onAction } = props
   return (
     <AriaMenu
       className="mc-menu"
@@ -178,11 +190,7 @@ function list<K extends string>(
         onAction?.(id as K)
         after?.()
       }}
-      selectionMode={selected ? 'multiple' : undefined}
-      selectedKeys={selected}
-      onSelectionChange={(keys) =>
-        onSelectionChange?.(keys === 'all' ? enabled : ([...keys] as K[]))
-      }
+      {...selection(props)}
     >
       {items.map((i) =>
         'items' in i ? (
@@ -196,6 +204,34 @@ function list<K extends string>(
       )}
     </AriaMenu>
   )
+}
+
+/** React Aria's selection props for the menu's form. */
+function selection<K extends string>(props: MenuProps<K>) {
+  if (props.selectionMode === 'single') {
+    const { selected, onSelectionChange } = props
+    return {
+      selectionMode: 'single',
+      disallowEmptySelection: true,
+      selectedKeys: [selected],
+      onSelectionChange: (keys: Selection) => {
+        const [id] = keys === 'all' ? [] : [...keys]
+        if (id !== undefined && id !== selected) onSelectionChange(id as K)
+      },
+    } as const
+  }
+  const { items, selected, onSelectionChange } = props
+  if (!selected || !onSelectionChange) return {}
+  const enabled = items
+    .flatMap((i) => ('items' in i ? i.items : [i]))
+    .filter((i) => !i.disabled)
+    .map((i) => i.id)
+  return {
+    selectionMode: 'multiple',
+    selectedKeys: selected,
+    onSelectionChange: (keys: Selection) =>
+      onSelectionChange(keys === 'all' ? enabled : ([...keys] as K[])),
+  } as const
 }
 
 function Floating<K extends string>(props: MenuProps<K>) {
