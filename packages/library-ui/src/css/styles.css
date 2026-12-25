@@ -3259,6 +3259,19 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  /* A table nested in another's detail: tighter rows and gaps. */
+  .mc-data-table[data-density='compact'] {
+    gap: 0.5rem;
+  }
+  .mc-data-table[data-density='compact'] .mc-table :is(td, th),
+  .mc-data-table[data-density='compact'] .mc-data-table-head {
+    padding: 0.25rem 0.5rem;
+  }
+  .mc-data-table[data-density='compact']
+    .mc-table
+    th:has(> .mc-data-table-head) {
+    padding: 0;
+  }
   /* A table under 40rem wide tightens its cells. */
   .mc-data-table[data-narrow]
     .mc-table

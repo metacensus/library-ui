@@ -175,6 +175,9 @@ type DataTableProps<R> = {
    *  text filters and facets pass, in their sorted order across every page;
    *  with `total`, `rows` as given. */
   actions?: (shown: readonly R[]) => ReactNode
+  /** `compact` for a table nested in another's detail: tighter rows, and
+   *  chrome only where it has work to do. */
+  density?: 'default' | 'compact'
   loading?: boolean
   /** What shows when `rows` is empty. */
   empty?: ReactNode
@@ -274,7 +277,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
     detailLabel,
     total,
     actions,
+    density,
   } = props
+  const compact = density === 'compact'
   const served = total !== undefined
   const [sort, setSort] = useHeld(
     props.sort,
@@ -629,47 +634,62 @@ export function DataTable<R>(props: DataTableProps<R>) {
     )
   }
 
+  // A compact table draws the search, Columns and the pager only where they
+  // have work to do.
+  const withSearch =
+    !compact || (served ? total : rows.length) > pageSize || Boolean(filter)
+  const withColumns = !compact || columns.some((c) => c.hidden)
+  const toolbar =
+    withSearch || withColumns || actions !== undefined || held.length > 0
+
   return (
     <div
       ref={rootRef}
       className={cn('mc-data-table', className)}
       aria-busy={loading || undefined}
       data-narrow={narrow ? '' : undefined}
+      data-density={compact ? 'compact' : undefined}
     >
-      <div className="mc-data-table-toolbar">
-        <SearchInput
-          aria-label={filterName}
-          placeholder={filterName}
-          id={filterId}
-          value={filter}
-          onChange={filterTo}
-        />
-        {actions?.(sorted)}
-        <Menu
-          trigger="Columns"
-          align="end"
-          items={columns.map((c) => ({
-            id: c.key,
-            label: c.header,
-            disabled: drawn.length === 1 && drawn[0]!.key === c.key,
-          }))}
-          selected={drawn.map((c) => c.key)}
-          onSelectionChange={show}
-        />
-        {held.map((c) => (
-          <span key={c.key} className="mc-data-table-held">
-            {c.header}:{' '}
-            {facets[c.key]?.length ? facets[c.key]!.join(', ') : texts[c.key]}
-            <Button
-              variant="secondary"
-              aria-label={`Clear ${c.header} filter`}
-              onClick={() => clearColumn(c.key)}
-            >
-              Clear
-            </Button>
-          </span>
-        ))}
-      </div>
+      {toolbar && (
+        <div className="mc-data-table-toolbar">
+          {withSearch && (
+            <SearchInput
+              aria-label={filterName}
+              placeholder={filterName}
+              id={filterId}
+              value={filter}
+              onChange={filterTo}
+            />
+          )}
+          {actions?.(sorted)}
+          {withColumns && (
+            <Menu
+              trigger="Columns"
+              align="end"
+              items={columns.map((c) => ({
+                id: c.key,
+                label: c.header,
+                disabled: drawn.length === 1 && drawn[0]!.key === c.key,
+              }))}
+              selected={drawn.map((c) => c.key)}
+              onSelectionChange={show}
+            />
+          )}
+          {held.map((c) => (
+            <span key={c.key} className="mc-data-table-held">
+              {c.header}:{' '}
+              {facets[c.key]?.length ? facets[c.key]!.join(', ') : texts[c.key]}
+              <Button
+                variant="secondary"
+                aria-label={`Clear ${c.header} filter`}
+                onClick={() => clearColumn(c.key)}
+              >
+                Clear
+              </Button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="mc-data-table-scroll">
         {onOpen && (
           <span id={hintId} hidden>
@@ -850,47 +870,49 @@ export function DataTable<R>(props: DataTableProps<R>) {
           </TableBody>
         </Table>
       </div>
-      <div className="mc-pager">
-        <Field className="mc-pager-size">
-          <Label>Rows per page</Label>
-          <Select
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value))
-              toFirst()
-            }}
+      {(!compact || last > 0 || selected.length > 0) && (
+        <div className="mc-pager">
+          <Field className="mc-pager-size">
+            <Label>Rows per page</Label>
+            <Select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value))
+                toFirst()
+              }}
+            >
+              {pageSizes.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <p role="status" className="mc-pager-status">
+            {loading
+              ? ''
+              : `${
+                  paged.length
+                    ? `Rows ${first + 1}–${first + paged.length} of ${count}`
+                    : 'No rows'
+                }${selected.length ? `, ${selected.length} selected` : ''}`}
+          </p>
+          <Button
+            variant="secondary"
+            aria-label="Previous page"
+            {...turn(at - 1, at > 0)}
           >
-            {pageSizes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <p role="status" className="mc-pager-status">
-          {loading
-            ? ''
-            : `${
-                paged.length
-                  ? `Rows ${first + 1}–${first + paged.length} of ${count}`
-                  : 'No rows'
-              }${selected.length ? `, ${selected.length} selected` : ''}`}
-        </p>
-        <Button
-          variant="secondary"
-          aria-label="Previous page"
-          {...turn(at - 1, at > 0)}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="secondary"
-          aria-label="Next page"
-          {...turn(at + 1, at < last)}
-        >
-          Next
-        </Button>
-      </div>
+            Previous
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Next page"
+            {...turn(at + 1, at < last)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

@@ -41,6 +41,7 @@ type Also =
   | 'nested'
   | 'actions'
   | 'ranked'
+  | 'compact'
   | 'fitted'
   | 'fittedDetail'
 
@@ -107,6 +108,8 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
               `Shown: ${shown.length}, first ${shown[0]?.name ?? 'none'}`,
             ),
         },
+        // The nested table of `nested` is compact.
+        compact: {},
         // CC0 ranks before CC BY, against their text order.
         ranked: {
           columns: [
@@ -124,6 +127,7 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
           detail: (r: { id: number; name: string }) =>
             r.id % 2
               ? h(ui.DataTable<{ id: number; name: string; place: string }>, {
+                  ...(also.includes('compact') ? { density: 'compact' } : {}),
                   label: `Sites of ${r.name}`,
                   rows: ['Dune', 'Fen', 'Ridge'].map((place, id) => ({
                     id,
@@ -2019,4 +2023,76 @@ test('a column with sortValue sorts by it in both directions while the filter re
   await expect(first()).toHaveText('Wave 1')
   await filter(page).fill('CC BY')
   await expect(status(page)).toHaveText('Rows 1–15 of 15')
+})
+
+const openCompact = async (page: Page, props: object = {}) => {
+  await mount(page, props, ['detail', 'nested', 'compact'])
+  await toggle(page, 'Wave 2').click()
+  await expect(sites(page, 'Wave 2')).toBeVisible()
+}
+
+test('a compact table of three rows has no search, Columns or pager, and is one tab stop', async ({
+  page,
+  browserName,
+}) => {
+  await openCompact(page)
+  const inner = sites(page, 'Wave 2')
+  const band = page.locator('.mc-data-table[data-density="compact"]')
+  await expect(band).toHaveCount(1)
+  await expect(band.getByRole('searchbox')).toHaveCount(0)
+  await expect(band.getByRole('button', { name: 'Columns' })).toHaveCount(0)
+  await expect(band.locator('.mc-pager')).toHaveCount(0)
+  await expect(band.locator('.mc-data-table-toolbar')).toHaveCount(0)
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await clickCell(inner.getByRole('rowheader', { name: 'Plot 1' }))
+  await expect(inner.locator(':focus')).toHaveCount(1)
+  await page.keyboard.press(tab)
+  await expect(inner.locator(':focus')).toHaveCount(0)
+})
+
+test('a compact table over a page shows its search and pager, and one with a hidden column its Columns menu', async ({
+  page,
+}) => {
+  await mount(page, { density: 'compact', columns: facetColumns })
+  const root = page.locator('.mc-data-table[data-density="compact"]')
+  await expect(root.getByRole('searchbox')).toBeVisible()
+  await expect(root.getByRole('button', { name: 'Columns' })).toBeVisible()
+  await expect(root.locator('.mc-pager')).toBeVisible()
+  await mount(page, {
+    density: 'compact',
+    rows: rows.slice(0, 3),
+    columns: columns.map((c) => ({ ...c, hidden: false })),
+  })
+  await expect(root.getByRole('button', { name: 'Columns' })).toHaveCount(0)
+  await expect(root.getByRole('searchbox')).toHaveCount(0)
+  await expect(root.locator('.mc-pager')).toHaveCount(0)
+})
+
+test('a compact table shows its pager while a row is selected', async ({
+  page,
+}) => {
+  await mount(page, {
+    density: 'compact',
+    rows: rows.slice(0, 3),
+    selectable: true,
+    defaultSelected: [0],
+  })
+  await expect(page.locator('.mc-pager')).toBeVisible()
+})
+
+test('a compact cell has 4px of block padding', async ({ page }) => {
+  await mount(page, { density: 'compact' })
+  expect(
+    await page
+      .locator('.mc-table td')
+      .first()
+      .evaluate((el) => getComputedStyle(el).paddingBlockStart),
+  ).toBe('4px')
+})
+
+test('axe passes in light and dark with a compact table in an open band', async ({
+  page,
+}) => {
+  await openCompact(page)
+  await schemes(page, (scheme) => axe(page, scheme))
 })
