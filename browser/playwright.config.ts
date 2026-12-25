@@ -55,6 +55,8 @@ export default defineConfig({
   // Tests, not files, are what workers and shards take.
   fullyParallel: true,
   retries: ci ? 1 : 0,
+  // The CI runner has 4 vCPUs.
+  workers: ci ? 3 : undefined,
   reporter: ci ? [['dot'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
