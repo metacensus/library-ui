@@ -1,5 +1,6 @@
 ---
 import { Button } from '@metacensus/library-ui'
+import { Grow, Lift, Rise } from '../motion/Classes.tsx'
 import styles from '@metacensus/library-ui/styles.css?raw'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
@@ -26,6 +27,19 @@ const classes = [...new Set(withoutComments.match(/\.mc-[\w-]+/g))]
         <Button className="mine">Beaten by the page</Button>
       </div>
     </Example>
+    <Example id="motion" title="Motion classes">
+      <p class="note">
+        <code>.mc-grow</code> grows a panel from <code>--mc-origin</code>, or from React Aria's <code>--trigger-anchor-point</code> on a Popover or Tooltip, while it has <code>data-entering</code>.
+      </p>
+      <Grow client:idle />
+      <p class="note"><code>.mc-rise</code> brings a notice up into place as it mounts.</p>
+      <Rise client:idle />
+      <p class="note">
+        <code>.mc-lift</code> raises what is in the air while it has <code>data-lifted</code>, and
+        never on hover.
+      </p>
+      <Lift client:idle />
+    </Example>
     <Example id="classes" title="The classes it defines">
       <p class="classes">{classes.map((c) => <code>{c}</code>)}</p>
     </Example>
@@ -36,6 +50,29 @@ const classes = [...new Set(withoutComments.match(/\.mc-[\w-]+/g))]
   .classes code {
     margin-right: 0.75rem;
     display: inline-block;
+  }
+  .grow-demo {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .grow-stage {
+    display: grid;
+    place-items: center;
+    block-size: 8rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .grow-panel,
+  .lift-card {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--mc-float-line);
+    border-radius: var(--mc-radius);
+    background: var(--mc-float-fill);
+  }
+  .stack {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
   }
   .mine {
     background: var(--mc-red-bold);

@@ -52,6 +52,11 @@ export const rule =
   :root.still .spinner {
     animation: none;
   }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .spinner {
+      animation: none;
+    }
+  }
   @keyframes sampler-turn {
     to {
       transform: rotate(360deg);

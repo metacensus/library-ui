@@ -9,9 +9,10 @@ export * from './glyphs/marks/geometry.js'
 export { Footer } from './layout/chrome/Footer.js'
 export { Header } from './layout/chrome/Header.js'
 export { Nav, type NavLink } from './layout/chrome/Nav.js'
-export { PageHeader, type PageHeaderProps } from './layout/PageHeader.js'
-export { Rail, type RailSection } from './layout/chrome/Rail.js'
-export { SectionShell } from './layout/chrome/SectionShell.js'
+export { PageHeader, type PageHeaderProps } from './layout/app/PageHeader.js'
+export { Rail, type RailSection } from './layout/app/Rail.js'
+export { SectionBar, type SectionBarLink } from './layout/chrome/SectionBar.js'
+export { SectionShell } from './layout/app/SectionShell.js'
 export { SiteFooter } from './site/SiteFooter.js'
 export { SiteHeader } from './site/SiteHeader.js'
 export { OrganizationJsonLd } from './site/OrganizationJsonLd.js'
@@ -87,14 +88,19 @@ export {
   Checkbox,
   Field,
   FieldError,
+  Fieldset,
+  Form,
+  FormActions,
   Input,
   Label,
   Select,
+  SubmitButton,
   Textarea,
+  type ValidityMessages,
 } from './input/form.js'
-export { ChoiceCards } from './input/ChoiceCards.js'
-export { RadioGroup } from './input/RadioGroup.js'
-export { CheckboxGroup } from './input/CheckboxGroup.js'
+export { Choice } from './input/Choice.js'
+export { type ChoiceOption } from './input/ChoiceGroup.js'
+export { Disclosure } from './input/Disclosure.js'
 export { Notice } from './status/Notice.js'
 export { Stepper } from './status/Stepper.js'
 export { Meter } from './status/Meter.js'
@@ -102,22 +108,27 @@ export { StatusChip, type Tone } from './status/StatusChip.js'
 export { StatusLine } from './status/StatusLine.js'
 export { ToastProvider, useToast, type ToastInput } from './status/app/Toast.js'
 export { KeyControl } from './status/app/KeyControl.js'
-export { Reveal } from './ground/Reveal.js'
+export { Reveal } from './motion/Reveal.js'
+export { Stagger } from './motion/Stagger.js'
+export { Swap } from './motion/Swap.js'
+export { Odometer } from './motion/Odometer.js'
+export { fly } from './motion/fly.js'
 export { AlertIcon } from './glyphs/icons/AlertIcon.js'
 export { ChainIcon } from './glyphs/icons/ChainIcon.js'
 export { CheckIcon } from './glyphs/icons/CheckIcon.js'
 export { ChevronLeftIcon } from './glyphs/icons/ChevronLeftIcon.js'
 export { ChevronRightIcon } from './glyphs/icons/ChevronRightIcon.js'
 export { CloseIcon } from './glyphs/icons/CloseIcon.js'
+export { InfoIcon } from './glyphs/icons/InfoIcon.js'
 export { KeyIcon } from './glyphs/icons/KeyIcon.js'
 export { KeysIcon } from './glyphs/icons/KeysIcon.js'
-export { SealIcon } from './glyphs/icons/SealIcon.js'
 export { LockIcon } from './glyphs/icons/LockIcon.js'
 export { MinusIcon } from './glyphs/icons/MinusIcon.js'
 export { PinIcon } from './glyphs/icons/PinIcon.js'
 export { PlusIcon } from './glyphs/icons/PlusIcon.js'
 export { ProgressIcon } from './glyphs/icons/ProgressIcon.js'
 export { QuoteIcon } from './glyphs/icons/QuoteIcon.js'
+export { SealIcon } from './glyphs/icons/SealIcon.js'
 export { SlidersIcon } from './glyphs/icons/SlidersIcon.js'
 export { ToolIcon } from './glyphs/icons/ToolIcon.js'
 export { type IconProps } from './glyphs/icons/icon.js'
@@ -172,8 +183,6 @@ export {
   type ForestPlotProps,
   type ForestRow,
 } from './charts/app/ForestPlot.js'
-export { SegmentedControl } from './input/SegmentedControl.js'
-export { ToggleGroup } from './input/app/ToggleGroup.js'
 export { Tooltip } from './input/app/Tooltip.js'
 export { Menu } from './containers/app/Menu.js'
 export { Popover } from './containers/app/Popover.js'

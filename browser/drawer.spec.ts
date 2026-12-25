@@ -191,7 +191,14 @@ for (const dir of ['ltr', 'rtl'] as const)
       expect([at.top, at.bottom]).toEqual([0, 0])
     })
 
-test('it slides in over 240ms, fades under reduced motion, and fades with `still`', async ({
+test('it pads its sides half again its top and bottom', async ({ page }) => {
+  await opened(page, { title: 'Person' })
+  expect(await panel(page).evaluate((el) => getComputedStyle(el).padding)).toBe(
+    '16px 24px',
+  )
+})
+
+test('it slides in over 200ms, fades under reduced motion, and fades with `still`', async ({
   page,
 }) => {
   await page.evaluate(() =>
@@ -206,7 +213,7 @@ test('it slides in over 240ms, fades under reduced motion, and fades with `still
   await expect.poll(started).toContain('mc-drawer-in')
   expect(
     await panel(page).evaluate((el) => getComputedStyle(el).animationDuration),
-  ).toBe('0.24s')
+  ).toBe('0.2s')
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
 
@@ -475,10 +482,11 @@ for (const [name, wrap] of [
         ).toBe(true)
     })
 
+/** From 48rem the create button sits in its page's header, not a corner. */
 const covered = (side: 'start' | 'end', wide: boolean) =>
   wide
     ? side === 'end'
-      ? ['create', 'key', 'cite']
+      ? ['key', 'cite']
       : ['display']
     : ['create', 'key', 'cite', 'display']
 

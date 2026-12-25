@@ -1,13 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["browser/steady.css"],
+  "ignore": ["browser/steady.css", "**/dist/**"],
   "ignoreDependencies": [
     "@astrojs/check",
     "@tesseract.js-data/eng",
     "tesseract.js",
     "pdfjs-dist",
-    "pdf-lib",
-    "zod",
     "vite",
     "react-aria-components"
   ],
@@ -19,6 +17,7 @@
         "browser/*.{ts,mjs}",
         "browser/site/astro.config.mjs",
         "browser/site/src/pages/**/*.astro",
+        "browser/site/policy/**/*.astro",
         "scripts/**/*.mjs",
         "test/**/*.mjs"
       ]
@@ -28,7 +27,6 @@
         "src/site/organization/index.ts",
         "src/evidence/pdf/ocr.ts",
         "src/review/diff.ts",
-        "src/glyphs/marks/geometry.ts",
         "src/glyphs/evidenceConsensusSteps.ts",
         "src/evidence/pdf/layer.ts",
         "src/records/SignedRecordMark.tsx"

@@ -1,10 +1,10 @@
 import {
   Button,
   Card,
+  Choice,
   DisplayChoices,
   PageHeader,
   StatusLine,
-  ToggleGroup,
 } from '@metacensus/library-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -45,21 +45,20 @@ export default function Settings() {
       <Card
         title="Notifications"
         level={2}
-        actions={
-          <>
-            <Button
-              disabled={write.isPending || edited === null}
-              onClick={() =>
-                write.mutate(pressed, { onSuccess: () => setEdited(null) })
-              }
-            >
-              Save
-            </Button>
-            <StatusLine state={status}>{words}</StatusLine>
-          </>
+        action={
+          <Button
+            disabled={write.isPending || edited === null}
+            onClick={() =>
+              write.mutate(pressed, { onSuccess: () => setEdited(null) })
+            }
+          >
+            Save notifications
+          </Button>
         }
+        actionStatus={<StatusLine state={status}>{words}</StatusLine>}
       >
-        <ToggleGroup
+        <Choice
+          look="pills"
           label="Tell me about"
           options={OPTIONS}
           value={pressed}

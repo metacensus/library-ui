@@ -27,7 +27,7 @@ export default function Audit() {
         breadcrumb={trail(data.topic.title)}
         title="Audit"
         description={`The claims of the report on ${data.topic.title}, each against where it was read.`}
-        actions={
+        secondaryActions={
           <Button variant="secondary" {...report.linkProps} href={report.href}>
             Read the report
           </Button>

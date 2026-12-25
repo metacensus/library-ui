@@ -308,7 +308,7 @@ export function AuditLayout(props: AuditLayoutProps) {
                   missingLabel={excerptWords.badgeMissingLabel}
                 />
               ))}
-              actions={
+              secondaryActions={
                 <Button
                   variant="secondary"
                   aria-describedby={title}

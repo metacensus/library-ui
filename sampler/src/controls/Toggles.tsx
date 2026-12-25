@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SegmentedControl, ToggleGroup } from '@metacensus/library-ui'
+import { Choice } from '@metacensus/library-ui'
 
 const ONLY = [
   { value: 'mine', label: 'Mine' },
@@ -7,12 +7,13 @@ const ONLY = [
   { value: 'disagree', label: 'Disagreements' },
 ]
 
-/** A ToggleGroup, its pressed values shown. */
+/** Pills, their pressed values shown. */
 export function Tracked() {
   const [only, setOnly] = useState<string[]>(['flagged'])
   return (
     <div>
-      <ToggleGroup
+      <Choice
+        look="pills"
         label="Only show"
         options={ONLY}
         value={only}
@@ -27,8 +28,14 @@ export function Tracked() {
 export function Beside() {
   return (
     <div style={{ display: 'grid', gap: '1.5rem' }}>
-      <ToggleGroup label="Only show" options={ONLY} defaultValue={['mine']} />
-      <SegmentedControl
+      <Choice
+        look="pills"
+        label="Only show"
+        options={ONLY}
+        defaultValue={['mine']}
+      />
+      <Choice
+        look="segments"
         label="Span"
         options={[
           { value: 'day', label: 'Day' },
@@ -45,7 +52,8 @@ export function Beside() {
 export function InForm() {
   return (
     <form onSubmit={(e) => e.preventDefault()}>
-      <ToggleGroup
+      <Choice
+        look="pills"
         label="Licence"
         name="licence"
         options={[
