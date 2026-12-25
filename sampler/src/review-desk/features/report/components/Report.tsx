@@ -1,11 +1,16 @@
 import {
   Button,
+  CheckIcon,
   CiteThisPage,
+  ConfirmDialog,
   Notice,
   PageHeader,
   Prose,
   SourceRef,
   StatusChip,
+  StatusLine,
+  Stepper,
+  StickyBar,
   formatBibtex,
   formatRis,
   type Citation,
@@ -13,13 +18,16 @@ import {
 import { ReadingLayout } from '@metacensus/library-ui/pdf'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useLinkProps } from '@tanstack/react-router'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { link, useTopicTrail } from '../../../link'
 import Missing from '../../../Missing'
 import Screen from '../../../Screen'
 import { STAGES, type Person } from '../../../server/model'
+import { meQuery } from '../../../server/people'
 import { Held, publish } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { reportQuery, type Report as ReportData } from '../data/report'
+import './Report.css'
 
 const route = getRouteApi('/topics/$topic/report')
 
@@ -34,19 +42,10 @@ const surname = ({ name }: Person) => {
 const download = (text: string) =>
   `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`
 
-function Publishing({ report }: { report: ReportData }) {
-  const { topic, open, published, stage } = report
-  const publishing = useWrite((db) =>
-    publish(db, topic.id, { by: db.me, at: new Date().toISOString() }),
-  )
-  if (published) {
-    return (
-      <Notice tone="positive" title="Published">
-        {published.name} published this report on{' '}
-        {date.format(new Date(published.at))}.
-      </Notice>
-    )
-  }
+/** Why the report cannot be published yet: the disagreements that hold it,
+ *  each linked to its paper, or the stage it waits to leave. */
+function Hold({ report }: { report: ReportData }) {
+  const { topic, open, stage } = report
   if (open.length) {
     return (
       <Notice tone="caution" title="This report cannot be published">
@@ -71,34 +70,102 @@ function Publishing({ report }: { report: ReportData }) {
       </Notice>
     )
   }
-  if (stage !== 'signed-off') {
-    return (
-      <Notice tone="info" title="Not ready to publish">
-        A report can be published once its topic is signed off; this one is{' '}
-        {STAGES[stage].label.toLowerCase()}.
-      </Notice>
+  return (
+    <Notice tone="info">
+      The report can be published once the topic is signed off; it is{' '}
+      {STAGES[stage].label.toLowerCase()}.
+    </Notice>
+  )
+}
+
+/** The end of the work: what was just published, by whom, and where to go
+ *  next. It takes focus as it arrives. */
+function Published({
+  report,
+  me,
+  panel,
+}: {
+  report: ReportData
+  me: Person['id']
+  panel: RefObject<HTMLElement | null>
+}) {
+  const { published, findings, values, votes } = report
+  const work = link(useLinkProps({ to: '/work' }))
+  if (!published) return null
+  const cite = () => {
+    const opener = document.querySelector<HTMLButtonElement>(
+      '.mc-cite button[aria-expanded]',
     )
+    opener?.scrollIntoView({ block: 'nearest' })
+    opener?.click()
   }
   return (
-    <Notice tone="info" title="Ready to publish">
-      <p>
-        Every value is settled and the topic is signed off. Publishing marks the
-        topic published.
+    <section
+      ref={panel}
+      role="status"
+      tabIndex={-1}
+      aria-labelledby="report-published"
+      className="review-desk-published"
+    >
+      <span className="review-desk-published-check mc-grow" data-entering>
+        <CheckIcon />
+      </span>
+      <h2 id="report-published">Published</h2>
+      <p className="review-desk-published-facts">
+        Published by {published.by === me ? 'you' : published.name} on{' '}
+        {date.format(new Date(published.at))} · {findings.length} papers ·{' '}
+        {values} values · vote {votes.for}–{votes.against}–{votes.abstain}
       </p>
-      {publishing.error && (
-        <p role="alert">
-          {publishing.error instanceof Held
-            ? publishing.error.message
-            : 'The report did not publish. Try again.'}
-        </p>
-      )}
-      <Button
-        disabled={publishing.isPending}
-        onClick={() => publishing.mutate()}
-      >
-        {publishing.isPending ? 'Publishing' : 'Publish the report'}
-      </Button>
-    </Notice>
+      <div className="review-desk-published-actions">
+        <Button {...work.linkProps} href={work.href}>
+          Back to your work
+        </Button>
+        <Button variant="secondary" onClick={cite}>
+          Cite this report
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+/** The bar a ready report is published from, which says the write's state
+ *  and, where it failed, retries it. */
+function Ready({
+  publishing,
+  onPublish,
+  onRetry,
+}: {
+  publishing: { isPending: boolean; error: Error | null }
+  onPublish: () => void
+  onRetry: () => void
+}) {
+  const failed = publishing.error !== null && !publishing.isPending
+  return (
+    <StickyBar
+      side="bottom"
+      className="review-desk-publish-bar"
+      action={<Button onClick={onPublish}>Publish the report</Button>}
+      actionStatus={
+        (publishing.isPending || failed) && (
+          <StatusLine
+            state={publishing.isPending ? 'busy' : 'failed'}
+            fix={
+              <Button variant="text" onClick={onRetry}>
+                Try again
+              </Button>
+            }
+          >
+            {publishing.isPending
+              ? 'Publishing'
+              : publishing.error instanceof Held
+                ? publishing.error.message
+                : 'The report did not publish.'}
+          </StatusLine>
+        )
+      }
+    >
+      <p>Every value is settled and the topic is signed off.</p>
+    </StickyBar>
   )
 }
 
@@ -109,8 +176,29 @@ export default function Report() {
     useLinkProps({ to: '/topics/$topic/audit', params: { topic: id } }),
   )
   const { data } = useSuspenseQuery(reportQuery(id))
+  const { data: me } = useSuspenseQuery(meQuery)
+  const publishing = useWrite((db) =>
+    publish(db, id, { by: db.me, at: new Date().toISOString() }),
+  )
+  const [asking, setAsking] = useState(false)
+  // Published since the screen opened, the end shows as its moment; from
+  // before, as a notice.
+  const [opened] = useState(() => new Date().toISOString())
+  const now = (data?.published?.at ?? '') >= opened
+  const panel = useRef<HTMLElement>(null)
+  // Once the dialog has gone and the page under it is no longer inert, the
+  // completion panel takes focus.
+  useEffect(() => {
+    if (now && !asking) panel.current?.focus()
+  }, [now, asking])
   if (!data) return <Missing />
-  const { topic, stage, evidence, votes, protocol, findings } = data
+  const { topic, stage, evidence, votes, protocol, findings, published } = data
+  const ready = !published && !data.open.length && stage === 'signed-off'
+  const take = () =>
+    publishing
+      .mutateAsync()
+      // eslint-disable-next-line no-restricted-syntax -- the mutation holds the failure, which the bar says and retries
+      .catch(() => setAsking(false))
   const citation: Citation = {
     title: `${topic.title}: the report`,
     authors: data.authors.map(surname),
@@ -140,7 +228,28 @@ export default function Report() {
           </Button>
         }
       />
-      <Publishing report={data} />
+      <Stepper
+        label="Stage"
+        steps={Object.values(STAGES).map((s) => s.label)}
+        current={
+          published
+            ? Object.keys(STAGES).length
+            : Object.keys(STAGES).indexOf(stage)
+        }
+      />
+      {published ? (
+        now ? (
+          // It arrives as the dialog leaves, so the end is seen.
+          !asking && <Published report={data} me={me.id} panel={panel} />
+        ) : (
+          <Notice tone="positive">
+            Published by {published.name} on{' '}
+            {date.format(new Date(published.at))}
+          </Notice>
+        )
+      ) : (
+        !ready && <Hold report={data} />
+      )}
       <ReadingLayout evidence={evidence}>
         <Prose as="article">
           <h2>The question</h2>
@@ -198,6 +307,27 @@ export default function Report() {
           )}
         </Prose>
       </ReadingLayout>
+      {ready && (
+        <Ready
+          publishing={publishing}
+          onPublish={() => setAsking(true)}
+          onRetry={() => void take()}
+        />
+      )}
+      {asking && (
+        // Mounted for each ask, so a closed one holds no state.
+        <ConfirmDialog
+          open
+          title={`Publish “${topic.title}”?`}
+          confirmLabel="Publish the report"
+          pendingLabel="Publishing"
+          doneLabel="Published"
+          onClose={() => setAsking(false)}
+          onConfirm={take}
+        >
+          It is published in your name and cannot be unpublished.
+        </ConfirmDialog>
+      )}
       <CiteThisPage
         citation={citation}
         risHref={download(formatRis(citation))}
