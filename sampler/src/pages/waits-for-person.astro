@@ -1,0 +1,62 @@
+---
+import {
+  delegatorOf,
+  escalations,
+  escalationSortKey,
+  operantIndex,
+  pathTo,
+  pollState,
+  subOf,
+  waitsForPerson,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { factoryFetch, operantList } from '../records/operant-wire'
+
+export const shows = [
+  'waitsForPerson',
+  'escalations',
+  'escalationSortKey',
+  'pathTo',
+  'delegatorOf',
+  'subOf',
+  'operantIndex',
+  'pollState',
+]
+export const rule =
+  "waitsForPerson says whether an Operant's open escalation is a person's to answer, and escalations splits the running ones by whom each waits on, oldest run first; read a listing through these and never from an Operant's name or the form of its id."
+
+const index = operantIndex(operantList.items)
+const { forPerson, heldByAgent } = escalations(operantList.items)
+const worker = index.get('root-1/Worker-1')!
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="waitsForPerson(operant, index); escalations(operants): { forPerson, heldByAgent }; escalationSortKey(operant); pathTo(index, id); delegatorOf(operant, index); subOf(operant, index); operantIndex(operants); pollState(fetch)"
+>
+  <Fragment slot="variants">
+    <Example id="split" title="Escalations split by whom each waits on">
+      <p>For a person: {forPerson.map((o) => o.id).join(', ')}.</p>
+      <p>Held by an agent: {heldByAgent.map((o) => o.id).join(', ')}.</p>
+    </Example>
+    <Example id="worker" title="One Operant, its delegator, the sub its delegator holds and its path">
+      <p>
+        {worker.id} waits for a person: {String(waitsForPerson(worker, index))}.
+      </p>
+      <p>Delegator: {delegatorOf(worker, index).kind}.</p>
+      <p>Escalated in its delegator's subs: {String(subOf(worker, index)?.escalated)}.</p>
+      <p>Path: {pathTo(index, worker.id).map((o) => o.id).join(' / ')}.</p>
+      <p>Order key: {escalationSortKey(worker)}.</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="poll" title="No poll, fresh and stale">
+      <p>
+        {pollState(undefined)}, {pollState(factoryFetch)},
+        {' '}{pollState({ ...factoryFetch, failedAt: '2026-12-24T18:00:15Z', error: 'unreachable' })}.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
