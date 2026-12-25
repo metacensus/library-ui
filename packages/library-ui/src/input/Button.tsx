@@ -49,8 +49,9 @@ export type ButtonProps = Own &
          *  reaches it and the reason its `aria-describedby` names. */
         softDisabled?: boolean
         /** What a press makes, one badge each, on the button's top edge, the
-         *  last at its end corner: `'user-signature'` and `'org-signature'`
-         *  are keys, `'hash-chain'` a chain. A kind repeats for a press that
+         *  last at its end corner: `'user-signature'` is a key,
+         *  `'org-signature'` two keys on a ring, `'org-seal'` a foil seal and
+         *  `'hash-chain'` a chain. A kind repeats for a press that
          *  makes it more than once. One panel names every badge, on hover
          *  over them, a tap on them or keyboard focus on the button. A
          *  signature lights the page's KeyControl on hover and focus. */

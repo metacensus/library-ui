@@ -616,6 +616,7 @@ test('a Drawer open at load has focus on its close control once hydrated', async
 test('under StrictMode a Drawer mounted open returns focus to the button that opened it', async ({
   page,
 }) => {
+  await page.goto('/dev/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const strict = Symbol.for('react.strict_mode') as never

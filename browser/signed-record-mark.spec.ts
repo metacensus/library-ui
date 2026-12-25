@@ -31,7 +31,8 @@ const mount = (page: Page, ids: string[]) =>
       if (r.userSignature?.keyId === 'slow') return new Promise(() => {})
       const protections: Protection[] = []
       if (r.userSignature) protections.push('user-signature')
-      if (r.institutionalSignature || r.seal) protections.push('org-signature')
+      if (r.institutionalSignature) protections.push('org-signature')
+      if (r.seal) protections.push('org-seal')
       return Promise.resolve(protections)
     }
     document.body.style.background = 'var(--mc-ground)'
@@ -93,7 +94,7 @@ test('a record draws what the verifier returns, in each form', async ({
   )
   await expect(mark(page, 'sealed')).toHaveAttribute(
     'aria-label',
-    'Protected: signed by an organization',
+    'Protected: sealed by the organization when the run finished',
   )
 })
 

@@ -10,14 +10,17 @@ import type { LinkProps } from '../ground/link.js'
 import { ChainIcon } from '../glyphs/icons/ChainIcon.js'
 import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
 import { KeysIcon } from '../glyphs/icons/KeysIcon.js'
+import { SealIcon } from '../glyphs/icons/SealIcon.js'
 
 /** What a press makes: a signature of the member's own, a signature by an
- *  organization, or a place in the hash chain. */
-export type ButtonBadge = 'user-signature' | 'org-signature' | 'hash-chain'
+ *  organization, the organization's seal, or a place in the hash chain. */
+export type ButtonBadge =
+  'user-signature' | 'org-signature' | 'org-seal' | 'hash-chain'
 
 const NAMES: Record<ButtonBadge, string> = {
   'user-signature': 'User signature',
   'org-signature': 'Org signature',
+  'org-seal': 'Org seal',
   'hash-chain': 'Hash chain',
 }
 
@@ -25,6 +28,7 @@ const NAMES: Record<ButtonBadge, string> = {
 export const ICONS: Record<ButtonBadge, typeof KeyIcon> = {
   'user-signature': KeyIcon,
   'org-signature': KeysIcon,
+  'org-seal': SealIcon,
   'hash-chain': ChainIcon,
 }
 
@@ -35,10 +39,12 @@ export function describeBadges(badges: readonly ButtonBadge[]) {
   const count = (kind: ButtonBadge) => badges.filter((b) => b === kind).length
   const user = count('user-signature')
   const org = count('org-signature')
+  const seal = count('org-seal')
   const chain = count('hash-chain')
   return [
     user > 0 && `Signs${times(user)} with your passkey`,
     org > 0 && `An organization signs it${times(org)}`,
+    seal > 0 && `An organization seals it${times(seal)}`,
     chain > 0 && `Recorded in the hash chain${times(chain)}`,
   ]
     .filter(Boolean)
