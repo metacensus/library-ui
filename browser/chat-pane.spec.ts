@@ -283,6 +283,43 @@ test('scrolling to the foot by hand removes the pill', async ({ page }) => {
   await expect(pill(page)).toHaveCount(0)
 })
 
+const LAST = '.mc-chat-agent:last-child'
+
+const grows: Record<string, string> = {
+  'a descendant is added': `const list = document.createElement('ul')
+    list.style.height = '200px'
+    document.querySelector('${LAST}').append(list)`,
+  'a descendant grows': `document.querySelector('${LAST}').style.height = '300px'`,
+  'a text change grows an entry': `document.querySelector('${LAST}').firstChild.nodeValue = 'word '.repeat(600)`,
+}
+
+for (const [name, change] of Object.entries(grows))
+  test(`the pill shows when ${name} out of sight`, async ({ page }) => {
+    await mount(page, 20)
+    await expect.poll(() => gap(page)).toBeLessThan(2)
+    await scrollToTop(page)
+    await page.evaluate(change)
+    await expect(pill(page)).toBeVisible()
+  })
+
+test('the pill clears when a resize leaves no overflow', async ({ page }) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await scrollToTop(page)
+  await add(page, 'late')
+  await expect(pill(page)).toBeVisible()
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('main > div')!.style.height = '4000px'
+  })
+  await expect(pill(page)).toHaveCount(0)
+})
+
+test('a click on Send leaves focus in the composer', async ({ page }) => {
+  await composer(page).fill('hello')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(composer(page)).toBeFocused()
+})
+
 test('the pill floats 12px above the thread foot, centred, fully rounded', async ({
   page,
 }) => {

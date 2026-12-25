@@ -1,0 +1,18 @@
+---
+import Page from '../../Page.astro'
+---
+
+<Page>
+  <h1>A clean page</h1>
+  <button type="button">Bundled script</button>
+</Page>
+
+<script>
+  document.querySelector('button')?.addEventListener('click', () => {})
+</script>
+
+<style>
+  h1 {
+    margin: 0;
+  }
+</style>
