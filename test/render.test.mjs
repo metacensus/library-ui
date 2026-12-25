@@ -928,6 +928,12 @@ test('an organization seal is a tied scroll with a hanging rosette, named in a P
   )
   assert.match(
     renderToString(
+      h(ui.ProtectionMark, { protections: ['org-seal'], upload: true }),
+    ),
+    /aria-label="Protected: sealed by the organization when uploaded"/,
+  )
+  assert.match(
+    renderToString(
       h(ui.ProtectionMark, { protections: ['org-seal', 'org-seal'] }),
     ),
     /aria-label="Protected: 2 organization seals"/,
