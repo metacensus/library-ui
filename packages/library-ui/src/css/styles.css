@@ -2340,6 +2340,10 @@
     gap: var(--mc-space-xs);
     padding-inline: 0;
   }
+  /* A table wider than its frame scrolls inside it, never the page. */
+  .mc-chart-table::details-content {
+    overflow-x: auto;
+  }
   .mc-chart-table > summary::-webkit-details-marker {
     display: none;
   }
