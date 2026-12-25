@@ -10,12 +10,12 @@ export const task: Task = {
         'The desk opens on Your work: every step waiting on the person signed in, those that hold others first, each a card with one button named by its verb.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'The system works out what needs the person, not the person.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'What holds others most comes first.',
         },
@@ -40,17 +40,17 @@ export const task: Task = {
         'The header names who the desk acts as and links back to the sampler; the rail counts the next steps, Settings at its end.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show who signs each action, not leave it to memory.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'The most used first, Settings last.',
         },
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'zeigarnik-effect',
           says: 'Show what remains where the person lands.',
         },
@@ -75,8 +75,8 @@ export const task: Task = {
         'Your work and Settings load into a skeleton of their own screen, its title bar on the heading’s line, and the page loads into a skeleton of the shell.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'region',
+          anchor: 'states',
           says: 'A region holds its size while it loads.',
         },
       ],
@@ -95,12 +95,12 @@ export const task: Task = {
         'A screen that fails keeps the shell and says why, its retry pending while it runs, and Go to your work as the way on; a missing screen leads there too.',
       rules: [
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Every request has an error state with a retry.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Give failures the most care.',
         },
@@ -120,7 +120,7 @@ export const task: Task = {
         'A screen reached inside the app takes focus to its heading; the first screen and a topic’s tabs move none.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Follow the conventions people already know: a new page starts at its top.',
         },
@@ -140,18 +140,18 @@ export const task: Task = {
         'Topics filters by stage in the table’s toolbar, counts each stage, and shows each topic’s next step and the values read; a row opens its topic.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Work out the next step and the progress for the reader.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'region',
+          anchor: 'waiting-and-failing',
           says: 'A failed refresh keeps the rows.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'journey',
+          anchor: 'pareto-principle',
           says: 'A filter on the common path sits with the search.',
         },
       ],
@@ -170,12 +170,12 @@ export const task: Task = {
         'Notifications save as they are chosen, and a Pretend server card sets how the fake server answers.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Save the choice; do not ask for a second press.',
         },
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'An error that needs action stays in place with a retry.',
         },

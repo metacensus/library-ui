@@ -1,6 +1,7 @@
 ---
 import Sampler from '../../layouts/Sampler.astro'
 import Sheet from '../../ux-deep/Sheet'
+import { SKILL } from '../../ux-overhaul/findings'
 import '../../ux-overhaul/sheet.css'
 
 export const title = 'Deep pass'
@@ -12,7 +13,7 @@ export const summary = 'The deep pass’s review sheet: each change, where to se
     <h1>{title}</h1>
     <p class="ux-lede">
       The review sheet for the <code>ux-deep</code> branch, a second and heavier pass of the{' '}
-      <a href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux">ux skill</a> over
+      <a href={SKILL}>ux skill</a> over
       library-ui. It goes past the <a href="/ux-overhaul/">first pass</a>, and each change may break
       the public API.
     </p>
@@ -83,9 +84,7 @@ export const summary = 'The deep pass’s review sheet: each change, where to se
   .ux-sheet :global(.ux-shot img) {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    object-position: top;
+    height: auto;
   }
   .ux-sheet :global(h3) {
     margin-block: 1.5rem 0.5rem;
