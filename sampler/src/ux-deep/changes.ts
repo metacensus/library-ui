@@ -7,9 +7,7 @@
 
 import type { Finding, Rule } from '../ux-overhaul/findings'
 
-export type { Rule }
-
-export type Change = {
+type Change = {
   /** A slug, unique across every Task's file; the entry's anchor. */
   id: string
   /** The end state, in a sentence. */

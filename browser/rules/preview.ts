@@ -24,6 +24,7 @@ export async function expectGrows(panel: Locator, grows: boolean) {
     ),
   ).toBe(grows ? '1' : '0')
   await panel.evaluate((el) =>
+    // eslint-disable-next-line no-restricted-syntax -- a cancelled animation has landed as much as it will
     Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))),
   )
 }

@@ -47,7 +47,7 @@ export const CHAPTERS = {
   motion: 'Motion',
 } as const
 
-export type Chapter = keyof typeof CHAPTERS
+type Chapter = keyof typeof CHAPTERS
 
 const SKILL =
   'https://github.com/metacensus/skills/blob/ux-skill/skills/ux/references'

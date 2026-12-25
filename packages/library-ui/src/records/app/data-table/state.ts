@@ -12,7 +12,7 @@ import type {
 } from '../DataTable.js'
 
 /** A state controlled with its prop, else held here. */
-export function useHeld<T>(
+function useHeld<T>(
   value: T | undefined,
   initial: T,
   onChange?: (next: T) => void,

@@ -48,21 +48,19 @@ for (const [i, path] of pages.entries()) {
     // Astro observes its children, so the first child with a box is what
     // scrolls. Each poll scrolls again, so an island whose child has no box
     // yet, or is recreated after the first pass, still hydrates.
-    await page
-      .waitForFunction(
-        () => {
-          const islands = document.querySelectorAll('astro-island[ssr]')
-          for (const island of islands) {
-            ;[...island.children]
-              .find((child) => child.getClientRects().length)
-              ?.scrollIntoView()
-          }
-          return islands.length === 0
-        },
-        undefined,
-        { polling: 100, timeout: 5_000 },
-      )
-      .catch(() => {})
+    await page.waitForFunction(
+      () => {
+        const islands = document.querySelectorAll('astro-island[ssr]')
+        for (const island of islands) {
+          ;[...island.children]
+            .find((child) => child.getClientRects().length)
+            ?.scrollIntoView()
+        }
+        return islands.length === 0
+      },
+      undefined,
+      { polling: 100, timeout: 5_000 },
+    )
     await idle(page)
     expect(response?.status()).toBe(200)
     expect(errors).toEqual([])
@@ -544,7 +542,7 @@ test.describe('Review desk’s forest plot', () => {
   })
 })
 
-/** Waits for the network to settle, but never past what an assertion needs. */
+/** Waits for the network to settle; a network that does not fails the test. */
 async function idle(page: Page) {
-  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await page.waitForLoadState('networkidle', { timeout: 15_000 })
 }

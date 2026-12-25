@@ -173,8 +173,6 @@
   --mc-mark-solid: var(--mc-purple-bold);
   --mc-mark-reversed: var(--mc-white);
   --mc-arrow-reversed: var(--mc-purple-mid);
-  /* Deprecated: no mark reads it. */
-  --mc-mark-halo: var(--mc-purple-tint);
 
   /* Type: the face, its weights, a major-third scale every size sits on, and
      a leading and tracking per role: body for running text, xs to lg; heading

@@ -54,6 +54,7 @@ const held = async (page: Page, control: Locator, expected: string) => {
   await expect
     .poll(() => scale(control), { timeout: 2000 })
     .toBe(expected)
+    // eslint-disable-next-line no-restricted-syntax -- a scale that stays put times the poll out, which the next check reads
     .catch(() => {})
   // A scale that should stay put gets the transition's time to move.
   if (expected !== '0.97') await page.waitForTimeout(200)

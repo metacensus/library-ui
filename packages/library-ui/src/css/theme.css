@@ -60,8 +60,6 @@
   --color-mc-mark-solid: var(--mc-mark-solid);
   --color-mc-mark-reversed: var(--mc-mark-reversed);
   --color-mc-arrow-reversed: var(--mc-arrow-reversed);
-  /* Deprecated: no mark reads it. */
-  --color-mc-mark-halo: var(--mc-mark-halo);
   --font-sans: var(--mc-font-sans);
   --font-weight-mc-regular: var(--mc-weight-regular);
   --font-weight-mc-medium: var(--mc-weight-medium);

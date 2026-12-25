@@ -141,6 +141,7 @@ export const landed = (page: Page) =>
             animation.timeline === document.timeline &&
             animation.effect?.getComputedTiming().endTime !== Infinity,
         )
+        // eslint-disable-next-line no-restricted-syntax -- a cancelled animation has landed as much as it will
         .map((animation) => animation.finished.catch(() => {})),
     )
   })
