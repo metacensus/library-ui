@@ -14,7 +14,10 @@ type MarkdownProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 const STRIPPED = /[\u0000-\u0020\u007f-\u009f]/g
 const SAFE = /^(https?:|mailto:)/i
 
-const isSafe = (href: string) => SAFE.test(href.replace(STRIPPED, ''))
+const safeHref = (href: string) => {
+  const stripped = href.replace(STRIPPED, '')
+  return SAFE.test(stripped) ? stripped : undefined
+}
 
 /** A token this file does not draw degrades to its source text. */
 const raw = (token: Token, key: number): ReactNode => (
@@ -44,8 +47,10 @@ function inline(tokens: Token[] | undefined): ReactNode[] {
       case 'image':
         return <Fragment key={key}>{(token as Tokens.Image).text}</Fragment>
       case 'link': {
-        const { href, tokens: label } = token as Tokens.Link
-        if (!isSafe(href)) return <Fragment key={key}>{inline(label)}</Fragment>
+        const { href: written, tokens: label } = token as Tokens.Link
+        const href = safeHref(written)
+        if (href === undefined)
+          return <Fragment key={key}>{inline(label)}</Fragment>
         return (
           <a key={key} href={href} target="_blank" rel="noopener noreferrer">
             {inline(label)}
@@ -66,7 +71,11 @@ function block(tokens: Token[] | undefined): ReactNode[] {
   return (tokens ?? []).flatMap((token, key): ReactNode[] => {
     switch (token.type) {
       case 'space':
+      case 'def':
         return []
+      case 'checkbox':
+        // A task item's box, as the text it was written.
+        return [<Fragment key={key}>{token.raw}</Fragment>]
       case 'paragraph':
         return [<p key={key}>{inline((token as Tokens.Paragraph).tokens)}</p>]
       case 'text': {
@@ -99,7 +108,7 @@ function block(tokens: Token[] | undefined): ReactNode[] {
         return [
           <Tag
             key={key}
-            start={ordered && start !== 1 ? start || undefined : undefined}
+            start={ordered && start !== 1 ? start || 0 : undefined}
           >
             {items.map(item)}
           </Tag>,

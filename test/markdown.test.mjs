@@ -112,3 +112,21 @@ test('Markdown.tsx has no dangerouslySetInnerHTML', () => {
   )
   assert.doesNotMatch(source, /dangerouslySetInnerHTML/)
 })
+
+test('a link emits the href that was tested', () => {
+  assert.match(
+    draw('[Arm A](https://exa\u200bmple.com/a)'),
+    /href="https:\/\/exa/,
+  )
+  assert.doesNotMatch(draw('[Arm A](<https://example.com/a b>)'), /a b/)
+})
+
+test('a link definition draws nothing, an ordered list keeps start 0, and a task item shows its box', () => {
+  assert.doesNotMatch(
+    draw('[ref]: https://example.com\n\nApple'),
+    /ref\]|example/,
+  )
+  assert.match(draw('0. Zero\n1. One'), /<ol start="0">/)
+  const html = draw('- [ ] Apple\n- [x] Banana')
+  assert.match(html, /<li>\[ \] Apple<\/li><li>\[x\] Banana<\/li>/)
+})
