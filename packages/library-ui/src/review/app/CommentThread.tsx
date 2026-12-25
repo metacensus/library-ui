@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type FormEvent,
@@ -10,8 +11,9 @@ import { Field, Label, Textarea } from '../../input/form.js'
 import { StatusChip } from '../../status/StatusChip.js'
 import { StatusLine } from '../../status/StatusLine.js'
 import { Card } from '../../containers/Card.js'
+import { Swap } from '../../motion/Swap.js'
+import { HistoryList } from '../history.js'
 import {
-  ActorMark,
   ActorName,
   When,
   byTime,
@@ -32,7 +34,7 @@ type CommentThreadProps = Omit<ActorProps, 'toolLabel'> & {
   level: 2 | 3 | 4 | 5 | 6
   comments: ThreadComment[]
   resolved?: { by: PersonActor; at: Instant }
-  /** Ignored while the thread is open. */
+  /** Unfolds a resolved thread at first; an open one is unfolded. */
   defaultOpen?: boolean
   onResolve?: () => void | Promise<void>
   onReopen?: () => void | Promise<void>
@@ -51,6 +53,12 @@ type CommentThreadProps = Omit<ActorProps, 'toolLabel'> & {
   notSentLabel?: string
   resolvingLabel?: string
   notResolvedLabel?: string
+  /** The head's count: '2 comments'. */
+  countLabel?: (count: number) => string
+  lastByLabel?: string
+  resolvedByLabel?: string
+  /** In place of the time of the reply being sent. */
+  sendingRowLabel?: string
 } & (
     | { onReply?: undefined; me?: undefined }
     | { onReply: (text: string) => void | Promise<void>; me: PersonActor }
@@ -85,6 +93,10 @@ export function CommentThread({
   notSentLabel = 'Not sent. Your reply is still here.',
   resolvingLabel = 'Resolving the thread',
   notResolvedLabel = 'Not resolved. The thread is still open.',
+  countLabel = (n) => (n === 1 ? '1 comment' : `${n} comments`),
+  lastByLabel = 'last by',
+  resolvedByLabel = 'resolved by',
+  sendingRowLabel = 'Sending',
 }: CommentThreadProps) {
   const [text, setText] = useState('')
   const [empty, setEmpty] = useState(false)
@@ -97,7 +109,16 @@ export function CommentThread({
   const focusNext = useRef<'summary' | 'reply'>(undefined)
   const root = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  const sentText = useRef('')
+  const formId = useId()
   const isResolved = resolved !== undefined
+  // Open while the thread is; resolving folds it, and reopening unfolds it.
+  const [open, setOpen] = useState(!isResolved || !!defaultOpen)
+  const [wasResolved, setWasResolved] = useState(isResolved)
+  if (wasResolved !== isResolved) {
+    setWasResolved(isResolved)
+    setOpen(!isResolved)
+  }
 
   useEffect(() => {
     if (focusNext.current === (isResolved ? 'summary' : 'reply')) {
@@ -144,6 +165,7 @@ export function CommentThread({
       return
     }
     const sent = text
+    sentText.current = sent
     retry.current = andResolve ? 'replyAndResolve' : 'reply'
     if (!(await run('reply', () => onReply(sent)))) return
     setText((current) => (current === sent ? '' : current))
@@ -163,110 +185,147 @@ export function CommentThread({
     reopen: { busy: '', done: '', failed: '' },
   }[state.act]
 
-  const comment = (c: ThreadComment) => (
-    <li key={c.id}>
-      <ActorMark actor={c.author} />
-      <div>
-        <ActorName actor={c.author} />{' '}
-        <When at={c.at} now={now} timeZone={timeZone} />
-        <div className="mc-comment-thread-body">{c.body}</div>
-      </div>
-    </li>
-  )
-  const list = (
-    <ol role="list" className="mc-comment-thread-comments">
-      {[...comments].sort(byTime).map(comment)}
-    </ol>
-  )
+  const sorted = [...comments].sort(byTime)
+  const last = sorted.at(-1)
+  const sending =
+    state.act === 'reply' && state.is === 'busy' && me
+      ? { actor: me, detail: sentText.current, label: sendingRowLabel }
+      : undefined
+  const typed = text.trim() !== ''
 
   return (
     <div id={id} ref={root} className="mc-comment-thread">
-      {resolved ? (
-        <Card
-          collapsible
-          defaultOpen={defaultOpen}
-          title={about}
-          level={level}
-          status={<StatusChip tone="positive">{resolvedLabel}</StatusChip>}
-          meta={
-            <>
-              Resolved by <ActorName actor={resolved.by} />,{' '}
-              <When at={resolved.at} now={now} timeZone={timeZone} />
-            </>
-          }
-          secondaryActions={
-            onReopen && (
-              <Button variant="secondary" onClick={reopen}>
-                {reopenLabel}
-              </Button>
-            )
-          }
-        >
-          {list}
-        </Card>
-      ) : (
-        <Card
-          title={about}
-          level={level}
-          status={<StatusChip tone="progress">{openLabel}</StatusChip>}
-          secondaryActions={
-            onResolve && (
-              <Button
-                variant="secondary"
-                onClick={() => (text.trim() ? reply(true) : resolve())}
-              >
-                {text.trim() ? replyAndResolveLabel : resolveLabel}
-              </Button>
-            )
-          }
-        >
-          {list}
-          {onReply && (
-            <form
-              noValidate
-              className="mc-comment-thread-reply"
-              aria-busy={state.is === 'busy'}
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault()
-                void reply(false)
-              }}
-            >
-              <Field error={empty && emptyReplyLabel}>
-                <Label>{yourReplyLabel}</Label>
-                <Textarea
-                  ref={box}
-                  rows={3}
-                  value={text}
-                  onChange={(event) => {
-                    setText(event.target.value)
-                    setEmpty(false)
-                  }}
-                />
-              </Field>
-              <div className="mc-comment-thread-send">
-                <Button type="submit">{replyLabel}</Button>
-                <StatusLine
-                  state={line}
-                  fix={
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        retry.current === 'resolve'
-                          ? resolve()
-                          : reply(retry.current === 'replyAndResolve')
-                      }
-                    >
-                      {retryLabel}
-                    </Button>
+      <Card
+        collapsible
+        open={open}
+        onOpenChange={setOpen}
+        title={about}
+        level={level}
+        status={
+          <Swap value={isResolved ? 'resolved' : 'open'} effect="blur">
+            {resolved ? (
+              <StatusChip tone="positive">{resolvedLabel}</StatusChip>
+            ) : (
+              <StatusChip tone="progress">{openLabel}</StatusChip>
+            )}
+          </Swap>
+        }
+        meta={
+          <>
+            {countLabel(comments.length)}
+            {resolved ? (
+              <>
+                {' · '}
+                {resolvedByLabel} <ActorName actor={resolved.by} />,{' '}
+                <When at={resolved.at} now={now} timeZone={timeZone} />
+              </>
+            ) : (
+              last && (
+                <>
+                  {' · '}
+                  {lastByLabel} <ActorName actor={last.author} />,{' '}
+                  <When at={last.at} now={now} timeZone={timeZone} />
+                </>
+              )
+            )}
+          </>
+        }
+        foldedSummary={
+          // Only while folded, so the open thread says its last word once.
+          !open &&
+          last && <span className="mc-comment-thread-last">{last.body}</span>
+        }
+        secondaryActions={
+          resolved
+            ? onReopen && (
+                <Button variant="secondary" onClick={reopen}>
+                  {reopenLabel}
+                </Button>
+              )
+            : onResolve && (
+                <Button
+                  variant="secondary"
+                  onClick={() => (typed ? reply(true) : resolve())}
+                >
+                  <Swap
+                    value={typed ? 'both' : 'resolve'}
+                    effect="fade"
+                    reserve={[resolveLabel, replyAndResolveLabel]}
+                  >
+                    {typed ? replyAndResolveLabel : resolveLabel}
+                  </Swap>
+                </Button>
+              )
+        }
+        actionStatus={
+          !resolved &&
+          onReply && (
+            <StatusLine
+              state={line}
+              fix={
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    retry.current === 'resolve'
+                      ? resolve()
+                      : reply(retry.current === 'replyAndResolve')
                   }
                 >
-                  {line === 'idle' ? `You reply as ${me.name}` : words[line]}
-                </StatusLine>
-              </div>
-            </form>
-          )}
-        </Card>
-      )}
+                  {retryLabel}
+                </Button>
+              }
+            >
+              {line === 'idle' ? `You reply as ${me.name}` : words[line]}
+            </StatusLine>
+          )
+        }
+        action={
+          !resolved &&
+          onReply && (
+            <Button type="submit" form={formId}>
+              {replyLabel}
+            </Button>
+          )
+        }
+      >
+        <HistoryList
+          rows={sorted.map((c) => ({
+            id: c.id,
+            at: c.at,
+            actor: c.author,
+            detail: <div className="mc-comment-thread-body">{c.body}</div>,
+          }))}
+          pending={sending}
+          now={now}
+          timeZone={timeZone}
+          className="mc-comment-thread-comments"
+        />
+        {!resolved && onReply && (
+          <form
+            id={formId}
+            noValidate
+            className="mc-comment-thread-reply"
+            aria-busy={state.is === 'busy'}
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault()
+              void reply(false)
+            }}
+          >
+            <Field error={empty && emptyReplyLabel}>
+              <Label>{yourReplyLabel}</Label>
+              <Textarea
+                ref={box}
+                rows={2}
+                value={text}
+                onChange={(event) => {
+                  setText(event.target.value)
+                  setEmpty(false)
+                }}
+              />
+            </Field>
+          </form>
+        )}
+      </Card>
     </div>
   )
 }

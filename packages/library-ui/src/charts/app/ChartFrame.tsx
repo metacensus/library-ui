@@ -3,11 +3,15 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react'
 import { cn } from '../../ground/cn.js'
+import { useArrival } from '../../motion/arrival.js'
+import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 
 type Plot = { width: number; height: number }
 
@@ -30,6 +34,7 @@ const STEP: Record<string, (i: number, count: number) => number> = {
 type Marks = {
   words: readonly string[]
   stop: number
+  active: number | undefined
   show: (index: number) => void
   move: (from: number, key: string) => boolean
   place: (index: number, mark: SVGGElement | null) => void
@@ -39,11 +44,14 @@ const Frame = createContext<Marks | null>(null)
 
 /**
  * A chart sized to its container, one tab stop whose arrow keys move between
- * its `ChartMark`s, with each mark's words in a readout under it and `table`,
- * the same data, in a `<details>` that opens with no JS and prints open. On the server it draws at `initialWidth`,
- * scaled to its box; hydrated, it redraws at its container's width. `children`
- * draws the plot, inside `margin`, in an SVG the plot's size that its parts
- * may draw outside.
+ * its `ChartMark`s. The active mark's words show in a callout at the mark, the
+ * others dimmed; `hint` shows under the chart while it has keyboard focus.
+ * `table`, the same data, sits in a `<details>` that opens with no JS and
+ * prints open: give it a `mc-table`. The marks come in one after another the
+ * first time the chart scrolls into view. On the server it draws at
+ * `initialWidth`, scaled to its box; hydrated, it redraws at its container's
+ * width. `children` draws the plot, inside `margin`, in an SVG the plot's
+ * size that its parts may draw outside.
  */
 export function ChartFrame({
   label,
@@ -70,21 +78,26 @@ export function ChartFrame({
   className?: string
   children: (plot: Plot) => ReactNode
 }) {
-  const figure = useRef<HTMLElement>(null)
+  const [figure, setFigure] = useState<HTMLElement | null>(null)
   const placed = useRef<(SVGGElement | null)[]>([])
   const [width, setWidth] = useState(initialWidth)
   const [active, setActive] = useState<number>()
+  const [stop, setStop] = useState(0)
+  const [spot, setSpot] = useState<{ x: number; y: number }>()
+  const arrival = useArrival(figure)
+  const [settled, setSettled] = useState(false)
   const hintId = useId()
 
   useEffect(() => {
+    if (!figure) return
     // A hidden box measures 0: the chart keeps its last width.
     const observer = new ResizeObserver(([entry]) => {
       const { width } = entry!.contentRect
       if (width > 0) setWidth(width)
     })
-    observer.observe(figure.current!)
+    observer.observe(figure)
     return () => observer.disconnect()
-  }, [])
+  }, [figure])
 
   useEffect(() => {
     const count = placed.current.filter(Boolean).length
@@ -94,11 +107,39 @@ export function ChartFrame({
       )
   })
 
+  // Once the marks have come in, a redraw shows them at once.
+  useEffect(() => {
+    if (arrival !== 'in' || settled || !figure) return
+    let live = true
+    void Promise.allSettled(
+      figure.getAnimations({ subtree: true }).map((a) => a.finished),
+    ).then(() => live && setSettled(true))
+    return () => {
+      live = false
+    }
+  }, [arrival, settled, figure])
+
   // The active mark, held among the marks when they shrink.
   const current =
     active === undefined || marks.length === 0
       ? undefined
       : Math.min(active, marks.length - 1)
+
+  // The callout sits at the top centre of the active mark's hit area, where
+  // the SVG's scale draws it.
+  useLayoutEffect(() => {
+    const hit = current === undefined ? null : placed.current[current]
+    const box = hit?.querySelector('.mc-chart-hit')?.getBoundingClientRect()
+    const frame = hit?.closest('.mc-chart-plot')?.getBoundingClientRect()
+    setSpot(
+      box &&
+        frame && {
+          x: Math.round(box.left + box.width / 2 - frame.left),
+          y: Math.round(box.top - frame.top),
+        },
+    )
+  }, [current, width, height])
+
   const at = { ...MARGIN, ...margin }
   const plot = {
     width: Math.max(0, width - at.left - at.right),
@@ -106,8 +147,12 @@ export function ChartFrame({
   }
   const frame: Marks = {
     words: marks,
-    stop: current ?? 0,
-    show: setActive,
+    stop: Math.min(stop, Math.max(0, marks.length - 1)),
+    active: current,
+    show: (index) => {
+      setActive(index)
+      setStop(index)
+    },
     move: (from, key) => {
       const to = STEP[key]?.(from, marks.length)
       if (to === undefined) return false
@@ -120,32 +165,61 @@ export function ChartFrame({
   }
 
   return (
-    <figure ref={figure} className={cn('mc-chart-frame', className)}>
+    <figure
+      ref={setFigure}
+      className={cn('mc-chart-frame', className)}
+      data-arrival={arrival}
+      data-settled={settled ? '' : undefined}
+      style={{ '--mc-chart-count': Math.max(1, marks.length) } as CSSProperties}
+    >
       {legend}
-      <svg
-        role="group"
-        aria-label={label}
-        aria-describedby={hintId}
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-      >
-        <desc id={hintId}>{hint}</desc>
+      <div className="mc-chart-plot">
         <svg
-          x={at.left}
-          y={at.top}
-          width={plot.width}
-          height={plot.height}
-          overflow="visible"
+          role="group"
+          aria-label={label}
+          aria-describedby={hintId}
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          data-active={current === undefined ? undefined : ''}
+          onPointerLeave={(event) => {
+            if (!event.currentTarget.contains(document.activeElement))
+              setActive(undefined)
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node))
+              setActive(undefined)
+          }}
         >
-          <Frame.Provider value={frame}>{children(plot)}</Frame.Provider>
+          <desc id={hintId}>{hint}</desc>
+          <svg
+            x={at.left}
+            y={at.top}
+            width={plot.width}
+            height={plot.height}
+            overflow="visible"
+          >
+            <Frame.Provider value={frame}>{children(plot)}</Frame.Provider>
+          </svg>
         </svg>
-      </svg>
-      <p className="mc-chart-readout" aria-hidden="true">
-        {current === undefined ? hint : marks[current]}
+        {current !== undefined && spot && (
+          <div
+            className="mc-chart-callout"
+            aria-hidden="true"
+            style={{ translate: `${spot.x}px ${spot.y}px` }}
+          >
+            <span className="mc-chart-callout-box">{marks[current]}</span>
+          </div>
+        )}
+      </div>
+      <p className="mc-chart-hint" aria-hidden="true">
+        {hint}
       </p>
       <details className="mc-chart-table">
-        <summary>{tableLabel}</summary>
+        <summary className="mc-button mc-button-text">
+          <ChevronRightIcon className="mc-chart-table-chevron" />
+          {tableLabel}
+        </summary>
         {table}
       </details>
     </figure>
@@ -176,6 +250,8 @@ export function ChartMark({
       className="mc-chart-mark"
       role="img"
       aria-label={frame.words[index]}
+      data-active={index === frame.active ? '' : undefined}
+      style={{ '--mc-i': index } as CSSProperties}
       tabIndex={index === frame.stop ? 0 : -1}
       onFocus={() => frame.show(index)}
       onPointerEnter={() => frame.show(index)}

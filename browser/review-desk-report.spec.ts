@@ -127,8 +127,8 @@ test.describe('the report', () => {
     await cannot(page)
       .getByRole('link', { name: 'Participants in Example et al. 2008' })
       .click()
-    const keep = page.getByRole('group', { name: 'Keep for Participants' })
-    await keep.getByText('Keep the first').click()
+    const keep = page.getByRole('radiogroup', { name: 'Participants' })
+    await keep.getByRole('radio', { name: 'Keep the first' }).click()
     await expect(page.getByText('No disagreement holds')).toBeVisible()
     await page.goBack()
     await expect(cannot(page)).toHaveCount(0)
@@ -233,8 +233,8 @@ test.describe('the audit', () => {
 
     await page.goto(`/app/#${paper}`)
     await page
-      .getByRole('group', { name: 'Keep for Participants with the outcome' })
-      .getByText('Keep the first')
+      .getByRole('radiogroup', { name: 'Participants with the outcome' })
+      .getByRole('radio', { name: 'Keep the first' })
       .click()
     await expect(page.getByText('Settled on')).toBeVisible()
     await page.goto('/app/#/topics/t-2/audit')

@@ -179,12 +179,12 @@ test('History lists the topic’s events, newest first, each thread linking to i
 }) => {
   await page.goto('/app/#/topics/t-1/history')
   const events = page.getByRole('list', { name: 'Topic events' })
-  await expect(events.getByRole('listitem').first()).toContainText(
+  await expect(events.locator('.mc-history-row').first()).toContainText(
     'abstained on the motion',
   )
   await expect(
     events
-      .getByRole('listitem')
+      .locator('.mc-history-row')
       .filter({ hasText: 'moved the topic to Voting' }),
   ).toHaveCount(1)
   await events
