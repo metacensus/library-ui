@@ -659,6 +659,8 @@ test('200 pages on one file open it once, render two at a time, and release far 
       proto.render = function (...args: unknown[]) {
         const task = render.apply(this, args)
         w.most = Math.max(w.most, ++w.active)
+        // The caller handles `task.promise`; this derived promise would only repeat its rejection.
+        // eslint-disable-next-line no-restricted-syntax -- the rejection is the caller's
         task.promise.finally(() => w.active--).catch(() => {})
         return task
       }
@@ -808,7 +810,12 @@ test('a page remounted while its last load is destroyed raises no unhandled reje
   await page.route(`**${url}`, (route) =>
     ++ranges <= 2
       ? route.continue()
-      : held.push(() => route.continue().catch(() => {})),
+      : held.push(() =>
+          route
+            .continue()
+            // eslint-disable-next-line no-restricted-syntax -- the page's cancel may have settled the request while it was held
+            .catch(() => {}),
+        ),
   )
   // While `stalled` is set, the worker's replies wait in it, as they do behind
   // a busy worker: the reply to a destroy, past the cancel of its ranges, too.
