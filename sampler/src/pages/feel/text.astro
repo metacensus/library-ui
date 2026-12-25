@@ -1,0 +1,117 @@
+---
+import { counted } from '@metacensus/library-ui'
+import Sampler from '../../layouts/Sampler.astro'
+
+const rows = [
+  ['Pooled effect', '1111'],
+  ['Heterogeneity', '2222'],
+  ['Sample size', '7777'],
+]
+const id =
+  'https://doi.org/10.1234/mc.2026.review-desk.extraordinarily-long-identifier-without-any-break'
+const pairs = [
+  ['Before', 'before'],
+  ['After', 'after'],
+] as const
+---
+
+<Sampler title="Text feel">
+  <h1>Text feel</h1>
+  <p>
+    Each row sets the library's text rules before and after. The "before" column
+    resets only the properties these rules add, so the difference is the change.
+  </p>
+
+  <div class="feel-grid">
+    {
+      pairs.map(([label, kind]) => (
+        <section class={`feel-col ${kind}`} aria-label={label}>
+          <h2>{label}</h2>
+
+          <h3>Tabular figures</h3>
+          <table class="mc-table">
+            <thead>
+              <tr><th>Measure</th><th>n</th></tr>
+            </thead>
+            <tbody>
+              {rows.map(([name, n]) => (
+                <tr><td>{name}</td><td>{n}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mc-pager-status">Rows 111–1111 of 11111</p>
+
+          <h3>Balanced headings, pretty body</h3>
+          <div class="mc-empty">
+            <p class="mc-empty-title">No review yet for this protocol</p>
+            <p>
+              Nothing has been recorded for this study, and the first run opens once its protocol is signed by the lead.
+            </p>
+          </div>
+
+          <h3>Identifiers wrap</h3>
+          <dl class="mc-dl">
+            <div><dt>DOI</dt><dd>{id}</dd></div>
+          </dl>
+
+          <h3>Selection</h3>
+          <p class="sel">Select this sentence: the highlight is the tint of the brand, not system blue.</p>
+
+          <h3>Controls do not select</h3>
+          <p>Double-click a button; its label stays unselected.</p>
+          <button class="mc-button" type="button">Double-click me</button>
+
+          <h3>Measure</h3>
+          <div class="mc-notice">
+            <p>
+              A notice paragraph stays within a readable line length even in a wide column, so a long message does not run edge to edge across the page.
+            </p>
+          </div>
+
+          <h3>Digit grouping</h3>
+          <p class="num">
+            {kind === 'after'
+              ? `${counted(12408, 'paper')}, Rows 1–25 of 12,408`
+              : `12408 papers, Rows 1–25 of 12408`}
+          </p>
+        </section>
+      ))
+    }
+  </div>
+</Sampler>
+
+<style is:global>
+  .feel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem;
+  }
+  .feel-col h3 {
+    margin-block: 1.5rem 0.5rem;
+    font-size: 0.875rem;
+    color: var(--mc-ink-secondary);
+  }
+  .feel-col.before :is(td, .mc-pager-status, .mc-dl dd, .num) {
+    font-variant-numeric: normal;
+  }
+  .feel-col.before :is(.mc-empty, .mc-empty-title, .mc-notice, .mc-empty p, .mc-dl dd) {
+    text-wrap: wrap;
+    overflow-wrap: normal;
+  }
+  .feel-col.before .mc-button {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .feel-col.before ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .feel-col.before .mc-notice > p,
+  .feel-col.before .mc-empty > p {
+    max-inline-size: none;
+  }
+  .feel-col.before :root,
+  .feel-col.before {
+    -webkit-font-smoothing: auto;
+  }
+</style>

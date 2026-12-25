@@ -15,6 +15,7 @@
   --color-mc-series-3: var(--mc-series-3);
   --color-mc-ink-accent: var(--mc-ink-accent);
   --color-mc-line-accent: var(--mc-line-accent);
+  --color-mc-selection: var(--mc-selection);
   --color-mc-fill-solid: var(--mc-fill-solid);
   --color-mc-fill-emphasis: var(--mc-fill-emphasis);
   --color-mc-fill-check: var(--mc-fill-check);

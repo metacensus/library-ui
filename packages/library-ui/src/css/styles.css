@@ -8,6 +8,82 @@
     touch-action: pan-x pan-y pinch-zoom;
   }
 
+  /* Text feel. Figures that change or line up take equal-width digits;
+     headings balance and body text avoids a lone last word; ids and URLs
+     wrap where a line would overflow; a selection takes the brand tint; a
+     control's label cannot be selected, and content always can. */
+  :root {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: var(--mc-selection);
+  }
+  .mc-table td,
+  .mc-pager-status,
+  .mc-badge-count,
+  .mc-tab-detail,
+  .mc-toast-words,
+  .mc-dl dd,
+  :where(.mc-prose) :is(td, th) {
+    font-variant-numeric: tabular-nums;
+  }
+  :is(
+    .mc-page-header-title :is(h1, h2),
+    .mc-card-title,
+    .mc-dialog-title,
+    .mc-empty-title,
+    .mc-not-found-title,
+    .mc-notice-title,
+    .mc-toast-title,
+    .mc-chat-title,
+    .mc-key-control-title,
+    .mc-footer-heading
+  ),
+  :where(.mc-prose) :where(h2, h3, h4) {
+    text-wrap: balance;
+  }
+  :where(.mc-prose) :where(p, li, blockquote, figcaption),
+  .mc-dialog-body,
+  .mc-empty,
+  .mc-contributor-bio,
+  .mc-comment-thread-body,
+  .mc-chat-body,
+  .mc-notice,
+  .mc-toast-words {
+    text-wrap: pretty;
+  }
+  .mc-card-title,
+  .mc-card-meta,
+  .mc-table td,
+  .mc-entity-ref,
+  .mc-chip,
+  .mc-dialog-title,
+  .mc-empty,
+  .mc-toast,
+  .mc-notice,
+  :where(.mc-prose) :where(code, a) {
+    overflow-wrap: break-word;
+  }
+  .mc-button,
+  .mc-tab,
+  .mc-tab-links a,
+  .mc-segmented,
+  .mc-pager button,
+  .mc-table [data-allows-sorting],
+  .mc-tree-chevron {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .mc-notice > p,
+  .mc-empty > p,
+  .mc-dialog-body > p {
+    max-inline-size: 68ch;
+  }
+  .mc-empty > p {
+    margin-inline: auto;
+  }
+
   /* Marks. Minimum height 24px on screen. */
   .mc-mark,
   .mc-lockup,
