@@ -93,6 +93,26 @@ test('a remove control is named by its verb and the Chip’s text, and is 24px o
   expect(hits).toEqual([true, true, true, true])
 })
 
+test('a remove control shows its name as a Tooltip on focus and on hover, and is described by nothing', async ({
+  page,
+}) => {
+  await mountRemovable(page)
+  const control = terms(page).getByRole('button', { name: 'Remove warfarin' })
+  const tooltip = page.locator('.mc-tooltip')
+  await control.focus()
+  await expect(tooltip).toHaveText('Remove warfarin')
+  await expect(control).toHaveAccessibleName('Remove warfarin')
+  await expect(control).toHaveAccessibleDescription('')
+  await control.blur()
+  await expect(tooltip).toBeHidden()
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await control.hover()
+  await expect(tooltip).toHaveText('Remove warfarin')
+  await page.mouse.move(1, 1)
+  await expect(tooltip).toBeHidden()
+})
+
 test('keyboard removal moves focus to the next Chip, else the previous one', async ({
   page,
 }) => {
@@ -164,13 +184,19 @@ test('focus moves only among sibling Chips, never into a nested row', async ({
 })
 
 test(
-  'a removable chip has no accessibility violations in light and dark',
+  'a removable chip has no accessibility violations in light and dark, with its tooltip shown',
   { tag: '@chromium-only' },
   async ({ page }) => {
     for (const scheme of ['light', 'dark'] as const) {
       await mountRemovable(page)
       await page.emulateMedia({ colorScheme: scheme })
       await expect(terms(page).getByRole('button')).toHaveCount(4)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await terms(page).getByRole('button', { name: 'Remove warfarin' }).focus()
+      await expect(page.locator('.mc-tooltip')).toBeVisible()
+      await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
+        'data-entering',
+      )
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     }
   },

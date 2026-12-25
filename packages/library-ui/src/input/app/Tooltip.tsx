@@ -2,6 +2,7 @@ import {
   cloneElement,
   type HTMLAttributes,
   type ReactElement,
+  type ReactNode,
   type Ref,
 } from 'react'
 import {
@@ -24,6 +25,24 @@ type TooltipProps = {
  *  heard once, from `aria-label`: the trigger is described by nothing, and the
  *  words shown are hidden from assistive technology. */
 export function Tooltip({ label, children }: TooltipProps) {
+  return (
+    <Tip shown={label} label={label}>
+      {children}
+    </Tip>
+  )
+}
+
+/** `Tooltip` showing `shown`, for a child named by `label` or, without it,
+ *  by its own `aria-labelledby` over the same words. */
+export function Tip({
+  shown,
+  label,
+  children,
+}: {
+  shown: ReactNode
+  label?: string
+  children: ReactElement
+}) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('tooltip')
@@ -36,7 +55,7 @@ export function Tooltip({ label, children }: TooltipProps) {
       <Focusable>
         {
           cloneElement(child, {
-            'aria-label': label,
+            ...(label && { 'aria-label': label }),
             'aria-describedby': '',
             ref: (el: Element | null) => {
               locate(el)
@@ -56,7 +75,7 @@ export function Tooltip({ label, children }: TooltipProps) {
         offset={6}
         render={(props) => <div {...props} aria-hidden="true" />}
       >
-        {label}
+        {shown}
       </AriaTooltip>
     </TooltipTrigger>
   )
