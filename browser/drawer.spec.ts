@@ -242,7 +242,9 @@ for (const [motion, out] of [
         '.mc-drawer[data-exiting] { animation-duration: 30s !important }',
     })
     await show(page, { open: false, title: 'Person' })
-    await page.locator('#opener').click()
+    // WebKit focuses no button on a click, so the opener is pressed by key.
+    await page.locator('#opener').focus()
+    await page.keyboard.press('Enter')
     await expect(close(page)).toBeFocused()
     await page.keyboard.press('Escape')
     const exiting = page.locator('.mc-drawer[data-exiting][inert]')
@@ -253,7 +255,7 @@ for (const [motion, out] of [
       await exiting.evaluate((el) => getComputedStyle(el).animationName),
     ).toBe(out)
 
-    await page.locator('#opener').click()
+    await page.keyboard.press('Enter')
     await expect(page.locator('.mc-drawer:not([data-exiting])')).toHaveCount(1)
     await expect(close(page)).toBeFocused()
 

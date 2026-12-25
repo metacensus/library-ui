@@ -400,7 +400,8 @@ test('its backdrop is a 40% scrim blurred by 6px', async ({ page }) => {
 })
 
 /** Shows the dialog with its entrance held mid-way, and reads the
- *  transitions it and its backdrop run, by property. */
+ *  transitions it and its backdrop run, as "property from value": WebKit
+ *  names no pseudo-element on the backdrop's, so they are told apart by count. */
 const entrance = async (page: Page) => {
   await page.addStyleTag({
     content:
@@ -415,21 +416,14 @@ const entrance = async (page: Page) => {
           a instanceof CSSTransition &&
           (a.effect as KeyframeEffect).target === el,
       )
-      .map((a) => ({
-        on: (a.effect as KeyframeEffect).pseudoElement ?? 'dialog',
-        property: (a as CSSTransition).transitionProperty,
-        from: (a.effect as KeyframeEffect).getKeyframes()[0],
-      }))
-      .map(({ on, property, from }) => ({
-        on,
-        property,
-        from: String(from?.[property === 'scale' ? 'scale' : 'opacity']),
-      }))
+      .map((a) => {
+        const property = (a as CSSTransition).transitionProperty
+        const from = (a.effect as KeyframeEffect).getKeyframes()[0]
+        return `${property} from ${String(from?.[property === 'scale' ? 'scale' : 'opacity'])}`
+      })
       // A scale from 1 to 1 moves nothing, whether or not a browser runs it.
-      .filter(({ property, from }) => !(property === 'scale' && from === '1'))
-      .sort((a, b) =>
-        `${a.on}${a.property}`.localeCompare(`${b.on}${b.property}`),
-      ),
+      .filter((run) => run !== 'scale from 1')
+      .sort(),
   )
 }
 
@@ -446,9 +440,9 @@ for (const [motion, grows] of [
     if (motion === 'still')
       await page.evaluate(() => document.documentElement.classList.add('still'))
     expect(await entrance(page)).toEqual([
-      { on: '::backdrop', property: 'opacity', from: '0' },
-      { on: 'dialog', property: 'opacity', from: '0' },
-      ...(grows ? [{ on: 'dialog', property: 'scale', from: '0.97' }] : []),
+      'opacity from 0',
+      'opacity from 0',
+      ...(grows ? ['scale from 0.97'] : []),
     ])
   })
 
