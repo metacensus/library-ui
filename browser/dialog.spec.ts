@@ -3,7 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { sampler } from './origins'
 import { faded } from './rules/fade'
 import { expectFloats } from './rules/floats'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 import { expectRingInside } from './rules/ring'
 
 /** Compile-only: a page-rooted dialog names a page and takes no title. */
@@ -347,6 +354,7 @@ test('opening, it and its backdrop only fade, over 200 ms, under every motion; a
 }) => {
   await show(page, { open: false, title: 'Note' })
   const opens = async () => {
+    await hold(page)
     await page.locator('#opener').click()
     await expect
       .poll(() => dialog(page).evaluate((el) => el.getAnimations().length))
@@ -359,6 +367,7 @@ test('opening, it and its backdrop only fade, over 200 ms, under every motion; a
       ),
     ).toEqual(expect.arrayContaining([200]))
     await expectFadeOnly(dialog(page))
+    await release(page)
     await landed(page)
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toBeHidden()
