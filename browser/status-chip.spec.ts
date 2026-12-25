@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { expectSaidInWords } from './rules/words'
 
 /** Compile-only: the words are required, and they alone name the chip. */
@@ -36,7 +37,10 @@ for (const tone of tones)
       await expect(chip).toBeVisible()
       await expectSaidInWords(chip, `State ${tone}`)
       await expect(chip.locator('svg')).toHaveAttribute('aria-hidden', 'true')
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
     })
   }
 

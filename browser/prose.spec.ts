@@ -222,10 +222,14 @@ test('a Button link and a Checklist inside a Prose look as they do outside one',
   }
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await mount(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)

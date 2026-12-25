@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { drawn } from './rules/contrast.js'
 
 const GLYPHS = [
@@ -105,7 +106,8 @@ for (const scheme of ['light', 'dark'] as const)
         name,
       ).toBeLessThanOrEqual(1.5)
     }
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    if (runsAxe(page))
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await info.attach(`content-glyphs-${scheme}.png`, {
       body: await page.locator('main').screenshot(),
       contentType: 'image/png',

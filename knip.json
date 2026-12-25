@@ -1,13 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["browser/steady.css", "packages/*/dist/**"],
+  "ignore": ["browser/steady.css", "**/dist/**"],
   "ignoreDependencies": [
     "@astrojs/check",
     "@tesseract.js-data/eng",
     "tesseract.js",
     "pdfjs-dist",
-    "pdf-lib",
-    "zod",
     "vite",
     "react-aria-components"
   ],

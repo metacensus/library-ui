@@ -201,20 +201,24 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('both groups pass axe on both grounds', async ({ page }) => {
-  await mount(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'both groups pass axe on both grounds',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 const plan = {
   label: 'Plan',

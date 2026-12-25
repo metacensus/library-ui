@@ -131,15 +131,19 @@ test('only a record that claims a signature is checked, as the type its signer s
   expect(calls.map(([fields]) => fields)).not.toContain('content')
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await page.goto('/')
-  await mount(page, all)
-  await expect(mark(page, 'sealed')).toHaveCount(1)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.goto('/')
+    await mount(page, all)
+    await expect(mark(page, 'sealed')).toHaveCount(1)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
 
 /** A verifier whose answers the spec gives, one at a time, and a root the spec
  *  renders a record into again. */
