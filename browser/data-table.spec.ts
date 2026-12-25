@@ -1816,6 +1816,14 @@ test('the column menu lists a width-hidden column unchecked and draws it when ch
   await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
   await page.setViewportSize({ width: 1280, height: 812 })
   await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
+  // The wide fit draws the same headers, so two frames let the table's
+  // ResizeObserver see it before the width narrows again.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  )
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(headers(page)).toHaveText(['Name', 'Year', 'Id'])
 })

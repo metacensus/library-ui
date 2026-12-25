@@ -343,6 +343,7 @@ test('the note is focus mode: a short note and a long one open at one width, ove
   for (const n of [3, 1]) {
     await note(page, n).click()
     await expect(dialog(page, n)).toBeVisible()
+    await faded(page)
     widths.push((await dialog(page, n).boundingBox())!.width)
     expect(
       await dialog(page, n).evaluate(

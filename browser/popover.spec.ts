@@ -237,8 +237,12 @@ test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edg
 const settled = (page: Page) =>
   page.waitForFunction(
     () =>
-      !document.querySelector('[data-entering]') &&
-      document.getAnimations().length === 0,
+      [...document.querySelectorAll('.mc-popover, .mc-dialog[open]')].every(
+        (el) => {
+          const s = getComputedStyle(el)
+          return s.opacity === '1' && ['none', '1'].includes(s.scale)
+        },
+      ) && document.getAnimations().length === 0,
   )
 
 /** Sets each scheme on the page and runs axe in it, less the rules `skip`. */

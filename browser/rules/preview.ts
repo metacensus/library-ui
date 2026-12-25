@@ -1,13 +1,17 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-/** Waits for a panel's fade, which axe would read as low contrast, and its
- *  growth, which a measure would read as a smaller box: React Aria marks it
- *  entering until the transition starts. */
+/** Waits until every panel stands at full opacity and size and nothing
+ *  animates: axe reads a fade as low contrast, and a measure reads a growth as
+ *  a smaller box. */
 export const settled = (page: Page) =>
   page.waitForFunction(
     () =>
-      !document.querySelector('[data-entering]') &&
-      document.getAnimations().length === 0,
+      [...document.querySelectorAll('.mc-popover, .mc-dialog[open]')].every(
+        (el) => {
+          const s = getComputedStyle(el)
+          return s.opacity === '1' && ['none', '1'].includes(s.scale)
+        },
+      ) && document.getAnimations().length === 0,
   )
 
 /** A hover preview is on the Popover's surface: at least 320px wide once it

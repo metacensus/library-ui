@@ -421,29 +421,17 @@ const entrance = async (page: Page) => {
         const from = (a.effect as KeyframeEffect).getKeyframes()[0]
         return `${property} from ${String(from?.[property === 'scale' ? 'scale' : 'opacity'])}`
       })
-      // A scale from 1 to 1 moves nothing, whether or not a browser runs it.
-      .filter((run) => run !== 'scale from 1')
       .sort(),
   )
 }
 
-for (const [motion, grows] of [
-  ['no-preference', true],
-  ['reduce', false],
-  ['still', false],
-] as const)
-  test(`it and its backdrop fade in${grows ? ', and it grows from 0.97,' : ', and nothing grows,'} ${motion}`, async ({
-    page,
-  }) => {
+for (const motion of ['no-preference', 'reduce', 'still'] as const)
+  test(`it and its backdrop only fade in, ${motion}`, async ({ page }) => {
     if (motion === 'reduce')
       await page.emulateMedia({ reducedMotion: 'reduce' })
     if (motion === 'still')
       await page.evaluate(() => document.documentElement.classList.add('still'))
-    expect(await entrance(page)).toEqual([
-      'opacity from 0',
-      'opacity from 0',
-      ...(grows ? ['scale from 0.97'] : []),
-    ])
+    expect(await entrance(page)).toEqual(['opacity from 0', 'opacity from 0'])
   })
 
 test('closed, it and its backdrop fade out where the browser has `overlay`, `open`, focus and onClose already settled', async ({

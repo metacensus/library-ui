@@ -185,22 +185,14 @@
   .mc-nav-toggle:checked ~ .mc-nav-links {
     display: block;
   }
-  /* On a phone the menu fades down as it opens and fades as it closes; the
-     row above 48rem never moves. */
+  /* On a phone the menu fades down as it opens, and closes at once: a held
+     `display` would also hold the desktop row as the window narrows. */
   @media (max-width: 47.99rem) {
     .mc-nav-links {
       --mc-nav-rise: -0.25rem;
-      opacity: 0;
-      translate: 0 var(--mc-nav-rise);
       transition:
-        opacity var(--mc-duration-instant) var(--mc-ease-out),
-        translate var(--mc-duration-instant) var(--mc-ease-out),
-        display var(--mc-duration-instant) allow-discrete;
-    }
-    .mc-nav-toggle:checked ~ .mc-nav-links {
-      opacity: 1;
-      translate: none;
-      transition-duration: var(--mc-duration-quick);
+        opacity var(--mc-duration-quick) var(--mc-ease-out),
+        translate var(--mc-duration-quick) var(--mc-ease-out);
     }
     @starting-style {
       .mc-nav-toggle:checked ~ .mc-nav-links {
@@ -345,17 +337,10 @@
   .mc-nav-toggle:checked ~ .mc-rail-panel {
     display: block;
   }
-  /* In flow, so it only fades. */
+  /* In flow, so it only fades in; it closes at once, as Nav's menu does. */
   @media (max-width: 47.99rem) {
     .mc-rail-panel {
-      opacity: 0;
-      transition:
-        opacity var(--mc-duration-instant) var(--mc-ease-out),
-        display var(--mc-duration-instant) allow-discrete;
-    }
-    .mc-nav-toggle:checked ~ .mc-rail-panel {
-      opacity: 1;
-      transition-duration: var(--mc-duration-quick);
+      transition: opacity var(--mc-duration-quick) var(--mc-ease-out);
     }
     @starting-style {
       .mc-nav-toggle:checked ~ .mc-rail-panel {
@@ -2581,21 +2566,19 @@
   .mc-dialog::backdrop {
     backdrop-filter: blur(6px);
   }
-  /* It fades and grows in, and fades and shrinks out a step faster, its scrim
-     with it. Where the browser has `overlay`, it and `display` hold the
-     closed dialog in the top layer until the exit ends; elsewhere it closes at
-     once. Still, only the fade. */
+  /* It fades in, and out a step faster, its scrim with it. Only opacity
+     moves: a scale would make the dialog the box a fixed control inside it
+     is placed in until the scale ends. Where the browser has `overlay`, it
+     and `display` hold the closed dialog in the top layer until the exit
+     ends; elsewhere it closes at once. */
   .mc-dialog,
   .mc-dialog::backdrop {
-    --mc-dialog-from: 0.97;
-    transition:
-      opacity var(--mc-duration-quick) var(--mc-ease-out),
-      scale var(--mc-duration-quick) var(--mc-ease-out);
+    transition: opacity var(--mc-duration-quick) var(--mc-ease-out);
   }
   @supports (overlay: auto) {
     .mc-dialog,
     .mc-dialog::backdrop {
-      transition-property: opacity, scale, display, overlay;
+      transition-property: opacity, display, overlay;
       transition-behavior: allow-discrete;
     }
   }
@@ -2605,24 +2588,13 @@
     transition-duration: var(--mc-duration-instant);
   }
   .mc-dialog:not([open]) {
-    scale: var(--mc-dialog-from);
+    pointer-events: none;
   }
   @starting-style {
     .mc-dialog[open],
     .mc-dialog[open]::backdrop {
       opacity: 0;
     }
-    .mc-dialog[open] {
-      scale: var(--mc-dialog-from);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-dialog {
-      --mc-dialog-from: 1;
-    }
-  }
-  :root.still .mc-dialog {
-    --mc-dialog-from: 1;
   }
   .mc-dialog-header {
     display: flex;
@@ -3977,6 +3949,13 @@
   }
   .mc-popover:not(.mc-combobox-panel):is([data-entering], [data-exiting]) {
     opacity: 0;
+  }
+  /* Firefox crashes ending an exit on a panel axe has read, so there it
+     closes at once. */
+  @supports (-moz-appearance: none) {
+    .mc-popover[data-exiting] {
+      transition: none;
+    }
   }
   .mc-popover.mc-popover-surface {
     --mc-popover-from: 0.97;
