@@ -14,10 +14,10 @@
       "entry": [
         "sampler/astro.config.mjs",
         "sampler/src/pages/**/*.astro",
-        "sampler/src/ux-deep/changes/*.ts",
         "browser/*.{ts,mjs}",
         "browser/site/astro.config.mjs",
         "browser/site/src/pages/**/*.astro",
+        "browser/site/policy/**/*.astro",
         "scripts/**/*.mjs",
         "test/**/*.mjs"
       ]

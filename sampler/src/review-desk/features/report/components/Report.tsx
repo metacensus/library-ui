@@ -134,7 +134,7 @@ export default function Report() {
             {STAGES[stage].label}
           </StatusChip>
         }
-        actions={
+        secondaryActions={
           <Button variant="secondary" {...audit.linkProps} href={audit.href}>
             Audit the claims
           </Button>
