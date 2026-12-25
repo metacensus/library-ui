@@ -21,10 +21,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       - run: make deps
       - run: make lint
       - run: make format
@@ -35,10 +37,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       - run: make deps
       - run: make typecheck
 
@@ -48,10 +52,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       - run: make deps
       - run: make build
       - name: Fail if the build left anything uncommitted
@@ -70,10 +76,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       - run: make deps
       - run: make test
 
@@ -89,18 +97,20 @@ jobs:
         shard: ['1/2', '2/2']
     # The image carries the engines and their system libraries, so no step runs apt-get;
     # its tag is the lockfile's @playwright/test, which the first step after deps checks,
-    # and the runner's Ubuntu release. It has no make, so the steps run the npm scripts
+    # and the runner's Ubuntu release. It has no make, so the steps run the package scripts
     # behind deps and test-browser.
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-resolute
       options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: The image matches the lockfile's Playwright
         run: test "$(node -p "require('@playwright/test/package.json').version")" = 1.65.1
       # The image has no DejaVu Sans, so fontconfig's sans-serif is WenQuanYi Zen Hei,
@@ -113,8 +123,8 @@ jobs:
             <alias><family>sans-serif</family><prefer><family>Liberation Sans</family></prefer></alias>
           </fontconfig>
           EOF
-      - run: npm run -s build
-      - run: npm run -s test:browser -- --project=${{ matrix.project }} --shard=${{ matrix.shard }} --trace=retain-on-failure
+      - run: pnpm -s build
+      - run: pnpm -s test:browser --project=${{ matrix.project }} --shard=${{ matrix.shard }} --trace=retain-on-failure
         timeout-minutes: 30
       # A failed test's trace, so a flake that never reproduces can be read after the run.
       - if: failure()
@@ -131,10 +141,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       - run: make deps
       - run: make packed
 

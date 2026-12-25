@@ -51,7 +51,7 @@ export default function LocatedSampler() {
 
   if (failed)
     return (
-      <p role="alert">evidence.json is missing: run npm run sampler:assets.</p>
+      <p role="alert">evidence.json is missing: run pnpm sampler:assets.</p>
     )
   if (!evidence) return <p>Loading</p>
 
