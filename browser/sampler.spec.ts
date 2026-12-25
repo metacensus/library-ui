@@ -227,7 +227,7 @@ test.describe('the home’s finder', () => {
     await page.goto('/')
     await field(page).fill('zzzz')
     await expect(page.locator('.home-empty')).toContainText(
-      'No element matches “zzzz”',
+      'Nothing matches “zzzz”',
     )
     await page.getByRole('button', { name: 'Clear the search' }).click()
     await expect(field(page)).toHaveValue('')

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
 import type { PdfAnchor } from '@metacensus/library-ui/pdf'
+import { faded } from './rules/fade.js'
 import { annotation, corpus, sha256 } from './targets.js'
 import {
   answering,
@@ -963,7 +964,8 @@ for (const scheme of ['light', 'dark'] as const)
     { tag: '@chromium-only' },
     async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme })
-      const axe = async (within?: Locator) =>
+      const axe = async (within?: Locator) => {
+        await faded(page)
         expect(
           (
             await new AxeBuilder({ page })
@@ -979,6 +981,7 @@ for (const scheme of ['light', 'dark'] as const)
           ).violations,
           String(within),
         ).toEqual([])
+      }
       await show(page)
       await axe()
       await ref(page, 'three places').click()

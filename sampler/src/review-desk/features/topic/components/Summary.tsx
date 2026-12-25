@@ -128,7 +128,7 @@ export default function Summary() {
       },
       {
         onSuccess: () => {
-          toast.show({ title: next!.label, body: next!.said, tone: 'done' })
+          toast.show({ title: next!.label, body: next!.said, tone: 'positive' })
           // The step's button was disabled while it saved, so the dialog's
           // focus return found nothing: focus goes to where the result shows.
           state.current?.focus()
@@ -151,7 +151,7 @@ export default function Summary() {
         current={stage === 'published' ? Object.keys(STAGES).length : step}
       />
       {held && (
-        <Notice title="What holds this topic">
+        <Notice tone="caution" title="What holds this topic">
           {unsigned.length > 0 && (
             <>
               <p>Sign-off waits on {plural(unsigned.length, 'open thread')}:</p>
@@ -228,7 +228,7 @@ export default function Summary() {
             open={asking}
             title={next.ask}
             confirmLabel={next.label}
-            onCancel={() => setAsking(false)}
+            onClose={() => setAsking(false)}
             onConfirm={() => {
               take()
               setAsking(false)

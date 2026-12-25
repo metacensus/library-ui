@@ -1348,7 +1348,7 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
   })
   await mount(page, { rows: [], loading: true })
   await expect(page.locator('.mc-data-table-busy')).toHaveCount(0)
-  await expect(grid(page).locator('.mc-loading-bar')).toHaveCount(8)
+  await expect(grid(page).locator('.mc-loading-row')).toHaveCount(8)
 })
 
 test('an error with no rows fills the body with its retry; with rows, a notice over them says they are as last loaded, the toolbar still works', async ({

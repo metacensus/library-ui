@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react'
-import { Drawer } from '../../../containers/app/Drawer.js'
+import { Dialog } from '../../../containers/app/Dialog.js'
 import type { Landing } from '../../pdf/source.js'
 import type {
   Evidence,
@@ -153,9 +153,9 @@ export function Paper({
   )
 }
 
-/** The paper in a Drawer, open while it holds the `opener` that asked for it.
+/** The paper in an end-edge Dialog, open while it holds the `opener` that asked for it.
  *  A new opener takes focus first, which a click leaves on the page in WebKit,
- *  so the Drawer returns focus to it on close. Its opener stays fixed while it
+ *  so the Dialog returns focus to it on close. Its opener stays fixed while it
  *  is open; what opens from inside it opens there. */
 export function PaperDrawer({
   opener,
@@ -176,7 +176,8 @@ export function PaperDrawer({
     setAsked(opener !== undefined)
   }, [opener])
   return (
-    <Drawer
+    <Dialog
+      side="end"
       open={asked && opener !== undefined}
       onClose={onClose}
       label={label}
@@ -184,6 +185,6 @@ export function PaperDrawer({
       className="mc-paper-drawer"
     >
       {children}
-    </Drawer>
+    </Dialog>
   )
 }
