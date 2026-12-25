@@ -40,15 +40,53 @@ import OrganizationJsonLd from '@metacensus/library-ui-astro/OrganizationJsonLd.
 
 ## Route inventory
 
-`@metacensus/library-ui-astro/route-inventory` is an Astro integration that writes `ROUTES.md` at build: every page, its audience and purpose from `src/inventory/routes.json`, and the links and forms in its built HTML. The build fails when a route has no entry or an entry has no route. `deniedLinks` takes a function from a page's hrefs to those it may not link to, and fails the build on any.
+`@metacensus/library-ui-astro/route-inventory` is an Astro integration that writes `ROUTES.md` at build: every page, its audience and purpose from `src/inventory/routes.json`, and the links and forms in its built HTML. The build fails when a route has no entry or an entry has no route. `deniedLinks` takes a function from a page's hrefs to those it may not link to, and fails the build on any; it defaults to the link policy.
+
+## Link policy
+
+`@metacensus/library-ui-astro/links` exports `deniedLinks(hrefs)`, the hrefs a public page may not link to: a loopback host, a host under the organization's domain other than its public ones, and a repository of the organization's other than its public ones, on GitHub or any host that serves a repository's content. The public hosts and repositories are listed in [`src/links.mjs`](src/links.mjs).
+
+## Site policy
+
+`@metacensus/library-ui-astro/site-policy` is an Astro integration that fails the build when a built page:
+
+- has an inline script or style its CSP `<meta>` does not hash;
+- has a `default-src`, `connect-src` or `form-action` other than `'self'`;
+- carries an `on*` attribute, or a `style` attribute while `styleAttributes` is false, or one its `style-src-attr` does not allow while it is true;
+- has a serious or critical axe WCAG 2.2 AA violation.
+
+It runs at `astro:build:done` over every built page, under the policy Astro writes from `security.csp`; an inline script Astro does not bundle is hashed with `Astro.csp.insertScriptHash`. axe runs in jsdom, which lays nothing out, so contrast is a browser test's.
 
 ```js
 // astro.config.mjs
 import routeInventory from '@metacensus/library-ui-astro/route-inventory'
+import sitePolicy from '@metacensus/library-ui-astro/site-policy'
 
 export default defineConfig({
-  integrations: [routeInventory({ deniedLinks })],
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "connect-src 'self'",
+        "form-action 'self'",
+      ],
+    },
+  },
+  integrations: [routeInventory(), sitePolicy({ styleAttributes: false })],
 })
+```
+
+## Sitemap
+
+`@metacensus/library-ui-astro/sitemap` exports `sitemapXml(site, paths)`, the `Response` a sitemap endpoint returns: each path, its base included, resolved against `site`.
+
+```ts
+// src/pages/sitemap.xml.ts
+import type { APIRoute } from 'astro'
+import { sitemapXml } from '@metacensus/library-ui-astro/sitemap'
+
+export const GET: APIRoute = ({ site }) =>
+  sitemapXml(site, ['/blog/', '/blog/posts/first/'])
 ```
 
 ## Security override

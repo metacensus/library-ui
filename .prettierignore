@@ -6,6 +6,7 @@ packages/library-ui/src/evidence/pdf/anchor.schema.json
 .github/ISSUE_TEMPLATE
 browser/site/dist
 browser/site/.astro
+browser/site/policy/.astro
 browser/site/ROUTES.md
 sampler/public
 sampler/.astro
