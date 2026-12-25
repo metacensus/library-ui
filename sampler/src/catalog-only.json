@@ -127,5 +127,14 @@
   "RUN_WORDS": "Not composed yet: the desk's pages read no run's terms.",
   "runEntities": "Not composed yet: the desk's pages read no run's frames.",
   "resultFrame": "Not composed yet: the desk's pages read no run's frames.",
-  "Preview": "Previews a trigger that is not a link; Review desk's previews are EntityRef's and SourceRef's."
+  "Preview": "Previews a trigger that is not a link; Review desk's previews are EntityRef's and SourceRef's.",
+  "delegatorOf": "Not composed yet: the desk's pages read no factory Operants.",
+  "escalationSortKey": "Not composed yet: the desk's pages read no factory Operants.",
+  "escalations": "Not composed yet: the desk's pages read no factory Operants.",
+  "operantIndex": "Not composed yet: the desk's pages read no factory Operants.",
+  "pathTo": "Not composed yet: the desk's pages read no factory Operants.",
+  "pollState": "Not composed yet: the desk's pages read no factory Operants.",
+  "subOf": "Not composed yet: the desk's pages read no factory Operants.",
+  "visibleText": "Not composed yet: the desk's pages read no factory Operants.",
+  "waitsForPerson": "Not composed yet: the desk's pages read no factory Operants."
 }
