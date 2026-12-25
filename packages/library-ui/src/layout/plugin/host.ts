@@ -26,5 +26,11 @@ export interface Plugin {
 
 /** The root route a plugin builds its TanStack Router tree on. Its context
  *  holds the `host` that `mountPlugin` was given. */
-export const createPluginRoot = <C>() =>
+export const createPluginRoot = <C>(): PluginRoot<C> =>
   createRootRouteWithContext<PluginContext<C>>()()
+
+/** The root route `createPluginRoot` returns, named through
+ *  `@tanstack/react-router` so a consumer's types resolve from that package. */
+type PluginRoot<C> = ReturnType<
+  ReturnType<typeof createRootRouteWithContext<PluginContext<C>>>
+>
