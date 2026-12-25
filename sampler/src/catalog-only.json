@@ -100,6 +100,7 @@
   "scaleLinear": "Scale and geometry helpers for charts a consumer draws itself; the desk's one chart is built from the library's marks.",
   "scaleTime": "Scale and geometry helpers for charts a consumer draws itself; the desk's one chart is built from the library's marks.",
   "cn": "Joins class names for a consumer's own elements; the desk's styles are in its own sheets.",
+  "useShownBusy": "Gates what an app's own wait draws; the desk's waits are DataTable's and StatusLine's, which use it.",
   "useStill": "Whether animations are stopped, for the elements that play them; the desk plays none.",
   "useTheme": "Reads and sets the theme; the desk takes its theme from DisplayChoices.",
   "ChatPane": "Not composed yet: the Review desk holds no conversation with an agent.",

@@ -833,6 +833,57 @@
     padding: calc(0.25rem + var(--mc-badge-pad, 0rem)) 0.625rem;
     font-size: 0.875rem;
   }
+  /* A busy Button (`aria-busy`): past --mc-delay-wait its label steps toward
+     the start and a spinner fades in, in the end padding the label gave up, so
+     the button keeps its width, words and colour. */
+  .mc-button[aria-busy='true'] {
+    position: relative;
+    cursor: progress;
+    animation: mc-button-busy var(--mc-duration-quick) var(--mc-ease-out)
+      var(--mc-delay-wait) forwards;
+  }
+  .mc-button-compact[aria-busy='true'] {
+    animation-name: mc-button-busy-compact;
+  }
+  .mc-button[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0.5rem;
+    box-sizing: border-box;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    margin-block: auto;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation:
+      mc-spin 1s linear infinite,
+      mc-wait-in var(--mc-duration-quick) var(--mc-ease-out)
+        var(--mc-delay-wait) both;
+  }
+  .mc-button-compact[aria-busy='true']::after {
+    inset-inline-end: 0.1875rem;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+  }
+  :root.still .mc-button[aria-busy='true'] {
+    animation-duration: 0s;
+  }
+  :root.still .mc-button[aria-busy='true']::after {
+    animation: mc-wait-in var(--mc-duration-quick) var(--mc-ease-out)
+      var(--mc-delay-wait) both;
+  }
+  @keyframes mc-button-busy {
+    to {
+      padding-inline: 0.5rem 1.5rem;
+    }
+  }
+  @keyframes mc-button-busy-compact {
+    to {
+      padding-inline: 0.125rem 1.125rem;
+    }
+  }
   /* A Button with badges: circles on its top edge, beside the button element
      in a wrapper that holds them and their panel. The wrapper adds a little
      to the button's block padding, so the label stays centred in a button
@@ -1201,6 +1252,21 @@
   .mc-status-line-failed > [role='status'] {
     position: absolute;
   }
+  /* A busy line fades in past --mc-delay-wait, in the place it already holds;
+     the status says it at once. */
+  .mc-status-line-busy > [role='status'] {
+    animation: mc-wait-in var(--mc-duration-quick) var(--mc-ease-out)
+      var(--mc-delay-wait) both;
+  }
+  /* The next state's words, said while the line is still drawn busy. */
+  .mc-status-line-unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .mc-status-line-spin {
     animation: mc-spin 1s linear infinite;
   }
@@ -1333,6 +1399,18 @@
   }
 
   /* View states: loading, empty and error. */
+  /* It holds its place from the first frame and fades in past
+     --mc-delay-wait, so a quick load never flashes; its status is said at
+     once. */
+  .mc-loading {
+    animation: mc-wait-in var(--mc-duration-quick) var(--mc-ease-out)
+      var(--mc-delay-wait) both;
+  }
+  @keyframes mc-wait-in {
+    from {
+      opacity: 0;
+    }
+  }
   .mc-loading-label {
     margin: 0 0 0.5rem;
     color: var(--mc-ink-secondary);
@@ -3401,6 +3479,36 @@
   }
   .mc-data-table-scroll {
     overflow-x: auto;
+  }
+  /* Loading: the rows it has dim once the wait shows; with none, skeleton
+     rows at a row's height fade in past --mc-delay-wait. */
+  .mc-data-table tbody {
+    transition: opacity var(--mc-duration-quick) var(--mc-ease-out);
+  }
+  .mc-data-table[data-waiting] tbody {
+    opacity: 0.6;
+  }
+  .mc-data-table-waiting .mc-loading-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mc-data-table-skeleton {
+    margin: -0.5rem -0.75rem;
+    animation: mc-wait-in var(--mc-duration-quick) var(--mc-ease-out)
+      var(--mc-delay-wait) both;
+  }
+  .mc-data-table-skeleton-row {
+    display: grid;
+  }
+  .mc-data-table-skeleton-row:not(:last-child) {
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .mc-data-table-skeleton .mc-loading-bar {
+    margin: calc((1lh - 0.75rem) / 2 + 0.5rem) 0.75rem;
   }
   .mc-table {
     width: 100%;

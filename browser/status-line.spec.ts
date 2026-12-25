@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { faded } from './rules/fade'
 import { expectSaidInWords } from './rules/words'
 import type { RefObject } from 'react'
 
@@ -116,6 +117,7 @@ for (const scheme of ['light', 'dark'] as const)
       await expect(page.locator('#save-status')).toContainText(
         words.slice(0, 5),
       )
+      await faded(page)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     })
 
@@ -148,3 +150,29 @@ for (const width of [800, 320])
       expect(at.fix).toBe(13)
     }
   })
+
+test('a busy line fades in once the wait lasts, and once shown is held while the status says the next state', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await show(page, 'busy', 'Saving your answer.')
+  const status = page.locator('[role="status"]')
+  await expect(status).toHaveText('Saving your answer.')
+  const opacity = () =>
+    status.evaluate((el) => Number(getComputedStyle(el).opacity))
+  expect(await opacity()).toBeLessThan(0.5)
+  await expect.poll(opacity).toBe(1)
+  await show(page, 'done', 'Saved.')
+  await expect(status).toHaveText('Saved.')
+  const line = page.locator('.mc-status-line')
+  await expect(line).toHaveClass(/mc-status-line-busy/)
+  await expect(line.locator(':scope > [aria-hidden="true"]')).toHaveText(
+    'Saving your answer.',
+  )
+  await expect(line).toHaveClass(/mc-status-line-done/)
+  await expect(line.locator(':scope > [aria-hidden="true"]')).toHaveCount(0)
+  await show(page, 'busy', 'Saving your answer.')
+  await show(page, 'done', 'Saved.')
+  await expect(line).toHaveClass(/mc-status-line-done/)
+  await expect(status).toHaveText('Saved.')
+})

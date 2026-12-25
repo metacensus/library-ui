@@ -82,6 +82,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   displayScript: 'ground',
   useStill: 'ground',
   useTheme: 'ground',
+  useShownBusy: 'ground',
 
   AlertIcon: 'glyphs',
   ChainIcon: 'glyphs',

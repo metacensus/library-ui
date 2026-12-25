@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { LoadingState } from '@metacensus/library-ui'
+import { faded } from './rules/fade'
 import { expectSaidInWords } from './rules/words'
 import type { RefObject } from 'react'
 
@@ -46,6 +47,7 @@ test.beforeEach(async ({ page, javaScriptEnabled }) => {
 test('axe reports no violations in light or dark', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
+    await faded(page)
     expect(
       (await new AxeBuilder({ page }).analyze()).violations,
       scheme,

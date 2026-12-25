@@ -120,6 +120,8 @@ export function PageView({
   const canvas = useRef<HTMLCanvasElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
+  // Whether the canvas holds a picture, so the empty frame pulses until then.
+  const [painted, setPainted] = useState(false)
   // Drawing the text layer drops a selection in it, so one kept for a
   // selection is drawn again only for a new view.
   const textFor = useRef<View | undefined>(undefined)
@@ -139,7 +141,9 @@ export function PageView({
       (signal) =>
         draw(view, canvas.current!, layer, signal).then(
           () => {
-            if (layer && !signal.aborted) textFor.current = view
+            if (signal.aborted) return
+            setPainted(true)
+            if (layer) textFor.current = view
           },
           (error) => {
             if (!signal.aborted) onError(error)
@@ -152,6 +156,7 @@ export function PageView({
   useEffect(() => {
     if (near) return
     canvas.current!.width = 0
+    setPainted(false)
     view?.page.cleanup()
     const release = () => {
       if (inSelection(text.current)) return
@@ -189,6 +194,7 @@ export function PageView({
       role={cropped ? undefined : role}
       aria-label={cropped ? undefined : name}
       style={size}
+      data-painted={painted ? '' : undefined}
       onClick={click}
     >
       <canvas
