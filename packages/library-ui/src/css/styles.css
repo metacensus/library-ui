@@ -4154,13 +4154,8 @@
   .mc-dialog-body {
     overscroll-behavior: contain;
   }
-  /* The root keeps room for its scrollbar, so a page that gains or loses one
-     does not shift sideways; overlay scrollbars take none. A modal dialog
-     freezes the page, which keeps its scroll position. A Drawer is not modal:
-     its page scrolls on. */
-  :root {
-    scrollbar-gutter: stable;
-  }
+  /* A modal dialog freezes the page, which keeps its scroll position. A
+     Drawer is not modal: its page scrolls on. */
   :root:has(dialog:modal) {
     overflow: hidden;
   }

@@ -23,15 +23,6 @@ test('strips contain sideways overscroll and panes contain it both ways', async 
   expect(await style('.mc-combobox-list')).toBe('contain contain')
 })
 
-test('the root reserves its scrollbar gutter', async ({ page }) => {
-  await page.goto('/feel/scrolling/')
-  expect(
-    await page.evaluate(
-      () => getComputedStyle(document.documentElement).scrollbarGutter,
-    ),
-  ).toBe('stable')
-})
-
 test('a modal dialog freezes the page and releases it, in place, on close', async ({
   page,
 }) => {

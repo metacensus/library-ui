@@ -24,7 +24,6 @@ const sides = [
     <a href="#strips">Strips</a>
     <a href="#panes">Panes</a>
     <a href="#dialog">Dialog</a>
-    <a href="#gutter">Gutter</a>
     <a href="#anchor">Anchors</a>
   </nav>
 
@@ -108,30 +107,6 @@ const sides = [
   </section>
 
   <section>
-    <h2 id="gutter">The root keeps its scrollbar's room</h2>
-    <p>
-      A box that loses its scrollbar shifts its content sideways; one that reserves the room does
-      not. Visible with classic scrollbars; overlay scrollbars take no room, so nothing moves.
-    </p>
-    <div class="pairs">
-      {
-        sides.map(({ key, name }) => (
-          <div class={`${key} gutter-demo`}>
-            <h3>{name}</h3>
-            <div class="gutter-box" tabindex="0" role="region" aria-label={`${name} gutter box`}>
-              <p class="gutter-line">Centred line of text</p>
-              <div class="gutter-more">
-                {words.slice(0, 10).map((w) => <p>{w}</p>)}
-              </div>
-            </div>
-            <button type="button" class="mc-button" data-toggle>Show or hide the rest</button>
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <section>
     <h2 id="anchor">Jumps land clear of the section bar</h2>
     <p>
       Use a link in the bar above. The heading now stops below the bar instead of under it.
@@ -148,11 +123,6 @@ const sides = [
       document.documentElement.classList.toggle('before-lock', button.dataset.open === 'before')
       dialog.showModal()
     }),
-  )
-  document.querySelectorAll<HTMLElement>('[data-toggle]').forEach((button) =>
-    button.addEventListener('click', () =>
-      button.parentElement?.querySelector('.gutter-more')?.toggleAttribute('hidden'),
-    ),
   )
 </script>
 
@@ -189,26 +159,13 @@ const sides = [
   :root.before-lock .mc-dialog-body {
     overscroll-behavior: auto;
   }
-  .gutter-box {
-    block-size: 8rem;
-    overflow-y: auto;
-    border: 1px solid var(--mc-hairline);
-    text-align: center;
-  }
-  .gutter-demo.before .gutter-box {
-    scrollbar-gutter: auto;
-  }
-  .gutter-demo.after .gutter-box {
-    scrollbar-gutter: stable;
-  }
   :root:has(#reset-padding:checked) {
     scroll-padding-block-start: 0;
   }
   #anchor,
   #strips,
   #panes,
-  #dialog,
-  #gutter {
+  #dialog {
     scroll-margin-block-start: 0;
   }
 </style>
