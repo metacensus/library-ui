@@ -22,6 +22,7 @@ import {
 import { Button } from '../../input/Button.js'
 import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { cn } from '../../ground/cn.js'
+import { Notice } from '../../status/Notice.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { EmptyState, ErrorState, LoadingState } from '../../status/states.js'
 import { Active } from './data-table/filters.js'
@@ -415,11 +416,14 @@ export function DataTable<R>(props: DataTableProps<R>) {
     if (failed && !held)
       return <ErrorState onRetry={onRetry}>{error}</ErrorState>
     if (first)
-      return <LoadingState lines={Math.min(t.pageSize, PLACEHOLDERS)} />
+      return (
+        <LoadingState shape="rows" count={Math.min(t.pageSize, PLACEHOLDERS)} />
+      )
     if (t.served ? !t.narrowing.length : !held)
-      return empty ?? <EmptyState>No rows.</EmptyState>
+      return empty ?? <EmptyState title="No rows" />
     return (
       <EmptyState
+        title="No matching rows"
         action={
           <Button
             variant="secondary"
@@ -452,9 +456,19 @@ export function DataTable<R>(props: DataTableProps<R>) {
       <Bar t={t} props={props} ready={!first} onUnpicked={focusSearch} />
       <Active t={t} onCleared={focusSearch} />
       {failed && held && (
-        <ErrorState onRetry={onRetry}>
+        <Notice
+          tone="caution"
+          role="alert"
+          action={
+            onRetry && (
+              <Button variant="secondary" size="compact" onClick={onRetry}>
+                Try again
+              </Button>
+            )
+          }
+        >
           These rows are as they last loaded. {error}
-        </ErrorState>
+        </Notice>
       )}
       <div
         className="mc-data-table-scroll"

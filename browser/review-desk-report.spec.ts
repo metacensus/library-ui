@@ -276,7 +276,7 @@ test.describe('when the server fails once', () => {
   }) => {
     await page.goto(`/app/#/topics/${held}/report`)
     const alert = page.getByRole('alert')
-    await expect(alert).toContainText('This screen did not load.')
+    await expect(alert).toContainText('This screen did not load')
     await alert.getByRole('button', { name: 'Try again' }).click()
     await expect(cannot(page)).toBeVisible()
   })

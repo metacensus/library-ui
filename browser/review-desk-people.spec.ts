@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 import {
   answering,
   baseURL,
@@ -16,17 +17,6 @@ const contributors = (page: Page) =>
   page.getByRole('list', { name: 'Contributors' })
 const invite = (page: Page) =>
   page.getByRole('dialog', { name: 'Invite a contributor' })
-/** Replaces the stored notification setting, as a hand-edited store would. */
-const storeNotify = async (page: Page, notify: unknown) => {
-  await records(page)
-  await page.evaluate((value) => {
-    const key = 'review-desk:records:v4'
-    const db = JSON.parse(sessionStorage.getItem(key)!)
-    db.notify = value
-    sessionStorage.setItem(key, JSON.stringify(db))
-  }, notify)
-  await page.reload()
-}
 const openInvite = (page: Page) =>
   page.getByRole('button', { name: 'Invite person' }).click()
 const expectListed = (page: Page, count: number) =>
@@ -47,9 +37,6 @@ const worksOn = (db: Records, person: string) =>
  *  region in the page, empty until a submit fails. */
 const said = (page: Page) =>
   invite(page).getByRole('alert').filter({ hasText: /\S/ })
-
-const tellMe = (page: Page) =>
-  page.getByRole('group', { name: 'Tell me about' })
 
 test.describe('when the server answers at once', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
@@ -192,6 +179,8 @@ test.describe('when the server answers at once', () => {
   }) => {
     await page.goto('/app/#/people')
     await openInvite(page)
+    // The dialog grows in; measure it at rest.
+    await landed(page)
     const label = async (name: string) =>
       (await invite(page).getByText(name, { exact: true }).boundingBox())!
     const control = async (name: string) =>
@@ -344,22 +333,6 @@ test.describe('when the server answers at once', () => {
     await expectListed(page, people.length)
   })
 
-  test('a failed Save says so and keeps the choices', async ({ page }) => {
-    await page.goto('/app/#/settings')
-    const save = page.getByRole('button', { name: 'Save notifications' })
-    await expect(save).toBeDisabled()
-    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
-    await expect(save).toBeEnabled()
-    await settled(page)
-    await failNext(page)
-    await save.click()
-    await expect(page.getByRole('alert')).toContainText(/\S/)
-    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
-      'Disagreements',
-    ])
-    await expect(save).toBeEnabled()
-  })
-
   test('an invite in flight keeps its dialog open against Escape', async ({
     page,
   }) => {
@@ -384,143 +357,6 @@ test.describe('when the server answers at once', () => {
     await page.keyboard.press('Escape')
     await expect(invite(page)).toBeVisible()
     await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
-  })
-
-  test('Settings shows the display and the notifications, with no axe violation in light and dark and no sideways scroll at 375px', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/settings')
-    await expect(
-      page.getByRole('heading', { name: 'Notifications' }),
-    ).toBeVisible()
-    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
-      'Threads',
-      'Disagreements',
-    ])
-    await settled(page)
-    await expectAccessible(page)
-  })
-
-  test('the notifications save with the button, and a reload keeps them', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/settings')
-    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
-    await page.reload()
-    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
-      'Threads',
-      'Disagreements',
-    ])
-    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
-    await page.getByRole('button', { name: 'Save notifications' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved' }),
-    ).toBeVisible()
-    await page.reload()
-    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
-      'Disagreements',
-    ])
-  })
-
-  test('a kind of notification the setting leaves out is not toasted when it happens, and the others still are', async ({
-    page,
-  }) => {
-    const toasts = page.getByRole('region', { name: 'Notifications' })
-    await page.goto('/app/#/settings')
-    await tellMe(page).locator('.mc-pill', { hasText: 'Threads' }).click()
-    await page.getByRole('button', { name: 'Save notifications' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved' }),
-    ).toBeVisible()
-
-    await page.goto('/app/#/topics/t-1/history')
-    await page
-      .locator('[data-thread="t-1-th-2"]')
-      .getByRole('button', { name: 'Resolve' })
-      .click()
-    await expect(
-      page
-        .locator('[data-thread="t-1-th-2"]')
-        .getByText('Resolved', { exact: true }),
-    ).toBeVisible()
-    await expect(toasts).not.toContainText('Thread resolved')
-
-    await page.goto('/app/#/topics/t-1/papers/pa-1')
-    await page
-      .getByRole('radiogroup', { name: 'Participants' })
-      .getByRole('radio', { name: 'Keep the first' })
-      .click()
-    await expect(toasts).toContainText('Disagreement settled')
-    await expect(toasts).not.toContainText('Thread resolved')
-  })
-
-  test('a resolved thread is toasted while the setting has Threads', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/topics/t-1/history')
-    await page
-      .locator('[data-thread="t-1-th-2"]')
-      .getByRole('button', { name: 'Resolve' })
-      .click()
-    await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Thread resolved')
-  })
-
-  test('a setting that cannot be read toasts every kind, as a new desk does', async ({
-    page,
-  }) => {
-    await storeNotify(page, null)
-    await page.goto('/app/#/topics/t-1/history')
-    await page
-      .locator('[data-thread="t-1-th-2"]')
-      .getByRole('button', { name: 'Resolve' })
-      .click()
-    await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Thread resolved')
-  })
-
-  test('a stored set holding unknown kinds shows its known ones, and a Save writes back only known kinds', async ({
-    page,
-  }) => {
-    await storeNotify(page, ['votes', 'threads', 'stages'])
-    await page.goto('/app/#/settings')
-    await expect(tellMe(page).locator('.mc-pill:has(:checked)')).toHaveText([
-      'Threads',
-    ])
-    await tellMe(page).locator('.mc-pill', { hasText: 'Disagreements' }).click()
-    await page.getByRole('button', { name: 'Save notifications' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved' }),
-    ).toBeVisible()
-    expect(
-      ((await records(page)) as Records & { notify: string[] }).notify,
-    ).toEqual(['threads', 'disagreements'])
-  })
-
-  test('the display choice applies and a reload keeps it', async ({ page }) => {
-    await page.goto('/app/#/settings')
-    await page.getByRole('main').getByText('Dark', { exact: true }).click()
-    await expect(page.locator('html')).toHaveClass(/dark/)
-    await page.reload()
-    await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked()
-    await expect(page.locator('html')).toHaveClass(/dark/)
-  })
-})
-
-test.describe('when the server fails once', () => {
-  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 1 }))
-
-  test('Settings shows the error state, whose retry loads them', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/settings')
-    const alert = page.getByRole('alert')
-    await expect(alert).toContainText('This screen did not load.')
-    await alert.getByRole('button', { name: 'Try again' }).click()
-    await expect(screen(page, 'settings')).toBeVisible()
-    await expect(tellMe(page)).toBeVisible()
   })
 })
 

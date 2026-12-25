@@ -14,6 +14,7 @@ test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 // Each route of the app and the `data-route` its screen carries. A feature's
 // own behaviour is tested in its own spec, review-desk-<feature>.spec.ts.
 const ROUTES = [
+  ['#/work', 'work'],
   ['#/topics', 'topics'],
   ['#/topics/t-1', 'summary'],
   ['#/topics/t-1/evidence', 'evidence'],
@@ -29,16 +30,61 @@ const ROUTES = [
   ['#/topics/t-0', 'missing'],
 ] as const
 
-test('/app/ opens on the topics', async ({ page }) => {
+test('/app/ opens on Your work, in a shell naming who the desk acts as, with a way back to the sampler', async ({
+  page,
+}) => {
   await page.goto('/app/')
-  await expect(page).toHaveURL(/\/app\/#\/topics$/)
-  await expect(screen(page, 'topics')).toBeVisible()
+  await expect(page).toHaveURL(/\/app\/#\/work$/)
+  await expect(screen(page, 'work')).toBeVisible()
   await expect(
     page.getByRole('navigation', { name: 'Sections' }).getByRole('link', {
-      name: 'Topics',
+      name: /^Your work/,
     }),
   ).toHaveAttribute('aria-current', 'page')
+  const header = page.getByRole('banner')
+  await expect(header).toContainText('You are Ada Example')
+  await expect(
+    header.getByRole('link', { name: 'Back to the Sampler' }),
+  ).toHaveAttribute('href', '/')
 })
+
+test('the rail runs Your work, Topics, People, then Settings at its end', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics')
+  await expect(
+    page.getByRole('navigation', { name: 'Sections' }).getByRole('link'),
+  ).toHaveText([/^Your work/, 'Topics', 'People', 'Settings'])
+})
+
+test('a screen reached in the app takes focus to its heading; the first screen and a topic’s tabs move none', async ({
+  page,
+}) => {
+  await page.goto('/app/#/work')
+  await expect(screen(page, 'work')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused()
+  const rail = page.getByRole('navigation', { name: 'Sections' })
+  await rail.getByRole('link', { name: 'Topics' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Topics', level: 1 }),
+  ).toBeFocused()
+  await page.goto('/app/#/topics/t-1/votes')
+  const tabs = page.getByRole('navigation', { name: 'Topic' })
+  const summary = tabs.getByRole('link', { name: 'Summary' })
+  await summary.focus()
+  await page.keyboard.press('Enter')
+  await expect(screen(page, 'summary')).toBeVisible()
+  await expect(summary).toBeFocused()
+})
+
+for (const path of ['#/work', '#/topics', '#/settings'])
+  test(`${path} holds at most one primary button`, async ({ page }) => {
+    await page.goto(`/app/${path}`)
+    await settled(page)
+    expect(
+      await page.getByRole('main').locator('.mc-button-primary').count(),
+    ).toBeLessThanOrEqual(1)
+  })
 
 for (const [path, id] of ROUTES) {
   test(`${path} opens on ${id}, accessible`, async ({ page }) => {
@@ -127,4 +173,30 @@ test('a loader that fails shows the router’s error state, whose retry loads th
   await failed.getByRole('button', { name: 'Try again' }).click()
   await expect(screen(page, 'summary')).toBeVisible()
   await expect(failed).toHaveCount(0)
+})
+
+test('a failed screen keeps the shell, and its way on is the person’s work', async ({
+  page,
+}) => {
+  await page.goto('/app/#/topics')
+  await expect(screen(page, 'topics')).toBeVisible()
+  await failNext(page)
+  await page.evaluate(() => {
+    location.hash = '#/settings'
+  })
+  const failed = screen(page, 'failed')
+  await expect(failed.getByRole('alert')).toContainText(
+    'The server did not answer.',
+  )
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
+  await failed.getByRole('link', { name: 'Go to your work' }).click()
+  await expect(screen(page, 'work')).toBeVisible()
+})
+
+test('the missing screen leads to the person’s work', async ({ page }) => {
+  await page.goto('/app/#/nowhere')
+  await screen(page, 'missing')
+    .getByRole('link', { name: 'Go to your work' })
+    .click()
+  await expect(screen(page, 'work')).toBeVisible()
 })

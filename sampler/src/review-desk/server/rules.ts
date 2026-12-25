@@ -5,6 +5,7 @@ import type {
   Disagreement,
   Extraction,
   Notify,
+  Paper,
   Person,
   ProtocolVersion,
   Stage,
@@ -331,3 +332,174 @@ export const setNotify = (db: Db, notify: Notify[]): Db => ({
   ...db,
   notify: [...new Set(notify)],
 })
+
+const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+/** What a topic waits on next, and from whom. `mine` steps wait on the person
+ *  asked about; the rest say what holds the topic, or that nothing does. */
+export type Step = {
+  topic: Topic['id']
+  kind: 'settle' | 'resolve' | 'vote' | 'extract' | 'advance' | 'held' | 'done'
+  /** The step by its verb: "Settle 1 disagreement", "Open voting". */
+  label: string
+  /** What the topic is held by: "Held by 1 thread", "Held by your vote". */
+  held: string
+  mine: boolean
+  /** The record the step is taken on, where it is one. */
+  at?: { paper: Paper['id'] } | { thread: Thread['id'] }
+}
+
+/** The person's steps first, by what holds others most: a disagreement
+ *  holds every reader of the report, a thread holds sign-off, and a lead's
+ *  go-ahead holds no one else. */
+const KINDS: Step['kind'][] = [
+  'settle',
+  'resolve',
+  'vote',
+  'extract',
+  'advance',
+  'held',
+  'done',
+]
+
+/** What moves each stage on, and what its lead does to move it. */
+const MOVES = {
+  scoping: 'Start extracting',
+  extracting: 'Open voting',
+  voting: 'Sign off',
+  'signed-off': 'Review and publish',
+} as const
+
+/** What the topic's current protocol reads from each paper. */
+export const protocolFields = (db: Db, topic: Topic['id']) =>
+  db.protocols
+    .filter((p) => p.topic === topic)
+    .reduce<ProtocolVersion | undefined>(
+      (latest, p) => (latest && latest.version > p.version ? latest : p),
+      undefined,
+    )?.fields ?? []
+
+/** Every step on `topic` that waits on `me`, most holding first. */
+function stepsOn(db: Db, topic: Topic, me: Person['id']): Step[] {
+  const stage = stageOf(topic)
+  const leads = topic.lead === me
+  const steps: Step[] = []
+  const papers = db.papers.filter((p) => p.topic === topic.id)
+
+  const disagreements = openDisagreements(db, topic.id)
+  if (leads && disagreements.length) {
+    const n = disagreements.length
+    steps.push({
+      topic: topic.id,
+      kind: 'settle',
+      label: `Settle ${counted(n, 'disagreement')}`,
+      held: `Held by ${counted(n, 'disagreement')}`,
+      mine: true,
+      at: { paper: disagreements[0]!.paper },
+    })
+  }
+  const threads = openThreads(db, topic.id).filter(
+    (t) => leads || t.comments.some((c) => c.by === me),
+  )
+  if (threads.length) {
+    const n = threads.length
+    steps.push({
+      topic: topic.id,
+      kind: 'resolve',
+      label: `Resolve ${counted(n, 'thread')}`,
+      held: `Held by ${counted(n, 'open thread')}`,
+      mine: true,
+      at: { thread: threads[0]!.id },
+    })
+  }
+  if (
+    stage === 'voting' &&
+    !db.votes.some((v) => v.topic === topic.id && v.by === me)
+  ) {
+    steps.push({
+      topic: topic.id,
+      kind: 'vote',
+      label: 'Vote on the motion',
+      held: 'Held by your vote',
+      mine: true,
+    })
+  }
+  const person = db.people.find((p) => p.id === me)
+  const extracts =
+    !leads &&
+    (person?.topics?.includes(topic.id) ||
+      db.extractions.some(
+        (x) => x.by === me && papers.some((p) => p.id === x.paper),
+      ))
+  if (stage === 'extracting' && extracts) {
+    const fields = protocolFields(db, topic.id)
+    const unread = papers.filter((paper) =>
+      fields.some(
+        (field) =>
+          !db.extractions.some(
+            (x) => x.paper === paper.id && x.field === field && x.by === me,
+          ),
+      ),
+    )
+    if (unread.length) {
+      steps.push({
+        topic: topic.id,
+        kind: 'extract',
+        label: `Extract from ${counted(unread.length, 'paper')}`,
+        held: 'Held by your reads',
+        mine: true,
+        at: { paper: unread[0]!.id },
+      })
+    }
+  }
+  const move = advanceOf(db, topic)
+  if (leads && move.kind === 'advance') {
+    steps.push({ ...move, held: 'Held by you, its lead', mine: true })
+  }
+  return steps
+}
+
+/** What moves a topic on, whoever takes it: its lead's go-ahead, or what holds
+ *  it, or nothing once it is published. */
+function advanceOf(db: Db, topic: Topic): Step {
+  const stage = stageOf(topic)
+  if (stage === 'published') {
+    return {
+      topic: topic.id,
+      kind: 'done',
+      label: 'Published',
+      held: 'Held by nothing',
+      mine: false,
+    }
+  }
+  const n =
+    stage === 'voting'
+      ? openThreads(db, topic.id).length
+      : stage === 'signed-off'
+        ? openDisagreements(db, topic.id).length
+        : 0
+  if (n) {
+    const by = `Held by ${counted(n, stage === 'voting' ? 'thread' : 'disagreement')}`
+    return { topic: topic.id, kind: 'held', label: by, held: by, mine: false }
+  }
+  const lead = db.people.find((p) => p.id === topic.lead)
+  return {
+    topic: topic.id,
+    kind: 'advance',
+    label: MOVES[stage],
+    held: `Held by ${lead?.name ?? 'its lead'}`,
+    mine: false,
+  }
+}
+
+/** A topic's next step as `me` sees it: their own first step on it, else
+ *  what moves it on. */
+export const nextStep = (db: Db, topic: Topic, me: Person['id']): Step =>
+  stepsOn(db, topic, me)[0] ?? advanceOf(db, topic)
+
+/** Every step across the topics that waits on `me`, those holding others
+ *  most first, then in the topics' order. */
+export const nextSteps = (db: Db, me: Person['id']): Step[] =>
+  db.topics
+    .flatMap((topic) => stepsOn(db, topic, me))
+    .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))

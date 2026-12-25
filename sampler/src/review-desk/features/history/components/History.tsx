@@ -71,7 +71,7 @@ export default function History() {
       <section aria-labelledby="history-discussion">
         <h3 id="history-discussion">Discussion</h3>
         {!data.closed && (
-          <Notice tone={data.openCount ? 'info' : 'success'}>
+          <Notice tone={data.openCount ? 'info' : 'positive'}>
             {data.openCount
               ? `${data.openCount} open ${data.openCount === 1 ? 'thread holds' : 'threads hold'} the topic’s sign-off.`
               : 'No open thread holds the topic’s sign-off.'}
@@ -110,7 +110,7 @@ export default function History() {
                   void announce('threads', {
                     title: 'Thread resolved',
                     body: t.about,
-                    tone: 'done',
+                    tone: 'positive',
                   })
                 }}
               />

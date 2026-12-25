@@ -255,10 +255,13 @@ test('in a Dialog, the list opens at the input: under it, its start edge on the 
   page,
 }) => {
   await mount(page, { dialog: true })
+  // The dialog grows in; measure once it and the list have landed.
+  await landed(page)
   await box(page).focus()
   await page.keyboard.press('ArrowDown')
   const panel = page.locator('dialog .mc-popover')
   await expect(panel).toBeVisible()
+  await landed(page)
   const [input, float] = await Promise.all([
     box(page).boundingBox(),
     panel.boundingBox(),
