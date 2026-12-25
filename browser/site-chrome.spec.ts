@@ -1,17 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
+import { site } from './origins'
 import {
   FOOTER_COLUMNS,
   SECTION_LINKS,
 } from '../packages/library-ui/src/site/links.js'
 
-const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
 const widths = [375, 768, 1280]
 const schemes = ['light', 'dark'] as const
 
 /** The Astro site's `/`, then the React harness with the same three pieces. */
 const renderings = {
   astro: async (page: Page) => {
-    await page.goto(`http://localhost:${sitePort}/`)
+    await page.goto(`${site}/`)
   },
   react: async (page: Page) => {
     await page.goto('/')

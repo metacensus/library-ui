@@ -18,6 +18,20 @@ const title = {
     'An element carries no title attribute: use a Tooltip, an EntityRef preview or a Popover. See the README on title.',
 }
 
+const swallowed = [
+  {
+    selector: 'CatchClause[param=null]',
+    message:
+      'Bind the error and handle or rethrow it; a kept fallback says why in its disable comment',
+  },
+  {
+    selector:
+      'CallExpression[callee.property.name="catch"] > :function[params.length=0]',
+    message:
+      'Bind the error and handle or rethrow it; a kept fallback says why in its disable comment',
+  },
+]
+
 const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
 const nodeOnly = [{ regex: '^(node:|@pdf-lib/fontkit$)', message: node }]
 const pdf = 'packages/library-ui/src/evidence/pdf'
@@ -66,6 +80,7 @@ const restrict = (patterns) => ({
   'no-restricted-syntax': [
     'error',
     title,
+    ...swallowed,
     ...patterns.map(({ regex, message }) => ({
       selector: `ImportExpression[source.value=/${regex.replaceAll('/', '\\/')}/]`,
       message,
@@ -87,6 +102,7 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  { rules: { 'no-restricted-syntax': ['error', title, ...swallowed] } },
   {
     files: ['browser/**/*.ts'],
     languageOptions: { parserOptions: { projectService: true } },

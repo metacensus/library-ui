@@ -30,6 +30,7 @@ export async function fly(
   if (number('--mc-move') === 0) {
     await element
       .animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: easeOut })
+      // eslint-disable-next-line no-restricted-syntax -- an interrupted fade leaves the element where it is, which is the end state
       .finished.catch(() => {})
     return
   }

@@ -8,6 +8,8 @@ import { ChevronRightIcon } from '../../../glyphs/icons/ChevronRightIcon.js'
 import { MinusIcon } from '../../../glyphs/icons/MinusIcon.js'
 import { PlusIcon } from '../../../glyphs/icons/PlusIcon.js'
 
+const findName = 'Find in this paper'
+
 /** Zoom, as a multiple of fit width. */
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
 export const within = (zoom: number) =>
@@ -91,11 +93,13 @@ export function Toolbar({
       </Button>
       <div className="mc-pdf-find">
         <SearchInput
-          aria-label="Find in this paper"
+          aria-label={findName}
+          placeholder={findName}
           value={query}
           onChange={onQuery}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return
             event.preventDefault()
             onStep(event.shiftKey ? -1 : 1)
           }}

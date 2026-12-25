@@ -75,8 +75,9 @@ export default function ExtractForm({
       await write.mutateAsync(reading)
       reset({ field: reading.field, value: '', page: '' })
       setCited(undefined)
+      // eslint-disable-next-line no-restricted-syntax -- the mutation's error state shows below
     } catch {
-      // Shown below.
+      return
     } finally {
       sending.current = false
     }
@@ -156,7 +157,7 @@ export default function ExtractForm({
         </div>
         <FormActions
           action={
-            <Button type="submit" signs>
+            <Button type="submit" badges={['user-signature']}>
               Record value
             </Button>
           }

@@ -47,7 +47,7 @@ export const CHAPTERS = {
   motion: 'Motion',
 } as const
 
-export type Chapter = keyof typeof CHAPTERS
+type Chapter = keyof typeof CHAPTERS
 
 const SKILL =
   'https://github.com/metacensus/skills/blob/ux-skill/skills/ux/references'
@@ -1542,14 +1542,6 @@ export const PUBLIC_API: ApiChange[] = [
   },
   {
     component: 'Drawer',
-    name: '@keyframes mc-drawer-out, mc-fade-out, mc-vanish',
-    change: 'additive',
-    what: 'The exit’s own keyframes, and its reduced-motion fade.',
-    pr: 655,
-    findings: ['F-06'],
-  },
-  {
-    component: 'Drawer',
     name: '.mc-drawer',
     change: 'changed default',
     what: 'Exit at `--mc-duration-exit` on `--mc-ease-out` (was the enter reversed on `ease-in`).',
@@ -1566,7 +1558,7 @@ export const PUBLIC_API: ApiChange[] = [
   },
   {
     component: 'Drawer',
-    name: '.mc-drawer-dialog',
+    name: '.mc-drawer',
     change: 'changed default',
     what: 'Padding `1rem` → `1rem 1.5rem`; body at `--mc-leading-body`.',
     pr: 655,
@@ -1587,22 +1579,6 @@ export const PUBLIC_API: ApiChange[] = [
     what: 'Panel padding `0.75rem 1rem` → `0.75rem 1.25rem`; body at `--mc-leading-body`.',
     pr: 655,
     findings: ['L-04', 'T-04'],
-  },
-  {
-    component: 'DisplayControls, CiteThisPage',
-    name: '--mc-float-x',
-    change: 'additive',
-    what: 'The button’s centre across the panel, where the reveal grows from.',
-    pr: 655,
-    findings: ['F-04'],
-  },
-  {
-    component: 'DisplayControls, CiteThisPage',
-    name: '.mc-float, .mc-float-panel',
-    change: 'changed default',
-    what: '`.mc-float` stays 2.75rem square when open (grew to `--mc-float-width`); `.mc-float-panel` is placed absolutely above the button at `--mc-float-width`, its `::before` the open surface, revealed by `clip-path` and opacity; body at `--mc-leading-body`.',
-    pr: 655,
-    findings: ['F-04', 'T-04'],
   },
   {
     component: 'Chip, StatusChip',

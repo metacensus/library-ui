@@ -182,7 +182,7 @@ export function sampleEvidence(): Evidence {
       {
         sha256,
         title: paper.title,
-        cite: `Example et al. ${paper.year}`,
+        cite: `${paper.year} Example`,
         pdf: { url: paper.file, sha256 },
       },
     ],

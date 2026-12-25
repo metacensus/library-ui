@@ -71,9 +71,11 @@ export function Meter({
         aria-valuetext={text}
         className="mc-meter-track"
       >
-        <span
+        <progress
           className="mc-meter-fill"
-          style={{ inlineSize: `${share * 100}%` }}
+          value={share}
+          max={1}
+          aria-hidden="true"
         />
       </div>
     </div>

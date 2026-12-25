@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { Features, transform } from 'lightningcss'
 
 const source = readFileSync(
@@ -81,7 +82,7 @@ test("a scope gets its own scheme's --mc-card once lowered", async ({
 
 test.describe('the built sampler, whose CSS a build lowered', () => {
   test.use({
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+    baseURL: sampler,
   })
 
   test('its scopes paint their own scheme', async ({ page }) => {

@@ -128,8 +128,12 @@ export async function expectOrigin(locator: Locator) {
  *  a panel that grows in is read whole. One a scroll drives ends only at the
  *  scroll's end. */
 export const landed = (page: Page) =>
-  page.evaluate(() =>
-    Promise.all(
+  page.evaluate(async () => {
+    // WebKit can start a just-shown element's animation a frame late.
+    await new Promise((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(r)),
+    )
+    await Promise.all(
       document
         .getAnimations()
         .filter(
@@ -137,9 +141,10 @@ export const landed = (page: Page) =>
             animation.timeline === document.timeline &&
             animation.effect?.getComputedTiming().endTime !== Infinity,
         )
+        // eslint-disable-next-line no-restricted-syntax -- a cancelled animation has landed as much as it will
         .map((animation) => animation.finished.catch(() => {})),
-    ),
-  )
+    )
+  })
 
 /** Resolves once `locator` has grown in whole: opaque, unscaled, and running
  *  nothing. A panel React Aria is still placing has not started to grow. */

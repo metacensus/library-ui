@@ -14,9 +14,8 @@ type CiteThisPageProps = {
 }
 
 /** A round `Cite this page` button fixed at the viewport's bottom-right
- *  corner. Pressing it grows the button into a panel with the citation as
- *  text and a download link to each file. Pressing the button again, Escape, a
- *  press elsewhere or Tab out closes it. It formats what the page gives it and
+ *  corner. Pressing it opens a Popover with the citation as text and a
+ *  download link to each file. It formats what the page gives it and
  *  renders nothing without a url. Render it once per page, from the layout;
  *  hydrate it alone. */
 export function CiteThisPage({
@@ -31,6 +30,7 @@ export function CiteThisPage({
       className={cn('mc-cite', className)}
       label="Cite this page"
       icon={<QuoteIcon />}
+      align="end"
     >
       <p className="mc-cite-text">{formatCitationText(citation)}</p>
       <p className="mc-cite-downloads">

@@ -1,13 +1,17 @@
 ---
 import {
   AlertIcon,
+  ChainIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
   InfoIcon,
   KeyIcon,
+  KeysIcon,
+  LockIcon,
   MinusIcon,
+  PinIcon,
   PlusIcon,
   ProgressIcon,
   QuoteIcon,
@@ -19,13 +23,17 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = [
   'CheckIcon',
+  'ChainIcon',
   'AlertIcon',
   'ChevronLeftIcon',
   'ChevronRightIcon',
   'CloseIcon',
   'InfoIcon',
   'KeyIcon',
+  'KeysIcon',
+  'LockIcon',
   'MinusIcon',
+  'PinIcon',
   'PlusIcon',
   'ProgressIcon',
   'QuoteIcon',
@@ -37,13 +45,17 @@ export const rule =
 
 const icons = [
   { id: 'AlertIcon', Icon: AlertIcon },
+  { id: 'ChainIcon', Icon: ChainIcon },
   { id: 'CheckIcon', Icon: CheckIcon },
   { id: 'ChevronLeftIcon', Icon: ChevronLeftIcon },
   { id: 'ChevronRightIcon', Icon: ChevronRightIcon },
   { id: 'CloseIcon', Icon: CloseIcon },
   { id: 'InfoIcon', Icon: InfoIcon },
   { id: 'KeyIcon', Icon: KeyIcon },
+  { id: 'KeysIcon', Icon: KeysIcon },
+  { id: 'LockIcon', Icon: LockIcon },
   { id: 'MinusIcon', Icon: MinusIcon },
+  { id: 'PinIcon', Icon: PinIcon },
   { id: 'PlusIcon', Icon: PlusIcon },
   { id: 'ProgressIcon', Icon: ProgressIcon },
   { id: 'QuoteIcon', Icon: QuoteIcon },
@@ -61,11 +73,13 @@ const icons = [
             <span class="beside">
               <Icon /> Beside text, 1.25em
             </span>
-            <button type="button" class="alone" aria-label={`${id}, icon-only`}>
-              <Icon />
-            </button>
+            {id !== 'LockIcon' && (
+              <button type="button" class="alone" aria-label={`${id}, icon-only`}>
+                <Icon />
+              </button>
+            )}
             <Icon label={`${id}, labelled`} />
-            <span class="note">unlabelled beside text, in an icon-only control (1.5rem), labelled</span>
+            <span class="note">{id === 'LockIcon' ? 'unlabelled beside text, labelled; a lock never goes on a control' : 'unlabelled beside text, in an icon-only control (1.5rem), labelled'}</span>
           </div>
         </Example>
       ))

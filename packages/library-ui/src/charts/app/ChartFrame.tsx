@@ -63,6 +63,7 @@ export function ChartFrame({
   tableLabel = 'Show the data as a table',
   hint = 'Arrow keys move between marks',
   initialWidth = 640,
+  minPlotWidth = 0,
   className,
   children,
 }: {
@@ -75,6 +76,8 @@ export function ChartFrame({
   tableLabel?: string
   hint?: string
   initialWidth?: number
+  /** The least the plot measures, in px: a narrower box scrolls its container. */
+  minPlotWidth?: number
   className?: string
   children: (plot: Plot) => ReactNode
 }) {
@@ -141,8 +144,10 @@ export function ChartFrame({
   }, [current, width, height])
 
   const at = { ...MARGIN, ...margin }
+  const least = at.left + at.right + minPlotWidth
+  const drawn = Math.max(width, least)
   const plot = {
-    width: Math.max(0, width - at.left - at.right),
+    width: Math.max(0, drawn - at.left - at.right),
     height: height - at.top - at.bottom,
   }
   const frame: Marks = {
@@ -164,13 +169,21 @@ export function ChartFrame({
     },
   }
 
+  // The stagger's count is set from script, the only time marks arrive, so
+  // the server's markup holds no style attribute.
+  useLayoutEffect(() => {
+    figure?.style.setProperty(
+      '--mc-chart-count',
+      String(Math.max(1, marks.length)),
+    )
+  }, [figure, marks.length])
+
   return (
     <figure
       ref={setFigure}
       className={cn('mc-chart-frame', className)}
       data-arrival={arrival}
       data-settled={settled ? '' : undefined}
-      style={{ '--mc-chart-count': Math.max(1, marks.length) } as CSSProperties}
     >
       {legend}
       <div className="mc-chart-plot">
@@ -178,9 +191,10 @@ export function ChartFrame({
           role="group"
           aria-label={label}
           aria-describedby={hintId}
-          width={width}
+          width={drawn}
           height={height}
-          viewBox={`0 0 ${width} ${height}`}
+          viewBox={`0 0 ${drawn} ${height}`}
+          data-scrolls={minPlotWidth > 0 ? '' : undefined}
           data-active={current === undefined ? undefined : ''}
           onPointerLeave={(event) => {
             if (!event.currentTarget.contains(document.activeElement))

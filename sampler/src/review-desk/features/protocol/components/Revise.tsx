@@ -82,6 +82,7 @@ export default function Revise({ current }: { current: Edition }) {
         criteria,
         fields: revision.fields,
       })
+      // eslint-disable-next-line no-restricted-syntax -- the mutation's error state shows below
     } catch {
       return
     }
@@ -140,7 +141,7 @@ export default function Revise({ current }: { current: Edition }) {
           )}
         />
         <div className="review-desk-revise-send">
-          <Button type="submit" signs>
+          <Button type="submit" badges={['user-signature']}>
             Publish version {current.version + 1}
           </Button>
           <StatusLine state={status[0]}>{status[1]}</StatusLine>

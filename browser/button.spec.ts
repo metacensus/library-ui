@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { RefObject } from 'react'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import type { ButtonBadge } from '@metacensus/library-ui'
 
 /** Compile-only: `ref` is typed for the element Button renders. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -12,9 +13,16 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.Button({ href: '/x', ref: anchorRef, children: 'Open' })
   // @ts-expect-error a div's ref on a button
   ui.Button({ ref: divRef, children: 'Save' })
-  ui.Button({ signs: true, signsLabel: 'Signs it', children: 'Record' })
-  // @ts-expect-error a link never signs
-  ui.Button({ href: '/x', signs: true, children: 'Open' })
+  ui.Button({
+    badges: ['user-signature', 'hash-chain'],
+    badgesLabel: 'Signs it',
+    badgesHref: '/marks',
+    children: 'Record',
+  })
+  // @ts-expect-error a link has no badges
+  ui.Button({ href: '/x', badges: ['user-signature'], children: 'Open' })
+  // @ts-expect-error a badge is one of three kinds
+  ui.Button({ badges: ['padlock'], children: 'Record' })
 }
 
 /** Each variant on the page ground, and `danger`, its intent on a primary. */
@@ -270,7 +278,7 @@ test('a compact button is at least 24px in every variant, rings like the default
   }
 })
 
-test('a large button is 64px tall at the large text size, about 1.5× the default, as a button, a link and a signing button', async ({
+test('a large button is 64px tall at the large text size, about 1.5× the default, as a button, a link and a button with badges', async ({
   page,
 }) => {
   await page.evaluate(() => {
@@ -282,7 +290,7 @@ test('a large button is 64px tall at the large text size, about 1.5× the defaul
         h(ui.Button, null, 'Default'),
         h(ui.Button, { size: 'large' }, 'Join us'),
         h(ui.Button, { size: 'large', href: '#join' }, 'Join link'),
-        h(ui.Button, { size: 'large', signs: true }, 'Publish'),
+        h(ui.Button, { size: 'large', badges: ['user-signature'] }, 'Publish'),
       ),
     )
   })
@@ -293,7 +301,6 @@ test('a large button is 64px tall at the large text size, about 1.5× the defaul
         height: el.getBoundingClientRect().height,
         font: s.fontSize,
         padding: [s.paddingBlockStart, s.paddingInlineStart],
-        end: s.paddingInlineEnd,
       }
     })
   const base = await box('Default')
@@ -306,13 +313,13 @@ test('a large button is 64px tall at the large text size, about 1.5× the defaul
     expect(large.height, name).toBe(64)
     expect(large.height / base.height, name).toBeCloseTo(1.5, 0)
     expect(large.font, name).toBe('20px')
-    expect(large.padding, name).toEqual(['16px', '32px'])
+    // Badges add room above the words of their own.
+    if (name !== 'Publish')
+      expect(large.padding, name).toEqual(['16px', '32px'])
   }
-  // The key keeps room after the words, past the large padding.
-  expect((await box('Publish')).end).toBe('36px')
 })
 
-test('a signing button keeps its words as its name, is described as signing after its own description, and hides its key', async ({
+test('a button with badges keeps its words as its name, is described by what the press makes after its own description, and hides its marks', async ({
   page,
 }) => {
   await page.evaluate(() => {
@@ -321,13 +328,24 @@ test('a signing button keeps its words as its name, is described as signing afte
       h(
         'main',
         null,
-        h('h1', null, 'Signs'),
+        h('h1', null, 'Badges'),
         h('p', { id: 'hint' }, 'Saves the value.'),
-        h(ui.Button, { signs: true }, 'Record value'),
+        h(ui.Button, { badges: ['user-signature'] }, 'Record value'),
         h(
           ui.Button,
-          { signs: true, signsLabel: 'Signs it', 'aria-describedby': 'hint' },
+          {
+            badges: ['user-signature', 'org-signature', 'hash-chain'],
+            'aria-describedby': 'hint',
+          },
           'Publish',
+        ),
+        h(
+          ui.Button,
+          {
+            badges: ['user-signature', 'user-signature'],
+            badgesLabel: 'Twice',
+          },
+          'Create topic',
         ),
       ),
     )
@@ -337,82 +355,183 @@ test('a signing button keeps its words as its name, is described as signing afte
   await expect(record).toHaveAccessibleDescription('Signs with your passkey')
   await expect(
     page.getByRole('button', { name: 'Publish' }),
-  ).toHaveAccessibleDescription('Saves the value. Signs it')
-  await expect(record.locator('.mc-button-key')).toHaveAttribute(
+  ).toHaveAccessibleDescription(
+    'Saves the value. Signs with your passkey. An organization signs it. Recorded in the hash chain',
+  )
+  await expect(
+    page.getByRole('button', { name: 'Create topic' }),
+  ).toHaveAccessibleDescription('Twice')
+  await expect(page.locator('.mc-badge-strip').first()).toHaveAttribute(
     'aria-hidden',
     'true',
   )
   expect(await record.ariaSnapshot()).toBe('- button "Record value"')
+  // No control sits in a control, and the panel without a link adds no stop.
+  expect(
+    await page
+      .locator('button')
+      .evaluateAll(
+        (all) =>
+          all.filter((el) => el.querySelector('a, button, [tabindex]')).length,
+      ),
+  ).toBe(0)
+  expect(await page.locator('.mc-badge-link').count()).toBe(0)
 })
 
 for (const dir of ['ltr', 'rtl'] as const)
-  test(`in ${dir} the key sits inside the top-end corner, clear of the words, in every variant and size`, async ({
+  test(`in ${dir} the badges stand on the button's top edge clear of its label, the last at its end corner, overlapping toward its start, none past its end edge, and the label stays centred, in every variant and size`, async ({
     page,
   }) => {
     const variants = [...actions, 'inverse'] as const
+    const sizes = ['default', 'compact'] as const
+    const kinds: ButtonBadge[][] = [
+      ['user-signature'],
+      ['user-signature', 'org-signature'],
+      ['user-signature', 'org-signature', 'hash-chain'],
+    ]
     await page.evaluate(
-      ({ variants, dir }) => {
+      ({ variants, sizes, kinds, dir }) => {
         document.documentElement.dir = dir
         const { ui, h, mount } = window.harness
         return mount(
           h(
             'main',
-            null,
+            { style: { padding: '2rem' } },
             ...variants.flatMap((variant) =>
-              (['default', 'compact'] as const).map((size) =>
-                h(
-                  ui.Button,
-                  {
-                    ...(variant === 'danger' ? { danger: true } : { variant }),
-                    size,
-                    signs: true,
-                    key: `${variant}-${size}`,
-                  },
-                  `${variant} ${size}`,
+              sizes.flatMap((size) =>
+                kinds.map((badges, i) =>
+                  h(
+                    'div',
+                    {
+                      key: `${variant}-${size}-${i}`,
+                      style: { margin: '1rem' },
+                    },
+                    h(
+                      ui.Button,
+                      {
+                        ...(variant === 'danger'
+                          ? { danger: true }
+                          : { variant }),
+                        size,
+                        badges,
+                        id: `b-${variant}-${size}-${i}`,
+                      },
+                      `${variant} ${size}`,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         )
       },
-      { variants, dir },
+      { variants, sizes, kinds, dir },
     )
     for (const variant of variants)
-      for (const size of ['default', 'compact'] as const) {
-        const name = `${variant} ${size}`
-        const at = await page
-          .getByRole('button', { name, exact: true })
-          .evaluate((el, dir) => {
-            const box = el.getBoundingClientRect()
-            const key = el.querySelector('.mc-button-key')!
-            const mark = key.getBoundingClientRect()
-            const words = document.createRange()
-            words.selectNodeContents(el.firstChild!)
-            const text = words.getBoundingClientRect()
-            const end =
-              dir === 'ltr' ? box.right - mark.right : mark.left - box.left
-            return {
-              top: mark.top - box.top,
-              end,
-              clear:
-                dir === 'ltr' ? mark.left - text.right : text.left - mark.right,
-              inside: mark.bottom <= box.bottom && mark.width > 0,
-              ink: getComputedStyle(el).color,
-              stroke: getComputedStyle(key).stroke,
-            }
-          }, dir)
-        expect(at.top, name).toBeGreaterThan(0)
-        // 4px inside the padding edge, plus a 1px border on the outlined variants.
-        expect(at.top, name).toBeLessThanOrEqual(6)
-        expect(at.end, name).toBeGreaterThan(0)
-        expect(at.end, name).toBeLessThanOrEqual(6)
-        expect(at.clear, name).toBeGreaterThanOrEqual(2)
-        expect(at.inside, name).toBe(true)
-        expect(at.stroke, name).toBe(at.ink)
-      }
+      for (const size of sizes)
+        for (const [i, badges] of kinds.entries()) {
+          const name = `${variant} ${size} ${badges.length}`
+          const at = await page
+            .locator(`#b-${variant}-${size}-${i}`)
+            .evaluate((el, dir) => {
+              const box = el.getBoundingClientRect()
+              const wrap = el.parentElement!
+              const marks = [
+                ...wrap.querySelectorAll<HTMLElement>(
+                  '.mc-badge-strip > .mc-badge',
+                ),
+              ].map((m) => m.getBoundingClientRect())
+              const ends = marks.map((m) => (dir === 'ltr' ? m.right : m.left))
+              const range = document.createRange()
+              range.selectNodeContents(el.firstChild!)
+              const text = range.getBoundingClientRect()
+              const ink = getComputedStyle(el).color
+              const pen = document.createElement('canvas').getContext('2d')!
+              pen.font = getComputedStyle(el).font
+              const tall = pen.measureText('l')
+              const letters =
+                text.top +
+                tall.fontBoundingBoxAscent -
+                tall.actualBoundingBoxAscent
+              return {
+                n: marks.length,
+                clear: letters - Math.max(...marks.map((m) => m.bottom)),
+                centre: marks.map((m) => m.top + m.height / 2 - box.top),
+                end:
+                  dir === 'ltr'
+                    ? box.right - Math.max(...marks.map((m) => m.right))
+                    : Math.min(...marks.map((m) => m.left)) - box.left,
+                last: dir === 'ltr' ? ends.at(-1)! : -ends.at(-1)!,
+                most: dir === 'ltr' ? Math.max(...ends) : -Math.min(...ends),
+                overlaps: marks
+                  .slice(1)
+                  .map((m, j) =>
+                    dir === 'ltr'
+                      ? marks[j]!.right - m.left
+                      : m.right - marks[j]!.left,
+                  ),
+                width: marks[0]!.width,
+                label: text.top + text.height / 2 - (box.top + box.height / 2),
+                icon: parseFloat(
+                  getComputedStyle(
+                    wrap.querySelector('.mc-badge-strip .mc-icon')!,
+                  ).width,
+                ),
+                font: parseFloat(getComputedStyle(el).fontSize),
+                ink,
+              }
+            }, dir)
+          expect(at.n, name).toBe(badges.length)
+          const rise = size === 'compact' ? 3 : 0
+          for (const c of at.centre)
+            expect(Math.abs(c + rise), name).toBeLessThan(1.5)
+          expect(at.clear, `${name} clears its label`).toBeGreaterThan(0)
+          expect(at.end, name).toBeGreaterThanOrEqual(-0.01)
+          expect(at.end, name).toBeLessThan(1)
+          expect(at.last, name).toBe(at.most)
+          for (const o of at.overlaps) {
+            expect(o, name).toBeGreaterThan(1)
+            expect(o, name).toBeLessThan(at.width / 2)
+          }
+          expect(Math.abs(at.label), name).toBeLessThan(1.5)
+          expect(Math.abs(at.icon - at.font), name).toBeLessThan(2)
+        }
   })
 
-test('signing buttons have no accessibility violations in light and dark', async ({
+test('badges stay outside the button element, so no control nests in a control, and a press elsewhere on the button still presses', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    return mount(
+      h(
+        'main',
+        { style: { padding: '3rem' } },
+        h(
+          ui.Button,
+          {
+            badges: ['user-signature'],
+            badgesHref: '#marks',
+            onClick: () => window.calls.push(['press']),
+          },
+          'Record',
+        ),
+      ),
+    )
+  })
+  expect(
+    await page
+      .locator('button')
+      .evaluate((el) => el.querySelector('*:not([hidden])')),
+  ).toBeNull()
+  await page
+    .getByRole('button', { name: 'Record' })
+    .click({ position: { x: 20, y: 20 } })
+  expect(await page.evaluate(() => window.calls)).toEqual([['press']])
+})
+
+test('buttons with badges have no accessibility violations in light and dark', async ({
   page,
 }) => {
   await page.evaluate((actions) => {
@@ -429,13 +548,13 @@ test('signing buttons have no accessibility violations in light and dark', async
             ui.Button,
             {
               ...(variant === 'danger' ? { danger: true } : { variant }),
-              signs: true,
+              badges: ['user-signature', 'hash-chain'],
               key: variant,
             },
             variant,
           ),
         ),
-        h(ui.Button, { size: 'compact', signs: true }, 'compact'),
+        h(ui.Button, { size: 'compact', badges: ['org-signature'] }, 'compact'),
       ),
     )
   }, actions)

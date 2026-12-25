@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from 'react'
+import { MOTION_KEY, readStill, REDUCE, store } from '../still.js'
 
 /** `system` follows the OS; `light` and `dark` are the viewer's override. */
 export type Theme = 'system' | 'light' | 'dark'
 
 const THEME_KEY = 'mc-theme'
-const MOTION_KEY = 'mc-motion'
-const REDUCE = '(prefers-reduced-motion: reduce)'
 
 /** Inline this in `<head>`, before first paint: it puts the stored theme on
  *  `<html>` as the `.light` or `.dark` class that tokens.css honours, and
@@ -22,15 +21,6 @@ const listeners = new Set<() => void>()
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => void listeners.delete(listener)
-}
-
-function store(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, value)
-  } catch {
-    // Blocked storage: the choice lasts the page.
-  }
 }
 
 // The classes on `<html>` are the truth: the head script set them from storage.
@@ -56,8 +46,6 @@ export function useTheme() {
   const theme = useSyncExternalStore(subscribe, read, () => 'system' as Theme)
   return { theme, setTheme: write }
 }
-
-const readStill = () => document.documentElement.classList.contains('still')
 
 function writeStill(still: boolean) {
   const reduce = matchMedia(REDUCE).matches

@@ -24,7 +24,9 @@ const { outputFiles } = await build({
   format: 'esm',
   outdir: '/',
   write: false,
-  define: { 'process.env.NODE_ENV': '"production"' },
+  // Development React, which runs effects twice under StrictMode as a
+  // consumer's development build does; production React never does.
+  define: { 'process.env.NODE_ENV': '"development"' },
   logLevel: 'error',
 })
 const bundle = new Map(outputFiles.map((file) => [file.path, file.contents]))
@@ -44,15 +46,21 @@ const serve = (port, fileFor, bundle = new Map()) =>
     )
     if (bundle.has(path)) return res.end(bundle.get(path))
     const file = fileFor(path)
-    let size
+    let stats
     try {
-      const stats = statSync(file)
-      if (!stats.isFile()) throw new Error(`${path} is not a file`)
-      size = stats.size
-    } catch {
+      stats = statSync(file)
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        process.stderr.write(`${error.stack}\n`)
+        res.statusCode = 500
+        return res.end()
+      }
+    }
+    if (!stats?.isFile()) {
       res.statusCode = 404
       return res.end()
     }
+    const { size } = stats
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '')
     const start = range ? Number(range[1]) : 0
     const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1

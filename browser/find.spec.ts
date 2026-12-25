@@ -1,10 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { PdfMark } from '@metacensus/library-ui/pdf'
 import { landed } from './rules/motion'
+import { contrast, drawn as drawnColours } from './rules/contrast.js'
 import { annotation, corpus, quadsOff, sha256, targets } from './targets.js'
 
 // Edition 2's pages: "Second edition"; "Revised: the ﬁnal count held, as the
@@ -105,6 +107,44 @@ test("the reader's toolbar holds the find field and a polite count beside it, an
   await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
+test('the find field shows its name as a placeholder that holds 4.5:1 in light and dark and fits at 375px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await show(page, edition, { width: 375 })
+  await expect(field(page)).toHaveAttribute('placeholder', 'Find in this paper')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const { ink, opacity, fill } = await field(page).evaluate((el) => {
+      const placeholder = getComputedStyle(el, '::placeholder')
+      return {
+        ink: placeholder.color,
+        opacity: placeholder.opacity,
+        fill: getComputedStyle(el).backgroundColor,
+      }
+    })
+    expect(opacity, scheme).toBe('1')
+    expect(ink, scheme).not.toMatch(/rgba|\//)
+    const [text, ground] = await drawnColours(field(page).locator('xpath=..'), [
+      ink,
+      fill,
+    ])
+    expect(contrast(text!, ground!), scheme).toBeGreaterThanOrEqual(4.5)
+  }
+  const { text, box } = await field(page).evaluate((el: HTMLInputElement) => {
+    const probe = document.createElement('span')
+    const style = getComputedStyle(el)
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${style.font};letter-spacing:${style.letterSpacing}`
+    probe.textContent = el.placeholder
+    document.body.append(probe)
+    const text = probe.getBoundingClientRect().width
+    probe.remove()
+    const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+    return { text, box: el.clientWidth - pad }
+  })
+  expect(text).toBeLessThanOrEqual(box)
+})
+
 test('a query matches across case, accents, whitespace, a line break and a hyphen ending a line', async ({
   page,
 }) => {
@@ -121,6 +161,16 @@ test('a query matches across case, accents, whitespace, a line break and a hyphe
   await show(page, await lettered([['Le café crème', 'est NAÏF.']]))
   await find(page, 'CAFE CREME', '1 of 1')
   await find(page, 'creme est naif', '1 of 1')
+})
+
+test('a number matches only where it stands whole', async ({ page }) => {
+  await show(
+    page,
+    await lettered([['2347 0.37 37.5 37, 37 12,', '1,234 11,234 (37)']]),
+  )
+  await find(page, '37', '1 of 3')
+  await find(page, '1,234', '1 of 1')
+  await find(page, '3', 'No matches')
 })
 
 test('a PDF with no text says so', async ({ page }) => {
@@ -158,6 +208,37 @@ test('Enter and Shift+Enter step through the matches, wrapping, and the reader s
   ).toHaveCount(1)
   await expect(current).toBeInViewport()
   await expect(field(page)).toBeFocused()
+})
+
+test('Enter on the sole match scrolls back to it', async ({ page }) => {
+  await show(page, edition, { height: 320 })
+  await find(page, 'notes', '1 of 1')
+  const current = page.locator('.mc-pdf-match.mc-pdf-current')
+  await expect(current).toBeInViewport()
+  await page
+    .getByRole('region', { name: 'Document' })
+    .evaluate((box) => box.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(current).not.toBeInViewport()
+  await field(page).press('Enter')
+  await expect(count(page)).toHaveText('1 of 1')
+  await expect(current).toBeInViewport()
+})
+
+test('Enter during an IME composition does not step', async ({ page }) => {
+  await show(page, edition)
+  await find(page, 'held', '1 of 2')
+  const stepped = await field(page).evaluate((input) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    input.dispatchEvent(event)
+    return event.defaultPrevented
+  })
+  expect(stepped).toBe(false)
+  await expect(count(page)).toHaveText('1 of 2')
 })
 
 test("every match is drawn apart from the app's marks, which stay as they were, and Escape clears the field and the matches", async ({
@@ -388,8 +469,7 @@ test('at 375px the reader with its find does not scroll sideways, and axe finds 
 test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code, a passage in page fractions is marked, and axe finds nothing in light or dark", async ({
   page,
 }) => {
-  const port = Number(process.env.HARNESS_PORT ?? 5919) + 2
-  await page.goto(`http://localhost:${port}/pdf-reader/`)
+  await page.goto(`${sampler}/pdf-reader/`)
   const reader = page.locator('#reader')
   await reader.scrollIntoViewIfNeeded()
   await reader

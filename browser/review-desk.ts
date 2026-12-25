@@ -3,7 +3,9 @@ import { expect, type Page } from '@playwright/test'
 import { labelledByGuard } from './rules/labelled-by'
 import { landed } from './rules/motion'
 
-export const baseURL = `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`
+import { faded } from './rules/fade'
+
+export { sampler as baseURL } from './origins'
 
 /** Sets the fake server's switches once, before the app first asks it. */
 export const answering = (
@@ -89,16 +91,18 @@ export async function expectAccessible(page: Page) {
   const size = page.viewportSize()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
+    await faded(page)
     const { violations } = await new AxeBuilder({ page })
       .withTags(wcagTags)
       .analyze()
     expect(violations, colorScheme).toEqual([])
   }
   await page.setViewportSize({ width: 375, height: 812 })
-  expect(
-    await sideways(page),
-    'the page scrolls sideways at 375px',
-  ).toBeLessThanOrEqual(0)
+  // An open Popover takes its new place a render after the resize, so the
+  // page is read until it settles.
+  await expect
+    .poll(() => sideways(page), 'the page scrolls sideways at 375px')
+    .toBeLessThanOrEqual(0)
   await page.emulateMedia({ colorScheme: 'light' })
   if (size) await page.setViewportSize(size)
 }

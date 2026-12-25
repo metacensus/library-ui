@@ -5,7 +5,7 @@ import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { expectSaidInWords } from './rules/words'
 
 const sha = 'd'.repeat(64)
-const source = { sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }
+const source = { sha256: sha, title: 'A paper', cite: '2026 Example' }
 const anchor: PdfAnchor = {
   '@context': 'http://www.w3.org/ns/anno.jsonld',
   type: 'Annotation',
@@ -36,7 +36,7 @@ const places: { id: string; place: Place; said: string[] }[] = [
       'odds of severe toxicity',
       'in carriers',
       'Exact',
-      'Example et al. 2026',
+      '2026 Example',
       'p. 2',
     ],
   },

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { ESLint } from 'eslint'
@@ -24,6 +24,27 @@ test('every module sits in a family directory', () => {
     .filter((path) => !['index.ts', 'families.ts'].includes(path))
     .filter((path) => !['css', ...ids].includes(path.split('/')[0]))
   assert.deepEqual(outside, [])
+})
+
+test('every module built on React Aria calls usePressableStyle', () => {
+  const missing = readdirSync(src, { recursive: true })
+    .filter((path) => /\.tsx?$/.test(path))
+    .filter((path) => {
+      const source = readFileSync(join(src, path), 'utf8')
+      const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+      return (
+        /from 'react-aria(-components)?[/']/.test(source) &&
+        !(
+          /import\s*\{[^}]*\busePressableStyle\b[^}]*\}\s*from\s*'[^']*ground\/app\/pressable\.js'/.test(
+            code,
+          ) &&
+          /\busePressableStyle\(\)/.test(
+            code.replace(/^import[\s\S]*?from\s*'[^']*'/gm, ''),
+          )
+        )
+      )
+    })
+  assert.deepEqual(missing, [])
 })
 
 /** A module importing `path` statically, and dynamically. */

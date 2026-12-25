@@ -2,11 +2,12 @@ import {
   useEffect,
   useId,
   useRef,
+  useLayoutEffect,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from 'react'
 import { cn } from '../../ground/cn.js'
+import { store, stored } from '../../ground/still.js'
 
 type SplitViewProps = {
   start: ReactNode
@@ -33,20 +34,12 @@ const clamp = (percent: number) =>
   Math.min(MAX, Math.max(MIN, Math.round(percent)))
 
 function recall(key: string) {
-  try {
-    const share = Number(localStorage.getItem(key) || NaN)
-    return Number.isFinite(share) ? clamp(share * 100) : undefined
-  } catch {
-    return undefined
-  }
+  const share = Number(stored(key) || NaN)
+  return Number.isFinite(share) ? clamp(share * 100) : undefined
 }
 
 function remember(key: string, percent: number) {
-  try {
-    localStorage.setItem(key, String(percent / 100))
-  } catch {
-    // Blocked storage: the share lasts the page.
-  }
+  store(key, String(percent / 100))
 }
 
 /** Two named panes side by side, each scrolling on its own, the divider
@@ -72,6 +65,13 @@ export function SplitView({
     latest: number
   }>(undefined)
   const startId = useId()
+  /** The panes take the share through the CSSOM, which `style-src 'self'`
+   *  allows where a server-rendered `style` attribute is refused. */
+  const panes = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    panes.current?.style.setProperty('--mc-split-share', `${share}%`)
+  }, [share])
 
   useEffect(() => {
     setShare(recall(storageKey) ?? initial)
@@ -88,10 +88,7 @@ export function SplitView({
 
   return (
     <div className={cn('mc-split', className)}>
-      <div
-        className="mc-split-panes"
-        style={{ '--mc-split-share': `${share}%` } as CSSProperties}
-      >
+      <div ref={panes} className="mc-split-panes">
         <section
           id={startId}
           aria-label={startLabel}

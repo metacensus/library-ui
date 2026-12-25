@@ -131,28 +131,6 @@ test('a clearing Escape stops at the input; in an empty input it reaches the anc
   expect(await calls(page)).toEqual([[''], ['ancestor', 'Escape']])
 })
 
-test("a caller's onKeyDown that prevents Escape stops the clear", async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    const calls: unknown[][] = (window.calls = [])
-    return mount(
-      h(ui.SearchInput, {
-        label: 'Filter',
-        defaultValue: 'ab',
-        onChange: (v: string) => calls.push([v]),
-        onKeyDown: (e: { key: string; preventDefault: () => void }) =>
-          e.preventDefault(),
-      }),
-    )
-  })
-  await box(page).focus()
-  await page.keyboard.press('Escape')
-  await expect(box(page)).toHaveValue('ab')
-  expect(await calls(page)).toEqual([])
-})
-
 test('Space on the clear button clears and returns focus to the input', async ({
   page,
 }) => {

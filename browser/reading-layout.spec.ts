@@ -11,6 +11,7 @@ import {
   screen,
   settled,
 } from './review-desk'
+import { faded } from './rules/fade'
 
 type Target = { page: number; points: number[]; text: string }
 
@@ -58,9 +59,9 @@ const at = (id: string, file: typeof one, target: number): Place => ({
 // second place was anchored on, though the app says both are exact.
 const evidence: Evidence = {
   sources: [
-    source(one, 'Edition one', 'One 2026'),
-    source(hyphens, 'Hyphens', 'Hyphens 2026'),
-    source(two, 'Edition two', 'Two 2026'),
+    source(one, 'Edition one', '2026 One'),
+    source(hyphens, 'Hyphens', '2026 Hyphens'),
+    source(two, 'Edition two', '2026 Two'),
   ],
   places: [
     at('a1', one, 0),
@@ -333,6 +334,65 @@ test('closing the Dialog by Escape returns focus to the note', async ({
   await expect(note(page, 2)).toBeFocused()
 })
 
+test('the note is focus mode: a short note and a long one open at one width, over a blurred scrim', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1200 })
+  await show(page, { width: 1400 })
+  const widths: number[] = []
+  for (const n of [3, 1]) {
+    await note(page, n).click()
+    await expect(dialog(page, n)).toBeVisible()
+    widths.push((await dialog(page, n).boundingBox())!.width)
+    expect(
+      await dialog(page, n).evaluate(
+        (el) => getComputedStyle(el, '::backdrop').backdropFilter,
+      ),
+    ).toBe('blur(6px)')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page, n)).toBeHidden()
+  }
+  expect(widths[0]).toBe(widths[1])
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
+
+    test('Escape closes the note and returns focus to it; the paper opens beside the page and Escape closes only it', async ({
+      page,
+    }) => {
+      await show(page)
+      await note(page, 1).click()
+      await expect(dialog(page, 1)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page, 1)).toBeHidden()
+      await expect(note(page, 1)).toBeFocused()
+
+      await note(page, 1).click()
+      await openPaper(page, 1)
+      await expect(drawer(page)).toBeVisible()
+      await expect(dialog(page, 1)).toBeHidden()
+      await settle(page)
+      // The Drawer is not modal: a second note opens above it, and Escape
+      // closes the topmost layer only.
+      await note(page, 2).click()
+      await expect(dialog(page, 2)).toBeVisible()
+      await expect(drawer(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page, 2)).toBeHidden()
+      await expect(drawer(page)).toBeVisible()
+      await settle(page)
+      await expect(note(page, 2)).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(drawer(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(drawer(page)).toBeHidden()
+      // Focus was on note 2, so closing the Drawer leaves it there.
+      await expect(note(page, 2)).toBeFocused()
+    })
+  })
+
 test('a place not found opens the paper at its start, with nothing marked', async ({
   page,
 }) => {
@@ -416,7 +476,9 @@ for (const scheme of ['light', 'dark'] as const)
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
-    const axe = async () =>
+    const axe = async () => {
+      // Axe reads colours through opacity: let every finite animation end.
+      await faded(page)
       expect(
         (
           await new AxeBuilder({ page })
@@ -425,6 +487,7 @@ for (const scheme of ['light', 'dark'] as const)
             .analyze()
         ).violations,
       ).toEqual([])
+    }
     await show(page)
     await axe()
     await note(page, 1).click()
@@ -447,7 +510,7 @@ test.describe('in Review desk', () => {
     await page.getByRole('button', { name: 'Note 1', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Note 1' })
     await expect(dialog).toContainText(
-      /Example et al\. 2026 enrolled 1,284 or 1,248 participants/,
+      /2026 Example enrolled 1,284 or 1,248 participants/,
     )
     await expect(
       dialog.getByRole('button', { name: 'Open the paper here' }).first(),

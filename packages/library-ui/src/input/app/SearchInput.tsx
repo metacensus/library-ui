@@ -11,6 +11,7 @@ import { Swap } from '../../motion/Swap.js'
 import { Field, Input, Label } from '../form.js'
 import { IconButton } from './IconButton.js'
 import { SearchIcon } from './SearchIcon.js'
+import { useOverlay } from '../../ground/app/overlay.js'
 
 type Naming =
   | { label: ReactNode; 'aria-label'?: undefined }
@@ -41,7 +42,8 @@ export function SearchInput({
   clearLabel = 'Clear search',
   pending = false,
   className,
-  onKeyDown,
+  onFocus,
+  onBlur,
   ...props
 }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
@@ -58,6 +60,10 @@ export function SearchInput({
     set('')
     input.current!.focus()
   }
+  // Escape clears while the input holds focus and text, and in an empty one
+  // passes on.
+  const [focused, setFocused] = useState(false)
+  useOverlay('field', focused && clearable, { close: clear })
 
   return (
     <Field className={cn('mc-search', className)}>
@@ -86,18 +92,13 @@ export function SearchInput({
           className="mc-search-input"
           value={current}
           onChange={(e) => set(e.target.value)}
-          onKeyDown={(e) => {
-            onKeyDown?.(e)
-            // An Escape that ends an IME composition clears nothing; Safari
-            // marks its keydown after compositionend only by keyCode 229.
-            if (e.nativeEvent.isComposing || e.keyCode === 229) return
-            // Escape that clears goes no further, so a Dialog or other
-            // ancestor stays as it is; in an empty input it passes on.
-            if (e.key === 'Escape' && clearable && !e.defaultPrevented) {
-              e.preventDefault()
-              e.stopPropagation()
-              clear()
-            }
+          onFocus={(e) => {
+            setFocused(true)
+            onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            onBlur?.(e)
           }}
         />
         {clearable && (

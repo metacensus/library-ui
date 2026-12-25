@@ -18,7 +18,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** What each of the topic's papers has read, field by field, and each
  *  reader's value; undefined for no such topic. */
-export function readsOf(db: Db, topic: Topic['id']): ReadNode[] | undefined {
+function readsOf(db: Db, topic: Topic['id']): ReadNode[] | undefined {
   if (!db.topics.some((t) => t.id === topic)) return undefined
   const fields = Object.keys(FIELDS) as Field[]
   return db.papers

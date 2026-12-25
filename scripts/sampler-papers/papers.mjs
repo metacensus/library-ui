@@ -517,6 +517,39 @@ function barChart(layout, { page, x, y, w, h }, rnd, vocab) {
   }
 }
 
+/** A short note whose words carry accents and whose lines end in hyphens. */
+async function accented() {
+  const { doc, fonts, measure } = await start({
+    title: 'A note with accents and hyphenated lines',
+    author: AUTHOR,
+  })
+  const layout = new Layout(measure)
+  const first = layout.addPage(...LETTER)
+  layout.text(first, 'helvB', 16, 72, 90, 'Brâul zoé, a note')
+  const prose = { font: 'times', size: 11, leading: 14, justify: false }
+  const lines = [
+    'Ki no brâul zoé shanet, la mo dar cheng-',
+    'oumpour fa pim sim kasba trot. Plaët ke fa',
+    'naïf kler, ga kal sou high-',
+    'lighted bra. Dû mer zouve ba shaem.',
+  ]
+  lines.forEach((line, i) =>
+    layout.setLine(
+      first,
+      'note',
+      line.split(' '),
+      prose.font,
+      prose.size,
+      72,
+      130 + i * prose.leading,
+      468,
+      false,
+    ),
+  )
+  for (const page of layout.pages) drawPage(doc, fonts, page)
+  return { layout, doc }
+}
+
 const OCR_SLIPS = [
   ['l', '1'],
   ['o', '0'],
@@ -615,6 +648,7 @@ const PAPERS = [
       ['chart', 'region', 'fig1'],
     ],
   },
+  { id: 'accented', make: accented, marks: [] },
 ]
 
 /** The pages of a scanned article: ink, copied; and its OCR layer. */

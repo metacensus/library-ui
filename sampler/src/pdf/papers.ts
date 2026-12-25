@@ -652,4 +652,13 @@ export const papers: Paper[] = [
       },
     ],
   },
+  {
+    id: 'accented',
+    title: 'A note with accents and hyphens',
+    form: 'Accented words, and two words split by a hyphen at the end of a line: find reads past both.',
+    file: 'accented.pdf',
+    sha256: '5adf6634d69a5ff187b2185b93ac3dd6540b204989b445f2aa2b453fdbeb3a30',
+    pages: [{ view: [0, 0, 612, 792], rotate: 0 }],
+    marks: [],
+  },
 ]
