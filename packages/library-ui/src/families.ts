@@ -156,6 +156,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
 
   Card: 'containers',
   Chip: 'containers',
+  Markdown: 'containers',
   Prose: 'containers',
   ConfirmDialog: 'containers',
   Dialog: 'containers',
