@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
+import { labelledByGuard } from './rules/labelled-by'
 import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
@@ -509,19 +510,7 @@ const schemes = async (
   }
 }
 const axe = async (page: Page, scheme: string, skip: string[] = []) => {
-  // Firefox 159 crashes the tab when Playwright and the page both read an
-  // element's ariaLabelledByElements, as the open Filters panel's dialog has
-  // (Mozilla bug 2090055), so axe reads the attributes instead, as
-  // review-desk.ts's expectAccessible does.
-  if (page.context().browser()?.browserType().name() === 'firefox')
-    await page.evaluate(() => {
-      for (const prop of Object.getOwnPropertyNames(Element.prototype))
-        if (/^aria\w+Elements?$/.test(prop))
-          Object.defineProperty(Element.prototype, prop, {
-            configurable: true,
-            get: () => null,
-          })
-    })
+  await labelledByGuard(page)
   expect(
     (await new AxeBuilder({ page }).disableRules(skip).analyze()).violations,
     scheme,

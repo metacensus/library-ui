@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
+import { labelledByGuard } from './rules/labelled-by'
 import { landed } from './rules/motion'
 
 export const baseURL = `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`
@@ -82,19 +83,7 @@ export const sideways = (page: Page) =>
 /** No axe violation in light and dark, and no sideways scroll at 375px; it
  *  leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
-  // Firefox 159 (Playwright 1.65) crashes the tab when Playwright and the page
-  // both read an element's ariaLabelledByElements (Mozilla bug 2090055), so axe
-  // reads the attributes instead. Remove when Playwright ships Firefox r1575
-  // or later (1.66).
-  if (page.context().browser()?.browserType().name() === 'firefox')
-    await page.evaluate(() => {
-      for (const prop of Object.getOwnPropertyNames(Element.prototype))
-        if (/^aria\w+Elements?$/.test(prop))
-          Object.defineProperty(Element.prototype, prop, {
-            configurable: true,
-            get: () => null,
-          })
-    })
+  await labelledByGuard(page)
   // A panel just opened is read once it has grown in.
   await landed(page)
   const size = page.viewportSize()

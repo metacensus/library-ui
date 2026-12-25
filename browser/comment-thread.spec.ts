@@ -8,6 +8,7 @@ import {
   type ThreadComment,
 } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
+import { labelledByGuard } from './rules/labelled-by'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 /** Compile-only: a tool neither comments nor resolves. */
@@ -143,6 +144,7 @@ const chip = (page: Page) => page.locator('.mc-status-chip').first()
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await labelledByGuard(page)
 })
 
 test('open, it says Open and has a labelled reply box; with no callbacks it has no form and no button', async ({

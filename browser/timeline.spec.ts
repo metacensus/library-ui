@@ -8,6 +8,7 @@ import {
   type TimelineEvent,
 } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
+import { labelledByGuard } from './rules/labelled-by'
 import { expectFadeOnly, expectInstant, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
@@ -89,6 +90,7 @@ const rows = (page: Page) => list(page).locator('.mc-history-row')
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await labelledByGuard(page)
 })
 
 test("each event says its actor, act, detail and time in words, a tool's alone says tool", async ({
