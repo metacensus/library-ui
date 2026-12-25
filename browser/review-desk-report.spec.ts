@@ -176,7 +176,8 @@ test.describe('the report', () => {
       page.locator('.mc-stepper[data-complete]'),
       'the last step fills',
     ).toBeVisible()
-    await settled(page)
+    // Not `settled`: a Dialog closed on its done keeps `aria-busy` until it
+    // opens again, and the confirm stays mounted for its exit.
     await expectAccessible(page)
     await done.getByRole('link', { name: 'Back to your work' }).click()
     await expect(screen(page, 'work')).toBeVisible()
@@ -223,21 +224,33 @@ test.describe('the report', () => {
     await expect(page.getByRole('link', { name: 'RIS' })).toBeVisible()
   })
 
-  test('holds one primary button and one header action, Audit the claims', async ({
+  test('holds one primary button and one header action, Audit the claims, held, ready and published', async ({
     page,
   }) => {
-    for (const topic of [held, signedOff, published]) {
+    const primaries = () =>
+      screen(page, 'report').locator('.mc-button-primary:visible').count()
+    const header = () =>
+      expect(page.locator('.mc-page-header').getByRole('link')).toHaveText([
+        'Topics',
+        /\S/,
+        'Audit the claims',
+      ])
+    for (const topic of [held, published]) {
       await page.goto(`/app/#/topics/${topic}/report`)
       await expect(screen(page, 'report')).toBeVisible()
-      await expect(
-        page.locator('.mc-page-header').getByRole('link'),
-      ).toHaveText(['Topics', /\S/, 'Audit the claims'])
-      expect(
-        await screen(page, 'report')
-          .locator('.mc-button-primary:visible')
-          .count(),
-      ).toBeLessThanOrEqual(1)
+      await header()
+      expect(await primaries()).toBeLessThanOrEqual(1)
     }
+    await settle(page)
+    await header()
+    expect(await primaries(), 'ready: the bar’s Publish alone').toBe(1)
+    await bar(page).getByRole('button', { name: 'Publish the report' }).click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Publish the report' })
+      .click()
+    await expect(completion(page)).toBeFocused()
+    expect(await primaries(), 'published: Back to your work alone').toBe(1)
   })
 
   test('a topic not yet signed off says it is not ready', async ({ page }) => {

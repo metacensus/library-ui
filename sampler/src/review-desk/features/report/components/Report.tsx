@@ -97,7 +97,7 @@ function Published({
       '.mc-cite button[aria-expanded]',
     )
     opener?.scrollIntoView({ block: 'nearest' })
-    opener?.click()
+    if (opener?.getAttribute('aria-expanded') !== 'true') opener?.click()
   }
   return (
     <section
@@ -150,9 +150,12 @@ function Ready({
           <StatusLine
             state={publishing.isPending ? 'busy' : 'failed'}
             fix={
-              <Button variant="text" onClick={onRetry}>
-                Try again
-              </Button>
+              // A refusal is mended where it names, not by trying again.
+              !(publishing.error instanceof Held) && (
+                <Button variant="text" onClick={onRetry}>
+                  Try again
+                </Button>
+              )
             }
           >
             {publishing.isPending
@@ -181,6 +184,8 @@ export default function Report() {
     publish(db, id, { by: db.me, at: new Date().toISOString() }),
   )
   const [asking, setAsking] = useState(false)
+  // Each ask a fresh dialog, kept mounted so its exit plays.
+  const [asks, setAsks] = useState(0)
   // Published since the screen opened, the end shows as its moment; from
   // before, as a notice.
   const [opened] = useState(() => new Date().toISOString())
@@ -194,11 +199,13 @@ export default function Report() {
   if (!data) return <Missing />
   const { topic, stage, evidence, votes, protocol, findings, published } = data
   const ready = !published && !data.open.length && stage === 'signed-off'
+  // A failure closes the dialog before it settles, so the dialog never says
+  // it published; the bar says the failure and retries it.
   const take = () =>
-    publishing
-      .mutateAsync()
-      // eslint-disable-next-line no-restricted-syntax -- the mutation holds the failure, which the bar says and retries
-      .catch(() => setAsking(false))
+    publishing.mutateAsync().catch((error: unknown) => {
+      setAsking(false)
+      throw error
+    })
   const citation: Citation = {
     title: `${topic.title}: the report`,
     authors: data.authors.map(surname),
@@ -310,14 +317,17 @@ export default function Report() {
       {ready && (
         <Ready
           publishing={publishing}
-          onPublish={() => setAsking(true)}
-          onRetry={() => void take()}
+          onPublish={() => {
+            setAsks((n) => n + 1)
+            setAsking(true)
+          }}
+          onRetry={() => publishing.mutate()}
         />
       )}
-      {asking && (
-        // Mounted for each ask, so a closed one holds no state.
+      {asks > 0 && (
         <ConfirmDialog
-          open
+          key={asks}
+          open={asking}
           title={`Publish “${topic.title}”?`}
           confirmLabel="Publish the report"
           pendingLabel="Publishing"
