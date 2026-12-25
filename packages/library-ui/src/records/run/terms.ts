@@ -59,6 +59,8 @@ export type RunTerms = {
   mode(field: RunField): string
   reviewKind(kind: string): string
   retiredReason(reason: string): string
+  /** A conflict's tier, read as the run spells it. */
+  tier(tier: string): string
 }
 
 const UNKNOWN_TERM = 'Unknown term'
@@ -168,12 +170,12 @@ export function runTerms(input: {
   const bound = (b?: { asPrinted: string; value: string }): string =>
     b ? b.asPrinted || b.value : ''
 
-  const missing = (reason: string): string => {
-    const spaced = reason.replaceAll('_', ' ').trim()
-    return spaced === ''
-      ? NOT_GIVEN
-      : spaced.charAt(0).toUpperCase() + spaced.slice(1)
+  const spaced = (word: string): string => {
+    const plain = word.replaceAll('_', ' ').trim()
+    return plain.charAt(0).toUpperCase() + plain.slice(1)
   }
+
+  const missing = (reason: string): string => spaced(reason) || NOT_GIVEN
 
   const value: RunTerms['value'] = (v, options) => {
     switch (v.kind) {
@@ -191,10 +193,10 @@ export function runTerms(input: {
         if (q.asPrinted !== '') return q.asPrinted
         const lo = bound(q.lower)
         const hi = bound(q.upper)
-        if (lo && hi) return `${lo}–${hi}`
-        if (lo) return `≥ ${lo}`
-        if (hi) return `≤ ${hi}`
-        return q.value
+        const read =
+          lo && hi ? `${lo}–${hi}` : lo ? `≥ ${lo}` : hi ? `≤ ${hi}` : q.value
+        const scale = q.scale.replaceAll('_', ' ').trim()
+        return read !== '' && scale !== '' ? `${read} (${scale})` : read
       }
       case 'Missing':
         return missing(v.missing)
@@ -214,6 +216,7 @@ export function runTerms(input: {
           : fixed('mode', field.mode),
     reviewKind: (kind) => fixed('reviewKind', kind),
     retiredReason: (reason) => fixed('retiredReason', reason),
+    tier: spaced,
   }
 }
 
