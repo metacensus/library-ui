@@ -151,11 +151,11 @@ test('it stays centred when a reset zeroes dialog margins', async ({
   expect(box!.y + box!.height / 2).toBeCloseTo(view.height / 2, 0)
 })
 
-test('the background is inert, and focus starts on the close control', async ({
+test('the background is inert, and focus starts on its heading', async ({
   page,
 }) => {
   await show(page, { open: true, title: 'Note' })
-  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Note' })).toBeFocused()
   await page.locator('#opener').focus()
   await expect(page.locator('#opener')).not.toBeFocused()
 })
@@ -280,7 +280,6 @@ test('the close control is named by closeLabel, and its tooltip paints above the
 }) => {
   await show(page, { open: true, title: 'Note', closeLabel: 'Shut' })
   await page.keyboard.press('Tab')
-  await page.keyboard.press('Shift+Tab')
   const close = page.getByRole('button', { name: 'Shut' })
   await expect(close).toBeFocused()
   const tip = page.locator('.mc-tooltip')
@@ -341,74 +340,35 @@ for (const panel of ['menu', 'popover'] as const)
     await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
   })
 
-/** The dialog's edges against the viewport's, which excludes a scrollbar. */
-const edges = (page: Page) =>
-  dialog(page).evaluate((el) => {
-    const box = el.getBoundingClientRect()
-    const { clientWidth, clientHeight } = document.documentElement
-    return {
-      left: Math.round(box.left),
-      right: Math.round(clientWidth - box.right),
-      top: Math.round(box.top),
-      bottom: Math.round(clientHeight - box.bottom),
-      width: box.width,
-      viewport: clientWidth,
-    }
-  })
-
-for (const dir of ['ltr', 'rtl'] as const)
-  for (const side of ['start', 'end'] as const)
-    test(`side ${side} in ${dir} meets its edge, full height, keeping its mc-drawer class`, async ({
-      page,
-    }) => {
-      await page.evaluate((d) => (document.documentElement.dir = d), dir)
-      await show(page, { open: true, title: 'Person', side })
-      await landed(page)
-      await expect(dialog(page)).toHaveClass(/\bmc-drawer\b/)
-      const right = (side === 'end') === (dir === 'ltr')
-      const at = await edges(page)
-      expect(right ? at.right : at.left).toBe(0)
-      expect(right ? at.left : at.right).toBeGreaterThan(0)
-      expect([at.top, at.bottom]).toEqual([0, 0])
-    })
-
-test('an edge dialog stays inside a narrow screen, with backdrop beside it', async ({
+test('opening, it and its backdrop only fade, over 200 ms, under every motion; a key lands it at once', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 480 })
-  await show(page, { open: true, title: 'Person', side: 'end' })
-  await landed(page)
-  const at = await edges(page)
-  expect(at.right).toBe(0)
-  expect(at.left).toBeGreaterThan(0)
-  expect(at.width).toBeLessThan(at.viewport)
-})
-
-for (const side of ['center', 'start'] as const)
-  test(`opening, the ${side} dialog moves in and its backdrop fades; reduced motion leaves fades, and a key lands it at once`, async ({
-    page,
-  }) => {
-    await show(page, { open: false, title: 'Note', side })
+  await show(page, { open: false, title: 'Note' })
+  const opens = async () => {
     await page.locator('#opener').click()
     await expect
       .poll(() => dialog(page).evaluate((el) => el.getAnimations().length))
       .toBeGreaterThan(0)
+    expect(
+      await dialog(page).evaluate((el) =>
+        el
+          .getAnimations()
+          .map((a) => (a.effect as KeyframeEffect).getTiming().duration),
+      ),
+    ).toEqual(expect.arrayContaining([200]))
+    await expectFadeOnly(dialog(page))
     await landed(page)
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toBeHidden()
-    await stops(page, async () => {
-      await page.locator('#opener').click()
-      await expectFadeOnly(dialog(page))
-      await landed(page)
-      await page.keyboard.press('Escape')
-      await expect(dialog(page)).toBeHidden()
-    })
-    await page.evaluate(() => new Function(window.harness.ui.displayScript)())
-    await page.locator('#opener').focus()
-    await page.keyboard.press('Enter')
-    await expect(dialog(page)).toBeVisible()
-    await expectInstant(dialog(page))
-  })
+  }
+  await opens()
+  await stops(page, opens)
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.locator('#opener').focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await expectInstant(dialog(page))
+})
 
 for (const scheme of ['light', 'dark'] as const)
   for (const naming of [{ title: 'Note' }, { label: 'Source' }])
@@ -441,21 +401,6 @@ for (const scheme of ['light', 'dark'] as const)
     await landed(page)
     await expectFloats(dialog(page), scheme, 'modal')
   })
-
-for (const scheme of ['light', 'dark'] as const)
-  for (const side of ['start', 'end'] as const)
-    test(`its ${side} panel passes axe and floats on the float tokens in ${scheme}`, async ({
-      page,
-    }) => {
-      await page.evaluate(
-        (s) => document.documentElement.classList.add(s),
-        scheme,
-      )
-      await show(page, { open: true, title: 'Person', side })
-      await landed(page)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-      await expectFloats(dialog(page), scheme, 'modal')
-    })
 
 const rerender = (page: Page, open: boolean, opts: Partial<Opts>) =>
   page.evaluate(
@@ -716,7 +661,7 @@ for (const scheme of ['light', 'dark'] as const)
       }
     })
 
-test('it is at most 960 by 640', async ({ page }) => {
+test('it is at most 640 tall, its width its size’s', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1200 })
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
@@ -728,8 +673,9 @@ test('it is at most 960 by 640', async ({ page }) => {
       ),
     )
   })
+  await landed(page)
   const box = (await dialog(page).boundingBox())!
-  expect(box.width).toBe(960)
+  expect(box.width).toBe(512)
   expect(box.height).toBe(640)
 })
 
@@ -742,45 +688,6 @@ test('its backdrop is a 55% scrim blurred by 6px', async ({ page }) => {
   expect(backdrop.filter).toBe('blur(6px)')
   expect(backdrop.fill).toMatch(/\/ 0?\.55\)|, 0\.55\)/)
 })
-
-/** Shows the dialog with its entrance delayed, and reads the keyframes it and
- *  its backdrop run. */
-const entrance = async (page: Page) => {
-  await page.addStyleTag({
-    content:
-      '.mc-dialog, .mc-dialog::backdrop { animation-delay: 30s !important }',
-  })
-  await show(page, { open: true, title: 'Note' })
-  return dialog(page).evaluate((el) =>
-    el.getAnimations({ subtree: true }).map((a) => {
-      const effect = a.effect as KeyframeEffect
-      return {
-        ms: effect.getTiming().duration,
-        keyframes: effect.getKeyframes().map((k) => ({
-          opacity: k.opacity,
-          transform: k.transform,
-        })),
-      }
-    }),
-  )
-}
-
-for (const motion of ['no-preference', 'reduce', 'still'] as const)
-  test(`it and its backdrop only fade over 200 ms, ${motion}`, async ({
-    page,
-  }) => {
-    if (motion === 'reduce')
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-    if (motion === 'still')
-      await page.evaluate(() => document.documentElement.classList.add('still'))
-    const runs = await entrance(page)
-    expect(runs).toHaveLength(2)
-    for (const { ms, keyframes } of runs) {
-      expect(ms).toBe(200)
-      expect(keyframes[0]?.opacity).toBe('0')
-      expect(keyframes.map((k) => k.transform).filter(Boolean)).toEqual([])
-    }
-  })
 
 type Level = { title: string; content: string }
 

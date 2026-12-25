@@ -255,6 +255,29 @@ function Panel({
   )
 }
 
+/** Where focus lands as a dialog opens or a level swaps its content: its
+ *  heading, focusable until it is left; with no heading, the first control of
+ *  the body shown; with neither, the dialog itself. Never the header's X,
+ *  whose tooltip would then be the overlay a first Escape closes. */
+const settleFocus = (
+  dialog: HTMLElement,
+  heading: HTMLHeadingElement | null,
+) => {
+  const target =
+    heading ??
+    dialog.querySelector<HTMLElement>(
+      '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
+    ) ??
+    dialog
+  if (!target.hasAttribute('tabindex')) {
+    target.tabIndex = -1
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), {
+      once: true,
+    })
+  }
+  target.focus({ preventScroll: true })
+}
+
 /** The close X at the header's end. */
 const closeX = (label: string, held: boolean, close: () => void) => (
   <IconButton
@@ -423,29 +446,16 @@ function NativeModal({
   })
   const visible = open && !waiting
 
-  // A level swaps the content under focus, so focus moves to its heading,
-  // focusable only until it is left, or, with no heading, to the first
-  // focusable of the content shown. Stepping back from a focus mode opened
-  // inside returns focus to what opened it, while that is shown.
+  // A level swaps the content under focus, so focus settles in it again.
+  // Stepping back from a focus mode opened inside returns focus to what opened
+  // it, while that is shown.
   useEffect(() => {
     const dialog = ref.current!
     const left = departed.current?.opener
     departed.current = null
     if (shown.current !== depth && dialog.open) {
-      const el = heading.current
       const returned = depth < shown.current && left && returnFocus(left)
-      if (!returned && el) {
-        el.tabIndex = -1
-        el.focus({ preventScroll: true })
-        el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
-          once: true,
-        })
-      } else if (!returned)
-        dialog
-          .querySelector<HTMLElement>(
-            '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
-          )
-          ?.focus({ preventScroll: true })
+      if (!returned) settleFocus(dialog, heading.current)
     }
     shown.current = depth
   }, [depth])
@@ -458,6 +468,7 @@ function NativeModal({
       // Shown after the dialog, so it sits above it in the top layer.
       layer.current!.showPopover()
       showing.current = true
+      settleFocus(dialog, heading.current)
     } else if (!visible && dialog.open) {
       dialog.close()
       popJoined()
@@ -645,9 +656,9 @@ const unchanging = () => () => {}
  *  height, rendered into the end of `<body>` once hydrated, so a size
  *  container or a stacking context around it does not place it, and hiding
  *  the corner controls it covers. The page behind stays interactive and
- *  readable. It renders nothing closed. Focus moves to the close control on
- *  open, and returns to what held it when it closes, or to the trigger of the
- *  overlay that did where that has left the page. */
+ *  readable. It renders nothing closed. Focus moves into it on open, as into
+ *  every dialog, and returns to what held it when it closes, or to the
+ *  trigger of the overlay that did where that has left the page. */
 function EdgeDialog({
   open,
   onClose,
@@ -681,6 +692,7 @@ function EdgeDialog({
   )
   const titleId = useId()
   const descriptionId = useId()
+  const heading = useRef<HTMLHeadingElement>(null)
   const [panel, setPanel] = useState<HTMLElement | null>(null)
   const node = useRef<HTMLElement | null>(null)
   const opener = useRef<Opener | null>(null)
@@ -701,16 +713,18 @@ function EdgeDialog({
   }, [open])
   // Whenever the panel mounts, as it does again once hydrated.
   useEffect(() => {
-    panel
-      ?.querySelector<HTMLElement>('.mc-dialog-close')
-      ?.focus({ preventScroll: true })
+    if (panel) settleFocus(panel, heading.current)
   }, [panel])
   if (!open) return null
   const header = (title !== undefined || closeControl) && (
     <div className="mc-dialog-header">
       {title !== undefined && (
         <div className="mc-dialog-heading">
-          <h2 id={titleId} className="mc-dialog-title mc-type-title">
+          <h2
+            ref={heading}
+            id={titleId}
+            className="mc-dialog-title mc-type-title"
+          >
             {title}
           </h2>
           {description != null && (

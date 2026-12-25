@@ -240,7 +240,7 @@ test.describe('Summary steps', () => {
   const step = (page: Page, name: string) =>
     screen(page, 'summary')
       .getByRole('button', { name, exact: true })
-      .and(page.locator('xpath=self::*[not(ancestor::dialog)]'))
+      .and(page.locator(':not(dialog *)'))
   const confirm = (page: Page, name: string) =>
     page.getByRole('alertdialog').getByRole('button', { name, exact: true })
   const stage = (page: Page, label: string) =>

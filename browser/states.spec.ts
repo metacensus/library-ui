@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { faded } from './rules/fade'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -50,8 +51,11 @@ test(
   'axe reports no violations in light or dark',
   { tag: '@chromium-only' },
   async ({ page }) => {
+    // The loading state fades in once its delay has passed.
+    await expect(page.getByText('Loading papers').first()).toBeVisible()
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
+      await faded(page)
       expect(
         (await new AxeBuilder({ page }).analyze()).violations,
         scheme,

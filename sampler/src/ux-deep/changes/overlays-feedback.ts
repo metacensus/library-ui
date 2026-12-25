@@ -27,12 +27,12 @@ export const task: Task = {
       ],
       where: ['/dialog/#cases', '/dialog/#long'],
       before:
-        'One padded box: the title, the children and a text-button `Close` in a row under them, all scrolling together, on the float shadow.',
+        'One padded box, 960 by 640 at most: the title and a worded `Close` button in a row, the children under them scrolling, on the float shadow.',
       after:
         '`.mc-dialog-header` holds the title, an optional `description` and an IconButton X named `closeLabel` with its tooltip; `.mc-dialog-body` scrolls alone; `footer` sits in `.mc-dialog-footer`, its hairline drawn only while more of the body is below. The panel lifts on `--mc-shadow-modal`.',
       breaks: [
         '`closeLabel` is a `string` (it names the icon button), no longer a node',
-        'the close control is an icon button at the header’s end, no longer a text button under the body',
+        'the close control is an icon button at the header’s end, no longer a worded Button',
         '`.mc-dialog` carries no padding: its regions do',
       ],
       keep: 'Keep: the title and the way out stay put however long the body, and the action row reads as the dialog’s. A revert restores the one box and the text-button close.',
@@ -65,7 +65,7 @@ export const task: Task = {
     {
       id: 'dialog-motion',
       title:
-        'A dialog grows in from just below and its backdrop fades, through `@starting-style`.',
+        'A dialog and its backdrop fade in and out through `@starting-style`, the exit included; a sheet rises.',
       rules: [
         {
           chapter: 'motion',
@@ -85,12 +85,10 @@ export const task: Task = {
       ],
       where: ['/dialog/#cases', '/dialog/#sides'],
       before:
-        'The dialog appeared at once; the drawer slid on its own keyframes, `mc-drawer-in` and `mc-drawer-out`, with its scrim on `mc-fade-in` and `mc-fade-out`.',
+        'Focus mode faded in on `mc-focus-in` and left at once; the drawer slid in on `mc-drawer-in`, and faded on `mc-drawer-fade` under a stop.',
       after:
-        'Opening and closing transition `opacity`, `translate` and `scale` from `@starting-style`, with `overlay` and `display` allow-discrete so the exit plays in the top layer; an edge dialog travels from its side. Reduced motion leaves the fades; a key lands it at once.',
-      breaks: [
-        'the keyframes `mc-drawer-in`, `mc-drawer-out`, `mc-fade-in` and `mc-fade-out` are gone',
-      ],
+        'Opening and closing transition `opacity`, and below 36rem the sheet’s `translate`, from `@starting-style`, with `overlay` and `display` allow-discrete so the exit plays in the top layer; an edge dialog slides in from its side as it fades, by the kit’s move. Reduced motion leaves the fades; a key lands it at once. Focus mode fades rather than grows, as main settled.',
+      breaks: ['the keyframes `mc-focus-in` and `mc-drawer-fade` are gone'],
       keep: 'Keep: the panel arrives from where it rests, on the kit’s tokens. A revert puts the keyframes back.',
       reach: 3,
     },

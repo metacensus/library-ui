@@ -602,13 +602,13 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           (await page.getByRole('alertdialog').boundingBox())!.width,
         ).toBeLessThanOrEqual(480)
         await expect(
-          page.getByRole('alertdialog').getByRole('button').first(),
+          page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }),
         ).toBeFocused()
         expect(await closes(page)).toBe(0)
         await expectAccessible(page)
       })
 
-      test('Keep returns to the form with focus on Delete', async ({
+      test('Cancel returns to the form with focus on Delete', async ({
         page,
       }) => {
         await page.getByRole('button', { name: 'Cancel' }).click()

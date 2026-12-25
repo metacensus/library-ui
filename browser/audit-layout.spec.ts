@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
+import { faded } from './rules/fade.js'
 import { landed } from './rules/motion.js'
 import { expectSaidInWords } from './rules/words.js'
 import { annotation, anchor, corpus, sha256 } from './targets.js'
@@ -182,7 +183,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-const axe = async (page: Page) =>
+const axe = async (page: Page) => {
+  await faded(page)
   expect(
     (
       await new AxeBuilder({ page })
@@ -191,6 +193,7 @@ const axe = async (page: Page) =>
         .analyze()
     ).violations,
   ).toEqual([])
+}
 
 test('one Card per subject at the level, its tags each place’s MatchBadge, and every anchored place of the paper shown a quiet mark', async ({
   page,

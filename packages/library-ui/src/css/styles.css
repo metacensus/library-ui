@@ -3201,10 +3201,10 @@
 
   /* Dialog, focus mode: the native modal, centred by auto margins, which a
      margin reset would zero, at most 640px tall. A header, a body that
-     scrolls alone and a footer stack in its panel. It grows in from 0.96 and
-     out to 0.98, its dimmed and blurred backdrop fading, through
-     `@starting-style` and discrete `display` and `overlay` transitions; where
-     `overlay` does not transition it leaves at once. The top layer outranks
+     scrolls alone and a footer stack in its panel. It and its dimmed and
+     blurred backdrop fade, through `@starting-style` and discrete `display`
+     and `overlay` transitions; where `overlay` does not transition it leaves
+     at once. The top layer outranks
      any z-index, so `--mc-layer-focus` has nothing to order here. */
   .mc-dialog {
     --mc-dialog-size: 32rem;
@@ -3224,10 +3224,8 @@
     box-shadow: var(--mc-shadow-modal);
     line-height: var(--mc-leading-body);
     opacity: 0;
-    scale: calc(1 - 0.02 * var(--mc-move));
     transition:
       opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
-      scale calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
       translate calc(var(--mc-duration-exit) * var(--mc-pace))
         var(--mc-ease-out),
       display calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete,
@@ -3235,11 +3233,9 @@
   }
   .mc-dialog[open] {
     opacity: 1;
-    scale: none;
     translate: none;
     transition:
       opacity calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
-      scale calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
       translate calc(var(--mc-duration-enter) * var(--mc-pace))
         var(--mc-ease-out),
       display calc(var(--mc-duration-enter) * var(--mc-pace)) allow-discrete,
@@ -3248,7 +3244,6 @@
   @starting-style {
     .mc-dialog[open] {
       opacity: 0;
-      scale: calc(1 - 0.04 * var(--mc-move));
     }
   }
   /* A layered `display` beats the UA's hiding of a closed dialog. */
@@ -3392,7 +3387,6 @@
       margin: auto 0 0;
       border-block-end: 0;
       border-radius: var(--mc-radius-lg) var(--mc-radius-lg) 0 0;
-      scale: none;
       translate: 0 calc(100% * var(--mc-move));
     }
     .mc-dialog[open] {
@@ -3400,7 +3394,6 @@
     }
     @starting-style {
       .mc-dialog[open] {
-        scale: none;
         translate: 0 calc(100% * var(--mc-move));
       }
     }
@@ -3427,16 +3420,16 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    inline-size: min(26rem, calc(100vw - 3rem));
+    inline-size: min(480px, 100%);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-shadow-modal);
+    box-shadow: var(--mc-shadow-float);
     line-height: var(--mc-leading-body);
     animation: mc-drawer-in calc(var(--mc-duration-enter) * var(--mc-pace))
       var(--mc-ease-out);
   }
   .mc-drawer.mc-dialog-large {
-    inline-size: min(40rem, calc(100vw - 3rem));
+    inline-size: min(40rem, 100%);
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
