@@ -17,7 +17,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, nodes, nodeKey, nodeLabel, nodeChildren, nodeLink, renderNode(node, { level, expanded, selected }); expanded, defaultExpanded, onExpandedChange; selected, onSelectionChange; current; className"
+  props="label, nodes, nodeKey, nodeLabel, nodeChildren, nodeLink, renderNode(node, { level, expanded, selected }); expanded, defaultExpanded, onExpandedChange; selected, onSelectionChange; current; density; className"
 >
   <Fragment slot="variants">
     <Example id="files" title="A file tree of links, open to the current page">
@@ -28,6 +28,9 @@ export const rule =
     </Example>
     <Example id="filtered" title="Expansion controlled, opened by a filter">
       <Filtered client:load />
+    </Example>
+    <Example id="compact" title="Compact rows, for a dense view">
+      <Files client:load density="compact" />
     </Example>
     <Example id="static" title="Rendered at build">
       <Files />

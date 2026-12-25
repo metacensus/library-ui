@@ -6,14 +6,13 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export async function expectFoldCloses(
   page: Page,
   nav: Locator,
-  toggle: string,
   panel: Locator,
   [first, second]: [string, string],
   [firstCall, secondCall]: [string, string],
 ) {
   let loads = 0
   page.on('load', () => loads++)
-  const open = () => nav.getByText(toggle, { exact: true }).click()
+  const open = () => nav.locator('.mc-nav-menu').click()
   await open()
   await expect(panel).toBeVisible()
   for (const modifier of ['Control', 'Meta', 'Shift', 'Alt'] as const) {

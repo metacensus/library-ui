@@ -50,7 +50,7 @@ export function Tooltip({ label, children }: TooltipProps) {
       {layer}
       <AriaTooltip
         ref={raise}
-        className="mc-tooltip"
+        className="mc-tooltip mc-grow"
         style={{ zIndex: undefined }}
         UNSTABLE_portalContainer={portal}
         offset={6}

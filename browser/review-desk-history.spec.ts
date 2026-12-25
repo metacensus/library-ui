@@ -179,12 +179,12 @@ test('History lists the topic’s events, newest first, each thread linking to i
 }) => {
   await page.goto('/app/#/topics/t-1/history')
   const events = page.getByRole('list', { name: 'Topic events' })
-  await expect(events.getByRole('listitem').first()).toContainText(
+  await expect(events.locator('.mc-history-row').first()).toContainText(
     'abstained on the motion',
   )
   await expect(
     events
-      .getByRole('listitem')
+      .locator('.mc-history-row')
       .filter({ hasText: 'moved the topic to Voting' }),
   ).toHaveCount(1)
   await events
@@ -250,7 +250,9 @@ test('replying, opening a thread and resolving the last one lifts the sign-off h
   const open = page.locator('[data-thread="t-1-th-2"]')
   await open.getByLabel('Your reply').fill('Both counts are in the table.')
   await open.getByRole('button', { name: 'Reply', exact: true }).click()
-  await expect(open.getByText('Both counts are in the table.')).toBeVisible()
+  await expect(
+    open.locator('.mc-history').getByText('Both counts are in the table.'),
+  ).toBeVisible()
 
   await page.getByLabel('About', { exact: true }).fill('The follow-up window')
   await page.getByLabel('First comment').fill('Is six months long enough?')

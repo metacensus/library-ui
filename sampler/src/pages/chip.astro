@@ -1,5 +1,5 @@
 ---
-import { Chip } from '@metacensus/library-ui'
+import { Chip, StatusChip } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import { Removable } from '../controls/Chips.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
@@ -17,6 +17,12 @@ const quoted = families.map((family) => `'${family}'`).join(' | ')
     <Example id="families" title="Each family">
       <div class="row">
         {families.map((family) => <Chip family={family}>{family}</Chip>)}
+      </div>
+    </Example>
+    <Example id="beside-a-state" title="A tag beside a state: a pill against StatusChip's bordered box">
+      <div class="row">
+        <Chip family="blue">Survey</Chip>
+        <StatusChip tone="progress">In review</StatusChip>
       </div>
     </Example>
     <Example id="removable" title="Removable: selected terms, with Clear all">

@@ -16,6 +16,7 @@
     "./Header.astro": "./src/Header.astro",
     "./Footer.astro": "./src/Footer.astro",
     "./SectionShell.astro": "./src/SectionShell.astro",
+    "./SectionBar.astro": "./src/SectionBar.astro",
     "./OrganizationJsonLd.astro": "./src/OrganizationJsonLd.astro",
     "./route-inventory": "./src/route-inventory.mjs",
     "./site-policy": "./src/site-policy.mjs",

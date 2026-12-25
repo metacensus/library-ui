@@ -17,11 +17,6 @@
   }
 }
 
-.review-desk-opening {
-  display: grid;
-  gap: 1rem;
-}
-
 .review-desk-opening-send {
   display: flex;
   flex-wrap: wrap;

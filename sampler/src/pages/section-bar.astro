@@ -1,0 +1,51 @@
+---
+import AstroSectionBar from '@metacensus/library-ui-astro/SectionBar.astro'
+import { SectionBar } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SectionBar', 'SectionBar.astro']
+export const rule =
+  'SectionBar links the sections of one long page, sticking to the top and marking the section in view; links to other pages are Tabs, and a site’s pages a Nav.'
+
+const links = ['Problem', 'Cost', 'Solution'].map((label) => ({
+  href: `#bar-${label.toLowerCase()}`,
+  label,
+}))
+---
+
+<CataloguePage shows={shows} rule={rule} props="links (href ending in a # id, label), label, className">
+  <Fragment slot="variants">
+    <Example id="spy" title="SectionBar.astro: the section in view marked as the page scrolls">
+      <div class="frame">
+        <AstroSectionBar label="On this page" links={links} />
+        {
+          links.map((link) => (
+            <section id={link.href.slice(1)} class="section">
+              <h3>{link.label}</h3>
+              <p>Scroll the page: once this section reaches the bar, its link is marked, and the marker slides to it.</p>
+            </section>
+          ))
+        }
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-js" title="With no script: the links, nothing marked">
+      <div class="frame">
+        <SectionBar label="On this page, static" links={links.map((l) => ({ ...l, href: `${l.href}-static` }))} />
+      </div>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .section {
+    min-height: 60vh;
+    padding-inline: 1rem;
+  }
+</style>

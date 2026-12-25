@@ -1,0 +1,31 @@
+---
+import Example from '../components/Example.astro'
+import { Held, Invite } from '../forms/Pattern.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Form']
+export const rule =
+  'Form holds a task’s Fields: it checks each as focus leaves it and all on submit, sends once, and answers in place through its SubmitButton and FormActions; a single search or filter is a SearchInput, with no Form.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="onSubmit(event, data), returning a promise to hold it pending; status ('idle' | 'pending' | 'done' | 'failed'), error, doneFor (1500); a <form>'s other attributes"
+>
+  <Fragment slot="variants">
+    <Example id="invite" title="Checked on leaving and on submit, the submit answering in place">
+      <Invite client:load />
+      <p class="note">
+        Nothing is said while you type. Leave a field empty or wrong and it says why; fix it and the error goes with the
+        keystroke that fixes it. Submit with a field wrong and every error shows, the fold opens, and focus moves to
+        the first. The first send fails, to show the retry.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="held" title="Its state held by the caller, as a form library needs">
+      <Held client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
