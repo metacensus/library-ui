@@ -50,7 +50,11 @@ const serve = (port, fileFor, bundle = new Map()) =>
     try {
       stats = statSync(file)
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+      if (error.code !== 'ENOENT') {
+        process.stderr.write(`${error.stack}\n`)
+        res.statusCode = 500
+        return res.end()
+      }
     }
     if (!stats?.isFile()) {
       res.statusCode = 404

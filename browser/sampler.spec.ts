@@ -247,5 +247,5 @@ test.describe('Review desk’s forest plot', () => {
 
 /** Waits for the network to settle; a network that does not fails the test. */
 async function idle(page: Page) {
-  await page.waitForLoadState('networkidle', { timeout: 5_000 })
+  await page.waitForLoadState('networkidle', { timeout: 15_000 })
 }

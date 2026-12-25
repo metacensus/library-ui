@@ -811,10 +811,11 @@ test('a page remounted while its last load is destroyed raises no unhandled reje
     ++ranges <= 2
       ? route.continue()
       : held.push(() =>
-          route
-            .continue()
-            // eslint-disable-next-line no-restricted-syntax -- the page's cancel may have settled the request while it was held
-            .catch(() => {}),
+          // Playwright says "Route is already handled!" where the page's cancel
+          // settled the request while it was held; any other failure is real.
+          route.continue().catch((error: Error) => {
+            if (!/already handled/.test(error.message)) throw error
+          }),
         ),
   )
   // While `stalled` is set, the worker's replies wait in it, as they do behind

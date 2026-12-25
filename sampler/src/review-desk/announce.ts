@@ -14,7 +14,7 @@ export function useAnnounce() {
   return async (kind: Notify, said: Parameters<typeof toast.show>[0]) => {
     const wanted = await queryClient
       .fetchQuery(notifyQuery)
-      // eslint-disable-next-line no-restricted-syntax -- an unreadable setting toasts every kind, as above
+      // eslint-disable-next-line no-restricted-syntax -- an unreadable setting toasts every kind, as NOTIFY names
       .catch(() => NOTIFY)
     if (wanted.includes(kind)) toast.show(said)
   }
