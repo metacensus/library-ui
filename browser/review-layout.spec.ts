@@ -1149,12 +1149,13 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
         .locator(`[data-mark="${id}"] > .mc-pdf-ring`)
         .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
     let before = await at()
-    for (;;) {
+    for (let poll = 0; poll < 40; poll++) {
       await page.waitForTimeout(250)
       const now = await at()
       if (now.top === before.top && now.left === before.left) return now
       before = now
     }
+    throw new Error(`Mark ${id}'s ring did not rest within 10s`)
   }
   /** Grows the pane above the paper just after the paper first draws mark
    *  `id`'s ring, once the reader has had a frame to show it: by as much as
@@ -1230,6 +1231,29 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
       await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
     })
   }
+
+  test('leaves a scroll by script during the watch where it put the pane', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await show(page, { ...nested, height: '200vh', above: '0' })
+    await ref(page, 'three places').click()
+    await rests(page, 'a1')
+    await ref(page, 'three places').evaluate((el: HTMLElement) =>
+      el.focus({ preventScroll: true }),
+    )
+    await page.keyboard.press('Enter')
+    // No pointer or key event: the script alone carries the ring away.
+    const left = await page.evaluate(() => {
+      const pane = document.querySelector('[data-pane]')!
+      pane.scrollTop = pane.scrollHeight
+      return pane.scrollTop
+    })
+    await page.waitForTimeout(600)
+    expect(
+      await page.locator('[data-pane]').evaluate((el) => el.scrollTop),
+    ).toBe(left)
+  })
 
   test('moves the pane and the window to show a place above both', async ({
     page,

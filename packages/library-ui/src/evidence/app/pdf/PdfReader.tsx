@@ -743,8 +743,9 @@ function shown(element: Element, box: Element) {
 
 /** Scrolls each scroller holding `box`, and the window, vertically by the
  *  least that shows mark `id` whole inside its scroll padding, while any of
- *  `box` shows in the window, and says whether any scrolled. */
-function uncover(box: Element, id: string) {
+ *  `box` shows in the window, and says whether any scrolled. `wrote` holds
+ *  each scroller's `scrollTop` as it left it: as first seen, then as scrolled. */
+function uncover(box: Element, id: string, wrote: Map<Element, number>) {
   const ring = ringOf(box, id)
   if (!ring) return false
   const height = document.documentElement.clientHeight
@@ -755,6 +756,7 @@ function uncover(box: Element, id: string) {
     const style = getComputedStyle(at)
     const root = at === document.scrollingElement
     if (!root && !/auto|scroll/.test(style.overflowY)) continue
+    if (!wrote.has(at)) wrote.set(at, at.scrollTop)
     const { top, bottom } = ring.getBoundingClientRect()
     const from = root ? 0 : at.getBoundingClientRect().top + at.clientTop
     const to = root ? height : from + at.clientHeight
@@ -766,7 +768,7 @@ function uncover(box: Element, id: string) {
         : bottom > high
           ? Math.min(bottom - high, top - low)
           : 0
-    // Whole px, as a scroll may land on one.
+    // A scroll may land on a fraction, so the want is rounded outward.
     const whole = want > 0 ? Math.ceil(want) : Math.floor(want)
     const by = Math.max(
       -at.scrollTop,
@@ -775,6 +777,7 @@ function uncover(box: Element, id: string) {
     if (!by) continue
     // At once, so the next scroller out measures where this one put it.
     at.scrollBy({ top: by, behavior: 'instant' })
+    wrote.set(at, at.scrollTop)
     moved = true
   }
   return moved
@@ -787,31 +790,48 @@ const ringOf = (box: Element, id: string) =>
 /** Uncovers mark `id`, then again each time it comes to rest, until it
  *  rests where it shows or `settling` ms pass: a host's own scroll, or a
  *  layout still moving, can carry it out of the window after it was shown.
- *  A person's wheel, touch, press or key leaves the window to them. Returns
+ *  Rest is `resting` still frames over at least `lasting` ms, so a throttled
+ *  page's late layout is not taken for it. A person's wheel, touch, press or
+ *  key, and any scroll of a scroller the watch scrolled that it did not make
+ *  itself, such as a dragged scrollbar, leave the window to them. Returns
  *  what ends the watch. */
 function settle(box: Element, id: string) {
-  uncover(box, id)
+  const wrote = new Map<Element, number>()
+  uncover(box, id, wrote)
   // A host's smooth scroll may first move a frame after it is asked for.
   const resting = 5
+  const lasting = 100
   const settling = 2000
-  const until = performance.now() + settling
+  const start = performance.now()
   const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown']
   let last: number | undefined
   let still = 0
+  let since = start
   let frame = 0
   const end = () => {
     cancelAnimationFrame(frame)
     for (const type of inputs) removeEventListener(type, end, true)
+    removeEventListener('scroll', scrolled, true)
+  }
+  const scrolled = () => {
+    for (const [at, top] of wrote) if (at.scrollTop !== top) return end()
   }
   const look = () => {
+    const now = performance.now()
     const at = ringOf(box, id)?.getBoundingClientRect().top
-    if (at === undefined || performance.now() > until) return end()
-    still = at === last ? still + 1 : 0
+    if (at === undefined || now - start > settling) return end()
+    if (at === last) still++
+    else {
+      still = 0
+      since = now
+    }
     last = at
-    if (still === resting && !uncover(box, id)) return end()
+    if (still >= resting && now - since >= lasting && !uncover(box, id, wrote))
+      return end()
     frame = requestAnimationFrame(look)
   }
   for (const type of inputs) addEventListener(type, end, true)
+  addEventListener('scroll', scrolled, true)
   frame = requestAnimationFrame(look)
   return end
 }
