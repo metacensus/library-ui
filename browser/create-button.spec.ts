@@ -11,7 +11,7 @@ type Opts = {
 }
 
 /** Mounts a page of rows longer than the viewport, a CreateButton in its
- *  PageHeader's actions, and a Dialog and a Drawer, each opened as its parent
+ *  PageHeader's actions, and a centred and an edge Dialog, each opened as its parent
  *  would: by mounting again with it open. */
 async function mount(page: Page, opts: Opts = {}) {
   await page.evaluate(({ rows = 60, footer, display, href }) => {
@@ -90,8 +90,9 @@ async function mount(page: Page, opts: Opts = {}) {
               h('p', null, 'Body'),
             ),
             h(
-              ui.Drawer,
+              ui.Dialog,
               {
+                side: 'end',
                 title: 'Drawer',
                 open: open === 'drawer',
                 onClose: () => void render(null),
@@ -318,7 +319,9 @@ test.describe('it hides behind overlays', () => {
     await expect(named(page)).toBeFocused()
   })
 
-  test('a Drawer hides it, and closing shows it again', async ({ page }) => {
+  test('an edge Dialog hides it, and closing shows it again', async ({
+    page,
+  }) => {
     await mount(page)
     await page.locator('#drawer-opener').click()
     await expect(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible()

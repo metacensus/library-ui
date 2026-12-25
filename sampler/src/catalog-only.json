@@ -72,7 +72,6 @@
   "SlidersIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ToolIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "Backlinks": "Not composed yet: lists the pages that cite a page, and the desk has no screen where a paper or topic shows what cites it.",
-  "Drawer": "Not composed yet: Audit's comment says the paper opens in a Drawer on a narrow screen, but the app does not do it.",
   "IconButton": "Not composed yet: the desk's actions are labelled Buttons; no flow needs an icon alone.",
   "Menu": "Not composed yet: no desk screen holds a list of actions behind one control.",
   "Popover": "Not composed yet: no desk flow floats content beside its trigger.",
@@ -101,5 +100,6 @@
   "Form": "Not composed yet: the desk's forms submit through react-hook-form's handleSubmit on a plain form.",
   "SubmitButton": "Not composed yet: it reads a Form's state, and the desk's forms are not Forms yet.",
   "Fieldset": "Not composed yet: no desk form is long enough to group its Fields into regions.",
-  "Disclosure": "Not composed yet: no desk form has options a reader opens on request."
+  "Disclosure": "Not composed yet: no desk form has options a reader opens on request.",
+  "Skeleton": "The desk's screens wait on LoadingState, which draws its skeleton from it; no screen draws a skeleton of its own yet."
 }

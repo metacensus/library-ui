@@ -159,7 +159,6 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Prose: 'containers',
   ConfirmDialog: 'containers',
   Dialog: 'containers',
-  Drawer: 'containers',
   Menu: 'containers',
   Popover: 'containers',
 
@@ -171,6 +170,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   LoadingState: 'status',
   EmptyState: 'status',
   ErrorState: 'status',
+  Skeleton: 'status',
   NotFound: 'status',
   Stepper: 'status',
   Meter: 'status',

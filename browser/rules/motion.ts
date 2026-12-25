@@ -30,7 +30,7 @@ export async function stops(
 export async function expectFadeOnly(locator: Locator) {
   const { running, moved } = await locator.evaluateAll((elements) => {
     const rest: Record<string, string[]> = {
-      translate: ['none', '0px', '0px 0px', '0px 0%'],
+      translate: ['none', '0px', '0%', '0px 0px', '0px 0%'],
       scale: ['none', '1', '1 1'],
       transform: ['none', 'matrix(1, 0, 0, 1, 0, 0)'],
       filter: ['none', 'blur(0px)'],

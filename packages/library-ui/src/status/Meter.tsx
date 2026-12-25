@@ -1,6 +1,13 @@
-import { useId, type HTMLAttributes, type ReactNode } from 'react'
+import {
+  useId,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react'
 import { cn } from '../ground/cn.js'
 import type { Tone } from '../ground/tone.js'
+import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
+import { Odometer } from '../motion/Odometer.js'
 
 type MeterProps = Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -15,15 +22,24 @@ type MeterProps = Omit<
     min?: number
     /** Default 1. `max > min`, and `value` within them, else a `RangeError`. */
     max?: number
-    /** Said and shown: "5 of 12 votes". Default: the share of the range as a
-     *  whole percent, "42%". */
+    /** Said and shown: "5 of 12 votes". Default: with a `goal`, "3 of 5
+     *  needed", else the share of the range as a whole percent, "42%", its
+     *  number rolling as it changes. */
     valueText?: string
+    /** A real threshold the value must reach, such as a quorum, within the
+     *  range: a tick at its place, a check once reached. Never a target set
+     *  to urge. */
+    goal?: number
+    /** The word after "3 of 5" with a `goal`. */
+    neededLabel?: string
     /** Default `progress`. */
     tone?: Tone
   }
 
+const PERCENT = { style: 'percent' } as const
+
 /** A value within a known range, such as a share of votes or progress toward
- *  a threshold, drawn as a bar. An ordered process is a `Stepper`, and a
+ *  a threshold, drawn as a bar whose fill moves as the value changes. An ordered process is a `Stepper`, and a
  *  value that changes the page is a control. */
 export function Meter({
   label,
@@ -34,6 +50,8 @@ export function Meter({
   min = 0,
   max = 1,
   valueText,
+  goal,
+  neededLabel = 'needed',
   tone = 'progress',
   className,
   ...props
@@ -43,8 +61,24 @@ export function Meter({
     throw new RangeError(`Meter max ${max} is not above its min ${min}`)
   if (!(value >= min && value <= max))
     throw new RangeError(`Meter value ${value} is not from ${min} to ${max}`)
+  if (goal !== undefined && !(goal >= min && goal <= max))
+    throw new RangeError(`Meter goal ${goal} is not from ${min} to ${max}`)
   const share = (value - min) / (max - min)
-  const text = valueText ?? `${Math.round(share * 100)}%`
+  const reached = goal !== undefined && value >= goal
+  const text =
+    valueText ??
+    (goal === undefined
+      ? `${Math.round(share * 100)}%`
+      : `${value} of ${goal} ${neededLabel}`)
+  const shown =
+    valueText ??
+    (goal === undefined ? (
+      <Odometer value={Math.round(share * 100) / 100} format={PERCENT} />
+    ) : (
+      <>
+        <Odometer value={value} /> of {goal} {neededLabel}
+      </>
+    ))
   const labelled = label != null
   return (
     <div className={cn('mc-meter', `mc-meter-${tone}`, className)} {...props}>
@@ -54,27 +88,39 @@ export function Meter({
             {label}
           </span>
         )}
-        <span className="mc-meter-value" aria-hidden="true">
-          {text}
+        <span className="mc-meter-value mc-numeric" aria-hidden="true">
+          {shown}
         </span>
       </div>
-      <div
-        role="meter"
-        aria-labelledby={
-          [labelled && id, labelledBy].filter(Boolean).join(' ') || undefined
-        }
-        aria-label={ariaLabel}
-        aria-describedby={describedBy}
-        aria-valuenow={value}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuetext={text}
-        className="mc-meter-track"
-      >
-        <span
-          className="mc-meter-fill"
-          style={{ inlineSize: `${share * 100}%` }}
-        />
+      <div className="mc-meter-bar">
+        <div
+          role="meter"
+          aria-labelledby={
+            [labelled && id, labelledBy].filter(Boolean).join(' ') || undefined
+          }
+          aria-label={ariaLabel}
+          aria-describedby={describedBy}
+          aria-valuenow={value}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuetext={text}
+          className="mc-meter-track"
+        >
+          <span
+            className="mc-meter-fill"
+            style={{ '--mc-share': share } as CSSProperties}
+          />
+        </div>
+        {goal !== undefined && (
+          <span
+            aria-hidden="true"
+            className="mc-meter-goal"
+            data-reached={reached || undefined}
+            style={{ '--mc-at': (goal - min) / (max - min) } as CSSProperties}
+          >
+            {reached && <CheckIcon />}
+          </span>
+        )}
       </div>
     </div>
   )

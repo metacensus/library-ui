@@ -4,20 +4,23 @@ import {
   DialogTrigger,
   Popover as AriaPopover,
 } from 'react-aria-components/Popover'
-import { panel } from '../../input/app/panel.js'
+import { panel, usePanel } from '../../input/app/panel.js'
 import { triggerButton, type TriggerProps } from './Menu.js'
 
-/** Any content in a dialog opened from a trigger, which names it. */
+/** Any content in a dialog opened from a trigger, which names it, growing
+ *  from it; inside a modal dialog it paints above it. */
 export function Popover({
   children,
   ...trigger
 }: TriggerProps & { children: ReactNode }) {
+  const { layer, portal } = usePanel()
   return (
     <DialogTrigger>
       {triggerButton(trigger, 'dialog')}
-      <AriaPopover {...panel(trigger)}>
+      <AriaPopover {...portal} {...panel(trigger)}>
         <Dialog>{children}</Dialog>
       </AriaPopover>
+      {layer}
     </DialogTrigger>
   )
 }

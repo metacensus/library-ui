@@ -3,7 +3,6 @@ import {
   Button,
   CreateButton,
   Dialog,
-  Drawer,
   PageHeader,
 } from '@metacensus/library-ui'
 
@@ -33,9 +32,14 @@ export default function CreateButtons() {
       <Dialog title="New topic" open={dialog} onClose={() => setDialog(false)}>
         <p>Escape or a press on the backdrop closes it.</p>
       </Dialog>
-      <Drawer title="A drawer" open={drawer} onClose={() => setDrawer(false)}>
-        <p>Escape, the close button or a press on the backdrop closes it.</p>
-      </Drawer>
+      <Dialog
+        side="end"
+        title="A drawer"
+        open={drawer}
+        onClose={() => setDrawer(false)}
+      >
+        <p>Escape, the close control or a press on the backdrop closes it.</p>
+      </Dialog>
     </div>
   )
 }

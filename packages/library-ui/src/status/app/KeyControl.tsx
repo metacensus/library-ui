@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { Popover } from 'react-aria-components/Popover'
 import { Pressable } from 'react-aria-components/Pressable'
 import { PreviewTrigger } from 'react-aria-components/PreviewTrigger'
-import { panel } from '../../input/app/panel.js'
+import { panel, usePanel } from '../../input/app/panel.js'
 import { cn } from '../../ground/cn.js'
 import type { LinkProps } from '../../ground/link.js'
 import { KeyIcon } from '../../glyphs/icons/KeyIcon.js'
@@ -55,6 +55,7 @@ export function KeyControl({
 }: KeyControlProps) {
   const [open, setOpen] = useState(false)
   const titleId = useId()
+  const { layer, portal } = usePanel()
   return (
     <div className={cn('mc-key-control', className)} data-state={state}>
       <PreviewTrigger isOpen={open} onOpenChange={setOpen}>
@@ -67,6 +68,7 @@ export function KeyControl({
           </button>
         </Pressable>
         <Popover
+          {...portal}
           {...panel({ align: 'end', className: 'mc-key-control-panel' })}
           placement="top end"
           aria-labelledby={titleId}
@@ -81,6 +83,7 @@ export function KeyControl({
             </a>
           )}
         </Popover>
+        {layer}
       </PreviewTrigger>
     </div>
   )

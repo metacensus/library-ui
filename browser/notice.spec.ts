@@ -10,10 +10,10 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test('it pads its sides more than its top and bottom', async ({ page }) => {
+test('it pads its sides twice its top and bottom', async ({ page }) => {
   expect(
     await page
       .locator('.mc-notice')
       .evaluate((el) => getComputedStyle(el).padding),
-  ).toBe('12px 20px')
+  ).toBe('12px 24px')
 })

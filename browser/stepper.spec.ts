@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
+import { landed } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
 const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
@@ -96,6 +97,7 @@ test('in light and dark, words hold 4.5:1 on each fill, current 3:1 against the 
   await mount(page, 1)
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
+    await landed(page)
     const [done, current, todo] = await Promise.all(
       [0, 1, 2].map((i) => colours(page, i)),
     )
@@ -169,6 +171,7 @@ test('axe finds nothing with the first, a middle and every step done, in light a
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
+      await landed(page)
       expect(
         (
           await new AxeBuilder({ page })

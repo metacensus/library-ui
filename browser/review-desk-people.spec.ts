@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 import {
   answering,
   baseURL,
@@ -192,6 +193,8 @@ test.describe('when the server answers at once', () => {
   }) => {
     await page.goto('/app/#/people')
     await openInvite(page)
+    // The dialog grows in; measure it at rest.
+    await landed(page)
     const label = async (name: string) =>
       (await invite(page).getByText(name, { exact: true }).boundingBox())!
     const control = async (name: string) =>

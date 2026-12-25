@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
-import { landed, whole } from './rules/motion'
+import { expectInstant, expectOrigin, landed, whole } from './rules/motion'
 
 const actions = {
   trigger: 'Actions',
@@ -394,4 +394,87 @@ test('axe passes with the tooltip shown, in light and dark', async ({
       scheme,
     ).toEqual([])
   })
+})
+
+test('an item draws its icon, its description under its label, and its shortcut at the end; danger items gather in a last section', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.Menu, {
+        trigger: 'Actions',
+        items: [
+          { id: 'delete', label: 'Delete', danger: true },
+          {
+            id: 'rename',
+            label: 'Rename',
+            icon: h(ui.PlusIcon),
+            description: 'Everyone sees it.',
+            shortcut: 'R',
+          },
+          {
+            title: 'Share',
+            items: [
+              { id: 'link', label: 'Copy link' },
+              { id: 'revoke', label: 'Revoke link', danger: true },
+            ],
+          },
+        ],
+      }),
+    )
+  })
+  await trigger(page).click()
+  const rename = item(page, 'Rename')
+  // React Aria describes an item by its description, then its shortcut.
+  await expect(rename).toHaveAccessibleDescription('Everyone sees it. R')
+  await expect(rename.locator('kbd')).toHaveText('R')
+  await expect(rename.locator('svg')).toHaveCount(1)
+  await expect(menu(page).getByRole('menuitem')).toHaveText([
+    /Rename/,
+    'Copy link',
+    'Delete',
+    'Revoke link',
+  ])
+  const last = menu(page).locator('section').last()
+  await expect(last.getByRole('menuitem')).toHaveText(['Delete', 'Revoke link'])
+  await expect(last).toHaveCSS('border-top-style', 'solid')
+  const garnet = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--mc-tint-red-ink)'
+    document.body.append(probe)
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    return colour
+  })
+  await expect(item(page, 'Delete')).toHaveCSS('color', garnet)
+})
+
+test('the trigger’s chevron points down, and up while the menu is open', async ({
+  page,
+}) => {
+  await mount(page)
+  const chevron = trigger(page).locator('.mc-menu-chevron')
+  await expect(chevron).toHaveCSS('rotate', '90deg')
+  await trigger(page).click()
+  await landed(page)
+  await expect(chevron).toHaveCSS('rotate', '270deg')
+})
+
+test('the panel grows from the trigger, and a menu opened from the keyboard lands at once', async ({
+  page,
+}) => {
+  // grow.spec holds the fade every panel keeps under reduced motion.
+  await mount(page)
+  await trigger(page).click()
+  const panel = page.locator('.mc-popover')
+  await expectOrigin(panel)
+  await landed(page)
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toBeHidden()
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeVisible()
+  await expectInstant(panel)
 })

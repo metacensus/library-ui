@@ -85,7 +85,12 @@ export { QuoteIcon } from './glyphs/icons/QuoteIcon.js'
 export { SlidersIcon } from './glyphs/icons/SlidersIcon.js'
 export { ToolIcon } from './glyphs/icons/ToolIcon.js'
 export { type IconProps } from './glyphs/icons/icon.js'
-export { EmptyState, ErrorState, LoadingState } from './status/states.js'
+export {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Skeleton,
+} from './status/states.js'
 export { NotFound } from './status/NotFound.js'
 export { IconButton } from './input/app/IconButton.js'
 export { SearchInput } from './input/app/SearchInput.js'
@@ -131,7 +136,6 @@ export { ChartFrame, ChartMark } from './charts/app/ChartFrame.js'
 export { Tooltip } from './input/app/Tooltip.js'
 export { Menu } from './containers/app/Menu.js'
 export { Popover } from './containers/app/Popover.js'
-export { Drawer } from './containers/app/Drawer.js'
 export {
   AUDIENCES,
   AUDIENCE_LABELS,

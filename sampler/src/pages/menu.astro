@@ -11,10 +11,10 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="trigger, items; label; variant; align; className; onAction, or selected and onSelectionChange"
+  props="trigger, items (each id, label, icon, description, shortcut, danger, disabled, or a section of them); label; variant; align; className; onAction, or selected and onSelectionChange"
 >
   <Fragment slot="variants">
-    <Example id="actions" title="Actions">
+    <Example id="actions" title="Actions, with icons, descriptions, shortcuts and a destructive one last">
       <Actions client:load />
     </Example>
     <Example id="selection" title="Selection">

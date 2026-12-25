@@ -293,7 +293,7 @@ export const FINDINGS: Finding[] = [
       '/card#collapsible',
       '/tabs#panels',
       '/dialog#cases',
-      '/drawer#sides',
+      '/dialog#sides',
       '/popover#about',
     ],
     impact: 'medium',
@@ -603,7 +603,7 @@ export const FINDINGS: Finding[] = [
       anchor: 'timing-and-easing',
       says: 'Ease out for enter and exit.',
     },
-    see: ['/drawer#sides'],
+    see: ['/dialog#sides'],
     impact: 'low',
     outcome: { disposition: 'changed' },
     pr: [655],
@@ -612,7 +612,7 @@ export const FINDINGS: Finding[] = [
     after:
       'Its own keyframes, `mc-drawer-out` and `mc-fade-out`, forward **at `--mc-duration-exit` on `--mc-ease-out`**; under reduced motion the panel fades out through `mc-vanish`.',
     keep: 'The Drawer is quick from its first frame out.',
-    revert: { commits: ['985724a'], conflicts: ['browser/drawer.spec.ts'] },
+    revert: { commits: ['985724a'], conflicts: ['browser/dialog.spec.ts'] },
   },
   {
     id: 'F-05',
@@ -646,7 +646,7 @@ export const FINDINGS: Finding[] = [
       anchor: 'timing-and-easing',
       says: 'Tune custom curves and keep them as tokens.',
     },
-    see: ['/tokens-css#motion', '/drawer#sides', '/card#collapsible'],
+    see: ['/tokens-css#motion', '/dialog#sides', '/card#collapsible'],
     impact: 'low',
     outcome: { disposition: 'changed' },
     pr: [653],
@@ -660,7 +660,7 @@ export const FINDINGS: Finding[] = [
     revert: {
       commits: ['985724a', 'db02b7e', '3b31143', '420b763', '33f2392'],
       conflicts: [
-        'browser/drawer.spec.ts',
+        'browser/dialog.spec.ts',
         'packages/library-ui/README.md',
         'packages/library-ui/src/css/styles.css',
         'sampler/src/pages/tokens-css.astro',
@@ -688,7 +688,7 @@ export const FINDINGS: Finding[] = [
     },
     see: [
       '/reveal#scrolled',
-      '/drawer#sides',
+      '/dialog#sides',
       '/display-choices#DisplayChoices',
     ],
     impact: 'low',
@@ -704,7 +704,7 @@ export const FINDINGS: Finding[] = [
     revert: {
       commits: ['985724a', 'db02b7e', '420b763', '81181d2'],
       conflicts: [
-        'browser/drawer.spec.ts',
+        'browser/dialog.spec.ts',
         'browser/states.spec.ts',
         'packages/library-ui/README.md',
         'packages/library-ui/src/css/styles.css',
@@ -1477,14 +1477,6 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['T-03'],
   },
   {
-    component: 'LoadingState',
-    name: '.mc-loading-bar',
-    change: 'changed default',
-    what: 'Its pulse stops under the OS’s reduced motion without the script.',
-    pr: 653,
-    findings: ['T-03'],
-  },
-  {
     component: 'Reveal',
     name: 'Reveal',
     change: 'changed default',
@@ -1541,15 +1533,7 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['F-07'],
   },
   {
-    component: 'Drawer',
-    name: '@keyframes mc-drawer-out, mc-fade-out, mc-vanish',
-    change: 'additive',
-    what: 'The exit’s own keyframes, and its reduced-motion fade.',
-    pr: 655,
-    findings: ['F-06'],
-  },
-  {
-    component: 'Drawer',
+    component: 'Dialog',
     name: '.mc-drawer',
     change: 'changed default',
     what: 'Exit at `--mc-duration-exit` on `--mc-ease-out` (was the enter reversed on `ease-in`).',
@@ -1557,20 +1541,12 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['F-06'],
   },
   {
-    component: 'Drawer',
+    component: 'Dialog',
     name: '.mc-drawer',
     change: 'changed default',
     what: 'Under reduced motion the panel fades in place through `mc-appear` (was no animation) and the scrim keeps its fade, with or without the script.',
     pr: 653,
     findings: ['T-03'],
-  },
-  {
-    component: 'Drawer',
-    name: '.mc-drawer-dialog',
-    change: 'changed default',
-    what: 'Padding `1rem` → `1rem 1.5rem`; body at `--mc-leading-body`.',
-    pr: 655,
-    findings: ['L-04', 'T-04'],
   },
   {
     component: 'Dialog',

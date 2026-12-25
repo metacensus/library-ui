@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   ComboBox,
   Input,
@@ -22,7 +15,7 @@ import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
 import { cn } from '../../ground/cn.js'
 import { Button } from '../Button.js'
 import { useControl, useLabelId } from '../form.js'
-import { panel } from './panel.js'
+import { panel, usePanel } from './panel.js'
 
 export type ComboboxSection<T> = { title: string; items: readonly T[] }
 
@@ -148,24 +141,8 @@ export function Combobox<T, K extends string = string>({
 }: ComboboxProps<T, K>) {
   const control = useControl(props)
   const labelId = useLabelId()
-  // Inside a modal <dialog> the list portals into a layer in it, so it shows
-  // in the top layer; React Aria places it from that layer's offset parent.
-  const [inDialog, setInDialog] = useState(false)
-  const [layer, setLayer] = useState<HTMLDivElement | null>(null)
-  const place = useCallback(
-    (combobox: HTMLDivElement | null) =>
-      setInDialog(Boolean(combobox?.closest('dialog'))),
-    [],
-  )
-  const raise = useCallback(
-    (panel: HTMLElement | null) => {
-      if (!layer) return
-      const shown = layer.matches(':popover-open')
-      if (panel && !shown) layer.showPopover()
-      else if (!panel && shown) layer.hidePopover()
-    },
-    [layer],
-  )
+  // Inside a modal <dialog> the list paints above it.
+  const { layer, portal } = usePanel()
 
   // The typed text, mirrored so the matched run can be drawn.
   const [ownText, setOwnText] = useState('')
@@ -247,7 +224,6 @@ export function Combobox<T, K extends string = string>({
   const picker = (
     <ComboBox
       key={picks}
-      ref={place}
       id={control.id}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-label'] ? undefined : labelId}
@@ -305,11 +281,7 @@ export function Combobox<T, K extends string = string>({
             remove(keys.at(-1)!)
         }}
       />
-      <Popover
-        ref={raise}
-        {...panel({ className: 'mc-combobox-panel' })}
-        UNSTABLE_portalContainer={layer ?? undefined}
-      >
+      <Popover {...portal} {...panel({ className: 'mc-combobox-panel' })}>
         <ListBox className="mc-combobox-list" renderEmptyState={empty}>
           {sections
             ? sections.map((section) => (
@@ -323,9 +295,7 @@ export function Combobox<T, K extends string = string>({
             : pickable(items).map(option)}
         </ListBox>
       </Popover>
-      {inDialog && (
-        <div ref={setLayer} popover="manual" className="mc-combobox-layer" />
-      )}
+      {layer}
     </ComboBox>
   )
   // Rendered wherever a fetch can fail, so a screen reader hears the failure

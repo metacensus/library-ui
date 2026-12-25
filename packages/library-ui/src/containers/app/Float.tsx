@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
+import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
+import { Swap } from '../../motion/Swap.js'
 
 /** A round icon button fixed to the viewport whose panel, laid out at its
- *  open size, grows from it when pressed. Pressing the button again, Escape,
+ *  open size, grows from it when pressed, its icon blurring into a close
+ *  mark while open. Pressing the button again, Escape,
  *  a press elsewhere or Tab out closes it; focus moves into the panel on open
  *  and back to the button on Escape or a second press. Where it sits, and its
  *  panel's width, are the caller's class. */
@@ -67,7 +70,9 @@ export function Float({
           setOpen(!open)
         }}
       >
-        {icon}
+        <Swap value={open ? 'open' : 'shut'} effect="blur">
+          {open ? <CloseIcon /> : icon}
+        </Swap>
       </button>
       <div ref={panel} id={panelId} className="mc-float-panel">
         <div className="mc-float-body">{children}</div>

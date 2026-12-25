@@ -1016,7 +1016,8 @@
     to {
       rotate: calc(360deg * var(--mc-move));
     }
-  } /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
+  }
+  /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
   .mc-button-compact {
     min-block-size: max(1.75rem, 24px);
     min-inline-size: 24px;
@@ -1096,7 +1097,8 @@
   }
 
   /* Tooltip: a name portalled to the end of the body, where React Aria sets
-     it above every layer, over its trigger or under it where there is no room. */
+     it above every layer, over its trigger or under it where there is no room;
+     a shortcut follows the name. */
   .mc-tooltip {
     max-inline-size: 16rem;
     padding: 0.25rem 0.5rem;
@@ -1108,45 +1110,97 @@
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
   }
+  .mc-tooltip-shortcut {
+    margin-inline-start: var(--mc-space-sm);
+    padding: 0 var(--mc-space-2xs);
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius-sm);
+    color: var(--mc-ink-secondary);
+    font: inherit;
+  }
 
-  /* Notice: its tone's glyph on the first line, the words beside it. */
+  /* Notice: its tone's tint, a 4px bar in the tone's ink at the inline start
+     and no other border. The glyph sits on the title's first line; the title,
+     the body and the action row stack beside it; a close control sits at the
+     top end, in the padding. */
   .mc-notice {
-    display: flex;
-    gap: 0.5rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--mc-space-sm);
     align-items: start;
-    padding: 0.75rem 1.25rem;
-    border: 1px solid var(--mc-alert-border);
+    padding: var(--mc-space-md) var(--mc-space-xl);
+    border-inline-start: 4px solid var(--mc-notice-ink);
     border-radius: var(--mc-radius);
-    background: var(--mc-alert-fill);
-    color: var(--mc-alert-ink);
+    background: var(--mc-notice-fill);
+    color: var(--mc-notice-ink);
     line-height: var(--mc-leading-body);
   }
   .mc-notice-info {
-    border-color: var(--mc-tint-blue-ink);
-    background: var(--mc-tint-blue-fill);
-    color: var(--mc-tint-blue-ink);
+    --mc-notice-fill: var(--mc-tint-blue-fill);
+    --mc-notice-ink: var(--mc-tint-blue-ink);
   }
-  .mc-notice-success {
-    border-color: var(--mc-tint-purple-ink);
-    background: var(--mc-tint-purple-fill);
-    color: var(--mc-ink-accent);
+  .mc-notice-positive {
+    --mc-notice-fill: var(--mc-tone-positive-fill);
+    --mc-notice-ink: var(--mc-tone-positive-ink);
   }
-  .mc-notice > .mc-icon {
-    margin-block-start: 0.125em;
+  .mc-notice-caution {
+    --mc-notice-fill: var(--mc-tone-caution-fill);
+    --mc-notice-ink: var(--mc-tone-caution-ink);
   }
-  .mc-notice-body {
-    flex: 1;
-    min-inline-size: 0;
+  .mc-notice-problem {
+    --mc-notice-fill: var(--mc-tone-problem-fill);
+    --mc-notice-ink: var(--mc-tone-problem-ink);
   }
-  .mc-notice-body > :last-child {
-    margin-bottom: 0;
+  .mc-notice > * {
+    grid-column: 2;
+  }
+  .mc-notice-glyph {
+    grid-row: 1;
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    block-size: calc(var(--mc-text-base) * var(--mc-leading-body));
   }
   .mc-notice-title {
-    margin: 0 0 0.25rem;
-    font-weight: 700;
+    margin: 0;
+    font-weight: var(--mc-weight-bold);
+  }
+  .mc-notice-title + .mc-notice-body {
+    margin-block-start: var(--mc-space-2xs);
+  }
+  .mc-notice-body > :first-child {
+    margin-block-start: 0;
+  }
+  .mc-notice-body > :last-child {
+    margin-block-end: 0;
+  }
+  .mc-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-gap-within);
+    margin-block-start: var(--mc-space-sm);
+  }
+  .mc-notice-dismiss {
+    grid-row: 1;
+    grid-column: 3;
+    margin-block: calc(-1 * var(--mc-space-md));
+    margin-inline-end: calc(-1 * var(--mc-space-lg));
+    color: inherit;
+  }
+  .mc-notice[data-leaving] {
+    animation: mc-vanish calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
+  @media (forced-colors: active) {
+    .mc-notice {
+      border: 1px solid CanvasText;
+      border-inline-start-width: 4px;
+    }
   }
 
-  /* StatusLine: the state of one thing, beside its control. */
+  /* StatusLine: the state of one thing, beside its control. Its glyph blurs
+     from state to state, its words cross in place, and the failed band fades
+     in. */
   .mc-status-line {
     display: flex;
     flex-wrap: wrap;
@@ -1161,38 +1215,31 @@
     color: var(--mc-tone-positive-ink);
   }
   .mc-status-line-failed {
-    position: relative;
     gap: 0.5rem 0.75rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--mc-tone-problem-ink);
     border-radius: var(--mc-radius);
     background: var(--mc-tone-problem-fill);
     color: var(--mc-tone-problem-ink);
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-status-line-words {
+    position: relative;
     display: flex;
     gap: 0.5rem;
     align-items: baseline;
   }
-  /* Empty and mounted, so it takes no place in the band's rows. */
-  .mc-status-line-failed > [role='status'] {
+  /* An empty live region takes no place in the row. */
+  .mc-status-line-words > [role]:empty {
     position: absolute;
   }
-  .mc-status-line-spin {
-    animation: mc-spin 1s linear infinite;
+  .mc-status-line-glyph {
+    align-self: center;
   }
-  :root.still .mc-status-line-spin {
-    animation-name: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-status-line-spin {
-      animation-name: none;
-    }
-  }
-  @keyframes mc-spin {
-    to {
-      transform: rotate(360deg);
-    }
+  .mc-status-line-spin,
+  .mc-toast-spin {
+    animation: mc-turn 1s linear infinite;
   }
 
   /* Toast: an event, said once from one region per app at the bottom-end
@@ -1205,26 +1252,23 @@
     z-index: 50;
     inline-size: min(24rem, calc(100vw - 2rem));
   }
-  .mc-toasts-said {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* Each toast is a flex box, not a list item, so it draws no marker. */
+  /* The toasts share one cell, the newest nearest the corner, each placed
+     above the newer ones by its `--mc-offset`, their heights, and a gap per
+     toast. The places are not scaled by `--mc-move`; the moves between them
+     are, so under reduced motion they land at once. */
   .mc-toast-list {
     display: grid;
-    gap: 0.5rem;
     margin: 0;
     padding: 0;
   }
   .mc-toast {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    position: relative;
+    z-index: calc(10 - var(--mc-depth));
+    grid-area: 1 / 1;
+    align-self: end;
+    box-sizing: border-box;
+    padding: var(--mc-space-xs) var(--mc-space-xs) var(--mc-space-xs)
+      var(--mc-space-lg);
     border: 1px solid var(--mc-float-line);
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
@@ -1232,109 +1276,217 @@
     box-shadow: var(--mc-shadow-float);
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
+    transform-origin: 50% 0;
+    transform: translateY(
+      calc(-1 * (var(--mc-offset) + var(--mc-depth) * var(--mc-gap-within)))
+    );
+    transition: transform
+      calc(var(--mc-duration-move) * var(--mc-move) * var(--mc-pace))
+      var(--mc-ease-in-out);
+    /* It rises in from the edge, those shown together a step apart. */
+    animation: mc-rise-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: calc(
+      var(--mc-i) * var(--mc-stagger-step) * var(--mc-pace)
+    );
+  }
+  /* It fades back toward the edge, and is then removed. */
+  .mc-toast[data-leaving] {
+    animation: mc-rise-out calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
+  /* The gap above each toast is part of it, so the pointer moving up the
+     spread stack never leaves the region. */
+  .mc-toast::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: calc(var(--mc-gap-within) + 1px);
+  }
+  /* On a fine pointer the stack collapses until the pointer or focus enters
+     it: each older toast sits 0.5rem behind the one before, smaller, at the
+     newest's height. */
+  @media (hover: hover) and (pointer: fine) {
+    .mc-toasts:not([data-expanded]) .mc-toast[data-behind] {
+      overflow: hidden;
+      block-size: var(--mc-front, auto);
+      transform: translateY(calc(-0.5rem * var(--mc-depth)))
+        scale(calc(1 - 0.05 * var(--mc-depth)));
+    }
   }
   .mc-toast:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  .mc-toast > svg {
+  .mc-toast-row {
+    display: flex;
+    gap: var(--mc-space-sm);
+    align-items: center;
+  }
+  .mc-toast-glyph {
     flex: none;
     align-self: start;
     margin-block-start: 0.125rem;
+    color: var(--mc-tint-blue-ink);
   }
-  .mc-toast-done > svg {
+  .mc-toast-positive .mc-toast-glyph {
     color: var(--mc-tone-positive-ink);
   }
-  .mc-toast-failed > svg {
+  .mc-toast-problem .mc-toast-glyph {
     color: var(--mc-tone-problem-ink);
   }
+  .mc-toast-busy .mc-toast-glyph {
+    color: var(--mc-tone-progress-ink);
+  }
   .mc-toast-words {
+    display: grid;
     flex: 1;
     min-inline-size: 0;
   }
-  .mc-toast-words p {
-    margin: 0;
+  .mc-toast-words > * {
+    display: flex;
+    flex-direction: column;
   }
   .mc-toast-title {
-    font-weight: 700;
+    font-weight: var(--mc-weight-bold);
   }
 
-  /* View states: loading, empty and error. */
-  .mc-loading-label {
-    margin: 0 0 0.5rem;
-    color: var(--mc-ink-secondary);
+  /* View states: loading, empty and error share one box, a glyph, a title,
+     the body and an action row, a gap within apart. `reserve` holds its
+     block size across them. ErrorState draws it as a Notice. */
+  .mc-view-state {
+    box-sizing: border-box;
   }
-  /* Read by a screen reader, not seen. */
-  .mc-loading-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .mc-loading-bar {
-    height: 0.75rem;
-    margin-top: 0.5rem;
-    border-radius: var(--mc-radius);
-    background: var(--mc-surface);
-    animation: mc-pulse 1.5s ease-in-out infinite;
-  }
-  .mc-loading-bar:last-child:not(:first-child) {
-    width: 60%;
-  }
-  :root.still .mc-loading-bar {
-    animation: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-loading-bar {
-      animation: none;
-    }
-  }
-  @keyframes mc-pulse {
-    50% {
-      opacity: 0.4;
-    }
-  }
-  .mc-empty {
-    padding: 1.5rem 2rem;
-    border: 1px dashed var(--mc-hairline);
-    border-radius: var(--mc-radius);
-    color: var(--mc-ink-secondary);
+  .mc-view-state:not(.mc-notice) {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--mc-gap-within);
     line-height: var(--mc-leading-body);
   }
-  .mc-empty-title {
-    margin: 0 0 0.25rem;
-    color: var(--mc-ink);
-    font-weight: 700;
-  }
-  .mc-empty-action {
-    margin-top: 1rem;
-  }
-  .mc-error-retry {
+  .mc-view-state-glyph {
     display: flex;
-    width: fit-content;
-    margin-top: 0.75rem;
+    color: var(--mc-tone-neutral-ink);
+    --mc-icon-size: 2rem;
   }
-
-  /* Not found: a route's whole content. */
-  .mc-not-found {
-    padding: 3rem 1rem;
-    color: var(--mc-ink-secondary);
-    line-height: var(--mc-leading-body);
-  }
-  .mc-not-found-title {
-    margin: 0 0 0.5rem;
+  .mc-view-state-title {
+    margin: 0;
     color: var(--mc-ink);
-    font-size: var(--mc-text-xl);
-    font-weight: 700;
-    line-height: var(--mc-leading-heading);
+    font-weight: var(--mc-weight-bold);
   }
-  .mc-not-found-actions {
+  .mc-view-state-body {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-view-state-body > :first-child {
+    margin-block-start: 0;
+  }
+  .mc-view-state-body > :last-child {
+    margin-block-end: 0;
+  }
+  .mc-view-state-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
+    gap: var(--mc-gap-within);
+    margin-block-start: var(--mc-space-sm);
+  }
+  /* Loading fades in only once 200ms have passed, so a fast load never
+     flashes it; the wait is no motion, so a key press does not cut it. */
+  .mc-view-state.mc-loading {
+    justify-items: stretch;
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: 200ms;
+  }
+  .mc-loading-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-gap-within);
+    align-items: center;
+  }
+  .mc-loading-label {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-loading-lines {
+    display: grid;
+    gap: var(--mc-space-sm);
+  }
+  .mc-loading-row {
+    display: flex;
+    gap: var(--mc-space-xl);
+    align-items: center;
+    min-block-size: 2.75rem;
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .mc-loading-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--mc-gap-between);
+  }
+  /* Skeleton: a placeholder that holds its box and pulses, each piece a
+     stagger step after the one before, so the pulse runs as a wave. The
+     pulse's depth is scaled by `--mc-move`, so it holds still under reduced
+     motion. */
+  .mc-skeleton {
+    display: block;
+    flex: none;
+    border-radius: var(--mc-radius-sm);
+    background: var(--mc-surface);
+    animation: mc-skeleton-pulse
+      calc(var(--mc-duration-move) * 6 * var(--mc-pace)) var(--mc-ease-in-out)
+      infinite;
+    animation-delay: calc(
+      var(--mc-i, 0) * var(--mc-stagger-step) * 3 * var(--mc-pace)
+    );
+  }
+  .mc-skeleton-line {
+    block-size: 0.75rem;
+    inline-size: 100%;
+  }
+  .mc-loading-row > .mc-skeleton-line {
+    flex: none;
+  }
+  .mc-skeleton-block {
+    block-size: 8rem;
+    inline-size: 100%;
+    border-radius: var(--mc-radius-lg);
+  }
+  .mc-skeleton-circle {
+    block-size: 2.5rem;
+    inline-size: 2.5rem;
+    border-radius: var(--mc-radius-full);
+  }
+  @keyframes mc-skeleton-pulse {
+    50% {
+      opacity: calc(1 - 0.6 * var(--mc-move));
+    }
+  }
+  @media (forced-colors: active) {
+    .mc-skeleton {
+      border: 1px solid CanvasText;
+    }
+  }
+  /* Empty: the dashed region. */
+  .mc-empty {
+    padding: var(--mc-space-xl) var(--mc-space-3xl);
+    border: 1px dashed var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .mc-error-details {
+    margin-block-start: var(--mc-space-sm);
+  }
+  .mc-error-details-body {
+    font-size: var(--mc-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* Not found: a route's whole content, on the view states' box. */
+  .mc-not-found {
+    padding: 3rem 1rem;
+  }
+  .mc-not-found .mc-view-state-actions {
+    margin-block-start: var(--mc-space-lg);
   }
 
   /* Description list: a label and its value a label's line apart, nearer
@@ -1854,14 +2006,20 @@
     }
   }
 
-  /* Stepper: one bar cut into chevrons. Done reads the positive tone, current
-     the accent ink as a fill. To-do reads the neutral tone in light and the
-     hairline in dark, where the dark tints sit too close to tell apart. Below
-     30rem of its own width only the current step's label shows. */
+  /* Stepper: one bar cut into chevrons, a caption under it. Done reads the
+     positive tone, current the accent ink as a fill. To-do reads the neutral
+     tone in light and the hairline in dark, where the dark tints sit too
+     close to tell apart. The fills move to a new step's colours; once every
+     step is done they turn one after another. Below 30rem of its own width
+     only the current step's label shows. */
   .mc-stepper {
     --mc-stepper-point: 0.75rem;
     container-type: inline-size;
     inline-size: 100%;
+    display: grid;
+    gap: var(--mc-space-xs);
+  }
+  .mc-stepper-bar {
     display: flex;
     margin: 0;
     padding: 0;
@@ -1885,6 +2043,15 @@
       var(--mc-stepper-point) 50%
     );
     white-space: nowrap;
+    transition:
+      background-color calc(var(--mc-duration-move) * var(--mc-pace))
+        var(--mc-ease-in-out),
+      color calc(var(--mc-duration-move) * var(--mc-pace)) var(--mc-ease-in-out);
+  }
+  .mc-stepper[data-complete] .mc-stepper-step {
+    transition-delay: calc(
+      var(--mc-i) * var(--mc-stagger-step) * 2 * var(--mc-pace)
+    );
   }
   .mc-stepper-step + .mc-stepper-step {
     margin-inline-start: calc(0.125rem - var(--mc-stepper-point));
@@ -1933,6 +2100,9 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .mc-stepper-caption {
+    margin: 0;
+  }
   @container (width < 30rem) {
     .mc-stepper-step:not(.mc-stepper-current) {
       flex: none;
@@ -1947,7 +2117,9 @@
 
   /* Meter: a value within a range as a bar. The fill reads the tone's ink, which
      holds 3:1 against the track in both schemes; forced colours draw it in
-     CanvasText. */
+     CanvasText. It is scaled from the inline start, so a new value moves it
+     without laying the bar out again; the move is scaled by `--mc-move`. A
+     goal is a 2px tick, a check once reached. */
   .mc-meter {
     display: grid;
     gap: 0.25rem;
@@ -1965,7 +2137,9 @@
   .mc-meter-value {
     margin-inline-start: auto;
     color: var(--mc-ink-secondary);
-    font-variant-numeric: tabular-nums;
+  }
+  .mc-meter-bar {
+    position: relative;
   }
   .mc-meter-track {
     overflow: hidden;
@@ -1979,6 +2153,33 @@
     display: block;
     block-size: 100%;
     background: var(--mc-meter-ink);
+    transform: scaleX(var(--mc-share));
+    transform-origin: left;
+    transition: transform
+      calc(var(--mc-duration-move) * var(--mc-move) * var(--mc-pace))
+      var(--mc-ease-in-out);
+  }
+  .mc-meter-fill:dir(rtl) {
+    transform-origin: right;
+  }
+  .mc-meter-goal {
+    position: absolute;
+    inset-block: -0.25rem;
+    inset-inline-start: calc(var(--mc-at) * 100%);
+    inline-size: 2px;
+    margin-inline-start: -1px;
+    background: var(--mc-ink);
+  }
+  .mc-meter-goal[data-reached] {
+    display: flex;
+    align-items: center;
+    inline-size: auto;
+    margin-inline-start: -0.625rem;
+    padding-inline: 0.125rem;
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-ground);
+    color: var(--mc-meter-ink);
+    --mc-icon-size: 1rem;
   }
   .mc-meter-positive {
     --mc-meter-ink: var(--mc-tone-positive-ink);
@@ -1999,7 +2200,8 @@
     .mc-meter-track {
       border-color: CanvasText;
     }
-    .mc-meter-fill {
+    .mc-meter-fill,
+    .mc-meter-goal {
       background: CanvasText;
     }
   }
@@ -2372,150 +2574,229 @@
     font-weight: 600;
   }
 
-  /* Dialog: the native modal, centred by auto margins, which a margin reset would zero. */
+  /* Dialog: the native modal, centred by auto margins, which a margin reset
+     would zero. A header, a body that scrolls alone and a footer stack in
+     its panel. It grows in from 0.96 and out to 0.98, its backdrop fading,
+     through `@starting-style` and discrete `display` and `overlay`
+     transitions; where `overlay` does not transition it leaves at once. */
   .mc-dialog {
+    --mc-dialog-size: 32rem;
     margin: auto;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
     box-sizing: border-box;
-    max-width: calc(100vw - 2rem);
-    max-height: calc(100dvh - 2rem);
-    padding: 1rem 1.5rem;
+    inline-size: min(var(--mc-dialog-size), calc(100vw - 2rem));
+    max-inline-size: calc(100vw - 2rem);
+    max-block-size: calc(100dvh - 2rem);
+    padding: 0;
+    overflow: hidden;
     border: 1px solid var(--mc-float-line);
-    border-radius: var(--mc-radius);
+    border-radius: var(--mc-radius-lg);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-shadow-float);
+    box-shadow: var(--mc-shadow-modal);
     line-height: var(--mc-leading-body);
+    opacity: 0;
+    scale: calc(1 - 0.02 * var(--mc-move));
+    transition:
+      opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      scale calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      translate calc(var(--mc-duration-exit) * var(--mc-pace))
+        var(--mc-ease-out),
+      display calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete,
+      overlay calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete;
+  }
+  .mc-dialog[open] {
+    opacity: 1;
+    scale: none;
+    translate: none;
+    transition:
+      opacity calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
+      scale calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
+      translate calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out),
+      display calc(var(--mc-duration-enter) * var(--mc-pace)) allow-discrete,
+      overlay calc(var(--mc-duration-enter) * var(--mc-pace)) allow-discrete;
+  }
+  @starting-style {
+    .mc-dialog[open] {
+      opacity: 0;
+      scale: calc(1 - 0.04 * var(--mc-move));
+    }
   }
   /* A layered `display` beats the UA's hiding of a closed dialog. */
   .mc-dialog:not([open]) {
     display: none;
   }
-  .mc-dialog::backdrop,
-  .mc-drawer-overlay {
+  .mc-dialog::backdrop {
     background: var(--mc-scrim);
+    opacity: 0;
+    transition:
+      opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      display calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete,
+      overlay calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete;
+  }
+  .mc-dialog[open]::backdrop {
+    opacity: 1;
+    transition:
+      opacity calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
+      display calc(var(--mc-duration-enter) * var(--mc-pace)) allow-discrete,
+      overlay calc(var(--mc-duration-enter) * var(--mc-pace)) allow-discrete;
+  }
+  @starting-style {
+    .mc-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .mc-dialog-small {
+    --mc-dialog-size: 24rem;
+  }
+  .mc-dialog-large {
+    --mc-dialog-size: 48rem;
+  }
+  /* Two classes, over the form kit's own display. */
+  .mc-dialog .mc-dialog-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0;
+    min-block-size: 0;
+    timeline-scope: --mc-dialog-body;
   }
   .mc-dialog-header {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: start;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: var(--mc-gap-within);
+    padding: var(--mc-space-lg) var(--mc-space-xl) var(--mc-space-sm);
+  }
+  .mc-dialog-heading {
+    display: grid;
+    gap: var(--mc-space-2xs);
+    min-inline-size: 0;
   }
   .mc-dialog-title {
     margin: 0;
-    font-size: var(--mc-text-lg);
-    line-height: var(--mc-leading-heading);
   }
-  /* The padding and the negative margin cancel, so the body's scrolling box
-     reaches 4px past its content: the widest focus ring, a 2px outline at a
-     2px offset, is not clipped. In px, since a ring does not scale with the
-     root font. */
+  .mc-dialog-description {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+  }
+  /* The close control sits in the header's corner, its box in the padding. */
+  .mc-dialog-close {
+    flex: none;
+    margin-block-start: calc(-1 * var(--mc-space-sm));
+    margin-inline: auto calc(-1 * var(--mc-space-md));
+  }
+  /* The body scrolls alone. Its 4px top padding keeps the widest focus
+     ring, a 2px outline at a 2px offset, inside the scrolling box; in px,
+     since a ring does not scale with the root font. */
   .mc-dialog-body {
-    min-height: 0;
-    margin: -4px;
-    padding: 4px;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding: 4px var(--mc-space-xl) var(--mc-space-lg);
     overflow: auto;
+    scroll-timeline: --mc-dialog-body block;
   }
-  /* ConfirmDialog: the question's two buttons, the step last. */
-  .mc-confirm-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: end;
-    gap: 0.75rem;
+  .mc-dialog-body > :first-child {
+    margin-block-start: 0;
+  }
+  .mc-dialog-body > :last-child {
+    margin-block-end: 0;
+  }
+  /* The footer's hairline shows while the body has more below: a scroll's
+     progress drives it, and where none can it always shows. */
+  .mc-dialog-footer {
+    flex: none;
+    padding: var(--mc-space-md) var(--mc-space-xl);
+    border-block-start: 1px solid var(--mc-hairline);
+  }
+  @supports (animation-timeline: scroll()) {
+    .mc-dialog-footer {
+      border-block-start-color: transparent;
+      animation: mc-dialog-more linear both;
+      animation-timeline: --mc-dialog-body;
+    }
+  }
+  @keyframes mc-dialog-more {
+    0%,
+    99% {
+      border-block-start-color: var(--mc-hairline);
+    }
+  }
+  /* Below 36rem of viewport a centred dialog is a sheet: full width at the
+     bottom, rising from below as `.mc-rise` does and leaving faster. */
+  @media (width < 36rem) {
+    .mc-dialog[data-side='center'] {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      max-block-size: 92dvh;
+      margin: auto 0 0;
+      border-block-end: 0;
+      border-radius: var(--mc-radius-lg) var(--mc-radius-lg) 0 0;
+      scale: none;
+      translate: 0 calc(100% * var(--mc-move));
+    }
+    .mc-dialog[data-side='center'][open] {
+      translate: none;
+    }
+    @starting-style {
+      .mc-dialog[data-side='center'][open] {
+        scale: none;
+        translate: 0 calc(100% * var(--mc-move));
+      }
+    }
+    .mc-dialog[data-side='center'] .mc-dialog-panel > :last-child {
+      padding-block-end: calc(
+        var(--mc-space-md) + env(safe-area-inset-bottom, 0px)
+      );
+    }
+  }
+  /* ConfirmDialog: Dialog at its small size, an alertdialog. */
+  .mc-confirm .mc-dialog-header {
+    padding-block-start: var(--mc-space-xl);
   }
 
-  /* Drawer: React Aria's modal, full height against the start or end edge,
-     above the header bar and the floats. It reads Dialog's header, title and
-     body classes, and its backdrop. */
-  .mc-drawer-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-  }
+  /* An edge dialog: full height against the start or end edge, sliding in
+     from it, its border on its inner side alone. `mc-drawer` stays its class
+     for the stylesheets that size one. */
   .mc-drawer {
-    position: fixed;
-    inset-block: 0;
-    box-sizing: border-box;
-    width: min(24rem, calc(100vw - 3rem));
-    background: var(--mc-float-fill);
-    color: var(--mc-ink);
-    box-shadow: var(--mc-shadow-float);
-  }
-  .mc-drawer-start {
-    --mc-drawer-from: -100%;
-    inset-inline-start: 0;
-    border-inline-end: 1px solid var(--mc-float-line);
-  }
-  .mc-drawer-end {
     --mc-drawer-from: 100%;
-    inset-inline-end: 0;
-    border-inline-start: 1px solid var(--mc-float-line);
+    inline-size: min(26rem, calc(100vw - 3rem));
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    margin-block: 0;
+    border-block: 0;
+    border-radius: 0;
+    scale: none;
+    translate: calc(var(--mc-drawer-from) * var(--mc-move)) 0;
   }
-  .mc-drawer-start:dir(rtl) {
+  .mc-drawer.mc-dialog-large {
+    inline-size: min(40rem, calc(100vw - 3rem));
+  }
+  .mc-drawer[data-side='start'] {
+    --mc-drawer-from: -100%;
+    margin-inline: 0 auto;
+    border-inline-start: 0;
+  }
+  .mc-drawer[data-side='end'] {
+    margin-inline: auto 0;
+    border-inline-end: 0;
+  }
+  .mc-drawer[data-side='start']:dir(rtl) {
     --mc-drawer-from: 100%;
   }
-  .mc-drawer-end:dir(rtl) {
+  .mc-drawer[data-side='end']:dir(rtl) {
     --mc-drawer-from: -100%;
   }
-  .mc-drawer-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    box-sizing: border-box;
-    height: 100%;
-    padding: 1rem 1.5rem;
-    line-height: var(--mc-leading-body);
+  .mc-drawer[open] {
+    scale: none;
+    translate: none;
   }
-  .mc-drawer[data-entering] {
-    animation: mc-drawer-in var(--mc-duration-enter) var(--mc-ease-out);
-  }
-  /* The exit plays its own keyframes forward, so it eases out as the enter
-     does; reversed, an ease-out curve would run as an ease-in. */
-  .mc-drawer[data-exiting] {
-    animation: mc-drawer-out var(--mc-duration-exit) var(--mc-ease-out) forwards;
-  }
-  .mc-drawer-overlay[data-entering] {
-    animation: mc-fade-in var(--mc-duration-enter) var(--mc-ease-out);
-  }
-  .mc-drawer-overlay[data-exiting] {
-    animation: mc-fade-out var(--mc-duration-exit) var(--mc-ease-out) forwards;
-  }
-  /* Reduced motion: the panel fades in place, and the scrim keeps its fade. */
-  :root.still .mc-drawer[data-entering] {
-    animation-name: mc-appear;
-  }
-  :root.still .mc-drawer[data-exiting] {
-    animation-name: mc-vanish;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-drawer[data-entering] {
-      animation-name: mc-appear;
-    }
-    :root:not(.full) .mc-drawer[data-exiting] {
-      animation-name: mc-vanish;
-    }
-  }
-  @keyframes mc-drawer-in {
-    from {
-      translate: var(--mc-drawer-from);
-    }
-  }
-  @keyframes mc-drawer-out {
-    to {
-      translate: var(--mc-drawer-from);
-    }
-  }
-  @keyframes mc-fade-in {
-    from {
-      background-color: transparent;
-    }
-  }
-  @keyframes mc-fade-out {
-    to {
-      background-color: transparent;
+  @starting-style {
+    .mc-drawer[open] {
+      scale: none;
+      translate: calc(var(--mc-drawer-from) * var(--mc-move)) 0;
     }
   }
 
@@ -3218,18 +3499,6 @@
      input. */
   .mc-combobox-panel {
     width: var(--trigger-width);
-  }
-  /* In a Dialog, the panel sits in an empty popover at the viewport's corner,
-     in the top layer, and React Aria places it from there. */
-  .mc-combobox-layer[popover] {
-    inset: 0 auto auto 0;
-    inline-size: 0;
-    block-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow: visible;
-    background: none;
   }
   .mc-combobox-list {
     box-sizing: border-box;
@@ -4228,8 +4497,8 @@
     }
   }
 
-  /* Menu and Popover: a panel portalled to the end of the body, at the
-     drawer's layer, so one opened inside a drawer paints above it. React Aria
+  /* Menu and Popover: a panel portalled to the end of the body, or, inside a
+     modal dialog, into a layer in it, growing from its trigger. React Aria
      places it and caps its height; it scrolls inside. */
   .mc-popover {
     z-index: 50;
@@ -4241,10 +4510,33 @@
     color: var(--mc-ink);
     box-shadow: var(--mc-shadow-float);
   }
+  /* The layer a panel sits in inside a modal dialog: an empty popover at the
+     viewport's corner, in the top layer, which React Aria places it from. */
+  .mc-panel-layer[popover] {
+    inset: 0 auto auto 0;
+    inline-size: 0;
+    block-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+  }
   .mc-popover > [role='dialog'] {
     padding: 0.75rem 1.25rem;
     outline: none;
     line-height: var(--mc-leading-body);
+  }
+  /* A menu's trigger ends in a chevron, turned down, that turns up while it
+     is open. */
+  .mc-menu-chevron {
+    rotate: 90deg;
+    transition: rotate
+      calc(var(--mc-duration-enter) * var(--mc-move) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  [aria-expanded='true'] .mc-menu-chevron {
+    rotate: 270deg;
   }
   .mc-menu {
     min-width: var(--trigger-width);
@@ -4262,15 +4554,19 @@
     font-size: var(--mc-text-sm);
     font-weight: 600;
   }
+  /* An item: 44px, as a Combobox option is, its icon, its label over its
+     description, and its shortcut at the end. */
   .mc-menu-item {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.375rem 0.75rem;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.75rem;
     border-radius: var(--mc-radius);
-    white-space: nowrap;
     cursor: pointer;
     outline: none;
+    line-height: var(--mc-leading-body);
   }
   .mc-menu-item[data-focused] {
     background: var(--mc-surface);
@@ -4282,6 +4578,36 @@
   .mc-menu-item[data-disabled] {
     color: var(--mc-ink-secondary);
     cursor: not-allowed;
+  }
+  .mc-menu-item-danger {
+    color: var(--mc-tint-red-ink);
+  }
+  .mc-menu-icon {
+    display: flex;
+    flex: none;
+    --mc-icon-size: 1.25rem;
+  }
+  .mc-menu-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+  .mc-menu-description {
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    white-space: normal;
+  }
+  .mc-menu-item-danger .mc-menu-description {
+    color: inherit;
+  }
+  .mc-menu-shortcut {
+    margin-inline-start: auto;
+    padding-inline-start: var(--mc-space-xl);
+    color: var(--mc-ink-secondary);
+    font: inherit;
+    font-size: var(--mc-text-sm);
   }
   /* A check, drawn as the two strokes of a rotated corner. */
   .mc-menu-item[role='menuitemcheckbox']::before {

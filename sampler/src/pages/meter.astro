@@ -2,6 +2,7 @@
 import { Meter } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import { Quorum } from '../states/Views.tsx'
 
 export const shows = ['Meter']
 export const rule =
@@ -11,7 +12,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label or aria-label, value, min (0), max (1), valueText, tone: 'positive' | 'progress' | 'caution' | 'problem' | 'neutral'"
+  props="label or aria-label, value, min (0), max (1), valueText, goal, neededLabel, tone: 'positive' | 'progress' | 'caution' | 'problem' | 'neutral'"
 >
   <Fragment slot="variants">
     <Example id="tones" title="Each tone">
@@ -52,11 +53,18 @@ export const rule =
         valueText="2 of 3 sign-offs"
       />
     </Example>
+    <Example id="goal" title="Toward a real threshold, a quorum">
+      <Meter label="Votes toward the quorum" value={3} max={8} goal={5} />
+      <Meter label="Quorum reached" value={6} max={8} goal={5} tone="positive" />
+    </Example>
     <Example id="aria-label" title="Named by aria-label, with no visible label">
       <Meter aria-label="Storage used" value={42} min={0} max={100} />
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="moving" title="A changing value: the fill moves, the number rolls">
+      <Quorum client:load />
+    </Example>
     <Example id="empty" title="Empty">
       <Meter label="No votes yet" value={0} max={12} valueText="0 of 12 votes" />
     </Example>
