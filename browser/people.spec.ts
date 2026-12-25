@@ -109,26 +109,26 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(open).toHaveCount(0)
     })
 
-    test('the open panel passes axe in light and dark', async ({
-      page,
-      browserName,
-    }) => {
-      test.slow(browserName === 'firefox', 'Firefox runs axe twice as slowly')
-      await point(page)
-      await expect(page.locator(panel)).toBeVisible()
-      await faded(page)
-      for (const scheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion })
-        await page.evaluate(() => {
-          document.body.style.background = 'var(--mc-ground)'
-          document.body.style.color = 'var(--mc-ink)'
-        })
+    test(
+      'the open panel passes axe in light and dark',
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await point(page)
         await expect(page.locator(panel)).toBeVisible()
         await faded(page)
-        const { violations } = await new AxeBuilder({ page }).analyze()
-        expect(violations, scheme).toEqual([])
-      }
-    })
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme, reducedMotion })
+          await page.evaluate(() => {
+            document.body.style.background = 'var(--mc-ground)'
+            document.body.style.color = 'var(--mc-ink)'
+          })
+          await expect(page.locator(panel)).toBeVisible()
+          await faded(page)
+          const { violations } = await new AxeBuilder({ page }).analyze()
+          expect(violations, scheme).toEqual([])
+        }
+      },
+    )
 
     test(`the panel ${reducedMotion === 'reduce' ? 'does not fade' : 'fades in over 120ms'}`, async ({
       page,

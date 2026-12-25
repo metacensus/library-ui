@@ -150,21 +150,23 @@ test('Tab runs the toggle, the sections, the footer, the section links, then the
   ])
 })
 
-test('it has no accessibility violations wide in light and dark, and narrow with the panel open', async ({
-  page,
-}) => {
-  await open(page)
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      colorScheme,
-    ).toEqual([])
-  }
-  await page.setViewportSize({ width: 375, height: 800 })
-  await page.getByText('Sections', { exact: true }).click()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-})
+test(
+  'it has no accessibility violations wide in light and dark, and narrow with the panel open',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await open(page)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        colorScheme,
+      ).toEqual([])
+    }
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.getByText('Sections', { exact: true }).click()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  },
+)
 
 test('moving the current link in the rail and the section links changes no element width', async ({
   page,

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SplitView } from '@metacensus/library-ui'
@@ -279,14 +280,17 @@ for (const width of ['50rem', '30rem']) {
         .toBeGreaterThan(0)
     }
     expect(await page.evaluate(() => scrollY)).toBe(0)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    }
+    if (runsAxe(page))
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+      }
   })
 }
 
@@ -321,7 +325,8 @@ test('without endLabel the end pane is no region and no Tab stop, so Tab goes fr
   await expect(
     page.getByRole('button', { name: 'Inside the end' }),
   ).toBeFocused()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('a full-width field and an edge-flush button keep their whole focus ring inside a pane, at a 12px root font', async ({

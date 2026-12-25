@@ -214,20 +214,24 @@ test('Tab to a link in an armed Reveal lands on it in view and opaque', async ({
   expect((await look(first(page))).opacity).toBe('1')
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await mount(page)
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      colorScheme,
-    ).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        colorScheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('under style-src self, the delay reaches the element through the CSSOM', async ({
   page,

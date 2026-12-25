@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { readFileSync } from 'node:fs'
 import type { ReactNode } from 'react'
 import { join } from 'node:path'
@@ -123,7 +124,10 @@ for (const scheme of SCHEMES)
         contentType: 'image/png',
       })
 
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
     })
   }
 
