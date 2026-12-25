@@ -3148,11 +3148,29 @@
   .mc-split-alone > .mc-split-panes {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mc-split-alone :is(.mc-split-divider, .mc-split-pane)[hidden] {
+  .mc-split :is(.mc-split-divider, .mc-split-pane)[hidden] {
     display: none;
   }
+  /* Tabbed: the tabs over the one pane chosen, the other hidden in place. */
   .mc-split-tabbed {
-    overflow: auto;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mc-split-tabbed > .mc-split-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mc-split-tabs .mc-tab {
+    padding-inline: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .mc-split-tabs .mc-tab:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
   }
   /* No negative margin here: it would widen the pane past its track. */
   .mc-split-pane {

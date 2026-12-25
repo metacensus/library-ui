@@ -250,6 +250,17 @@ test.describe('hydrated, on the harness', () => {
     await expect(toggle).not.toBeChecked()
   })
 
+  test('after a followed link closes the fold, the toggle reads Menu', async ({
+    page,
+  }) => {
+    await mountNav(page)
+    await page.locator('.mc-nav-menu').click()
+    await expect(page.getByRole('checkbox', { name: 'Close' })).toBeChecked()
+    await page.getByRole('link', { name: 'Why' }).click()
+    await expect(page.locator('.mc-nav-links')).toBeHidden()
+    await expect(page.getByRole('checkbox', { name: 'Menu' })).not.toBeChecked()
+  })
+
   test('the fold grows in from the toggle’s side, only fading under reduced motion, and lands at once after a key', async ({
     page,
   }) => {

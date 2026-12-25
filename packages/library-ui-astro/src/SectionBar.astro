@@ -8,11 +8,11 @@ type Props = Parameters<typeof SectionBar>[0]
 
 <script>
   // SectionBar's scroll-spy without React: the last section whose top has
-  // reached the bar's foot is `aria-current="location"`, and the marker
+  // reached the stuck bar's foot is `aria-current="location"`, and the marker
   // slides to it. With no script, nothing is marked.
   const footOf = (bar: HTMLElement) =>
     Math.max(
-      bar.getBoundingClientRect().bottom,
+      (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight,
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
         0,
     )
@@ -44,13 +44,19 @@ type Props = Parameters<typeof SectionBar>[0]
         requestAnimationFrame(() => (bar.dataset.indicator = 'live'))
       }
     }
-    update()
-    const foot = Math.round(footOf(bar))
-    const observer = new IntersectionObserver(update, {
-      rootMargin: `0px 0px ${foot + 1 - innerHeight}px 0px`,
-    })
-    for (const target of targets) if (target) observer.observe(target)
-    observer.observe(bar)
+    // The band from the viewport's top to the stuck bar's foot, built again
+    // when a resize moves the foot or the viewport.
+    let observer: IntersectionObserver | undefined
+    const watch = () => {
+      observer?.disconnect()
+      observer = new IntersectionObserver(update, {
+        rootMargin: `0px 0px ${Math.round(footOf(bar)) + 1 - innerHeight}px 0px`,
+      })
+      for (const target of targets) if (target) observer.observe(target)
+      update()
+    }
+    watch()
+    addEventListener('resize', watch)
     new ResizeObserver(update).observe(bar)
   }
 </script>

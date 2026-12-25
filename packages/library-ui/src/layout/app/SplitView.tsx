@@ -1,13 +1,16 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { cn } from '../../ground/cn.js'
-import { Tabs } from './Tabs.js'
+import { SteadyText } from '../../ground/SteadyText.js'
+import { useTabIndicator } from '../chrome/indicator.js'
 
 type SplitViewProps = {
   start: ReactNode
@@ -69,23 +72,91 @@ function recallPane(key: string): Pane | undefined {
   }
 }
 
-/** Whether `el` is under 40rem wide; false on the server and before it is
- *  measured. A hidden element, 0 wide, keeps what it was. */
+/** Whether `el` is under 40rem wide, measured before paint; false on the
+ *  server. A hidden element, 0 wide, keeps what it was. */
 function useUnder40rem(box: HTMLElement | null) {
   const [under, setUnder] = useState(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!box) return
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry!.contentRect.width
+    const measure = (width: number) => {
       const rem = parseFloat(
         getComputedStyle(document.documentElement).fontSize,
       )
       if (width) setUnder(width < 40 * rem)
-    })
+    }
+    measure(box.getBoundingClientRect().width)
+    const observer = new ResizeObserver(([entry]) =>
+      measure(entry!.contentRect.width),
+    )
     observer.observe(box)
     return () => observer.disconnect()
   }, [box])
   return under
+}
+
+/** The two panes' tabs under 40rem: a tablist drawn as panel-mode Tabs',
+ *  its marker sliding, arrows, Home and End moving and choosing. */
+function PaneTabs({
+  label,
+  labels,
+  ids,
+  chosen,
+  choose,
+}: {
+  label: string
+  labels: Record<Pane, string>
+  ids: Record<Pane, string>
+  chosen: Pane
+  choose: (pane: Pane) => void
+}) {
+  const bar = useRef<HTMLDivElement>(null)
+  useTabIndicator(bar, chosen)
+  const order: Pane[] = ['start', 'end']
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const to = (
+      {
+        ArrowLeft: 'start',
+        ArrowRight: 'end',
+        Home: 'start',
+        End: 'end',
+      } as Record<string, Pane>
+    )[e.key]
+    if (!to) return
+    e.preventDefault()
+    choose(to)
+    bar.current
+      ?.querySelector<HTMLElement>(`[data-tab-index="${order.indexOf(to)}"]`)
+      ?.focus()
+  }
+  return (
+    <div ref={bar} className="mc-tab-bar mc-split-tabs">
+      <div
+        role="tablist"
+        aria-label={label}
+        className="mc-tab-list"
+        onKeyDown={onKeyDown}
+      >
+        {order.map((p, i) => (
+          <button
+            key={p}
+            type="button"
+            role="tab"
+            id={`${ids[p]}-tab`}
+            aria-selected={p === chosen}
+            aria-controls={ids[p]}
+            tabIndex={p === chosen ? 0 : -1}
+            data-selected={p === chosen ? '' : undefined}
+            data-tab-index={i}
+            className="mc-tab"
+            onClick={() => choose(p)}
+          >
+            <SteadyText>{labels[p]}</SteadyText>
+          </button>
+        ))}
+      </div>
+      <span className="mc-tab-indicator" aria-hidden="true" />
+    </div>
+  )
 }
 
 /** Two named panes side by side, each scrolling on its own, the divider
@@ -117,7 +188,7 @@ export function SplitView({
     latest: number
   }>(undefined)
   const startId = useId()
-  // Each layout is its own box, so the one measured is whichever is drawn.
+  const endId = useId()
   const [self, setSelf] = useState<HTMLDivElement | null>(null)
   const under = useUnder40rem(self)
   const [pane, setPane] = useState<Pane>('start')
@@ -146,43 +217,53 @@ export function SplitView({
 
   const alone = end === null || end === undefined
 
-  if (!alone && under && narrow === 'tabs' && endLabel !== undefined)
-    return (
-      <div ref={setSelf} className={cn('mc-split mc-split-tabbed', className)}>
-        <Tabs
-          label={`${startLabel} and ${endLabel}`}
-          value={pane}
-          onChange={(to) => {
-            setPane(to)
-            remember(`${storageKey}-narrow`, to)
-          }}
-          panels={[
-            { value: 'start', label: startLabel, panel: start },
-            { value: 'end', label: endLabel, panel: end },
-          ]}
-        />
-      </div>
-    )
+  // Under 40rem the panes keep their places; tabs choose which one shows.
+  const tabbed = !alone && under && narrow === 'tabs' && endLabel !== undefined
+  const paneOf = (p: Pane, id: string, label: string) =>
+    tabbed
+      ? {
+          id,
+          role: 'tabpanel',
+          'aria-labelledby': `${id}-tab`,
+          hidden: pane !== p,
+        }
+      : { id, 'aria-label': label }
 
   return (
     <div
       ref={setSelf}
-      className={cn('mc-split', alone && 'mc-split-alone', className)}
+      className={cn(
+        'mc-split',
+        alone && 'mc-split-alone',
+        tabbed && 'mc-split-tabbed',
+        className,
+      )}
     >
+      {tabbed && (
+        <PaneTabs
+          label={`${startLabel} and ${endLabel}`}
+          labels={{ start: startLabel, end: endLabel }}
+          ids={{ start: startId, end: endId }}
+          chosen={pane}
+          choose={(to) => {
+            setPane(to)
+            remember(`${storageKey}-narrow`, to)
+          }}
+        />
+      )}
       <div
         className="mc-split-panes"
         style={{ '--mc-split-share': `${share}%` } as CSSProperties}
       >
         <section
-          id={startId}
-          aria-label={startLabel}
+          {...paneOf('start', startId, startLabel)}
           tabIndex={0}
           className="mc-split-pane"
         >
           {start}
         </section>
         <div
-          hidden={alone}
+          hidden={alone || tabbed}
           role="separator"
           aria-orientation="vertical"
           aria-label={startLabel}
@@ -266,7 +347,11 @@ export function SplitView({
             {end}
           </div>
         ) : (
-          <section aria-label={endLabel} tabIndex={0} className="mc-split-pane">
+          <section
+            {...paneOf('end', endId, endLabel)}
+            tabIndex={0}
+            className="mc-split-pane"
+          >
             {end}
           </section>
         )}

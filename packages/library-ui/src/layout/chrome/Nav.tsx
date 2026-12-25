@@ -63,7 +63,10 @@ export function closeFold(event: MouseEvent<HTMLElement>) {
   const toggle = event.currentTarget.querySelector<HTMLInputElement>(
     ':scope > .mc-nav-toggle',
   )
-  if (toggle) toggle.checked = false
+  if (!toggle?.checked) return
+  toggle.checked = false
+  // Setting `checked` fires nothing, so the toggle's label is told.
+  toggle.dispatchEvent(new Event('change'))
 }
 
 /** A fold's toggle, a checkbox and its label, so the fold opens with no JS;
@@ -88,15 +91,11 @@ export function FoldToggle({
       sync()
       el.focus()
     }
-    // A link followed closes the fold by setting `checked`, which fires nothing.
-    const onClick = () => queueMicrotask(sync)
     el.addEventListener('change', sync)
     root.addEventListener('keydown', onKey)
-    root.addEventListener('click', onClick)
     return () => {
       el.removeEventListener('change', sync)
       root.removeEventListener('keydown', onKey)
-      root.removeEventListener('click', onClick)
     }
   }, [])
   return (

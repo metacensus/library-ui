@@ -11,11 +11,12 @@ export type SectionBarLink = { href: string; label: string }
 const target = (href: string) =>
   document.getElementById(decodeURIComponent(href.slice(href.indexOf('#') + 1)))
 
-/** The line a section's top reaches to be in view: the bar's foot, or the
- *  page's scroll padding, where a jump to a section lands it, if lower. */
+/** The line a section's top reaches to be in view: the bar's foot where it
+ *  sticks, or the page's scroll padding, where a jump to a section lands it,
+ *  if lower. SectionBar.astro's script reads it the same way. */
 const footOf = (bar: HTMLElement) =>
   Math.max(
-    bar.getBoundingClientRect().bottom,
+    (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight,
     parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
       0,
   )
@@ -53,19 +54,27 @@ export function SectionBar({
     const el = bar.current!
     const list = hrefs.split(' ')
     const update = () => setCurrent(sectionInView(el, list))
-    update()
-    // The band from the viewport's top to the bar's foot: a section crossing
-    // into or out of it changes which is in view, as the bar leaving does.
-    const foot = Math.round(footOf(el))
-    const observer = new IntersectionObserver(update, {
-      rootMargin: `0px 0px ${foot + 1 - innerHeight}px 0px`,
-    })
-    for (const href of list) {
-      const section = target(href)
-      if (section) observer.observe(section)
+    // The band from the viewport's top to the stuck bar's foot: a section
+    // crossing into or out of it changes which is in view. A resize moves
+    // the foot and the viewport, so it builds the band again.
+    let observer: IntersectionObserver | undefined
+    const watch = () => {
+      observer?.disconnect()
+      observer = new IntersectionObserver(update, {
+        rootMargin: `0px 0px ${Math.round(footOf(el)) + 1 - innerHeight}px 0px`,
+      })
+      for (const href of list) {
+        const section = target(href)
+        if (section) observer.observe(section)
+      }
+      update()
     }
-    observer.observe(el)
-    return () => observer.disconnect()
+    watch()
+    addEventListener('resize', watch)
+    return () => {
+      removeEventListener('resize', watch)
+      observer?.disconnect()
+    }
   }, [hrefs])
   useTabIndicator(bar, current)
   return (

@@ -291,6 +291,27 @@ test('below 40rem the panes are Tabs named by their labels, the choice kept, and
   await expect(divider(page)).toBeVisible()
 })
 
+test('crossing 40rem keeps each pane in place, so nothing in it remounts', async ({
+  page,
+}) => {
+  const same = (name: string, role: 'region' | 'tabpanel') =>
+    page
+      .getByRole(role, { name })
+      .evaluate(
+        (pane) => pane === (window as unknown as { pane: Element }).pane,
+      )
+  await mount(page, 'split', '50rem')
+  await region(page, 'The paper').evaluate((pane) => {
+    ;(window as unknown as { pane: Element }).pane = pane
+  })
+  await resize(page, '39rem')
+  await page.getByRole('tab', { name: 'The paper' }).click()
+  expect(await same('The paper', 'tabpanel')).toBe(true)
+  await resize(page, '50rem')
+  await expect(divider(page)).toBeVisible()
+  expect(await same('The paper', 'region')).toBe(true)
+})
+
 test('with end null the start pane fills it alone, with no divider', async ({
   page,
 }) => {
