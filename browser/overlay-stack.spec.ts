@@ -188,8 +188,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
             null,
             h('h1', null, 'Page'),
             h(
-              ui.Drawer,
+              ui.Dialog,
               {
+                side: 'end',
                 open: true,
                 title: 'Person',
                 onClose: () => window.calls.push(['close']),
@@ -216,7 +217,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         const { ui, h, mount } = window.harness
         window.calls = []
         const drawer = (title: string, open: boolean) =>
-          h(ui.Drawer, {
+          h(ui.Dialog, {
+            side: 'end',
             key: title,
             open,
             title,
@@ -583,7 +585,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
               confirmLabel: 'Delete record',
               danger: true,
               children: 'It cannot be restored.',
-              onCancel: () => {
+              onClose: () => {
                 window.calls.push(['keep'])
                 void render(true, false)
               },
@@ -648,13 +650,13 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           (await page.getByRole('alertdialog').boundingBox())!.width,
         ).toBeLessThanOrEqual(480)
         await expect(
-          page.getByRole('alertdialog').getByRole('button').first(),
+          page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }),
         ).toBeFocused()
         expect(await closes(page)).toBe(0)
         await expectAccessible(page)
       })
 
-      test('Keep returns to the form with focus on Delete', async ({
+      test('Cancel returns to the form with focus on Delete', async ({
         page,
       }) => {
         await page.getByRole('button', { name: 'Cancel' }).click()
@@ -717,7 +719,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 children: 'One.',
                 confirmLabel: 'Go',
                 onConfirm() {},
-                onCancel: () => {
+                onClose: () => {
                   window.calls.push(['first'])
                   void render(false, b)
                 },
@@ -728,7 +730,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 children: 'Two.',
                 confirmLabel: 'Go',
                 onConfirm() {},
-                onCancel() {},
+                onClose() {},
               }),
             ),
           )
@@ -773,7 +775,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 children: 'One.',
                 confirmLabel: 'Go',
                 onConfirm() {},
-                onCancel: () => {
+                onClose: () => {
                   window.calls.push(['first'])
                   void render(false, over)
                 },
@@ -1109,6 +1111,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(page.locator('[inert]')).toHaveCount(0)
       await expect(page.locator('#page')).toBeEnabled()
       await reopen(page)
+      await expect(page.getByRole('heading', { name: 'Layer' })).toBeFocused()
       await expect(popover(page)).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(page.locator('dialog[open]')).toHaveCount(0)
@@ -1188,7 +1191,8 @@ test('Escape in a popover returns focus to its trigger, and with its opener gone
                 'Details',
               ),
           }),
-          h(ui.Drawer, {
+          h(ui.Dialog, {
+            side: 'end',
             open,
             title: 'Person',
             onClose: () => void render(false),

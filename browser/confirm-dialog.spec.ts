@@ -10,7 +10,7 @@ export function typeChecks(ui: typeof window.harness.ui) {
     title: 'Close this survey?',
     confirmLabel: 'Close survey',
     onConfirm() {},
-    onCancel() {},
+    onClose() {},
   }
   ui.ConfirmDialog({ ...props, children: 'It stops collecting.' })
   // @ts-expect-error a question that says nothing of what will happen
@@ -19,7 +19,7 @@ export function typeChecks(ui: typeof window.harness.ui) {
     open: true,
     title: 'This panel can’t be deleted',
     children: 'Two surveys still use it.',
-    onCancel() {},
+    onClose() {},
   }
   ui.ConfirmDialog(refusal)
   // @ts-expect-error a confirm label with no step to take
@@ -30,11 +30,17 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.ConfirmDialog({ ...refusal, danger: true })
 }
 
-/** Mounts a trigger and a ConfirmDialog whose `onCancel` and `onConfirm` are
- *  logged to `window.calls` and close it, as a parent would. */
+/** Mounts a trigger and a ConfirmDialog whose `onClose` and `onConfirm` are
+ *  logged to `window.calls` and close it, as a parent would; with `async`,
+ *  `onConfirm` waits on `window.settle` and leaves closing to the dialog. */
 async function show(
   page: Page,
-  opts: { open: boolean; danger?: boolean; refused?: boolean },
+  opts: {
+    open: boolean
+    danger?: boolean
+    refused?: boolean
+    async?: boolean
+  },
 ) {
   await page.evaluate((opts) => {
     const { ui, h, mount } = window.harness
@@ -59,8 +65,8 @@ async function show(
               ' It stops collecting responses, and cannot reopen.',
             ),
             open,
-            onCancel: () => {
-              window.calls.push(['cancel'])
+            onClose: () => {
+              window.calls.push(['close'])
               void render(false)
             },
             ...(opts.refused
@@ -69,10 +75,22 @@ async function show(
                   title: 'Close this survey?',
                   danger: opts.danger,
                   confirmLabel: 'Close survey',
-                  onConfirm: () => {
-                    window.calls.push(['confirm'])
-                    void render(false)
-                  },
+                  pendingLabel: 'Closing survey',
+                  doneLabel: 'Survey closed',
+                  onConfirm: opts.async
+                    ? () => {
+                        window.calls.push(['confirm'])
+                        return new Promise<void>((resolve, reject) => {
+                          window.settle = (ok) =>
+                            ok
+                              ? resolve()
+                              : reject(new Error('The server did not answer.'))
+                        })
+                      }
+                    : () => {
+                        window.calls.push(['confirm'])
+                        void render(false)
+                      },
                 }),
           }),
         ),
@@ -110,15 +128,62 @@ test('open, it is an alertdialog named by its title and described by its body, w
   await expect(cancel(page)).toBeFocused()
 })
 
-test('its two buttons are the only ones', async ({ page }) => {
+test('its two buttons are the only ones, the confirm first in its actions', async ({
+  page,
+}) => {
   await show(page, { open: true })
-  await expect(dialog(page).getByRole('button')).toHaveText([
-    'Cancel',
-    'Close survey',
-  ])
+  const buttons = dialog(page).getByRole('button')
+  await expect(buttons).toHaveCount(2)
+  await expect(buttons.first()).toHaveAccessibleName('Close survey')
+  await expect(buttons.last()).toHaveAccessibleName('Cancel')
 })
 
-test('Cancel calls onCancel once and returns focus to the opener', async ({
+declare global {
+  interface Window {
+    /** Settles the step the confirm is waiting on. */
+    settle: (ok: boolean) => void
+  }
+}
+
+test('a confirm whose step runs: pending, the dialog busy; done shows, then it closes', async ({
+  page,
+}) => {
+  await show(page, { open: false, async: true })
+  await open(page)
+  const confirm = dialog(page).getByRole('button').first()
+  await confirm.click()
+  await expect(confirm).toHaveAccessibleName('Closing survey')
+  await expect(dialog(page)).toHaveAttribute('aria-busy', 'true')
+  await page.keyboard.press('Escape')
+  await page.mouse.click(2, 2)
+  await expect(dialog(page)).toBeVisible()
+  await page.evaluate(() => window.settle(true))
+  await expect(confirm).toHaveAccessibleName('Survey closed')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('#opener')).toBeFocused()
+  await expect.poll(() => calls(page)).toEqual(['confirm', 'close'])
+})
+
+test('a confirm whose step fails stays open, saying why, and reads as its retry', async ({
+  page,
+}) => {
+  await show(page, { open: false, async: true })
+  await open(page)
+  const confirm = dialog(page).getByRole('button').first()
+  await confirm.click()
+  await page.evaluate(() => window.settle(false))
+  await expect(dialog(page).getByRole('alert')).toHaveText(
+    'The server did not answer.',
+  )
+  await expect(confirm).toHaveAccessibleName('Try again')
+  await expect(dialog(page)).not.toHaveAttribute('aria-busy')
+  await confirm.click()
+  await page.evaluate(() => window.settle(true))
+  await expect(dialog(page)).toBeHidden()
+  await expect.poll(() => calls(page)).toEqual(['confirm', 'confirm', 'close'])
+})
+
+test('Cancel calls onClose once and returns focus to the opener', async ({
   page,
 }) => {
   await show(page, { open: false })
@@ -126,10 +191,10 @@ test('Cancel calls onCancel once and returns focus to the opener', async ({
   await cancel(page).click()
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  await expect.poll(() => calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['close'])
 })
 
-test('Escape calls onCancel once and returns focus to the opener', async ({
+test('Escape calls onClose once and returns focus to the opener', async ({
   page,
 }) => {
   await show(page, { open: false })
@@ -138,10 +203,10 @@ test('Escape calls onCancel once and returns focus to the opener', async ({
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  await expect.poll(() => calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['close'])
 })
 
-test('a press on the backdrop calls onCancel once and returns focus to the opener', async ({
+test('a press on the backdrop calls onClose once and returns focus to the opener', async ({
   page,
 }) => {
   await show(page, { open: false })
@@ -150,10 +215,10 @@ test('a press on the backdrop calls onCancel once and returns focus to the opene
   await page.mouse.click(2, 2)
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  await expect.poll(() => calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['close'])
 })
 
-test('the confirm calls onConfirm once, and onCancel not at all', async ({
+test('the confirm calls onConfirm once, and onClose not at all', async ({
   page,
 }) => {
   await show(page, { open: true })
@@ -187,7 +252,7 @@ test('refused, it is the alertdialog named by its title and described by its bod
   await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
 })
 
-test('refused, Close calls onCancel once and returns focus to the opener', async ({
+test('refused, Close calls onClose once and returns focus to the opener', async ({
   page,
 }) => {
   await show(page, { open: false, refused: true })
@@ -195,10 +260,10 @@ test('refused, Close calls onCancel once and returns focus to the opener', async
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  await expect.poll(() => calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['close'])
 })
 
-test('refused, Escape calls onCancel once and returns focus to the opener', async ({
+test('refused, Escape calls onClose once and returns focus to the opener', async ({
   page,
 }) => {
   await show(page, { open: false, refused: true })
@@ -207,7 +272,7 @@ test('refused, Escape calls onCancel once and returns focus to the opener', asyn
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toBeHidden()
   await expect(page.locator('#opener')).toBeFocused()
-  await expect.poll(() => calls(page)).toEqual(['cancel'])
+  await expect.poll(() => calls(page)).toEqual(['close'])
 })
 
 for (const scheme of ['light', 'dark'] as const)
@@ -259,7 +324,9 @@ test.describe('in the sampler', () => {
     page,
   }) => {
     await page.goto('/confirm-dialog/')
-    const step = page.getByRole('button', { name: 'Delete panel' })
+    const step = page
+      .locator('#refused')
+      .getByRole('button', { name: 'Delete panel' })
     const refusal = page.getByRole('alertdialog', {
       name: "This panel can't be deleted",
     })

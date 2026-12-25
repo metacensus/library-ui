@@ -9,6 +9,8 @@ const unsettled = () =>
   document
     .getAnimations()
     .filter((a) => {
+      // One a scroll drives, as a dialog footer's hairline is, never ends.
+      if (a.timeline !== document.timeline) return false
       if (a.effect?.getComputedTiming().iterations === Infinity) return false
       if (a.playState !== 'running' && !a.pending) return false
       const target = (a.effect as KeyframeEffect | null)?.target
