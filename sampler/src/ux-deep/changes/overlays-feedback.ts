@@ -29,11 +29,12 @@ export const task: Task = {
       before:
         'One padded box, 960 by 640 at most: the title and a worded `Close` button in a row, the children under them scrolling, on the float shadow.',
       after:
-        '`.mc-dialog-header` holds the title, an optional `description` and an IconButton X named `closeLabel` with its tooltip; `.mc-dialog-body` scrolls alone; `footer` sits in `.mc-dialog-footer`, its hairline drawn only while more of the body is below. The panel lifts on `--mc-shadow-modal`.',
+        '`.mc-dialog-header` holds the title, an optional `description` and an IconButton X named `closeLabel` with its tooltip; `.mc-dialog-body` scrolls alone; `footer` sits in `.mc-dialog-footer`, its hairline drawn only while more of the body is below. The panel lifts on `--mc-shadow-modal`. Opening it focuses its heading, else the body’s first control, never the X, whose tooltip would take the first Escape.',
       breaks: [
         '`closeLabel` is a `string` (it names the icon button), no longer a node',
         'the close control is an icon button at the header’s end, no longer a worded Button',
         '`.mc-dialog` carries no padding: its regions do',
+        'focus opens on the heading, not the close control',
       ],
       keep: 'Keep: the title and the way out stay put however long the body, and the action row reads as the dialog’s. A revert restores the one box and the text-button close.',
       reach: 4,
