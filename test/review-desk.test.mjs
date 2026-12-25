@@ -637,6 +637,17 @@ test('those who may vote are the lead, the extractors, anyone the topic names, a
   const voting = inStage(db, 'voting')
   for (const v of db.votes.filter((v) => v.topic === voting.id))
     assert.ok(ids(eligibleVoters(db, voting.id)).includes(v.by))
+  // The tabs count a vote to cast only for one who may vote: the person
+  // signed in may on a topic they lead, and on another they need not.
+  const mine = db.topics.find(
+    (t) => t.lead === db.me && stageOf(t) === 'voting',
+  )
+  assert.ok(ids(eligibleVoters(db, mine.id)).includes(db.me))
+  const theirs = db.topics.find(
+    (t) =>
+      stageOf(t) === 'voting' && !ids(eligibleVoters(db, t.id)).includes(db.me),
+  )
+  assert.ok(theirs, 'a voting topic the person signed in may not vote on')
   assert.throws(() => eligibleVoters(db, 't-0'), /No record/)
 })
 

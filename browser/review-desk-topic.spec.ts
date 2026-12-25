@@ -156,11 +156,7 @@ test.describe('Overview', () => {
       routed: window.routed,
     }))
     expect(kept).toBe(true)
-    expect(taken).toEqual([
-      '2.9: true',
-      'Votes1, 1 vote to cast: true',
-      'People: true',
-    ])
+    expect(taken).toEqual(['2.9: true', 'Votes: true', 'People: true'])
   })
 
   test('sets the values in a table, papers by the protocol’s fields: in dispute, cited at a page, or plain', async ({
@@ -439,7 +435,6 @@ test.describe('Tabs', () => {
     const threads = db.threads.filter(
       (t) => t.topic === 't-1' && !t.resolved,
     ).length
-    const voted = db.votes.some((v) => v.topic === 't-1' && v.by === db.me)
     const named = (label: string, count: string) =>
       new RegExp(`^${label}\\s*, ${count}$`)
     await expect(tabs.nth(2)).toHaveAccessibleName(
@@ -448,17 +443,25 @@ test.describe('Tabs', () => {
         `${disagreements} open disagreement${disagreements === 1 ? '' : 's'}`,
       ),
     )
-    await expect(tabs.nth(4)).toHaveAccessibleName(
-      voted ? 'Votes' : named('Votes', '1 vote to cast'),
-    )
+    // Ada neither leads t-1 nor reads its papers: no vote waits on her.
+    await expect(tabs.nth(4)).toHaveAccessibleName('Votes')
     await expect(tabs.nth(5)).toHaveAccessibleName(
       named('Discussion', `${threads} open thread${threads === 1 ? '' : 's'}`),
     )
+  })
 
-    // A vote cast takes the count away.
-    await tabs.nth(4).click()
+  test('count the vote of one who may vote, until it is cast', async ({
+    page,
+  }) => {
+    // Ada leads t-3, in voting, and has not voted.
+    await open(page, 't-3', 'overview')
+    const tab = page
+      .getByRole('navigation', { name: 'Topic' })
+      .getByRole('link', { name: /^Votes/ })
+    await expect(tab).toHaveAccessibleName(/^Votes\s*, 1 vote to cast$/)
+    await tab.click()
     await choice(page, 'For').check()
-    await expect(tabs.nth(4)).toHaveAccessibleName('Votes')
+    await expect(tab).toHaveAccessibleName('Votes')
   })
 
   test('the header holds one secondary action, the report; the report holds the audit', async ({
