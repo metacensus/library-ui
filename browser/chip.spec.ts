@@ -3,27 +3,31 @@ import { expect, test, type Page } from '@playwright/test'
 
 for (const family of ['purple', 'grey', 'red', 'blue'] as const)
   for (const scheme of ['light', 'dark'] as const)
-    test(`a ${family} chip has no accessibility violations in ${scheme}`, async ({
-      page,
-    }) => {
-      await page.goto('/')
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate((family) => {
-        const { ui, h, mount } = window.harness
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-        return mount(
-          h(
-            'main',
-            null,
-            h('h1', null, 'Chip'),
-            h(ui.Chip, { family }, family),
-          ),
+    test(
+      `a ${family} chip has no accessibility violations in ${scheme}`,
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await page.goto('/')
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate((family) => {
+          const { ui, h, mount } = window.harness
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+          return mount(
+            h(
+              'main',
+              null,
+              h('h1', null, 'Chip'),
+              h(ui.Chip, { family }, family),
+            ),
+          )
+        }, family)
+        await expect(page.getByText(family)).toBeVisible()
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
         )
-      }, family)
-      await expect(page.getByText(family)).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    })
+      },
+    )
 
 const TERMS = ['warfarin', 'apixaban', 'rivaroxaban', 'dabigatran']
 
@@ -159,13 +163,15 @@ test('focus moves only among sibling Chips, never into a nested row', async ({
   ).not.toBeFocused()
 })
 
-test('a removable chip has no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await mountRemovable(page)
-    await page.emulateMedia({ colorScheme: scheme })
-    await expect(terms(page).getByRole('button')).toHaveCount(4)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'a removable chip has no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await mountRemovable(page)
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(terms(page).getByRole('button')).toHaveCount(4)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)

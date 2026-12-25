@@ -131,6 +131,14 @@ export function PdfReader({
   const glide = useRef<Glide | undefined>(undefined)
   // Where a stopped glide leaves the view, until the frame after the stop.
   const held = useRef<{ left: number; top: number } | undefined>(undefined)
+  // Ends the watch keeping the mark last shown in the window, as a newer goal
+  // or closing the reader does.
+  const unwatch = useRef<(() => void) | undefined>(undefined)
+  const keepShown = (mark?: string) => {
+    unwatch.current?.()
+    unwatch.current = mark ? settle(box!, mark) : undefined
+  }
+  useEffect(() => () => unwatch.current?.(), [])
   // The document whose targets glide: a target it loaded with opens there,
   // and any given it later glides.
   const opened = useRef<Loaded | undefined>(undefined)
@@ -302,7 +310,7 @@ export function PdfReader({
   // A glide ends where it was going, which is the reader's place from then on.
   const landed = () => {
     place.current = glide.current!.place
-    uncover(box!, glide.current!.mark, true)
+    keepShown(glide.current!.mark)
     glide.current = undefined
   }
 
@@ -320,6 +328,7 @@ export function PdfReader({
       (page || !(goal.mark || goal.anchor))
     ) {
       reached.current = goal
+      keepShown()
       const end = aim(box, goal, scale, drawn ?? [], page)
       stop()
       if (goal.glides && !stillNow())
@@ -335,7 +344,7 @@ export function PdfReader({
     }
     const stopped = place.current && restore(box, place.current, scale)
     place.current ??= placeOf(box, scale)
-    uncover(box, arrived, false)
+    if (arrived) keepShown(arrived)
     const glided = glide.current
     if (glided) {
       const to = spot(box, glided.place, scale)
@@ -734,20 +743,19 @@ function shown(element: Element, box: Element) {
 
 /** Scrolls each scroller holding `box`, and the window, vertically by the
  *  least that shows mark `id` whole inside its scroll padding, while any of
- *  `box` shows in the window. */
-function uncover(box: Element, id: string | undefined, smooth: boolean) {
-  // The ring bounds the mark and its focus ring.
-  const ring =
-    id && box.querySelector(`[data-mark="${CSS.escape(id)}"] > .mc-pdf-ring`)
-  if (!ring) return
+ *  `box` shows in the window, and says whether any scrolled. */
+function uncover(box: Element, id: string) {
+  const ring = ringOf(box, id)
+  if (!ring) return false
   const height = document.documentElement.clientHeight
   const frame = box.getBoundingClientRect()
-  if (frame.bottom <= 0 || frame.top >= height) return
-  let { top, bottom } = ring.getBoundingClientRect()
+  if (frame.bottom <= 0 || frame.top >= height) return false
+  let moved = false
   for (let at = box.parentElement; at; at = at.parentElement) {
     const style = getComputedStyle(at)
     const root = at === document.scrollingElement
     if (!root && !/auto|scroll/.test(style.overflowY)) continue
+    const { top, bottom } = ring.getBoundingClientRect()
     const from = root ? 0 : at.getBoundingClientRect().top + at.clientTop
     const to = root ? height : from + at.clientHeight
     const low = from + (parseFloat(style.scrollPaddingTop) || 0)
@@ -758,17 +766,54 @@ function uncover(box: Element, id: string | undefined, smooth: boolean) {
         : bottom > high
           ? Math.min(bottom - high, top - low)
           : 0
-    // Whole px, as a smooth scroll may land on one.
+    // Whole px, as a scroll may land on one.
     const whole = want > 0 ? Math.ceil(want) : Math.floor(want)
     const by = Math.max(
       -at.scrollTop,
       Math.min(whole, at.scrollHeight - at.clientHeight - at.scrollTop),
     )
     if (!by) continue
-    at.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'instant' })
-    top -= by
-    bottom -= by
+    // At once, so the next scroller out measures where this one put it.
+    at.scrollBy({ top: by, behavior: 'instant' })
+    moved = true
   }
+  return moved
+}
+
+/** The ring of mark `id`, which bounds the mark and its focus ring. */
+const ringOf = (box: Element, id: string) =>
+  box.querySelector(`[data-mark="${CSS.escape(id)}"] > .mc-pdf-ring`)
+
+/** Uncovers mark `id`, then again each time it comes to rest, until it
+ *  rests where it shows or `settling` ms pass: a host's own scroll, or a
+ *  layout still moving, can carry it out of the window after it was shown.
+ *  A person's wheel, touch, press or key leaves the window to them. Returns
+ *  what ends the watch. */
+function settle(box: Element, id: string) {
+  uncover(box, id)
+  // A host's smooth scroll may first move a frame after it is asked for.
+  const resting = 5
+  const settling = 2000
+  const until = performance.now() + settling
+  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+  let last: number | undefined
+  let still = 0
+  let frame = 0
+  const end = () => {
+    cancelAnimationFrame(frame)
+    for (const type of inputs) removeEventListener(type, end, true)
+  }
+  const look = () => {
+    const at = ringOf(box, id)?.getBoundingClientRect().top
+    if (at === undefined || performance.now() > until) return end()
+    still = at === last ? still + 1 : 0
+    last = at
+    if (still === resting && !uncover(box, id)) return end()
+    frame = requestAnimationFrame(look)
+  }
+  for (const type of inputs) addEventListener(type, end, true)
+  frame = requestAnimationFrame(look)
+  return end
 }
 
 /** Where the view goes for `goal`: a mark's or a match's centre to the

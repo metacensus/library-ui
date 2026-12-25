@@ -76,28 +76,33 @@ test('the open panel sits above the button, inside a 320 px viewport', async ({
   expect(panel.y + panel.height).toBeLessThanOrEqual(btn.y)
 })
 
-test('the open panel has no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  await button(page).click()
-  // Looked up unnamed: in Firefox, axe crashed the page after a named lookup.
-  await expect(page.getByRole('dialog')).toBeVisible()
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.waitForFunction(() => document.getAnimations().length === 0)
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (
-        await new AxeBuilder({ page })
-          .disableRules(['landmark-one-main', 'page-has-heading-one', 'region'])
-          .analyze()
-      ).violations,
-    ).toEqual([])
-  }
-})
+test(
+  'the open panel has no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await button(page).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.waitForFunction(() => document.getAnimations().length === 0)
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .disableRules([
+              'landmark-one-main',
+              'page-has-heading-one',
+              'region',
+            ])
+            .analyze()
+        ).violations,
+      ).toEqual([])
+    }
+  },
+)
 
 test('the button draws its icon 24px, in the ink, hidden from a reader', async ({
   page,
