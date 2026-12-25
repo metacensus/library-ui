@@ -1129,7 +1129,7 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
     width: '100%',
     height: '80vh',
     aside: true,
-    above: 'calc(100vh - 32rem)',
+    above: 'calc(100vh - 34rem)',
   }
   // The pane holds the mount, between a header and a footer that make the
   // window scroll too.

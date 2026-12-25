@@ -312,6 +312,9 @@ for (const selected of [undefined, ['rename']])
     await mount(page, { selected })
     await schemes(page, async (scheme) => {
       await page.keyboard.press('Escape')
+      // Closed before the trigger takes focus, or the closing menu returns
+      // focus over it.
+      await expect(menu(page)).toHaveCount(0)
       await trigger(page).focus()
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       if (runsAxe(page))

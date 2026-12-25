@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
-import { runsAxe } from './review-desk'
 import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
@@ -1501,23 +1501,25 @@ test('Tab stops at the search, Filters, Columns, the grid once, then the pager',
 
 /** Each axe check below is its own test: eight runs in one test took half the
  *  30s budget on a loaded WebKit, and a few held-back frames spent the rest. */
-test('axe passes in light and dark with the Filters panel open and filters on', async ({
-  page,
-}) => {
-  await mount(page, {
-    columns: described,
-    defaultFacets: { country: ['Chile'] },
-  })
-  await schemes(page, async (scheme) => {
-    await openFilters(page)
-    // `region` flags the portal that holds the open dialog outside the
-    // page's landmarks, as in popover.spec.ts; the closed run checks it.
-    await axe(page, scheme, ['region'])
-    await page.keyboard.press('Escape')
-    await landed(page)
-    await expect(filters(page)).toHaveCount(0)
-  })
-})
+test(
+  'axe passes in light and dark with the Filters panel open and filters on',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, {
+      columns: described,
+      defaultFacets: { country: ['Chile'] },
+    })
+    await schemes(page, async (scheme) => {
+      await openFilters(page)
+      // `region` flags the portal that holds the open dialog outside the
+      // page's landmarks, as in popover.spec.ts; the closed run checks it.
+      await axe(page, scheme, ['region'])
+      await page.keyboard.press('Escape')
+      await landed(page)
+      await expect(filters(page)).toHaveCount(0)
+    })
+  },
+)
 
 test(
   'axe passes in light and dark with rows selected and every panel closed',

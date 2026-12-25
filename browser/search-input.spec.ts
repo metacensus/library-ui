@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { runsAxe } from './review-desk'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import { runsAxe } from './review-desk'
 
 /** Mounts a SearchInput with `props`, between two stops, its `onChange` logged
  *  to `window.calls`. */

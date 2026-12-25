@@ -131,30 +131,43 @@ test('every catalogue page is built', () => {
   for (const { path } of catalogue) assert.ok(pages.includes(`${path}/`), path)
 })
 
-for (const { path, element, family, rule, sections } of catalogue) {
+/** The catalogue in the home's order: by family, then by name. */
+const ordered = [...catalogue].sort(
+  (a, b) =>
+    FAMILIES.findIndex(({ name }) => name === a.family) -
+      FAMILIES.findIndex(({ name }) => name === b.family) ||
+    a.element.localeCompare(b.element),
+)
+
+for (const [
+  i,
+  { path, element, family, rule, sections },
+] of ordered.entries()) {
   test(`${path} renders ${element}'s catalogue page, beside the catalogue`, () => {
     const root = page(path)
     const mains = findAll(root, (node) => node.tag === 'main')
     assert.equal(mains.length, 1, 'the page has one main')
     const main = mains[0]
-    const heads = direct(main, 'header').filter((node) =>
+    const head = direct(main, 'header').find((node) =>
       classes(node).includes('catalogue-head'),
     )
-    assert.equal(heads.length, 1, 'the page has one catalogue head')
-    const children = elements(heads[0])
-    assert.deepEqual(texts(direct(heads[0], 'h1')), [element])
-    const h1 = children.findIndex((node) => node.tag === 'h1')
-    assert.ok(classes(children[h1 - 1] ?? {}).includes('family'))
-    assert.equal(text(children[h1 - 1]), family)
-    assert.ok(classes(children[h1 + 1] ?? {}).includes('rule'))
-    assert.equal(text(children[h1 + 1]), rule)
+    assert.ok(head, 'the page has a catalogue head')
+    const parts = elements(head)
+    const h1 = parts.findIndex((node) => node.tag === 'h1')
+    assert.deepEqual(texts(direct(head, 'h1')), [element])
+    assert.ok(classes(parts[h1 - 1] ?? { attrs: {} }).includes('family'))
+    assert.equal(text(parts[h1 - 1]), family)
+    assert.ok(classes(parts[h1 + 1] ?? { attrs: {} }).includes('rule'))
+    assert.equal(text(parts[h1 + 1]), rule)
     const blocks = direct(main, 'section')
     assert.deepEqual(
       blocks.flatMap((section) => texts(direct(section, 'h2'))),
       sections,
     )
     for (const section of blocks) {
-      const examples = direct(section, 'section')
+      const examples = direct(section, 'section').filter((node) =>
+        classes(node).includes('example'),
+      )
       assert.ok(
         examples.length > 0,
         `${section.attrs.id ?? 'a section'} holds examples`,
@@ -168,6 +181,31 @@ for (const { path, element, family, rule, sections } of catalogue) {
         examples.length,
       )
     }
+
+    const pager = find(
+      root,
+      (node) =>
+        node.tag === 'nav' &&
+        classes(node).includes('catalogue-pager') &&
+        node.attrs['aria-label'] === 'More elements',
+    )
+    assert.ok(pager, 'the page has its pager')
+    const neighbours = [
+      ['Previous', ordered[i - 1]],
+      ['Next', ordered[i + 1]],
+    ].filter(([, neighbour]) => neighbour)
+    assert.deepEqual(
+      texts(
+        findAll(pager, (node) =>
+          classes(node).includes('catalogue-pager-name'),
+        ),
+      ),
+      neighbours.map(([way, { element }]) => `${way}: ${element}`),
+    )
+    assert.deepEqual(
+      findAll(pager, (node) => node.tag === 'a').map((a) => a.attrs.href),
+      neighbours.map(([, { path }]) => path),
+    )
 
     const navs = findAll(
       root,

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { runsAxe } from './review-desk'
 import { baselines } from './rules/baseline'
+import { runsAxe } from './review-desk'
 import { expectSaidInWords } from './rules/words'
 
 /** Compile-only: the words are required, and they alone name the chip. */
