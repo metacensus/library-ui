@@ -8,6 +8,7 @@ const cases: Record<string, ButtonBadge[]> = {
   two: ['user-signature', 'org-signature'],
   chain: ['user-signature', 'hash-chain'],
   all: ['user-signature', 'org-signature', 'hash-chain'],
+  sealed: ['org-seal'],
 }
 
 /** One mark per case in a list, a record with none among them, each beside its
@@ -84,6 +85,10 @@ test('a mark names each protection, a signer replaces its author, and none draws
       name: 'Protected: signed by Ada, signed by an organization, recorded in the hash chain',
     }),
   ).toHaveCount(1)
+  await expect(mark(page, 'sealed')).toHaveAttribute(
+    'aria-label',
+    'Protected: sealed by the organization when the run finished',
+  )
   await expect(mark(page, 'none')).toHaveCount(0)
   await expect(mark(page, 'all')).toHaveText('')
 })
@@ -91,7 +96,7 @@ test('a mark names each protection, a signer replaces its author, and none draws
 test('it draws the lock beside one round badge a protection, overlapping like a button strip', async ({
   page,
 }) => {
-  const counts = { one: 1, two: 2, chain: 2, all: 3 }
+  const counts = { one: 1, two: 2, chain: 2, all: 3, sealed: 1 }
   for (const [id, n] of Object.entries(counts)) {
     const badges = mark(page, id).locator('.mc-badge-strip > .mc-badge')
     await expect(badges, id).toHaveCount(n)

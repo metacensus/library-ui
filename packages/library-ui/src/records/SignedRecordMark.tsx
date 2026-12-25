@@ -44,16 +44,15 @@ export function ProtectionVerifierProvider({
   return <Verifier.Provider value={verify}>{children}</Verifier.Provider>
 }
 
-/** What a record claims, from its fields alone: a user signature, and an
- *  organization's signature, whether countersigning or sealing. A removed
+/** What a record claims, from its fields alone: a user signature, an
+ *  organization's countersignature, and an organization's seal. A removed
  *  record claims nothing. */
 export function claimsOf(record: SignedRecordShape): Protection[] {
   if (record.removal) return []
   return [
     ...(record.userSignature ? (['user-signature'] as const) : []),
-    ...(record.institutionalSignature || record.seal?.institutionalSignature
-      ? (['org-signature'] as const)
-      : []),
+    ...(record.institutionalSignature ? (['org-signature'] as const) : []),
+    ...(record.seal?.institutionalSignature ? (['org-seal'] as const) : []),
   ]
 }
 

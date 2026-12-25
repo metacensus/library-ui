@@ -68,6 +68,7 @@
   "PlusIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ProgressIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "QuoteIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
+  "SealIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "SlidersIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ToolIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ProtectionMark": "Not composed yet: marks a saved record as protected, and the desk shows no record with signatures or a place in the hash chain.",
