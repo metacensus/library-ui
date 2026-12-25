@@ -85,6 +85,8 @@ export type DataTableColumn<R> = {
   header: string
   /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
   value?: (row: R) => Value
+  /** What it sorts by, where that differs from `value`; `value` still filters and shows. */
+  sortValue?: (row: R) => Value
   /** What its cell shows, where that differs from `value`. */
   render?: (row: R, table: DataTableView) => ReactNode
   sortable?: boolean
@@ -169,6 +171,10 @@ type DataTableProps<R> = {
   onPageChange?: (page: number) => void
   /** Every row's count on the server; `rows` is then the current page, shown as given. */
   total?: number
+  /** Drawn at the toolbar's end, before Columns, given the rows the search,
+   *  text filters and facets pass, in their sorted order across every page;
+   *  with `total`, `rows` as given. */
+  actions?: (shown: readonly R[]) => ReactNode
   loading?: boolean
   /** What shows when `rows` is empty. */
   empty?: ReactNode
@@ -267,6 +273,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
     detail,
     detailLabel,
     total,
+    actions,
   } = props
   const served = total !== undefined
   const [sort, setSort] = useHeld(
@@ -382,6 +389,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const value = (c: DataTableColumn<R>, row: R): Value | undefined =>
     c.value ? c.value(row) : (row as Record<string, Value | undefined>)[c.key]
 
+  const sortValue = (c: DataTableColumn<R>, row: R): Value | undefined =>
+    c.sortValue ? c.sortValue(row) : value(c, row)
+
   const collator = useMemo(
     () => new Intl.Collator(locale, { numeric: true }),
     [locale],
@@ -402,10 +412,10 @@ export function DataTable<R>(props: DataTableProps<R>) {
     (!filter || searched.some((c) => contains(text(c, row), filter)))
   const matched = served ? rows : rows.filter((row) => passes(row))
   const by = sort && columns.find((c) => c.key === sort.column)
-  const sorted =
+  const sorted: readonly R[] =
     !served && sort && by
       ? [...matched].sort((a, b) => {
-          const [x, y] = [value(by, a), value(by, b)]
+          const [x, y] = [sortValue(by, a), sortValue(by, b)]
           // Blank values sort last in either direction.
           if (blank(x) || blank(y)) return Number(blank(x)) - Number(blank(y))
           const order =
@@ -634,6 +644,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
           value={filter}
           onChange={filterTo}
         />
+        {actions?.(sorted)}
         <Menu
           trigger="Columns"
           align="end"
