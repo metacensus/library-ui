@@ -1,5 +1,8 @@
 import { createElement, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import * as query from '@tanstack/react-query'
+import * as router from '@tanstack/react-router'
+import * as plugin from '../packages/library-ui/src/layout/plugin/index.js'
 import * as ui from '../packages/library-ui/src/index.js'
 import * as documents from '../packages/library-ui/src/evidence/app/pdf/document.js'
 import * as pdf from '../packages/library-ui/src/evidence/app/pdf/index.js'
@@ -42,6 +45,9 @@ function Committed({
 const harness = {
   ui,
   pdf,
+  plugin,
+  query,
+  router,
   documents,
   ink,
   pdfjs: () => import('pdfjs-dist'),
