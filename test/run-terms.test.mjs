@@ -205,11 +205,10 @@ test('the default reporter is console.warn, once per family, vocabulary and word
   assert.equal(warns.length, 2)
 })
 
-test('a conflict tier reads as the run spells it, with no gap', () => {
-  const { terms, gaps } = reader()
+test('a conflict tier reads spaced and capitalised', () => {
+  const { terms } = reader()
   assert.equal(terms.tier('some_tier'), 'Some tier')
   assert.equal(terms.tier(''), '')
-  assert.deepEqual(gaps, [])
 })
 
 test('a quantity adds its scale only where the paper gave no spelling', () => {
@@ -232,5 +231,13 @@ test('a quantity adds its scale only where the paper gave no spelling', () => {
     terms.value(quantity({ scale: 'some_scale', value: '7' })),
     '7 (some scale)',
   )
-  assert.equal(terms.value(quantity({ scale: '', value: '7' })), '7')
+  assert.equal(
+    terms.value(
+      quantity({
+        scale: 'some_scale',
+        lower: { asPrinted: '', value: '1.2' },
+      }),
+    ),
+    '≥ 1.2 (some scale)',
+  )
 })

@@ -82,10 +82,8 @@ const families = Object.entries(RUN_WORDS)
     <Example id="values" title="A Value of each kind">
       <ul>
         {values.map((v) => <li>{v.name}: {terms.value(v.value)}</li>)}
+        <li>A conflict's tier: {terms.tier('some_tier')}</li>
       </ul>
-    </Example>
-    <Example id="tier" title="A conflict's tier, as the run spells it">
-      <p>{terms.tier('some_tier')}.</p>
     </Example>
     <Example id="fields" title="A field's name, with and without its entity's prefix">
       <p>

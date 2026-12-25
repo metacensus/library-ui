@@ -59,7 +59,6 @@ export type RunTerms = {
   mode(field: RunField): string
   reviewKind(kind: string): string
   retiredReason(reason: string): string
-  /** A conflict's tier, read as the run spells it. */
   tier(tier: string): string
 }
 
@@ -170,12 +169,23 @@ export function runTerms(input: {
   const bound = (b?: { asPrinted: string; value: string }): string =>
     b ? b.asPrinted || b.value : ''
 
+  const plain = (word: string): string => word.replaceAll('_', ' ').trim()
+
   const spaced = (word: string): string => {
-    const plain = word.replaceAll('_', ' ').trim()
-    return plain.charAt(0).toUpperCase() + plain.slice(1)
+    const w = plain(word)
+    return w.charAt(0).toUpperCase() + w.slice(1)
   }
 
   const missing = (reason: string): string => spaced(reason) || NOT_GIVEN
+
+  const quantityText = (q: NonNullable<RunValue['quantity']>): string => {
+    const lo = bound(q.lower)
+    const hi = bound(q.upper)
+    if (lo && hi) return `${lo}–${hi}`
+    if (lo) return `≥ ${lo}`
+    if (hi) return `≤ ${hi}`
+    return q.value
+  }
 
   const value: RunTerms['value'] = (v, options) => {
     switch (v.kind) {
@@ -191,11 +201,8 @@ export function runTerms(input: {
         const q = v.quantity
         if (!q) return ''
         if (q.asPrinted !== '') return q.asPrinted
-        const lo = bound(q.lower)
-        const hi = bound(q.upper)
-        const read =
-          lo && hi ? `${lo}–${hi}` : lo ? `≥ ${lo}` : hi ? `≤ ${hi}` : q.value
-        const scale = q.scale.replaceAll('_', ' ').trim()
+        const scale = plain(q.scale)
+        const read = quantityText(q)
         return read !== '' && scale !== '' ? `${read} (${scale})` : read
       }
       case 'Missing':
