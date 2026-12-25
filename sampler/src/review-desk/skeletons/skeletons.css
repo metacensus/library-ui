@@ -1,0 +1,14 @@
+/* A skeleton heading holds the heading's line, its bar centred on it. */
+.review-desk-skeleton-title {
+  flex: 1 1 20rem;
+}
+.review-desk-skeleton-title > .mc-skeleton {
+  block-size: 0.75em;
+  margin-block: calc((1lh - 0.75em) / 2);
+}
+
+/* A skeleton line of text holds the text's line. */
+.review-desk-skeleton-text.mc-skeleton {
+  block-size: 0.75em;
+  margin-block: calc((1lh - 0.75em) / 2);
+}
