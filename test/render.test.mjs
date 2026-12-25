@@ -404,6 +404,7 @@ const STATIC = {
   KeysIcon: { props: { label: 'Keys' }, label: ['Keys'] },
   LockIcon: { props: { label: 'Locked' }, label: ['Locked'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
+  PinIcon: { props: { label: 'Pinned' }, label: ['Pinned'] },
   PlusIcon: { props: { label: 'Added' }, label: ['Added'] },
   ProgressIcon: { props: { label: 'Working' }, label: ['Working'] },
   QuoteIcon: { props: { label: 'Quote' }, label: ['Quote'] },
