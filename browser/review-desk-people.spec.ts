@@ -117,7 +117,7 @@ test.describe('when the server answers at once', () => {
     await work
       .getByRole('link', { name: /^Topic: Genotype-guided/ })
       .click({ position: { x: 8, y: 8 } })
-    await expect(screen(page, 'summary')).toBeVisible()
+    await expect(screen(page, 'overview')).toBeVisible()
     await expect(page).toHaveURL(/#\/topics\/t-1$/)
   })
 
