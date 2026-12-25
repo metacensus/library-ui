@@ -27,7 +27,7 @@ const placeOf = (step: WorkStep) => {
     })
   if (at && 'thread' in at)
     return linkOptions({
-      to: '/topics/$topic/history',
+      to: '/topics/$topic/discussion',
       params,
       search: { thread: at.thread },
     })

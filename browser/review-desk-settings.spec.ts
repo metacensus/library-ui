@@ -109,15 +109,13 @@ test.describe('when the server answers at once', () => {
     await pill(page, 'Threads').click()
     await expect(saved(page)).toBeVisible()
 
-    await page.goto('/app/#/topics/t-1/history')
+    await page.goto('/app/#/topics/t-1/discussion')
     await page
       .locator('[data-thread="t-1-th-2"]')
       .getByRole('button', { name: 'Resolve' })
       .click()
     await expect(
-      page
-        .locator('[data-thread="t-1-th-2"]')
-        .getByText('Resolved', { exact: true }),
+      page.locator('summary', { hasText: '2 resolved threads' }),
     ).toBeVisible()
     await expect(toasts).not.toContainText('Thread resolved')
 
@@ -133,7 +131,7 @@ test.describe('when the server answers at once', () => {
   test('a resolved thread is toasted while the setting has Threads', async ({
     page,
   }) => {
-    await page.goto('/app/#/topics/t-1/history')
+    await page.goto('/app/#/topics/t-1/discussion')
     await page
       .locator('[data-thread="t-1-th-2"]')
       .getByRole('button', { name: 'Resolve' })
@@ -147,7 +145,7 @@ test.describe('when the server answers at once', () => {
     page,
   }) => {
     await storeNotify(page, null)
-    await page.goto('/app/#/topics/t-1/history')
+    await page.goto('/app/#/topics/t-1/discussion')
     await page
       .locator('[data-thread="t-1-th-2"]')
       .getByRole('button', { name: 'Resolve' })

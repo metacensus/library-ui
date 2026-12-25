@@ -1,5 +1,6 @@
 import {
   LoadingState,
+  Odometer,
   PageHeader,
   StatusChip,
   type Evidence,
@@ -8,7 +9,7 @@ import {
 import { ReviewLayout, type PdfAnchor } from '@metacensus/library-ui/pdf'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTopicTrail } from '../../../link'
 import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
@@ -23,10 +24,11 @@ import Values from './Values'
 
 const route = getRouteApi('/topics/$topic/papers/$paper')
 
-/** A paper's PDF beside what is read from it: the values with where each
- *  lands, the disagreements between readers, and a form to read another,
- *  citing what is selected in the paper; and after the paper, the record of
- *  the value open. */
+/** A paper's PDF beside the work on it, ordered by what blocks: how far the
+ *  person has read it, the disagreements between readers, a form to read
+ *  the next field, citing what is selected in the paper, and the values
+ *  with where each lands; and after the paper, the record of the value
+ *  open. */
 export default function Paper() {
   const params = route.useParams()
   const trail = useTopicTrail(params.topic)
@@ -47,6 +49,9 @@ export default function Paper() {
   const kept = (of: typeof found) => (of.evidence === evidence ? of.landed : {})
   const landed = kept(found)
   const [selection, setSelection] = useState<PdfAnchor | null>(null)
+  // Once a disagreement shows, its section stays, to say how it was settled.
+  const [disputed, setDisputed] = useState(false)
+  const extractBox = useRef<HTMLDivElement>(null)
 
   // Its loader has all three first, so this shows only while they reload.
   if (!data || !me || !people || !evidence) {
@@ -56,9 +61,11 @@ export default function Paper() {
       </Screen>
     )
   }
-  const { paper, topic, reads, disagreements, held } = data
+  const { paper, topic, reads, disagreements, held, fields, mine, next } = data
   const settled = disagreements.filter((d) => d.resolved)
   const open = disagreements.filter((d) => !d.resolved)
+  if (open.length > 0 && !disputed) setDisputed(true)
+  const extracting = topic.stage === 'extracting'
   const stage = STAGES[topic.stage]
   return (
     <Screen id="paper">
@@ -93,32 +100,56 @@ export default function Paper() {
         }
       >
         <div className="paper-work">
+          <p className="paper-progress">
+            You’ve read <Odometer value={mine.length} /> of{' '}
+            <Odometer value={fields.length} /> fields ·{' '}
+            <Odometer value={open.length} />{' '}
+            {open.length === 1 ? 'disagreement' : 'disagreements'} on this paper
+          </p>
+          {disputed && (
+            <Disagreements
+              topic={topic.id}
+              open={open}
+              reads={reads}
+              people={people}
+              me={me.id}
+              held={held}
+              stage={topic.stage}
+            />
+          )}
+          {extracting && (
+            <div ref={extractBox}>
+              <ExtractForm
+                key={paper.id}
+                topic={topic.id}
+                paper={paper.id}
+                me={me.id}
+                people={people}
+                fields={fields}
+                reads={reads}
+                mine={mine}
+                next={next}
+                selection={selection}
+              />
+            </div>
+          )}
           <Values
+            fields={fields}
             reads={reads}
             settled={settled}
             evidence={evidence}
             landed={landed}
             people={people}
+            onExtract={
+              extracting
+                ? () =>
+                    extractBox.current
+                      ?.querySelector<HTMLInputElement>('input:checked, input')
+                      ?.focus()
+                : undefined
+            }
           />
-          <Disagreements
-            open={open}
-            reads={reads}
-            people={people}
-            me={me.id}
-            held={held}
-            stage={topic.stage}
-            settled={settled.length > 0}
-          />
-          {topic.stage === 'extracting' ? (
-            <ExtractForm
-              key={paper.id}
-              paper={paper.id}
-              me={me.id}
-              selection={selection}
-            />
-          ) : (
-            <p>Values are read while a topic is extracting.</p>
-          )}
+          {!extracting && <p>Values are read while a topic is extracting.</p>}
         </div>
       </ReviewLayout>
     </Screen>

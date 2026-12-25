@@ -8,7 +8,7 @@ import {
 import type { z } from 'zod'
 import type { Context, Feature } from './feature'
 import { auditRoute } from './features/audit/route'
-import { historyRoute } from './features/history/route'
+import { discussionRoute } from './features/discussion/route'
 import { paperRoute } from './features/paper/route'
 import { peopleRoute } from './features/people/route'
 import { protocolRoute } from './features/protocol/route'
@@ -16,7 +16,8 @@ import { reportRoute } from './features/report/route'
 import { settingsRoute } from './features/settings/route'
 import {
   evidenceRoute,
-  summaryRoute,
+  overviewRoute,
+  papersRoute,
   topicRoute,
   votesRoute,
 } from './features/topic/route'
@@ -71,7 +72,8 @@ const topic = createRoute({
   ...wired(topicRoute),
 })
 const tab = { getParentRoute: () => topic }
-const summary = createRoute({ ...tab, path: '/', ...wired(summaryRoute) })
+const overview = createRoute({ ...tab, path: '/', ...wired(overviewRoute) })
+const papers = createRoute({ ...tab, path: 'papers', ...wired(papersRoute) })
 const evidence = createRoute({
   ...tab,
   path: 'evidence',
@@ -83,7 +85,20 @@ const protocol = createRoute({
   path: 'protocol',
   ...wired(protocolRoute),
 })
-const history = createRoute({ ...tab, path: 'history', ...wired(historyRoute) })
+const discussion = createRoute({
+  ...tab,
+  path: 'discussion',
+  ...wired(discussionRoute),
+})
+// `history` sends to Discussion, its `?thread=` kept, so its links work.
+const history = createRoute({
+  ...tab,
+  path: 'history',
+  validateSearch: discussionRoute.search.parse,
+  beforeLoad: ({ params, search }) => {
+    throw redirect({ to: '/topics/$topic/discussion', params, search })
+  },
+})
 const paper = createRoute({
   ...parent,
   path: '/topics/$topic/papers/$paper',
@@ -114,7 +129,15 @@ const routeTree = root.addChildren([
   home,
   work,
   topics,
-  topic.addChildren([summary, evidence, votes, protocol, history]),
+  topic.addChildren([
+    overview,
+    protocol,
+    papers,
+    evidence,
+    votes,
+    discussion,
+    history,
+  ]),
   paper,
   report,
   audit,
