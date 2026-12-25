@@ -43,8 +43,17 @@ if (process.env.HARNESS_PORT === undefined) {
 }
 const port = Number(process.env.HARNESS_PORT)
 
+const ci = Boolean(process.env.CI)
+
 export default defineConfig({
-  use: { baseURL: `http://localhost:${port}` },
+  // Tests, not files, are what workers and shards take.
+  fullyParallel: true,
+  retries: ci ? 1 : 0,
+  reporter: ci ? [['dot'], ['blob']] : 'list',
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: ci ? 'retain-on-failure' : 'off',
+  },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
     { name: 'firefox', use: devices['Desktop Firefox'] },

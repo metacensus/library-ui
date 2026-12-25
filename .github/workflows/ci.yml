@@ -114,16 +114,69 @@ jobs:
           </fontconfig>
           EOF
       - run: npm run -s build
-      - run: npm run -s test:browser -- --project=${{ matrix.project }} --shard=${{ matrix.shard }} --trace=retain-on-failure
+      - run: npm run -s test:browser -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 30
-      # A failed test's trace, so a flake that never reproduces can be read after the run.
-      - if: failure()
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: ${{ matrix.project }}-${{ strategy.job-index }}.zip
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: traces-${{ matrix.project }}-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
-          path: browser/test-results
+          name: blob-${{ matrix.project }}-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
+          path: blob-report
           if-no-files-found: ignore
+          retention-days: 1
+
+  # Stays out of the CI job's needs, so a report that fails to merge cannot stand in for the tests' result.
+  report:
+    name: Report
+    if: ${{ !cancelled() }}
+    needs: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: blob-*-attempt-${{ github.run_attempt }}
+          path: blobs
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html,json blobs
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: report/html
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: report/report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report-attempt-${{ github.run_attempt }}
+          path: report
           retention-days: 14
+      - name: Flaky and slowest tests
+        run: |
+          node - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          const report = JSON.parse(require('node:fs').readFileSync('report/report.json', 'utf8'))
+          const tests = []
+          const walk = (suite, titles) => {
+            for (const spec of suite.specs)
+              for (const test of spec.tests)
+                tests.push({
+                  name: [test.projectName, `${spec.file}:${spec.line}`, ...titles, spec.title].join(' › '),
+                  status: test.status,
+                  ms: test.results.reduce((sum, result) => sum + result.duration, 0),
+                })
+            for (const child of suite.suites ?? []) walk(child, [...titles, child.title])
+          }
+          for (const file of report.suites) walk(file, [])
+          const line = (test) => `- ${(test.ms / 1000).toFixed(1)} s ${test.name}`
+          const flaky = tests.filter((test) => test.status === 'flaky')
+          console.log(`### Flaky tests\n\n${flaky.map(line).join('\n') || 'None.'}\n`)
+          const slowest = tests.toSorted((a, b) => b.ms - a.ms).slice(0, 20)
+          console.log(`### The 20 slowest of ${tests.length} tests\n\n${slowest.map(line).join('\n')}`)
+          EOF
 
   packed:
     name: Packed
