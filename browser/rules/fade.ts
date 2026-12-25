@@ -9,6 +9,7 @@ const unsettled = () =>
   document
     .getAnimations()
     .filter((a) => {
+      // One a scroll drives, as a dialog footer's hairline is, never ends.
       if (a.timeline !== document.timeline) return false
       if (a.effect?.getComputedTiming().iterations === Infinity) return false
       if (a.playState !== 'running' && !a.pending) return false
@@ -25,10 +26,8 @@ const unsettled = () =>
  *  pending, so axe reads a dialog at full opacity: a fade in flight lowers
  *  every colour's contrast, and a Drawer's is pending for its first frame.
  *  An animation on an element that is not rendered is skipped, since it
- *  cannot lower what axe reads, and so is one a scroll drives, as a dialog
- *  footer's hairline is, which never ends and is no fade. It polls, since
- *  one can start after any read, and fails after `bound`, naming the
- *  animations left. */
+ *  cannot lower what axe reads. It polls, since one can start after any
+ *  read, and fails after `bound`, naming the animations left. */
 export const faded = (page: Page) =>
   expect
     .poll(() => page.evaluate(unsettled), {
