@@ -464,6 +464,9 @@ function NativeModal({
     const dialog = ref.current!
     if (visible && !dialog.open) {
       opener.current = openedFrom()
+      // The dialog takes showModal's focus itself, so the X never holds it and
+      // opens its tooltip; settleFocus then places it.
+      dialog.setAttribute('autofocus', '')
       dialog.showModal()
       // Shown after the dialog, so it sits above it in the top layer.
       layer.current!.showPopover()
