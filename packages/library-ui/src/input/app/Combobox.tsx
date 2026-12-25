@@ -16,6 +16,7 @@ import { panel } from './panel.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
 import { useOverlay } from '../../ground/app/overlay.js'
+import { trimPaste } from './trimPaste.js'
 
 /** The open list, held in the overlay stack: Escape closes it and restores the
  *  picked text before anything it sits in. */
@@ -135,6 +136,8 @@ export function Combobox<T, K extends string = string>({
         ref={ref}
         className="mc-control"
         placeholder={placeholder}
+        enterKeyHint="done"
+        onPaste={trimPaste}
         aria-describedby={control['aria-describedby']}
       />
       <Popover

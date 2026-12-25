@@ -9,6 +9,7 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   type LabelHTMLAttributes,
+  type CSSProperties,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -127,11 +128,13 @@ export const Input = forwardRef<
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
->(function Textarea({ className, ...props }, ref) {
+>(function Textarea({ className, style, ...props }, ref) {
   const control = useControl(props)
   return (
     <textarea
       ref={ref}
+      // `rows` is the starting height of a textarea that grows with its text.
+      style={{ '--mc-rows': props.rows ?? 2, ...style } as CSSProperties}
       className={cn('mc-control', className)}
       {...props}
       {...control}

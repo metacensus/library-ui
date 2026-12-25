@@ -2926,6 +2926,33 @@
     background: var(--mc-card);
     color: var(--mc-ink);
     font: inherit;
+    caret-color: var(--mc-ink-accent);
+  }
+  /* Typing feel: autofill keeps the brand's ink and a tint of the card. */
+  .mc-control:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: var(--mc-ink);
+    box-shadow: inset 0 0 0 100vmax
+      color-mix(in srgb, var(--mc-series-1) 10%, var(--mc-card));
+    transition: background-color 600000s 0s;
+  }
+  textarea.mc-control {
+    resize: vertical;
+  }
+  @supports (field-sizing: content) {
+    textarea.mc-control {
+      field-sizing: content;
+      min-block-size: calc(var(--mc-rows, 2) * 1lh + 1rem + 2px);
+      max-block-size: max(12lh, 40vh);
+    }
+  }
+  @media (forced-colors: active) {
+    .mc-control {
+      caret-color: auto;
+    }
+    .mc-control:is(:autofill, :-webkit-autofill) {
+      box-shadow: none;
+      -webkit-text-fill-color: revert;
+    }
   }
   .mc-control::placeholder {
     color: var(--mc-ink-placeholder);
