@@ -179,6 +179,15 @@
   --mc-layer-popover: 200;
   --mc-layer-focus: 300;
   --mc-layer-tooltip: 400;
+
+  /* Motion: ease-out for what enters or leaves, ease-in-out for what moves
+     while on screen, and three durations; an exit takes the step below its
+     enter, and the shortest exits in its own. */
+  --mc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mc-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --mc-duration-instant: 100ms; /* panels, tooltips, presses, turns */
+  --mc-duration-quick: 160ms; /* dialogs, toasts, disclosures, toggles */
+  --mc-duration-panel: 220ms; /* drawers and other long travel */
 }
 
 .dark {

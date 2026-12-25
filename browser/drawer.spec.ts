@@ -191,7 +191,7 @@ for (const dir of ['ltr', 'rtl'] as const)
       expect([at.top, at.bottom]).toEqual([0, 0])
     })
 
-test('it slides in over 240ms, fades under reduced motion, and fades with `still`', async ({
+test('it slides in over 220ms, fades under reduced motion, and fades with `still`', async ({
   page,
 }) => {
   await page.evaluate(() =>
@@ -206,7 +206,7 @@ test('it slides in over 240ms, fades under reduced motion, and fades with `still
   await expect.poll(started).toContain('mc-drawer-in')
   expect(
     await panel(page).evaluate((el) => getComputedStyle(el).animationDuration),
-  ).toBe('0.24s')
+  ).toBe('0.22s')
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
 
@@ -224,6 +224,47 @@ test('it slides in over 240ms, fades under reduced motion, and fades with `still
   await expect.poll(started).toEqual(['mc-drawer-fade'])
   expect((await edges(page)).right).toBe(0)
 })
+
+for (const [motion, out] of [
+  ['no-preference', 'mc-drawer-out'],
+  ['reduce', 'mc-drawer-fade-out'],
+  ['still', 'mc-drawer-fade-out'],
+] as const)
+  test(`closing, it plays ${out} inert, focus and onClose already done, and a reopen takes it back (${motion})`, async ({
+    page,
+  }) => {
+    if (motion === 'reduce')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+    if (motion === 'still')
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    await page.addStyleTag({
+      content:
+        '.mc-drawer[data-exiting] { animation-duration: 30s !important }',
+    })
+    await show(page, { open: false, title: 'Person' })
+    await page.locator('#opener').click()
+    await expect(close(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    const exiting = page.locator('.mc-drawer[data-exiting][inert]')
+    await expect(exiting).toHaveCount(1)
+    await expect(page.locator('#opener')).toBeFocused()
+    expect(await calls(page)).toBe(1)
+    expect(
+      await exiting.evaluate((el) => getComputedStyle(el).animationName),
+    ).toBe(out)
+
+    await page.locator('#opener').click()
+    await expect(page.locator('.mc-drawer:not([data-exiting])')).toHaveCount(1)
+    await expect(close(page)).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(exiting).toHaveCount(1)
+    await exiting.evaluate((el) =>
+      el.getAnimations().forEach((a) => a.finish()),
+    )
+    await expect(panel(page)).toHaveCount(0)
+    await expect(page.locator('#opener')).toBeFocused()
+  })
 
 test('one drawer replacing another returns focus to the first opener', async ({
   page,

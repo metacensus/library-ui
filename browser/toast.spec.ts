@@ -248,6 +248,34 @@ test.describe('under the clock', () => {
   })
 })
 
+test('a toast that leaves fades out in its place, inert and unlisted, then is gone', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  await page.addStyleTag({
+    content: '.mc-toast[data-exiting] { animation-duration: 30s !important }',
+  })
+  for (const title of ['One', 'Two']) await show(page, { title, action: true })
+  await page
+    .locator('[data-toast]', { hasText: 'One' })
+    .getByRole('button', { name: 'Dismiss' })
+    .click()
+  const gone = page.locator('.mc-toast[data-exiting]')
+  await expect(gone).toContainText('One')
+  await expect(gone).toHaveAttribute('inert', '')
+  await expect(gone).toHaveAttribute('aria-hidden', 'true')
+  await expect(gone).not.toHaveAttribute('data-toast')
+  expect(await gone.evaluate((el) => getComputedStyle(el).animationName)).toBe(
+    'mc-toast-out',
+  )
+  await expect(page.locator('.mc-toast')).toHaveText([/One/, /Two/])
+  await expect(page.locator('[data-toast]')).toHaveText([/Two/])
+  await gone.evaluate((el) => el.getAnimations().forEach((a) => a.finish()))
+  await expect(gone).toHaveCount(0)
+  await expect(toasts(page)).toHaveText(['Two'])
+})
+
 test('when a focused toast leaves, focus moves to the toast after it, else to what was focused before the region', async ({
   page,
   browserName,

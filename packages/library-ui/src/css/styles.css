@@ -185,6 +185,38 @@
   .mc-nav-toggle:checked ~ .mc-nav-links {
     display: block;
   }
+  /* On a phone the menu fades down as it opens and fades as it closes; the
+     row above 48rem never moves. */
+  @media (max-width: 47.99rem) {
+    .mc-nav-links {
+      --mc-nav-rise: -0.25rem;
+      opacity: 0;
+      translate: 0 var(--mc-nav-rise);
+      transition:
+        opacity var(--mc-duration-instant) var(--mc-ease-out),
+        translate var(--mc-duration-instant) var(--mc-ease-out),
+        display var(--mc-duration-instant) allow-discrete;
+    }
+    .mc-nav-toggle:checked ~ .mc-nav-links {
+      opacity: 1;
+      translate: none;
+      transition-duration: var(--mc-duration-quick);
+    }
+    @starting-style {
+      .mc-nav-toggle:checked ~ .mc-nav-links {
+        opacity: 0;
+        translate: 0 var(--mc-nav-rise);
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-nav-links {
+      --mc-nav-rise: 0;
+    }
+  }
+  :root.still .mc-nav-links {
+    --mc-nav-rise: 0;
+  }
   .mc-nav-links a {
     display: block;
     padding: 0.5rem 0;
@@ -312,6 +344,24 @@
   }
   .mc-nav-toggle:checked ~ .mc-rail-panel {
     display: block;
+  }
+  /* In flow, so it only fades. */
+  @media (max-width: 47.99rem) {
+    .mc-rail-panel {
+      opacity: 0;
+      transition:
+        opacity var(--mc-duration-instant) var(--mc-ease-out),
+        display var(--mc-duration-instant) allow-discrete;
+    }
+    .mc-nav-toggle:checked ~ .mc-rail-panel {
+      opacity: 1;
+      transition-duration: var(--mc-duration-quick);
+    }
+    @starting-style {
+      .mc-nav-toggle:checked ~ .mc-rail-panel {
+        opacity: 0;
+      }
+    }
   }
   .mc-rail-links {
     margin: 0;
@@ -947,7 +997,7 @@
     > .mc-badge-panel {
     visibility: visible;
     pointer-events: auto;
-    animation: mc-badge-fade 140ms;
+    animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out);
   }
   .mc-button-badged:not([data-dismissed]):is(
       [data-tapped],
@@ -956,7 +1006,7 @@
     )
     > .mc-badge-panel
     .mc-badge {
-    animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
+    animation: mc-badge-fly var(--mc-duration-panel) var(--mc-ease-out)
       calc(var(--mc-badge-i, 0) * 45ms) both;
   }
   .mc-button-badged:not([data-dismissed]):is(
@@ -966,8 +1016,8 @@
     )
     > .mc-badge-panel
     .mc-badge-name {
-    animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
-      both;
+    animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out)
+      calc(110ms + var(--mc-badge-i, 0) * 45ms) both;
   }
   @media (hover: hover) {
     .mc-button-badged:not([data-dismissed]):is(
@@ -977,7 +1027,7 @@
       > .mc-badge-panel {
       visibility: visible;
       pointer-events: auto;
-      animation: mc-badge-fade 140ms;
+      animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out);
     }
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
@@ -985,7 +1035,7 @@
       )
       > .mc-badge-panel
       .mc-badge {
-      animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
+      animation: mc-badge-fly var(--mc-duration-panel) var(--mc-ease-out)
         calc(var(--mc-badge-i, 0) * 45ms) both;
     }
     .mc-button-badged:not([data-dismissed]):is(
@@ -994,8 +1044,8 @@
       )
       > .mc-badge-panel
       .mc-badge-name {
-      animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
-        both;
+      animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out)
+        calc(110ms + var(--mc-badge-i, 0) * 45ms) both;
     }
   }
   .mc-badge-row:nth-child(2) {
@@ -1068,10 +1118,11 @@
     box-shadow: var(--mc-float-shadow);
     font-size: 0.875rem;
   }
-  /* It rises 4px as it fades in over 120 ms, and only fades under reduced
-     motion. */
+  /* It rises 4px as it fades in, and only fades under reduced motion. One
+     shown along a toolbar while another is warm, React Aria marks no entering,
+     so it shows at once. */
   .mc-tooltip[data-entering] {
-    animation: mc-tooltip-in 120ms ease-out;
+    animation: mc-tooltip-in var(--mc-duration-instant) var(--mc-ease-out);
   }
   @keyframes mc-tooltip-in {
     from {
@@ -1199,6 +1250,37 @@
     box-shadow: var(--mc-float-shadow);
     font-size: 0.875rem;
   }
+  /* A toast rises a little as it fades in, and fades out where it was once it
+     leaves; still, it only fades. */
+  .mc-toast {
+    --mc-toast-rise: 0.5rem;
+    transition:
+      opacity var(--mc-duration-quick) var(--mc-ease-out),
+      translate var(--mc-duration-quick) var(--mc-ease-out);
+  }
+  @starting-style {
+    .mc-toast:not([data-exiting]) {
+      opacity: 0;
+      translate: 0 var(--mc-toast-rise);
+    }
+  }
+  .mc-toast[data-exiting] {
+    animation: mc-toast-out var(--mc-duration-instant) var(--mc-ease-out)
+      forwards;
+  }
+  @keyframes mc-toast-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-toast {
+      --mc-toast-rise: 0;
+    }
+  }
+  :root.still .mc-toast {
+    --mc-toast-rise: 0;
+  }
   .mc-toast:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
@@ -1232,8 +1314,8 @@
   }
   .mc-reveal-in {
     transition:
-      opacity 600ms ease-out var(--mc-reveal-delay, 0ms),
-      transform 600ms ease-out var(--mc-reveal-delay, 0ms);
+      opacity 600ms var(--mc-ease-out) var(--mc-reveal-delay, 0ms),
+      transform 600ms var(--mc-ease-out) var(--mc-reveal-delay, 0ms);
   }
   .mc-reveal-armed:focus-within,
   :root.still .mc-reveal-armed {
@@ -1400,7 +1482,7 @@
     grid-row: 1;
     grid-column: 2;
     align-self: center;
-    transition: transform 150ms;
+    transition: transform var(--mc-duration-instant) var(--mc-ease-out);
   }
   @container (min-width: 24rem) {
     .mc-card-head > .mc-card-status {
@@ -1490,11 +1572,43 @@
   .mc-card-fold[open] > .mc-card-head > .mc-card-marker {
     transform: rotate(180deg);
   }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-card-head > .mc-card-marker {
+      transition: none;
+    }
+  }
   :root.still .mc-card-head > .mc-card-marker {
     transition: none;
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-folded {
     display: none;
+  }
+  /* The body eases to its height and back where the browser animates
+     `::details-content`; elsewhere it opens at once. */
+  .mc-card-fold,
+  .mc-chart-table {
+    interpolate-size: allow-keywords;
+  }
+  .mc-card-fold::details-content,
+  .mc-chart-table::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--mc-duration-quick) var(--mc-ease-out),
+      content-visibility var(--mc-duration-quick) allow-discrete;
+  }
+  .mc-card-fold[open]::details-content,
+  .mc-chart-table[open]::details-content {
+    block-size: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-card-fold::details-content,
+    .mc-chart-table::details-content {
+      transition: none;
+    }
+  }
+  :root.still :is(.mc-card-fold, .mc-chart-table)::details-content {
+    transition: none;
   }
   .mc-card-content {
     display: grid;
@@ -1504,6 +1618,7 @@
   /* Paper cannot open a card: print shows every body. */
   @media print {
     .mc-card-fold::details-content {
+      block-size: auto;
       content-visibility: visible;
     }
     .mc-card-head > .mc-card-marker,
@@ -1748,6 +1863,7 @@
   /* Paper cannot open the table: print shows it. */
   @media print {
     .mc-chart-table::details-content {
+      block-size: auto;
       content-visibility: visible;
     }
   }
@@ -1996,7 +2112,7 @@
     visibility: visible;
     background: var(--mc-agent);
     color: var(--mc-ink-on-agent);
-    animation: mc-value-control-ring 900ms ease-out 1;
+    animation: mc-value-control-ring 900ms var(--mc-ease-out) 1;
   }
   .mc-value-control-dot {
     position: absolute;
@@ -2276,11 +2392,16 @@
   .mc-comment-thread {
     border-radius: var(--mc-radius);
     outline-offset: 0.5rem;
-    transition: outline-offset 200ms;
+    transition: outline-offset var(--mc-duration-panel) var(--mc-ease-out);
   }
   .mc-comment-thread:target {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-comment-thread {
+      transition: none;
+    }
   }
   :root.still .mc-comment-thread {
     transition: none;
@@ -2449,12 +2570,6 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    animation: mc-focus-in 180ms ease-out;
-  }
-  @keyframes mc-focus-in {
-    from {
-      opacity: 0;
-    }
   }
   /* A layered `display` beats the UA's hiding of a closed dialog. */
   .mc-dialog:not([open]) {
@@ -2465,7 +2580,49 @@
   }
   .mc-dialog::backdrop {
     backdrop-filter: blur(6px);
-    animation: mc-focus-in 180ms ease-out;
+  }
+  /* It fades and grows in, and fades and shrinks out a step faster, its scrim
+     with it. Where the browser has `overlay`, it and `display` hold the
+     closed dialog in the top layer until the exit ends; elsewhere it closes at
+     once. Still, only the fade. */
+  .mc-dialog,
+  .mc-dialog::backdrop {
+    --mc-dialog-from: 0.97;
+    transition:
+      opacity var(--mc-duration-quick) var(--mc-ease-out),
+      scale var(--mc-duration-quick) var(--mc-ease-out);
+  }
+  @supports (overlay: auto) {
+    .mc-dialog,
+    .mc-dialog::backdrop {
+      transition-property: opacity, scale, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+  .mc-dialog:not([open]),
+  .mc-dialog:not([open])::backdrop {
+    opacity: 0;
+    transition-duration: var(--mc-duration-instant);
+  }
+  .mc-dialog:not([open]) {
+    scale: var(--mc-dialog-from);
+  }
+  @starting-style {
+    .mc-dialog[open],
+    .mc-dialog[open]::backdrop {
+      opacity: 0;
+    }
+    .mc-dialog[open] {
+      scale: var(--mc-dialog-from);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-dialog {
+      --mc-dialog-from: 1;
+    }
+  }
+  :root.still .mc-dialog {
+    --mc-dialog-from: 1;
   }
   .mc-dialog-header {
     display: flex;
@@ -2515,6 +2672,15 @@
     padding: 4px;
     overflow: auto;
   }
+  /* A level stepped into or back to fades in; the box resizes at once. */
+  .mc-dialog[open] .mc-dialog-body {
+    transition: opacity var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  @starting-style {
+    .mc-dialog[open] .mc-dialog-body:not([hidden]) {
+      opacity: 0;
+    }
+  }
   /* ConfirmDialog, focus mode's small variant: fitted to its content, to 480px. */
   .mc-confirm {
     max-width: min(480px, calc(100vw - 2rem));
@@ -2542,7 +2708,12 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    animation: mc-drawer-in 240ms ease-out;
+    animation: mc-drawer-in var(--mc-duration-panel) var(--mc-ease-out);
+  }
+  /* Closing, it slides back out a step faster, inert, before it unmounts. */
+  .mc-drawer[data-exiting] {
+    animation: mc-drawer-out var(--mc-duration-quick) var(--mc-ease-out)
+      forwards;
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
@@ -2565,16 +2736,32 @@
       translate: var(--mc-drawer-from);
     }
   }
+  @keyframes mc-drawer-out {
+    to {
+      translate: var(--mc-drawer-from);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .mc-drawer {
       animation-name: mc-drawer-fade;
+    }
+    .mc-drawer[data-exiting] {
+      animation-name: mc-drawer-fade-out;
     }
   }
   :root.still .mc-drawer {
     animation-name: mc-drawer-fade;
   }
+  :root.still .mc-drawer[data-exiting] {
+    animation-name: mc-drawer-fade-out;
+  }
   @keyframes mc-drawer-fade {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes mc-drawer-fade-out {
+    to {
       opacity: 0;
     }
   }
@@ -2582,13 +2769,14 @@
   /* An open drawer hides the corner controls it covers, not ones in its own
      content: an end drawer the bottom-end ones, a start drawer the
      bottom-start one, and either, all of them where it spans the viewport. */
-  :root:has(.mc-drawer-end)
+  :root:has(.mc-drawer-end:not([data-exiting]))
     :is(.mc-create-button-action, .mc-key-control, .mc-cite):not(.mc-drawer *),
-  :root:has(.mc-drawer-start) .mc-display:not(.mc-drawer *) {
+  :root:has(.mc-drawer-start:not([data-exiting]))
+    .mc-display:not(.mc-drawer *) {
     visibility: hidden;
   }
   @media (max-width: 40rem) {
-    :root:has(.mc-drawer)
+    :root:has(.mc-drawer:not([data-exiting]))
       :is(.mc-create-button-action, .mc-key-control, .mc-cite, .mc-display):not(
         .mc-drawer *
       ) {
@@ -2963,8 +3151,8 @@
     cursor: pointer;
     appearance: none;
     transition:
-      background-color 120ms,
-      border-color 120ms;
+      background-color var(--mc-duration-instant) var(--mc-ease-out),
+      border-color var(--mc-duration-instant) var(--mc-ease-out);
   }
   .mc-choice > .mc-choice-input {
     margin-block-start: calc((1lh - 1.125rem) / 2);
@@ -2982,7 +3170,7 @@
     background: var(--mc-ink-on-fill);
     clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
     transform: scale(0);
-    transition: transform 120ms;
+    transition: transform var(--mc-duration-instant) var(--mc-ease-out);
   }
   .mc-choice-input[type='radio']::before {
     display: none;
@@ -3019,13 +3207,12 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
+  /* Still, the tick lands at once and the fill still fades. */
   @media (prefers-reduced-motion: reduce) {
-    .mc-choice-input,
     .mc-choice-input::before {
       transition: none;
     }
   }
-  :root.still .mc-choice-input,
   :root.still .mc-choice-input::before {
     transition: none;
   }
@@ -3493,6 +3680,18 @@
   .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *) .mc-icon {
     scale: -1 1;
   }
+  /* The chevron turns as Card's marker does; the children show at once. */
+  .mc-tree-chevron .mc-icon {
+    transition: rotate var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-tree-chevron .mc-icon {
+      transition: none;
+    }
+  }
+  :root.still .mc-tree-chevron .mc-icon {
+    transition: none;
+  }
   [aria-expanded='true'] > .mc-tree-chevron .mc-icon {
     rotate: 90deg;
   }
@@ -3766,18 +3965,34 @@
   .mc-popover-surface {
     min-inline-size: min(max(320px, var(--trigger-width, 0px)), 100vw - 24px);
     max-inline-size: min(480px, 100vw - 24px);
-    transition: opacity 120ms ease-out;
   }
-  .mc-popover-surface[data-entering] {
+  /* Each panel fades in and out, React Aria holding it until the fade ends;
+     a surface also grows from the point on its trigger, and still only fades.
+     The Combobox list, opened by typing, lands at once. */
+  .mc-popover {
+    transition: opacity var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  .mc-popover.mc-combobox-panel {
+    transition: none;
+  }
+  .mc-popover:not(.mc-combobox-panel):is([data-entering], [data-exiting]) {
     opacity: 0;
   }
+  .mc-popover.mc-popover-surface {
+    --mc-popover-from: 0.97;
+    transform-origin: var(--trigger-anchor-point, top);
+    transition-property: opacity, scale;
+  }
+  .mc-popover-surface:is([data-entering], [data-exiting]) {
+    scale: var(--mc-popover-from);
+  }
   @media (prefers-reduced-motion: reduce) {
-    .mc-popover-surface {
-      transition: none;
+    .mc-popover.mc-popover-surface {
+      --mc-popover-from: 1;
     }
   }
   :root.still .mc-popover-surface {
-    transition: none;
+    --mc-popover-from: 1;
   }
   .mc-preview,
   .mc-popover > [role='dialog'] {

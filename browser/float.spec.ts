@@ -137,7 +137,7 @@ for (const { name, surface, first, side } of floats)
     })
 
     for (const mode of ['full', 'reduced', 'still'] as const)
-      test(`the panel fades in, except under reduced motion or still (${mode})`, async ({
+      test(`the panel fades in, growing except under reduced motion or still (${mode})`, async ({
         page,
       }) => {
         if (mode === 'reduced')
@@ -148,10 +148,14 @@ for (const { name, surface, first, side } of floats)
           )
         await button(page).click()
         await expect(panel(page)).toBeVisible()
-        const duration = await popover(page).evaluate(
-          (el) => getComputedStyle(el).transitionDuration,
-        )
-        expect(duration).toBe(mode === 'full' ? '0.12s' : '0s')
+        const motion = await popover(page).evaluate((el) => {
+          const s = getComputedStyle(el)
+          return [
+            s.transitionDuration,
+            s.getPropertyValue('--mc-popover-from').trim(),
+          ]
+        })
+        expect(motion).toEqual(['0.1s', mode === 'full' ? '0.97' : '1'])
       })
 
     test('the open panel has no accessibility violations on both grounds', async ({

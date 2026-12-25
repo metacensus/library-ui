@@ -362,6 +362,7 @@ for (const scheme of ['light', 'dark'] as const)
         .click()
       const open = page.getByRole('dialog', { name: 'Edit the name' })
       await expect(open).toBeVisible()
+      await faded(page)
       for (const control of [
         open.getByRole('textbox', { name: 'Name' }),
         open.getByRole('button', { name: 'Save' }),
@@ -382,6 +383,7 @@ test('it is at most 960 by 640', async ({ page }) => {
       ),
     )
   })
+  await faded(page)
   const box = (await dialog(page).boundingBox())!
   expect(box.width).toBe(960)
   expect(box.height).toBe(640)
@@ -397,44 +399,93 @@ test('its backdrop is a 40% scrim blurred by 6px', async ({ page }) => {
   expect(backdrop.fill).toMatch(/\/ 0?\.4\)|, 0\.4\)/)
 })
 
-/** Shows the dialog with its entrance delayed, and reads the keyframes it and
- *  its backdrop run. */
+/** Shows the dialog with its entrance held mid-way, and reads the
+ *  transitions it and its backdrop run, by property. */
 const entrance = async (page: Page) => {
   await page.addStyleTag({
     content:
-      '.mc-dialog, .mc-dialog::backdrop { animation-delay: 30s !important }',
+      '.mc-dialog, .mc-dialog::backdrop { transition-duration: 30s !important }',
   })
   await show(page, { open: true, title: 'Note' })
   return dialog(page).evaluate((el) =>
-    el.getAnimations({ subtree: true }).map((a) => {
-      const effect = a.effect as KeyframeEffect
-      return {
-        ms: effect.getTiming().duration,
-        keyframes: effect.getKeyframes().map((k) => ({
-          opacity: k.opacity,
-          transform: k.transform,
-        })),
-      }
-    }),
+    el
+      .getAnimations({ subtree: true })
+      .filter(
+        (a) =>
+          a instanceof CSSTransition &&
+          (a.effect as KeyframeEffect).target === el,
+      )
+      .map((a) => ({
+        on: (a.effect as KeyframeEffect).pseudoElement ?? 'dialog',
+        property: (a as CSSTransition).transitionProperty,
+        from: (a.effect as KeyframeEffect).getKeyframes()[0],
+      }))
+      .map(({ on, property, from }) => ({
+        on,
+        property,
+        from: String(from?.[property === 'scale' ? 'scale' : 'opacity']),
+      }))
+      // A scale from 1 to 1 moves nothing, whether or not a browser runs it.
+      .filter(({ property, from }) => !(property === 'scale' && from === '1'))
+      .sort((a, b) =>
+        `${a.on}${a.property}`.localeCompare(`${b.on}${b.property}`),
+      ),
   )
 }
 
-for (const motion of ['no-preference', 'reduce', 'still'] as const)
-  test(`it and its backdrop only fade over 180 ms, ${motion}`, async ({
+for (const [motion, grows] of [
+  ['no-preference', true],
+  ['reduce', false],
+  ['still', false],
+] as const)
+  test(`it and its backdrop fade in${grows ? ', and it grows from 0.97,' : ', and nothing grows,'} ${motion}`, async ({
     page,
   }) => {
     if (motion === 'reduce')
       await page.emulateMedia({ reducedMotion: 'reduce' })
     if (motion === 'still')
       await page.evaluate(() => document.documentElement.classList.add('still'))
-    const runs = await entrance(page)
-    expect(runs).toHaveLength(2)
-    for (const { ms, keyframes } of runs) {
-      expect(ms).toBe(180)
-      expect(keyframes[0]?.opacity).toBe('0')
-      expect(keyframes.map((k) => k.transform).filter(Boolean)).toEqual([])
-    }
+    expect(await entrance(page)).toEqual([
+      { on: '::backdrop', property: 'opacity', from: '0' },
+      { on: 'dialog', property: 'opacity', from: '0' },
+      ...(grows ? [{ on: 'dialog', property: 'scale', from: '0.97' }] : []),
+    ])
   })
+
+test('closed, it and its backdrop fade out where the browser has `overlay`, `open`, focus and onClose already settled', async ({
+  page,
+}) => {
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('overlay', 'auto'))),
+    'without `overlay` it closes at once',
+  )
+  await show(page, { open: false, title: 'Note' })
+  await page.locator('#opener').click()
+  await faded(page)
+  await page.addStyleTag({
+    content:
+      '.mc-dialog:not([open]), .mc-dialog:not([open])::backdrop { transition-duration: 30s !important }',
+  })
+  await page.keyboard.press('Escape')
+  expect(
+    await dialog(page).evaluate((el) => (el as HTMLDialogElement).open),
+  ).toBe(false)
+  expect(await calls(page)).toBe(1)
+  await expect(page.locator('#opener')).toBeFocused()
+  const exit = await dialog(page).evaluate((el) => ({
+    shown: getComputedStyle(el).display,
+    fading: el
+      .getAnimations({ subtree: true })
+      .filter(
+        (a) =>
+          a instanceof CSSTransition &&
+          (a.effect as KeyframeEffect).target === el,
+      )
+      .map((a) => (a as CSSTransition).transitionProperty)
+      .filter((p) => p === 'opacity').length,
+  }))
+  expect(exit).toEqual({ shown: 'flex', fading: 2 })
+})
 
 type Level = { title: string; content: string }
 

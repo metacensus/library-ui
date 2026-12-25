@@ -17,6 +17,7 @@ import { IconButton } from '../../input/app/IconButton.js'
 import { AlertIcon } from '../../glyphs/icons/AlertIcon.js'
 import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
+import { afterAnimations } from '../../ground/app/exit.js'
 
 export type ToastInput = {
   /** Replaces the toast already shown with this id, in place. */
@@ -30,6 +31,9 @@ export type ToastInput = {
 }
 
 type Shown = ToastInput & { id: string; version: number }
+
+/** A toast that has left the list, drawn where it was while it fades. */
+type Gone = { toast: Shown; at: number; key: number }
 
 /** How long a toast without an action stays, while nothing pauses it. */
 const LIFE = 6000
@@ -72,6 +76,7 @@ export function ToastProvider({
 }) {
   const prefix = useId()
   const [items, setItems] = useState<Shown[]>([])
+  const [gone, setGone] = useState<Gone[]>([])
   const [said, setSaid] = useState<{
     id: string
     count: number
@@ -103,6 +108,12 @@ export function ToastProvider({
     const toast = document.activeElement?.closest<HTMLElement>('[data-toast]')
     if (!held.current && toast && region.current?.contains(toast))
       held.current = { id: toast.dataset.toast!, list: list.current }
+    const left = list.current.flatMap((toast, at) =>
+      next.some((t) => t.id === toast.id)
+        ? []
+        : [{ toast, at, key: toast.version }],
+    )
+    if (left.length) setGone((gone) => [...gone, ...left])
     list.current = next
     setItems(next)
     setSaid((said) =>
@@ -172,6 +183,13 @@ export function ToastProvider({
 
   const toast = useMemo(() => ({ show, dismiss }), [show, dismiss])
   const paused = hovered || focused || hidden
+  // Each toast that left, back in its place, keyed apart from the listed one
+  // so focus leaves with the element it was in.
+  const drawn: { toast: Shown; gone?: Gone }[] = items.map((toast) => ({
+    toast,
+  }))
+  for (const g of gone)
+    drawn.splice(Math.min(g.at, drawn.length), 0, { toast: g.toast, gone: g })
 
   return (
     <ToastContext.Provider value={toast}>
@@ -197,15 +215,28 @@ export function ToastProvider({
             </div>
             {/* WebKit takes a list whose items draw no marker for no list. */}
             <ol role="list" className="mc-toast-list">
-              {items.map((t) => (
-                <Toast
-                  key={t.id}
-                  toast={t}
-                  paused={paused}
-                  dismissLabel={dismissLabel}
-                  onLeave={() => dismiss(t.id)}
-                />
-              ))}
+              {drawn.map(({ toast: t, gone: g }) =>
+                g ? (
+                  <Toast
+                    key={`gone-${g.key}`}
+                    toast={t}
+                    paused
+                    dismissLabel={dismissLabel}
+                    onLeave={() =>
+                      setGone((gone) => gone.filter((x) => x !== g))
+                    }
+                    gone
+                  />
+                ) : (
+                  <Toast
+                    key={t.id}
+                    toast={t}
+                    paused={paused}
+                    dismissLabel={dismissLabel}
+                    onLeave={() => dismiss(t.id)}
+                  />
+                ),
+              )}
             </ol>
           </section>,
           document.body,
@@ -219,11 +250,15 @@ function Toast({
   paused,
   dismissLabel,
   onLeave,
+  gone = false,
 }: {
   toast: Shown
   paused: boolean
   dismissLabel: string
+  /** Called when its life ends, or, `gone`, once its exit has played. */
   onLeave: () => void
+  /** It has left the list: inert and unnamed while it fades out. */
+  gone?: boolean
 }) {
   const { id, version, title, body, tone = 'info', action } = toast
   const leave = useRef(onLeave)
@@ -232,6 +267,11 @@ function Toast({
   })
   // What is left of this version's life, kept across pauses.
   const life = useRef({ version, left: LIFE })
+  const item = useRef<HTMLLIElement>(null)
+
+  useLayoutEffect(() => {
+    if (gone) return afterAnimations(item.current, () => leave.current())
+  }, [gone])
 
   useEffect(() => {
     if (action || paused) return
@@ -245,7 +285,15 @@ function Toast({
   }, [action, paused, version])
 
   return (
-    <li data-toast={id} tabIndex={-1} className={`mc-toast mc-toast-${tone}`}>
+    <li
+      ref={item}
+      data-toast={gone ? undefined : id}
+      data-exiting={gone || undefined}
+      inert={gone}
+      aria-hidden={gone || undefined}
+      tabIndex={-1}
+      className={`mc-toast mc-toast-${tone}`}
+    >
       {tone === 'done' && <CheckIcon />}
       {tone === 'failed' && <AlertIcon />}
       <div className="mc-toast-words">
