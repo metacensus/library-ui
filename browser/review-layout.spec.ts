@@ -958,41 +958,53 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open, with and without one`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    const axe = async (within?: Locator) =>
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-        String(within),
-      ).toEqual([])
-    await show(page)
-    await axe()
-    await ref(page, 'three places').click()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-    await show(page, { aside: true })
-    await ref(page, 'three places').click()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-    await page.setViewportSize({ width: 375, height: 812 })
-    await show(page, { width: 343, height: 600 })
-    await ref(page, 'three places').click()
-    await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-    await show(page, { width: 343, height: 600, aside: true })
-    await ref(page, 'three places').click()
-    await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-  })
+  test(
+    `axe finds nothing in ${scheme}, with a subject open, with an aside, and with the Drawer open, with and without one`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      const axe = async (within?: Locator) =>
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .disableRules(['aria-dialog-name'])
+              .analyze()
+          ).violations,
+          String(within),
+        ).toEqual([])
+      await show(page)
+      await axe()
+      await ref(page, 'three places').click()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+      await show(page, { aside: true })
+      await ref(page, 'three places').click()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+      await page.setViewportSize({ width: 375, height: 812 })
+      await show(page, { width: 343, height: 600 })
+      await ref(page, 'three places').click()
+      await expect(
+        page.getByRole('dialog', { name: 'The paper' }),
+      ).toBeVisible()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+      await show(page, { width: 343, height: 600, aside: true })
+      await ref(page, 'three places').click()
+      await expect(
+        page.getByRole('dialog', { name: 'The paper' }),
+      ).toBeVisible()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+    },
+  )
 
 test.describe('a paper reaching past the window', () => {
   const tall = { width: '100%', height: '80vh', aside: true }

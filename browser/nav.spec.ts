@@ -74,21 +74,23 @@ test.describe('with JS disabled', () => {
 })
 
 // axe needs JS.
-test('at 375 px with the Menu open, the header has no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 800 })
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.goto('/')
-    await page.locator('.mc-nav-menu').click()
-    await expect(header(page).locator('.mc-nav-links')).toBeVisible()
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      colorScheme,
-    ).toEqual([])
-  }
-})
+test(
+  'at 375 px with the Menu open, the header has no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      await page.locator('.mc-nav-menu').click()
+      await expect(header(page).locator('.mc-nav-links')).toBeVisible()
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        colorScheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('moving the current link changes no element width', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })

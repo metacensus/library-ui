@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
@@ -571,11 +572,13 @@ const schemes = async (
     await check(scheme)
   }
 }
-const axe = async (page: Page, scheme: string, skip: string[] = []) =>
-  expect(
-    (await new AxeBuilder({ page }).disableRules(skip).analyze()).violations,
-    scheme,
-  ).toEqual([])
+const axe = async (page: Page, scheme: string, skip: string[] = []) => {
+  if (runsAxe(page))
+    expect(
+      (await new AxeBuilder({ page }).disableRules(skip).analyze()).violations,
+      scheme,
+    ).toEqual([])
+}
 
 test('before hydration, the table is a tab stop with the ring, and axe passes in light and dark, at 320px with the table scrolling in its box', async ({
   page,
@@ -622,23 +625,25 @@ test('hydrated, axe passes in light and dark with the ring on a cell, a header a
   })
 })
 
-test('axe passes with the column menu open, and with nothing matching, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await schemes(page, async (scheme) => {
-    await columnsTrigger(page).click()
-    await expect(page.getByRole('menu')).toBeVisible()
-    // axe reads the colour of a panel mid-fade as low contrast.
-    await page.waitForFunction(() => document.getAnimations().length === 0)
-    await axe(page, scheme)
-    await page.keyboard.press('Escape')
-    await filter(page).fill('nothing')
-    await expect(grid(page)).toContainText('No rows match')
-    await axe(page, scheme)
-    await filter(page).fill('')
-  })
-})
+test(
+  'axe passes with the column menu open, and with nothing matching, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await schemes(page, async (scheme) => {
+      await columnsTrigger(page).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      // axe reads the colour of a panel mid-fade as low contrast.
+      await page.waitForFunction(() => document.getAnimations().length === 0)
+      await axe(page, scheme)
+      await page.keyboard.press('Escape')
+      await filter(page).fill('nothing')
+      await expect(grid(page)).toContainText('No rows match')
+      await axe(page, scheme)
+      await filter(page).fill('')
+    })
+  },
+)
 
 test('the sorted column says it is sorted, and which way, in words', async ({
   page,
@@ -981,41 +986,47 @@ const selected = {
 }
 
 for (const name of ['Country', 'Name']) {
-  test(`axe passes in light and dark with the ${name} column panel open and rows selected`, async ({
-    page,
-  }) => {
-    await mount(page, selected)
-    await schemes(page, async (scheme) => {
-      await columnButton(page, name).click()
-      await expect(panel(page, name)).toBeVisible()
-      await faded(page)
-      // `region` flags the portal that holds the open dialog outside the
-      // page's landmarks, as in popover.spec.ts; the closed run checks it.
-      await axe(page, scheme, ['region'])
-      await page.keyboard.press('Escape')
-      await expect(panel(page, name)).toBeHidden()
-    })
-  })
+  test(
+    `axe passes in light and dark with the ${name} column panel open and rows selected`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, selected)
+      await schemes(page, async (scheme) => {
+        await columnButton(page, name).click()
+        await expect(panel(page, name)).toBeVisible()
+        await faded(page)
+        // `region` flags the portal that holds the open dialog outside the
+        // page's landmarks, as in popover.spec.ts; the closed run checks it.
+        await axe(page, scheme, ['region'])
+        await page.keyboard.press('Escape')
+        await expect(panel(page, name)).toBeHidden()
+      })
+    },
+  )
 }
 
-test('axe passes in light and dark with rows selected and every panel closed', async ({
-  page,
-}) => {
-  await mount(page, selected)
-  await schemes(page, (scheme) => axe(page, scheme))
-})
+test(
+  'axe passes in light and dark with rows selected and every panel closed',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, selected)
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
-test('axe passes in light and dark before hydration with selectable and a facet', async ({
-  page,
-}) => {
-  await unhydrated(page, {
-    columns: described,
-    selectable: true,
-    defaultSelected: [0],
-    defaultFacets: { country: ['Chile'] },
-  })
-  await schemes(page, (scheme) => axe(page, scheme))
-})
+test(
+  'axe passes in light and dark before hydration with selectable and a facet',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await unhydrated(page, {
+      columns: described,
+      selectable: true,
+      defaultSelected: [0],
+      defaultFacets: { country: ['Chile'] },
+    })
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
 test('a click on a facet header opens a dialog named for the column, listing its values with their counts, and no facet menu is above the table', async ({
   page,
@@ -1618,15 +1629,15 @@ test('the toggle has the ring in light and dark', async ({ page }) => {
   })
 })
 
-// A fresh page for each scheme: Firefox crashes on a click after axe.
-for (const scheme of ['light', 'dark'] as const)
-  test(`with a band open, axe passes in ${scheme}`, async ({ page }) => {
+test(
+  'with a band open, axe passes in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
     await mount(page, { selectable: true }, ['detail'])
     await toggle(page, 'Wave 2').click()
-    await schemes(page, async (s) => {
-      if (s === scheme) await axe(page, s)
-    })
-  })
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
 test('Tab is not held by a toggle or a cell Button: focus reaches the pager', async ({
   page,
@@ -1769,12 +1780,14 @@ test('closing one band leaves the keys of the nested table focus is in', async (
   expect(await inInner(page, 'Wave 4')).toEqual({ row: 1, col: 0 })
 })
 
-test('with a nested DataTable open, axe passes in light and dark', async ({
-  page,
-}) => {
-  await openNested(page)
-  await schemes(page, (scheme) => axe(page, scheme))
-})
+test(
+  'with a nested DataTable open, axe passes in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await openNested(page)
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
 const fitted = (page: Page, props: object = {}) =>
   mount(page, props, ['fitted'])

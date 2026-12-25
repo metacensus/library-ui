@@ -219,20 +219,22 @@ test('the thread keeps its place across a fold: where the reader left it, or the
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`axe finds nothing, ${scheme}, unfolded and folded`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    const axe = () =>
-      new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-    expect((await axe()).violations).toEqual([])
-    await page.getByRole('button', { name: 'Fold Agent' }).click()
-    expect((await axe()).violations).toEqual([])
-  })
+  test(
+    `axe finds nothing, ${scheme}, unfolded and folded`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      const axe = () =>
+        new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      expect((await axe()).violations).toEqual([])
+      await page.getByRole('button', { name: 'Fold Agent' }).click()
+      expect((await axe()).violations).toEqual([])
+    },
+  )
 }

@@ -210,16 +210,18 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(preview(page), scheme)
   })
 
-test('axe passes with the preview open, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await page.mouse.move(1, 1)
-  await link(page).hover()
-  await expect(preview(page)).toBeVisible()
-  await settled(page)
-  await axe(page)
-})
+test(
+  'axe passes with the preview open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await link(page).hover()
+    await expect(preview(page)).toBeVisible()
+    await settled(page)
+    await axe(page)
+  },
+)
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {
