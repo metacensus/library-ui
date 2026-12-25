@@ -2,6 +2,273 @@
    tokens.css, which a page imports first, and needs no Tailwind. */
 
 @layer mc {
+  /* Ground: the type roles, one decision each, and the shared helpers. */
+  .mc-type-display {
+    font-size: var(--mc-text-display);
+    line-height: var(--mc-leading-display);
+    letter-spacing: var(--mc-tracking-display);
+    font-weight: var(--mc-weight-heavy);
+    text-wrap: balance;
+  }
+  .mc-type-title {
+    font-size: var(--mc-text-2xl);
+    line-height: var(--mc-leading-display);
+    letter-spacing: var(--mc-tracking-display);
+    font-weight: var(--mc-weight-bold);
+    text-wrap: balance;
+  }
+  .mc-type-heading {
+    font-size: var(--mc-text-xl);
+    line-height: var(--mc-leading-heading);
+    letter-spacing: var(--mc-tracking-heading);
+    font-weight: var(--mc-weight-bold);
+    text-wrap: balance;
+  }
+  .mc-type-subheading {
+    font-size: var(--mc-text-lg);
+    line-height: var(--mc-leading-heading);
+    letter-spacing: var(--mc-tracking-heading);
+    font-weight: var(--mc-weight-semibold);
+  }
+  .mc-type-body {
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
+    font-weight: var(--mc-weight-regular);
+    text-wrap: pretty;
+  }
+  .mc-type-label {
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+    font-weight: var(--mc-weight-medium);
+  }
+  .mc-type-caption {
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+    font-weight: var(--mc-weight-regular);
+    color: var(--mc-ink-secondary);
+  }
+  .mc-numeric {
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Motion: the kit every animation reads. A distance, scale offset or blur
+     is multiplied by `--mc-move`, so reduced motion leaves only fades; a
+     duration by `--mc-pace`, so after a key press everything lands at once. */
+  @keyframes mc-appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes mc-vanish {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Grow: a panel grows from its trigger's anchor point, which React Aria
+     sets on a Popover or Tooltip, as it sets `data-entering` and
+     `data-exiting`. */
+  .mc-grow {
+    transform-origin: var(--mc-origin, var(--trigger-anchor-point, center));
+  }
+  .mc-grow[data-entering] {
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-grow[data-exiting] {
+    animation: mc-grow-out calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
+  @keyframes mc-grow-in {
+    from {
+      opacity: 0;
+      scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    }
+  }
+  @keyframes mc-grow-out {
+    to {
+      opacity: 0;
+      scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    }
+  }
+
+  /* Rise: a toast, a new comment or an inline notice comes up into place as
+     it mounts; `--mc-rise-dir: -1` brings it down. */
+  .mc-rise,
+  .mc-rise[data-entering] {
+    animation: mc-rise-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-rise[data-exiting] {
+    animation: mc-rise-out calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
+  @keyframes mc-rise-in {
+    from {
+      opacity: 0;
+      translate: 0 calc(var(--mc-rise) * var(--mc-rise-dir, 1) * var(--mc-move));
+    }
+  }
+  @keyframes mc-rise-out {
+    to {
+      opacity: 0;
+      translate: 0 calc(var(--mc-rise) * var(--mc-rise-dir, 1) * var(--mc-move));
+    }
+  }
+
+  /* Lift: what is in the air, dragged or flying, while it carries
+     `data-lifted`; never on hover. */
+  .mc-lift {
+    transition:
+      scale calc(var(--mc-duration-press) * var(--mc-pace)) var(--mc-ease-out),
+      box-shadow calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out);
+  }
+  .mc-lift[data-lifted] {
+    scale: calc(1 + (var(--mc-lift-scale) - 1) * var(--mc-move));
+    box-shadow: var(--mc-shadow-lift);
+  }
+
+  /* Reveal, and Stagger on view: armed below the fold, in once scrolled to.
+     Focused content and print show at once. */
+  .mc-reveal-armed {
+    opacity: 0;
+    translate: 0 calc(1rem * var(--mc-move));
+  }
+  .mc-reveal-in {
+    transition:
+      opacity calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
+      translate calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out);
+  }
+  .mc-reveal-armed:focus-within,
+  .mc-stagger[data-arrival='armed']:focus-within > * {
+    opacity: 1;
+    translate: none;
+  }
+  @media print {
+    .mc-reveal-armed,
+    .mc-stagger[data-arrival='armed'] > * {
+      opacity: 1;
+      translate: none;
+    }
+  }
+
+  /* Stagger: each child rises in a step after the one before, the fourth
+     onward with the fourth, until the group settles. */
+  .mc-stagger > * {
+    --mc-i: 3;
+  }
+  .mc-stagger > :nth-child(1) {
+    --mc-i: 0;
+  }
+  .mc-stagger > :nth-child(2) {
+    --mc-i: 1;
+  }
+  .mc-stagger > :nth-child(3) {
+    --mc-i: 2;
+  }
+  .mc-stagger:not(
+      [data-settled],
+      [data-arrival='shown'],
+      [data-arrival='armed']
+    )
+    > * {
+    animation: mc-rise-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: calc(
+      var(--mc-i) * var(--mc-stagger-step) * var(--mc-pace)
+    );
+  }
+  .mc-stagger[data-arrival='armed'] > * {
+    opacity: 0;
+  }
+
+  /* Swap: copies of one box share its cell; the current one comes first, so
+     the box takes its baseline. */
+  .mc-swap {
+    display: inline-grid;
+  }
+  .mc-swap > * {
+    grid-area: 1 / 1;
+  }
+  .mc-swap > [data-swapped] {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-swap > .mc-swap-out {
+    animation: mc-vanish calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
+  .mc-swap-blur > [data-swapped] {
+    animation-name: mc-swap-blur-in;
+  }
+  .mc-swap-blur > .mc-swap-out {
+    animation-name: mc-swap-blur-out;
+  }
+  .mc-swap-up,
+  .mc-swap-down {
+    --mc-swap-dir: 1;
+    overflow: clip;
+  }
+  .mc-swap-down {
+    --mc-swap-dir: -1;
+  }
+  :is(.mc-swap-up, .mc-swap-down) > [data-swapped] {
+    animation-name: mc-swap-roll-in;
+  }
+  :is(.mc-swap-up, .mc-swap-down) > .mc-swap-out {
+    animation-name: mc-swap-roll-out;
+  }
+  .mc-swap-reserve {
+    visibility: hidden;
+    block-size: 0;
+  }
+  @keyframes mc-swap-blur-in {
+    from {
+      opacity: 0;
+      filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+      scale: calc(1 - 0.1 * var(--mc-move));
+    }
+  }
+  @keyframes mc-swap-blur-out {
+    to {
+      opacity: 0;
+      filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+      scale: calc(1 - 0.1 * var(--mc-move));
+    }
+  }
+  @keyframes mc-swap-roll-in {
+    from {
+      opacity: 0;
+      translate: 0 calc(100% * var(--mc-swap-dir) * var(--mc-move));
+    }
+  }
+  @keyframes mc-swap-roll-out {
+    to {
+      opacity: 0;
+      translate: 0 calc(-100% * var(--mc-swap-dir) * var(--mc-move));
+    }
+  }
+
+  /* Odometer: a cell per character, each digit a Swap; a new place fades in. */
+  .mc-odometer-row {
+    display: inline-flex;
+    direction: ltr;
+  }
+  .mc-odometer-new {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+
   /* React Aria's pressables: no double-tap zoom to delay a click. First, so a
      component's own `touch-action` wins. */
   [data-react-aria-pressable] {
@@ -116,7 +383,11 @@
     }
   }
 
-  /* The page's section bar: scrolls with the page until it reaches the viewport's top. */
+  /* The page's section bar, SectionBar: scrolls with the page until it
+     reaches the viewport's top. Its one line sets its height, which the page's scroll
+     padding clears, with 0.25rem of room for the focus ring, so an anchor's
+     target lands below it; while focus is in the bar the padding drops, as
+     StickyBar's does. */
   .mc-section-bar {
     position: sticky;
     top: 0;
@@ -127,17 +398,40 @@
     padding: 0.625rem 1rem;
     background: var(--mc-ground);
     border-bottom: 1px solid var(--mc-hairline);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
+    line-height: var(--mc-leading-body);
     white-space: nowrap;
     overflow-x: auto;
   }
+  :root:has(.mc-section-bar) {
+    scroll-padding-block-start: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px + 0.25rem
+    );
+  }
+  :root:has(.mc-section-bar:focus-within) {
+    scroll-padding-block-start: 0;
+  }
   .mc-section-bar a {
     color: var(--mc-ink);
+    --mc-rest-weight: 500;
     text-decoration: none;
   }
-  .mc-section-bar a:hover {
+  /* Once its script runs, the section in view is marked as every tier marks
+     its current item, its bar the one marker that slides along. */
+  .mc-section-bar a[aria-current='location'] {
     color: var(--mc-ink-accent);
+  }
+  .mc-section-bar a[aria-current='location'] .mc-steady {
+    font-weight: var(--mc-weight-bold);
+  }
+  .mc-section-bar > .mc-tab-indicator {
+    block-size: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-section-bar a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   @media (width < 48rem) {
     .mc-section-bar {
@@ -145,7 +439,10 @@
     }
   }
 
-  /* Nav: a checkbox opens the list on a narrow screen, with no JS. */
+  /* Nav: a checkbox opens the list on a narrow screen, with no JS. The
+     panel grows from the Menu button's side as it opens and fades out over
+     the exit as it closes, its rows 44px tall; from 48rem the links sit in a
+     row, the current one in the accent ink and bold over a 2px bar. */
   .mc-nav {
     position: relative;
   }
@@ -158,143 +455,258 @@
     pointer-events: none;
   }
   .mc-nav-menu {
-    display: inline-block;
-    padding: 0.375rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mc-space-sm);
+    min-block-size: 2.75rem;
+    box-sizing: border-box;
+    padding: var(--mc-space-xs) var(--mc-space-md);
     border: 1px solid var(--mc-ink);
     border-radius: var(--mc-radius);
     color: var(--mc-ink);
-    font-weight: 500;
+    font-weight: var(--mc-weight-medium);
     cursor: pointer;
+    --mc-icon-size: 1.25rem;
+  }
+  .mc-nav-menu .mc-icon {
+    inline-size: var(--mc-icon-size);
+    block-size: var(--mc-icon-size);
   }
   .mc-nav-toggle:focus-visible + .mc-nav-menu {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
   .mc-nav-links {
+    --mc-origin: 100% 0;
     display: none;
     position: absolute;
     inset-inline: 0;
     top: 100%;
     z-index: calc(var(--mc-layer-page) + 10);
     margin: 0;
-    padding: 0.5rem 1rem;
+    padding: var(--mc-space-sm) var(--mc-space-xl);
     list-style: none;
     background: var(--mc-card);
     border-bottom: 1px solid var(--mc-hairline);
+    box-shadow: var(--mc-shadow-float);
+  }
+  .mc-nav-links:dir(rtl) {
+    --mc-origin: 0 0;
+  }
+  /* The fold: grown in from its button through `@starting-style`, and kept
+     drawn through its exit by a discrete transition of `display`. */
+  .mc-nav-toggle ~ .mc-nav-links,
+  .mc-nav-toggle ~ .mc-rail-panel {
+    opacity: 0;
+    scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    transition:
+      opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      scale calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      display calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete;
+  }
+  .mc-nav-toggle:checked ~ .mc-nav-links,
+  .mc-nav-toggle:checked ~ .mc-rail-panel {
+    opacity: 1;
+    scale: none;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+  }
+  @starting-style {
+    .mc-nav-toggle:checked ~ .mc-nav-links,
+    .mc-nav-toggle:checked ~ .mc-rail-panel {
+      opacity: 0;
+      scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    }
   }
   .mc-nav-toggle:checked ~ .mc-nav-links {
     display: block;
   }
   .mc-nav-links a {
-    display: block;
-    padding: 0.5rem 0;
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
     color: var(--mc-ink);
-    --mc-rest-weight: 500;
+    --mc-rest-weight: var(--mc-weight-medium);
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-nav-links a:hover,
   .mc-nav-links a[aria-current='page'] {
     color: var(--mc-ink-accent);
+    box-shadow: inset 3px 0 var(--mc-line-accent);
+    padding-inline-start: var(--mc-space-md);
+  }
+  .mc-nav-links a[aria-current='page']:dir(rtl) {
+    box-shadow: inset -3px 0 var(--mc-line-accent);
+  }
+  .mc-nav-links a[aria-current='page'] .mc-steady {
+    font-weight: var(--mc-weight-bold);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-nav-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   @media (min-width: 48rem) {
     .mc-nav-toggle,
     .mc-nav-menu {
       display: none;
     }
-    .mc-nav-links {
+    .mc-nav-toggle ~ .mc-nav-links {
       display: flex;
       position: static;
-      gap: 1.5rem;
+      gap: var(--mc-space-2xl);
       padding: 0;
       background: none;
       border: 0;
+      box-shadow: none;
+      opacity: 1;
+      scale: none;
+      transition: none;
     }
-    .mc-nav-links a {
-      padding: 0;
+    .mc-nav-links a,
+    .mc-nav-links a[aria-current='page'] {
+      min-block-size: 0;
+      padding: var(--mc-space-2xs) 0;
+      border-block-end: 2px solid transparent;
+      box-shadow: none;
     }
-    /* A link in the row sets its own width, so it may turn bold. */
-    .mc-nav-links a[aria-current='page'] .mc-steady {
-      font-weight: 700;
+    .mc-nav-links a[aria-current='page'] {
+      border-block-end-color: var(--mc-line-accent);
     }
   }
 
-  /* PageHeader: a task page's crumbs, heading, status, description and
-     actions. Below 36rem of its own width the actions drop under the
-     description and the status under the title; above it, actions too wide
-     to sit beside the title wrap under it. */
-  .mc-page-header {
-    container-type: inline-size;
-  }
+  /* PageHeader: a task page's crumbs, heading, status, action row and
+     description. The action row shares the title's row at its end, on the
+     title's baseline, and wraps under the title where both do not fit; the
+     description follows, a line apart, at a reading measure. */
   .mc-page-header-crumbs-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    margin: 0 0 0.5rem;
+    align-items: center;
+    gap: var(--mc-space-xs);
+    margin: 0 0 var(--mc-space-md);
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
   }
-  .mc-page-header-crumbs-list li:not(:last-child)::after {
-    margin-inline-start: 0.25rem;
+  .mc-page-header-crumbs-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mc-space-xs);
+  }
+  .mc-page-header-crumbs a,
+  .mc-page-header-crumbs-more {
     color: var(--mc-ink-secondary);
-    content: '/' / '';
   }
-  .mc-page-header-crumbs a {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-page-header-crumbs a:hover {
+      color: var(--mc-ink-accent);
+    }
+  }
+  .mc-page-header-crumbs-sep {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-page-header-crumbs-sep:dir(rtl) {
+    scale: -1 1;
+  }
+  .mc-page-header-crumbs-more {
+    position: relative;
+    padding: 0 var(--mc-space-xs);
+    border: 0;
+    border-radius: var(--mc-radius-sm);
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* A 24px target round the ellipsis, without moving the line. */
+  .mc-page-header-crumbs-more::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, 1.5rem);
+    block-size: 1.5rem;
+    translate: -50% -50%;
+  }
+  .mc-page-header-crumbs-more:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
   }
   .mc-page-header-row {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-  .mc-page-header-titles {
-    flex: 1;
-    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-md) var(--mc-space-2xl);
   }
   .mc-page-header-title {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    align-items: start;
+    flex: 1 1 20rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-sm) var(--mc-space-md);
+    min-inline-size: 0;
   }
   .mc-page-header-title :is(h1, h2) {
     margin: 0;
-    font-size: 1.5rem;
-    line-height: 1.2;
-  }
-  .mc-page-header-description {
-    max-width: 42rem;
-    margin: 0.5rem 0 0;
-    color: var(--mc-ink-secondary);
   }
   .mc-page-header-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
+    align-items: baseline;
+    gap: var(--mc-space-sm);
   }
-  @container (min-width: 36rem) {
-    .mc-page-header-row {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.75rem 1.5rem;
-      align-items: end;
-      justify-content: space-between;
-    }
-    .mc-page-header-titles {
-      flex: 1 1 20rem;
-    }
-    .mc-page-header-title {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.5rem 0.75rem;
-      align-items: center;
+  .mc-page-header-destructive {
+    display: contents;
+  }
+  .mc-page-header-destructive > * {
+    margin-inline-end: var(--mc-space-xl);
+  }
+  .mc-page-header-description {
+    max-inline-size: 60ch;
+    margin: 1lh 0 0;
+    color: var(--mc-ink-secondary);
+    line-height: var(--mc-leading-body);
+  }
+  /* The compact copy: fixed to the top across the header's column, rising
+     down into place and leaving over the exit. */
+  .mc-page-header-condensed {
+    --mc-rise-dir: -1;
+    position: fixed;
+    inset-block-start: 0;
+    z-index: 35;
+    box-sizing: border-box;
+  }
+  .mc-page-header-condensed > .mc-sticky-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: var(--mc-space-sm) 0;
+  }
+  .mc-page-header-condensed > .mc-sticky-bar::after {
+    opacity: 1;
+  }
+  .mc-page-header-condensed-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mc-page-header-condensed-action {
+    display: flex;
+    margin-inline-start: auto;
+  }
+  /* The docked create button has its own place; its copy keeps none. */
+  @media (width < 48rem) {
+    .mc-page-header-condensed-action:has(.mc-create-button) {
+      display: none;
     }
   }
 
   /* App shell: the rail beside the section. Under 48rem the rail is a bar
-     whose toggle shows its panel in flow, a checkbox as in Nav. */
+     whose toggle, naming the current section, shows its panel in flow, a
+     checkbox as in Nav, the panel growing from it. The section's links stick
+     to its top, a secondary tier under the rail's, and the page's scroll
+     padding clears their one line. */
   .mc-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -305,55 +717,107 @@
     border-bottom: 1px solid var(--mc-hairline);
   }
   .mc-rail .mc-nav-menu {
-    margin: 0.5rem 1rem;
+    margin: var(--mc-space-sm) var(--mc-space-xl);
+  }
+  .mc-rail-chevron {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .mc-nav-toggle:checked + .mc-nav-menu .mc-rail-chevron {
+    rotate: 180deg;
   }
   .mc-rail-panel {
+    --mc-origin: 0 0;
     display: none;
+    flex-direction: column;
+  }
+  .mc-rail-panel:dir(rtl) {
+    --mc-origin: 100% 0;
   }
   .mc-nav-toggle:checked ~ .mc-rail-panel {
-    display: block;
+    display: flex;
   }
   .mc-rail-links {
     margin: 0;
-    padding: 0.5rem;
+    padding: var(--mc-space-sm);
     list-style: none;
   }
+  /* The sections fill the panel, so what follows them sits at its end. */
+  .mc-rail-panel > .mc-rail-links:first-child {
+    flex: 1 0 auto;
+  }
+  .mc-rail-end {
+    border-top: 1px solid var(--mc-hairline);
+  }
   .mc-rail-links a {
-    display: block;
-    padding: 0.5rem 0.75rem;
+    display: flex;
+    align-items: baseline;
+    gap: var(--mc-space-sm);
+    padding: var(--mc-space-sm) var(--mc-space-md);
     border-inline-start: 3px solid transparent;
     color: var(--mc-ink);
-    font-weight: 500;
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
+    --mc-rest-weight: var(--mc-weight-medium);
+    font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-rail-links a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-rail-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-rail-links a[aria-current='page'] {
     border-inline-start-color: var(--mc-line-accent);
     background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
   }
-  .mc-rail-links a:has(> .mc-rail-icon) {
-    display: flex;
-    gap: 0.5rem;
+  .mc-rail-links a[aria-current='page'] .mc-steady {
+    font-weight: var(--mc-weight-bold);
+  }
+  .mc-rail-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-rail-icon {
     display: flex;
     flex: none;
     align-items: center;
+    align-self: start;
     block-size: 1lh;
   }
   .mc-rail-footer {
-    margin-inline: 0.5rem;
-    padding: 1rem 0.75rem;
+    margin-inline: var(--mc-space-sm);
+    padding: var(--mc-space-xl) var(--mc-space-md);
     border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-rail-collapse {
+    display: none;
+    padding: var(--mc-space-sm);
   }
   .mc-section {
     min-width: 0;
   }
   .mc-section-links {
-    padding-inline: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding-inline: var(--mc-space-xl);
+    background: var(--mc-ground);
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  :root:has(.mc-section-links) {
+    scroll-padding-block-start: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) +
+        3px + 0.25rem
+    );
+  }
+  :root:has(.mc-section-links:focus-within) {
+    scroll-padding-block-start: 0;
   }
   /* The list scrolls, which would clip a ring drawn outside the link. */
   .mc-rail-links a:focus-visible {
@@ -362,7 +826,7 @@
   }
   .mc-section-content {
     min-width: 0;
-    padding: 1rem;
+    padding: var(--mc-space-xl);
   }
   @media (min-width: 48rem) {
     .mc-shell {
@@ -372,108 +836,232 @@
       border-bottom: 0;
       border-inline-end: 1px solid var(--mc-hairline);
     }
-    .mc-rail-panel {
-      display: block;
+    .mc-rail .mc-nav-menu {
+      display: none;
+    }
+    .mc-nav-toggle ~ .mc-rail-panel {
+      display: flex;
       position: sticky;
       top: 0;
-      max-height: 100dvh;
+      box-sizing: border-box;
+      block-size: 100%;
+      max-block-size: 100dvh;
       overflow-y: auto;
+      opacity: 1;
+      scale: none;
+      transition: none;
+    }
+    /* In a shell the panel is the viewport's height, its end on screen. */
+    .mc-shell > .mc-rail > .mc-rail-panel {
+      block-size: 100dvh;
+    }
+    .mc-rail-collapse {
+      display: block;
+    }
+    /* Collapsed, the column narrows at once, a grid track being layout, and
+       the labels fade; each link's name is its Tooltip. */
+    :root.mc-rail-collapsed .mc-shell:has(> .mc-rail-collapsible) {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-rail-label,
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-nav-count {
+      opacity: 0;
+    }
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-rail-links a {
+      padding-inline: calc(var(--mc-space-md) - 3px);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-rail-footer {
+      display: none;
     }
   }
 
-  /* Tabs. Both bars scroll themselves when they outgrow their row, so each
-     rings a focused tab inside it, and each marks the current or chosen tab
-     with the accent ink and a bar, 3px in the primary tier and 2px in the
-     secondary. Link mode, and SectionShell's links:
-     an unframed bar, since the whole page below is what changes. */
-  .mc-tab-links {
+  /* Tabs. Every bar marks its current or chosen tab as each tier of
+     navigation does: the accent ink, 700 weight, and a bar under it, 3px in
+     the primary tier and 2px in the secondary. Once measured, the bar carries
+     `data-indicator` and one marker slides between its tabs, a thing already
+     on screen moving, landing at once after a key and without moving under
+     reduced motion; before, each tab draws its own. A bar that outgrows its row scrolls, its edges fading, until
+     hydration moves what does not fit into More; so each rings a focused tab
+     inside it. Link mode, and SectionShell's links: an unframed bar, since
+     the whole page below is what changes. */
+  .mc-tab-links,
+  .mc-tab-bar {
+    position: relative;
     display: flex;
-    gap: 1.5rem;
+    align-items: stretch;
     border-bottom: 1px solid var(--mc-hairline);
     white-space: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
   }
-  .mc-tab-links a {
-    padding-block: 0.75rem;
+  .mc-tab-links {
+    gap: var(--mc-space-xl);
+  }
+  .mc-tab-links > a[hidden] {
+    display: none;
+  }
+  .mc-tab-links a,
+  .mc-tab {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--mc-space-xs);
+    padding-block: var(--mc-space-md);
     border-bottom: 3px solid transparent;
     color: var(--mc-ink);
-    --mc-rest-weight: 500;
+    --mc-rest-weight: var(--mc-weight-medium);
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-tab-links a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tab-links a:hover,
+    .mc-tab[data-hovered]:not([data-selected]) {
+      color: var(--mc-ink-accent);
+    }
   }
-  .mc-tab-links a[aria-current='page'] {
+  .mc-tab-links a[aria-current='page'],
+  .mc-tab[data-selected] {
     border-bottom-color: var(--mc-line-accent);
     color: var(--mc-ink-accent);
   }
   .mc-tab-links a[aria-current='page'] .mc-steady,
   .mc-tab[data-selected] .mc-steady {
-    font-weight: 700;
+    font-weight: var(--mc-weight-bold);
   }
   .mc-tab-links a:focus-visible,
   .mc-tab[data-focus-visible] {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
-  /* A secondary bar, under a primary one: smaller and tighter, a 2px
+  /* The marker: 1px wide, scaled to the tab's width from its start, so it
+     moves by transform alone, on whole pixels. */
+  .mc-tab-indicator {
+    display: none;
+  }
+  [data-indicator] > .mc-tab-indicator {
+    display: block;
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 3px;
+    background: var(--mc-line-accent);
+    transform-origin: 0 0;
+    transform: translateX(var(--mc-tab-indicator-x))
+      scaleX(var(--mc-tab-indicator-w));
+    pointer-events: none;
+  }
+  [data-indicator='live'] > .mc-tab-indicator {
+    transition: transform
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
+  }
+  /* Offsets are measured from the left in either direction. */
+  [data-indicator] > .mc-tab-indicator:dir(rtl) {
+    inset-inline-start: auto;
+    left: 0;
+  }
+  .mc-tab-links[data-indicator] a[aria-current='page'],
+  .mc-tab-bar[data-indicator] .mc-tab[data-selected] {
+    border-bottom-color: transparent;
+  }
+  /* More: the trigger after the tabs that fit, measured unseen while all do. */
+  .mc-tab-more {
+    display: flex;
+    align-items: center;
+    flex: none;
+    margin-inline-start: auto;
+  }
+  .mc-tab-more[data-probe] {
+    position: absolute;
+    visibility: hidden;
+  }
+  /* The count: a pill after the label, in tabular numerals and the
+     secondary ink. */
+  .mc-nav-count {
+    align-self: center;
+    min-inline-size: 1.5em;
+    padding: 0 var(--mc-space-xs);
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-surface);
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    font-weight: var(--mc-weight-medium);
+    line-height: 1.5;
+    text-align: center;
+  }
+  /* Before hydration a bar wider than its row scrolls, and an edge with more
+     beyond it fades. */
+  @supports (animation-timeline: scroll()) {
+    .mc-tab-links,
+    .mc-tab-bar {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--mc-fade-start),
+        #000 calc(100% - var(--mc-fade-end)),
+        transparent
+      );
+      animation: mc-tab-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  @keyframes mc-tab-fade {
+    from {
+      --mc-fade-start: 0px;
+      --mc-fade-end: 1.5rem;
+    }
+    10%,
+    90% {
+      --mc-fade-start: 1.5rem;
+      --mc-fade-end: 1.5rem;
+    }
+    to {
+      --mc-fade-start: 1.5rem;
+      --mc-fade-end: 0px;
+    }
+  }
+  /* A secondary bar, under a primary one: a step smaller and tighter, a 2px
      marker, and no hairline of its own, the primary's being the one line. */
   .mc-tab-links-secondary {
-    gap: 1rem;
+    gap: var(--mc-space-lg);
     border-bottom: 0;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-tab-links-secondary a {
-    padding-block: 0.5rem;
+    padding-block: var(--mc-space-sm);
     border-bottom-width: 2px;
   }
+  .mc-tab-links-secondary > .mc-tab-indicator {
+    block-size: 2px;
+  }
+  /* Panel mode looks as link mode does, in one framed region: the tablist
+     its first row over a hairline, the panel under it. */
+  .mc-tabs {
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius-lg);
+    background: var(--mc-card);
+    overflow: clip;
+  }
   .mc-tab-bar {
-    position: relative;
-    overflow-x: auto;
+    padding-inline: var(--mc-space-xl);
     --mc-tab-check-inset: 0.5rem;
   }
-  /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
-     border the panel's, with no line between them. The line under the other
-     tabs runs on to the row's end. */
   .mc-tab-list {
     display: flex;
-    inline-size: max-content;
-    min-inline-size: 100%;
-    white-space: nowrap;
-  }
-  .mc-tab-list::after {
-    content: '';
-    flex: 1;
-    border-bottom: 1px solid var(--mc-hairline);
+    gap: var(--mc-space-xl);
   }
   .mc-tab {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: 0.5rem 1rem;
-    border: 1px solid transparent;
-    border-top-width: 3px;
-    border-bottom-color: var(--mc-hairline);
-    color: var(--mc-ink);
-    --mc-rest-weight: 500;
-    font-weight: var(--mc-rest-weight);
+    flex-wrap: wrap;
     cursor: pointer;
-  }
-  .mc-tab[data-hovered]:not([data-selected]) {
-    color: var(--mc-ink-accent);
-  }
-  .mc-tab[data-selected] {
-    border-color: var(--mc-hairline);
-    border-top-color: var(--mc-line-accent);
-    border-bottom-color: transparent;
-    background: var(--mc-card);
-    color: var(--mc-ink-accent);
   }
   .mc-tab[data-checkable] {
     padding-inline-end: calc(1.125rem + 2 * var(--mc-tab-check-inset));
   }
   .mc-tab-detail {
+    flex-basis: 100%;
     color: var(--mc-ink-secondary);
     font-size: 0.875rem;
     --mc-rest-weight: 400;
@@ -553,10 +1141,15 @@
     translate: var(--mc-tab-check-inset) var(--mc-tab-check-inset);
   }
   .mc-tab-check[data-shown],
-  .mc-tab-check:hover,
   .mc-tab-check:focus-within {
     opacity: 1;
     pointer-events: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tab-check:hover {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
   /* With no hover to reveal it, a touch screen shows every box. */
   @media (hover: none) {
@@ -566,17 +1159,15 @@
     }
   }
   .mc-tab-panel {
-    padding: 1rem;
-    border: 1px solid var(--mc-hairline);
-    border-top: 0;
-    background: var(--mc-card);
+    padding: var(--mc-space-xl) var(--mc-space-3xl);
+    line-height: var(--mc-leading-body);
   }
   .mc-tab-panel[data-inert] {
     display: none;
   }
   .mc-tab-panel[data-focus-visible] {
     outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   /* Footer. */
@@ -586,6 +1177,7 @@
     padding: 2rem 1rem;
     background: var(--mc-surface);
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
     /* Covers every Footer: the lockup's sentence is wider than its box, so under large text it must not scroll the page. */
     overflow-x: clip;
   }
@@ -622,17 +1214,17 @@
   }
   .mc-footer-heading {
     margin: 0;
-    line-height: 1.5rem;
-    font-size: 1rem;
+    line-height: var(--mc-leading-body);
+    font-size: var(--mc-text-base);
     font-weight: 600;
   }
   .mc-footer-line {
     grid-column: 1 / -1;
     margin: 0;
     padding-block-start: 1.5rem;
-    /* --mc-hairline is the surface's own colour in light, so the rule takes the ground's. */
+    /* --mc-hairline sits too near the surface in light, so the rule takes the ground's. */
     border-block-start: 1px solid var(--mc-ground);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     overflow-wrap: anywhere;
   }
   .mc-footer a {
@@ -711,11 +1303,14 @@
     }
   }
 
-  /* Button. */
+  /* Button: at least 44px tall, the size a thumb reliably hits. Emphasis is
+     its variant and intent its `danger`, so a bar never holds two solids. */
   .mc-button {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-block-size: 2.75rem;
     padding: calc(0.5rem + var(--mc-badge-pad, 0rem)) 1rem;
     border: 1px solid transparent;
     border-radius: var(--mc-radius);
@@ -730,58 +1325,151 @@
     outline-offset: 2px;
   }
   .mc-button:disabled,
-  .mc-button[aria-disabled='true'] {
+  .mc-button[aria-disabled='true']:not([aria-busy='true']) {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+  /* Pending keeps its look and focus, and ignores presses. */
+  .mc-button[aria-busy='true'] {
+    cursor: progress;
   }
   .mc-button-primary {
     background: var(--mc-action);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action) 85%, black);
-  }
-  .mc-button-danger {
-    background: var(--mc-action-risk);
-    color: var(--mc-ink-on-fill);
-  }
-  .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action) 85%, black);
+    }
   }
   /* For a Purple or night ground, where primary vanishes. */
   .mc-button-inverse {
-    background: var(--mc-ink-on-fill);
-    color: var(--mc-action);
+    background: var(--mc-fill-inverse);
+    color: var(--mc-ink-inverse);
   }
-  .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-fill-inverse-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
+      background: var(--mc-fill-inverse-hover);
+    }
   }
   /* The accent ring is Purple in light: 1:1 on a Purple ground. */
   .mc-button-inverse:focus-visible {
-    outline-color: var(--mc-ink-on-fill);
+    outline-color: var(--mc-fill-inverse);
   }
   .mc-button-secondary {
     border-color: var(--mc-ink);
     background: transparent;
     color: var(--mc-ink);
   }
-  .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
+      background: var(--mc-surface);
+    }
   }
   .mc-button-text {
     background: transparent;
     color: var(--mc-ink-accent);
   }
-  .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
+      text-decoration: underline;
+    }
   }
-  /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
+  /* Danger: Garnet as a solid on primary, the confirm of a destructive step;
+     as an outline and ink on secondary; as ink on text. */
+  .mc-button-primary.mc-button-danger {
+    background: var(--mc-action-risk);
+  }
+  .mc-button-secondary.mc-button-danger {
+    border-color: var(--mc-action-risk);
+  }
+  .mc-button-secondary.mc-button-danger,
+  .mc-button-text.mc-button-danger {
+    color: var(--mc-tint-red-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-primary.mc-button-danger:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+    }
+    .mc-button-secondary.mc-button-danger:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-tint-red-fill);
+    }
+  }
+  /* Icons: 1.25em beside the words, the padding on the icon's side 0.25rem
+     less, so the optical sides stay at 2:1. */
+  .mc-button-glyph,
+  .mc-button-glyph-end {
+    display: inline-flex;
+  }
+  .mc-button-glyph {
+    margin-inline-end: var(--mc-gap-within);
+  }
+  .mc-button-glyph-end {
+    margin-inline-start: var(--mc-gap-within);
+  }
+  .mc-button-icon-start {
+    padding-inline-start: 0.75rem;
+  }
+  .mc-button-icon-end {
+    padding-inline-end: 0.75rem;
+  }
+  /* A state: the live row over a hidden copy of each state's, so the button
+     holds the widest one's width and nothing beside it moves. */
+  .mc-button-body {
+    display: inline-grid;
+    justify-items: center;
+  }
+  .mc-button-row {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    align-items: center;
+  }
+  .mc-button-reserve {
+    visibility: hidden;
+    block-size: 0;
+    overflow: clip;
+  }
+  .mc-button-reserve .mc-button-spin {
+    animation: none;
+  }
+  /* A spinner turns while a request is out; reduced motion holds it still. */
+  :is(.mc-button-spin, .mc-combobox-spin, .mc-search-spin) {
+    animation: mc-turn 1s linear infinite;
+  }
+  @keyframes mc-turn {
+    to {
+      rotate: calc(360deg * var(--mc-move));
+    }
+  } /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
   .mc-button-compact {
-    box-sizing: border-box;
     min-block-size: max(1.75rem, 24px);
     min-inline-size: 24px;
     padding: calc(0.25rem + var(--mc-badge-pad, 0rem)) 0.625rem;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+  }
+  /* A press answers at once: the control gives to 0.97 under the pointer, by
+     `--mc-move`, so reduced motion holds it still. A trigger,
+     `aria-expanded`, stays still: its panel is placed from its box. */
+  :is(.mc-button, .mc-pill, .mc-segment) {
+    transition: scale calc(var(--mc-duration-press) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-button:active:not(:disabled, [aria-disabled='true'], [aria-expanded]),
+  :is(.mc-pill, .mc-segment):active:not(:has(:disabled)) {
+    scale: calc(1 - 0.03 * var(--mc-move));
+  }
+  /* A landing page's one call to action: the largest control on the page,
+     about 1.5× the default. */
+  .mc-button-large {
+    min-block-size: 4rem;
+    padding: calc(1rem + var(--mc-badge-pad, 0rem)) 2rem;
+    font-size: var(--mc-text-lg);
   }
   /* A Button with badges: circles on its top edge, beside the button element
      in a wrapper that holds them and their panel. The wrapper adds a little
@@ -890,7 +1578,7 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     font-size: 0.875rem;
     font-weight: 400;
     line-height: 1.4;
@@ -947,7 +1635,8 @@
     > .mc-badge-panel {
     visibility: visible;
     pointer-events: auto;
-    animation: mc-badge-fade 140ms;
+    animation: mc-badge-fade calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-button-badged:not([data-dismissed]):is(
       [data-tapped],
@@ -956,8 +1645,9 @@
     )
     > .mc-badge-panel
     .mc-badge {
-    animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
-      calc(var(--mc-badge-i, 0) * 45ms) both;
+    animation: mc-badge-fly calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out)
+      calc(var(--mc-badge-i, 0) * var(--mc-stagger-step) * var(--mc-pace)) both;
   }
   .mc-button-badged:not([data-dismissed]):is(
       [data-tapped],
@@ -966,10 +1656,12 @@
     )
     > .mc-badge-panel
     .mc-badge-name {
-    animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
+    animation: mc-badge-fade calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out)
+      calc((var(--mc-badge-i, 0) + 3) * var(--mc-stagger-step) * var(--mc-pace))
       both;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
         :has(> .mc-badge-panel:hover)
@@ -977,7 +1669,8 @@
       > .mc-badge-panel {
       visibility: visible;
       pointer-events: auto;
-      animation: mc-badge-fade 140ms;
+      animation: mc-badge-fade calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out);
     }
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
@@ -985,8 +1678,10 @@
       )
       > .mc-badge-panel
       .mc-badge {
-      animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
-        calc(var(--mc-badge-i, 0) * 45ms) both;
+      animation: mc-badge-fly calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out)
+        calc(var(--mc-badge-i, 0) * var(--mc-stagger-step) * var(--mc-pace))
+        both;
     }
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
@@ -994,7 +1689,11 @@
       )
       > .mc-badge-panel
       .mc-badge-name {
-      animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
+      animation: mc-badge-fade calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out)
+        calc(
+          (var(--mc-badge-i, 0) + 3) * var(--mc-stagger-step) * var(--mc-pace)
+        )
         both;
     }
   }
@@ -1035,24 +1734,34 @@
     }
   }
 
-  /* IconButton: a 1.5rem icon in a 2.5rem square, filled while pressed. */
+  /* IconButton: a 1.5rem icon in a 2.75rem square, filled while pressed;
+     its `pressedIcon` blurs in over the rest one. */
   .mc-icon-button {
     --mc-icon-size: 1.5rem;
-    box-sizing: border-box;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     padding: 0;
   }
-  .mc-icon-button.mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-surface);
+  .mc-icon-button .mc-button-glyph {
+    margin: 0;
   }
-  .mc-icon-button[aria-pressed='true'],
-  .mc-icon-button[aria-pressed='true']:hover:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
+  .mc-icon-button[aria-pressed='true'] {
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-icon-button.mc-button-text:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-surface);
+    }
+    .mc-icon-button[aria-pressed='true']:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-fill-solid);
+    }
   }
 
   /* Tooltip: a name portalled to the end of the body, at the topmost layer,
@@ -1065,41 +1774,22 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
-    font-size: 0.875rem;
-  }
-  /* It rises 4px as it fades in over 120 ms, and only fades under reduced
-     motion. */
-  .mc-tooltip[data-entering] {
-    animation: mc-tooltip-in 120ms ease-out;
-  }
-  @keyframes mc-tooltip-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-tooltip[data-entering] {
-      animation-name: mc-tooltip-fade;
-    }
-  }
-  :root.still .mc-tooltip[data-entering] {
-    animation-name: mc-tooltip-fade;
-  }
-  @keyframes mc-tooltip-fade {
-    from {
-      opacity: 0;
-    }
+    box-shadow: var(--mc-shadow-float);
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
 
-  /* Notice. */
+  /* Notice: its tone's glyph on the first line, the words beside it. */
   .mc-notice {
-    padding: 0.75rem 1rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: start;
+    padding: 0.75rem 1.25rem;
     border: 1px solid var(--mc-alert-border);
     border-radius: var(--mc-radius);
     background: var(--mc-alert-fill);
     color: var(--mc-alert-ink);
+    line-height: var(--mc-leading-body);
   }
   .mc-notice-info {
     border-color: var(--mc-tint-blue-ink);
@@ -1111,7 +1801,14 @@
     background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
   }
-  .mc-notice > :last-child {
+  .mc-notice > .mc-icon {
+    margin-block-start: 0.125em;
+  }
+  .mc-notice-body {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .mc-notice-body > :last-child {
     margin-bottom: 0;
   }
   .mc-notice-title {
@@ -1125,6 +1822,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     color: var(--mc-tone-neutral-ink);
+    line-height: var(--mc-leading-body);
   }
   .mc-status-line-busy {
     color: var(--mc-tone-progress-ink);
@@ -1155,6 +1853,11 @@
   }
   :root.still .mc-status-line-spin {
     animation-name: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-status-line-spin {
+      animation-name: none;
+    }
   }
   @keyframes mc-spin {
     to {
@@ -1196,8 +1899,9 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
-    font-size: 0.875rem;
+    box-shadow: var(--mc-shadow-float);
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-toast:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -1223,31 +1927,6 @@
   }
   .mc-toast-title {
     font-weight: 700;
-  }
-
-  /* Reveal. */
-  .mc-reveal-armed {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
-  .mc-reveal-in {
-    transition:
-      opacity 600ms ease-out var(--mc-reveal-delay, 0ms),
-      transform 600ms ease-out var(--mc-reveal-delay, 0ms);
-  }
-  .mc-reveal-armed:focus-within,
-  :root.still .mc-reveal-armed {
-    opacity: 1;
-    transform: none;
-  }
-  :root.still .mc-reveal-in {
-    transition: none;
-  }
-  @media print {
-    .mc-reveal-armed {
-      opacity: 1;
-      transform: none;
-    }
   }
 
   /* View states: loading, empty and error. */
@@ -1277,17 +1956,22 @@
   :root.still .mc-loading-bar {
     animation: none;
   }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not(.full) .mc-loading-bar {
+      animation: none;
+    }
+  }
   @keyframes mc-pulse {
     50% {
       opacity: 0.4;
     }
   }
   .mc-empty {
-    padding: 2rem 1rem;
+    padding: 1.5rem 2rem;
     border: 1px dashed var(--mc-hairline);
     border-radius: var(--mc-radius);
     color: var(--mc-ink-secondary);
-    text-align: center;
+    line-height: var(--mc-leading-body);
   }
   .mc-empty-title {
     margin: 0 0 0.25rem;
@@ -1307,37 +1991,65 @@
   .mc-not-found {
     padding: 3rem 1rem;
     color: var(--mc-ink-secondary);
-    text-align: center;
+    line-height: var(--mc-leading-body);
   }
   .mc-not-found-title {
     margin: 0 0 0.5rem;
     color: var(--mc-ink);
-    font-size: 1.5rem;
+    font-size: var(--mc-text-xl);
     font-weight: 700;
+    line-height: var(--mc-leading-heading);
   }
   .mc-not-found-actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 0.75rem;
     margin-top: 1.5rem;
   }
 
-  /* Description list. */
+  /* Description list: a label and its value a label's line apart, nearer
+     than one pair is to the next. `grid` sets the pairs side by side;
+     `rows` one pair a row, a hairline between, stacked when narrow. */
   .mc-dl {
+    --mc-dl-within: calc(var(--mc-text-sm) * var(--mc-leading-body));
+    margin: 0;
+    line-height: var(--mc-leading-body);
+  }
+  .mc-dl-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-    gap: 1rem 1.5rem;
-    margin: 0;
+    gap: var(--mc-space-2xl) var(--mc-space-xl);
   }
-  .mc-dl > div {
+  .mc-dl-grid > div {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
+    gap: var(--mc-dl-within);
+  }
+  .mc-dl-rows {
+    container-type: inline-size;
+  }
+  .mc-dl-rows > div {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+    gap: var(--mc-dl-within) var(--mc-space-xl);
+    align-items: baseline;
+    padding-block: var(--mc-space-md);
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .mc-dl-rows > div:first-child {
+    padding-block-start: 0;
+  }
+  .mc-dl-rows > div:last-child {
+    border-block-end: 0;
+  }
+  @container (max-width: 24rem) {
+    .mc-dl-rows > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .mc-dl dt {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
   }
   .mc-dl dd {
@@ -1357,59 +2069,68 @@
   }
   .mc-card-box {
     display: grid;
-    gap: 0.75rem;
-    padding: 1rem;
+    gap: var(--mc-gap-between);
+    padding: var(--mc-space-lg) var(--mc-space-2xl);
     border: 1px solid var(--mc-hairline);
-    border-radius: var(--mc-radius);
+    border-radius: var(--mc-radius-lg);
     background: var(--mc-card);
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
-  /* Each slot in the first column; the marker, and on a wide card the status,
-     beside the title. */
+  /* The title, and on its baseline at the inline end the status and the
+     marker; under it the meta, then the tags, each a meta line apart. */
   .mc-card-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem 0.75rem;
-    align-items: start;
+    grid-auto-columns: auto;
+    column-gap: var(--mc-space-md);
+    align-items: baseline;
   }
   .mc-card-head > * {
-    grid-column: 1;
+    grid-column: 1 / -1;
   }
-  .mc-card-title {
+  .mc-card-head > .mc-card-title {
+    grid-row: 1;
+    grid-column: 1;
     margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.35;
   }
   .mc-card-meta,
   .mc-card-folded {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
-  .mc-card-status {
-    justify-self: start;
+  .mc-card-meta,
+  .mc-card-tags,
+  .mc-card-folded {
+    margin-block-start: calc(var(--mc-text-sm) * var(--mc-leading-body));
+  }
+  .mc-card-head > .mc-card-status {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  /* Under 24rem of card the title keeps the width, and the status follows
+     it, a meta line under. */
+  @container (width < 24rem) {
+    .mc-card-head > .mc-card-status {
+      grid-row: auto;
+      grid-column: 1 / -1;
+      justify-self: start;
+      margin-block-start: calc(var(--mc-text-sm) * var(--mc-leading-body));
+    }
   }
   .mc-card-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem;
+    gap: var(--mc-space-sm);
     align-items: center;
-    margin-top: 0.25rem;
   }
   .mc-card-head > .mc-card-marker {
     grid-row: 1;
-    grid-column: 2;
+    grid-column: 3;
     align-self: center;
-    transition: transform 150ms;
-  }
-  @container (min-width: 24rem) {
-    .mc-card-head > .mc-card-status {
-      grid-row: 1;
-      grid-column: 2;
-    }
-    .mc-card-head > .mc-card-marker {
-      grid-column: 3;
-    }
+    transition: rotate
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
   }
   .mc-card-body > :first-child {
     margin-top: 0;
@@ -1417,12 +2138,21 @@
   .mc-card-body > :last-child {
     margin-bottom: 0;
   }
+  /* One row: the destructive action alone at the start, then the secondary
+     ones, the primary's status, and the primary at the end. */
   .mc-card-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--mc-hairline);
+    align-items: center;
+    justify-content: end;
+    gap: var(--mc-space-sm);
+    margin-block-start: calc(var(--mc-gap-section) - var(--mc-gap-between));
+  }
+  .mc-card-destructive {
+    display: contents;
+  }
+  .mc-card-destructive > * {
+    margin-inline-end: auto;
   }
   /* Link: the title's link stretches over the card, and only what a reader
      can press rises above it, so a click on a Chip follows the card. */
@@ -1435,9 +2165,46 @@
     position: absolute;
     inset: 0;
   }
-  .mc-card-link:hover {
+  /* A linked card says so by a trailing arrow; hovered, on the still root,
+     its box rises and casts a lift, and the arrow leans on; pressed, it
+     gives. */
+  .mc-card-arrow {
+    --mc-icon-size: 0.75em;
+    margin-inline-start: 0.25em;
+    vertical-align: -0.05em;
     color: var(--mc-ink-accent);
-    text-decoration: underline;
+    transition: translate calc(var(--mc-duration-press) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-card-arrow:is(:dir(rtl), [dir='rtl'] *) {
+    scale: -1 1;
+  }
+  .mc-card-linked {
+    transition:
+      translate calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out),
+      scale calc(var(--mc-duration-press) * var(--mc-pace)) var(--mc-ease-out),
+      box-shadow calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card:hover > .mc-card-linked {
+      translate: 0 calc(-2px * var(--mc-move));
+      box-shadow: var(--mc-shadow-lift);
+    }
+    .mc-card:hover .mc-card-arrow {
+      translate: calc(2px * var(--mc-move)) 0;
+    }
+    .mc-card:hover .mc-card-arrow:is(:dir(rtl), [dir='rtl'] *) {
+      translate: calc(-2px * var(--mc-move)) 0;
+    }
+    .mc-card-link:hover {
+      color: var(--mc-ink-accent);
+      text-decoration: underline;
+    }
+  }
+  .mc-card:active > .mc-card-linked:has(.mc-card-link:active) {
+    scale: calc(1 - 0.01 * var(--mc-move));
   }
   .mc-card-linked
     :is(a[href], button, input, select, textarea, summary, [tabindex]):not(
@@ -1446,8 +2213,10 @@
     position: relative;
     z-index: 1;
   }
-  .mc-card-linked:has(.mc-card-link:hover) {
-    border-color: var(--mc-line-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-linked:has(.mc-card-link:hover) {
+      border-color: var(--mc-line-accent);
+    }
   }
   /* The current card: colour and a bar inside the border, so its width holds. */
   .mc-card-current {
@@ -1478,28 +2247,32 @@
   }
   /* A grid summary is no list item, so it draws no marker but WebKit's. */
   .mc-card-fold > .mc-card-head {
-    padding: 1rem;
+    padding: var(--mc-space-lg) var(--mc-space-2xl);
     cursor: pointer;
   }
   .mc-card-fold > .mc-card-head::-webkit-details-marker {
     display: none;
   }
-  .mc-card-fold > .mc-card-head:hover > .mc-card-title {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-fold > .mc-card-head:hover > .mc-card-title {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-marker {
-    transform: rotate(180deg);
-  }
-  :root.still .mc-card-head > .mc-card-marker {
-    transition: none;
+    rotate: 180deg;
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-folded {
     display: none;
   }
+  /* Opened, the content rises in; no block size animates. */
   .mc-card-content {
     display: grid;
-    gap: 0.75rem;
-    padding: 0 1rem 1rem;
+    gap: var(--mc-gap-between);
+    padding: 0 var(--mc-space-2xl) var(--mc-space-lg);
+  }
+  .mc-card-fold[open] > .mc-card-content {
+    animation: mc-rise-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   /* Paper cannot open a card: print shows every body. */
   @media print {
@@ -1512,15 +2285,59 @@
     }
   }
 
-  /* Checklist. */
+  /* Checklist: what remains, under its progress in words and as a bar; a
+     done step turns secondary in its place, never struck. */
+  .mc-checklist-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mc-space-md);
+    line-height: var(--mc-leading-body);
+  }
+  .mc-checklist-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mc-space-xs);
+  }
+  .mc-checklist-title {
+    margin: 0;
+    font-weight: var(--mc-weight-semibold);
+  }
+  .mc-checklist-progress {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+  }
+  /* The progress line above says the meter's words, rolling. */
+  .mc-checklist-meter > .mc-meter-head {
+    display: none;
+  }
+  .mc-checklist-done {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-checklist-detail {
+    display: block;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+  }
+  .mc-checklist-label > a {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
+  .mc-checklist-toggle[data-toggled] .mc-choice-input:checked {
+    animation: mc-swap-blur-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
   .mc-checklist {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--mc-space-sm);
     margin: 0;
     padding: 0;
     list-style: none;
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   /* The label wraps beside the mark on its first line, never under it. */
   .mc-checklist-item {
@@ -1631,7 +2448,7 @@
   .mc-chart-axis,
   .mc-chart-reference {
     color: var(--mc-ink-secondary);
-    font-size: 12px;
+    font-size: var(--mc-text-xs);
     font-variant-numeric: tabular-nums;
   }
   .mc-chart-axis line,
@@ -1665,7 +2482,7 @@
     padding: 0;
     list-style: none;
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-chart-legend li {
     display: flex;
@@ -1677,14 +2494,21 @@
     width: 1rem;
     height: 1rem;
   }
-  /* The frame: the SVG scales to its box until it redraws at the box's width. */
+  /* The frame: the SVG scales to its box until it redraws at the box's width.
+     The active mark's words float over it at the mark, gliding between marks
+     and fading in from 0.95 the first time; the other marks dim. The first
+     time it scrolls into view the marks come in one after another, all
+     within 300ms. */
   .mc-chart-frame {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     margin: 0;
   }
-  .mc-chart-frame > svg {
+  .mc-chart-plot {
+    position: relative;
+  }
+  .mc-chart-plot > svg {
     display: block;
     width: 100%;
     height: auto;
@@ -1692,58 +2516,144 @@
   /* A plot with a least width overflows its frame, which scrolls; contained,
      the frame's own width does not follow the plot's, so a flex or grid
      track can narrow it. */
-  .mc-chart-frame:has(> svg[data-scrolls]) {
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]) {
     contain: inline-size;
     overflow-x: auto;
   }
   /* The frame scrolls, which would clip the summary's ring: it reaches 1px
      outside the summary, which the table's padding sets 1px in from the
      frame's edge. */
-  .mc-chart-frame:has(> svg[data-scrolls]) > .mc-chart-table {
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]) > .mc-chart-table {
     padding: 1px;
   }
-  .mc-chart-frame:has(> svg[data-scrolls])
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls])
     .mc-chart-table
     > summary:focus-visible {
     outline-offset: -1px;
   }
-  .mc-chart-frame > svg[data-scrolls] {
+  .mc-chart-plot:has(> svg[data-scrolls]) {
     align-self: flex-start;
+    min-width: 100%;
+  }
+  .mc-chart-plot > svg[data-scrolls] {
     width: auto;
     min-width: 100%;
   }
   .mc-chart-mark {
     outline: none;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity calc(var(--mc-duration-move) * var(--mc-pace))
+      var(--mc-ease-in-out);
+  }
+  svg[data-active] .mc-chart-mark:not([data-active]) {
+    opacity: 0.4;
+  }
+  .mc-chart-frame[data-arrival='armed'] .mc-chart-mark {
+    opacity: 0;
+  }
+  .mc-chart-frame[data-arrival='in']:not([data-settled]) .mc-chart-mark {
+    animation: mc-chart-mark-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: calc(
+      var(--mc-i) * min(var(--mc-stagger-step), 300ms / var(--mc-chart-count)) *
+        var(--mc-pace)
+    );
+  }
+  .mc-chart-frame[data-arrival='armed']:focus-within .mc-chart-mark {
+    opacity: 1;
+  }
+  @media print {
+    .mc-chart-frame[data-arrival='armed'] .mc-chart-mark {
+      opacity: 1;
+    }
+  }
+  @keyframes mc-chart-mark-in {
+    from {
+      opacity: 0;
+      scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    }
   }
   .mc-chart-hit {
     color: var(--mc-ink-accent);
     fill: transparent;
     stroke-width: 2;
   }
-  .mc-chart-mark:hover .mc-chart-hit {
-    fill: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-chart-mark:hover .mc-chart-hit {
+      fill: var(--mc-surface);
+    }
   }
   .mc-chart-mark:focus-visible .mc-chart-hit {
     stroke: currentColor;
   }
-  .mc-chart-readout {
-    min-height: 1.5em;
-    margin: 0;
+  /* Placed from the plot's top left by a measured translate, in any
+     direction: a point the box stands on, centred over it, since a centred
+     flex item overflows its zero-width line equally on both sides. */
+  .mc-chart-callout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    transition: translate
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
+  }
+  .mc-chart-callout-box {
+    flex: none;
+    max-width: 16rem;
+    margin-block-end: var(--mc-space-xs);
+    padding: var(--mc-space-xs) var(--mc-space-md);
+    border: 1px solid var(--mc-float-line);
+    border-radius: var(--mc-radius);
+    background: var(--mc-float-fill);
+    box-shadow: var(--mc-shadow-float);
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+    transform-origin: bottom center;
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-chart-hint {
+    display: none;
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-xs);
+  }
+  .mc-chart-frame:has(.mc-chart-mark:focus-visible) .mc-chart-hint {
+    display: block;
   }
   .mc-chart-table > summary {
     width: fit-content;
-    color: var(--mc-ink);
-    font-size: 0.875rem;
-    cursor: pointer;
+    gap: var(--mc-space-xs);
+    padding-inline: 0;
   }
-  .mc-chart-table > summary:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+  /* A table wider than its frame scrolls inside it, never the page. */
+  .mc-chart-table::details-content {
+    overflow-x: auto;
   }
-  .mc-chart-table[open] > summary {
-    margin-bottom: 0.5rem;
+  .mc-chart-table > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-chart-table-chevron {
+    transition: rotate
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-out);
+  }
+  .mc-chart-table-chevron:dir(rtl) {
+    scale: -1 1;
+  }
+  .mc-chart-table[open] > summary > .mc-chart-table-chevron {
+    rotate: 90deg;
+  }
+  .mc-chart-table[open] > summary > .mc-chart-table-chevron:dir(rtl) {
+    rotate: -90deg;
   }
   /* Paper cannot open the table: print shows it. */
   @media print {
@@ -1816,7 +2726,10 @@
     );
   }
   .mc-stepper-done {
-    background: var(--mc-tone-positive-fill);
+    background: light-dark(
+      var(--mc-tone-positive-fill),
+      var(--mc-fill-emphasis)
+    );
     color: var(--mc-tone-positive-ink);
   }
   .mc-stepper-current {
@@ -1824,7 +2737,7 @@
     color: var(--mc-ground);
   }
   .mc-stepper-todo {
-    background: light-dark(var(--mc-tone-neutral-fill), var(--mc-hairline));
+    background: light-dark(var(--mc-tone-neutral-fill), var(--mc-card));
     color: light-dark(var(--mc-tone-neutral-ink), var(--mc-ink));
   }
   .mc-stepper-mark {
@@ -1962,8 +2875,10 @@
     text-align: start;
     cursor: pointer;
   }
-  .mc-value-control-trigger:hover {
-    border-bottom-color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-value-control-trigger:hover {
+      border-bottom-color: var(--mc-ink-accent);
+    }
   }
   .mc-value-control-trigger:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -1996,7 +2911,8 @@
     visibility: visible;
     background: var(--mc-agent);
     color: var(--mc-ink-on-agent);
-    animation: mc-value-control-ring 900ms ease-out 1;
+    animation: mc-value-control-ring
+      calc(var(--mc-duration-enter) * 4.5 * var(--mc-pace)) var(--mc-ease-out) 1;
   }
   .mc-value-control-dot {
     position: absolute;
@@ -2115,12 +3031,12 @@
   .mc-person-mark[data-size='default'] {
     width: 2rem;
     height: 2rem;
-    font-size: 0.75rem;
+    font-size: var(--mc-text-xs);
   }
   .mc-person-mark[data-size='large'] {
     width: 3rem;
     height: 3rem;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   /* A record's protection: a lock beside the stacked round badges a signing
      button shows, in the strip's and badge's own rules. The strip sits in the
@@ -2176,8 +3092,10 @@
     color: var(--mc-tint-grey-ink);
     --mc-icon-size: 0.75rem;
   }
+  /* Medium, not bold: a history names an actor on every row, and the
+     view's bold is kept for the one or two things to find first. */
   .mc-actor-name {
-    font-weight: 600;
+    font-weight: 500;
   }
   .mc-actor-said[data-kind='tool'] {
     color: var(--mc-ink-secondary);
@@ -2187,25 +3105,25 @@
   }
 
   /* Attribution: from 30rem of its own width the steps share a row, a chevron
-     drawn between them so no wrapped line starts with one. */
+     drawn between them so no wrapped line starts with one. Each flag is a
+     StatusChip after its step's words; the current value is ink at 600, the
+     earlier ones secondary. */
   .mc-attribution {
     container-type: inline-size;
     display: grid;
     gap: 0.5rem;
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
-  .mc-attribution-steps,
-  .mc-attribution-flags {
+  .mc-attribution-steps {
     display: flex;
+    flex-direction: column;
     flex-wrap: wrap;
     gap: 0.25rem 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .mc-attribution-steps {
-    flex-direction: column;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-attribution-steps > li {
     display: flex;
@@ -2213,7 +3131,14 @@
     align-items: center;
   }
   .mc-attribution-value {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-attribution-value[data-current] {
+    color: var(--mc-ink);
     font-weight: 600;
+  }
+  .mc-attribution-steps .mc-status-chip {
+    vertical-align: baseline;
   }
   @container (min-width: 30rem) {
     .mc-attribution-steps {
@@ -2231,153 +3156,304 @@
     }
   }
 
-  /* Timeline: a rule joins each mark to the next. */
+  /* Timeline: a history list, and at its old end a disclosure that shows the
+     events folded behind it, in place, with no JS. */
   .mc-timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    display: grid;
+    gap: var(--mc-space-md);
+    color: var(--mc-ink);
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+  }
+  .mc-timeline:not(:has(> .mc-timeline-earlier[open])) [data-earlier],
+  .mc-timeline-earlier[open] {
+    display: none;
+  }
+  .mc-timeline-earlier > summary {
+    width: fit-content;
+    padding-inline: 0;
+  }
+  .mc-timeline-earlier > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-history-row:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+    border-radius: var(--mc-radius-sm);
+  }
+  /* History: every mark a 1.5rem box centred on one rail that runs the whole
+     list; a person's round, a tool's square. Each day's label is a pill on
+     the rail; a run's later rows draw a dot on it. */
+  .mc-history {
+    --mc-history-mark: 1.5rem;
+    position: relative;
+    display: grid;
+    gap: var(--mc-space-md);
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
-    color: var(--mc-ink);
   }
-  .mc-timeline > li {
-    position: relative;
-    display: flex;
-    gap: 0.5rem;
-    align-items: flex-start;
-  }
-  .mc-timeline > li > .mc-actor-mark,
-  .mc-timeline > li > .mc-person-mark {
-    margin-block-start: 0.125rem;
-  }
-  .mc-timeline > li > .mc-actor-mark {
-    margin-inline: 0.125rem;
-  }
-  .mc-timeline > li:not(:last-child)::before {
+  .mc-history::before {
     content: '';
     position: absolute;
-    inset-block: 1.5rem -0.75rem;
-    inset-inline-start: calc(0.625rem - 0.75px);
+    inset-block: calc(var(--mc-history-mark) / 2);
+    inset-inline-start: calc(var(--mc-history-mark) / 2 - 0.75px);
     width: 1.5px;
     background: var(--mc-line-input);
   }
-  .mc-timeline > li > div {
-    min-width: 0;
+  .mc-history-day {
+    display: grid;
+    gap: var(--mc-space-md);
   }
-  .mc-timeline-detail {
-    margin-block-start: 0.125rem;
+  .mc-history-rows {
+    display: grid;
+    gap: var(--mc-space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mc-history-day + .mc-history-day {
+    margin-block-start: var(--mc-space-sm);
+  }
+  .mc-history-date {
+    position: relative;
+    justify-self: start;
+    margin: 0;
+    padding: 0 var(--mc-space-md);
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-tint-grey-fill);
+    color: var(--mc-tint-grey-ink);
+    font-size: var(--mc-text-xs);
+    font-weight: 500;
+    line-height: var(--mc-history-mark);
+  }
+  .mc-history-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--mc-history-mark) minmax(0, 1fr);
+    column-gap: var(--mc-space-md);
+    align-items: start;
+  }
+  .mc-history-row[data-run] {
+    margin-block-start: calc(var(--mc-space-md) * -0.5);
+  }
+  .mc-history-mark {
+    display: grid;
+    place-items: center;
+    block-size: var(--mc-history-mark);
+  }
+  .mc-history-mark > .mc-person-mark {
+    width: var(--mc-history-mark);
+    height: var(--mc-history-mark);
+    font-size: 0.625rem;
+  }
+  .mc-history-mark > .mc-actor-mark {
+    width: var(--mc-history-mark);
+    height: var(--mc-history-mark);
+    border-radius: var(--mc-radius-sm);
+    --mc-icon-size: 0.875rem;
+  }
+  .mc-history-row[data-run] > .mc-history-mark::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: var(--mc-line-input);
+  }
+  .mc-history-said {
+    min-width: 0;
+    padding-block-start: calc(
+      (var(--mc-history-mark) - 1em * var(--mc-leading-body)) / 2
+    );
+  }
+  .mc-history-at {
+    color: var(--mc-ink-secondary);
+    white-space: nowrap;
+  }
+  .mc-history-detail {
+    margin-block-start: var(--mc-space-xs);
     overflow-wrap: anywhere;
   }
+  .mc-history-pending .mc-history-detail {
+    opacity: 0.6;
+  }
 
-  /* CommentThread: a Card, its comments listed, its reply box under them. A
-     link to its id outlines it, the ring closing in. */
+  /* CommentThread: a collapsible Card, its comments a history list, its reply
+     box under them and its actions in the Card's one row. A link to its id
+     outlines it, the ring closing in. */
   .mc-comment-thread {
     border-radius: var(--mc-radius);
     outline-offset: 0.5rem;
-    transition: outline-offset 200ms;
+    transition: outline-offset
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-out);
   }
   .mc-comment-thread:target {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  :root.still .mc-comment-thread {
-    transition: none;
-  }
   .mc-comment-thread-comments {
-    display: grid;
-    gap: 0.75rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+  }
+  .mc-comment-thread-last {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+  .mc-comment-thread-last > * {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.875rem;
-  }
-  .mc-comment-thread-comments > li {
-    display: flex;
-    gap: 0.5rem;
-    align-items: flex-start;
-  }
-  .mc-comment-thread-comments > li > .mc-actor-mark,
-  .mc-comment-thread-comments > li > .mc-person-mark {
-    margin-block-start: 0.125rem;
-  }
-  .mc-comment-thread-comments > li > div {
-    min-width: 0;
-  }
-  .mc-comment-thread-body {
-    margin-block-start: 0.125rem;
-    overflow-wrap: anywhere;
   }
   .mc-comment-thread-reply {
     display: grid;
-    gap: 0.75rem;
-    margin-block-start: 1rem;
+    margin-block-start: var(--mc-space-lg);
   }
-  .mc-comment-thread-send {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    align-items: center;
+  .mc-comment-thread-reply .mc-textarea {
+    max-block-size: calc(10lh + 1rem + 2px);
   }
 
-  /* Compare: each differing field stacked, each version under its name; from
-     40rem of its own width the versions share a row under their names, beside
-     the field's label, state and choice. */
+  /* Compare: a progress row stuck to the top, then each differing field, a
+     caution bar at its start until a version is kept; each version a box
+     holding a hidden radio, stacked under its name. From 40rem of its own
+     width the versions share a row under their names, beside the label. */
   .mc-compare {
     display: grid;
-    gap: 1rem;
+    gap: var(--mc-space-lg);
     container-type: inline-size;
     color: var(--mc-ink);
+    line-height: var(--mc-leading-body);
   }
   .mc-compare-legend {
     margin: 0;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+  }
+  .mc-compare-progress {
+    position: sticky;
+    top: var(--mc-sticky-bar-top, 0px);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mc-space-sm) var(--mc-space-md);
+    padding-block: var(--mc-space-sm);
+    background: var(--mc-ground);
+  }
+  .mc-compare-progress > .mc-meter {
+    flex: 1 1 8rem;
+  }
+  .mc-compare-progress .mc-meter-head {
+    display: none;
+  }
+  .mc-compare-count {
+    margin: 0;
+    font-size: var(--mc-text-sm);
+    font-weight: 500;
   }
   .mc-compare-all {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--mc-space-sm);
+    margin-inline-start: auto;
   }
   .mc-compare-head {
     display: none;
   }
   .mc-compare-field {
     display: grid;
-    gap: 0.5rem;
-    padding-block: 1rem;
+    gap: var(--mc-space-md);
+    padding-block: var(--mc-space-lg);
+    padding-inline-start: var(--mc-space-md);
     border-top: 1px solid var(--mc-hairline);
+    border-inline-start: 3px solid transparent;
+  }
+  .mc-compare-field:not([data-kept]) {
+    border-inline-start-color: var(--mc-tone-caution-ink);
   }
   .mc-compare-label {
+    display: flex;
+    align-items: center;
+    gap: var(--mc-space-sm);
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--mc-text-base);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--mc-leading-heading);
   }
-  .mc-compare-status {
-    justify-self: start;
+  .mc-compare-resolved {
+    color: var(--mc-tone-positive-ink);
   }
-  .mc-compare-inline,
-  .mc-compare-version {
+  .mc-compare-inline {
+    display: grid;
+    gap: var(--mc-space-sm);
+  }
+  .mc-compare-inline > p {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  .mc-compare-version {
+    position: relative;
+    display: block;
+    padding: var(--mc-space-sm) calc(var(--mc-space-md) + 1.25rem)
+      var(--mc-space-sm) var(--mc-space-md);
+    border: 1px solid var(--mc-line-input);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-compare-version:hover:not([data-compare-kept]) {
+      background: var(--mc-surface);
+    }
+  }
+  .mc-compare-version[data-compare-kept] {
+    border-color: var(--mc-line-accent);
+    outline: 1px solid var(--mc-line-accent);
+  }
+  .mc-compare-field[data-kept] .mc-compare-version:not([data-compare-kept]) {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-compare-version:has(:focus-visible) {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  /* Over the whole box, unseen, so a press anywhere on it is the radio's. */
+  .mc-compare-radio {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .mc-compare-check {
+    position: absolute;
+    inset-block-start: var(--mc-space-sm);
+    inset-inline-end: var(--mc-space-sm);
+    color: var(--mc-ink-accent);
   }
   .mc-compare-name {
     display: block;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
+  }
+  .mc-compare > .mc-status-line[data-reached] .mc-icon {
+    animation: mc-swap-blur-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   @container (min-width: 40rem) {
     .mc-compare-head,
     .mc-compare-field {
       grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 1.5rem;
+      column-gap: var(--mc-space-xl);
     }
     .mc-compare-head {
       display: grid;
-      padding-bottom: 0.5rem;
+      padding-bottom: var(--mc-space-sm);
+      padding-inline-start: calc(var(--mc-space-md) + 3px);
       font-weight: 600;
     }
     .mc-compare-head > :first-child,
@@ -2385,7 +3461,7 @@
       grid-column: 2;
     }
     .mc-compare-field {
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto 1fr;
       align-items: start;
     }
     .mc-compare-version + .mc-compare-version {
@@ -2407,21 +3483,39 @@
       white-space: nowrap;
     }
   }
+  @media (forced-colors: active) {
+    .mc-compare-version[data-compare-kept] {
+      outline: 2px solid Highlight;
+    }
+  }
 
   /* EntityRef: the kind opens the link's name, heard and not seen; its
-     preview sits on the Popover's surface, the kind atop the name. */
+     preview sits on the Popover's surface, the kind atop the name. It and a
+     Backlinks row are links to another page, drawn as Prose draws one. */
+  .mc-entity-ref,
+  .mc-backlinks .mc-source-ref {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
+  .mc-entity-ref:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
   .mc-entity-ref-preview {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
+    line-height: var(--mc-leading-body);
   }
   .mc-entity-ref-preview p {
     margin: 0;
   }
   .mc-entity-ref-preview-kind {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-entity-ref-preview-name {
     font-weight: 600;
@@ -2443,13 +3537,15 @@
     box-sizing: border-box;
     max-width: min(960px, calc(100vw - 2rem));
     max-height: min(640px, calc(100dvh - 2rem));
-    padding: 1rem;
+    padding: 1rem 1.5rem;
     border: 1px solid var(--mc-float-line);
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
-    animation: mc-focus-in 180ms ease-out;
+    box-shadow: var(--mc-shadow-float);
+    line-height: var(--mc-leading-body);
+    animation: mc-focus-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   @keyframes mc-focus-in {
     from {
@@ -2465,7 +3561,8 @@
   }
   .mc-dialog::backdrop {
     backdrop-filter: blur(6px);
-    animation: mc-focus-in 180ms ease-out;
+    animation: mc-focus-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-dialog-header {
     display: flex;
@@ -2476,7 +3573,8 @@
   }
   .mc-dialog-title {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: var(--mc-text-lg);
+    line-height: var(--mc-leading-heading);
   }
   .mc-dialog-trail-list {
     display: flex;
@@ -2538,11 +3636,11 @@
     gap: 1rem;
     box-sizing: border-box;
     width: min(480px, 100%);
-    padding: 1rem;
+    padding: 1rem 1.5rem;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
-    animation: mc-drawer-in 240ms ease-out;
+    box-shadow: var(--mc-shadow-float);
+    line-height: var(--mc-leading-body);
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
@@ -2560,13 +3658,18 @@
   .mc-drawer-end:dir(rtl) {
     --mc-drawer-from: -100%;
   }
+  .mc-drawer {
+    animation: mc-drawer-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
   @keyframes mc-drawer-in {
     from {
       translate: var(--mc-drawer-from);
     }
   }
+  /* Reduced motion: the panel fades in place. */
   @media (prefers-reduced-motion: reduce) {
-    .mc-drawer {
+    :root:not(.full) .mc-drawer {
       animation-name: mc-drawer-fade;
     }
   }
@@ -2582,10 +3685,15 @@
   /* An open drawer hides the corner controls it covers, not ones in its own
      content: an end drawer the bottom-end ones, a start drawer the
      bottom-start one, and either, all of them where it spans the viewport. */
-  :root:has(.mc-drawer-end)
-    :is(.mc-create-button-action, .mc-key-control, .mc-cite):not(.mc-drawer *),
+  :root:has(.mc-drawer-end) :is(.mc-key-control, .mc-cite):not(.mc-drawer *),
   :root:has(.mc-drawer-start) .mc-display:not(.mc-drawer *) {
     visibility: hidden;
+  }
+  /* Docked, under 48rem, the create button is a corner control too. */
+  @media (width < 48rem) {
+    :root:has(.mc-drawer-end) .mc-create-button-action:not(.mc-drawer *) {
+      visibility: hidden;
+    }
   }
   @media (max-width: 40rem) {
     :root:has(.mc-drawer)
@@ -2596,15 +3704,15 @@
     }
   }
 
-  /* Chip: the tint fill, with ink and border from the bold step. */
+  /* Chip: a pill in the tint fill and its ink, with no border, so a tag
+     never reads as a StatusChip's state. */
   .mc-chip {
     display: inline-block;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid currentColor;
-    border-radius: var(--mc-radius);
-    font-size: 0.8125rem;
+    padding: 0.125rem 0.625rem;
+    border-radius: var(--mc-radius-full);
+    font-size: var(--mc-text-xs);
     font-weight: 500;
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
   }
   .mc-chip-purple {
     background: var(--mc-tint-purple-fill);
@@ -2630,10 +3738,10 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    margin-inline: 0.25rem -0.25rem;
+    margin-inline: 0.25rem -0.375rem;
     padding: 0;
     border: 0;
-    border-radius: var(--mc-radius);
+    border-radius: var(--mc-radius-full);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -2649,8 +3757,10 @@
     block-size: 1.5rem;
     transform: translate(-50%, -50%);
   }
-  .mc-chip-remove:hover {
-    background: color-mix(in srgb, currentColor 18%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-chip-remove:hover {
+      background: color-mix(in srgb, currentColor 18%, transparent);
+    }
   }
   .mc-chip-remove:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -2662,14 +3772,14 @@
   .mc-prose {
     color: var(--mc-ink);
     font-family: var(--mc-font-sans);
-    font-size: 1rem;
-    line-height: 1.6;
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
   }
   .mc-prose-compact {
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-prose-large {
-    font-size: 1.25rem;
+    font-size: var(--mc-text-lg);
   }
   .mc-prose > :first-child {
     margin-block-start: 0;
@@ -2685,8 +3795,8 @@
     box-sizing: border-box;
   }
   :where(.mc-prose) :where(h2, h3, h4) {
-    margin-block: 1.75em 0.5em;
-    line-height: 1.25;
+    margin-block: var(--mc-space-heading-above) var(--mc-space-heading-below);
+    line-height: var(--mc-leading-heading);
   }
   :where(.mc-prose) h2 {
     color: var(--mc-ink-accent);
@@ -2702,16 +3812,16 @@
     font-weight: 700;
   }
   :where(.mc-prose) :where(p, ul, ol, pre, figure, table) {
-    margin-block: 0 1em;
+    margin-block: 0 var(--mc-space-lg);
   }
   :where(.mc-prose) :where(ul, ol) {
     padding-inline-start: 1.5em;
   }
   :where(.mc-prose) li + li {
-    margin-block-start: 0.25em;
+    margin-block-start: var(--mc-space-xs);
   }
   :where(.mc-prose) :where(ul, ol) :where(ul, ol) {
-    margin-block: 0.25em 0;
+    margin-block: var(--mc-space-xs) 0;
   }
   :where(.mc-prose) a {
     color: var(--mc-ink-accent);
@@ -2733,7 +3843,7 @@
     border-radius: var(--mc-radius);
   }
   :where(.mc-prose) pre {
-    padding: 0.75rem 1rem;
+    padding: var(--mc-space-md) var(--mc-space-lg);
     border-radius: var(--mc-radius);
     overflow-x: auto;
   }
@@ -2741,7 +3851,7 @@
     padding: 0;
   }
   :where(.mc-prose) hr {
-    margin-block: 2em;
+    margin-block: var(--mc-space-2xl);
     border: 0;
     border-block-start: 1px solid var(--mc-hairline);
   }
@@ -2753,19 +3863,36 @@
     border-collapse: collapse;
     font-size: 0.9375em;
   }
+  /* A table reads as DataTable's: row hairlines and no vertical rules, the
+     header in secondary ink, the cells in tabular numerals. */
   :where(.mc-prose) :where(th, td) {
-    padding: 0.5em 0.75em;
-    border: 1px solid var(--mc-hairline);
+    padding: var(--mc-space-sm) var(--mc-space-lg);
+    border-block-end: 1px solid var(--mc-hairline);
     text-align: start;
     vertical-align: top;
   }
+  :where(.mc-prose) :where(th, td):first-child {
+    padding-inline-start: 0;
+  }
   :where(.mc-prose) th {
-    background: var(--mc-surface);
-    font-weight: 600;
+    color: var(--mc-ink-secondary);
+    font-weight: var(--mc-weight-semibold);
+  }
+  :where(.mc-prose) td {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Media reserves its box from its width and height attributes: an image's
+     or a video's ratio holds as it narrows, and an iframe, which maps no
+     ratio from them, keeps its height. */
+  :where(.mc-prose) :where(img, video, iframe) {
+    max-inline-size: 100%;
+  }
+  :where(.mc-prose) :where(img, video) {
+    block-size: auto;
   }
   :where(.mc-prose) blockquote {
-    margin: 0 0 1em;
-    padding-inline-start: 1rem;
+    margin: 0 0 var(--mc-space-lg);
+    padding-inline-start: var(--mc-space-lg);
     border-inline-start: 4px solid var(--mc-line-accent);
   }
   :where(.mc-prose) blockquote > :last-child {
@@ -2775,7 +3902,7 @@
     margin-inline: 0;
   }
   :where(.mc-prose) figure > blockquote {
-    margin-block-end: 0.5em;
+    margin-block-end: var(--mc-space-sm);
     font-size: 1.125em;
   }
   :where(.mc-prose) figcaption {
@@ -2796,18 +3923,23 @@
     line-height: 0;
   }
 
-  /* StatusChip: a state in words with its tone's glyph, in the tone's roles. */
+  /* StatusChip: a state in words with its tone's glyph, in the tone's roles.
+     Its words give the chip its baseline, so it sits on a title's line; the
+     glyph, which has none, centres on them. */
   .mc-status-chip {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 0.25rem;
     padding: 0.125rem 0.5rem;
     border: 1px solid currentColor;
     border-radius: var(--mc-radius);
-    font-size: 0.8125rem;
+    font-size: var(--mc-text-xs);
     font-weight: 500;
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
     --mc-icon-size: 1em;
+  }
+  .mc-status-chip > .mc-icon {
+    align-self: center;
   }
   .mc-status-chip-positive {
     background: var(--mc-tone-positive-fill);
@@ -2839,17 +3971,45 @@
   .mc-cite-text {
     margin: 0;
     overflow-wrap: anywhere;
+    line-height: var(--mc-leading-body);
+  }
+  /* Copy is the one primary, full width; the line under it says what it did. */
+  .mc-cite-copy {
+    inline-size: 100%;
+  }
+  .mc-cite-said {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+  }
+  /* Empty, out of flow, so it takes no gap and stays a live region. */
+  .mc-cite-said:empty {
+    position: absolute;
   }
   .mc-cite-downloads {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.75rem 0 0;
+    align-items: baseline;
+    gap: var(--mc-space-md);
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+  }
+  .mc-cite-downloads a {
+    color: var(--mc-ink-accent);
+  }
+  .mc-cite-downloads a:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
   }
 
   /* SplitView: two panes filling the block size its parent gives, the
-     divider's centre at the start's share; under 40rem of its own width they
-     stack in two rows and the divider goes. */
+     divider's centre at the start's share; under 40rem of its own width,
+     before hydration or with `narrow="stack"`, they stack in two rows and
+     the divider goes. The divider's track is 0.75rem, its target 2.75rem
+     round a line and a grip, which hover and focus turn to the accent and a
+     drag lifts; its moves land at once, a grid track being layout. */
   .mc-split {
     container: mc-split / inline-size;
     block-size: 100%;
@@ -2863,6 +4023,33 @@
     grid-template-rows: minmax(0, 1fr);
     block-size: 100%;
   }
+  .mc-split-alone > .mc-split-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-split :is(.mc-split-divider, .mc-split-pane)[hidden] {
+    display: none;
+  }
+  /* Tabbed: the tabs over the one pane chosen, the other hidden in place. */
+  .mc-split-tabbed {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mc-split-tabbed > .mc-split-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mc-split-tabs .mc-tab {
+    padding-inline: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .mc-split-tabs .mc-tab:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: -2px;
+  }
   /* No negative margin here: it would widen the pane past its track. */
   .mc-split-pane {
     box-sizing: border-box;
@@ -2875,6 +4062,7 @@
     outline-offset: -2px;
   }
   .mc-split-divider {
+    position: relative;
     display: grid;
     place-items: center;
     cursor: col-resize;
@@ -2882,14 +4070,43 @@
   }
   .mc-split-divider::before {
     content: '';
-    inline-size: 3px;
+    grid-area: 1 / 1;
+    inline-size: 1px;
     block-size: 100%;
-    border-radius: 2px;
     background: var(--mc-line-input);
   }
-  .mc-split-divider:hover::before,
-  .mc-split-divider:focus-visible::before {
+  .mc-split-divider::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: -1rem;
+  }
+  .mc-split-grip {
+    grid-area: 1 / 1;
+    inline-size: 4px;
+    block-size: 24px;
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-line-input);
+  }
+  .mc-split-divider:focus-visible::before,
+  .mc-split-divider:focus-visible .mc-split-grip,
+  .mc-split-grip[data-lifted] {
     background: var(--mc-ink-accent);
+  }
+  .mc-split-grip.mc-lift {
+    --mc-lift-scale: 1.05;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-split-divider:hover::before,
+    .mc-split-divider:hover .mc-split-grip {
+      background: var(--mc-ink-accent);
+    }
+  }
+  :root.mc-split-dragging,
+  :root.mc-split-dragging * {
+    cursor: col-resize;
+    user-select: none;
   }
   @container mc-split (width < 40rem) {
     .mc-split-panes {
@@ -2902,25 +4119,59 @@
     }
   }
 
-  /* Form kit. */
+  /* Form kit: label, hint, control, error, a gap within apart, and Fields a
+     gap between apart, so a label binds to its own control. */
   .mc-field {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: var(--mc-gap-within);
+  }
+  /* An invalid Field: a bar in the alert ink outside its start, so shape
+     marks it as well as colour, and nothing beside it moves. */
+  :is(.mc-field, .mc-choice-group)[data-invalid]::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -0.75rem;
+    inline-size: 3px;
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-alert-ink);
+  }
+  .mc-form {
+    display: grid;
+    /* In a box taller than its fields, the rows keep their height. */
+    align-content: start;
+    gap: var(--mc-gap-between);
   }
   .mc-label {
     color: var(--mc-ink);
-    font-weight: 500;
+  }
+  .mc-field-optional {
+    color: var(--mc-ink-secondary);
+    font-weight: var(--mc-weight-regular);
+  }
+  /* The hint row: the hint, and a Textarea's count at its end. */
+  .mc-field-hint {
+    display: flex;
+    gap: var(--mc-gap-within);
+    align-items: baseline;
   }
   .mc-field-description {
+    flex: 1;
     margin: 0;
+  }
+  .mc-field-count {
+    margin-inline-start: auto;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    white-space: nowrap;
   }
   .mc-control {
     box-sizing: border-box;
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 1rem;
     border: 1px solid var(--mc-line-input);
     border-radius: var(--mc-radius);
     background: var(--mc-card);
@@ -2935,15 +4186,26 @@
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 1px;
   }
-  .mc-control[aria-invalid='true'] {
+  :is(.mc-control[aria-invalid='true'], .mc-control[data-invalid]) {
     border-color: var(--mc-alert-ink);
+  }
+  /* A Textarea grows with its content from `rows` lines, and scrolls past 20. */
+  .mc-textarea {
+    field-sizing: content;
+    min-block-size: max(2.75rem, calc(var(--mc-rows, 3) * 1lh + 1rem + 2px));
+    max-block-size: calc(20lh + 1rem + 2px);
+    overflow-y: auto;
+    resize: vertical;
   }
   .mc-choice {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
     color: var(--mc-ink);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
+  }
+  .mc-choice[hidden] {
+    display: none;
   }
   .mc-choice > span {
     min-width: 0;
@@ -2963,8 +4225,10 @@
     cursor: pointer;
     appearance: none;
     transition:
-      background-color 120ms,
-      border-color 120ms;
+      background-color calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out),
+      border-color calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out);
   }
   .mc-choice > .mc-choice-input {
     margin-block-start: calc((1lh - 1.125rem) / 2);
@@ -2972,17 +4236,24 @@
   .mc-choice-input[type='radio'] {
     border-radius: 50%;
   }
-  .mc-choice-input:where(:hover:not(:disabled)) {
-    border-color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-choice-input:where(:hover:not(:disabled)) {
+      border-color: var(--mc-ink-accent);
+    }
   }
+  /* The check blurs in as Swap's `blur` does, and lands at once after a key. */
   .mc-choice-input::before {
     content: '';
     inline-size: 0.75rem;
     block-size: 0.75rem;
     background: var(--mc-ink-on-fill);
     clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
-    transform: scale(0);
-    transition: transform 120ms;
+    opacity: 0;
+    scale: calc(1 - 0.1 * var(--mc-move));
+    filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+    transition-property: opacity, scale, filter;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition-timing-function: var(--mc-ease-out);
   }
   .mc-choice-input[type='radio']::before {
     display: none;
@@ -2994,15 +4265,17 @@
     border-color: var(--mc-fill-check);
     background: var(--mc-fill-check);
   }
-  .mc-choice-input[type='checkbox']:checked::before,
-  .mc-data-table-check[data-selected] > .mc-choice-input::before {
-    transform: scale(1);
+  .mc-choice-input[type='checkbox']:is(:checked, :indeterminate)::before,
+  .mc-data-table-check:is([data-selected], [data-indeterminate])
+    > .mc-choice-input::before {
+    opacity: 1;
+    scale: none;
+    filter: none;
   }
   .mc-choice-input[type='checkbox']:indeterminate::before,
   .mc-data-table-check[data-indeterminate] > .mc-choice-input::before {
     block-size: 0.1875rem;
     clip-path: none;
-    transform: scale(1);
   }
   .mc-choice-input[type='radio']:checked {
     box-shadow: inset 0 0 0 0.2rem var(--mc-ground);
@@ -3018,16 +4291,6 @@
   .mc-choice-input:disabled {
     cursor: not-allowed;
     opacity: 0.5;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-choice-input,
-    .mc-choice-input::before {
-      transition: none;
-    }
-  }
-  :root.still .mc-choice-input,
-  :root.still .mc-choice-input::before {
-    transition: none;
   }
   /* A drawn fill is a background, which forced colours and paper drop. The
      selector outranks every state rule above. */
@@ -3052,32 +4315,162 @@
   .mc-choice-description {
     display: block;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
-  :is(.mc-radio-group, .mc-checkbox-group) {
+  .mc-choice-count {
+    color: var(--mc-ink-secondary);
+  }
+  /* Choice: its own field, a fieldset whose legend is its label, its hint
+     and error a gap within from its options. */
+  .mc-choice-group {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: var(--mc-gap-within);
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
   /* A legend sits outside its fieldset's flex box, so the gap misses it. */
-  :is(
-      .mc-radio-group,
-      .mc-checkbox-group,
-      .mc-segmented,
-      .mc-choice-cards,
-      .mc-toggles
-    )
-    > legend {
-    margin-block-end: 0.375rem;
+  .mc-choice-group > legend {
+    margin-block-end: var(--mc-gap-within);
     padding: 0;
   }
+  .mc-choice-list > .mc-choice-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+  .mc-choice-more {
+    align-self: flex-start;
+  }
   .mc-error {
+    display: flex;
+    gap: var(--mc-space-xs);
+    align-items: baseline;
     margin: 0;
     color: var(--mc-alert-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+  }
+  .mc-error-icon {
+    --mc-icon-size: 1.125em;
+    align-self: center;
+  }
+
+  /* Fieldset: a group of Fields drawn as one region, its padding twice as
+     wide on the sides; one inside another draws only its legend. */
+  .mc-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mc-gap-between);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--mc-space-lg) calc(2 * var(--mc-space-lg));
+    border: 0;
+    border-radius: var(--mc-radius-lg);
+    background: var(--mc-surface);
+  }
+  .mc-fieldset + .mc-fieldset {
+    margin-block-start: calc(var(--mc-gap-section) - var(--mc-gap-between));
+  }
+  /* The legend floats into the region's first row, so the padding holds it. */
+  .mc-fieldset-legend {
+    float: inline-start;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .mc-fieldset-hint {
+    margin: calc(var(--mc-gap-within) - var(--mc-gap-between)) 0 0;
+  }
+  .mc-fieldset .mc-fieldset {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  /* Form actions: the primary first, its secondaries, a status, and a
+     destructive action pushed to the far end; below 24rem of its own width
+     they stack, full width, in that order. The Form's failure sits above. */
+  .mc-form-actions {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+  /* The alert region stays rendered, empty at no size, so a screen reader
+     hears what fills it; the line it holds carries the gap. */
+  .mc-form-alert > p {
+    margin-block-end: var(--mc-gap-within);
+  }
+  .mc-form-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mc-gap-within);
+  }
+  .mc-form-actions-destructive {
+    display: flex;
+    margin-inline-start: auto;
+  }
+  @container (width < 24rem) {
+    .mc-form-actions-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .mc-form-actions-row > .mc-button,
+    .mc-form-actions-destructive > .mc-button {
+      inline-size: 100%;
+    }
+    .mc-form-actions-destructive {
+      margin-block-start: calc(var(--mc-gap-between) - var(--mc-gap-within));
+      margin-inline-start: 0;
+    }
+  }
+
+  /* Disclosure: a summary row whose chevron turns as it opens, its label and
+     how many inside are set; the content rises in. */
+  .mc-disclosure-summary {
+    display: flex;
+    gap: var(--mc-gap-within);
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--mc-ink);
+    font-weight: var(--mc-weight-medium);
+    cursor: pointer;
+  }
+  .mc-disclosure-summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-disclosure-summary:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+    border-radius: var(--mc-radius-sm);
+  }
+  .mc-disclosure-chevron {
+    transition: rotate
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-out);
+  }
+  .mc-disclosure-chevron:dir(rtl) {
+    scale: -1 1;
+  }
+  .mc-disclosure[open] > summary > .mc-disclosure-chevron {
+    rotate: 90deg;
+  }
+  .mc-disclosure[open] > summary > .mc-disclosure-chevron:dir(rtl) {
+    rotate: -90deg;
+  }
+  .mc-disclosure-count {
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    font-weight: var(--mc-weight-regular);
+  }
+  .mc-disclosure-body {
+    display: grid;
+    gap: var(--mc-gap-between);
+    padding-block: var(--mc-gap-within) 0;
   }
 
   /* Combobox: the form kit's input over a Popover's panel, as wide as the
@@ -3115,13 +4508,15 @@
   .mc-combobox-header {
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 600;
   }
   .mc-combobox-option {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-block-size: 2.75rem;
     padding: 0.375rem 0.75rem;
     border-radius: var(--mc-radius);
     cursor: pointer;
@@ -3145,36 +4540,110 @@
     color: var(--mc-ink-accent);
   }
   .mc-combobox-empty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-gap-within);
+    align-items: center;
     margin: 0;
+    line-height: var(--mc-leading-body);
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
   }
+  /* A failed fetch, said under the input where the Field's error goes, its
+     retry beside it. */
+  .mc-combobox-alert > p {
+    flex-wrap: wrap;
+    align-items: center;
+    margin-block-start: var(--mc-gap-within);
+  }
+  /* The run matching the typed text: heavier, the same ink. */
+  .mc-combobox-match {
+    font-weight: var(--mc-weight-semibold);
+  }
+  /* Many picks: the chips and the input share the field's box, which takes
+     the ring while the input has focus. */
+  .mc-combobox-many {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-space-xs);
+    align-items: center;
+    padding-block: 0.375rem;
+    cursor: text;
+  }
+  .mc-combobox-many:has(input:focus-visible) {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 1px;
+  }
+  .mc-combobox-many > .mc-combobox {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+  .mc-combobox-input {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .mc-combobox-chip {
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-combobox-chip[data-exiting] {
+    animation: mc-vanish calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
 
-  /* Search input: one clear button, the library's, at the inline end. */
+  /* Search input: a search glyph at the inline start, a spinner while
+     pending, and one clear button, the library's, at the inline end. */
   .mc-search-box {
     position: relative;
   }
+  .mc-search-glyph {
+    --mc-icon-size: 1.25rem;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0.75rem;
+    align-content: center;
+    color: var(--mc-ink-secondary);
+    pointer-events: none;
+  }
   .mc-search-input {
     appearance: none;
-    padding-inline-end: 2.25rem;
+    padding-inline: 2.5rem 2.25rem;
   }
   .mc-search-input::-webkit-search-cancel-button,
   .mc-search-input::-webkit-search-decoration {
     display: none;
   }
-  /* An IconButton, drawn in the input's end. */
+  /* An IconButton, drawn in the input's end at 1.5rem; its hit area grows
+     to 2.75rem square past the drawn box, so the input's layout holds. */
   .mc-search-clear {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0.375rem;
     inline-size: 1.5rem;
     block-size: 1.5rem;
+    min-block-size: 0;
     margin-block: auto;
     border: 0;
     color: var(--mc-ink-secondary);
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
-  .mc-search-clear:hover {
-    color: var(--mc-ink);
+  .mc-search-clear::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-search-clear:hover {
+      color: var(--mc-ink);
+    }
   }
   .mc-search-clear:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
@@ -3189,48 +4658,228 @@
     vertical-align: -0.25em;
   }
 
-  /* Data table. */
+  /* Data table: the toolbar, ending in a hairline the table hangs under, the
+     active filters, the table, and the pager. */
   .mc-data-table {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--mc-space-md);
+    line-height: var(--mc-leading-body);
+  }
+  /* The toolbar and the selection bar swap in one box, of the toolbar's
+     height: a label's line over a control. */
+  .mc-data-table-bar {
+    display: grid;
   }
   .mc-data-table-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    align-items: end;
+    gap: var(--mc-space-md);
+    box-sizing: content-box;
+    min-block-size: calc(1lh + 0.375rem + 2.75rem);
+    padding-block-end: var(--mc-space-md);
+    border-block-end: 1px solid var(--mc-hairline);
   }
-  /* A filter held on a column the table does not draw, and its Clear. */
-  .mc-data-table-held {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .mc-data-table-toolbar .mc-search {
+  .mc-data-table-search {
     flex: 1 1 14rem;
-    max-width: 24rem;
+    max-inline-size: 24rem;
   }
+  .mc-data-table-total,
+  .mc-data-table-picked {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin: 0;
+  }
+  .mc-data-table-total {
+    margin-inline-start: auto;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-data-table-picked {
+    font-weight: var(--mc-weight-semibold);
+  }
+  .mc-data-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-space-sm);
+  }
+  .mc-data-table-unpick {
+    margin-inline-start: auto;
+  }
+  .mc-data-table-selection > .mc-button-compact {
+    min-block-size: 2.75rem;
+  }
+  .mc-data-table-badge {
+    min-inline-size: 1.25rem;
+    margin-inline-start: var(--mc-space-xs);
+    padding-inline: 0.375rem;
+    box-sizing: border-box;
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-ink-accent);
+    color: var(--mc-ground);
+    font-size: var(--mc-text-xs);
+    font-weight: var(--mc-weight-semibold);
+    line-height: 1.25rem;
+  }
+  /* The Filters panel: a fieldset per column, Clear all last. */
+  .mc-data-table-filters > [role='dialog'] {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--mc-space-xl);
+    min-inline-size: 16rem;
+    max-inline-size: 22rem;
+    max-block-size: min(32rem, 70dvh);
+    overflow-y: auto;
+  }
+  .mc-data-table-facet {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--mc-space-xs);
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* A legend sits outside its fieldset's flex box, so the gap misses it. */
+  .mc-data-table-facet > legend {
+    margin-block-end: var(--mc-space-sm);
+    padding: 0;
+    font-weight: var(--mc-weight-semibold);
+  }
+  .mc-data-table-facet > .mc-search {
+    align-self: stretch;
+  }
+  .mc-data-table-values {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--mc-space-2xs);
+  }
+  .mc-data-table-values .mc-choice {
+    gap: var(--mc-space-sm);
+  }
+  .mc-data-table-count {
+    margin-inline-start: auto;
+    padding-inline-start: var(--mc-space-md);
+    color: var(--mc-ink-secondary);
+  }
+  .mc-data-table-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mc-space-sm);
+  }
+
+  /* The box: the page scrolls a table that fits, and its header sticks to
+     the viewport; one that does not scrolls in the box, both ways, its header
+     and its first column held. */
+  /* The box takes the width of its slot and none from the table, so a table
+     that fits, which the page scrolls, never widens the page. */
   .mc-data-table-scroll {
-    overflow-x: auto;
+    position: relative;
+    contain: inline-size;
+    overflow: auto;
+  }
+  /* Capped once measured, so the server's render does not shift. */
+  .mc-data-table-scroll[data-measured]:not([data-fits]) {
+    max-block-size: var(--mc-data-table-max-block-size, 70dvh);
+  }
+  /* Clipped sideways, not scrolled, so the header sticks to the viewport and
+     a table caught wider by a resize never widens the page before the box
+     turns to scroll. */
+  .mc-data-table-scroll[data-fits] {
+    overflow-x: clip;
+    overflow-y: visible;
   }
   .mc-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     outline: none;
   }
   .mc-table th,
   .mc-table td {
-    padding: 0.5rem 0.75rem;
+    padding: 0.625rem 1.25rem;
     border-block-end: 1px solid var(--mc-hairline);
     text-align: start;
     outline: none;
   }
+  .mc-data-table-compact .mc-table :is(th, td) {
+    padding: 0.25rem 0.5rem;
+  }
   .mc-table th {
     color: var(--mc-ink-secondary);
-    font-weight: 600;
+    font-weight: var(--mc-weight-semibold);
     white-space: nowrap;
+  }
+  .mc-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--mc-ground);
+  }
+  .mc-data-table-scroll[data-fits] thead th {
+    inset-block-start: var(--mc-sticky-bar-top, 0px);
+  }
+  .mc-data-table-scroll:not([data-fits])
+    :is(.mc-data-table-select, .mc-data-table-lead) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--mc-ground);
+  }
+  .mc-data-table-scroll:not([data-fits])
+    thead
+    :is(.mc-data-table-select, .mc-data-table-lead) {
+    z-index: 3;
+  }
+  .mc-data-table-scroll:not([data-fits])
+    .mc-table:has(.mc-data-table-select)
+    .mc-data-table-lead {
+    inset-inline-start: 2.75rem;
+  }
+  /* The held column casts its shadow only once the box has scrolled past
+     its start; without scroll timelines a hairline marks its edge. */
+  .mc-data-table-scroll:not([data-fits]) .mc-data-table-lead {
+    border-inline-end: 1px solid var(--mc-hairline);
+  }
+  @supports (animation-timeline: scroll()) {
+    .mc-data-table-scroll:not([data-fits]) {
+      scroll-timeline: --mc-data-table-x inline;
+    }
+    .mc-data-table-scroll:not([data-fits]) .mc-data-table-lead {
+      border-inline-end: 0;
+    }
+    .mc-data-table-scroll:not([data-fits]) .mc-data-table-lead::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: var(--mc-shadow-raised);
+      clip-path: inset(0 -1rem 0 0);
+      pointer-events: none;
+      animation: mc-appear linear both;
+      animation-timeline: --mc-data-table-x;
+      animation-range: 0 1.5rem;
+    }
+    .mc-data-table-scroll:not([data-fits])
+      .mc-data-table-lead:is(:dir(rtl), [dir='rtl'] *)::before {
+      clip-path: inset(0 0 0 -1rem);
+    }
+  }
+  /* A link in a cell is drawn as Prose draws one; weighing one tag, it
+     leaves a component's own anchor, such as a Button's, as it is. */
+  :where(.mc-table td) a {
+    color: var(--mc-ink-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, 0.08em);
+    text-underline-offset: 0.2em;
+  }
+  /* A numeric column: end-aligned, in tabular numerals. */
+  .mc-table .mc-data-table-numeric {
+    text-align: end;
   }
   .mc-table [data-allows-sorting] {
     cursor: pointer;
@@ -3238,100 +4887,48 @@
   .mc-table [data-allows-sorting][data-hovered] {
     color: var(--mc-ink);
   }
-  /* A column with a panel: its name is one button that fills the cell and
-     opens the panel; the sort arrows move inside it. */
-  .mc-table th:has(> .mc-data-table-head) {
-    padding: 0;
-  }
-  .mc-table th:has(> .mc-data-table-head)::after {
-    content: none;
-  }
-  .mc-data-table-head {
-    display: block;
-    inline-size: 100%;
-    box-sizing: border-box;
-    padding: 0.5rem 0.75rem;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    white-space: nowrap;
-    cursor: pointer;
-  }
   /* A table under 40rem wide tightens its cells. */
-  .mc-data-table[data-narrow]
-    .mc-table
-    :is(td, th:not(:has(> .mc-data-table-head))) {
+  .mc-data-table[data-narrow] .mc-table :is(td, th) {
     padding-inline: 0.25rem;
   }
-  .mc-data-table[data-narrow] .mc-data-table-head {
-    padding-inline: 0.25rem;
-  }
-  .mc-data-table-head:where([data-hovered]) {
-    color: var(--mc-ink);
-  }
-  .mc-data-table-head[data-described] {
+  /* A described header: dotted, its description shown under it after a
+     rest of the pointer, and at once on keyboard focus. Heard from
+     `aria-describedby`, so the words shown are hidden. */
+  .mc-data-table-described {
     text-decoration: underline dotted;
     text-underline-offset: 0.25em;
   }
-  /* The filter mark, beside the name, and the count of chosen values. */
-  /* Hidden words that stay inline, so the name reads "Country, filtered". */
-  .mc-data-table-said {
-    font-size: 0;
-    line-height: 0;
+  .mc-data-table-tip {
+    position: absolute;
+    inset-block-start: calc(100% + 0.375rem);
+    inset-inline-start: 0.75rem;
+    z-index: 4;
+    inline-size: max-content;
+    color: var(--mc-ink);
+    font-weight: var(--mc-weight-regular);
+    white-space: normal;
+    text-align: start;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
-  .mc-data-table-chosen {
-    margin-inline-start: 0.375rem;
-    color: var(--mc-ink-secondary);
-    font-size: 0.8125rem;
+  .mc-data-table-numeric > .mc-data-table-tip {
+    inset-inline: auto 0.75rem;
   }
-  .mc-data-table-chosen::before {
-    content: '';
-    display: inline-block;
-    inline-size: 0.625rem;
-    block-size: 0.625rem;
-    margin-inline-end: 0.25rem;
-    vertical-align: -0.0625rem;
-    background: currentColor;
-    clip-path: polygon(0 0, 100% 0, 60% 50%, 60% 100%, 40% 85%, 40% 50%);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-data-table-described:hover > .mc-data-table-tip {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out) calc(var(--mc-duration-enter) * 2.5);
+    }
   }
-  .mc-data-table-head[data-filtered] > .mc-data-table-chosen {
-    color: var(--mc-ink-accent);
-    font-weight: 600;
-  }
-  /* A header is as wide as its column, which the panel does not follow. */
-  .mc-popover-surface.mc-data-table-panel {
-    min-inline-size: min(320px, 100vw - 24px);
-  }
-  .mc-data-table-panel [role='dialog'] {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-  .mc-data-table-description {
-    margin: 0;
-    color: var(--mc-ink-secondary);
-  }
-  .mc-data-table-values {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    max-block-size: 14rem;
-    overflow-y: auto;
-  }
-  .mc-data-table-values .mc-choice {
-    gap: 0.5rem;
-  }
-  .mc-data-table-count {
-    margin-inline-start: auto;
-    padding-inline-start: 0.75rem;
-    color: var(--mc-ink-secondary);
-    font-variant-numeric: tabular-nums;
+  .mc-data-table-described[data-focus-visible] > .mc-data-table-tip {
+    visibility: visible;
+    opacity: 1;
   }
   /* The sort arrows: a muted pair, or one arrow for the sorted direction. */
-  .mc-table [data-allows-sorting]::after,
-  .mc-table [data-allows-sorting] > .mc-data-table-head::after {
+  .mc-table [data-allows-sorting]::after {
     content: '';
     display: inline-block;
     width: 0.5rem;
@@ -3353,25 +4950,27 @@
     );
   }
   .mc-table [aria-sort='ascending']::after,
-  .mc-table [aria-sort='ascending'] > .mc-data-table-head::after,
-  .mc-table [aria-sort='descending']::after,
-  .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
+  .mc-table [aria-sort='descending']::after {
     opacity: 1;
     clip-path: polygon(50% 20%, 100% 70%, 0 70%);
   }
-  .mc-table [aria-sort='descending']::after,
-  .mc-table [aria-sort='descending'] > .mc-data-table-head::after {
+  .mc-table [aria-sort='descending']::after {
     clip-path: polygon(0 30%, 100% 30%, 50% 80%);
   }
-  .mc-table tbody tr[data-hovered] {
-    background: var(--mc-tint-grey-fill);
-    cursor: pointer;
+  /* A numeric column's arrow hangs in the end padding, so its name ends
+     where its digits do. */
+  .mc-table .mc-data-table-numeric[data-allows-sorting]::after {
+    margin-inline: 0.25rem -0.75rem;
   }
-  .mc-table tbody tr[data-selected] {
+  .mc-data-table-scroll .mc-table tbody tr[data-hovered] > * {
+    background: var(--mc-tint-grey-fill);
+  }
+  .mc-data-table-scroll .mc-table tbody tr[data-selected] > * {
     background: var(--mc-tint-purple-fill);
   }
-  .mc-table .mc-data-table-select {
-    inline-size: 2.75rem;
+  /* A row that opens: the pointer, and its name in the accent. */
+  [data-openable] > .mc-data-table-scroll tbody tr[data-hovered] {
+    cursor: pointer;
   }
   .mc-table .mc-data-table-expand {
     inline-size: 2.75rem;
@@ -3401,11 +5000,31 @@
     rotate: -90deg;
   }
   .mc-table tbody tr.mc-data-table-band {
-    background: var(--mc-tint-grey-fill);
+    background: var(--mc-surface);
     cursor: default;
   }
+  [data-openable]
+    > .mc-data-table-scroll
+    tbody
+    tr[data-hovered]
+    > .mc-data-table-lead {
+    color: var(--mc-ink-accent);
+  }
+  .mc-table .mc-data-table-select {
+    box-sizing: border-box;
+    inline-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding-inline: 0;
+    text-align: center;
+  }
+  /* A 24px target round the drawn box, the dense size. */
   .mc-data-table-check {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    vertical-align: top;
   }
   /* The box is a span, so forced colours and paper draw it from system colours. */
   @media (forced-colors: active), print {
@@ -3424,11 +5043,83 @@
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
+  /* Rows that arrive after a load or an empty state rise in one after
+     another, the eighth onward with the eighth; a sort, filter or page lands
+     at once. */
+  .mc-data-table-arriving > tr {
+    --mc-i: 7;
+    animation: mc-rise-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: calc(
+      var(--mc-i) * var(--mc-stagger-step) * var(--mc-pace)
+    );
+  }
+  .mc-data-table-arriving > tr:nth-child(1) {
+    --mc-i: 0;
+  }
+  .mc-data-table-arriving > tr:nth-child(2) {
+    --mc-i: 1;
+  }
+  .mc-data-table-arriving > tr:nth-child(3) {
+    --mc-i: 2;
+  }
+  .mc-data-table-arriving > tr:nth-child(4) {
+    --mc-i: 3;
+  }
+  .mc-data-table-arriving > tr:nth-child(5) {
+    --mc-i: 4;
+  }
+  .mc-data-table-arriving > tr:nth-child(6) {
+    --mc-i: 5;
+  }
+  .mc-data-table-arriving > tr:nth-child(7) {
+    --mc-i: 6;
+  }
+  /* Refreshing: the rows stay, dimmed once the wait passes 300ms, under a
+     bar that runs below the header, and stands still without movement. The
+     wait is no motion, so it holds after a key too. */
+  .mc-data-table-refreshing > tr {
+    animation: mc-data-table-dim calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) calc(var(--mc-duration-enter) * 1.5) both;
+  }
+  @keyframes mc-data-table-dim {
+    to {
+      opacity: 0.6;
+    }
+  }
+  .mc-data-table-busy {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(var(--mc-data-table-head) - 2px);
+    z-index: 4;
+    block-size: 2px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .mc-data-table-busy::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inline-size: 40%;
+    background: var(--mc-ink-accent);
+    animation: mc-data-table-run
+      calc(var(--mc-duration-move) * 6 * var(--mc-pace)) var(--mc-ease-in-out)
+      infinite;
+  }
+  @keyframes mc-data-table-run {
+    from {
+      translate: calc(-100% * var(--mc-move)) 0;
+    }
+    to {
+      translate: calc(250% * var(--mc-move)) 0;
+    }
+  }
+  /* The pager: the size, then at the end the range and its turns. */
   .mc-pager {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--mc-space-md);
   }
   .mc-pager-size {
     flex-direction: row;
@@ -3439,48 +5130,61 @@
   }
   .mc-pager-status {
     margin-block: 0;
-    margin-inline: 0 auto;
+    margin-inline: auto 0;
     color: var(--mc-ink-secondary);
   }
 
-  /* Tree: each level's group hangs from a guide under its branch's chevron.
-     The bar a current node draws is reserved on every item, so none shifts. */
+  /* Tree: each level's group hangs from a guide under its branch's chevron,
+     1.25rem in per level. The bar a current node draws is reserved on every
+     item, so none shifts. Rows are 44px, or 2rem compact; a chevron's toggle
+     area is the row's height and 2.75rem wide. */
   .mc-tree-group {
     margin-inline-start: 0.75rem;
     padding-inline-start: 0.5rem;
     border-inline-start: 1px solid var(--mc-hairline);
   }
   .mc-tree-item {
+    --mc-tree-row: 2.75rem;
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    min-block-size: 2rem;
-    padding-block: 0.125rem;
-    padding-inline: 0 0.5rem;
+    gap: var(--mc-space-xs);
+    box-sizing: border-box;
+    min-block-size: var(--mc-tree-row);
+    padding-block: var(--mc-space-2xs);
+    padding-inline: 0 var(--mc-space-sm);
     border-inline-start: 3px solid transparent;
     border-radius: var(--mc-radius);
     color: var(--mc-ink);
     text-decoration: none;
     cursor: pointer;
   }
-  .mc-tree-item:hover {
-    background: var(--mc-tint-grey-fill);
+  .mc-tree-compact .mc-tree-item {
+    --mc-tree-row: 2rem;
   }
-  a.mc-tree-item:hover .mc-tree-label {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tree-item:hover {
+      background: var(--mc-tint-grey-fill);
+    }
+    a.mc-tree-item:hover .mc-tree-label {
+      text-decoration: underline;
+    }
   }
+  /* Selected is a fill; current, the route's node, a bar in the accent, its
+     ink and weight. */
   .mc-tree-item[aria-selected='true'] {
     background: var(--mc-tint-purple-fill);
   }
   .mc-tree-item[aria-current='page'] {
     border-inline-start-color: var(--mc-line-accent);
-    font-weight: 600;
+    color: var(--mc-ink-accent);
+    font-weight: var(--mc-weight-semibold);
   }
   .mc-tree-item:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
   .mc-tree-chevron {
+    position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -3489,6 +5193,17 @@
     block-size: 1.5rem;
     color: var(--mc-ink-secondary);
     --mc-icon-size: 1rem;
+  }
+  .mc-tree-chevron:has(.mc-icon)::after {
+    content: '';
+    position: absolute;
+    inset-block: calc((1.5rem - var(--mc-tree-row)) / 2);
+    inset-inline: -0.625rem;
+  }
+  .mc-tree-chevron .mc-icon {
+    transition: rotate
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
   }
   .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *) .mc-icon {
     scale: -1 1;
@@ -3542,20 +5257,17 @@
     font-weight: var(--mc-rest-weight, 400);
   }
 
-  /* Segmented control: a row of native radios, each hidden inside its
-     segment, which draws its state. */
-  .mc-segmented {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
+  /* Choice segments: 2 to 4 short options in equal columns, each a native
+     radio hidden inside its segment, under one thumb that moves to the
+     checked one; its label reads in the on-fill ink over it. The thumb lands
+     at once after a key, and without moving under reduced motion. */
   .mc-segments {
-    display: inline-flex;
-    flex-wrap: wrap;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    grid-auto-flow: column;
+    /* Each column as wide as the widest label, so all are equal. */
+    grid-auto-columns: 1fr;
     align-self: flex-start;
     max-inline-size: 100%;
     border: 1px solid var(--mc-line-input);
@@ -3564,13 +5276,18 @@
   }
   .mc-segment {
     position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
     padding: 0.375rem 0.875rem;
-    border: 1px solid transparent;
     border-radius: var(--mc-radius);
     color: var(--mc-ink);
     --mc-rest-weight: 500;
     font-weight: var(--mc-rest-weight);
-    white-space: nowrap;
+    text-align: center;
     cursor: pointer;
   }
   .mc-segment-input {
@@ -3580,30 +5297,74 @@
     opacity: 0;
     pointer-events: none;
   }
-  .mc-segment:hover:not(:has(:disabled, :checked)) {
-    background: var(--mc-surface);
+  .mc-segments-thumb {
+    --mc-index: 0;
+    --mc-dir: 1;
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: calc(100% / var(--mc-count));
+    border-radius: var(--mc-radius);
+    background: var(--mc-fill-solid);
+    translate: calc(var(--mc-index) * 100% * var(--mc-dir));
+    transition: translate
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
+  }
+  .mc-segments-thumb:dir(rtl) {
+    --mc-dir: -1;
+  }
+  .mc-segments:not(:has(:checked)) > .mc-segments-thumb {
+    visibility: hidden;
+  }
+  .mc-segments:has(> :nth-child(2) :checked) > .mc-segments-thumb {
+    --mc-index: 1;
+  }
+  .mc-segments:has(> :nth-child(3) :checked) > .mc-segments-thumb {
+    --mc-index: 2;
+  }
+  .mc-segments:has(> :nth-child(4) :checked) > .mc-segments-thumb {
+    --mc-index: 3;
+  }
+  .mc-segments:has(> :nth-child(5) :checked) > .mc-segments-thumb {
+    --mc-index: 4;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-segment:hover:not(:has(:disabled, :checked)) {
+      background: var(--mc-surface);
+    }
   }
   .mc-segment:has(:disabled) {
     cursor: not-allowed;
     opacity: 0.5;
   }
   .mc-segment:has(:checked) {
-    border-color: var(--mc-line-accent);
-    background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
   }
   .mc-segment:has(:checked) .mc-steady {
     font-weight: 700;
   }
+  .mc-segment:has(:checked) .mc-choice-count {
+    color: inherit;
+  }
+  /* Forced colours drop the thumb's fill: the checked segment is outlined. */
+  @media (forced-colors: active) {
+    .mc-segment:has(:checked) {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+  }
   /* A radio rings on :focus, since WebKit withholds :focus-visible from one an
-     arrow key reaches; `displayScript` sets `mc-pointer` on a press. */
+     arrow key reaches; `displayScript` sets `data-mc-input` on a press. */
   .mc-choice-input[type='radio']:focus,
   .mc-segment:has(:focus) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  :root.mc-pointer .mc-choice-input[type='radio']:focus:not(:focus-visible),
-  :root.mc-pointer .mc-segment:has(:focus:not(:focus-visible)) {
+  :root[data-mc-input='pointer']
+    .mc-choice-input[type='radio']:focus:not(:focus-visible),
+  :root[data-mc-input='pointer'] .mc-segment:has(:focus:not(:focus-visible)) {
     outline: none;
   }
 
@@ -3611,13 +5372,7 @@
      and wash, read from that tone's roles. A chosen card swaps the wash's fade
      for its whole fill and adds an outline, which takes no room, so no card
      changes width. Below 24rem of the group's own width the cards stack. */
-  .mc-choice-cards {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .mc-choice-cards-body {
+  .mc-choice-cards > .mc-choice-body {
     container-type: inline-size;
   }
   .mc-choice-cards-grid {
@@ -3666,7 +5421,7 @@
       var(--mc-card) 60%
     );
     color: var(--mc-ink);
-    line-height: 1.5;
+    line-height: var(--mc-leading-body);
     cursor: pointer;
   }
   .mc-choice-card > .mc-choice-input {
@@ -3675,12 +5430,12 @@
   }
   .mc-choice-card-label {
     color: var(--mc-choice-card-ink);
-    font-weight: 700;
+    font-weight: 500;
   }
   /* The primary ink: the secondary ink holds 4.49:1 on the dark caution fill. */
   .mc-choice-card-description {
     color: var(--mc-ink);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
   .mc-choice-card:dir(rtl) {
     background: linear-gradient(
@@ -3700,54 +5455,74 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
-  /* Toggle group: separate pills, each its own button with its own border. A
-     pressed pill shows the check, drawn in the room every pill reserves. */
-  .mc-toggles {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .mc-toggle-row {
+  /* Choice pills: separate pills, each a label round a hidden native
+     checkbox. A pressed pill takes the tint fill, the accent border and the
+     check, which blurs in, in room every pill reserves. */
+  .mc-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--mc-gap-within);
   }
-  .mc-toggle {
+  .mc-pill {
+    position: relative;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    min-block-size: 2.75rem;
     padding: 0.375rem 0.875rem 0.375rem 0.625rem;
     border: 1px solid var(--mc-line-input);
-    border-radius: 999px;
+    border-radius: var(--mc-radius-full);
     background: var(--mc-card);
     color: var(--mc-ink);
-    font: inherit;
-    font-weight: 500;
+    font-weight: var(--mc-weight-medium);
     white-space: nowrap;
     cursor: pointer;
   }
-  .mc-toggle:hover:not(:disabled, [aria-pressed='true']) {
-    background: var(--mc-surface);
+  .mc-pill-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
   }
-  .mc-toggle:disabled {
+  @media (hover: hover) and (pointer: fine) {
+    .mc-pill:hover:not(:has(:disabled, :checked)) {
+      background: var(--mc-surface);
+    }
+  }
+  .mc-pill:has(:disabled) {
     cursor: not-allowed;
     opacity: 0.5;
   }
-  .mc-toggle-check {
+  .mc-pill-check {
     --mc-icon-size: 1rem;
-    visibility: hidden;
+    opacity: 0;
+    scale: calc(1 - 0.1 * var(--mc-move));
+    filter: blur(calc(var(--mc-swap-blur) * var(--mc-move)));
+    transition-property: opacity, scale, filter;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition-timing-function: var(--mc-ease-out);
   }
-  .mc-toggle[aria-pressed='true'] {
+  .mc-pill:has(:checked) {
     border-color: var(--mc-line-accent);
     background: var(--mc-tint-purple-fill);
     color: var(--mc-tint-purple-ink);
   }
-  .mc-toggle[aria-pressed='true'] .mc-toggle-check {
-    visibility: visible;
+  .mc-pill:has(:checked) .mc-pill-check {
+    opacity: 1;
+    scale: none;
+    filter: none;
   }
-  .mc-toggle:focus-visible {
+  .mc-pill:has(:focus-visible) {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .mc-pill:has(:checked) {
+      outline: 2px solid CanvasText;
+      outline-offset: -3px;
+    }
   }
 
   /* Menu and Popover: a panel portalled to the end of the body, at the
@@ -3761,28 +5536,17 @@
     border-radius: var(--mc-radius);
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
   }
   .mc-popover-surface {
     min-inline-size: min(max(320px, var(--trigger-width, 0px)), 100vw - 24px);
     max-inline-size: min(480px, 100vw - 24px);
-    transition: opacity 120ms ease-out;
-  }
-  .mc-popover-surface[data-entering] {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-popover-surface {
-      transition: none;
-    }
-  }
-  :root.still .mc-popover-surface {
-    transition: none;
   }
   .mc-preview,
   .mc-popover > [role='dialog'] {
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 1.25rem;
     outline: none;
+    line-height: var(--mc-leading-body);
   }
   .mc-menu {
     min-width: var(--trigger-width);
@@ -3797,7 +5561,7 @@
   .mc-menu-header {
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 600;
   }
   .mc-menu-item {
@@ -3849,7 +5613,7 @@
     border-color: var(--mc-float-line);
     border-radius: 1.375rem;
     background: var(--mc-float-fill);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     --mc-icon-size: 1.5rem;
   }
   .mc-display-choices input:focus-visible {
@@ -3863,86 +5627,83 @@
   .mc-display-choices {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--mc-gap-between);
+  }
+  /* Three segments, one naming the system's scheme, fit a 15rem Rail. */
+  .mc-display-choices .mc-segment {
+    padding-inline: 0.5rem;
+  }
+  /* A theme a pointer chose crossfades the page. */
+  :root.mc-theme-fading::view-transition-old(root),
+  :root.mc-theme-fading::view-transition-new(root) {
+    animation-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    animation-timing-function: var(--mc-ease-out);
   }
   /* The footer's last line stays clear of the button at the page's end. */
   :root:has(.mc-display) .mc-footer {
     padding-block-end: 5rem;
   }
 
-  /* Create button: a page's create action, fixed at the bottom-end corner.
-     Its own box is the room at the page's foot; it hides under any modal. */
-  .mc-create-button {
-    block-size: 5.5rem;
-  }
-  .mc-create-button-action {
-    position: fixed;
-    inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
-    inset-inline-end: calc(
-      1rem +
-        max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
-    );
-    z-index: calc(var(--mc-layer-page) + 40);
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    block-size: 3.5rem;
-    min-inline-size: 3.5rem;
-    max-inline-size: calc(100vw - 6rem);
-    padding-inline: 1rem;
-    border: 1px solid light-dark(transparent, var(--mc-line-accent));
-    border-radius: 1rem;
-    background: var(--mc-action);
-    color: var(--mc-ink-on-fill);
-    box-shadow: var(--mc-float-shadow);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .mc-create-button-action:hover {
-    background: color-mix(in srgb, var(--mc-action) 85%, black);
-  }
-  .mc-create-button-action:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
-  }
-  .mc-create-button-icon {
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-  .mc-create-button-icon > svg {
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-  }
-  .mc-create-button-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  @media (width < 36rem) {
+  /* Create button: a page's create action, a primary Button in its
+     PageHeader's actions from 48rem of viewport. Below, the same element
+     docks to the bottom-end corner as a round button showing the plus alone,
+     growing in from that corner; its own box is the room at the page's foot,
+     and it hides under any modal. */
+  @media (width < 48rem) {
+    /* The room at the foot of the page, after the content it docks over. */
+    main:has(.mc-create-button)::after {
+      content: '';
+      display: block;
+      block-size: 5.5rem;
+    }
+    .mc-create-button-action {
+      --mc-origin: 100% 100%;
+      position: fixed;
+      inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+      inset-inline-end: calc(
+        1rem +
+          max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+      );
+      z-index: 40;
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+      padding: 0;
+      border: 1px solid light-dark(transparent, var(--mc-line-accent));
+      border-radius: var(--mc-radius-full);
+      box-shadow: var(--mc-shadow-raised);
+      transform-origin: var(--mc-origin);
+      animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out);
+    }
+    .mc-create-button-action:dir(rtl) {
+      --mc-origin: 0% 100%;
+    }
+    .mc-create-button-action > .mc-button-glyph {
+      --mc-icon-size: 1.5rem;
+      margin: 0;
+    }
     .mc-create-button-label {
       position: absolute;
       width: 1px;
       height: 1px;
+      overflow: hidden;
       clip-path: inset(50%);
+      white-space: nowrap;
     }
-    .mc-create-button-action {
-      padding-inline: 0;
+    :root:has(dialog:modal) .mc-create-button-action,
+    [inert] .mc-create-button-action {
+      visibility: hidden;
     }
-  }
-  :root:has(dialog:modal) .mc-create-button-action,
-  [inert] .mc-create-button-action {
-    visibility: hidden;
-  }
-  /* The footer's last line, and the toasts, stay clear of it. */
-  :root:has(.mc-create-button) .mc-footer {
-    padding-block-end: 5.5rem;
-  }
-  :root:has(.mc-create-button) .mc-toasts {
-    inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    /* The footer's last line, and the toasts, stay clear of it. */
+    :root:has(.mc-create-button) .mc-footer {
+      padding-block-end: 5.5rem;
+    }
+    :root:has(.mc-create-button) .mc-toasts {
+      inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    }
+    :root:has(.mc-sticky-bar-bottom) .mc-create-button-action {
+      translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
+    }
   }
 
   /* Key control: where passkey signing stands, a pill at the bottom-end
@@ -3966,16 +5727,16 @@
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    min-block-size: 2rem;
-    min-inline-size: 2rem;
-    padding: 0.25rem 0.75rem;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding: 0.25rem 1rem;
     border: 1px solid var(--mc-float-line);
     border-radius: 999px;
     background: var(--mc-float-fill);
     color: var(--mc-ink);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -3984,32 +5745,45 @@
     background: var(--mc-tone-caution-fill);
     color: var(--mc-tone-caution-ink);
   }
-  .mc-key-control-trigger:hover,
-  :root:has(
-      .mc-button-signs:is(:hover, :focus-visible),
-      .mc-button-badged:hover > .mc-button-signs
-    )
-    .mc-key-control-trigger {
+  :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger {
     background: var(--mc-fill-emphasis);
     color: var(--mc-ink);
     box-shadow:
       0 0 0 2px var(--mc-line-accent),
-      var(--mc-float-shadow);
+      var(--mc-shadow-float);
   }
-  .mc-key-control-trigger:hover > svg,
-  :root:has(
-      .mc-button-signs:is(:hover, :focus-visible),
-      .mc-button-badged:hover > .mc-button-signs
-    )
-    .mc-key-control-trigger
-    > svg {
+  :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger > svg {
     color: var(--mc-ink-accent);
   }
-  :root:has(
-      .mc-key-control-trigger:is(:hover, :focus-visible, [aria-expanded='true'])
-    )
+  :root:has(.mc-key-control-trigger:is(:focus-visible, [aria-expanded='true']))
     .mc-button-signs {
     box-shadow: 0 0 0 2px var(--mc-line-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-key-control-trigger:hover,
+    :root:has(
+        .mc-button-signs:hover,
+        .mc-button-badged:hover > .mc-button-signs
+      )
+      .mc-key-control-trigger {
+      background: var(--mc-fill-emphasis);
+      color: var(--mc-ink);
+      box-shadow:
+        0 0 0 2px var(--mc-line-accent),
+        var(--mc-shadow-float);
+    }
+    .mc-key-control-trigger:hover > svg,
+    :root:has(
+        .mc-button-signs:hover,
+        .mc-button-badged:hover > .mc-button-signs
+      )
+      .mc-key-control-trigger
+      > svg {
+      color: var(--mc-ink-accent);
+    }
+    :root:has(.mc-key-control-trigger:hover) .mc-button-signs {
+      box-shadow: 0 0 0 2px var(--mc-line-accent);
+    }
   }
   .mc-key-control-trigger:focus-visible,
   .mc-key-control-panel a:focus-visible {
@@ -4018,19 +5792,23 @@
   }
   /* Forced colours drop the shadow: a dashed outline lights each instead. */
   @media (forced-colors: active) {
+    :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger,
+    :root:has(
+        .mc-key-control-trigger:is(:focus-visible, [aria-expanded='true'])
+      )
+      .mc-button-signs:not(:focus-visible) {
+      outline: 2px dashed Highlight;
+      outline-offset: 2px;
+    }
+  }
+  @media (forced-colors: active) and (hover: hover) and (pointer: fine) {
     .mc-key-control-trigger:hover,
     :root:has(
-        .mc-button-signs:is(:hover, :focus-visible),
+        .mc-button-signs:hover,
         .mc-button-badged:hover > .mc-button-signs
       )
       .mc-key-control-trigger,
-    :root:has(
-        .mc-key-control-trigger:is(
-          :hover,
-          :focus-visible,
-          [aria-expanded='true']
-        )
-      )
+    :root:has(.mc-key-control-trigger:hover)
       .mc-button-signs:not(:focus-visible) {
       outline: 2px dashed Highlight;
       outline-offset: 2px;
@@ -4056,13 +5834,15 @@
     gap: 0.5rem;
     padding: 0.75rem 1rem;
     outline: none;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-key-control-panel p {
     margin: 0;
   }
   .mc-key-control-title {
     font-weight: 600;
+    line-height: var(--mc-leading-heading);
   }
   .mc-key-control-body {
     display: flex;
@@ -4078,8 +5858,10 @@
   :root:has(.mc-key-control):has(.mc-cite) {
     --mc-key-control-lift: 4.25rem;
   }
-  :root:has(.mc-key-control):has(.mc-create-button) {
-    --mc-key-control-lift: 5.25rem;
+  @media (width < 48rem) {
+    :root:has(.mc-key-control):has(.mc-create-button) {
+      --mc-key-control-lift: 5.25rem;
+    }
   }
   /* Out of CiteThisPage's panel's way while open. */
   :root:has(.mc-cite [aria-expanded='true']) .mc-key-control {
@@ -4087,17 +5869,17 @@
   }
   /* The footer's last line, and the toasts, stay clear of it. */
   :root:has(.mc-key-control) .mc-footer {
-    padding-block-end: max(5rem, var(--mc-key-control-lift, 1rem) + 3rem);
+    padding-block-end: max(5rem, var(--mc-key-control-lift, 1rem) + 3.75rem);
   }
   :root:has(.mc-key-control) .mc-toasts {
     inset-block-end: calc(
-      var(--mc-key-control-lift, 1rem) + 2.75rem +
+      var(--mc-key-control-lift, 1rem) + 3.5rem +
         env(safe-area-inset-bottom, 0px)
     );
   }
 
-  /* Sticky bar: steps pinned to the top of a long page, or its actions to the
-     bottom. The element publishes each bar's height; the page's scroll padding
+  /* Sticky bar: steps pinned to the top of a long page, or the action row of
+     a form taller than the viewport to the bottom. The element publishes each bar's height; the page's scroll padding
      keeps a focused control clear of both, and drops to 0 while focus is in a
      bar. The side facing the content ends in a strip no control enters. */
   .mc-sticky-bar {
@@ -4119,6 +5901,49 @@
     padding-block: 1.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-block-start: 1px solid var(--mc-hairline);
   }
+  /* Stuck, a shadow toward the content fades in, opacity alone; at rest the
+     bar lies flat on its hairline. A bottom bar's shadow is the top's
+     mirrored, so it falls upward. */
+  .mc-sticky-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    box-shadow: var(--mc-shadow-raised);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-sticky-bar-bottom::after {
+    transform: scaleY(-1);
+  }
+  .mc-sticky-bar[data-stuck]::after {
+    opacity: 1;
+  }
+  /* Where the bar rests, watched to tell when it has stuck. */
+  .mc-sticky-bar-sentinel {
+    display: block;
+    block-size: 1px;
+    margin-block-end: -1px;
+    visibility: hidden;
+  }
+  /* The action row: the destructive action alone at the start, then the
+     secondary ones, the primary's status, and the primary at the end. */
+  .mc-sticky-bar-actions {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--mc-space-sm);
+  }
+  .mc-sticky-bar-destructive {
+    display: contents;
+  }
+  .mc-sticky-bar-destructive > * {
+    margin-inline-end: auto;
+  }
   /* A nav of steps lays out as the bar does. */
   .mc-sticky-bar > nav {
     display: flex;
@@ -4134,8 +5959,7 @@
     scroll-padding-block: 0;
   }
   /* The corner floats rise above a bottom bar. */
-  :root:has(.mc-sticky-bar-bottom)
-    :is(.mc-float, .mc-create-button-action, .mc-key-control, .mc-toasts) {
+  :root:has(.mc-sticky-bar-bottom) :is(.mc-float, .mc-key-control, .mc-toasts) {
     translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));
   }
 
@@ -4253,7 +6077,7 @@
     border: 1px solid var(--mc-float-line);
     border-radius: 999px;
     background: var(--mc-float-fill);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     z-index: 1;
   }
   .mc-chat-working {
@@ -4334,7 +6158,7 @@
     box-sizing: border-box;
     padding: 1rem;
     border: 1px solid color-mix(in oklab, var(--mc-hairline) 70%, transparent);
-    border-radius: 0.75rem;
+    border-radius: var(--mc-radius-lg);
     height: 100%;
     overflow: hidden;
     background: var(--mc-card);
@@ -4373,9 +6197,9 @@
   }
   .mc-contributor-name {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
     font-weight: 600;
-    line-height: 1.25;
+    line-height: var(--mc-leading-heading);
     letter-spacing: -0.025em;
   }
   .mc-contributor-name a {
@@ -4383,12 +6207,14 @@
     text-decoration: none;
     text-underline-offset: 4px;
   }
-  .mc-contributor-name a:hover {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-contributor-name a:hover {
+      text-decoration: underline;
+    }
   }
   .mc-contributor-role {
     margin: 0.125rem 0 0;
-    font-size: 0.75rem;
+    font-size: var(--mc-text-xs);
     font-weight: 500;
     line-height: 1.375;
   }
@@ -4397,7 +6223,7 @@
     font-weight: 600;
   }
   .mc-contributor-bio {
-    font-size: 0.78125rem;
+    font-size: var(--mc-text-xs);
     line-height: 1.375;
   }
   .mc-contributor-bio > p {
@@ -4469,8 +6295,8 @@
     padding: 0;
     list-style: none;
     color: var(--mc-ink);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
   }
   .mc-flavor-key li {
     display: flex;
@@ -4478,24 +6304,49 @@
     gap: 0.5rem;
   }
 
-  /* Excerpt: one place in a paper, its quote framed by the words around it. */
+  /* Excerpt: one place in a paper, its quote framed by the words around it,
+     behind a 3px rule at its start drawn as SourceRef's underline is: solid
+     accent when exact, solid caution when approximate, dashed caution for a
+     page alone, dotted problem when missing. The quote sits on the tint a
+     PdfReader marks a place in, at the regular weight. */
   .mc-excerpt {
     display: grid;
     gap: 0.5rem;
     margin: 0;
+    padding-inline-start: var(--mc-space-md);
+    border-inline-start: 3px solid var(--mc-line-accent);
     color: var(--mc-ink);
+  }
+  .mc-excerpt[data-resolution='approximate'] {
+    border-inline-start-color: var(--mc-tone-caution-ink);
+  }
+  .mc-excerpt[data-resolution='page'] {
+    border-inline-start-style: dashed;
+    border-inline-start-color: var(--mc-tone-caution-ink);
+  }
+  .mc-excerpt[data-resolution='missing'] {
+    border-inline-start-style: dotted;
+    border-inline-start-color: var(--mc-tone-problem-ink);
   }
   .mc-excerpt-words {
     margin: 0;
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
     overflow-wrap: anywhere;
   }
   .mc-excerpt-context {
     color: var(--mc-ink-secondary);
   }
+  .mc-excerpt-context:first-child::before,
+  .mc-excerpt-context:last-child::after {
+    content: '…';
+  }
   .mc-excerpt-quote {
-    font-weight: 600;
+    border-radius: var(--mc-radius-sm);
+    background: var(--mc-tint-purple-fill);
+    color: var(--mc-tint-purple-ink);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
   .mc-excerpt-said {
     color: var(--mc-ink-secondary);
@@ -4509,7 +6360,7 @@
     align-items: center;
     gap: 0.25rem 0.5rem;
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
 
   /* SourceRef */
@@ -4549,6 +6400,7 @@
     gap: 0.75rem;
     padding: 0.75rem 1rem;
     outline: none;
+    line-height: var(--mc-leading-body);
   }
   .mc-source-ref-preview p {
     margin: 0;
@@ -4558,29 +6410,31 @@
   }
   .mc-source-ref-more {
     color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
   }
 
-  /* Backlinks */
+  /* Backlinks: unbulleted rows, each SourceRef followed by its relations as
+     grey Chips. */
   .mc-backlinks {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    line-height: var(--mc-leading-body);
   }
   .mc-backlinks-label {
     margin: 0;
     font-weight: 600;
   }
-  .mc-backlinks ul {
+  .mc-backlinks-list {
     margin: 0;
-    padding-inline-start: 1.25rem;
+    padding: 0;
+    list-style: none;
   }
-  .mc-backlinks li {
+  .mc-backlinks-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-xs) var(--mc-space-sm);
     padding-block: 0.25rem;
-  }
-  .mc-backlinks-relation {
-    margin-inline-start: 0.5rem;
-    color: var(--mc-ink-secondary);
-    font-size: 0.875rem;
   }
 }

@@ -1,0 +1,90 @@
+---
+import { Stagger } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { Added, OnView, Replay } from '../motion/Staggers.tsx'
+
+export const shows = ['Stagger']
+export const rule =
+  "Stagger brings a list's items in one after another the first time it mounts or scrolls into view, so they read as one group arriving; a list that changes often, such as a filtered table, updates in place without it."
+---
+
+<CataloguePage shows={shows} rule={rule} props="as, on (mount | view), children">
+  <Fragment slot="variants">
+    <Example id="mount" title="On mount">
+      <p class="note">
+        Each item rises in <code>--mc-stagger-step</code> (30ms) after the one before, the fourth onward
+        with the fourth, so the group lands within 290ms. Replay mounts it again under a new key.
+      </p>
+      <Replay client:idle />
+    </Example>
+    <Example id="view" title="On view">
+      <div class="box" tabindex="0" role="region" aria-label="On view">
+        <p>Scroll down. A reload replays it.</p>
+        <div class="spacer"></div>
+        <OnView client:idle />
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="reduced-motion" title="Reduced motion">
+      <p class="note">
+        With <code>--mc-move</code> at 0, as <code>.still</code> and the OS's reduced motion set it, the
+        items fade in, still one after another, and nothing rises.
+      </p>
+      <div class="still">
+        <Replay client:idle />
+      </div>
+    </Example>
+    <Example id="added" title="An item added after settling">
+      <p class="note">Once the list has landed, a new item appears at once.</p>
+      <Added client:idle />
+    </Example>
+    <Example id="no-js" title="Without JavaScript">
+      <p class="note">With no directive it rises in once on load, by CSS alone, and ships no JS.</p>
+      <Stagger as="ul" className="papers">
+        <li>Trial A, 2019</li>
+        <li>Trial B, 2020</li>
+        <li>Cohort C, 2021</li>
+      </Stagger>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .papers {
+    display: grid;
+    gap: 0.5rem;
+    inline-size: min(20rem, 100%);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .papers > li {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+  }
+  .stack {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+  }
+  .still {
+    --mc-move: 0;
+  }
+</style>
+
+<style>
+  .box {
+    height: 16rem;
+    overflow-y: auto;
+    padding: 1rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .spacer {
+    height: 100%;
+  }
+</style>

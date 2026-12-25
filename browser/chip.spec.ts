@@ -201,3 +201,33 @@ test(
     }
   },
 )
+
+test('a Chip is a borderless pill, and a StatusChip keeps its bordered box', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Chip, { id: 'tag' }, 'Survey'),
+        h(ui.StatusChip, {
+          id: 'state',
+          tone: 'progress',
+          children: 'In review',
+        }),
+      ),
+    )
+  })
+  const tag = page.locator('#tag')
+  await expect(tag).toHaveCSS('border-top-style', 'none')
+  const { radius, height } = await tag.evaluate((el) => ({
+    radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+    height: el.getBoundingClientRect().height,
+  }))
+  expect(radius).toBeGreaterThanOrEqual(height / 2)
+  await expect(tag).toHaveCSS('padding-left', '10px')
+  await expect(page.locator('#state')).toHaveCSS('border-top-style', 'solid')
+})

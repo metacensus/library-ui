@@ -1,10 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { expectGrows } from './rules/preview'
 
 const floats = [
   { name: 'Display', surface: '.mc-display', first: 'radio', side: 'left' },
-  { name: 'Cite this page', surface: '.mc-cite', first: 'link', side: 'right' },
+  {
+    name: 'Cite this page',
+    surface: '.mc-cite',
+    first: 'button',
+    side: 'right',
+  },
 ] as const
 
 test.beforeEach(async ({ page }) => {
@@ -137,7 +143,7 @@ for (const { name, surface, first, side } of floats)
     })
 
     for (const mode of ['full', 'reduced', 'still'] as const)
-      test(`the panel fades in, except under reduced motion or still (${mode})`, async ({
+      test(`the panel grows in, and only fades under reduced motion or still (${mode})`, async ({
         page,
       }) => {
         if (mode === 'reduced')
@@ -148,10 +154,7 @@ for (const { name, surface, first, side } of floats)
           )
         await button(page).click()
         await expect(panel(page)).toBeVisible()
-        const duration = await popover(page).evaluate(
-          (el) => getComputedStyle(el).transitionDuration,
-        )
-        expect(duration).toBe(mode === 'full' ? '0.12s' : '0s')
+        await expectGrows(popover(page), mode === 'full')
       })
 
     test(

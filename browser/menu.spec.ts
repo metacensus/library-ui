@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
+import { landed, whole } from './rules/motion'
 
 const actions = {
   trigger: 'Actions',
@@ -232,9 +233,12 @@ test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edg
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
   const open = async (props: Mount) => {
+    // The panel before shrinks out first.
+    await landed(page)
     await mount(page, props)
     await trigger(page).click()
     await expect(menu(page)).toBeVisible()
+    await whole(page.locator('.mc-popover'))
     return {
       panel: (await page.locator('.mc-popover').boundingBox())!,
       opener: (await trigger(page).boundingBox())!,
@@ -308,6 +312,9 @@ for (const selected of [undefined, ['rename']])
     await mount(page, { selected })
     await schemes(page, async (scheme) => {
       await page.keyboard.press('Escape')
+      // Closed before the trigger takes focus, or the closing menu returns
+      // focus over it.
+      await expect(menu(page)).toHaveCount(0)
       await trigger(page).focus()
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       if (runsAxe(page))
@@ -316,8 +323,7 @@ for (const selected of [undefined, ['rename']])
         )
       await page.keyboard.press('ArrowDown')
       await expect(item(page, 'Rename')).toBeFocused()
-      // axe reads the colour of a panel mid-fade as low contrast.
-      await page.waitForFunction(() => document.getAnimations().length === 0)
+      await landed(page)
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       // The open panel hides the page, and its main with it.
       if (runsAxe(page))
@@ -411,23 +417,12 @@ test(
   },
 )
 
-test('its panel is 320 to 480px wide and fades in over 120ms, and not under reduced motion', async ({
-  page,
-}) => {
+test('its panel is 320 to 480px wide', async ({ page }) => {
   await mount(page)
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
   await expect(menu(page)).toBeVisible()
+  await landed(page)
   expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(319.5)
   expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(480.5)
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0.12s')
-  await page.keyboard.press('Escape')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await trigger(page).click()
-  await expect(menu(page)).toBeVisible()
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0s')
 })

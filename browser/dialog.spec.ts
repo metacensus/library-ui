@@ -90,6 +90,13 @@ test('it opens from the trigger, and Escape closes it and returns focus', async 
   await expect.poll(() => calls(page)).toBe(1)
 })
 
+test('it pads its sides half again its top and bottom', async ({ page }) => {
+  await show(page, { open: true, title: 'Note' })
+  expect(
+    await dialog(page).evaluate((el) => getComputedStyle(el).padding),
+  ).toBe('16px 24px')
+})
+
 test('a press reopening it before the close event of Escape arrives opens it', async ({
   page,
 }) => {
@@ -395,14 +402,14 @@ test('it is at most 960 by 640', async ({ page }) => {
   expect(box.height).toBe(640)
 })
 
-test('its backdrop is a 40% scrim blurred by 6px', async ({ page }) => {
+test('its backdrop is a 55% scrim blurred by 6px', async ({ page }) => {
   await show(page, { open: true, title: 'Note' })
   const backdrop = await dialog(page).evaluate((el) => {
     const s = getComputedStyle(el, '::backdrop')
     return { fill: s.backgroundColor, filter: s.backdropFilter }
   })
   expect(backdrop.filter).toBe('blur(6px)')
-  expect(backdrop.fill).toMatch(/\/ 0?\.4\)|, 0\.4\)/)
+  expect(backdrop.fill).toMatch(/\/ 0?\.55\)|, 0\.55\)/)
 })
 
 /** Shows the dialog with its entrance delayed, and reads the keyframes it and
@@ -428,7 +435,7 @@ const entrance = async (page: Page) => {
 }
 
 for (const motion of ['no-preference', 'reduce', 'still'] as const)
-  test(`it and its backdrop only fade over 180 ms, ${motion}`, async ({
+  test(`it and its backdrop only fade over 200 ms, ${motion}`, async ({
     page,
   }) => {
     if (motion === 'reduce')
@@ -438,7 +445,7 @@ for (const motion of ['no-preference', 'reduce', 'still'] as const)
     const runs = await entrance(page)
     expect(runs).toHaveLength(2)
     for (const { ms, keyframes } of runs) {
-      expect(ms).toBe(180)
+      expect(ms).toBe(200)
       expect(keyframes[0]?.opacity).toBe('0')
       expect(keyframes.map((k) => k.transform).filter(Boolean)).toEqual([])
     }

@@ -1,6 +1,6 @@
 import {
   Button,
-  CheckboxGroup,
+  Choice,
   Field,
   Input,
   Label,
@@ -9,8 +9,9 @@ import {
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller } from 'react-hook-form'
 import { z } from 'zod'
+import { useDeskForm } from '../../../form'
 import { meQuery } from '../../../server/people'
 import { FIELDS, type Field as ReadField } from '../../../server/model'
 import { reviseProtocol } from '../../../server/rules'
@@ -52,8 +53,9 @@ export default function Revise({ current }: { current: Edition }) {
     handleSubmit,
     reset,
     setError,
+    recheck,
     formState: { errors },
-  } = useForm<Revision>({
+  } = useDeskForm<Revision>({
     resolver: zodResolver(Revision),
     defaultValues: startingFrom(current),
   })
@@ -100,7 +102,7 @@ export default function Revise({ current }: { current: Edition }) {
       <h3>Revise the protocol</h3>
       <form
         noValidate
-        className="review-desk-revise"
+        className="mc-form"
         onSubmit={submit}
         aria-busy={revise.isPending}
       >
@@ -116,25 +118,28 @@ export default function Revise({ current }: { current: Edition }) {
           <Label>Inclusion criteria, one to a line</Label>
           <Textarea rows={5} {...register('criteria')} />
         </Field>
-        <Field error={errors.fields?.message}>
-          <Controller
-            control={control}
-            name="fields"
-            render={({ field }) => (
-              <CheckboxGroup
-                label="Fields read from each paper"
-                name={field.name}
-                ref={field.ref}
-                options={(Object.keys(FIELDS) as ReadField[]).map((value) => ({
-                  value,
-                  label: FIELDS[value],
-                }))}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </Field>
+        <Controller
+          control={control}
+          name="fields"
+          render={({ field }) => (
+            <Choice
+              multiple
+              label="Fields read from each paper"
+              name={field.name}
+              ref={field.ref}
+              error={errors.fields?.message}
+              options={(Object.keys(FIELDS) as ReadField[]).map((value) => ({
+                value,
+                label: FIELDS[value],
+              }))}
+              value={field.value}
+              onChange={(fields) => {
+                field.onChange(fields)
+                recheck('fields')
+              }}
+            />
+          )}
+        />
         <div className="review-desk-revise-send">
           <Button type="submit" badges={['user-signature']}>
             Publish version {current.version + 1}

@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
+import { landed, whole } from './rules/motion'
 
 export function typeChecks(ui: typeof window.harness.ui) {
   const opener = createElement('button')
@@ -168,6 +169,17 @@ test('its dialog is named by the trigger or its label, takes focus and keeps Tab
   ).toBeVisible()
 })
 
+test('its panel pads its sides more than its top and bottom', async ({
+  page,
+}) => {
+  await mount(page)
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  expect(
+    await dialog(page).evaluate((el) => getComputedStyle(el).padding),
+  ).toBe('12px 20px')
+})
+
 test('Escape and a press outside close it and return focus', async ({
   page,
 }) => {
@@ -192,9 +204,12 @@ test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edg
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
   const open = async (props: Mount) => {
+    // The panel before shrinks out first.
+    await landed(page)
     await mount(page, props)
     await trigger(page).click()
     await expect(dialog(page)).toBeVisible()
+    await whole(page.locator('.mc-popover'))
     return {
       panel: (await page.locator('.mc-popover').boundingBox())!,
       opener: (await trigger(page).boundingBox())!,
@@ -381,6 +396,7 @@ const panelWidth = async (page: Page, width: number, wide?: boolean) => {
   if (wide) await page.addStyleTag({ content: '.probe { inline-size: 900px }' })
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
+  await landed(page)
   return (await page.locator('.mc-popover').boundingBox())!.width
 }
 
@@ -393,52 +409,6 @@ test('its panel is at least 320px and at most 480px wide, and fits a narrower vi
   await page.goto('/')
   expect(await panelWidth(page, 300)).toBeLessThanOrEqual(276.5)
 })
-
-for (const [name, reducedMotion, still, fade] of [
-  ['without reduced motion', 'no-preference', false, true],
-  ['under reduced motion', 'reduce', false, false],
-  ['under .still', 'no-preference', true, false],
-] as const) {
-  test(`its panel ${fade ? 'fades in over 120ms' : 'does not animate'} ${name}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion })
-    if (still)
-      await page.evaluate(() => document.documentElement.classList.add('still'))
-    await mount(page)
-    await trigger(page).click()
-    const panel = page.locator('.mc-popover')
-    await expect(panel).toBeVisible()
-    const animated = await panel.evaluate((el) => {
-      const s = getComputedStyle(el)
-      return [s.transitionProperty, s.transitionDuration, s.transform]
-    })
-    if (fade) expect(animated).toEqual(['opacity', '0.12s', 'none'])
-    else expect(animated[1]).toBe('0s')
-  })
-
-  // A long duration holds the fade open, so its opacity is read mid-way; a
-  // panel with no transition property stays opaque whatever the duration.
-  test(`its panel is ${fade ? 'translucent while it fades in' : 'opaque on opening'} ${name}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion })
-    if (still)
-      await page.evaluate(() => document.documentElement.classList.add('still'))
-    await page.addStyleTag({
-      content: '.mc-popover-surface { transition-duration: 10s }',
-    })
-    await mount(page)
-    await trigger(page).click()
-    const panel = page.locator('.mc-popover')
-    await expect(panel).toBeVisible()
-    const opacity = await panel.evaluate((el) =>
-      Number(getComputedStyle(el).opacity),
-    )
-    if (fade) expect(opacity).toBeLessThan(1)
-    else expect(opacity).toBe(1)
-  })
-}
 
 test(
   'once it has entered, axe passes with the panel open in light and dark',

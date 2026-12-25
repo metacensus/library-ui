@@ -33,7 +33,7 @@ export const shows = ['Reveal']
 export const rule = 'Reveal fades a section in … renders plainly.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="as, delay (ms), children">
+<CataloguePage shows={shows} rule={rule} props="as, children">
   <Fragment slot="variants">
     <Example id="scrolled" title="Scrolled into view">…</Example>
   </Fragment>
@@ -44,3 +44,12 @@ export const rule = 'Reveal fades a section in … renders plainly.'
 ```
 
 `npm test` fails on a page whose file name is not its element's slug, whose `shows` or `rule` is not written as above, that shows a name another page shows or no package publishes, on a published name no page shows, on a page whose element has no family, and on two names in `FAMILY_OF` that fold to one slug.
+
+## Motion
+
+An element that animates stands on the motion kit, the `motion` family and the Motion groups of `tokens.css` and `styles.css`:
+
+- It reads the kit's tokens and classes (`--mc-ease-out`, `--mc-duration-enter`, `.mc-grow`, `Swap`), never a literal curve or duration.
+- It multiplies each distance, scale offset and blur by `--mc-move` and each duration by `--mc-pace`, and has no reduced-motion block of its own: `:root.still` and the OS's reduced motion set move to 0, leaving its fades, and a key press sets pace to 0, landing it at once.
+- It leaves motion out of a change that happens many times a day: a selection, a tab, a sort or filter, a menu item's focus, a tree's expand. Three selections are the exception: a check's entry, the segments' thumb and a tab bar's marker animate, as the one selection language draws them, delaying nothing, land at once after a key, and do not move under reduced motion.
+- Its spec runs `stops` with `expectFadeOnly`, and `expectInstant` after a key press, from [`browser/rules/motion.ts`](browser/rules/motion.ts).

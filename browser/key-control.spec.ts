@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
 import { expectFloats } from './rules/floats'
-import { expectSurface, settled } from './rules/preview'
+import { landed } from './rules/motion'
+import { expectSurface } from './rules/preview'
 
 /** Mounts a KeyControl, `props` over its own, between a link and two Buttons,
  *  one that signs and one that does not; in a Dialog or a Drawer when `within`
@@ -277,9 +278,11 @@ for (const dir of ['ltr', 'rtl'] as const)
     expect(dir === 'ltr' ? at.right : at.left).toBeCloseTo(16, 1)
   })
 
-test('it sits above a CreateButton, and the toasts rise above it', async ({
+test('it sits above a docked CreateButton, and the toasts rise above it', async ({
   page,
 }) => {
+  // A CreateButton docks to the corner below 48rem.
+  await page.setViewportSize({ width: 375, height: 812 })
   await mount(page)
   const bottom = () =>
     page.evaluate(() => {
@@ -311,7 +314,13 @@ test('it sits above a CreateButton, and the toasts rise above it', async ({
         'main',
         null,
         h(ui.KeyControl, { state: 'ready' }),
-        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+        h(ui.PageHeader, {
+          title: 'Topics',
+          action: h(ui.CreateButton, {
+            label: 'New topic',
+            onPress: () => {},
+          }),
+        }),
       ),
     )
   })
@@ -361,9 +370,10 @@ test("it sits above CiteThisPage's button, and hides while its panel is open", a
   await expect(trigger(page)).toBeVisible()
 })
 
-test('with a CreateButton and CiteThisPage on one page, it sits above both', async ({
+test('with a docked CreateButton and CiteThisPage on one page, it sits above both', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
   await page.evaluate((cite) => {
     const { ui, h, mount } = window.harness
     return mount(
@@ -372,7 +382,13 @@ test('with a CreateButton and CiteThisPage on one page, it sits above both', asy
         null,
         h(ui.KeyControl, { state: 'ready' }),
         h(ui.CiteThisPage, cite),
-        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+        h(ui.PageHeader, {
+          title: 'Topics',
+          action: h(ui.CreateButton, {
+            label: 'New topic',
+            onPress: () => {},
+          }),
+        }),
       ),
     )
   }, cite)
@@ -394,8 +410,7 @@ test('on a phone it is the key alone, still named, and the page does not scroll 
   await mount(page)
   await expect(trigger(page)).toHaveAccessibleName('Key set up')
   const box = (await trigger(page).boundingBox())!
-  expect(box.width).toBeLessThanOrEqual(36)
-  expect(box.height).toBeGreaterThanOrEqual(24)
+  expect([box.width, box.height]).toEqual([44, 44])
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -419,7 +434,7 @@ test(
         ).toEqual([])
         await trigger(page).hover()
         await expect(panel(page)).toBeVisible()
-        await settled(page)
+        await landed(page)
         expect(
           (await new AxeBuilder({ page }).analyze()).violations,
           `${state} ${scheme} open`,
