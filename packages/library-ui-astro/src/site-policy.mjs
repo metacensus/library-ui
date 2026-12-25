@@ -13,8 +13,8 @@ import { JSDOM, VirtualConsole } from 'jsdom'
 
 const SELF_ONLY = ['default-src', 'connect-src', 'form-action']
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-// A script of any other type is a data block, which no browser runs.
-const SCRIPT_TYPES = ['', 'module', 'text/javascript', 'application/javascript']
+// Data blocks, which no browser runs; every other inline script is hashed.
+const DATA_TYPES = ['application/ld+json', 'application/json']
 
 /**
  * @param {object} [options]
@@ -33,6 +33,9 @@ export default function sitePolicy({ styleAttributes = false } = {}) {
         )
           .filter((path) => path.endsWith('.html'))
           .sort()
+        if (!pages.length) {
+          throw new Error(`site-policy found no built page in ${root}`)
+        }
         const failures = []
         for (const page of pages) {
           const html = await readFile(join(root, page), 'utf8')
@@ -89,7 +92,7 @@ async function problemsIn(html, styleAttributes) {
   for (const script of document.querySelectorAll('script:not([src])')) {
     const type = (script.getAttribute('type') ?? '').trim().toLowerCase()
     if (
-      SCRIPT_TYPES.includes(type) &&
+      !DATA_TYPES.includes(type) &&
       !allows('script-src', sha256(script.textContent ?? ''))
     ) {
       problems.push('an inline script is not hashed in script-src')
