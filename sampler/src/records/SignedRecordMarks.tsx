@@ -8,7 +8,7 @@ import {
 const key = { keyId: 'demo-key' }
 
 /** A record a story shows, beside the words that name it. */
-export const RECORDS: {
+const RECORDS: {
   id: string
   words: string
   record: SignedRecordShape

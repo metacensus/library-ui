@@ -39,7 +39,7 @@ type Save = 'idle' | 'busy' | 'done' | 'failed'
 /** A save an app makes when a choice settles. Each commit supersedes the one
  *  before it, so a slow answer to an old choice never says its state over a
  *  newer one's. `send` is the app's request. */
-export function useSave<V extends string>(send: (value: V) => Promise<void>) {
+function useSave<V extends string>(send: (value: V) => Promise<void>) {
   const [state, setState] = useState<Save>('idle')
   const [last, setLast] = useState<V | null>(null)
   const newest = useRef(0)
@@ -56,7 +56,7 @@ export function useSave<V extends string>(send: (value: V) => Promise<void>) {
 }
 
 /** A pretend request: slow, and failing the first time a value is sent. */
-export function pretendSend(failsFirst?: string) {
+function pretendSend(failsFirst?: string) {
   const failed = new Set<string>()
   return (value: string) =>
     new Promise<void>((resolve, reject) =>
