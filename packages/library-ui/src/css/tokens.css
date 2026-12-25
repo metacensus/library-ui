@@ -188,6 +188,17 @@
   --mc-duration-instant: 100ms; /* panels, tooltips, presses, turns */
   --mc-duration-quick: 160ms; /* dialogs, toasts, disclosures, toggles */
   --mc-duration-panel: 220ms; /* drawers and other long travel */
+
+  /* Press: a pressed control shrinks a little; a row keeps its size and darkens. */
+  --mc-press-scale: 0.97;
+
+  /* Focus: one ring for every control. It is drawn outside the control, and
+     `--mc-focus-inset` is the offset where a scroll container would clip it.
+     A control on a Purple or night ground sets the colour to `--mc-ink-on-fill`. */
+  --mc-focus-width: 2px;
+  --mc-focus-color: var(--mc-ink-accent);
+  --mc-focus-offset: 2px;
+  --mc-focus-inset: -2px;
 }
 
 .dark {
