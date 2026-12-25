@@ -19,21 +19,40 @@ import Screen from '../../../Screen'
 import { STAGES } from '../../../server/model'
 import { stageOf } from '../../../server/rules'
 import { topicQuery } from '../data/topic'
+import { waitingQuery } from '../data/waiting'
 
 const route = getRouteApi('/topics/$topic')
 
-/** A topic's heading and tabs, over the tab its address names. */
+/** A topic's heading and tabs, in the order its work runs, each counting
+ *  what waits behind it; over the tab its address names. */
 export default function TopicPage() {
   const params = route.useParams()
   const matches = useMatchRoute()
   const topics = link(useLinkProps({ to: '/topics' }))
   const report = link(useLinkProps({ to: '/topics/$topic/report', params }))
-  const audit = link(useLinkProps({ to: '/topics/$topic/audit', params }))
+  const counted = (count = 0, one: string, many: string) =>
+    count ? { count, countLabel: `${count} ${count === 1 ? one : many}` } : {}
+  const { data: waiting } = useQuery(waitingQuery(params.topic))
   const tabs = [
     {
       ...link(useLinkProps({ to: '/topics/$topic', params })),
       to: '/topics/$topic',
-      label: 'Summary',
+      label: 'Overview',
+    },
+    {
+      ...link(useLinkProps({ to: '/topics/$topic/protocol', params })),
+      to: '/topics/$topic/protocol',
+      label: 'Protocol',
+    },
+    {
+      ...link(useLinkProps({ to: '/topics/$topic/papers', params })),
+      to: '/topics/$topic/papers',
+      label: 'Papers',
+      ...counted(
+        waiting?.disagreements,
+        'open disagreement',
+        'open disagreements',
+      ),
     },
     {
       ...link(useLinkProps({ to: '/topics/$topic/evidence', params })),
@@ -44,16 +63,13 @@ export default function TopicPage() {
       ...link(useLinkProps({ to: '/topics/$topic/votes', params })),
       to: '/topics/$topic/votes',
       label: 'Votes',
+      ...counted(waiting?.vote, 'vote to cast', 'votes to cast'),
     },
     {
-      ...link(useLinkProps({ to: '/topics/$topic/protocol', params })),
-      to: '/topics/$topic/protocol',
-      label: 'Protocol',
-    },
-    {
-      ...link(useLinkProps({ to: '/topics/$topic/history', params })),
-      to: '/topics/$topic/history',
-      label: 'History',
+      ...link(useLinkProps({ to: '/topics/$topic/discussion', params })),
+      to: '/topics/$topic/discussion',
+      label: 'Discussion',
+      ...counted(waiting?.threads, 'open thread', 'open threads'),
     },
   ] as const
   const {
@@ -87,18 +103,9 @@ export default function TopicPage() {
         status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
         description={topic.question}
         secondaryActions={
-          <>
-            <Button
-              variant="secondary"
-              {...report.linkProps}
-              href={report.href}
-            >
-              Read the report
-            </Button>
-            <Button variant="secondary" {...audit.linkProps} href={audit.href}>
-              Audit the claims
-            </Button>
-          </>
+          <Button variant="secondary" {...report.linkProps} href={report.href}>
+            Read the report
+          </Button>
         }
       />
       <Tabs

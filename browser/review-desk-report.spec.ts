@@ -102,10 +102,10 @@ test.describe('the report', () => {
     ).toBeVisible()
   })
 
-  test('reached from a thread in History, cites the report’s own address, which opens it', async ({
+  test('reached from a thread in Discussion, cites the report’s own address, which opens it', async ({
     page,
   }) => {
-    await page.goto(`/app/#/topics/${held}/history?thread=${held}-th-1`)
+    await page.goto(`/app/#/topics/${held}/discussion?thread=${held}-th-1`)
     await page.getByRole('link', { name: 'Read the report' }).click()
     await expect(screen(page, 'report')).toBeVisible()
     await page.getByRole('button', { name: 'Cite this page' }).click()
@@ -129,7 +129,9 @@ test.describe('the report', () => {
       .click()
     const keep = page.getByRole('radiogroup', { name: 'Participants' })
     await keep.getByRole('radio', { name: 'Keep the first' }).click()
-    await expect(page.getByText('No disagreement holds')).toBeVisible()
+    await expect(
+      page.getByText('Nothing holds this topic’s publishing now'),
+    ).toBeVisible()
     await page.goBack()
     await expect(cannot(page)).toHaveCount(0)
     await expect(page.getByText('Ready to publish')).toBeVisible()
@@ -219,12 +221,15 @@ test.describe('the audit', () => {
     const paper = page.url().split('#')[1]!
     const form = page.getByRole('region', { name: 'Extract a value' })
     await form
-      .getByLabel('Field')
-      .selectOption({ label: 'Participants with the outcome' })
+      .getByRole('radio', {
+        name: 'Participants with the outcome',
+        exact: true,
+      })
+      .check()
     await form.getByLabel('Value').fill('800')
     await form.getByLabel('Page (optional)').fill('3')
     await form.getByRole('button', { name: 'Record value' }).click()
-    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByRole('button', { name: 'Recorded' })).toBeVisible()
 
     const events = card(page, 'with the outcome')
     await page.goto('/app/#/topics/t-2/audit')
@@ -236,7 +241,7 @@ test.describe('the audit', () => {
       .getByRole('radiogroup', { name: 'Participants with the outcome' })
       .getByRole('radio', { name: 'Keep the first' })
       .click()
-    await expect(page.getByText('Settled on')).toBeVisible()
+    await expect(page.getByText('Settled on', { exact: true })).toBeVisible()
     await page.goto('/app/#/topics/t-2/audit')
     await expect(events.getByText('Page 1 only')).toBeVisible()
     await expect(events.getByText('Page 3 only')).toHaveCount(0)
@@ -276,7 +281,7 @@ test.describe('when the server fails once', () => {
   }) => {
     await page.goto(`/app/#/topics/${held}/report`)
     const alert = page.getByRole('alert')
-    await expect(alert).toContainText('This screen did not load.')
+    await expect(alert).toContainText('This screen did not load')
     await alert.getByRole('button', { name: 'Try again' }).click()
     await expect(cannot(page)).toBeVisible()
   })
