@@ -17,8 +17,11 @@ import {
   extract,
   Held,
   closed,
+  eligibleVoters,
+  fieldsRead,
   invite,
   keptRead,
+  nextPaper,
   nextStep,
   nextSteps,
   openThread,
@@ -605,6 +608,90 @@ test('a topic’s next step is the person’s own, else what holds it, else its 
     nextStep(db, voting, voting.lead),
     nextSteps(db, voting.lead).find((s) => s.topic === voting.id),
   )
+})
+
+test('those who may vote are the lead, the extractors, anyone the topic names, and anyone who voted, in the people’s order', () => {
+  const db = generate()
+  const topic = inStage(db, 'extracting')
+  const papers = db.papers.filter((p) => p.topic === topic.id).map((p) => p.id)
+  const extractors = new Set(
+    db.extractions.filter((x) => papers.includes(x.paper)).map((x) => x.by),
+  )
+  const ids = (people) => people.map((p) => p.id)
+  assert.deepEqual(
+    ids(eligibleVoters(db, topic.id)),
+    db.people
+      .filter((p) => p.id === topic.lead || extractors.has(p.id))
+      .map((p) => p.id),
+  )
+  const outsider = db.people.find(
+    (p) => p.id !== topic.lead && !extractors.has(p.id),
+  )
+  const named = {
+    ...db,
+    people: db.people.map((p) =>
+      p === outsider ? { ...p, topics: [topic.id] } : p,
+    ),
+  }
+  assert.ok(ids(eligibleVoters(named, topic.id)).includes(outsider.id))
+  const voting = inStage(db, 'voting')
+  for (const v of db.votes.filter((v) => v.topic === voting.id))
+    assert.ok(ids(eligibleVoters(db, voting.id)).includes(v.by))
+  // The tabs count a vote to cast only for one who may vote: the person
+  // signed in may on a topic they lead, and on another they need not.
+  const mine = db.topics.find(
+    (t) => t.lead === db.me && stageOf(t) === 'voting',
+  )
+  assert.ok(ids(eligibleVoters(db, mine.id)).includes(db.me))
+  const theirs = db.topics.find(
+    (t) =>
+      stageOf(t) === 'voting' && !ids(eligibleVoters(db, t.id)).includes(db.me),
+  )
+  assert.ok(theirs, 'a voting topic the person signed in may not vote on')
+  assert.throws(() => eligibleVoters(db, 't-0'), /No record/)
+})
+
+test('the fields read from a paper are the current protocol’s, by anyone or by one reader', () => {
+  const db = generate()
+  const topic = inStage(db, 'extracting')
+  const paper = db.papers.find((p) => p.topic === topic.id)
+  const fields = protocolFields(db, topic.id)
+  const reader = db.extractions.find((x) => x.paper === paper.id).by
+  assert.deepEqual(
+    fieldsRead(db, paper.id),
+    fields.filter((f) =>
+      db.extractions.some((x) => x.paper === paper.id && x.field === f),
+    ),
+  )
+  assert.deepEqual(fieldsRead(db, paper.id, 'pe-1'), [])
+  const read = extract(db, {
+    ...stamp,
+    paper: paper.id,
+    field: fields[0],
+    value: '7',
+  })
+  assert.deepEqual(fieldsRead(read, paper.id, 'pe-1'), [fields[0]])
+  assert.ok(fieldsRead(db, paper.id, reader).length > 0)
+})
+
+test('the next paper is the one after, wrapping round, with a file and a field the person has not read', () => {
+  const db = generate()
+  const topic = inStage(db, 'extracting')
+  const papers = db.papers.filter((p) => p.topic === topic.id)
+  const withFile = papers.filter((p) => p.file)
+  assert.equal(nextPaper(db, withFile[0].id, 'pe-1')?.id, withFile[1].id)
+  assert.equal(nextPaper(db, withFile.at(-1).id, 'pe-1')?.id, withFile[0].id)
+  // Every field of every other paper read, none is next.
+  const fields = protocolFields(db, topic.id)
+  const read = papers
+    .slice(1)
+    .flatMap((p) => fields.map((field) => ({ p, field })))
+    .reduce(
+      (records, { p, field }) =>
+        extract(records, { ...stamp, paper: p.id, field, value: '1' }),
+      db,
+    )
+  assert.equal(nextPaper(read, papers[0].id, 'pe-1'), undefined)
 })
 
 /** A store over a Map, which records each delay it waits. */

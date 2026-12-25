@@ -23,13 +23,17 @@
   font-size: var(--mc-text-sm);
 }
 
-.review-desk-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+/* An invited person's card, once, ringed in the accent fading out. */
+.review-desk-invited .mc-contributor {
+  animation: review-desk-invited calc(1200ms * var(--mc-pace))
+    var(--mc-ease-out);
 }
 
-/* The dialog's one action sits at its end. */
-.review-desk-form-actions {
-  justify-content: flex-end;
+@keyframes review-desk-invited {
+  from {
+    box-shadow: 0 0 0 3px var(--mc-ink-accent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
 }
