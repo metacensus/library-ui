@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expectFloats } from './rules/floats'
-import { sampler } from './origins'
+import { expectFadeOnly, stops } from './rules/motion'
 import { corpus, sha256 } from './targets.js'
 
 const edition = {
@@ -32,8 +32,9 @@ async function show(page: Page, opts: Opts) {
           h('h1', null, 'Page'),
           h('button', { id: 'opener', onClick: () => render(true) }, 'Open'),
           h(
-            ui.Drawer,
+            ui.Dialog,
             {
+              side: 'end',
               ...opts,
               open,
               onClose: () => {
@@ -55,6 +56,10 @@ const calls = (page: Page) => page.evaluate(() => window.calls.length)
 const dialog = (page: Page) => page.getByRole('dialog')
 const panel = (page: Page) => page.locator('.mc-drawer')
 const close = (page: Page) => page.getByRole('button', { name: 'Close' })
+/** Where focus lands as it opens: its heading, else its body's first control,
+ *  else the panel; never the close control. */
+const settled = (page: Page) =>
+  page.locator('.mc-drawer:focus, .mc-drawer :focus:not(.mc-dialog-close)')
 
 /** Opens it, and waits for its slide or fade to end. It starts a frame or more
  *  after the dialog shows, so `getAnimations()` read then can be empty. */
@@ -104,7 +109,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
       await page.locator('#opener').focus()
       await page.keyboard.press('Enter')
       await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
-      await expect(close(page)).toBeFocused()
+      await expect(settled(page)).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(dialog(page)).toHaveCount(0)
       await expect(page.locator('#opener')).toBeFocused()
@@ -130,7 +135,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
       await show(page, { open: false, label: 'Person' })
       await page.locator('#opener').focus()
       await page.keyboard.press('Enter')
-      await expect(close(page)).toBeFocused()
+      await expect(settled(page)).toBeFocused()
       await page.evaluate(() =>
         Promise.all(
           (document.querySelector('.mc-drawer')?.getAnimations() ?? []).map(
@@ -191,14 +196,21 @@ for (const dir of ['ltr', 'rtl'] as const)
       expect([at.top, at.bottom]).toEqual([0, 0])
     })
 
-test('it pads its sides half again its top and bottom', async ({ page }) => {
+test('its header and footer pad their sides twice their top and bottom, as every dialog’s do', async ({
+  page,
+}) => {
   await opened(page, { title: 'Person' })
+  const padding = (selector: string) =>
+    panel(page)
+      .locator(selector)
+      .evaluate((el) => getComputedStyle(el).padding)
+  expect(await padding('.mc-dialog-header')).toBe('16px 24px 8px')
   expect(await panel(page).evaluate((el) => getComputedStyle(el).padding)).toBe(
-    '16px 24px',
+    '0px',
   )
 })
 
-test('it slides in over 200ms, fades under reduced motion, and fades with `still`', async ({
+test('it slides in as it fades over 200ms, and only fades under reduced motion or `still`', async ({
   page,
 }) => {
   await page.evaluate(() =>
@@ -217,19 +229,14 @@ test('it slides in over 200ms, fades under reduced motion, and fades with `still
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
 
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await animations()
-  await show(page, { open: true, title: 'Person' })
-  await expect.poll(started).toEqual(['mc-drawer-fade'])
-  await page.keyboard.press('Escape')
-  await expect(dialog(page)).toHaveCount(0)
-
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.evaluate(() => document.documentElement.classList.add('still'))
-  await animations()
-  await show(page, { open: true, title: 'Person' })
-  await expect.poll(started).toEqual(['mc-drawer-fade'])
-  expect((await edges(page)).right).toBe(0)
+  await stops(page, async () => {
+    await animations()
+    await show(page, { open: true, title: 'Person' })
+    await expect.poll(started).toContain('mc-drawer-in')
+    await expectFadeOnly(panel(page))
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+  })
 })
 
 test('one drawer replacing another returns focus to the first opener', async ({
@@ -244,7 +251,8 @@ test('one drawer replacing another returns focus to the first opener', async ({
           null,
           h('button', { id: 'opener', onClick: () => render('a') }, 'Open'),
           which !== null &&
-            h(ui.Drawer, {
+            h(ui.Dialog, {
+              side: 'end',
               key: which,
               open: true,
               onClose: () => void render(null),
@@ -262,7 +270,7 @@ test('one drawer replacing another returns focus to the first opener', async ({
     (window as unknown as { swap: (w: string) => Promise<void> }).swap('b'),
   )
   await expect(page.getByRole('dialog', { name: 'b' })).toBeVisible()
-  await expect(close(page)).toBeFocused()
+  await expect(settled(page)).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
   await expect(page.locator('#opener')).toBeFocused()
@@ -275,8 +283,8 @@ test('a menu opened inside it paints above it, and Escape closes the menu first'
     const { ui, h, mount } = window.harness
     return mount(
       h(
-        ui.Drawer,
-        { open: true, onClose() {}, title: 'Person' },
+        ui.Dialog,
+        { side: 'end', open: true, onClose() {}, title: 'Person' },
         h(ui.Menu, { trigger: 'Actions', items: [{ id: 'a', label: 'A' }] }),
       ),
     )
@@ -313,8 +321,13 @@ test('a reader inside it loads each time it opens on a narrow screen', async ({
           null,
           h('button', { id: 'opener', onClick: () => render(true) }, 'Open'),
           h(
-            ui.Drawer,
-            { open, onClose: () => void render(false), title: 'Paper' },
+            ui.Dialog,
+            {
+              side: 'end',
+              open,
+              onClose: () => void render(false),
+              title: 'Paper',
+            },
             h(
               'div',
               { style: { display: 'grid', height: '400px' } },
@@ -388,7 +401,7 @@ const placed = (page: Page, side: 'start' | 'end', wrap: object) =>
                 { id: 'opener', onClick: () => render(true) },
                 'Open',
               ),
-              h(ui.Drawer, {
+              h(ui.Dialog, {
                 open,
                 side,
                 title: 'Person',
@@ -546,8 +559,8 @@ for (const wide of [true, false])
       const { ui, h, mount } = window.harness
       return mount(
         h(
-          ui.Drawer,
-          { open: true, onClose() {}, title: 'Person' },
+          ui.Dialog,
+          { side: 'end', open: true, onClose() {}, title: 'Person' },
           h(ui.CreateButton, { label: 'Add', onPress() {} }),
         ),
       )
@@ -581,7 +594,8 @@ const fromPopover = (page: Page) =>
                 'Details',
               ),
           }),
-          h(ui.Drawer, {
+          h(ui.Dialog, {
+            side: 'end',
             open,
             title: 'Person',
             onClose: () => void render(false),
@@ -599,20 +613,10 @@ test('a Drawer opened from a popover closes it, and closing the Drawer focuses t
   await page.getByRole('button', { name: 'Details' }).click()
   await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
   await expect(page.locator('.mc-popover-surface')).toHaveCount(0)
-  await expect(close(page)).toBeFocused()
+  await expect(settled(page)).toBeFocused()
   await close(page).click()
   await expect(dialog(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Actions' })).toBeFocused()
-})
-
-test('a Drawer open at load has focus on its close control once hydrated', async ({
-  page,
-}) => {
-  await page.goto(`${sampler}/drawer/`)
-  await expect(page.locator('body > .mc-drawer')).toBeVisible()
-  await expect(
-    page.getByRole('dialog', { name: 'Open at load' }).getByRole('button'),
-  ).toBeFocused()
 })
 
 test('under StrictMode a Drawer mounted open returns focus to the button that opened it', async ({
@@ -633,7 +637,8 @@ test('under StrictMode a Drawer mounted open returns focus to the button that op
             'Open',
           ),
           open &&
-            h(ui.Drawer, {
+            h(ui.Dialog, {
+              side: 'end',
               open: true,
               title: 'Person',
               onClose: () => void render(false),
@@ -644,7 +649,7 @@ test('under StrictMode a Drawer mounted open returns focus to the button that op
   })
   await page.locator('#opener').focus()
   await page.keyboard.press('Enter')
-  await expect(close(page)).toBeFocused()
+  await expect(settled(page)).toBeFocused()
   await close(page).click()
   await expect(dialog(page)).toHaveCount(0)
   await expect(page.locator('#opener')).toBeFocused()

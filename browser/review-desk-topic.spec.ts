@@ -236,8 +236,11 @@ test.describe('Summary', () => {
 })
 
 test.describe('Summary steps', () => {
+  /** A step's button on the page, not a confirm in a dialog still closing. */
   const step = (page: Page, name: string) =>
-    screen(page, 'summary').getByRole('button', { name, exact: true })
+    screen(page, 'summary')
+      .getByRole('button', { name, exact: true })
+      .and(page.locator(':not(dialog *)'))
   const confirm = (page: Page, name: string) =>
     page.getByRole('alertdialog').getByRole('button', { name, exact: true })
   const stage = (page: Page, label: string) =>
@@ -283,6 +286,7 @@ test.describe('Summary steps', () => {
     })
     await step(page, 'Sign off').click()
     await confirm(page, 'Sign off').click()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     const summary = screen(page, 'summary')
     await expect(summary.getByRole('alert')).toContainText(
       'Sign off was refused: A thread is still open.',
@@ -366,6 +370,7 @@ test.describe('Summary steps', () => {
     await open(page, 't-4', 'summary')
     await step(page, 'Publish').click()
     await confirm(page, 'Publish').click()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(screen(page, 'summary').getByRole('alert')).toContainText(
       'Publish was refused: A disagreement is unresolved.',
     )

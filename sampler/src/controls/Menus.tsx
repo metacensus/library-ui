@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Menu } from '@metacensus/library-ui'
+import { CloseIcon, Menu, PlusIcon, QuoteIcon } from '@metacensus/library-ui'
 
 export function Actions() {
   const [last, setLast] = useState('none')
@@ -9,13 +9,30 @@ export function Actions() {
         trigger="Actions"
         onAction={setLast}
         items={[
-          { id: 'rename', label: 'Rename' },
-          { id: 'duplicate', label: 'Duplicate' },
+          {
+            id: 'rename',
+            label: 'Rename',
+            description: 'Everyone sees the new name.',
+            shortcut: 'R',
+          },
+          {
+            id: 'duplicate',
+            label: 'Duplicate',
+            icon: <PlusIcon />,
+            shortcut: 'D',
+          },
           { id: 'archive', label: 'Archive', disabled: true },
+          {
+            id: 'delete',
+            label: 'Delete',
+            icon: <CloseIcon />,
+            description: 'It cannot be undone.',
+            danger: true,
+          },
           {
             title: 'Share',
             items: [
-              { id: 'link', label: 'Copy link' },
+              { id: 'link', label: 'Copy link', icon: <QuoteIcon /> },
               { id: 'email', label: 'Email' },
             ],
           },
