@@ -5,9 +5,9 @@ const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
 
 /** A ChatPane named "Agent", 30rem tall, over a thread and `lines` more
  *  agent messages, whose sends and suggestions it records on window. */
-const mount = (page: Page, lines = 0, folded?: boolean) =>
+const mount = (page: Page, lines = 0, folded?: boolean, working?: string) =>
   page.evaluate(
-    ({ suggestions, lines, folded }) => {
+    ({ suggestions, lines, folded, working }) => {
       const { ui, h, mount } = window.harness
       const w = window as unknown as { sent: string[]; suggested: string[] }
       w.sent = []
@@ -24,6 +24,7 @@ const mount = (page: Page, lines = 0, folded?: boolean) =>
             h(ui.ChatPane, {
               title: 'Agent',
               folded,
+              working,
               suggestions,
               onSuggest: (t: string) => w.suggested.push(t),
               onSend: (t: string) => w.sent.push(t),
@@ -49,6 +50,13 @@ const mount = (page: Page, lines = 0, folded?: boolean) =>
                   edge: 'code',
                   children: h('code', null, 'select 1'),
                 }),
+                h(ui.ChatBlock, {
+                  key: 5,
+                  edge: 'confirmed',
+                  id: 'run-1',
+                  label: 'Run 1',
+                  children: 'Done.',
+                }),
                 ...Array.from({ length: lines }, (_, i) =>
                   h(ui.ChatMessage, {
                     key: `line ${i}`,
@@ -62,7 +70,7 @@ const mount = (page: Page, lines = 0, folded?: boolean) =>
         ),
       )
     },
-    { suggestions: SUGGESTIONS, lines, folded },
+    { suggestions: SUGGESTIONS, lines, folded, working },
   )
 
 const composer = (page: Page) =>
@@ -216,6 +224,128 @@ test('the thread keeps its place across a fold: where the reader left it, or the
   await expect
     .poll(() => page.getByRole('log').evaluate((el) => el.scrollTop))
     .toBe(0)
+})
+
+const add = (page: Page, text: string) =>
+  page.evaluate((text) => {
+    const p = document.createElement('p')
+    p.textContent = text
+    p.style.height = '40px'
+    document.querySelector('[role=log]')!.append(p)
+  }, text)
+const pill = (page: Page) => page.getByRole('button', { name: 'New message' })
+const top = (page: Page) => page.getByRole('log').evaluate((el) => el.scrollTop)
+
+test('a send from higher up leaves the sent message at the foot', async ({
+  page,
+}) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await scrollToTop(page)
+  await composer(page).fill('mine')
+  await composer(page).press('Enter')
+  await add(page, 'mine')
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await expect(pill(page)).toHaveCount(0)
+})
+
+test('an entry at the foot scrolls into view with no pill', async ({
+  page,
+}) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await add(page, 'late')
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await expect(pill(page)).toHaveCount(0)
+})
+
+test('an entry while scrolled up shows the pill and leaves the thread; the pill brings the newest into view', async ({
+  page,
+}) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await scrollToTop(page)
+  await add(page, 'late')
+  await expect(pill(page)).toBeVisible()
+  expect(await top(page)).toBe(0)
+  await pill(page).click()
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await expect(pill(page)).toHaveCount(0)
+})
+
+test('scrolling to the foot by hand removes the pill', async ({ page }) => {
+  await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+  await scrollToTop(page)
+  await add(page, 'late')
+  await expect(pill(page)).toBeVisible()
+  await page.getByRole('log').evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await expect(pill(page)).toHaveCount(0)
+})
+
+test('the pill floats 12px above the thread foot, centred, fully rounded', async ({
+  page,
+}) => {
+  await mount(page, 20)
+  await scrollToTop(page)
+  await add(page, 'late')
+  const box = (await pill(page).boundingBox())!
+  const log = (await page.getByRole('log').boundingBox())!
+  expect(Math.abs(log.y + log.height - 12 - (box.y + box.height))).toBeLessThan(
+    2,
+  )
+  expect(
+    Math.abs(log.x + log.width / 2 - (box.x + box.width / 2)),
+  ).toBeLessThan(2)
+  expect(
+    await pill(page).evaluate((el) => getComputedStyle(el).borderRadius),
+  ).toBe('999px')
+})
+
+test("the working line is a polite status holding the caller's words, and its dots stand still under reduced motion", async ({
+  page,
+}) => {
+  await mount(page, 0, undefined, 'Agent is reading your message')
+  const status = page.getByRole('status')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toHaveText('Agent is reading your message')
+  const dot = page.locator('.mc-chat-dots span').first()
+  const anim = () => dot.evaluate((el) => getComputedStyle(el).animationName)
+  expect(await anim()).not.toBe('none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await anim()).toBe('none')
+  await mount(page)
+  await expect(page.locator('.mc-chat-dots')).toHaveCount(0)
+})
+
+test('the Send button sends the text and clears it, and sends nothing when blank', async ({
+  page,
+}) => {
+  const send = page.getByRole('button', { name: 'Send', exact: true })
+  const sent = () =>
+    page.evaluate(() => (window as never as { sent: string[] }).sent)
+  await send.click()
+  expect(await sent()).toEqual([])
+  await composer(page).fill('  ')
+  await send.click()
+  expect(await sent()).toEqual([])
+  await composer(page).fill('hello')
+  await send.click()
+  expect(await sent()).toEqual(['hello'])
+  await expect(composer(page)).toHaveValue('')
+})
+
+test('a ChatBlock draws a confirmed edge, and one with an id takes focus and is named by its label', async ({
+  page,
+}) => {
+  const block = page.getByRole('group', { name: 'Run 1' })
+  await block.focus()
+  await expect(block).toBeFocused()
+  expect(await block.getAttribute('id')).toBe('run-1')
+  const edge = (el: Element) => getComputedStyle(el).borderInlineStartColor
+  const confirmed = await block.evaluate(edge)
+  const agent = await page.locator('.mc-chat-block-agent').evaluate(edge)
+  expect(confirmed).not.toBe(agent)
 })
 
 for (const scheme of ['light', 'dark'] as const) {
