@@ -63,7 +63,7 @@
   .mc-toast,
   .mc-notice,
   :where(.mc-prose) :where(code, a) {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .mc-button,
   .mc-tab,

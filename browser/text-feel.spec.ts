@@ -63,3 +63,27 @@ test('table figures are tabular and a button label is not selectable', async ({
   )
   await expect(page.locator('.mc-button')).toHaveCSS('user-select', 'none')
 })
+
+test('a wide table at 375px scrolls in its box and its cells keep their width', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.evaluate(() => {
+    const row = Array.from(
+      { length: 8 },
+      (_, i) => `<td>Column ${i + 1} holds a sentence of words</td>`,
+    ).join('')
+    document.getElementById('root')!.innerHTML =
+      `<main><div class="mc-data-table-scroll" style="overflow-x:auto"><table class="mc-table"><tbody><tr>${row}</tr></tbody></table></div></main>`
+  })
+  const scroll = page.locator('.mc-data-table-scroll')
+  expect(await scroll.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+    true,
+  )
+  expect(
+    await page
+      .locator('.mc-table td')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width),
+  ).toBeGreaterThan(40)
+})
