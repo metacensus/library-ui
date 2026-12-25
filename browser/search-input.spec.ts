@@ -275,7 +275,10 @@ test('it asks for no capitals, corrections or autofill, and a caller can overrid
 
 test('pasted text loses the spaces at its ends and typed spaces stay', async ({
   page,
+  browserName,
 }) => {
+  // Firefox builds a ClipboardEvent without the data it is given.
+  test.skip(browserName === 'firefox', 'a synthetic paste carries no data')
   await mount(page)
   await box(page).focus()
   await box(page).pressSequentially('a ')
