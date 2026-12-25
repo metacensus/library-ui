@@ -178,6 +178,9 @@ type DataTableProps<R> = {
   /** `compact` for a table nested in another's detail: tighter rows, and
    *  chrome only where it has work to do. */
   density?: 'default' | 'compact'
+  /** The key of the row a reader is returning to, drawn and announced as
+   *  current; given at all, every row reserves its bar, so none shifts. */
+  current?: Value
   loading?: boolean
   /** What shows when `rows` is empty. */
   empty?: ReactNode
@@ -278,6 +281,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
     total,
     actions,
     density,
+    current,
   } = props
   const compact = density === 'compact'
   const served = total !== undefined
@@ -372,6 +376,17 @@ export function DataTable<R>(props: DataTableProps<R>) {
     observer.observe(root)
     return () => observer.disconnect()
   }, [thresholdKey])
+  // React Aria's Row drops `aria-current`, so the row carries `data-current`
+  // and this sets the attribute on it, and on no other of this table's rows.
+  useLayoutEffect(() => {
+    const root = rootRef.current!
+    for (const tr of root.querySelectorAll('tr')) {
+      if (tr.closest('.mc-data-table') !== root) continue
+      if (tr.hasAttribute('data-current'))
+        tr.setAttribute('aria-current', 'true')
+      else tr.removeAttribute('aria-current')
+    }
+  })
   const narrow = width !== undefined && width < NARROW
   const squeezed = columns.filter(
     (c) =>
@@ -649,6 +664,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       aria-busy={loading || undefined}
       data-narrow={narrow ? '' : undefined}
       data-density={compact ? 'compact' : undefined}
+      data-current-bar={'current' in props ? '' : undefined}
     >
       {toolbar && (
         <div className="mc-data-table-toolbar">
@@ -818,7 +834,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
               const band = details.get(key) ?? null
               const open = band !== null && expanded.includes(key)
               const rowEl = (
-                <Row key={rowId(key)} id={rowId(key)}>
+                <Row
+                  key={rowId(key)}
+                  id={rowId(key)}
+                  data-current={current === key ? '' : undefined}
+                >
                   {detail && (
                     <Cell className="mc-data-table-expand">
                       {band !== null && (

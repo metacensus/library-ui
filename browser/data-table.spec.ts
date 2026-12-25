@@ -2096,3 +2096,65 @@ test('axe passes in light and dark with a compact table in an open band', async 
   await openCompact(page)
   await schemes(page, (scheme) => axe(page, scheme))
 })
+
+const currentRows = (page: Page) =>
+  grid(page).locator('tbody tr[aria-current="true"]')
+const bar = (row: Locator) =>
+  row.locator('> :first-child').evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { width: s.borderInlineStartWidth, color: s.borderInlineStartColor }
+  })
+
+test('current marks exactly one row, announced and drawn with the accent bar', async ({
+  page,
+}) => {
+  await mount(page, { current: 3 })
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 4')
+  const accent = await page.evaluate(() => {
+    const el = document.createElement('i')
+    el.style.color = 'var(--mc-line-accent)'
+    document.body.append(el)
+    const color = getComputedStyle(el).color
+    el.remove()
+    return color
+  })
+  expect((await bar(currentRows(page))).color).toBe(accent)
+  await page.goto('/')
+  await mount(page, { current: 5 })
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 6')
+})
+
+test('given current off the page, no row is marked and every first cell reserves the bar', async ({
+  page,
+}) => {
+  await mount(page, { current: 25 })
+  await expect(currentRows(page)).toHaveCount(0)
+  for (const row of await grid(page).locator('tbody tr').all())
+    expect((await bar(row)).width).toBe('3px')
+})
+
+test('without current, no row reserves a bar', async ({ page }) => {
+  await mount(page)
+  expect((await bar(grid(page).locator('tbody tr').first())).width).toBe('0px')
+})
+
+test('a selected current row shows both marks, and axe passes in light and dark', async ({
+  page,
+}) => {
+  await mount(page, { current: 3, selectable: true, defaultSelected: [3] })
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toHaveAttribute('data-selected', 'true')
+  await schemes(page, (scheme) => axe(page, scheme))
+})
+
+test('current is in the server HTML as data-current, and hydration adds aria-current', async ({
+  page,
+}) => {
+  await unhydrated(page, { current: 3 })
+  await expect(grid(page).locator('tbody tr[data-current]')).toHaveCount(1)
+  await expect(currentRows(page)).toHaveCount(0)
+  await mount(page, { current: 3 })
+  await expect(currentRows(page)).toHaveCount(1)
+})

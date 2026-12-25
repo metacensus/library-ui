@@ -3383,6 +3383,37 @@
   .mc-table tbody tr[data-selected] {
     background: var(--mc-tint-purple-fill);
   }
+  /* The row a reader is returning to: a bar like Tree's current node, which
+     every row reserves while `current` is given, so none shifts. */
+  .mc-data-table[data-current-bar]
+    > .mc-data-table-scroll
+    > .mc-table
+    > tbody
+    > tr:not(.mc-data-table-band)
+    > :first-child {
+    border-inline-start: 3px solid transparent;
+  }
+  .mc-data-table[data-current-bar]
+    > .mc-data-table-scroll
+    > .mc-table
+    > tbody
+    > tr[data-current]
+    > :first-child {
+    border-inline-start-color: var(--mc-line-accent);
+  }
+  .mc-table tbody tr[data-current] th[role='rowheader'] {
+    font-weight: 600;
+  }
+  @media (forced-colors: active) {
+    .mc-data-table[data-current-bar]
+      > .mc-data-table-scroll
+      > .mc-table
+      > tbody
+      > tr[data-current]
+      > :first-child {
+      border-inline-start-color: Highlight;
+    }
+  }
   .mc-table .mc-data-table-select {
     inline-size: 2.75rem;
   }

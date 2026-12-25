@@ -144,6 +144,7 @@ export function Expanding() {
     <div>
       <DataTable
         label="Surveys, with detail"
+        current={opened?.id}
         {...table}
         columns={[
           ...COLUMNS,
