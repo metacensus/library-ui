@@ -86,7 +86,7 @@ export default function TopicPage() {
         title={topic.title}
         status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
         description={topic.question}
-        actions={
+        secondaryActions={
           <>
             <Button
               variant="secondary"

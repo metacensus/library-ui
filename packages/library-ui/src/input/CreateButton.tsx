@@ -18,7 +18,7 @@ type CreateButtonProps = {
   | { href: string; linkProps?: LinkProps; onPress?: undefined }
 )
 
-/** A page's create action, rendered in its `PageHeader`'s actions. From 48rem
+/** A page's create action, its `PageHeader`'s `action`. From 48rem
  *  of viewport it is a primary `Button` there, its plus before its words;
  *  below, the same element docks to the viewport's bottom-end corner as a
  *  round button showing the plus alone, in the thumb's reach, and leaves room

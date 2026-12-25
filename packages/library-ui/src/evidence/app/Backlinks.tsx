@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Chip } from '../../containers/Chip.js'
 import type { Evidence } from '../model.js'
 import { SourceRef, type SourceRefWords } from './SourceRef.js'
 
@@ -8,13 +9,15 @@ type BacklinksProps = SourceRefWords & {
   place: string
   /** The subject already open, left out. */
   except?: string
-  /** Names the list: 'Also cited by'. */
+  /** Names the list, before its count: 'Also cited by' reads
+   *  'Also cited by (3)'. */
   label: string
   onOpen?: (subject: string) => void
 }
 
 /** The subjects that link to a place, but one, each a SourceRef under its
- *  words, "label: text" or the sentence, followed by its relation's word. It
+ *  words, "label: text" or the sentence, followed by a grey Chip per
+ *  relation. It
  *  renders nothing when no other subject cites the place. */
 export function Backlinks({
   evidence,
@@ -40,9 +43,9 @@ export function Backlinks({
   return (
     <div className="mc-backlinks">
       <p id={labelled} className="mc-backlinks-label">
-        {label}
+        {label} ({rows.length})
       </p>
-      <ul aria-labelledby={labelled}>
+      <ul role="list" aria-labelledby={labelled} className="mc-backlinks-list">
         {rows.map(({ subject, said }) => (
           <li key={subject.id}>
             <SourceRef
@@ -55,9 +58,11 @@ export function Backlinks({
                 ? `${subject.label}: ${subject.text}`
                 : subject.text}
             </SourceRef>
-            {said.length > 0 && (
-              <span className="mc-backlinks-relation">{said.join(', ')}</span>
-            )}
+            {said.map((relation) => (
+              <Chip key={relation} family="grey">
+                {relation}
+              </Chip>
+            ))}
           </li>
         ))}
       </ul>

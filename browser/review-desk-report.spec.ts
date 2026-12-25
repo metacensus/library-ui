@@ -89,8 +89,8 @@ test.describe('the report', () => {
   test('is cited in text, RIS and BibTeX', async ({ page }) => {
     await page.goto(`/app/#/topics/${held}/report`)
     await page.getByRole('button', { name: 'Cite this page' }).click()
-    const ris = page.getByRole('link', { name: 'Download RIS' })
-    const bib = page.getByRole('link', { name: 'Download BibTeX' })
+    const ris = page.getByRole('link', { name: 'RIS' })
+    const bib = page.getByRole('link', { name: 'BibTeX' })
     await expect(ris).toBeVisible()
     await expect(ris).toHaveAttribute(
       'href',
@@ -110,7 +110,7 @@ test.describe('the report', () => {
     await expect(screen(page, 'report')).toBeVisible()
     await page.getByRole('button', { name: 'Cite this page' }).click()
     const href = await page
-      .getByRole('link', { name: 'Download RIS' })
+      .getByRole('link', { name: 'RIS' })
       .getAttribute('href')
     const ris = decodeURIComponent(href!.slice(href!.indexOf(',') + 1))
     const address = /^UR {2}- (.*)$/m.exec(ris)![1]!.trim()
@@ -127,8 +127,8 @@ test.describe('the report', () => {
     await cannot(page)
       .getByRole('link', { name: 'Participants in 2008 Example' })
       .click()
-    const keep = page.getByRole('group', { name: 'Keep for Participants' })
-    await keep.getByText('Keep the first').click()
+    const keep = page.getByRole('radiogroup', { name: 'Participants' })
+    await keep.getByRole('radio', { name: 'Keep the first' }).click()
     await expect(page.getByText('No disagreement holds')).toBeVisible()
     await page.goBack()
     await expect(cannot(page)).toHaveCount(0)
@@ -233,8 +233,8 @@ test.describe('the audit', () => {
 
     await page.goto(`/app/#${paper}`)
     await page
-      .getByRole('group', { name: 'Keep for Participants with the outcome' })
-      .getByText('Keep the first')
+      .getByRole('radiogroup', { name: 'Participants with the outcome' })
+      .getByRole('radio', { name: 'Keep the first' })
       .click()
     await expect(page.getByText('Settled on')).toBeVisible()
     await page.goto('/app/#/topics/t-2/audit')
