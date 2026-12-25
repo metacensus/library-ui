@@ -66,6 +66,7 @@ const mount = (
                         calls.push(['choose', id])
                         void render(undefined, id)
                       },
+                      onAction: (id: string) => calls.push(['action', id]),
                     }
                   : selected
                     ? {
@@ -220,7 +221,7 @@ test('with `selected`, items announce their state, a toggle reports the new set,
   ])
 })
 
-test('with `selectionMode="single"`, items are radio choices with one checked, a click or Enter reports the new id and closes, and choosing the checked one reports nothing', async ({
+test('with `selectionMode="single"`, items are radio choices with one checked, a click or Enter reports the new id and closes, and choosing the checked one calls `onAction` alone', async ({
   page,
 }) => {
   await mount(page, { chosen: 'rename' })
@@ -251,10 +252,20 @@ test('with `selectionMode="single"`, items are radio choices with one checked, a
   await expect(menu(page)).toBeHidden()
   await trigger(page).click()
   await expect(item(page, 'Email')).toHaveAttribute('aria-checked', 'true')
-  expect(await calls(page)).toEqual([
-    ['choose', 'duplicate'],
-    ['choose', 'email'],
-  ])
+  const log = await calls(page)
+  // React Aria reports the selection and the action in an order of its own.
+  expect(log).toHaveLength(5)
+  for (const [i, id] of [
+    [0, 'duplicate'],
+    [2, 'email'],
+  ] as const)
+    expect(log.slice(i, i + 2)).toEqual(
+      expect.arrayContaining([
+        ['action', id],
+        ['choose', id],
+      ]),
+    )
+  expect(log[4]).toEqual(['action', 'email'])
 })
 
 test('a section is a group named by its title', async ({ page }) => {
