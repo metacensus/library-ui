@@ -15,7 +15,7 @@ export default function CreateButtons() {
         level={2}
         title="Topics"
         description="Every topic under review."
-        actions={
+        action={
           <CreateButton label="New topic" onPress={() => setDialog(true)} />
         }
       />

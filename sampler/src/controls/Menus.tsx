@@ -63,3 +63,24 @@ export function Selection() {
     </div>
   )
 }
+
+const ORDERS = ['Newest', 'Oldest', 'Name', 'Region'].map((label) => ({
+  id: label.toLowerCase(),
+  label,
+}))
+
+export function SingleChoice() {
+  const [order, setOrder] = useState('newest')
+  return (
+    <div>
+      <Menu
+        trigger="Order"
+        items={ORDERS}
+        selectionMode="single"
+        selected={order}
+        onSelectionChange={setOrder}
+      />
+      <p className="note">order: {order}</p>
+    </div>
+  )
+}

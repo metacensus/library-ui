@@ -58,7 +58,8 @@ const UNITS = [
 
 const words = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
-const relative = (at: Date, now: Date) => {
+/** `at` in words from `now`: '3 hours ago', 'yesterday'. Internal. */
+export const relative = (at: Date, now: Date) => {
   let span = (at.getTime() - now.getTime()) / 1000
   for (const [unit, size] of UNITS) {
     if (Math.abs(Math.round(span)) < size)
@@ -74,6 +75,7 @@ const format = (timeZone: string) => {
   if (!zoned) {
     zoned = new Intl.DateTimeFormat('en-US', {
       timeZone,
+      weekday: 'long',
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -87,12 +89,20 @@ const format = (timeZone: string) => {
   return zoned
 }
 
-const absolute = (at: Date, timeZone: string) => {
-  const part = Object.fromEntries(
+/** `at`'s day, month, year, hour, minute and zone name, and its `weekday`,
+ *  in `timeZone`. Internal. */
+export const partsOf = (at: Date, timeZone: string) =>
+  Object.fromEntries(
     format(timeZone)
       .formatToParts(at)
       .map(({ type, value }) => [type, value]),
-  )
+  ) as Record<
+    'day' | 'month' | 'year' | 'hour' | 'minute' | 'timeZoneName' | 'weekday',
+    string
+  >
+
+const absolute = (at: Date, timeZone: string) => {
+  const part = partsOf(at, timeZone)
   return `${part.day} ${part.month} ${part.year}, ${part.hour}:${part.minute} ${part.timeZoneName}`
 }
 

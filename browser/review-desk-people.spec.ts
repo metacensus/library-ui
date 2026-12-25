@@ -450,8 +450,8 @@ test.describe('when the server answers at once', () => {
 
     await page.goto('/app/#/topics/t-1/papers/pa-1')
     await page
-      .getByRole('group', { name: 'Keep for Participants' })
-      .getByText('Keep the first')
+      .getByRole('radiogroup', { name: 'Participants' })
+      .getByRole('radio', { name: 'Keep the first' })
       .click()
     await expect(toasts).toContainText('Disagreement settled')
     await expect(toasts).not.toContainText('Thread resolved')
@@ -504,7 +504,7 @@ test.describe('when the server answers at once', () => {
 
   test('the display choice applies and a reload keeps it', async ({ page }) => {
     await page.goto('/app/#/settings')
-    await page.getByRole('radio', { name: 'Dark' }).check()
+    await page.getByRole('main').getByText('Dark', { exact: true }).click()
     await expect(page.locator('html')).toHaveClass(/dark/)
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked()

@@ -410,3 +410,64 @@ for (const scheme of ['light', 'dark'] as const)
       expect(results.violations).toEqual([])
     },
   )
+
+test.describe('the action row', () => {
+  /** A form taller than the viewport, its action row in a bottom bar. */
+  const form = (page: Page) =>
+    page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h('div', { style: { height: '150vh' } }),
+          h(ui.StickyBar, {
+            side: 'bottom',
+            destructiveAction: h(
+              ui.Button,
+              { variant: 'secondary', danger: true },
+              'Discard',
+            ),
+            secondaryActions: h(ui.Button, { variant: 'text' }, 'Back'),
+            actionStatus: h(ui.StatusLine, {
+              state: 'done',
+              children: 'Saved.',
+            }),
+            action: h(ui.Button, null, 'Next'),
+          }),
+        ),
+      )
+    })
+
+  test('lays out the destructive action apart at the start, then the secondary, the status and the primary at the end', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await form(page)
+    const bar = page.locator('.mc-sticky-bar-bottom')
+    const x = async (name: string) =>
+      (await bar.getByText(name, { exact: true }).boundingBox())!.x
+    const [discard, back, saved, next] = await Promise.all(
+      ['Discard', 'Back', 'Saved.', 'Next'].map(x),
+    )
+    expect(discard).toBeLessThan(back!)
+    expect(back).toBeLessThan(saved!)
+    expect(saved).toBeLessThan(next!)
+    expect(back! - discard!).toBeGreaterThan(400)
+  })
+
+  test('while stuck it carries data-stuck and its shadow fades in, opacity only; at its rest it lies flat', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await form(page)
+    const bar = page.locator('.mc-sticky-bar-bottom')
+    await expect(bar).toHaveAttribute('data-stuck')
+    const shadow = () =>
+      bar.evaluate((el) => getComputedStyle(el, '::after').opacity)
+    await expect.poll(shadow).toBe('1')
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await expect(bar).not.toHaveAttribute('data-stuck')
+    await expect.poll(shadow).toBe('0')
+  })
+})

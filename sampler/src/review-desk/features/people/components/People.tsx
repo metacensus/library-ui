@@ -59,7 +59,7 @@ export default function People() {
       <PageHeader
         title="People"
         description="Everyone who contributes to these reviews, and the topics they work on."
-        actions={
+        action={
           <CreateButton
             label="Invite person"
             onPress={() => setInviting(true)}

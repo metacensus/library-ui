@@ -82,6 +82,50 @@ test('marks and chrome render to static HTML with no script', () => {
   assert.match(html, /<footer/)
 })
 
+// The app layer's chrome, whose extras wait for hydration, still gives a
+// reader with no JavaScript its content.
+const APP_CHROME = {
+  PageHeader: {
+    props: {
+      title: 'Task 4',
+      breadcrumb: [{ href: '/t', label: 'Tasks' }],
+      status: h(ui.Chip, null, 'Open'),
+      description: 'Check the data',
+      action: h(ui.Button, null, 'Save'),
+    },
+    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
+    label: ['Breadcrumb'],
+  },
+  Rail: {
+    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
+    text: ['Section', 'Help'],
+  },
+  SectionShell: {
+    props: {
+      rail: 'Rail',
+      links: [{ href: '/l', label: 'Link' }],
+      children: 'Content',
+    },
+    text: ['Rail', 'Link', 'Content'],
+  },
+}
+
+test('the app chrome renders its content with no script', () => {
+  for (const [name, { props, text: shown = [], label = [] }] of Object.entries(
+    APP_CHROME,
+  )) {
+    const html = renderToString(h(ui[name], props))
+    assert.doesNotMatch(html, /<script/, name)
+    for (const content of shown)
+      assert.ok(text(html).includes(content), `${name} shows ${content}`)
+    for (const content of label)
+      assert.ok(
+        html.includes(`aria-label="${content}"`),
+        `${name} is labelled ${content}`,
+      )
+  }
+})
+
 test('Footer renders a given brand in place of the default lockup', () => {
   const lockup = /<svg[^>]*aria-label="MetaCensus"/
   const given = renderToString(
@@ -98,7 +142,7 @@ const hrefs = (html) =>
 const currentLinks = (html) =>
   [
     ...html.matchAll(
-      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)?([^<]+)</g,
+      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)*([^<]+)</g,
     ),
   ].map((m) => m[1])
 
@@ -141,28 +185,15 @@ const STATIC = {
     props: { links: [{ href: '/r', label: 'Research' }] },
     text: ['Research'],
   },
-  PageHeader: {
-    props: {
-      title: 'Task 4',
-      breadcrumb: [{ href: '/t', label: 'Tasks' }],
-      status: h(ui.Chip, null, 'Open'),
-      description: 'Check the data',
-      actions: h(ui.Button, null, 'Save'),
-    },
-    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
-    label: ['Breadcrumb'],
+  NavCount: {
+    props: { count: 3, countLabel: '3 waiting' },
+    text: ['3', '3 waiting'],
   },
-  Rail: {
-    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
-    text: ['Section', 'Help'],
-  },
-  SectionShell: {
-    props: {
-      rail: 'Rail',
-      links: [{ href: '/l', label: 'Link' }],
-      children: 'Content',
-    },
-    text: ['Rail', 'Link', 'Content'],
+  FoldToggle: { props: { children: () => 'Menu' }, text: ['Menu'] },
+  SectionBar: {
+    props: { label: 'On this page', links: [{ href: '#a', label: 'A' }] },
+    text: ['A'],
+    label: ['On this page'],
   },
   SiteHeader: {
     text: [...HEADER_LINKS.map((link) => link.label), 'Join us'],
@@ -293,10 +324,26 @@ const STATIC = {
       ],
     },
     text: [
-      'extractor v3 (tool) extracted, 2 Dec 2026, 14:05 UTC',
+      '2 Dec 2026',
+      'extractor v3 (tool) extracted 14:05 UTC',
       'Six values',
     ],
     label: ['History'],
+  },
+  HistoryList: {
+    props: {
+      'aria-label': 'Comments',
+      rows: [
+        {
+          id: 'a',
+          at: '2026-12-02T14:05:00Z',
+          actor: { kind: 'person', name: 'A. Example' },
+          detail: 'Is 46% right?',
+        },
+      ],
+    },
+    text: ['2 Dec 2026', 'A. Example 14:05 UTC', 'Is 46% right?'],
+    label: ['Comments'],
   },
   MatchBadge: {
     props: { resolution: 'page', page: 2 },
@@ -378,11 +425,6 @@ const STATIC = {
   Disclosure: {
     props: { label: 'More options', defaultOpen: true, children: 'Inside' },
     text: ['More options', 'Inside'],
-  },
-  TabLinks: {
-    props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
-    text: ['Link'],
-    label: ['Pages'],
   },
   ChoiceGroup: {
     props: {
@@ -678,7 +720,7 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
-    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>(?:<span[^>]*>)*People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
   )
   assert.equal(html.match(/aria-current="page"/g).length, 2)
   assert.deepEqual(currentLinks(html), ['People', 'Invites'])
@@ -700,7 +742,12 @@ test("link-mode Tabs renders SectionShell's links bar, the current link marked, 
   assert.deepEqual(currentLinks(tabs), ['Invites'])
   assert.equal(
     /<nav aria-label="People".*?<\/nav>/s.exec(shell())[0],
-    tabs.replace('"mc-tab-links"', '"mc-tab-links mc-section-links"'),
+    tabs
+      .replace(
+        '"mc-tab-links"',
+        '"mc-tab-links mc-tab-links-secondary mc-section-links"',
+      )
+      .replace(/react-aria-[^"]+/, /react-aria-[^"]+/.exec(shell())[0]),
   )
 })
 
@@ -728,7 +775,7 @@ test('panel-mode Tabs renders a named tablist and one tabpanel labelled by its t
 
 test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
   const bare = renderToString(h(ui.PageHeader, { title: 'Task 4' }))
-  assert.match(bare, /<h1>Task 4<\/h1>/)
+  assert.match(bare, /<h1 class="mc-type-display">Task 4<\/h1>/)
   assert.doesNotMatch(bare, /<nav|<p|mc-page-header-actions|<script/)
 
   const html = renderToString(
@@ -753,7 +800,7 @@ test('PageHeader renders one heading, its ancestors as links and only the slots 
     ],
   )
   assert.equal(html.match(/<h[1-6]/g).length, 1)
-  assert.match(html, /<h2>Task 4<\/h2>/)
+  assert.match(html, /<h2 class="mc-type-display">Task 4<\/h2>/)
   assert.equal(text(html).split('Task 4').length, 2)
   assert.doesNotMatch(
     renderToString(h(ui.PageHeader, { title: 'T', breadcrumb: [] })),
@@ -993,7 +1040,7 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
 test('an organization seal is a foil seal with a check cut through it, named in a ProtectionMark and a Button', () => {
   const seal = renderToString(h(ui.SealIcon))
   assert.match(seal, /fill-rule="evenodd"/)
-  const glyph = (html) => html.split('M12 1.4L14.25 3.6').length - 1
+  const glyph = (html) => html.split('mc-seal-glyph').length - 1
   const mark = renderToString(
     h(ui.ProtectionMark, { protections: ['org-seal'] }),
   )
@@ -1001,6 +1048,12 @@ test('an organization seal is a foil seal with a check cut through it, named in 
   assert.match(
     mark,
     /aria-label="Protected: sealed by the organization when the run finished"/,
+  )
+  assert.match(
+    renderToString(
+      h(ui.ProtectionMark, { protections: ['org-seal'], upload: true }),
+    ),
+    /aria-label="Protected: sealed by the organization when uploaded"/,
   )
   assert.match(
     renderToString(
@@ -1363,7 +1416,7 @@ const flagsIn = (html) =>
     ),
   ].map(([, tone, words]) => `${tone}: ${words.replaceAll('&#x27;', "'")}`)
 
-test('an Attribution lists its steps in time order, each with its verb, value, actor and time', () => {
+test('an Attribution lists its steps in time order, each with its verb, value, actor, time and flag', () => {
   const html = renderToString(
     h(ui.Attribution, {
       steps: [
@@ -1413,7 +1466,11 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
         true,
         'Extracted by extractor v3 (tool): 42%, 1 Dec 2026, 08:00 UTC',
       ],
-      ['person', true, 'Changed by A. Example, 2 Dec 2026, 14:05 UTC'],
+      [
+        'person',
+        true,
+        'Changed by A. Example, 2 Dec 2026, 14:05 UTC A person changed a tool&#x27;s value',
+      ],
       ['person', true, 'Checked by B. Sample: 46%, 3 Dec 2026, 09:30 UTC'],
     ],
   )
@@ -1446,6 +1503,12 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
   assert.match(tied(['Second', 'First']), /Second.*First/)
 })
 
+/** Each step's flags in an Attribution's markup, joined by spaces. */
+const flagsBy = (html) =>
+  [...html.matchAll(/<li class="mc-actor-said"[^>]*>(.*?)<\/li>/g)].map(
+    ([, step]) => flagsIn(step).join(' '),
+  )
+
 const FLAGS = {
   changed: "neutral: A person changed a tool's value",
   replaced: "caution: A tool replaced a person's value",
@@ -1453,14 +1516,15 @@ const FLAGS = {
 }
 
 // Each row: its steps, oldest first, each `T` (the tool) or `P` (the person),
-// a kind and an optional value; then `=>` and the flags it raises.
+// a kind and an optional value; then `=>` and the flags it raises, in the
+// order of the steps they sit on.
 const rows = [
   'T made 42%',
   'T made 42%, P changed 46% => changed',
   'T made, P made',
   'P made, P changed',
   'T made, P changed, P changed => changed',
-  'T made, P checked, P changed => changed stale',
+  'T made, P checked, P changed => stale changed',
   'P made 1, T changed 2 => replaced',
   'P made, T made => replaced',
   'T changed, P changed, T changed => changed replaced',
@@ -1471,7 +1535,7 @@ const rows = [
   'T made 42%, P checked 42%, T made => stale',
   'T made, P checked, P checked',
   'P checked, T made, T checked',
-  'T made 1, P checked 1, P changed 2, P changed 1 => changed stale',
+  'T made 1, P checked 1, P changed 2, P changed 1 => stale changed',
 ]
 
 for (const row of rows)
@@ -1511,11 +1575,38 @@ test('an Attribution says its flags in the labels it is given', () => {
         }),
       ),
     ),
-    ['neutral: Person', 'caution: Tool', 'caution: Stale'],
+    ['caution: Stale', 'neutral: Person', 'caution: Tool'],
   )
 })
 
-test('a Timeline lists its events in time order, each with its actor, act, detail and time', () => {
+test('an Attribution sets each flag on the step it concerns, and the current value apart', () => {
+  const html = renderToString(
+    h(ui.Attribution, {
+      steps: [
+        { kind: 'made', actor: person, at: '2026-12-01', value: '40%' },
+        { kind: 'checked', actor: person, at: '2026-12-02', value: '40%' },
+        { kind: 'changed', actor: tool, at: '2026-12-03', value: '42%' },
+        { kind: 'changed', actor: person, at: '2026-12-04', value: '46%' },
+      ],
+    }),
+  )
+  assert.deepEqual(flagsBy(html), [
+    '',
+    FLAGS.stale,
+    FLAGS.replaced,
+    FLAGS.changed,
+  ])
+  assert.deepEqual(
+    [
+      ...html.matchAll(
+        /<span class="mc-attribution-value"( data-current="")?>([^<]+)</g,
+      ),
+    ].map(([, current, value]) => `${value}${current ? ' current' : ''}`),
+    ['40%', '40%', '42%', '46% current'],
+  )
+})
+
+test('a Timeline lists its events in time order under a label per day, each with its actor, act, detail and time', () => {
   const event = (id, at, extra = {}) => ({
     id,
     at,
@@ -1535,25 +1626,38 @@ test('a Timeline lists its events in time order, each with its actor, act, detai
   )
   assert.match(
     html,
-    /^<ol role="list" aria-label="History" class="mc-timeline extra">/,
+    /^<div class="mc-timeline extra"><ol role="list" aria-label="History" class="mc-history">/,
   )
-  const items = [
+  const days = [
     ...html.matchAll(
-      /<li class="mc-actor-said" data-kind="(\w+)">(.*?)<\/li>/g,
+      /<li class="mc-history-day"><p id="([^"]+)" class="mc-history-date">([^<]+)<\/p><ol role="list" aria-labelledby="([^"]+)" class="mc-history-rows">(.*?)<\/ol><\/li>/g,
     ),
-  ].map(([, kind, item]) => [
-    kind,
-    text(
-      item.replace(/<span (?:class="mc-actor-mark"|role="img").*?<\/span>/, ''),
-    ),
-  ])
-  assert.deepEqual(items, [
-    ['person', 'A. Example did a, 1 Dec 2026, 08:00 UTC'],
-    ['tool', 'extractor v3 (tool) did b, 2 Dec 2026, 08:00 UTCSix values'],
-    ['person', 'A. Example commented, 3 Dec 2026, 08:00 UTC'],
+  ].map(([, id, day, labelledBy, rows]) => {
+    assert.equal(labelledBy, id)
+    return [
+      day,
+      [
+        ...rows.matchAll(
+          /<li class="mc-history-row mc-actor-said" data-kind="(\w+)">(.*?)<\/li>/g,
+        ),
+      ].map(([, kind, row]) => [
+        kind,
+        text(
+          row.replace(
+            /<span (?:class="mc-actor-mark"|role="img").*?<\/span>/,
+            '',
+          ),
+        ),
+      ]),
+    ]
+  })
+  assert.deepEqual(days, [
+    ['1 Dec 2026', [['person', 'A. Example did a 08:00 UTC']]],
+    ['2 Dec 2026', [['tool', 'extractor v3 (tool) did b 08:00 UTCSix values']]],
+    ['3 Dec 2026', [['person', 'A. Example commented 08:00 UTC']]],
   ])
   assert.match(html, /<a href="#thread">commented<\/a>/)
-  assert.doesNotMatch(html, /<button|<input|<script/)
+  assert.doesNotMatch(html, /<button|<input|<script|<details/)
   const reads = (order, given) =>
     text(renderToString(h(ui.Timeline, { events: given, label: 'H', order })))
   assert.match(reads('newest', events), /commented.*did b.*did a/)
@@ -1561,6 +1665,122 @@ test('a Timeline lists its events in time order, each with its actor, act, detai
   assert.match(reads('oldest', tied), /did x.*did y/)
   assert.match(reads('newest', tied), /did x.*did y/)
   assert.match(reads('oldest', tied.toReversed()), /did y.*did x/)
+})
+
+test('a Timeline names a day from now: Today, Yesterday, a weekday within the week, else its date; today’s times in words', () => {
+  const at = (day, hour = 8) =>
+    new Date(Date.UTC(2026, 11, day, hour)).toISOString()
+  const events = [24, 22, 18, 16, 15].map((day) => ({
+    id: `${day}`,
+    at: at(day),
+    actor: person,
+    act: `did ${day}`,
+  }))
+  const html = renderToString(
+    h(ui.Timeline, {
+      events,
+      label: 'H',
+      now: new Date(at(24, 15)),
+      order: 'newest',
+    }),
+  )
+  assert.deepEqual(
+    [...html.matchAll(/class="mc-history-date">([^<]+)</g)].map(([, d]) => d),
+    ['Today', 'Tuesday', 'Friday', '16 Dec 2026', '15 Dec 2026'],
+  )
+  assert.match(text(html), /did 24 7 hours ago/)
+  assert.match(text(html), /did 22 08:00 UTC/)
+  const yesterday = renderToString(
+    h(ui.Timeline, {
+      events: [{ id: 'y', at: at(23), actor: person, act: 'did' }],
+      label: 'H',
+      now: new Date(at(24, 15)),
+    }),
+  )
+  assert.match(yesterday, /class="mc-history-date">Yesterday</)
+  const tokyo = renderToString(
+    h(ui.Timeline, {
+      events: [{ id: 't', at: at(1, 20), actor: person, act: 'did' }],
+      label: 'H',
+      timeZone: 'Asia/Tokyo',
+    }),
+  )
+  assert.match(tokyo, /class="mc-history-date">2 Dec 2026</)
+  assert.match(text(tokyo), /did 05:00 GMT\+9/)
+})
+
+test('a Timeline gives one actor’s events within 10 minutes one mark and a dot, the name still said', () => {
+  const html = renderToString(
+    h(ui.Timeline, {
+      label: 'H',
+      events: [
+        { id: 'a', at: '2026-12-01T08:00:00Z', actor: person, act: 'did a' },
+        { id: 'b', at: '2026-12-01T08:09:00Z', actor: person, act: 'did b' },
+        { id: 'c', at: '2026-12-01T08:30:00Z', actor: person, act: 'did c' },
+        { id: 'd', at: '2026-12-01T08:31:00Z', actor: tool, act: 'did d' },
+      ],
+    }),
+  )
+  const rows = [...html.matchAll(/<li class="mc-history-row[^>]*>(.*?)<\/li>/g)]
+  assert.deepEqual(
+    rows.map(([row]) => [
+      / data-run=""/.test(row),
+      /mc-person-mark|mc-actor-mark/.test(row),
+    ]),
+    [
+      [false, true],
+      [true, false],
+      [false, true],
+      [false, true],
+    ],
+  )
+  assert.match(
+    rows[1][1],
+    /<span class="mc-visually-hidden"><span class="mc-actor-name">A\. Example<\/span> <\/span>did b/,
+  )
+})
+
+test('a Timeline with collapseAfter shows the most recent events, the rest behind a disclosure at its old end that opens with no JS', () => {
+  const events = ['a', 'b', 'c', 'd'].map((id, i) => ({
+    id,
+    at: new Date(Date.UTC(2026, 11, 1 + i, 8)).toISOString(),
+    actor: person,
+    act: `did ${id}`,
+  }))
+  const oldest = renderToString(
+    h(ui.Timeline, { events, label: 'H', collapseAfter: 2 }),
+  )
+  assert.match(
+    oldest,
+    /^<div class="mc-timeline"><details class="mc-timeline-earlier"><summary class="mc-button mc-button-text">Show 2 earlier events<\/summary><\/details><ol/,
+  )
+  assert.deepEqual(
+    [...oldest.matchAll(/did (\w)<!-- --> <time/g)].map(([, id]) => id),
+    ['a', 'b', 'c', 'd'],
+  )
+  assert.equal(
+    oldest.match(/data-earlier=""/g)?.length,
+    4,
+    'two days, two rows',
+  )
+  const newest = renderToString(
+    h(ui.Timeline, {
+      events,
+      label: 'H',
+      order: 'newest',
+      collapseAfter: 3,
+      showEarlierLabel: (n) => `${n} more`,
+    }),
+  )
+  assert.match(
+    newest,
+    /<\/ol><details class="mc-timeline-earlier"><summary[^>]*>1 more<\/summary><\/details><\/div>$/,
+  )
+  assert.match(newest, /data-earlier=""><p[^>]*>1 Dec 2026/)
+  assert.doesNotMatch(
+    renderToString(h(ui.Timeline, { events, label: 'H', collapseAfter: 4 })),
+    /<details|data-earlier/,
+  )
 })
 
 /** Each MatchBadge in the markup, as `tone: words`. */
@@ -1635,7 +1855,10 @@ test('an Excerpt is a figure: the anchor quote framed by its context, then a cap
       h('p', { id: 'after' }, 'Found by a tool'),
     ),
   )
-  assert.match(html, /^<figure class="mc-excerpt extra">/)
+  assert.match(
+    html,
+    /^<figure class="mc-excerpt extra" data-resolution="exact">/,
+  )
   assert.match(
     html,
     /<blockquote class="mc-excerpt-words"><span class="mc-excerpt-context">about three times the <\/span><q class="mc-excerpt-quote">odds of severe toxicity<\/q><span class="mc-excerpt-context"> in carriers<\/span><\/blockquote>/,
@@ -1760,6 +1983,41 @@ const evidence = {
   ],
 }
 
+test('Backlinks counts its rows in its label and follows each SourceRef with a grey Chip per relation', () => {
+  const html = renderToString(
+    h(ui.Backlinks, {
+      evidence: {
+        ...evidence,
+        links: [
+          ...evidence.links,
+          { subject: 'pages', place: 'gone', relation: 'qualifies' },
+        ],
+      },
+      place: 'gone',
+      except: 'gone',
+      label: 'Also cited by',
+    }),
+  ).replaceAll('<!-- -->', '')
+  const label = /<p id="([^"]+)" class="mc-backlinks-label">([^<]+)<\/p>/.exec(
+    html,
+  )
+  assert.equal(label[2], 'Also cited by (3)')
+  assert.match(
+    html,
+    new RegExp(
+      `<ul role="list" aria-labelledby="${label[1]}" class="mc-backlinks-list">`,
+    ),
+  )
+  assert.deepEqual(
+    [...html.matchAll(/<li>(.*?)<\/li>/g)].map(([, row]) =>
+      [...row.matchAll(/<span class="mc-chip mc-chip-grey">([^<]+)</g)].map(
+        ([, relation]) => relation,
+      ),
+    ),
+    [[], [], ['qualifies']],
+  )
+})
+
 test('a SourceRef is a button named by its words and described by its summary before any hover, or a plain text with no place', () => {
   const ref = (props) =>
     renderToString(
@@ -1835,14 +2093,21 @@ test('a CommentThread renders its subject as a heading and its comments in time 
     read,
     /<h3 class="mc-card-title mc-type-subheading">The dose<\/h3>/,
   )
-  assert.match(
-    said(read),
-    /Open.*A\. Example 1 Dec 2026, 10:40 UTCIs 46% right\?B\. Sample 2 Dec 2026, 09:05 UTCAgreed\./,
+  assert.match(read, /<details class="mc-card-box mc-card-fold" open="">/)
+  const head = text(/<summary[^>]*>(.*?)<\/summary>/.exec(read)[1])
+  assert.equal(
+    head,
+    'The dose2 comments · last by B. Sample, 2 Dec 2026, 09:05 UTCOpen',
   )
-  assert.doesNotMatch(read, /<form|<button|<textarea|<details|<script/)
+  assert.match(
+    said(/<\/summary>(.*)<\/details>/.exec(read)[1]),
+    /^1 Dec 2026A\. Example 10:40 UTCIs 46% right\?2 Dec 2026B\. Sample 09:05 UTCAgreed\.$/,
+  )
+  assert.doesNotMatch(read, /<form|<button|<textarea|<script/)
 
   const open = thread({ onReply: () => {}, me: person, onResolve: () => {} })
-  assert.match(open, /<form noValidate=""/)
+  const form = /<form id="([^"]+)" noValidate=""/.exec(open)?.[1]
+  assert.ok(form)
   const box = /<textarea[^>]* id="([^"]+)"/.exec(open)?.[1]
   assert.match(
     open,
@@ -1850,8 +2115,15 @@ test('a CommentThread renders its subject as a heading and its comments in time 
       `<label id="${box}-label" class="mc-label mc-type-label" for="${box}">Your reply</label>`,
     ),
   )
-  assert.match(text(open), /You reply as A\. Example/)
-  assert.match(text(open), /Reply.*Resolve$/)
+  assert.match(open, /<textarea rows="2"/)
+  const row =
+    /<div class="mc-card-actions">(.*?)<\/div><\/div><\/details>/.exec(open)[1]
+  assert.match(
+    row,
+    new RegExp(
+      `^<button type="button" class="mc-button mc-button-secondary">.*Resolve.*</button><div class="mc-status-line mc-status-line-idle">.*You reply as A\\. Example.*<button type="submit" class="mc-button mc-button-primary" form="${form}">Reply</button>$`,
+    ),
+  )
 
   const resolved = thread({
     resolved: { by: sample, at: '2026-12-02T14:05:00Z' },
@@ -1861,7 +2133,7 @@ test('a CommentThread renders its subject as a heading and its comments in time 
   const summary = text(/<summary[^>]*>(.*?)<\/summary>/.exec(resolved)[1])
   assert.equal(
     summary,
-    'The doseResolved by B. Sample, 2 Dec 2026, 14:05 UTCResolved',
+    'The dose2 comments · resolved by B. Sample, 2 Dec 2026, 14:05 UTCResolvedAgreed.',
   )
   assert.match(
     said(/<\/summary>(.*)<\/details>/.exec(resolved)[1]),
@@ -2482,9 +2754,10 @@ const compare = (props) =>
   ).replaceAll('<!-- -->', '')
 const groups = (html) =>
   Object.fromEntries(
-    [...html.matchAll(/<div role="group"[^>]*>(.*?<\/fieldset>)<\/div>/gs)].map(
-      ([, group]) => [/<h3[^>]*>(.*?)<\/h3>/.exec(group)[1], group],
-    ),
+    html
+      .split(/(?=<div role="radiogroup")/)
+      .slice(1)
+      .map((group) => [/<h3[^>]*>([^<]*)/.exec(group)[1], group]),
   )
 
 test('differingFields gives the ids a reader sees differ: a value at all, a text by more than spacing, a list by which keys it holds', () => {
@@ -2497,38 +2770,78 @@ test('differingFields gives the ids a reader sees differ: a value at all, a text
   assert.deepEqual(ui.differingFields(reviewed.slice(1, 2)), [])
 })
 
-test('a Compare renders each differing field as a group under its heading, a value whole, a little-changed text inline, with no script', () => {
+test('a Compare renders each differing field as a radio group under its heading, a value whole, a little-changed text inline, with no script', () => {
   const html = compare({ value: { verdict: 'b' } })
   const fields = groups(html)
   assert.deepEqual(Object.keys(fields), ['Verdict', 'Note', 'Aim', 'Tags'])
   for (const [label, group] of Object.entries(fields)) {
-    assert.match(group, new RegExp(`<legend[^>]*>.*Keep for ${label}<`))
+    const heading = /<h3 id="([^"]+)"/.exec(group)[1]
+    assert.match(
+      group,
+      new RegExp(`^<div role="radiogroup" aria-labelledby="${heading}"`),
+    )
+    const radios = [
+      ...group.matchAll(
+        /<input type="radio" aria-label="([^"]+)"[^>]* name="([^"]+)"/g,
+      ),
+    ]
+    assert.deepEqual(
+      radios.map(([, name]) => name),
+      ['A’s', 'B’s'],
+      label,
+    )
+    assert.equal(new Set(radios.map(([, , name]) => name)).size, 1, label)
     assert.match(
       group,
       label === 'Verdict' ? /checked="" value="b"/ : /^(?!.*checked)/s,
     )
-    assert.ok(
-      text(group).includes(label === 'Verdict' ? 'Resolved' : 'Differs'),
+    assert.match(
+      group,
+      new RegExp(
+        `<span class="mc-compare-said">${label === 'Verdict' ? 'Resolved' : 'Differs'}</span>`,
+      ),
     )
+    assert.doesNotMatch(group, /mc-status-chip/)
   }
+  assert.match(fields.Verdict, /data-kept="b"/)
+  assert.match(fields.Verdict, /mc-compare-resolved/)
+  assert.doesNotMatch(fields.Aim, /data-kept|mc-compare-resolved/)
   assert.equal(
-    text(fields.Verdict).replace(/^.*?Resolved/, ''),
-    'Reviewer ASupportsReviewer BQualifiesKeep for VerdictA’sB’s',
+    fields.Verdict.match(
+      /<label class="mc-compare-version"( data-compare-kept="")?>/g,
+    ).join(' '),
+    '<label class="mc-compare-version"> <label class="mc-compare-version" data-compare-kept="">',
+  )
+  assert.equal(
+    text(fields.Verdict),
+    'VerdictResolvedReviewer ASupportsReviewer BQualifies',
   )
   assert.doesNotMatch(fields.Verdict, /<(del|ins)\b/)
   assert.match(
     fields.Note,
-    /<p class="mc-compare-inline"><span>[^<]*<ins class="mc-diff-added"><span class="mc-diff-said">only in B: <\/span>Late\.?<\/ins>/,
+    /<div class="mc-compare-inline"><p><span>[^<]*<ins class="mc-diff-added"><span class="mc-diff-said">only in B: <\/span>Late\.?<\/ins>/,
   )
+  assert.match(fields.Note, /<label class="mc-pill"><input type="radio"/)
   assert.doesNotMatch(fields.Note, /mc-compare-version/)
   assert.equal(fields.Aim.match(/class="mc-compare-version"/g).length, 2)
   assert.match(fields.Aim, /only in Reviewer A: <\/span>Count homes/)
   assert.match(html, /^<div class="mc-compare"><p class="mc-compare-legend">/)
-  assert.doesNotMatch(html, /<button|<script/)
+  assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
     /<details class="mc-card-box mc-card-fold"><summary[^>]*><h3[^>]*>3 fields match<\/h3><span class="mc-card-folded">Level, Spacing, Order<\/span>/,
   )
+  assert.match(html, /<dl class="mc-dl mc-dl-rows">/)
+  const progress =
+    /<div class="mc-compare-progress">(.*?)<div class="mc-compare-fields">/.exec(
+      html,
+    )[1]
+  assert.match(
+    progress,
+    /role="meter" aria-label="Differences resolved" aria-valuenow="1" aria-valuemin="0" aria-valuemax="4" aria-valuetext="1 of 4"/,
+  )
+  assert.match(progress, /mc-meter-progress/)
+  assert.match(said(progress), /1 of 4 differences resolvedNext unresolved$/)
   assert.match(
     html,
     /<span role="status"><span class="mc-swap[^"]*"><span>1 of 4 differences resolved</,
@@ -2537,16 +2850,25 @@ test('a Compare renders each differing field as a group under its heading, a val
 
 test('a Compare offers keepAll only for two or more differences, and says when every difference is resolved or none is', () => {
   const keepAll = ['Keep all A', 'Keep all B']
-  assert.equal(compare({ keepAll }).match(/<button/g).length, 2)
-  assert.doesNotMatch(
-    compare({ keepAll, fields: reviewed.slice(0, 2) }),
-    /<button/,
+  const buttons = (html) =>
+    [...html.matchAll(/<button[^>]*>([^<]*)</g)].map(([, b]) => b)
+  assert.deepEqual(buttons(compare({ keepAll })), [
+    'Next unresolved',
+    ...keepAll,
+  ])
+  assert.deepEqual(
+    buttons(compare({ keepAll, fields: reviewed.slice(0, 2) })),
+    ['Next unresolved'],
   )
   const all = { verdict: 'a', note: 'b', aim: 'a', tags: 'b' }
+  const done = compare({ value: all })
   assert.match(
-    compare({ value: all }),
+    done,
     /mc-status-line-done">.*<span role="status">.*<span>All 4 differences resolved</s,
   )
+  assert.match(done, /mc-meter-positive/)
+  assert.deepEqual(buttons(done), [])
+  assert.doesNotMatch(done, /data-reached/, 'already done at first is still')
   assert.match(compare(), /mc-compare-head/)
   assert.doesNotMatch(
     compare({ fields: reviewed.slice(1, 3) }),
@@ -2554,7 +2876,10 @@ test('a Compare offers keepAll only for two or more differences, and says when e
     'no column head when every difference is inline',
   )
   const none = compare({ fields: reviewed.slice(1, 2) })
-  assert.doesNotMatch(none, /role="group"|mc-compare-legend/)
+  assert.doesNotMatch(
+    none,
+    /role="radiogroup"|mc-compare-legend|mc-compare-progress/,
+  )
   assert.match(
     none,
     /<h3[^>]*>1 field matches<\/h3><span class="mc-card-folded">Level</,
@@ -2862,7 +3187,7 @@ const chart = (props) =>
     }),
   )
 
-test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the margin and its table in a closed details, with no script', () => {
+test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the margin, its hint hidden and its table in a closed details, with no script', () => {
   const html = chart()
   const [frame, plot] = [...html.matchAll(/<svg [^>]*>/g)].map((m) => m[0])
   for (const attribute of [
@@ -2888,9 +3213,14 @@ test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the
     assert.ok(plot.includes(attribute), attribute)
   assert.match(
     html,
-    /<details class="mc-chart-table"><summary>Show the data as a table<\/summary><table>/,
+    /<details class="mc-chart-table"><summary class="mc-button mc-button-text"><svg[^>]*class="mc-icon mc-chart-table-chevron">.*?<\/svg>Show the data as a table<\/summary><table>/,
   )
-  assert.doesNotMatch(html, /<script/)
+  assert.match(
+    html,
+    /<p class="mc-chart-hint" aria-hidden="true">Arrow keys move between marks<\/p>/,
+  )
+  assert.doesNotMatch(html, /<script|mc-chart-callout|mc-chart-readout/)
+  assert.match(html, /<figure class="mc-chart-frame" data-arrival="shown"/)
   assert.match(chart({ initialWidth: 320 }), /viewBox="0 0 320 200"/)
 })
 
@@ -2984,7 +3314,10 @@ test('a SplitView renders two named regions at its default share, the divider be
     'tabindex="0"',
   ])
     assert.ok(separator.includes(attribute), attribute)
-  assert.match(html, /<section aria-label="The paper"[^>]*>Paper<\/section>/)
+  assert.match(
+    html,
+    /<section [^>]*aria-label="The paper"[^>]*>Paper<\/section>/,
+  )
   assert.doesNotMatch(html, /<script/)
 })
 
@@ -2996,7 +3329,7 @@ test('a StickyBar renders its children in a top or bottom bar on the server, wit
     assert.match(
       html,
       new RegExp(
-        `^<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>$`,
+        `^(<span class="mc-sticky-bar-sentinel" aria-hidden="true"></span>)?<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>(<span class="mc-sticky-bar-sentinel" aria-hidden="true"></span>)?$`,
       ),
     )
   }
@@ -3033,7 +3366,8 @@ test('DisplayChoices renders the theme and motion in flow, with no float', () =>
   const html = renderToString(h(ui.DisplayChoices))
   assert.match(html, /^<div class="mc-display-choices">/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
-  assert.match(html, /Stop animations/)
+  assert.match(html, /<input[^>]*checked=""[^>]*value="full"/)
+  assert.match(html, />Reduced</)
   assert.ok(!html.includes('mc-float'))
 })
 
@@ -3056,6 +3390,9 @@ test('the head script puts the stored display choices on the root and never thro
   assert.deepEqual(run(stored({}), true), ['still'])
   assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), ['full'])
   assert.deepEqual(run(stored({ 'mc-theme': 'nonsense' })), [])
+  assert.deepEqual(run(stored({ 'mc-rail': 'collapsed' })), [
+    'mc-rail-collapsed',
+  ])
   assert.deepEqual(
     run(
       {
@@ -4221,6 +4558,9 @@ test('every list styles.css unmarks says it is a list', () => {
           comments: [{ id: 'a', author: person, at: '2026-12-01', body: 'B' }],
         }),
       ),
+      renderToString(
+        h(ui.Backlinks, { evidence, place: 'gone', label: 'Cited by' }),
+      ),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(
         h(ui.Dialog, {
@@ -4336,7 +4676,6 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
         items: [{ label: 'One', done: true }],
         onToggle() {},
       }),
-      h(ui.DisplayChoices),
     ),
   )
   const inputs = html.match(/<input [^>]*>/g)
