@@ -2796,6 +2796,30 @@
     line-height: 0;
   }
 
+  /* Markdown: an agent's text in compact Prose; the table is ruled like .mc-table. */
+  .mc-markdown table {
+    font-size: 1em;
+  }
+  .mc-markdown :where(th, td) {
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-block-end: 1px solid var(--mc-hairline);
+  }
+  .mc-markdown th {
+    background: none;
+    color: var(--mc-ink-secondary);
+    font-weight: 600;
+  }
+  .mc-markdown [data-align='right'] {
+    text-align: end;
+  }
+  .mc-markdown [data-align='center'] {
+    text-align: center;
+  }
+  .mc-markdown :where(p, ul, ol, pre) {
+    max-inline-size: none;
+  }
+
   /* StatusChip: a state in words with its tone's glyph, in the tone's roles. */
   .mc-status-chip {
     display: inline-flex;

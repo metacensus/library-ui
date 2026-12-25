@@ -192,6 +192,7 @@ const STATIC = {
     text: ['Wave 3', 'Detail'],
   },
   Chip: { props: { children: 'Draft' }, text: ['Draft'] },
+  Markdown: { props: { children: 'A **body**' }, text: ['A ', 'body'] },
   Prose: { props: { children: 'A body' }, text: ['A body'] },
   StatusChip: {
     props: { tone: 'caution', children: 'Look again' },

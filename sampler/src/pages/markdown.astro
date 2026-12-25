@@ -1,0 +1,45 @@
+---
+import { MarkdownText } from '../components/MarkdownText'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Markdown']
+export const rule =
+  "Markdown draws an agent's text, its paragraphs, lists, tables, code and links, in compact Prose, with raw HTML shown as text; a page's own long-form copy is a Prose."
+
+const message = `Here is the **comparison**, with a *note* and \`code\`:
+
+- Apple, in two arms
+  - Arm A
+  - Arm B
+- Banana
+
+1. First
+2. Second
+
+| Group | Count | Share |
+| :-- | --: | :-: |
+| Group 1 | 4 | 40% |
+| Group 2 | 6 | 60% |
+
+\`\`\`
+let fruit = halve(base)
+\`\`\`
+
+Read more at [the source](https://example.com/source).`
+
+const unsafe = `<script>alert(1)</script> and <b>bold</b>, and [a bad link](javascript:alert(1)).`
+---
+
+<CataloguePage shows={shows} rule={rule} props="as: 'div' | 'article' | 'section', children: string">
+  <Fragment slot="variants">
+    <Example id="message" title="An agent's message">
+      <MarkdownText source={message} />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="unsafe" title="Raw HTML and an unsafe link">
+      <MarkdownText source={unsafe} />
+    </Example>
+  </Fragment>
+</CataloguePage>
