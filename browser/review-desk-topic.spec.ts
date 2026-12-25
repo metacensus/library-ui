@@ -484,7 +484,7 @@ test.describe('Evidence', () => {
     await expectAccessible(page)
     await page.keyboard.press('Enter')
     await expect(screen(page, 'paper')).toBeVisible()
-    expect(await page.evaluate(() => window.kept)).toBe(true)
+    await expect.poll(() => page.evaluate(() => window.kept)).toBe(true)
   })
 
   test('says so where no paper has values to compare, and opens the first paper left unplotted', async ({

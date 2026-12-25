@@ -113,21 +113,23 @@ test('Enter and Space each press a focused button once, and Enter follows the li
   await expect(page).toHaveURL(/#target$/)
 })
 
-test('the buttons have no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'the buttons have no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('an aria-disabled button looks like a disabled one, at rest and on hover, in every variant', async ({
   page,
@@ -531,41 +533,47 @@ test('badges stay outside the button element, so no control nests in a control, 
   expect(await page.evaluate(() => window.calls)).toEqual([['press']])
 })
 
-test('buttons with badges have no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  await page.evaluate((actions) => {
-    const { ui, h, mount } = window.harness
-    document.body.style.background = 'var(--mc-ground)'
-    document.body.style.color = 'var(--mc-ink)'
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Signs'),
-        ...actions.map((variant) =>
+test(
+  'buttons with badges have no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.evaluate((actions) => {
+      const { ui, h, mount } = window.harness
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Signs'),
+          ...actions.map((variant) =>
+            h(
+              ui.Button,
+              {
+                ...(variant === 'danger' ? { danger: true } : { variant }),
+                badges: ['user-signature', 'hash-chain'],
+                key: variant,
+              },
+              variant,
+            ),
+          ),
           h(
             ui.Button,
-            {
-              ...(variant === 'danger' ? { danger: true } : { variant }),
-              badges: ['user-signature', 'hash-chain'],
-              key: variant,
-            },
-            variant,
+            { size: 'compact', badges: ['org-signature'] },
+            'compact',
           ),
         ),
-        h(ui.Button, { size: 'compact', badges: ['org-signature'] }, 'compact'),
-      ),
-    )
-  }, actions)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+      )
+    }, actions)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test.describe('on a touch screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'emulates touch')

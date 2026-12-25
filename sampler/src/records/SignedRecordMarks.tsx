@@ -55,9 +55,8 @@ const verify: VerifyRecord = (record) => {
   if (keyId === 'slow-key') return new Promise(() => {})
   return Promise.resolve([
     ...(record.userSignature ? (['user-signature'] as const) : []),
-    ...(record.institutionalSignature || record.seal?.institutionalSignature
-      ? (['org-signature'] as const)
-      : []),
+    ...(record.institutionalSignature ? (['org-signature'] as const) : []),
+    ...(record.seal?.institutionalSignature ? (['org-seal'] as const) : []),
   ])
 }
 

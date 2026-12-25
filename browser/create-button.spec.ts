@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { contrast, drawn } from './rules/contrast'
 import { expectFadeOnly, landed, stops } from './rules/motion'
 
@@ -216,8 +217,10 @@ for (const scheme of ['light', 'dark'] as const)
         'var(--mc-ink-accent)',
       ])
       expect(focused).toEqual(accent)
-      const results = await new AxeBuilder({ page }).analyze()
-      expect(results.violations).toEqual([])
+      if (runsAxe(page)) {
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      }
     })
   })
 

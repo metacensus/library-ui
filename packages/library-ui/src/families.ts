@@ -109,6 +109,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   PlusIcon: 'glyphs',
   ProgressIcon: 'glyphs',
   QuoteIcon: 'glyphs',
+  SealIcon: 'glyphs',
   SlidersIcon: 'glyphs',
   ToolIcon: 'glyphs',
   MetaCensusArrow: 'glyphs',

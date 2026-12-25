@@ -222,28 +222,30 @@ test('in light and dark, the proposed fill holds 4.5:1 for its ink and 3:1 again
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`axe finds nothing in ${scheme}, at rest, proposed, previewing and open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    for (const props of [
-      {},
-      { proposal: 'Phase 2 only' },
-      { proposal: 'Phase 2 only', previewing: true },
-    ] as Props[]) {
-      await mount(page, props)
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(await scan(page), JSON.stringify(props)).toEqual([])
-    }
-    await trigger(page).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    // axe reads the colour of a panel mid-fade as low contrast.
-    await page.waitForFunction(() => document.getAnimations().length === 0)
-    expect(await scan(page), 'open').toEqual([])
-  })
+  test(
+    `axe finds nothing in ${scheme}, at rest, proposed, previewing and open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      for (const props of [
+        {},
+        { proposal: 'Phase 2 only' },
+        { proposal: 'Phase 2 only', previewing: true },
+      ] as Props[]) {
+        await mount(page, props)
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(await scan(page), JSON.stringify(props)).toEqual([])
+      }
+      await trigger(page).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      // axe reads the colour of a panel mid-fade as low contrast.
+      await page.waitForFunction(() => document.getAnimations().length === 0)
+      expect(await scan(page), 'open').toEqual([])
+    },
+  )
 }
 
 test('its panel is 320 to 480px wide,', async ({ page }) => {

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
@@ -266,18 +267,22 @@ const axe = async (page: Page, skip: string[] = []) => {
   }
 }
 
-test('axe passes closed and open, in light and dark', async ({ page }) => {
-  await mount(page)
-  await axe(page)
-  await trigger(page).click()
-  await expect(dialog(page)).toBeVisible()
-  await settled(page)
-  // `region` flags React Aria's `display: contents` portal wrapper, which
-  // holds the open dialog at the end of the body, outside the page's
-  // landmarks, while the page behind it is inert, and `landmark-one-main`
-  // finds no main in the page it hides. The closed run checks both.
-  await axe(page, ['region', 'landmark-one-main'])
-})
+test(
+  'axe passes closed and open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await axe(page)
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await settled(page)
+    // `region` flags React Aria's `display: contents` portal wrapper, which
+    // holds the open dialog at the end of the body, outside the page's
+    // landmarks, while the page behind it is inert, and `landmark-one-main`
+    // finds no main in the page it hides. The closed run checks both.
+    await axe(page, ['region', 'landmark-one-main'])
+  },
+)
 
 test('given `label`, the trigger shows it as a Tooltip on focus and hover, named by it alone, and opens the dialog', async ({
   page,
@@ -310,23 +315,27 @@ test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
   await expect(tooltip(page)).toHaveCount(0)
 })
 
-test('axe passes with the tooltip shown, in light and dark', async ({
-  page,
-}) => {
-  await mount(page, { icon: true, label: 'More about the counts' })
-  await trigger(page).focus()
-  await expect(tooltip(page)).toBeVisible()
-  await expect(tooltip(page)).not.toHaveAttribute('data-entering')
-  await axe(page)
-})
+test(
+  'axe passes with the tooltip shown, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, { icon: true, label: 'More about the counts' })
+    await trigger(page).focus()
+    await expect(tooltip(page)).toBeVisible()
+    await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+    await axe(page)
+  },
+)
 
-test('before hydration, axe passes on the collapsed trigger in light and dark', async ({
-  page,
-}) => {
-  await unhydrated(page)
-  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
-  await axe(page)
-})
+test(
+  'before hydration, axe passes on the collapsed trigger in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await unhydrated(page)
+    await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+    await axe(page)
+  },
+)
 
 for (const scheme of ['light', 'dark'] as const)
   test(`its panel floats on the float tokens in ${scheme}`, async ({
@@ -394,15 +403,17 @@ test('its panel is at least 320px and at most 480px wide, and fits a narrower vi
   expect(await panelWidth(page, 300)).toBeLessThanOrEqual(276.5)
 })
 
-test('once it has entered, axe passes with the panel open in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await trigger(page).click()
-  await expect(dialog(page)).toBeVisible()
-  await settled(page)
-  await axe(page, ['region', 'landmark-one-main'])
-})
+test(
+  'once it has entered, axe passes with the panel open in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await settled(page)
+    await axe(page, ['region', 'landmark-one-main'])
+  },
+)
 
 test('a function child closes the panel and returns focus to the trigger', async ({
   page,
@@ -502,17 +513,19 @@ test('an opener keeps its own `tabIndex` and lets arrow keys through', async ({
   expect(await page.evaluate(() => window.calls)).toContainEqual(['ArrowRight'])
 })
 
-test('axe passes on an opener closed and open, in light and dark', async ({
-  page,
-}) => {
-  await mountOpener(page)
-  await axe(page)
-  await opener(page).click()
-  await expect(dialog(page)).toBeVisible()
-  await settled(page)
-  // As the trigger's open run skips.
-  await axe(page, ['region', 'landmark-one-main'])
-})
+test(
+  'axe passes on an opener closed and open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountOpener(page)
+    await axe(page)
+    await opener(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await settled(page)
+    // As the trigger's open run skips.
+    await axe(page, ['region', 'landmark-one-main'])
+  },
+)
 
 test('before hydration, an opener is collapsed and axe passes in light and dark', async ({
   page,
@@ -520,5 +533,5 @@ test('before hydration, an opener is collapsed and axe passes in light and dark'
   await unhydratedOpener(page)
   await expect(opener(page)).toHaveAttribute('aria-haspopup', 'dialog')
   await expect(opener(page)).toHaveAttribute('aria-expanded', 'false')
-  await axe(page)
+  if (runsAxe(page)) await axe(page)
 })

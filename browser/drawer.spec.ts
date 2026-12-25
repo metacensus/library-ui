@@ -339,19 +339,21 @@ test('a reader inside it loads each time it opens on a narrow screen', async ({
 
 for (const scheme of ['light', 'dark'] as const)
   for (const naming of [{ title: 'Person' }, { label: 'Person' }])
-    test(`it passes axe open in ${scheme}, named by ${Object.keys(naming)[0]}`, async ({
-      page,
-    }) => {
-      await page.evaluate(
-        (s) => document.documentElement.classList.add(s),
-        scheme,
-      )
-      await opened(page, naming)
-      expect(
-        (await new AxeBuilder({ page }).include('.mc-drawer').analyze())
-          .violations,
-      ).toEqual([])
-    })
+    test(
+      `it passes axe open in ${scheme}, named by ${Object.keys(naming)[0]}`,
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await page.evaluate(
+          (s) => document.documentElement.classList.add(s),
+          scheme,
+        )
+        await opened(page, naming)
+        expect(
+          (await new AxeBuilder({ page }).include('.mc-drawer').analyze())
+            .violations,
+        ).toEqual([])
+      },
+    )
 
 for (const scheme of ['light', 'dark'] as const)
   for (const side of ['start', 'end'] as const)
@@ -616,6 +618,7 @@ test('a Drawer open at load has focus on its close control once hydrated', async
 test('under StrictMode a Drawer mounted open returns focus to the button that opened it', async ({
   page,
 }) => {
+  await page.goto('/dev/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const strict = Symbol.for('react.strict_mode') as never

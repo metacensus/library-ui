@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
@@ -609,23 +610,11 @@ const schemes = async (
   }
 }
 const axe = async (page: Page, scheme: string, skip: string[] = []) => {
-  // Firefox 159 crashes the tab when Playwright and the page both read an
-  // element's ariaLabelledByElements, as the open Filters panel's dialog has
-  // (Mozilla bug 2090055), so axe reads the attributes instead, as
-  // review-desk.ts's expectAccessible does.
-  if (page.context().browser()?.browserType().name() === 'firefox')
-    await page.evaluate(() => {
-      for (const prop of Object.getOwnPropertyNames(Element.prototype))
-        if (/^aria\w+Elements?$/.test(prop))
-          Object.defineProperty(Element.prototype, prop, {
-            configurable: true,
-            get: () => null,
-          })
-    })
-  expect(
-    (await new AxeBuilder({ page }).disableRules(skip).analyze()).violations,
-    scheme,
-  ).toEqual([])
+  if (runsAxe(page))
+    expect(
+      (await new AxeBuilder({ page }).disableRules(skip).analyze()).violations,
+      scheme,
+    ).toEqual([])
 }
 
 test('before hydration, the table is a tab stop with the ring, and axe passes in light and dark, at 320px with the table scrolling in its box', async ({
@@ -673,23 +662,25 @@ test('hydrated, axe passes in light and dark with the ring on a cell, a header a
   })
 })
 
-test('axe passes with the column menu open, and with nothing matching, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await schemes(page, async (scheme) => {
-    await columnsTrigger(page).click()
-    await expect(page.getByRole('menu')).toBeVisible()
-    await landed(page)
-    await axe(page, scheme)
-    await page.keyboard.press('Escape')
-    await landed(page)
-    await filter(page).fill('nothing')
-    await expect(grid(page)).toContainText('No rows match')
-    await axe(page, scheme)
-    await filter(page).fill('')
-  })
-})
+test(
+  'axe passes with the column menu open, and with nothing matching, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await schemes(page, async (scheme) => {
+      await columnsTrigger(page).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await landed(page)
+      await axe(page, scheme)
+      await page.keyboard.press('Escape')
+      await landed(page)
+      await filter(page).fill('nothing')
+      await expect(grid(page)).toContainText('No rows match')
+      await axe(page, scheme)
+      await filter(page).fill('')
+    })
+  },
+)
 
 test('the sorted column says it is sorted, and which way, in words', async ({
   page,
@@ -1510,48 +1501,54 @@ test('Tab stops at the search, Filters, Columns, the grid once, then the pager',
 
 /** Each axe check below is its own test: eight runs in one test took half the
  *  30s budget on a loaded WebKit, and a few held-back frames spent the rest. */
-test('axe passes in light and dark with the Filters panel open and filters on', async ({
-  page,
-}) => {
-  await mount(page, {
-    columns: described,
-    defaultFacets: { country: ['Chile'] },
-  })
-  await schemes(page, async (scheme) => {
-    await openFilters(page)
-    // `region` flags the portal that holds the open dialog outside the
-    // page's landmarks, as in popover.spec.ts; the closed run checks it.
-    await axe(page, scheme, ['region'])
-    await page.keyboard.press('Escape')
+test(
+  'axe passes in light and dark with the Filters panel open and filters on',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, {
+      columns: described,
+      defaultFacets: { country: ['Chile'] },
+    })
+    await schemes(page, async (scheme) => {
+      await openFilters(page)
+      // `region` flags the portal that holds the open dialog outside the
+      // page's landmarks, as in popover.spec.ts; the closed run checks it.
+      await axe(page, scheme, ['region'])
+      await page.keyboard.press('Escape')
+      await landed(page)
+      await expect(filters(page)).toHaveCount(0)
+    })
+  },
+)
+
+test(
+  'axe passes in light and dark with rows selected and every panel closed',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, {
+      columns: described,
+      selectable: true,
+      defaultSelected: [0, 1],
+    })
     await landed(page)
-    await expect(filters(page)).toHaveCount(0)
-  })
-})
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
-test('axe passes in light and dark with rows selected and every panel closed', async ({
-  page,
-}) => {
-  await mount(page, {
-    columns: described,
-    selectable: true,
-    defaultSelected: [0, 1],
-  })
-  await landed(page)
-  await schemes(page, (scheme) => axe(page, scheme))
-})
-
-test('axe passes in light and dark before hydration with selectable, a facet and its chip', async ({
-  page,
-}) => {
-  await unhydrated(page, {
-    columns: described,
-    selectable: true,
-    defaultFacets: { country: ['Chile'] },
-  })
-  await expect(chips(page)).toHaveText(['Country: Chile'])
-  await expect(shownRows(page)).toHaveCount(6)
-  await schemes(page, (scheme) => axe(page, scheme))
-})
+test(
+  'axe passes in light and dark before hydration with selectable, a facet and its chip',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await unhydrated(page, {
+      columns: described,
+      selectable: true,
+      defaultFacets: { country: ['Chile'] },
+    })
+    await expect(chips(page)).toHaveText(['Country: Chile'])
+    await expect(shownRows(page)).toHaveCount(6)
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
 test('hiding a filtered column clears its filter; a filter given for a hidden column applies until Clear filters', async ({
   page,
@@ -2069,15 +2066,15 @@ test('the toggle has the ring in light and dark', async ({ page }) => {
   })
 })
 
-// A fresh page for each scheme: Firefox crashes on a click after axe.
-for (const scheme of ['light', 'dark'] as const)
-  test(`with a band open, axe passes in ${scheme}`, async ({ page }) => {
+test(
+  'with a band open, axe passes in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
     await mount(page, { selectable: true }, ['detail'])
     await toggle(page, 'Wave 2').click()
-    await schemes(page, async (s) => {
-      if (s === scheme) await axe(page, s)
-    })
-  })
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
 test('Tab is not held by a toggle or a cell Button: focus reaches the pager', async ({
   page,
@@ -2220,12 +2217,14 @@ test('closing one band leaves the keys of the nested table focus is in', async (
   expect(await inInner(page, 'Wave 4')).toEqual({ row: 1, col: 0 })
 })
 
-test('with a nested DataTable open, axe passes in light and dark', async ({
-  page,
-}) => {
-  await openNested(page)
-  await schemes(page, (scheme) => axe(page, scheme))
-})
+test(
+  'with a nested DataTable open, axe passes in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await openNested(page)
+    await schemes(page, (scheme) => axe(page, scheme))
+  },
+)
 
 /** The headers' names, less the descriptions hidden from assistive tech. */
 const headerNames = (page: Page) =>

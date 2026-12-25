@@ -26,8 +26,6 @@ type ContributorCardProps = {
   children?: ReactNode
 }
 
-/** Whether the card holds more than it shows: a bio clamped to its lines, or
- *  a card too short for its bio. */
 /** Whether the card or the clamp cuts content off. Only an element that clips
  *  counts, and by more than a px: a heading's glyphs reaching past a tight line
  *  box, as some fonts' do, spill without hiding anything. */

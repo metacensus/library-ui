@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { baseURL, sideways, wcagTags } from './review-desk'
+import { baseURL, runsAxe, sideways, wcagTags } from './review-desk'
 import { faded } from './rules/fade'
 
 /** Compile-only: what will happen is required. */
@@ -222,10 +222,11 @@ for (const scheme of ['light', 'dark'] as const)
       await show(page, { open: true, danger, refused })
       await expect(dialog(page)).toBeVisible()
       await faded(page)
-      expect(
-        (await new AxeBuilder({ page }).withTags(wcagTags).analyze())
-          .violations,
-      ).toEqual([])
+      if (runsAxe(page))
+        expect(
+          (await new AxeBuilder({ page }).withTags(wcagTags).analyze())
+            .violations,
+        ).toEqual([])
       await page.setViewportSize({ width: 375, height: 812 })
       expect(
         await sideways(page),

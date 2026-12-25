@@ -5,7 +5,7 @@ import { ICONS, type ButtonBadge } from '../input/ButtonBadges.js'
 
 /** One protection a saved record has, in the words `Button`'s `badges` use for
  *  what a press makes: a signature of the member's own, a signature by an
- *  organization, or a place in the hash chain. */
+ *  organization, the organization's seal, or a place in the hash chain. */
 export type Protection = ButtonBadge
 
 type ProtectionMarkProps = Omit<
@@ -32,12 +32,15 @@ const times = (n: number) => (n === 1 ? '' : n === 2 ? ' twice' : ` ${n} times`)
 function describe(protections: readonly Protection[], signer?: string) {
   const user = count(protections, 'user-signature')
   const org = count(protections, 'org-signature')
+  const seal = count(protections, 'org-seal')
   const chain = count(protections, 'hash-chain')
   return `Protected: ${[
     user === 1 && `signed by ${signer || 'its author'}`,
     user > 1 && `${user} user signatures`,
     org === 1 && 'signed by an organization',
     org > 1 && `${org} organization signatures`,
+    seal === 1 && 'sealed by the organization when the run finished',
+    seal > 1 && `${seal} organization seals`,
     chain > 0 && `recorded${times(chain)} in the hash chain`,
   ]
     .filter(Boolean)
@@ -46,11 +49,11 @@ function describe(protections: readonly Protection[], signer?: string) {
 
 /** A saved record's protection as one mark: a lock beside the round, stacked
  *  badges a signing `Button` shows, one for each user signature (a key), each
- *  organization's signature (two keys on a ring) and each place in the hash
- *  chain (a chain). The lock says the data is protected; the badges say how.
+ *  organization's signature (two keys on a ring), each organization seal (a
+ *  foil seal with a check) and each place in the hash chain (a chain). The lock says the data is protected; the badges say how.
  *  It only displays, and names each protection for assistive tech,
- *  "Protected: signed by its author, signed by an organization, recorded in
- *  the hash chain", from `protections` alone; `signer` names the one user
+ *  "Protected: signed by its author, signed by an organization, sealed by the
+ *  organization when the run finished, recorded in the hash chain", from `protections` alone; `signer` names the one user
  *  signature. Words such as a signer's name go beside it, not inside. Inside a
  *  link or button, put it after the words, so its text does not come first in
  *  the name. */

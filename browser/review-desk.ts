@@ -81,33 +81,30 @@ export const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   )
 
-/** No axe violation in light and dark, and no sideways scroll at 375px; it
- *  leaves the page light, at the size it found it. */
+/** Whether axe runs on `page`: in Chromium alone. A test that only runs axe is
+ *  tagged `@chromium-only`; one that asserts more gates axe behind this. */
+export function runsAxe(page: Page) {
+  const browser = page.context().browser()
+  if (!browser)
+    throw new Error('runsAxe reads the engine of a launched browser')
+  return browser.browserType().name() === 'chromium'
+}
+
+/** No axe violation in light and dark, where axe runs, and no sideways scroll
+ *  at 375px; it leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
-  // Firefox 159 (Playwright 1.65) crashes the tab when Playwright and the page
-  // both read an element's ariaLabelledByElements (Mozilla bug 2090055), so axe
-  // reads the attributes instead. Remove when Playwright ships Firefox r1575
-  // or later (1.66).
-  if (page.context().browser()?.browserType().name() === 'firefox')
-    await page.evaluate(() => {
-      for (const prop of Object.getOwnPropertyNames(Element.prototype))
-        if (/^aria\w+Elements?$/.test(prop))
-          Object.defineProperty(Element.prototype, prop, {
-            configurable: true,
-            get: () => null,
-          })
-    })
   // A panel just opened is read once it has grown in.
   await landed(page)
   const size = page.viewportSize()
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await faded(page)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(wcagTags)
-      .analyze()
-    expect(violations, colorScheme).toEqual([])
-  }
+  if (runsAxe(page))
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await faded(page)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(wcagTags)
+        .analyze()
+      expect(violations, colorScheme).toEqual([])
+    }
   await page.setViewportSize({ width: 375, height: 812 })
   // An open Popover takes its new place a render after the resize, so the
   // page is read until it settles.

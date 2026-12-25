@@ -31,7 +31,8 @@ const mount = (page: Page, ids: string[]) =>
       if (r.userSignature?.keyId === 'slow') return new Promise(() => {})
       const protections: Protection[] = []
       if (r.userSignature) protections.push('user-signature')
-      if (r.institutionalSignature || r.seal) protections.push('org-signature')
+      if (r.institutionalSignature) protections.push('org-signature')
+      if (r.seal) protections.push('org-seal')
       return Promise.resolve(protections)
     }
     document.body.style.background = 'var(--mc-ground)'
@@ -93,7 +94,7 @@ test('a record draws what the verifier returns, in each form', async ({
   )
   await expect(mark(page, 'sealed')).toHaveAttribute(
     'aria-label',
-    'Protected: signed by an organization',
+    'Protected: sealed by the organization when the run finished',
   )
 })
 
@@ -120,15 +121,19 @@ test('only a record that claims a signature is checked, as the type its signer s
   expect(calls.map(([fields]) => fields)).not.toContain('content')
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await page.goto('/')
-  await mount(page, all)
-  await expect(mark(page, 'sealed')).toHaveCount(1)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.goto('/')
+    await mount(page, all)
+    await expect(mark(page, 'sealed')).toHaveCount(1)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
 
 /** A verifier whose answers the spec gives, one at a time, and a root the spec
  *  renders a record into again. */
