@@ -37,6 +37,29 @@ test.describe('faded', () => {
     await faded(page)
   })
 
+  test('names an animation that is pending and not running', async ({
+    page,
+  }) => {
+    // With no timeline, a pause task never completes: the animation reads
+    // `paused` and pending for as long as the page lives, so only the pending
+    // branch of `faded` can see it.
+    const read = await page.evaluate(() => {
+      const a = new Animation(
+        new KeyframeEffect(
+          document.getElementById('shown'),
+          { opacity: [0, 1] },
+          { duration: 60_000 },
+        ),
+        null,
+      )
+      a.id = 'shown-fade'
+      a.pause()
+      return { playState: a.playState, pending: a.pending }
+    })
+    expect(read).toEqual({ playState: 'paused', pending: true })
+    await expect(faded(page)).rejects.toThrow('shown-fade on <p>, pending')
+  })
+
   test('fails within its bound, naming the animation left', async ({
     page,
   }) => {
