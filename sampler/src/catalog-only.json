@@ -64,6 +64,7 @@
   "KeyIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "LockIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "MinusIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
+  "PinIcon": "An app's pin toggle draws it in an IconButton; Review desk pins nothing.",
   "PlusIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ProgressIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "QuoteIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
