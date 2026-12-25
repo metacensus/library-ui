@@ -1,4 +1,9 @@
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { Button } from 'react-aria-components/Button'
 import {
   Header,
@@ -9,6 +14,7 @@ import {
   Popover,
   RootMenuTriggerStateContext,
 } from 'react-aria-components/Menu'
+import { Pressable } from 'react-aria-components/Pressable'
 import type { Button as McButton } from '../../input/Button.js'
 import { Tooltip } from '../../input/app/Tooltip.js'
 import { panel, type Align } from '../../input/app/panel.js'
@@ -27,6 +33,19 @@ export type TriggerProps = {
   variant?: ComponentProps<typeof McButton>['variant']
   align?: Align
   /** On the panel, to size it. */
+  className?: string
+}
+
+/** What opens a Popover in place of its trigger button: an element of the
+ *  app's. */
+export type OpenerProps = {
+  /** One focusable DOM element with an interactive role that takes a ref and
+   *  spreads its props, such as a `<button>`. Its press opens the panel, and
+   *  it keeps its own props, `tabIndex` among them. */
+  opener: ReactElement
+  /** The panel's name, and its focus mode's title. The opener keeps its own. */
+  label: string
+  align?: Align
   className?: string
 }
 
@@ -59,33 +78,40 @@ export const triggerButton = (
   return label ? <Tooltip label={label}>{button}</Tooltip> : button
 }
 
-/** What a `Popover` or `Menu` opens inside another: a button that opens its
- *  content in focus mode, titled by the trigger's `label` or words. The panel
- *  it sits in stays open beneath, and closing the focus mode returns to it.
- *  `children` may take the function that closes it. */
+/** The app's opener, pressed through React Aria's `Pressable`, shared with
+ *  Popover. `Pressable` types its child as a DOM element, and a component
+ *  that spreads its props and ref onto one is pressed the same. */
+export const opening = (
+  opener: ReactElement,
+  props: Omit<ComponentProps<typeof Pressable>, 'children'>,
+) => (
+  <Pressable aria-haspopup="dialog" {...props}>
+    {opener as ComponentProps<typeof Pressable>['children']}
+  </Pressable>
+)
+
+/** What a `Popover` or `Menu` opens inside another: its trigger, as a
+ *  button or the app's opener, opens its content in focus mode, titled by
+ *  the `label` or the trigger's words. The panel it sits in stays open
+ *  beneath, and closing the focus mode returns to it. `children` may take
+ *  the function that closes it. */
 export function FocusTrigger({
-  trigger: { trigger, label, variant = 'secondary' },
+  trigger: props,
   children,
 }: {
-  trigger: TriggerProps
+  trigger: (TriggerProps & { opener?: never }) | OpenerProps
   children: ReactNode | ((close: () => void) => ReactNode)
 }) {
   usePressableStyle()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
-  const button = (
-    <Button
-      className={cn('mc-button', `mc-button-${variant}`)}
-      aria-haspopup="dialog"
-      onPress={() => setOpen(true)}
-    >
-      {trigger}
-    </Button>
-  )
+  const [opens, title] = props.opener
+    ? [opening(props.opener, { onPress: () => setOpen(true) }), props.label]
+    : [focusButton(props, () => setOpen(true)), props.label ?? props.trigger]
   return (
     <>
-      {label ? <Tooltip label={label}>{button}</Tooltip> : button}
-      <Dialog open={open} onClose={close} title={label ?? trigger}>
+      {opens}
+      <Dialog open={open} onClose={close} title={title}>
         {/* An action closes the focus mode, not the panel's trigger. */}
         <RootMenuTriggerStateContext value={null}>
           {typeof children === 'function' ? children(close) : children}
@@ -93,6 +119,22 @@ export function FocusTrigger({
       </Dialog>
     </>
   )
+}
+
+const focusButton = (
+  { trigger, label, variant = 'secondary' }: TriggerProps,
+  onPress: () => void,
+) => {
+  const button = (
+    <Button
+      className={cn('mc-button', `mc-button-${variant}`)}
+      aria-haspopup="dialog"
+      onPress={onPress}
+    >
+      {trigger}
+    </Button>
+  )
+  return label ? <Tooltip label={label}>{button}</Tooltip> : button
 }
 
 const option = <K extends string>(item: Item<K>) => (
