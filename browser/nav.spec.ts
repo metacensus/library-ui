@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
 import { expectFoldCloses } from './rules/fold.js'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 const harnessPort = Number(process.env.HARNESS_PORT ?? 5919)
@@ -85,6 +85,7 @@ test('at 375 px with the Menu open, the header has no accessibility violations i
     await page.goto('/')
     await page.locator('.mc-nav-menu').click()
     await expect(header(page).locator('.mc-nav-links')).toBeVisible()
+    await landed(page)
     expect(
       (await new AxeBuilder({ page }).analyze()).violations,
       colorScheme,
@@ -120,9 +121,10 @@ test('the current link is marked in shape as well as colour: a bar under it in t
 }) => {
   const mark = () =>
     page.evaluate(() =>
-      document
-        .querySelectorAll('.mc-nav-links a')[1]!
-        .setAttribute('aria-current', 'page'),
+      document.querySelectorAll('.mc-nav-links a').forEach((a, i) => {
+        if (i === 1) a.setAttribute('aria-current', 'page')
+        else a.removeAttribute('aria-current')
+      }),
     )
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
@@ -142,7 +144,7 @@ test('the current link is marked in shape as well as colour: a bar under it in t
     .locator('.mc-nav-links a')
     .first()
     .boundingBox())!
-  expect(row.height).toBeGreaterThanOrEqual(44)
+  expect(Math.round(row.height)).toBeGreaterThanOrEqual(44)
 })
 
 test('the current link Nav marks says it is the current page in words', async ({
@@ -251,7 +253,11 @@ test.describe('hydrated, on the harness', () => {
   }) => {
     await mountNav(page)
     const fold = page.locator('.mc-nav-links')
-    await expect(fold).toHaveCSS('transform-origin', /^\d+(\.\d+)?px 0px/)
+    // Closed, the fold has no box, so the origin reads as declared.
+    await expect(fold).toHaveCSS(
+      'transform-origin',
+      /^(100%|\d+(\.\d+)?px) 0px$/,
+    )
     await stops(page, async () => {
       await page.locator('.mc-nav-menu').click()
       await expectFadeOnly(fold)

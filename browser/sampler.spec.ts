@@ -5,7 +5,7 @@ import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exported, listed } from '../sampler/src/pages'
 import { expectAccessible, screen, settled, sideways } from './review-desk'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
 test.use({
@@ -92,12 +92,16 @@ for (const [i, path] of pages.entries()) {
     // control is chosen, every folded section opened, since what they show is
     // on the page too. The controls render in the browser after a fetch, so
     // the sweep waits for them where a page has any.
-    const unfold = () =>
-      page
+    // A fold that closes as the viewport narrows past its breakpoint fades
+    // out over its exit; the width is the page's once that ends.
+    const unfold = async () => {
+      await page
         .locator('main details:not([open]) > summary')
         .evaluateAll((summaries) =>
           summaries.forEach((summary) => (summary as HTMLElement).click()),
         )
+      await landed(page)
+    }
     const controls = page.locator('main [data-sweep]')
     if (path === '/pdf-reader/') await expect(controls.first()).toBeVisible()
     const swept = await controls.all()

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { landed } from './rules/motion'
 const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
 
 test.use({ baseURL: `http://localhost:${sitePort}` })
@@ -165,6 +166,8 @@ test('the layout has no accessibility violations at 375 px with the Menu open', 
   await page.goto('/')
   await page.locator('.mc-nav-menu').click()
   await expect(page.locator('.mc-nav-links')).toBeVisible()
+  // Contrast is read once the fold has grown in, not mid-fade.
+  await landed(page)
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations).toEqual([])
 })
@@ -189,9 +192,10 @@ test('the section bar marks the section in view and slides its marker there; a c
       const link = document.querySelector('.mc-section-bar [aria-current]')!
       const a = mark.getBoundingClientRect()
       const b = link.getBoundingClientRect()
-      return [Math.round(a.left - b.left), Math.round(a.width - b.width)]
+      // The marker sits on whole pixels, so within one of the link's box.
+      return [a.left - b.left, a.width - b.width].map((d) => Math.abs(d) < 1.5)
     })
-  await expect.poll(placed).toEqual([0, 0])
+  await expect.poll(placed).toEqual([true, true])
   await bar.getByRole('link', { name: 'The people' }).click()
   await expect(bar.getByRole('link', { name: 'The people' })).toHaveAttribute(
     'aria-current',

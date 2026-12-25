@@ -4764,6 +4764,10 @@
     flex-direction: column;
     gap: var(--mc-gap-between);
   }
+  /* Three segments, one naming the system's scheme, fit a 15rem Rail. */
+  .mc-display-choices .mc-segment {
+    padding-inline: 0.5rem;
+  }
   /* A theme a pointer chose crossfades the page. */
   :root.mc-theme-fading::view-transition-old(root),
   :root.mc-theme-fading::view-transition-new(root) {

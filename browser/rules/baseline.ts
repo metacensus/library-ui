@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
  *  the line that element's own inline content sits on, wherever a child
  *  such as a chip puts its baseline. A text's box spans its font's ascent
  *  and descent, so its baseline sits the same fraction down the box at any
- *  size; that fraction is read once from a probe in the same face. */
+ *  size; that fraction is read from a probe in the text's own face. */
 export const baselines = (page: Page, selectors: string[]) =>
   page.evaluate((selectors) => {
     const textOf = (el: Element) => {
@@ -21,18 +21,26 @@ export const baselines = (page: Page, selectors: string[]) =>
       range.selectNodeContents(text)
       return range.getBoundingClientRect()
     }
-    const probe = document.createElement('div')
-    probe.style.font = getComputedStyle(
-      document.querySelector(selectors[0]!)!,
-    ).font
-    probe.append('x')
-    const mark = document.createElement('span')
-    mark.style.display = 'inline-block'
-    probe.append(mark)
-    document.body.append(probe)
-    const ref = box(probe.firstChild!)
-    const fraction = (mark.getBoundingClientRect().top - ref.top) / ref.height
-    probe.remove()
+    /** Where the baseline sits down a text's box in `el`'s own face, which
+     *  a fallback may pick per weight. */
+    const fractionIn = (el: Element) => {
+      const style = getComputedStyle(el)
+      const probe = document.createElement('div')
+      probe.style.fontFamily = style.fontFamily
+      probe.style.fontSize = style.fontSize
+      probe.style.fontWeight = style.fontWeight
+      probe.style.fontStyle = style.fontStyle
+      probe.style.lineHeight = style.lineHeight
+      probe.append('x')
+      const mark = document.createElement('span')
+      mark.style.display = 'inline-block'
+      probe.append(mark)
+      document.body.append(probe)
+      const ref = box(probe.firstChild!)
+      const fraction = (mark.getBoundingClientRect().top - ref.top) / ref.height
+      probe.remove()
+      return fraction
+    }
     return selectors.map((s) => {
       if (s.startsWith('line:')) {
         const el = document.querySelector(s.slice(5))!
@@ -43,7 +51,8 @@ export const baselines = (page: Page, selectors: string[]) =>
         mark.remove()
         return top
       }
-      const r = box(textOf(document.querySelector(s)!))
-      return r.top + fraction * r.height
+      const text = textOf(document.querySelector(s)!)
+      const r = box(text)
+      return r.top + fractionIn(text.parentElement!) * r.height
     })
   }, selectors)

@@ -551,18 +551,26 @@ test('at 375px the tabs that do not fit sit in More, the current one stays shown
       'View 9',
     ],
   ] as const) {
+    // A fresh page, so panel mode's Tabs is not link mode's, re-rendered.
+    await page.goto('/')
     await mount(page, props)
     const bar = page.locator('.mc-tab-links, .mc-tab-bar')
     const more = bar.getByRole('button', { name: 'More' })
     await expect(more, mode).toBeVisible()
     await expect(page.getByRole(role, { name: current }), mode).toBeVisible()
     await expect(page.getByRole(role, { name: other }), mode).toBeHidden()
-    const sideways = await bar.evaluate((el) => [
-      el.scrollWidth > el.clientWidth,
-      document.documentElement.scrollWidth >
-        document.documentElement.clientWidth,
-    ])
-    expect(sideways, mode).toEqual([false, false])
+    // The overflow settles over a ResizeObserver's frames.
+    await expect
+      .poll(
+        () =>
+          bar.evaluate((el) => [
+            el.scrollWidth > el.clientWidth,
+            document.documentElement.scrollWidth >
+              document.documentElement.clientWidth,
+          ]),
+        { message: mode },
+      )
+      .toEqual([false, false])
     await more.click()
     await page.getByRole('menuitem', { name: other }).click()
     if (mode === 'panels') {

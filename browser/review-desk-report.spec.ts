@@ -89,8 +89,8 @@ test.describe('the report', () => {
   test('is cited in text, RIS and BibTeX', async ({ page }) => {
     await page.goto(`/app/#/topics/${held}/report`)
     await page.getByRole('button', { name: 'Cite this page' }).click()
-    const ris = page.getByRole('link', { name: 'Download RIS' })
-    const bib = page.getByRole('link', { name: 'Download BibTeX' })
+    const ris = page.getByRole('link', { name: 'RIS' })
+    const bib = page.getByRole('link', { name: 'BibTeX' })
     await expect(ris).toBeVisible()
     await expect(ris).toHaveAttribute(
       'href',
@@ -110,7 +110,7 @@ test.describe('the report', () => {
     await expect(screen(page, 'report')).toBeVisible()
     await page.getByRole('button', { name: 'Cite this page' }).click()
     const href = await page
-      .getByRole('link', { name: 'Download RIS' })
+      .getByRole('link', { name: 'RIS' })
       .getAttribute('href')
     const ris = decodeURIComponent(href!.slice(href!.indexOf(',') + 1))
     const address = /^UR {2}- (.*)$/m.exec(ris)![1]!.trim()

@@ -501,7 +501,7 @@ test.describe('when the server answers at once', () => {
 
   test('the display choice applies and a reload keeps it', async ({ page }) => {
     await page.goto('/app/#/settings')
-    await page.getByRole('radio', { name: 'Dark' }).check()
+    await page.getByRole('main').getByText('Dark', { exact: true }).click()
     await expect(page.locator('html')).toHaveClass(/dark/)
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked()

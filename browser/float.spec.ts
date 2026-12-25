@@ -5,7 +5,12 @@ import { stops } from './rules/motion'
 
 const floats = [
   { name: 'Display', surface: '.mc-display', first: 'radio', side: 'left' },
-  { name: 'Cite this page', surface: '.mc-cite', first: 'link', side: 'right' },
+  {
+    name: 'Cite this page',
+    surface: '.mc-cite',
+    first: 'button',
+    side: 'right',
+  },
 ] as const
 
 test.beforeEach(async ({ page }) => {

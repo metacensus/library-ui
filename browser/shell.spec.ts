@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Button, Rail, SectionShell } from '@metacensus/library-ui'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
+import { landed } from './rules/motion'
 
 const numbered = (count: number, label: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -163,6 +164,7 @@ test('it has no accessibility violations wide in light and dark, and narrow with
   }
   await page.setViewportSize({ width: 375, height: 800 })
   await page.locator('.mc-nav-menu').click()
+  await landed(page)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
