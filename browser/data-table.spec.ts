@@ -1828,6 +1828,11 @@ test('the column menu lists a width-hidden column unchecked and draws it when ch
   await page.keyboard.press('Escape')
   await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
   await page.setViewportSize({ width: 1280, height: 812 })
+  // The headers read the same either side of the resize; the table's own
+  // narrow mark says it has measured the wider width.
+  await expect(page.locator('.mc-data-table')).not.toHaveAttribute(
+    'data-narrow',
+  )
   await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(headers(page)).toHaveText(['Name', 'Year', 'Id'])
