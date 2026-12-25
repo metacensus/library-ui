@@ -42,6 +42,7 @@ type Also =
   | 'actions'
   | 'ranked'
   | 'compact'
+  | 'moving'
   | 'fitted'
   | 'fittedDetail'
 
@@ -110,6 +111,13 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
         },
         // The nested table of `nested` is compact.
         compact: {},
+        // Opening a row makes it current, by rendering the table again.
+        moving: {
+          onOpen: (r: { id: number }) => {
+            calls.push(['open', r.id])
+            void render({ current: r.id })
+          },
+        },
         // CC0 ranks before CC BY, against their text order.
         ranked: {
           columns: [
@@ -170,25 +178,28 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
           ],
         },
       }
-      return mount(
-        h(
-          'main',
-          null,
-          h('h1', null, 'Data'),
-          h('a', { href: '#' }, 'Before'),
-          h(ui.DataTable<(typeof surveys.rows)[number]>, {
-            ...surveys,
-            rowKey: (r) => r.id,
-            onSortChange: log('sort'),
-            onFilterChange: log('filter'),
-            onPageSizeChange: log('size'),
-            onVisibleColumnsChange: log('columns'),
-            ...Object.assign({}, ...also.map((a) => extra[a])),
-            ...props,
-          }),
-          h('a', { href: '#' }, 'After'),
-        ),
-      )
+      const render = (more: object = {}) =>
+        mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Data'),
+            h('a', { href: '#' }, 'Before'),
+            h(ui.DataTable<(typeof surveys.rows)[number]>, {
+              ...surveys,
+              rowKey: (r) => r.id,
+              onSortChange: log('sort'),
+              onFilterChange: log('filter'),
+              onPageSizeChange: log('size'),
+              onVisibleColumnsChange: log('columns'),
+              ...Object.assign({}, ...also.map((a) => extra[a])),
+              ...props,
+              ...more,
+            }),
+            h('a', { href: '#' }, 'After'),
+          ),
+        )
+      return render()
     },
     { surveys, props, also },
   )
@@ -2120,10 +2131,24 @@ test('current marks exactly one row, announced and drawn with the accent bar', a
     return color
   })
   expect((await bar(currentRows(page))).color).toBe(accent)
-  await page.goto('/')
   await mount(page, { current: 5 })
   await expect(currentRows(page)).toHaveCount(1)
   await expect(currentRows(page)).toContainText('Wave 6')
+})
+
+test('current moves without a remount, by opening a row and by paging onto it', async ({
+  page,
+}) => {
+  await mount(page, { current: 3 }, ['moving'])
+  await expect(currentRows(page)).toContainText('Wave 4')
+  await grid(page).getByRole('rowheader', { name: 'Wave 7' }).click()
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 7')
+  await mount(page, { current: 12 })
+  await expect(currentRows(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 13')
 })
 
 test('given current off the page, no row is marked and every first cell reserves the bar', async ({
@@ -2133,6 +2158,11 @@ test('given current off the page, no row is marked and every first cell reserves
   await expect(currentRows(page)).toHaveCount(0)
   for (const row of await grid(page).locator('tbody tr').all())
     expect((await bar(row)).width).toBe('3px')
+  await mount(page, { current: 3 })
+  const lefts = await grid(page)
+    .locator('tbody tr > :first-child')
+    .evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().left))
+  expect(new Set(lefts).size).toBe(1)
 })
 
 test('without current, no row reserves a bar', async ({ page }) => {

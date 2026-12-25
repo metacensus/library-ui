@@ -378,15 +378,27 @@ export function DataTable<R>(props: DataTableProps<R>) {
   }, [thresholdKey])
   // React Aria's Row drops `aria-current`, so the row carries `data-current`
   // and this sets the attribute on it, and on no other of this table's rows.
+  // It commits rows after this component renders, so the body is watched too.
   useLayoutEffect(() => {
     const root = rootRef.current!
-    for (const tr of root.querySelectorAll('tr')) {
-      if (tr.closest('.mc-data-table') !== root) continue
-      if (tr.hasAttribute('data-current'))
-        tr.setAttribute('aria-current', 'true')
-      else tr.removeAttribute('aria-current')
+    const mark = () => {
+      for (const tr of root.querySelectorAll('tr')) {
+        if (tr.closest('.mc-data-table') !== root) continue
+        if (tr.hasAttribute('data-current'))
+          tr.setAttribute('aria-current', 'true')
+        else tr.removeAttribute('aria-current')
+      }
     }
-  })
+    mark()
+    const observer = new MutationObserver(mark)
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-current'],
+    })
+    return () => observer.disconnect()
+  }, [])
   const narrow = width !== undefined && width < NARROW
   const squeezed = columns.filter(
     (c) =>
