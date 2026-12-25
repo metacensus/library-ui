@@ -1,4 +1,4 @@
-import { fieldDisplayName } from '../../ground/fieldName.js'
+import { fieldDisplayNames } from '../../ground/fieldName.js'
 import { RUN_WORDS } from './words.js'
 
 /** A vocabulary as runTerms reads it; the contract's Vocabulary assigns to it. */
@@ -217,8 +217,13 @@ export function runTerms(input: {
   }
 }
 
-/** A field's name for a member: without its own entity's prefix, underscores
- *  as spaces. */
-export function runFieldName(entityName: string, fieldName: string): string {
-  return fieldDisplayName(entityName, fieldName).replaceAll('_', ' ')
+/** An entity's fields' names for a member, in their order: as
+ *  `fieldDisplayNames` gives them, underscores as spaces. */
+export function runFieldNames(
+  entityName: string,
+  fieldNames: readonly string[],
+): string[] {
+  return fieldDisplayNames(entityName, fieldNames).map((name) =>
+    name.replaceAll('_', ' '),
+  )
 }
