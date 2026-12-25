@@ -743,9 +743,8 @@ function shown(element: Element, box: Element) {
 
 /** Scrolls each scroller holding `box`, and the window, vertically by the
  *  least that shows mark `id` whole inside its scroll padding, while any of
- *  `box` shows in the window, and says whether any scrolled. `wrote` holds
- *  each scroller's `scrollTop` as it left it: as first seen, then as scrolled. */
-function uncover(box: Element, id: string, wrote: Map<Element, number>) {
+ *  `box` shows in the window, and says whether any scrolled. */
+function uncover(box: Element, id: string) {
   const ring = ringOf(box, id)
   if (!ring) return false
   const height = document.documentElement.clientHeight
@@ -756,7 +755,6 @@ function uncover(box: Element, id: string, wrote: Map<Element, number>) {
     const style = getComputedStyle(at)
     const root = at === document.scrollingElement
     if (!root && !/auto|scroll/.test(style.overflowY)) continue
-    if (!wrote.has(at)) wrote.set(at, at.scrollTop)
     const { top, bottom } = ring.getBoundingClientRect()
     const from = root ? 0 : at.getBoundingClientRect().top + at.clientTop
     const to = root ? height : from + at.clientHeight
@@ -777,7 +775,6 @@ function uncover(box: Element, id: string, wrote: Map<Element, number>) {
     if (!by) continue
     // At once, so the next scroller out measures where this one put it.
     at.scrollBy({ top: by, behavior: 'instant' })
-    wrote.set(at, at.scrollTop)
     moved = true
   }
   return moved
@@ -792,46 +789,41 @@ const ringOf = (box: Element, id: string) =>
  *  layout still moving, can carry it out of the window after it was shown.
  *  Rest is `resting` still frames over at least `lasting` ms, so a throttled
  *  page's late layout is not taken for it. A person's wheel, touch, press or
- *  key, and any scroll of a scroller the watch scrolled that it did not make
- *  itself, such as a dragged scrollbar, leave the window to them. Returns
- *  what ends the watch. */
+ *  key leaves the window to them. Returns what ends the watch. */
 function settle(box: Element, id: string) {
-  const wrote = new Map<Element, number>()
-  uncover(box, id, wrote)
+  uncover(box, id)
   // A host's smooth scroll may first move a frame after it is asked for.
   const resting = 5
   const lasting = 100
   const settling = 2000
-  const start = performance.now()
+  const until = performance.now() + settling
   const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown']
   let last: number | undefined
   let still = 0
-  let since = start
+  let since = performance.now()
   let frame = 0
   const end = () => {
     cancelAnimationFrame(frame)
     for (const type of inputs) removeEventListener(type, end, true)
-    removeEventListener('scroll', scrolled, true)
-  }
-  const scrolled = () => {
-    for (const [at, top] of wrote) if (at.scrollTop !== top) return end()
   }
   const look = () => {
     const now = performance.now()
     const at = ringOf(box, id)?.getBoundingClientRect().top
-    if (at === undefined || now - start > settling) return end()
+    if (at === undefined || now > until) return end()
     if (at === last) still++
     else {
       still = 0
       since = now
     }
     last = at
-    if (still >= resting && now - since >= lasting && !uncover(box, id, wrote))
-      return end()
+    if (still >= resting && now - since >= lasting) {
+      if (!uncover(box, id)) return end()
+      still = 0
+      since = now
+    }
     frame = requestAnimationFrame(look)
   }
   for (const type of inputs) addEventListener(type, end, true)
-  addEventListener('scroll', scrolled, true)
   frame = requestAnimationFrame(look)
   return end
 }

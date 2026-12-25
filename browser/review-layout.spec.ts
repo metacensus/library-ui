@@ -1232,29 +1232,6 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
     })
   }
 
-  test('leaves a scroll by script during the watch where it put the pane', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await show(page, { ...nested, height: '200vh', above: '0' })
-    await ref(page, 'three places').click()
-    await rests(page, 'a1')
-    await ref(page, 'three places').evaluate((el: HTMLElement) =>
-      el.focus({ preventScroll: true }),
-    )
-    await page.keyboard.press('Enter')
-    // No pointer or key event: the script alone carries the ring away.
-    const left = await page.evaluate(() => {
-      const pane = document.querySelector('[data-pane]')!
-      pane.scrollTop = pane.scrollHeight
-      return pane.scrollTop
-    })
-    await page.waitForTimeout(600)
-    expect(
-      await page.locator('[data-pane]').evaluate((el) => el.scrollTop),
-    ).toBe(left)
-  })
-
   test('moves the pane and the window to show a place above both', async ({
     page,
   }) => {
