@@ -46,6 +46,22 @@ export {
   type RunWordFamily,
 } from './records/run/terms.js'
 export { RUN_WORDS } from './records/run/words.js'
+export {
+  delegatorOf,
+  escalations,
+  escalationSortKey,
+  operantIndex,
+  pathTo,
+  pollState,
+  subOf,
+  waitsForPerson,
+  type DelegatorKind,
+  type FactoryPoll,
+  type OperantIndex,
+  type OperantRecord,
+  type OperantSub,
+} from './records/operant/escalations.js'
+export { visibleText } from './records/operant/visibleText.js'
 export { PersonMark } from './records/PersonMark.js'
 export { ProtectionMark, type Protection } from './records/ProtectionMark.js'
 export {

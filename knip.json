@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["browser/steady.css"],
+  "ignore": ["browser/steady.css", "packages/*/dist/**"],
   "ignoreDependencies": [
     "@astrojs/check",
     "@tesseract.js-data/eng",
