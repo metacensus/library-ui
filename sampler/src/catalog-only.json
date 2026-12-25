@@ -21,9 +21,7 @@
   "marks/wordmark.svg": "Review desk draws no logo or mark; the marks are the site's identity, not a desk task.",
   "LogoArrowMorph": "The logo's arrow morphing into the mark is a public-site flourish; Review desk has no landing moment.",
   "Reveal": "Reveals content as it scrolls into view, a public-page effect; the desk's screens are tools, not reading pages.",
-  "Stagger": "A motion primitive the desk's screens have yet to take up; its components adopt the kit in their own changes.",
   "Swap": "A motion primitive the desk's screens have yet to take up; its components adopt the kit in their own changes.",
-  "Odometer": "A motion primitive the desk's screens have yet to take up; its components adopt the kit in their own changes.",
   "fly": "A motion primitive the desk's screens have yet to take up; its components adopt the kit in their own changes.",
   "AudienceIcon": "Names the audiences the public site speaks to; Review desk's one audience is its reviewers.",
   "AUDIENCES": "Names the audiences the public site speaks to; Review desk's one audience is its reviewers.",
@@ -125,7 +123,6 @@
   "publicationYear": "Not composed yet: the desk's papers carry a cite in place of a date to take a year from.",
   "publicationDateText": "Not composed yet: the desk's papers carry a cite in place of a date to print.",
   "plural": "Not composed yet: the desk's pages name no count.",
-  "counted": "Not composed yet: the desk's pages name no count.",
   "shortDate": "Not composed yet: the desk's pages print no date.",
   "longDate": "Not composed yet: the desk's pages print no date.",
   "latestRecorded": "Not composed yet: the desk's pages choose no latest record.",
@@ -143,6 +140,5 @@
   "pollState": "Not composed yet: the desk's pages read no factory Operants.",
   "subOf": "Not composed yet: the desk's pages read no factory Operants.",
   "visibleText": "Not composed yet: the desk's pages read no factory Operants.",
-  "waitsForPerson": "Not composed yet: the desk's pages read no factory Operants.",
-  "Skeleton": "The desk's screens wait on LoadingState, which draws its skeleton from it; no screen draws a skeleton of its own yet."
+  "waitsForPerson": "Not composed yet: the desk's pages read no factory Operants."
 }

@@ -21,10 +21,12 @@ import {
   votesRoute,
 } from './features/topic/route'
 import { topicsRoute } from './features/topics/route'
+import { workRoute } from './features/work/route'
 import Failed from './Failed'
 import Missing from './Missing'
 import Pending from './Pending'
 import { queryClient } from './queries'
+import { markNavigated } from './Screen'
 import Shell from './Shell'
 
 // Every route, on hash history: the sampler serves /app/ as one static page.
@@ -54,9 +56,10 @@ const home = createRoute({
   ...parent,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/topics' })
+    throw redirect({ to: '/work' })
   },
 })
+const work = createRoute({ ...parent, path: '/work', ...wired(workRoute) })
 const topics = createRoute({
   ...parent,
   path: '/topics',
@@ -109,6 +112,7 @@ const settings = createRoute({
 
 const routeTree = root.addChildren([
   home,
+  work,
   topics,
   topic.addChildren([summary, evidence, votes, protocol, history]),
   paper,
@@ -126,6 +130,11 @@ export const router = createRouter({
   defaultErrorComponent: Failed,
   defaultPendingComponent: Pending,
   defaultPendingMs: 500,
+})
+
+// A screen arriving after the first takes focus to its heading.
+router.subscribe('onBeforeNavigate', ({ fromLocation }) => {
+  if (fromLocation) markNavigated()
 })
 
 declare module '@tanstack/react-router' {
