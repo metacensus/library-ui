@@ -28,6 +28,7 @@ jobs:
       - run: make deps
       - run: make lint
       - run: make format
+      - run: make knip
 
   typecheck:
     name: Type-check

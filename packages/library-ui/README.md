@@ -355,7 +355,6 @@ A step is `--mc-<family>-<step>`, as `--mc-purple-bold`. `--mc-white` and `--mc-
 | `--mc-mark-solid`         | purple bold                         | purple bold                     |
 | `--mc-mark-reversed`      | white                               | white                           |
 | `--mc-arrow-reversed`     | purple mid                          | purple mid                      |
-| `--mc-mark-halo`          | purple tint                         | purple tint                     |
 
 `--mc-ink-on-agent` is the ink on an `--mc-agent` fill, and `--mc-chat-surface` takes `--mc-ink`. `--mc-confirmed` marks only what the member confirmed: not caution, not series 3, and none of the three stands in for another.
 
@@ -375,7 +374,7 @@ Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the hal
 
 `--mc-fill-check` is the fill of a checked checkbox or a picked radio. It is Purple mid in dark, where `--mc-fill-solid` is 1.33:1 on the ground; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 3:1 on it.
 
-`--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them. `--mc-mark-halo` is deprecated: no mark reads it.
+`--mc-fill-inverse-hover` is the `inverse` Button's hover fill. `--mc-scrim` dims the page behind a `Dialog`. The `--mc-mark-*` and `--mc-arrow-reversed` roles colour only the marks, as [TRADEMARKS.md](TRADEMARKS.md) fixes them.
 
 `--mc-float-fill`, `--mc-float-line` and `--mc-float-shadow` are the one fill, edge and shadow every overlay floats on. Only a float casts a shadow; a resting surface, a card among them, draws its edge with a border. In Tailwind they are `bg-mc-float-fill`, `border-mc-float-line` and `shadow-mc-float`. A new overlay's spec calls `expectFloats` from `browser/rules/floats.ts`.
 
