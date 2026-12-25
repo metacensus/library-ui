@@ -113,6 +113,9 @@ export type Report = {
   at: string
   published?: Stamp & { name: string }
   votes: Record<Choice, number>
+  /** How many values were read: each field of each paper read at least
+   *  once. */
+  values: number
   protocol?: ProtocolVersion
   findings: { paper: Paper; claims: Claim[] }[]
   /** The disagreements that hold publishing, which the report names. */
@@ -213,6 +216,7 @@ function reportOf(
       published: { ...last, name: person(last.by).name },
     }),
     votes,
+    values: new Set(extractions.map((x) => `${x.paper}:${x.field}`)).size,
     protocol,
     findings,
     open: open.map((d) => {
