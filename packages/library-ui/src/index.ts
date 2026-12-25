@@ -116,6 +116,7 @@ export {
   type DataTableFacets,
   type DataTableSort,
   type DataTableTextFilters,
+  type DataTableView,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export { Tree, type TreeNodeState } from './records/app/Tree.js'
