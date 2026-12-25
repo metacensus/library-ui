@@ -93,14 +93,6 @@ const box = async (page: Page, label: string, selector: string) =>
 const status = (page: Page) => page.getByRole('status')
 const calls = (page: Page) => page.evaluate(() => window.calls)
 
-/** Stretches the kit's enter and exit, so a check made under load still finds
- *  the animation running. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    for (const name of ['--mc-duration-enter', '--mc-duration-exit'])
-      document.documentElement.style.setProperty(name, '5s')
-  })
-
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
@@ -337,7 +329,6 @@ test('the kept check and the closing check blur in, a fade under reduced motion 
   const fresh = async () => {
     await mount(page, { key: Math.random() })
     await mount(page)
-    await slow(page)
   }
   await stops(page, async () => {
     await fresh()

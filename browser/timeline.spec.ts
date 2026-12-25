@@ -87,14 +87,6 @@ const mount = (page: Page, props: Props = {}, width = '40rem') =>
 const list = (page: Page) => page.getByRole('list', { name: 'History' })
 const rows = (page: Page) => list(page).locator('.mc-history-row')
 
-/** Stretches the kit's enter and exit, so a check made under load still finds
- *  the animation running. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    for (const name of ['--mc-duration-enter', '--mc-duration-exit'])
-      document.documentElement.style.setProperty(name, '5s')
-  })
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
@@ -349,7 +341,6 @@ test('an event added after mount rises in, the first render is still, and the ri
         },
       ],
     })
-  await slow(page)
   await add('one')
   const added = rows(page).filter({ hasText: 'added one' })
   await expect(added).toHaveClass(/mc-rise/)
