@@ -2,11 +2,13 @@ import { useState, type ReactNode } from 'react'
 import {
   Button,
   Chip,
+  CloseIcon,
   CodeGlyph,
   FundingGlyph,
   ResearchGlyph,
   ToolIcon,
   Header,
+  IconButton,
   Nav,
   NotFound,
   PageHeader,
@@ -211,5 +213,41 @@ export function ComparedTabs() {
       checked={checked}
       onCheckedChange={setChecked}
     />
+  )
+}
+
+const ROWS = Array.from({ length: 40 }, (_, i) => `Row ${i + 1}`)
+
+/** A drawer's chrome on the tabs' line, the chosen panel filling the rest of
+ *  a fixed height and scrolling itself. */
+export function FilledTabs() {
+  return (
+    <div className="drawer">
+      <Tabs
+        label="Table views"
+        fill
+        start={<h3 className="drawer-title">Responses</h3>}
+        end={<IconButton icon={<CloseIcon />} label="Close" variant="text" />}
+        panels={[
+          {
+            value: 'rows',
+            label: 'Rows',
+            panel: (
+              <ol>
+                {ROWS.map((row) => (
+                  <li key={row}>{row}</li>
+                ))}
+              </ol>
+            ),
+          },
+          {
+            value: 'columns',
+            label: 'Columns',
+            panel: 'Each column the table holds, in its order.',
+            preview: 'The table’s columns, with their types.',
+          },
+        ]}
+      />
+    </div>
   )
 }
