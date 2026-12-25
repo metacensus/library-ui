@@ -22,7 +22,13 @@ const NOT_ELEMENTS = {
     './theme.css',
     './package.json',
   ]),
-  'packages/library-ui-astro': new Set(['./route-inventory', './package.json']),
+  'packages/library-ui-astro': new Set([
+    './route-inventory',
+    './site-policy',
+    './links',
+    './sitemap',
+    './package.json',
+  ]),
 }
 
 /** The names a package's `exports` publishes, as a page lists them. */

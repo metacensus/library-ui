@@ -6,6 +6,7 @@ test-results
 browser/corpus
 browser/site/dist
 browser/site/.astro
+browser/site/policy/.astro
 browser/site/ROUTES.md
 sampler/public
 sampler/.astro
