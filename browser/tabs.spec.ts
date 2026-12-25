@@ -25,6 +25,10 @@ h(Tabs, { label: 'Both', panels: [], variant: 'secondary' })
 
 // @ts-expect-error: `start`, `end` and `fill` are for panel mode, never links.
 h(Tabs, { label: 'Both', links: [], fill: true })
+// @ts-expect-error: as `fill`.
+h(Tabs, { label: 'Both', links: [], start: 'Title' })
+// @ts-expect-error: as `fill`.
+h(Tabs, { label: 'Both', links: [], end: 'Close' })
 
 const views = (count: number) =>
   Array.from({ length: count }, (_, i) => ({

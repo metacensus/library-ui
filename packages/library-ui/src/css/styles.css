@@ -465,6 +465,7 @@
      tabs runs on to the row's end. */
   .mc-tab-list {
     display: flex;
+    flex: none;
     inline-size: max-content;
     min-inline-size: 100%;
     white-space: nowrap;
