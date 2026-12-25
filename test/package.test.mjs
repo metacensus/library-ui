@@ -113,3 +113,21 @@ test('everything an export reaches is packed, or a builtin, dependency or peer',
     }
   }
 })
+
+test('library-ui pins react-aria and react-stately where react-aria-components does, so one copy installs', () => {
+  const { manifest } = packages.find(
+    ({ name }) => name === '@metacensus/library-ui',
+  )
+  const components = JSON.parse(
+    readFileSync(
+      join(root, 'node_modules/react-aria-components/package.json'),
+      'utf8',
+    ),
+  )
+  for (const name of ['react-aria', 'react-stately'])
+    assert.equal(
+      manifest.dependencies[name],
+      components.dependencies[name],
+      name,
+    )
+})

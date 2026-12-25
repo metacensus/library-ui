@@ -239,10 +239,14 @@ const mountIn = (page: Page, child: 'submit' | 'link' | 'button') =>
             'button',
             {
               type: child === 'submit' ? 'submit' : 'button',
-              onClick: (event: { currentTarget: Element | null }) =>
+              onClick: (event: {
+                currentTarget: Element | null
+                shiftKey: boolean
+              }) =>
                 window.calls.push([
                   'click',
                   event.currentTarget?.tagName ?? 'none',
+                  event.shiftKey,
                 ]),
             },
             'Go',
@@ -282,8 +286,8 @@ test('Enter and Space press a button once each, as a click does', async ({
   await page.keyboard.press('Space')
   const keys = await calls(page)
   expect(keys.filter(([c]) => c === 'click')).toEqual([
-    ['click', 'BUTTON'],
-    ['click', 'BUTTON'],
+    ['click', 'BUTTON', false],
+    ['click', 'BUTTON', false],
   ])
   await page.getByRole('button', { name: 'Go' }).click()
   expect(await calls(page)).toHaveLength(3)
@@ -300,6 +304,18 @@ test('a submit button submits its form once, on a click and on a key', async ({
   await page.keyboard.press('Enter')
   const all = await calls(page)
   expect(all.filter(([c]) => c === 'submit')).toHaveLength(2)
+  expect(all.filter(([c]) => c === 'parent')).toEqual([])
+})
+
+// Space is the key whose click Preview makes in every browser; Firefox's own
+// click on Enter carries no modifier, with or without a Preview.
+test('a modifier held with Space reaches the button’s click', async ({
+  page,
+}) => {
+  await mountIn(page, 'button')
+  await page.getByRole('button', { name: 'Go' }).focus()
+  await page.keyboard.press('Shift+Space')
+  expect(await calls(page)).toEqual([['click', 'BUTTON', true]])
 })
 
 test('a link child still follows on a click and on Enter, and calls its own click', async ({
@@ -315,4 +331,5 @@ test('a link child still follows on a click and on Enter, and calls its own clic
   await expect(page).toHaveURL(/#target$/)
   const all = await calls(page)
   expect(all.filter(([c]) => c === 'click')).toHaveLength(2)
+  expect(all.filter(([c]) => c === 'parent')).toEqual([])
 })
