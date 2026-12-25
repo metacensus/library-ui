@@ -250,7 +250,9 @@ test('replying, opening a thread and resolving the last one lifts the sign-off h
   const open = page.locator('[data-thread="t-1-th-2"]')
   await open.getByLabel('Your reply').fill('Both counts are in the table.')
   await open.getByRole('button', { name: 'Reply', exact: true }).click()
-  await expect(open.getByText('Both counts are in the table.')).toBeVisible()
+  await expect(
+    open.locator('.mc-history').getByText('Both counts are in the table.'),
+  ).toBeVisible()
 
   await page.getByLabel('About', { exact: true }).fill('The follow-up window')
   await page.getByLabel('First comment').fill('Is six months long enough?')
