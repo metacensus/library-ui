@@ -10,15 +10,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   # A pull request's newer push supersedes its run; each merge to main keeps its own, so main completes CI.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint:
-    name: Lint
+  check:
+    name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    # Later steps run after an earlier failure, so a run reports every failure.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -27,35 +28,17 @@ jobs:
           cache: npm
       - run: make deps
       - run: make lint
-      - run: make format
-      - run: make knip
-
-  typecheck:
-    name: Type-check
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: make deps
-      - run: make typecheck
-
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: make deps
-      - run: make build
+      - if: ${{ !cancelled() }}
+        run: make format
+      - if: ${{ !cancelled() }}
+        run: make knip
+      - if: ${{ !cancelled() }}
+        run: make typecheck
+      - id: build
+        if: ${{ !cancelled() }}
+        run: make build
       - name: Fail if the build left anything uncommitted
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           git diff --exit-code
           untracked="$(git ls-files --others --exclude-standard)"
@@ -64,22 +47,41 @@ jobs:
             echo "$untracked"
             exit 1
           fi
+      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: make -o build test
+      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: make -o build packed
 
-  test:
-    name: Test
+  changes:
+    name: Changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: make deps
-      - run: make test
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = pull_request ]; then
+            files="$(git diff --name-only --no-renames "$BASE...$HEAD")"
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^([^/]+\.md|LICENSE|\.claude/.*|\.github/ISSUE_TEMPLATE/.*)$'; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
 
   browser:
     name: Browser (${{ matrix.project }} ${{ matrix.shard }})
+    needs: changes
+    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     # Each engine's suite runs in two shards, so a step takes about half of the 24 minutes WebKit's whole suite does; the suite step's own limit below fails a slow run, so the trace upload still runs.
     timeout-minutes: 35
@@ -130,7 +132,7 @@ jobs:
   # Stays out of the CI job's needs, so a report that fails to merge cannot stand in for the tests' result.
   report:
     name: Report
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.browser.result != 'skipped' }}
     needs: browser
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -179,33 +181,17 @@ jobs:
           console.log(`### The 20 slowest of ${tests.length} tests\n\n${slowest.map(line).join('\n')}`)
           EOF
 
-  packed:
-    name: Packed
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: make deps
-      - run: make packed
-
   # The only required check from this workflow: a skipped job reports as passing,
   # so this fails unless every check succeeded.
   ci:
     name: CI
     if: always()
-    needs: [lint, typecheck, build, test, browser, packed]
+    needs: [check, changes, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every check succeeded
         run: |
-          [ "${{ needs.lint.result }}" = success ] &&
-          [ "${{ needs.typecheck.result }}" = success ] &&
-          [ "${{ needs.build.result }}" = success ] &&
-          [ "${{ needs.test.result }}" = success ] &&
-          [ "${{ needs.browser.result }}" = success ] &&
-          [ "${{ needs.packed.result }}" = success ]
+          [ "${{ needs.check.result }}" = success ] &&
+          { [ "${{ needs.browser.result }}" = success ] ||
+            { [ "${{ needs.changes.outputs.docs_only }}" = true ] && [ "${{ needs.browser.result }}" = skipped ]; }; }
