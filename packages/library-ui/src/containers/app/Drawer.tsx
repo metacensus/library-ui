@@ -18,6 +18,7 @@ import {
   useOverlay,
   type Opener,
 } from '../../ground/app/overlay.js'
+import { useExit } from '../../ground/app/exit.js'
 
 const unchanging = () => () => {}
 
@@ -67,6 +68,8 @@ export function Drawer({
     node.current = el
     setPanel(el)
   }, [])
+  // Closed, it stays inert while it slides out.
+  const { present, exiting } = useExit(open, node)
   useEffect(() => {
     if (!open) return
     // Effects run again under StrictMode, with focus already on the close
@@ -74,15 +77,20 @@ export function Drawer({
     if (!node.current?.contains(document.activeElement))
       opener.current = openedFrom()
     return () => {
-      if (opener.current && document.activeElement === document.body)
+      const active = document.activeElement
+      if (
+        opener.current &&
+        (active === document.body || node.current?.contains(active))
+      )
         returnFocus(opener.current)
     }
   }, [open])
-  // Whenever the panel mounts, as it does again once hydrated.
+  // Whenever the panel mounts, as it does again once hydrated, or opens again
+  // while it slides out.
   useEffect(() => {
-    close.current?.focus({ preventScroll: true })
-  }, [panel])
-  if (!open) return null
+    if (open) close.current?.focus({ preventScroll: true })
+  }, [panel, open])
+  if (!present) return null
   const section = (
     <section
       ref={attach}
@@ -90,6 +98,8 @@ export function Drawer({
       aria-label={label}
       aria-labelledby={title === undefined ? undefined : titleId}
       className={cn('mc-drawer', `mc-drawer-${side}`, className)}
+      data-exiting={exiting || undefined}
+      inert={exiting}
     >
       <div className="mc-dialog-header">
         {title !== undefined && (

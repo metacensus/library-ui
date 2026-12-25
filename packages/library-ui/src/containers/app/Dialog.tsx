@@ -281,10 +281,11 @@ function NativeModal({
     const dialog = ref.current!
     if (visible && !dialog.open) {
       opener.current = openedFrom()
+      reveal(dialog)
       dialog.showModal()
       showing.current = true
     } else if (!visible && dialog.open) {
-      dialog.close()
+      shut(dialog)
       popJoined()
       closeWithin(id)
       settle(false)
@@ -311,7 +312,7 @@ function NativeModal({
   // later task, after the next key can land: a press reopening the dialog then
   // finds `open` still true and opens nothing.
   const dismiss = () => {
-    ref.current!.close()
+    shut(ref.current!)
     popJoined()
     closeWithin(id)
     settle(true)
@@ -347,7 +348,9 @@ function NativeModal({
       // A close the browser makes itself; one raised by a close already
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
-        if (e.target === e.currentTarget && !e.currentTarget.open) settle(true)
+        if (e.target !== e.currentTarget || e.currentTarget.open) return
+        hide(e.currentTarget)
+        settle(true)
       }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
@@ -437,4 +440,21 @@ function NativeModal({
       ))}
     </dialog>
   )
+}
+
+/** Closes it, hidden while its exit fade still draws it. */
+function shut(dialog: HTMLDialogElement) {
+  dialog.close()
+  hide(dialog)
+}
+
+/** Hides a closed dialog from assistive technology; styles.css stops the
+ *  pointer on it. */
+function hide(dialog: HTMLDialogElement) {
+  dialog.setAttribute('aria-hidden', 'true')
+}
+
+/** Undoes `hide` before it shows again. */
+function reveal(dialog: HTMLDialogElement) {
+  dialog.removeAttribute('aria-hidden')
 }

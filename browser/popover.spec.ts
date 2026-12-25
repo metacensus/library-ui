@@ -232,9 +232,18 @@ test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edg
   clear(low.panel)
 })
 
-/** Waits for the fade, which axe would read as low contrast. */
+/** Waits for the fade, which axe would read as low contrast, and the growth,
+ *  which a measure would read as a smaller box. */
 const settled = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().length === 0)
+  page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('.mc-popover, .mc-dialog[open]')].every(
+        (el) => {
+          const s = getComputedStyle(el)
+          return s.opacity === '1' && ['none', '1'].includes(s.scale)
+        },
+      ) && document.getAnimations().length === 0,
+  )
 
 /** Sets each scheme on the page and runs axe in it, less the rules `skip`. */
 const axe = async (page: Page, skip: string[] = []) => {
@@ -365,6 +374,7 @@ const panelWidth = async (page: Page, width: number, wide?: boolean) => {
   if (wide) await page.addStyleTag({ content: '.probe { inline-size: 900px }' })
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
+  await settled(page)
   return (await page.locator('.mc-popover').boundingBox())!.width
 }
 
@@ -378,12 +388,12 @@ test('its panel is at least 320px and at most 480px wide, and fits a narrower vi
   expect(await panelWidth(page, 300)).toBeLessThanOrEqual(276.5)
 })
 
-for (const [name, reducedMotion, still, fade] of [
+for (const [name, reducedMotion, still, grows] of [
   ['without reduced motion', 'no-preference', false, true],
   ['under reduced motion', 'reduce', false, false],
   ['under .still', 'no-preference', true, false],
 ] as const) {
-  test(`its panel ${fade ? 'fades in over 120ms' : 'does not animate'} ${name}`, async ({
+  test(`its panel fades in over 100ms${grows ? ', growing from its trigger,' : ' and does not grow'} ${name}`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion })
@@ -395,15 +405,23 @@ for (const [name, reducedMotion, still, fade] of [
     await expect(panel).toBeVisible()
     const animated = await panel.evaluate((el) => {
       const s = getComputedStyle(el)
-      return [s.transitionProperty, s.transitionDuration, s.transform]
+      return [
+        s.transitionProperty,
+        s.transitionDuration,
+        s.transform,
+        s.getPropertyValue('--mc-popover-from').trim(),
+      ]
     })
-    if (fade) expect(animated).toEqual(['opacity', '0.12s', 'none'])
-    else expect(animated[1]).toBe('0s')
+    expect(animated).toEqual([
+      'opacity, scale',
+      '0.1s',
+      'none',
+      grows ? '0.97' : '1',
+    ])
   })
 
-  // A long duration holds the fade open, so its opacity is read mid-way; a
-  // panel with no transition property stays opaque whatever the duration.
-  test(`its panel is ${fade ? 'translucent while it fades in' : 'opaque on opening'} ${name}`, async ({
+  // A long duration holds the fade open, so its opacity is read mid-way.
+  test(`its panel is translucent while it fades in ${name}`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion })
@@ -419,8 +437,7 @@ for (const [name, reducedMotion, still, fade] of [
     const opacity = await panel.evaluate((el) =>
       Number(getComputedStyle(el).opacity),
     )
-    if (fade) expect(opacity).toBeLessThan(1)
-    else expect(opacity).toBe(1)
+    expect(opacity).toBeLessThan(1)
   })
 }
 

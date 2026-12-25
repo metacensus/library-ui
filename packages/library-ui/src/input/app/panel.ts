@@ -6,7 +6,7 @@ export type Align = 'start' | 'end'
 /** A floating panel's place and class, shared by Menu, Popover, ValueControl,
  *  Combobox and the previews. React Aria sets a z-index inline; dropping it
  *  leaves `.mc-popover`'s layer. `surface` is the Popover's: 320 to 480px wide
- *  and a 120ms fade in. */
+ *  and grown from its trigger as it fades in. */
 export const panel = ({
   align = 'start',
   className,

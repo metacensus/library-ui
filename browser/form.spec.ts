@@ -182,15 +182,15 @@ const transitions = (page: Page) =>
       ),
     )
 
-test('the inputs move unless motion is stopped by the OS or by `still`', async ({
+test('the tick scales in unless motion is stopped by the OS or by `still`, and the fill fades either way', async ({
   page,
 }) => {
-  expect(await transitions(page)).not.toContain('0s')
+  expect(await transitions(page)).toEqual(['0.1s, 0.1s', '0.1s'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await transitions(page)).toEqual(['0s', '0s'])
+  expect(await transitions(page)).toEqual(['0.1s, 0.1s', '0s'])
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate(() => document.documentElement.classList.add('still'))
-  expect(await transitions(page)).toEqual(['0s', '0s'])
+  expect(await transitions(page)).toEqual(['0.1s, 0.1s', '0s'])
 })
 
 const appearance = (page: Page) =>
