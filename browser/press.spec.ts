@@ -92,24 +92,69 @@ test('a section-bar link is a 24px target at least, and shows the ring on focus'
     .toBe('solid')
 })
 
-test('a ground that sets mc-ground-inverse draws the ring in the fill ink', async ({
-  page,
-}) => {
-  const ring = await page
-    .getByRole('link', { name: 'Dismiss' })
+test('an inverse Button draws its ring in the fill ink', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(h(ui.Button, { variant: 'inverse' }, 'Inverse'))
+  })
+  const [ring, want] = await page
+    .getByRole('button', { name: 'Inverse' })
     .evaluate((el) => {
-      const probe = document.createElement('i')
-      probe.style.color =
-        getComputedStyle(el).getPropertyValue('--mc-focus-color')
-      document.body.append(probe)
-      const colour = getComputedStyle(probe).color
-      probe.remove()
-      const on = document.createElement('i')
-      on.style.color = 'var(--mc-ink-on-fill)'
-      document.body.append(on)
-      const want = getComputedStyle(on).color
-      on.remove()
-      return [colour, want]
+      const read = (value: string) => {
+        const probe = document.createElement('i')
+        probe.style.color = value
+        document.body.append(probe)
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return colour
+      }
+      return [
+        read(getComputedStyle(el).getPropertyValue('--mc-focus-color')),
+        read('var(--mc-ink-on-fill)'),
+      ]
     })
-  expect(ring[0]).toBe(ring[1])
+  expect(ring).toBe(want)
+})
+
+test.describe('with a coarse pointer', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('the search clear keeps its absolute box and every target reaches 44px', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true)
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h(ui.SearchInput, { label: 'Filter', defaultValue: 'x' }),
+          h(ui.IconButton, { icon: h(ui.CloseIcon), label: 'Dismiss' }),
+        ),
+      )
+    })
+    const clear = page.locator('.mc-search-clear')
+    expect(await clear.evaluate((el) => getComputedStyle(el).position)).toBe(
+      'absolute',
+    )
+    const target = (selector: string) =>
+      page.locator(selector).evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        const after = getComputedStyle(el, '::after')
+        const grow = (v: string) => parseFloat(v) || 0
+        return [
+          rect.width - grow(after.insetInlineStart) * 2,
+          rect.height - grow(after.insetBlockStart) * 2,
+        ]
+      })
+    for (const size of [
+      await target('.mc-search-clear'),
+      await target('.mc-icon-button:not(.mc-search-clear)'),
+    ])
+      for (const side of size) expect(side).toBeGreaterThanOrEqual(44)
+  })
 })

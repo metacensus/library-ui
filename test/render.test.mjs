@@ -3544,7 +3544,7 @@ test('an inverse Button is white on Purple ink, 3:1 on Purple and night, label 4
     /\.mc-button-inverse:hover:not\(:disabled, \[aria-disabled=.true.\]\) \{[^}]*background:\s*([^;]+);/.exec(
       styles,
     )[1],
-    /\.mc-ground-inverse \{[^}]*--mc-focus-color:\s*([^;]+);/.exec(styles)[1],
+    /--mc-focus-color:\s*([^;]+);/.exec(rule)[1],
   ]
   for (const value of reads) assert.equal(resolve(value, true), resolve(value))
   const [fill, label, hover, ring] = reads.map((value) => resolve(value))

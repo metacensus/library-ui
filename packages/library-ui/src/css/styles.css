@@ -847,17 +847,13 @@
   .mc-button-inverse {
     background: var(--mc-ink-on-fill);
     color: var(--mc-action);
+    /* The accent ring is Purple in light: 1:1 on a Purple ground. */
+    --mc-focus-color: var(--mc-ink-on-fill);
   }
   @media (hover: hover) and (pointer: fine) {
     .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
       background: var(--mc-fill-inverse-hover);
     }
-  }
-  /* The accent ring is Purple in light: 1:1 on a Purple ground, where the ring
-     takes the fill's ink. A band on such a ground sets `mc-ground-inverse`. */
-  .mc-button-inverse,
-  .mc-ground-inverse {
-    --mc-focus-color: var(--mc-ink-on-fill);
   }
   .mc-button-secondary {
     border-color: var(--mc-ink);
@@ -3196,6 +3192,7 @@
     color: var(--mc-ink-placeholder);
     opacity: 1;
   }
+  /* A field's ring sits 1px off its border, not the 2px of the other controls. */
   .mc-control:focus-visible {
     outline: var(--mc-focus-width) solid var(--mc-focus-color);
     outline-offset: 1px;
@@ -4845,6 +4842,7 @@
     .mc-key-control-trigger,
     .mc-nav-menu,
     .mc-tree-item,
+    .mc-card-link,
     .mc-nav-links a,
     .mc-rail-links a,
     .mc-tab-links a,
@@ -4888,7 +4886,7 @@
     ),
   .mc-toggle:active:not(:disabled, [aria-pressed='true']),
   .mc-segment:active:not(:has(:disabled, :checked)),
-  .mc-tree-item:active,
+  .mc-tree-item:active:not([aria-selected='true']),
   .mc-menu-item[data-pressed]:not([data-disabled]) {
     background: var(--mc-tint-grey-fill);
   }
@@ -4938,13 +4936,16 @@
       inline-size: 2.75rem;
       block-size: 2.75rem;
     }
-    .mc-icon-button {
+    .mc-icon-button:not(.mc-search-clear) {
       position: relative;
     }
     .mc-search-clear::after,
     .mc-icon-button::after {
       content: '';
       position: absolute;
+      inset: -0.125rem;
+    }
+    .mc-search-clear::after {
       inset: -0.625rem;
     }
   }

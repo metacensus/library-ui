@@ -41,7 +41,7 @@ export const title = 'Press and focus'
     <ul>
       <li>Press: Button, IconButton, Toggle, Segment, Chip remove, the search clear, Tree rows and the nav links answer a press at once.</li>
       <li>State: hover and press ease on <code>--mc-duration-instant</code> where they snapped.</li>
-      <li>Focus: the section bar's and the nav's links draw the library's ring; on <code>mc-ground-inverse</code> every control's ring is white, where it was Purple on Purple. Tab through each set to compare.</li>
+      <li>Focus: the section bar's and the nav's links draw the library's ring; on a Purple ground that sets <code>--mc-focus-color</code> every control's ring is white, where it was Purple on Purple. Tab through each set to compare.</li>
       <li>Targets: a section-bar link is 37px tall where its text was 17px, and under a coarse pointer a Chip's remove, the search clear and an IconButton grow a target around the same drawn size.</li>
       <li>Hover: every hover rule is under <code>(hover: hover) and (pointer: fine)</code>, which Before cannot show on a mouse.</li>
     </ul>
@@ -81,6 +81,7 @@ export const title = 'Press and focus'
     justify-content: start;
   }
   .press-ground {
+    --mc-focus-color: var(--mc-ink-on-fill);
     display: flex;
     gap: 0.75rem;
     padding: 1rem;
@@ -146,7 +147,7 @@ export const title = 'Press and focus'
     outline: auto;
     outline-offset: 0;
   }
-  .press-before .mc-ground-inverse {
+  .press-before .press-ground {
     --mc-focus-color: var(--mc-ink-accent);
   }
   .press-before .mc-search-clear::after,

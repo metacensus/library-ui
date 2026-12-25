@@ -92,7 +92,7 @@ export default function Press({ name }: { name: string }) {
       </nav>
       <Nav links={LINKS} />
       <div
-        className="mc-ground-inverse press-ground"
+        className="press-ground"
         style={{ background: 'var(--mc-fill-solid)' }}
       >
         <Button variant="inverse">Inverse</Button>
