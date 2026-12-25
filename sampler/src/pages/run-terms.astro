@@ -56,14 +56,13 @@ const values = [
     value: { ...blank, kind: 'Missing' as const, missing: 'not_reported' },
   },
 ]
-const entities = { name: 'colour' }
 const families = Object.entries(RUN_WORDS)
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="runTerms({ vocabularies, engineVersion, report, words }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldName(entity, field); RUN_WORDS"
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason); runFieldName(entityName, fieldName); RUN_WORDS"
 >
   <Fragment slot="variants">
     <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
@@ -79,7 +78,7 @@ const families = Object.entries(RUN_WORDS)
     </Example>
     <Example id="fields" title="A field's name, with and without its entity's prefix">
       <p>
-        {runFieldName(entities, { name: 'colour.shade_name' })}, {runFieldName(entities, { name: 'shade_name' })}, {runFieldName(entities, { name: 'other.shade' })}.
+        {runFieldName('colour', 'colour.shade_name')}, {runFieldName('colour', 'shade_name')}, {runFieldName('colour', 'other.shade')}.
       </p>
     </Example>
   </Fragment>

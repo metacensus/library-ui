@@ -26,12 +26,10 @@ export type RunValue = {
   missing: string
 }
 
-/** A frame's entity and field as runFieldName and mode read them; the
- *  contract's RunFrame.Entity and RunFrame.Field assign to them. */
-export type RunEntity = { name: string }
+/** A frame's field as mode reads it; the contract's RunFrame.Field assigns to it. */
 export type RunField = { name: string; mode: string; computed?: object }
 
-export type RunWordFamily = 'mode' | 'reviewKind' | 'retiredReason' | 'tier'
+export type RunWordFamily = 'mode' | 'reviewKind' | 'retiredReason'
 
 /** A term with no member's words: an entry id the vocabularies do not
  *  resolve, or a fixed word its family lacks. */
@@ -42,17 +40,6 @@ export type RunTermGap = {
   vocabulary?: string
   /** As `Run.engine.version`. */
   engineVersion?: string
-}
-
-/** The words runTerms falls back to; each defaults as shown. */
-export type RunTermWords = {
-  unknownTerm?: string // 'Unknown term'
-  retiredTerm?: string // 'Retired term'
-  pendingTerm?: string // 'Not yet in the list'
-  unknownWord?: string // 'Unknown'
-  notGiven?: string // 'Not given'
-  yes?: string // 'Yes'
-  no?: string // 'No'
 }
 
 /** An entry id as a member reads it. `text` is never the id. */
@@ -72,43 +59,24 @@ export type RunTerms = {
   mode(field: RunField): string
   reviewKind(kind: string): string
   retiredReason(reason: string): string
-  /** Empty for an empty tier, which is every review item but a conflict. */
-  tier(tier: string): string
 }
 
-const DEFAULT_WORDS = {
-  unknownTerm: 'Unknown term',
-  retiredTerm: 'Retired term',
-  pendingTerm: 'Not yet in the list',
-  unknownWord: 'Unknown',
-  notGiven: 'Not given',
-  yes: 'Yes',
-  no: 'No',
-}
+const UNKNOWN_TERM = 'Unknown term'
+const RETIRED_TERM = 'Retired term'
+const PENDING_TERM = 'Not yet in the list'
+const UNKNOWN_WORD = 'Unknown'
+const NOT_GIVEN = 'Not given'
 
-const warned = new Set<string>()
-
-function warnOnce(gap: RunTermGap): void {
-  const key = `${gap.family}\u0000${gap.word}`
-  if (warned.has(key)) return
-  warned.add(key)
-  console.warn(
-    `runTerms has no words for ${gap.family} "${gap.word}"` +
-      (gap.vocabulary ? ` in vocabulary "${gap.vocabulary}"` : '') +
-      (gap.engineVersion ? ` (engine ${gap.engineVersion}).` : '.'),
-  )
-}
-
-/** The reader of one run's terms. Fold the run's vocabularies once, here. */
+/** The reader of one run's terms. */
 export function runTerms(input: {
   /** Left out when the run's vocabularies were not read. */
   vocabularies?: readonly RunVocabulary[]
   engineVersion?: string
   report?: (gap: RunTermGap) => void
-  words?: RunTermWords
 }): RunTerms {
-  const w = { ...DEFAULT_WORDS, ...input.words }
-  const report = input.report ?? warnOnce
+  const report =
+    input.report ??
+    ((g: RunTermGap) => console.warn('runTerms has no words for', g))
   const reported = new Set<string>()
   const gap = (g: Omit<RunTermGap, 'engineVersion'>): void => {
     const key = `${g.family}\u0000${g.vocabulary ?? ''}\u0000${g.word}`
@@ -120,6 +88,24 @@ export function runTerms(input: {
         : { ...g, engineVersion: input.engineVersion },
     )
   }
+  const indexes = new Map<
+    RunVocabulary,
+    {
+      entries: Map<string, RunVocabulary['entries'][number]>
+      retirements: Map<string, RunVocabulary['retired'][number]>
+    }
+  >()
+  const indexed = (v: RunVocabulary) => {
+    let at = indexes.get(v)
+    if (!at) {
+      const retirements = new Map<string, RunVocabulary['retired'][number]>()
+      for (const r of v.retired)
+        if (!retirements.has(r.oldId)) retirements.set(r.oldId, r)
+      at = { entries: new Map(v.entries.map((e) => [e.id, e])), retirements }
+      indexes.set(v, at)
+    }
+    return at
+  }
   const byName = input.vocabularies
     ? new Map(input.vocabularies.map((v) => [v.name, v]))
     : undefined
@@ -128,20 +114,21 @@ export function runTerms(input: {
     const words = RUN_WORDS[family].words
     if (Object.hasOwn(words, word)) return words[word]!
     gap({ family, word })
-    return w.unknownWord
+    return UNKNOWN_WORD
   }
 
   const entry = (vocabulary: string, id: string): EntryReading => {
-    if (id === '') return { text: w.pendingTerm, id: '', status: 'pending' }
-    if (!byName) return { text: w.unknownTerm, id: '', status: 'unread' }
+    if (id === '') return { text: PENDING_TERM, id: '', status: 'pending' }
+    if (!byName) return { text: UNKNOWN_TERM, id: '', status: 'unread' }
     const vocab = byName.get(vocabulary)
     const unknown = (): EntryReading => {
       gap({ family: 'entry', word: id, vocabulary })
-      return { text: w.unknownTerm, id: '', status: 'unknown' }
+      return { text: UNKNOWN_TERM, id: '', status: 'unknown' }
     }
     if (!vocab) return unknown()
-    const live = (at: string) => vocab.entries.find((e) => e.id === at)
-    const retiredOf = (at: string) => vocab.retired.find((r) => r.oldId === at)
+    const { entries, retirements } = indexed(vocab)
+    const live = (at: string) => entries.get(at)
+    const retiredOf = (at: string) => retirements.get(at)
 
     const own = live(id)
     if (own) return { text: own.label, id: own.id, status: 'listed' }
@@ -164,7 +151,7 @@ export function runTerms(input: {
       at = step
     }
     gap({ family: 'entry', word: id, vocabulary })
-    return { text: w.retiredTerm, id: '', status: 'retired', retired }
+    return { text: RETIRED_TERM, id: '', status: 'retired', retired }
   }
 
   const term = (
@@ -184,7 +171,7 @@ export function runTerms(input: {
   const missing = (reason: string): string => {
     const spaced = reason.replaceAll('_', ' ').trim()
     return spaced === ''
-      ? w.notGiven
+      ? NOT_GIVEN
       : spaced.charAt(0).toUpperCase() + spaced.slice(1)
   }
 
@@ -195,9 +182,9 @@ export function runTerms(input: {
       case 'Number':
         return v.number
       case 'Flag':
-        return v.flag ? w.yes : w.no
+        return v.flag ? 'Yes' : 'No'
       case 'Term':
-        return v.term ? term(v.term, options?.term ?? 'label') : w.unknownTerm
+        return v.term ? term(v.term, options?.term ?? 'label') : UNKNOWN_TERM
       case 'Quantity': {
         const q = v.quantity
         if (!q) return ''
@@ -220,18 +207,18 @@ export function runTerms(input: {
     entry,
     value,
     mode: (field) =>
-      field.computed ? fixed('mode', 'computed') : fixed('mode', field.mode),
+      field.computed
+        ? fixed('mode', 'computed')
+        : field.mode === ''
+          ? ''
+          : fixed('mode', field.mode),
     reviewKind: (kind) => fixed('reviewKind', kind),
     retiredReason: (reason) => fixed('retiredReason', reason),
-    tier: (tier) => (tier === '' ? '' : fixed('tier', tier)),
   }
 }
 
 /** A field's name for a member: without its own entity's prefix, underscores
  *  as spaces. */
-export function runFieldName(
-  entity: RunEntity,
-  field: { name: string },
-): string {
-  return fieldDisplayName(entity.name, field.name).replaceAll('_', ' ')
+export function runFieldName(entityName: string, fieldName: string): string {
+  return fieldDisplayName(entityName, fieldName).replaceAll('_', ' ')
 }

@@ -16,6 +16,8 @@ const colour = {
     { oldId: 'a', reason: 'duplicate', replacedBy: 'b' },
     { oldId: 'b', reason: 'duplicate', replacedBy: 'a' },
     { oldId: 'gone', reason: 'erroneous', replacedBy: '' },
+    { oldId: 'lost', reason: 'moved_to_field', replacedBy: 'nowhere' },
+    { oldId: 'me', reason: 'duplicate', replacedBy: 'me' },
   ],
 }
 
@@ -146,13 +148,9 @@ test('a quantity reads as printed, by its bounds, or by value, and never shows i
 })
 
 test('a field name drops its own entity prefix and reads underscores as spaces', () => {
-  const entity = { name: 'colour' }
-  assert.equal(
-    runFieldName(entity, { name: 'colour.shade_name' }),
-    'shade name',
-  )
-  assert.equal(runFieldName(entity, { name: 'shade_name' }), 'shade name')
-  assert.equal(runFieldName(entity, { name: 'other.shade' }), 'other.shade')
+  assert.equal(runFieldName('colour', 'colour.shade_name'), 'shade name')
+  assert.equal(runFieldName('colour', 'shade_name'), 'shade name')
+  assert.equal(runFieldName('colour', 'other.shade'), 'other.shade')
 })
 
 test('every fixed word reads as the table says; an unlisted one reads unknown and is reported', () => {
@@ -161,7 +159,6 @@ test('every fixed word reads as the table says; an unlisted one reads unknown an
     mode: (w) => terms.mode({ name: 'f', mode: w }),
     reviewKind: terms.reviewKind,
     retiredReason: terms.retiredReason,
-    tier: terms.tier,
   }
   for (const [family, { writtenFor, words }] of Object.entries(RUN_WORDS)) {
     assert.notEqual(writtenFor, '', family)
@@ -171,12 +168,12 @@ test('every fixed word reads as the table says; an unlisted one reads unknown an
   }
   assert.deepEqual(
     gaps.map((g) => g.family),
-    ['mode', 'reviewKind', 'retiredReason', 'tier'],
+    ['mode', 'reviewKind', 'retiredReason'],
   )
   assert.ok(
     gaps.every((g) => g.word === 'nonesuch' && g.engineVersion === 'v1'),
   )
-  assert.equal(terms.tier(''), '')
+  assert.equal(terms.mode({ name: 'f', mode: '' }), '')
   assert.equal(
     terms.mode({ name: 'f', mode: 'nonesuch', computed: {} }),
     RUN_WORDS.mode.words.computed,
@@ -184,17 +181,25 @@ test('every fixed word reads as the table says; an unlisted one reads unknown an
   assert.equal(terms.mode({ name: 'f', mode: 'constructor' }), 'Unknown')
 })
 
-test('the default reporter warns once per family and word', () => {
+test('a chain into an id the vocabulary lacks, and a self-cycle, read as retired and are reported', () => {
+  const { terms, gaps } = reader()
+  assert.equal(terms.entry('colour', 'lost').text, 'Retired term')
+  assert.equal(terms.entry('colour', 'me').text, 'Retired term')
+  assert.deepEqual(
+    gaps.map((g) => g.word),
+    ['lost', 'me'],
+  )
+})
+
+test('the default reporter is console.warn, once per family, vocabulary and word for a reader', () => {
   const warns = []
   const original = console.warn
   console.warn = (m) => warns.push(m)
   try {
     const a = runTerms({})
-    const b = runTerms({})
     a.reviewKind('zzz')
     a.reviewKind('zzz')
-    b.reviewKind('zzz')
-    b.retiredReason('zzz')
+    a.retiredReason('zzz')
   } finally {
     console.warn = original
   }

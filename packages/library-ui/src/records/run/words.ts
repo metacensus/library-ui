@@ -1,9 +1,7 @@
 import type { RunWordFamily } from './terms.js'
 
 /** The engine's fixed words in a member's, keyed by the contract's words.
- *  `writtenFor` is the date of the engine source a family's words were read
- *  from; it is a stamp and is never compared. A word the table lacks reads as
- *  unknown and is reported with the run's engine version. */
+ *  `writtenFor` is the date of the engine source a family was read from. */
 export const RUN_WORDS: {
   readonly [F in RunWordFamily]: {
     readonly writtenFor: string
@@ -40,5 +38,4 @@ export const RUN_WORDS: {
       erroneous: 'Entered in error',
     },
   },
-  tier: { writtenFor: '2026-12-16', words: {} },
 }
