@@ -914,10 +914,10 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
-test('an organization seal is a foil seal with a check cut through it, named in a ProtectionMark and a Button', () => {
+test('an organization seal is a tied scroll with a hanging rosette, named in a ProtectionMark and a Button', () => {
   const seal = renderToString(h(ui.SealIcon))
-  assert.match(seal, /fill-rule="evenodd"/)
-  const glyph = (html) => html.split('M12 1.4L14.25 3.6').length - 1
+  assert.match(seal, /class="mc-seal-glyph"/)
+  const glyph = (html) => html.split('class="mc-seal-glyph"').length - 1
   const mark = renderToString(
     h(ui.ProtectionMark, { protections: ['org-seal'] }),
   )

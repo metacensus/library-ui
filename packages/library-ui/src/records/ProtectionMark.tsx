@@ -50,7 +50,7 @@ function describe(protections: readonly Protection[], signer?: string) {
 /** A saved record's protection as one mark: a lock beside the round, stacked
  *  badges a signing `Button` shows, one for each user signature (a key), each
  *  organization's signature (two keys on a ring), each organization seal (a
- *  foil seal with a check) and each place in the hash chain (a chain). The lock says the data is protected; the badges say how.
+ *  scroll tied with a hanging rosette) and each place in the hash chain (a chain). The lock says the data is protected; the badges say how.
  *  It only displays, and names each protection for assistive tech,
  *  "Protected: signed by its author, signed by an organization, sealed by the
  *  organization when the run finished, recorded in the hash chain", from `protections` alone; `signer` names the one user

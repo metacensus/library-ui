@@ -840,22 +840,28 @@
   .mc-badge .mc-icon {
     vertical-align: baseline;
   }
-  /* The organization's keys draw past the icon's box, to the ring's cut, and
-     leave gaps in the ground where the ring and each key cut what lies under
-     them. */
-  .mc-keys {
+  /* The organization's keys and seal leave gaps in the ground where one part
+     cuts what lies under it; the keys draw past the icon's box, to the ring's
+     cut. */
+  .mc-keys,
+  .mc-seal {
     --mc-keys-ground: var(--mc-badge-ground, var(--mc-ground));
+  }
+  .mc-keys {
     overflow: visible;
   }
-  .mc-keys-gap {
+  .mc-keys-gap,
+  .mc-seal-gap {
     fill: none;
     stroke: var(--mc-keys-ground);
   }
-  .mc-keys-ground {
+  .mc-keys-ground,
+  .mc-seal-ground {
     fill: var(--mc-keys-ground);
   }
   @media (forced-colors: active) {
-    .mc-keys {
+    .mc-keys,
+    .mc-seal {
       --mc-keys-ground: Canvas;
     }
   }

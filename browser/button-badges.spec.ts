@@ -1079,58 +1079,65 @@ test('a busy blur while the window has lost focus ends the press, so Tab back to
   await expect.poll(() => shown(page)).toBe(true)
 })
 
-test("an organization's keys cut their gaps in the badge's own ground, on a primary button and on an inverse one, in light, dark and forced colours", async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    document.body.style.background = 'var(--mc-ground)'
-    return mount(
-      h(
-        'main',
-        { style: { padding: '4rem 1.5rem', display: 'flex', gap: '2rem' } },
-        h(ui.Button, { id: 'primary', badges: ['org-signature'] }, 'Sign'),
+for (const [what, badge, gap, ground] of [
+  ['keys cut their gaps', 'org-signature', '.mc-keys-gap', '.mc-keys-ground'],
+  ['seal cuts its gap', 'org-seal', '.mc-seal-gap', '.mc-seal-ground'],
+] as const)
+  test(`an organization's ${what} in the badge's own ground, on a primary button and on an inverse one, in light, dark and forced colours`, async ({
+    page,
+  }) => {
+    await page.evaluate((badge) => {
+      const { ui, h, mount } = window.harness
+      document.body.style.background = 'var(--mc-ground)'
+      return mount(
         h(
-          'span',
-          { style: { background: 'var(--mc-fill-solid)', padding: '1rem' } },
+          'main',
+          { style: { padding: '4rem 1.5rem', display: 'flex', gap: '2rem' } },
+          h(ui.Button, { id: 'primary', badges: [badge] }, 'Sign'),
           h(
-            ui.Button,
-            { id: 'inverse', variant: 'inverse', badges: ['org-signature'] },
-            'Sign',
+            'span',
+            { style: { background: 'var(--mc-fill-solid)', padding: '1rem' } },
+            h(
+              ui.Button,
+              { id: 'inverse', variant: 'inverse', badges: [badge] },
+              'Sign',
+            ),
           ),
         ),
-      ),
-    )
-  })
-  for (const [emulation, id] of [
-    [{ colorScheme: 'light' }, 'primary'],
-    [{ colorScheme: 'light' }, 'inverse'],
-    [{ colorScheme: 'dark' }, 'primary'],
-    [{ colorScheme: 'dark' }, 'inverse'],
-    [{ forcedColors: 'active' }, 'primary'],
-    [{ forcedColors: 'active' }, 'inverse'],
-  ] as const) {
-    await page.emulateMedia(emulation)
-    const badge = page
-      .locator(`#${id}`)
-      .locator('xpath=..')
-      .locator('.mc-badge-strip .mc-badge')
-    // Every gap's colour less the badge's own: empty when each is its ground.
-    await expect
-      .poll(() =>
-        badge.evaluate((el) => {
-          const ground = getComputedStyle(el).backgroundColor
-          const gaps = [
-            ...[...el.querySelectorAll('.mc-keys-gap')].map(
-              (p) => getComputedStyle(p).stroke,
-            ),
-            ...[...el.querySelectorAll('.mc-keys-ground')].map(
-              (p) => getComputedStyle(p).fill,
-            ),
-          ]
-          return gaps.length > 0 ? gaps.filter((c) => c !== ground) : ['none']
-        }),
       )
-      .toEqual([])
-  }
-})
+    }, badge)
+    for (const [emulation, id] of [
+      [{ colorScheme: 'light' }, 'primary'],
+      [{ colorScheme: 'light' }, 'inverse'],
+      [{ colorScheme: 'dark' }, 'primary'],
+      [{ colorScheme: 'dark' }, 'inverse'],
+      [{ forcedColors: 'active' }, 'primary'],
+      [{ forcedColors: 'active' }, 'inverse'],
+    ] as const) {
+      await page.emulateMedia(emulation)
+      const badgeEl = page
+        .locator(`#${id}`)
+        .locator('xpath=..')
+        .locator('.mc-badge-strip .mc-badge')
+      // Every gap's colour less the badge's own: empty when each is its ground.
+      await expect
+        .poll(() =>
+          badgeEl.evaluate(
+            (el, { gap, ground }) => {
+              const back = getComputedStyle(el).backgroundColor
+              const gaps = [
+                ...[...el.querySelectorAll(gap)].map(
+                  (p) => getComputedStyle(p).stroke,
+                ),
+                ...[...el.querySelectorAll(ground)].map(
+                  (p) => getComputedStyle(p).fill,
+                ),
+              ]
+              return gaps.length > 0 ? gaps.filter((c) => c !== back) : ['none']
+            },
+            { gap, ground },
+          ),
+        )
+        .toEqual([])
+    }
+  })
