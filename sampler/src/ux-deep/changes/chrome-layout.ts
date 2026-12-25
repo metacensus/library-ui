@@ -500,6 +500,7 @@ export const task: Task = {
         'Theme is `Choice look="segments"`: System (light|dark), Light, Dark. Motion is `Choice look="segments"`: Full, Reduced, the same `useStill` state. A pointer’s theme change runs `document.startViewTransition` with a root crossfade over `--mc-duration-enter`; after a key it is instant. The panel is 19rem wide.',
       breaks: [
         'DisplayChoices’ controls and labels: the Stop animations checkbox is the Motion choice',
+        'DisplayChoices wants about 18rem: in a narrower rail its equal segments clip “System (light)”',
       ],
       keep: 'Keep: the two display modes read as one kind of control. A revert restores the list and the checkbox.',
       reach: 3,

@@ -52,9 +52,8 @@ export const CHAPTERS = {
 
 type Chapter = keyof typeof CHAPTERS
 
-/** The ux skill, on the branch that holds it. */
-export const SKILL =
-  'https://github.com/metacensus/skills/tree/ux-skill/skills/ux'
+/** The ux skill, as metacensus/skills' main holds it. */
+export const SKILL = 'https://github.com/metacensus/skills/blob/main/skills/ux'
 
 /** Where a rule is written: its chapter's file, at the heading over it. */
 export const ruleHref = ({ chapter, anchor }: Rule) =>

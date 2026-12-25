@@ -78,5 +78,6 @@ export const KNOWN_ISSUES: string[] = [
   'Firefox 159 crashes a tab when Playwright and the page both read `ariaLabelledByElements` (Mozilla bug 2090055). Specs that name an element through `aria-labelledby` and then read its animations or style call `labelledByGuard` from `browser/rules/labelled-by.ts`, to be removed once Playwright ships Firefox r1575.',
   'The package README’s Upgrading section heads its breaks `Next minor`, to be named for the version once one is chosen.',
   'The reviews’ nits, each small and independent, wait in #919, among them StickyBar’s sentinel and PageHeader’s condensed copy covering SectionShell’s sticky links.',
+  'DisplayChoices clips “System (light)” in its Theme segment in a rail under about 18rem, since its segments are equal columns; `/display-choices/` sets its rail to the panel’s 19rem.',
   'Four sections of `styles.css` keep a reduced-motion block of their own, as `test/lint.test.mjs` lists: Tabs’ progress and the chat pane’s dots loop and ValueControl’s ring pulses, so each stops outright, which the kit’s multipliers cannot do; Button’s badge panel shows without its fade, as its Task chose.',
 ]
