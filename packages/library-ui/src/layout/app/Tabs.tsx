@@ -131,6 +131,10 @@ function TabBody({
   )
 }
 
+/** Whether `node` draws anything: `cond && <X />` may give `false`. */
+const drawn = (node: ReactNode) =>
+  node != null && typeof node !== 'boolean' && node !== ''
+
 type Typed = KeyboardEvent<Element> & { continuePropagation: () => void }
 
 /** A tab that previews `preview`. Its panel renders in the tab's children,
@@ -279,7 +283,7 @@ export function Tabs<V extends string>({
       onSelectionChange={(key) => choose(key as V)}
     >
       <div className="mc-tab-row">
-        {start != null && <div className="mc-tab-start">{start}</div>}
+        {drawn(start) && <div className="mc-tab-start">{start}</div>}
         <div ref={bar} className="mc-tab-bar">
           <TabList ref={list} aria-label={label} className="mc-tab-list">
             {panels.map((p, i) => {
@@ -365,7 +369,7 @@ export function Tabs<V extends string>({
             </div>
           )}
         </div>
-        {end != null && <div className="mc-tab-end">{end}</div>}
+        {drawn(end) && <div className="mc-tab-end">{end}</div>}
       </div>
       {panels.map((p) => (
         <TabPanel

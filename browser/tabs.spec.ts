@@ -49,16 +49,21 @@ const mount = (page: Page, props: object) =>
       panels?: { value: string; label: string; rows?: number }[]
       checked?: string[]
       pick?: string
-      start?: string
+      start?: string | false
+      tall?: boolean
       end?: string
       box?: string
     }
-    const { pick, start, end, box, ...rest } = given
+    const { pick, start, end, box, tall, ...rest } = given
+    // `tall`: a start 4rem high and an end 5rem high, over the tabs' height.
+    const high = (rem: number) => tall && { style: { blockSize: `${rem}rem` } }
     const tabs = h(ui.Tabs, {
       label: 'Views',
       ...rest,
-      ...(start && { start: h('h2', null, h('a', { href: '#' }, start)) }),
-      ...(end && { end: h('button', { type: 'button' }, end) }),
+      ...(start !== undefined && {
+        start: start && h('h2', { ...high(4) }, h('a', { href: '#' }, start)),
+      }),
+      ...(end && { end: h('button', { type: 'button', ...high(5) }, end) }),
       ...(given.checked && {
         onCheckedChange: (v: string[]) => calls.push(['checked', v]),
         ...(pick && { checkLabel: (l: string) => `${pick} ${l}` }),
@@ -680,9 +685,15 @@ test.describe('beside its tabs, and filling its container', () => {
       page.evaluate(() => {
         const at = (s: string) =>
           document.querySelector(s)!.getBoundingClientRect()
+        const start = at('.mc-tab-start')
+        const list = at('[role="tablist"]')
+        const end = at('.mc-tab-end')
         return {
-          start: at('.mc-tab-start').left,
-          end: at('.mc-tab-end').right,
+          tabs: document.querySelectorAll('[role="tab"]').length,
+          start: [start.left, start.width],
+          end: [end.right, end.width],
+          between:
+            start.right <= list.left + 0.5 && list.right <= end.left + 0.5,
           page:
             document.documentElement.scrollWidth >
             document.documentElement.clientWidth,
@@ -690,14 +701,54 @@ test.describe('beside its tabs, and filling its container', () => {
       })
     await expect.poll(async () => (await place()).page).toBe(false)
     const before = await place()
-    expect(before.start).toBeGreaterThanOrEqual(0)
-    expect(before.end).toBeLessThanOrEqual(375)
+    expect(before.tabs).toBeGreaterThanOrEqual(1)
+    expect(before.tabs).toBeLessThanOrEqual(8)
+    expect(before.between).toBe(true)
+    expect(before.start[0]).toBeGreaterThanOrEqual(0)
+    expect(before.end[0]).toBeLessThanOrEqual(375)
     await more.click()
     await page.getByRole('menuitem', { name: 'View 9' }).click()
     await expect(tab(page, 'View 9')).toHaveAttribute('aria-selected', 'true')
     const after = await place()
-    expect(after.start).toBeCloseTo(before.start, 1)
-    expect(after.end).toBeCloseTo(before.end, 1)
+    expect(after.between).toBe(true)
+    expect(after.start).toEqual(before.start)
+    expect(after.end).toEqual(before.end)
+  })
+
+  test('a taller start and end meet the bar’s line, and the chosen tab sits on it', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(3), ...chrome, tall: true })
+    const line = await page.evaluate(() => {
+      const box = (s: string) =>
+        document.querySelector(s)!.getBoundingClientRect()
+      const bar = document.querySelector('.mc-tab-bar')!
+      return {
+        start: box('.mc-tab-start'),
+        end: box('.mc-tab-end'),
+        bar: box('.mc-tab-bar'),
+        tab: box('[role="tab"][aria-selected="true"]').bottom,
+        tabHeight: box('[role="tab"][aria-selected="true"]').height,
+        foot:
+          bar.getBoundingClientRect().bottom -
+          parseFloat(getComputedStyle(bar).borderBottomWidth),
+        heading: box('.mc-tab-start h2').height,
+        button: box('.mc-tab-end button').height,
+      }
+    })
+    // Both stand taller than the tabs, the end the tallest, setting the row.
+    expect(line.heading).toBeGreaterThan(line.tabHeight)
+    expect(line.button).toBeGreaterThan(line.heading)
+    expect(line.bar.height).toBeCloseTo(line.end.height, 0)
+    expect(line.bar.bottom).toBeCloseTo(line.start.bottom, 0)
+    expect(line.bar.bottom).toBeCloseTo(line.end.bottom, 0)
+    expect(line.tab).toBeCloseTo(line.foot, 0)
+  })
+
+  test('a start of false draws no wrapper', async ({ page }) => {
+    await mount(page, { panels: views(3), start: false, end: 'Close' })
+    await expect(page.locator('.mc-tab-start')).toHaveCount(0)
+    await expect(page.locator('.mc-tab-end')).toHaveCount(1)
   })
 
   test('Tab runs from start through the tablist to end, then into the panel', async ({
