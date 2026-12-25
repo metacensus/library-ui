@@ -244,6 +244,10 @@ test('the callout glides between marks under the pointer, fades in from 0.95 the
       }),
   ).toEqual([0.5, 1])
   await landed(page)
+  // Long enough to read while it glides.
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty('--mc-duration-move', '5s'),
+  )
   await mark(page, 3).hover()
   await expect
     .poll(() =>
@@ -255,6 +259,9 @@ test('the callout glides between marks under the pointer, fades in from 0.95 the
       ),
     )
     .toBe('translate')
+  await page.evaluate(() =>
+    document.documentElement.style.removeProperty('--mc-duration-move'),
+  )
   await stops(page, async () => {
     await page.mouse.move(0, 0)
     await expect(callout(page)).toHaveCount(0)
