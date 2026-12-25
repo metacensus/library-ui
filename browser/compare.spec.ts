@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { CompareField } from '@metacensus/library-ui'
+import { expectLeading } from './rules/leading'
+import { landed } from './rules/motion'
 
 const NOTE =
   'Severe toxicity was 46% in carriers against 22% in non-carriers. Table 1 gives the counts.'
@@ -136,6 +138,11 @@ test('from 40rem of its width each differing field shows its versions in a row u
   )
 })
 
+test('each field’s label is set at the heading leading', async ({ page }) => {
+  await mount(page)
+  await expectLeading(page.locator('.mc-compare-label'), 'heading')
+})
+
 test('below 40rem each field stacks, each version under its name, and at 375px nothing scrolls sideways', async ({
   page,
 }) => {
@@ -244,6 +251,8 @@ for (const width of ['48rem', '30rem'])
       await mount(page, { value: { verdict: 'b' } }, width)
       await page.locator('summary').click()
       await expect(page.locator('details')).toHaveAttribute('open')
+      // Read once the fold's content has risen in.
+      await landed(page)
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
         const { violations } = await new AxeBuilder({ page })

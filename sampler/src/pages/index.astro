@@ -1,7 +1,9 @@
 ---
-import { Button, MetaCensusMark } from '@metacensus/library-ui'
+import { Button, EmptyState } from '@metacensus/library-ui'
 import Sampler from '../layouts/Sampler.astro'
 import { byFamily, exported, listed, slug } from '../pages'
+import { CHANGES } from '../ux-deep/changes'
+import { FINDINGS } from '../ux-overhaul/findings'
 
 // Read as text, so the home page carries no page's styles.
 const sources = Object.values(
@@ -18,43 +20,148 @@ const modules = sources.map((source) => ({
 const count = modules.reduce((n, { shows }) => n + shows.length, 0)
 const families = byFamily(
   modules.map(({ shows, rule }) => ({ element: shows[0]!, rule })),
+).filter(({ elements }) => elements.length)
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// The desk's and the sheets' own words, read from their pages' exports.
+const pages = import.meta.glob<string>(
+  ['./app/index.astro', './ux-deep/index.astro', './ux-overhaul/index.astro'],
+  { query: '?raw', import: 'default', eager: true },
 )
+const said = (path: string) => ({
+  title: exported(pages[path]!, 'title')!,
+  summary: exported(pages[path]!, 'summary')!,
+})
+const desk = said('./app/index.astro')
+const sheets: { href: string; tag?: string; count: string; title: string; summary: string }[] = [
+  {
+    href: '/ux-deep/',
+    tag: 'This branch',
+    count: plural(CHANGES.length, 'change'),
+    ...said('./ux-deep/index.astro'),
+  },
+  {
+    href: '/ux-overhaul/',
+    count: plural(FINDINGS.length, 'finding'),
+    ...said('./ux-overhaul/index.astro'),
+  },
+]
+const flow = [
+  'Find a topic',
+  'Read the paper',
+  'Extract values',
+  'Settle disagreements',
+  'Vote',
+  'Publish the report',
+]
 ---
 
 <Sampler title="Sampler">
-  <section class="hero">
-    <MetaCensusMark className="hero-mark" />
-    <div>
-      <h1>Sampler</h1>
-      <p class="lede">
-        Every published element of <code>@metacensus/library-ui</code> and <code>@metacensus/library-ui-astro</code>, {count} in all, on {modules.length} pages. Each page renders the source in <code>packages/</code>, so an
-        edit there shows here on save.
+  <Fragment slot="head">
+    <script is:inline>
+      // A session's first load staggers the top of the home in; any later one,
+      // or one without script, shows it at once.
+      try {
+        if (!sessionStorage.getItem('sampler:entered')) {
+          document.documentElement.dataset.enter = ''
+          sessionStorage.setItem('sampler:entered', '1')
+        }
+      } catch {
+        // Blocked storage: no entrance.
+      }
+    </script>
+  </Fragment>
+
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-id">
+      <p class="home-eyebrow home-enter" style="--mc-i: 0">MetaCensus sampler</p>
+      <h1 id="home-title" class="mc-type-display home-enter" style="--mc-i: 1">library-ui</h1>
+      <p class="home-lede mc-type-subheading home-enter" style="--mc-i: 2">
+        Every published element of <code>@metacensus/library-ui</code> and <code
+          >@metacensus/library-ui-astro</code
+        >, rendered from the source in <code>packages/</code>.
       </p>
-      <p class="actions">
-        <Button href="#elements">Browse the elements</Button>
-      </p>
+      <ul class="home-facts home-enter" style="--mc-i: 3">
+        <li>{plural(count, 'element')}</li>
+        <li>{families.length} families</li>
+        <li>{plural(modules.length, 'page')}</li>
+      </ul>
+    </div>
+    <div class="home-desk home-enter" style="--mc-i: 4">
+      <h2 class="mc-type-heading">{desk.title}</h2>
+      <p>{desk.summary}</p>
+      <ol class="home-flow">
+        {flow.map((step) => <li>{step}</li>)}
+      </ol>
+      <Button size="large" href="/app/">Open the Review desk</Button>
     </div>
   </section>
 
-  <a class="card feature" href="/app/">
-    <h2>Review desk</h2>
-    <p>
-      An app composed from the library as a MetaCensus app is, on generated data. It renders
-      only in the browser.
-    </p>
-  </a>
+  <section class="home-sheets" aria-labelledby="home-sheets-title">
+    <h2 id="home-sheets-title" class="mc-type-heading home-enter" style="--mc-i: 5">
+      Review this branch
+    </h2>
+    <ul class="home-sheet-tiles" role="list">
+      {
+        sheets.map(({ href, tag, count, title, summary }, i) => (
+          <li class="home-enter" style={`--mc-i: ${5 + i}`}>
+            <a class="home-sheet" href={href}>
+              <h3 class="mc-type-subheading">
+                {title}
+                {tag && <span class="home-tag">{tag}</span>}
+              </h3>
+              <p>{summary}</p>
+              <p class="home-sheet-count">{count}</p>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="home-sheets-note">Walk a sheet in order; each change links to where it shows.</p>
+  </section>
 
-  <div id="elements">
+  <div class="home-find home-enter" style="--mc-i: 7" hidden>
+    <div class="home-find-field">
+      <label class="mc-label" for="home-find">Find an element</label>
+      <input
+        id="home-find"
+        class="mc-control"
+        type="search"
+        autocomplete="off"
+        aria-describedby="home-find-hint"
+      />
+      <p id="home-find-hint" class="mc-type-caption">By name or by what it is for</p>
+    </div>
+    <nav aria-label="Families">
+      <ul role="list">
+        {
+          families.map(({ id, name, elements }) => (
+            <li>
+              <a href={`#${id}`} data-family={id}>
+                {name} <span class="home-find-count">{elements.length}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="mc-visually-hidden" role="status"></p>
+  </div>
+
+  <div id="elements" class="home-enter" style="--mc-i: 7">
     {
       families.map(({ id, name, holds, elements }) => (
         <section class="family" aria-labelledby={id}>
-          <h2 id={id}>{name}</h2>
+          <h2 id={id} class="mc-type-heading">{name}</h2>
           <p class="holds">{holds}</p>
-          <ul class="grid">
+          <p class="family-count">{plural(elements.length, 'element')}</p>
+          <ul class="tiles" role="list">
             {elements.map(({ element, rule }) => (
-              <li>
-                <a class="card" href={`/${slug(element)}`}>
-                  <h3>{element}</h3>
+              <li data-search={`${element} ${rule} ${name}`}>
+                <a class="tile" href={`/${slug(element)}`}>
+                  <h3>
+                    <code>{element}</code>
+                  </h3>
                   <p>{rule}</p>
                 </a>
               </li>
@@ -63,89 +170,373 @@ const families = byFamily(
         </section>
       ))
     }
+    <EmptyState className="home-empty" hidden>
+      <span slot="title">No element matches “<span class="home-empty-query"></span>”</span>
+      Try a shorter word, or a family’s name.
+      <Button slot="action" variant="secondary" size="compact" className="home-clear">
+        Clear the search
+      </Button>
+    </EmptyState>
   </div>
 </Sampler>
 
-<style>
-  .hero {
-    display: flex;
-    gap: 2rem;
-    align-items: center;
-    margin: 2rem auto 3rem;
+<script>
+  import { answer, mark, matches, words } from '../components/find'
+
+  const bar = document.querySelector<HTMLElement>('.home-find')!
+  const input = bar.querySelector('input')!
+  const status = bar.querySelector('[role="status"]')!
+  const empty = document.querySelector<HTMLElement>('.home-empty')!
+  const tiles = [...document.querySelectorAll<HTMLElement>('#elements li[data-search]')]
+  const families = [...document.querySelectorAll<HTMLElement>('#elements > .family')].map(
+    (family) => ({
+      family,
+      heading: family.querySelector('h2')!,
+      link: bar.querySelector<HTMLElement>(`[data-family="${family.querySelector('h2')!.id}"]`)!,
+    }),
+  )
+  let said: ReturnType<typeof setTimeout> | undefined
+
+  // Typing filters at once, with no animation; the count is said once typing
+  // pauses.
+  function filter() {
+    const terms = words(input.value)
+    let shown = 0
+    for (const tile of tiles) {
+      tile.hidden = !matches(tile.dataset.search!, terms)
+      if (!tile.hidden) shown++
+      for (const text of tile.querySelectorAll<HTMLElement>('h3 code, p'))
+        mark(text, tile.hidden ? [] : terms)
+    }
+    for (const { family, heading, link } of families) {
+      const n = family.querySelectorAll('li[data-search]:not([hidden])').length
+      family.hidden = n === 0
+      mark(heading, terms)
+      link.querySelector('.home-find-count')!.textContent = String(n)
+      link.toggleAttribute('data-none', n === 0)
+    }
+    empty.hidden = shown > 0
+    empty.querySelector('.home-empty-query')!.textContent = input.value.trim()
+
+    const url = new URL(location.href)
+    if (input.value) url.searchParams.set('q', input.value)
+    else url.searchParams.delete('q')
+    history.replaceState(history.state, '', url)
+
+    clearTimeout(said)
+    said = setTimeout(() => {
+      status.textContent = terms.length ? `${shown} of ${tiles.length} elements match` : ''
+    }, 300)
   }
-  .hero :global(.hero-mark) {
-    width: 8rem;
-    height: auto;
-    flex: none;
+
+  const clear = () => {
+    input.value = ''
+    filter()
+    input.focus()
+  }
+
+  bar.hidden = false
+  // What a jump or focus scrolls to clears the bar.
+  new ResizeObserver(([entry]) => {
+    const block = entry!.borderBoxSize[0]!.blockSize
+    document.documentElement.style.scrollPaddingTop = `${block}px`
+  }).observe(bar)
+  input.value = new URLSearchParams(location.search).get('q') ?? ''
+  if (input.value) filter()
+  input.addEventListener('input', filter)
+  empty.querySelector('.home-clear')!.addEventListener('click', clear)
+  answer(input, {
+    clear,
+    first: () => document.querySelector('#elements li:not([hidden]) a'),
+  })
+</script>
+
+<style>
+  .home-hero,
+  .home-sheets,
+  .home-find,
+  #elements {
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  /* Entrance: on a session's first load the top arrives in order, on the
+     motion kit's rise, step, curve and duration; the switches stop it. */
+  :global(:root[data-enter]) .home-enter {
+    animation: mc-rise-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: calc(var(--mc-i) * var(--mc-stagger-step) * var(--mc-pace));
+  }
+
+  .home-hero {
+    display: grid;
+    gap: var(--mc-space-3xl);
+    margin-block: var(--mc-space-3xl);
+  }
+  @media (min-width: 64rem) {
+    .home-hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+      align-items: center;
+    }
+  }
+  .home-eyebrow {
+    margin: 0 0 var(--mc-space-sm);
+    color: var(--mc-ink-accent);
+    font-size: var(--mc-text-sm);
+    font-weight: 600;
   }
   h1 {
     margin: 0;
-    font-size: 2.5rem;
   }
-  .lede {
+  .home-lede {
+    max-width: 60ch;
+    margin: var(--mc-space-lg) 0;
     color: var(--mc-ink-secondary);
-    font-size: 1.125rem;
-    line-height: 1.5;
-    max-width: 40rem;
+    font-weight: var(--mc-weight-regular);
   }
-  .actions {
+  .home-lede code {
+    overflow-wrap: anywhere;
+  }
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    color: var(--mc-ink-secondary);
+    font-variant-numeric: tabular-nums;
   }
-  .hero,
-  .feature,
-  .family {
-    max-width: 60rem;
-    margin-inline: auto;
+  .home-facts li + li::before {
+    content: '·' / '';
+    margin-inline: var(--mc-space-sm);
   }
-  .card {
-    display: block;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--mc-hairline);
-    border-radius: var(--mc-radius);
+
+  /* The desk: the page's one raised panel, holding its one large button. */
+  .home-desk {
+    padding: var(--mc-space-xl) var(--mc-space-2xl);
     background: var(--mc-card);
-    color: inherit;
-    text-decoration: none;
+    border-radius: var(--mc-radius-lg);
+    box-shadow: var(--mc-shadow-raised);
+  }
+  .home-desk h2 {
+    margin: 0 0 var(--mc-space-sm);
+  }
+  .home-desk > p {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+  }
+  .home-flow {
+    position: relative;
+    display: grid;
+    gap: var(--mc-space-sm);
+    margin-block: var(--mc-space-xl);
+  }
+  /* One line joins the steps' nodes. */
+  .home-flow::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.75em;
+    inset-inline-start: calc(0.375rem - 1px);
+    border-inline-start: 2px solid var(--mc-line-accent);
+  }
+  .home-flow li {
+    position: relative;
+    padding-inline-start: 1.5rem;
+  }
+  .home-flow li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(0.75em - 0.375rem);
+    width: 0.75rem;
+    height: 0.75rem;
+    box-sizing: border-box;
+    border: 2px solid var(--mc-line-accent);
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-card);
+  }
+
+  .home-sheets {
+    margin-block: var(--mc-space-3xl);
+  }
+  .home-sheets h2 {
+    margin: 0 0 var(--mc-space-md);
+  }
+  .home-sheet-tiles {
+    display: grid;
+    gap: var(--mc-space-xl);
+  }
+  @media (min-width: 40rem) {
+    .home-sheet-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .home-sheet {
+    display: block;
     height: 100%;
     box-sizing: border-box;
+    padding: var(--mc-space-lg) var(--mc-space-2xl);
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius-lg);
+    color: inherit;
+    text-decoration: none;
   }
-  .card:hover,
-  .card:focus-visible {
-    border-color: var(--mc-line-accent);
-  }
-  .card h2,
-  .card h3 {
-    margin: 0 0 0.5rem;
+  .home-sheet h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-sm);
+    margin: 0 0 var(--mc-space-xs);
     color: var(--mc-ink-accent);
   }
-  .card p {
+  .home-tag {
+    padding: 0 var(--mc-space-sm);
+    border: 1px solid var(--mc-line-accent);
+    border-radius: var(--mc-radius-full);
+    font-size: var(--mc-text-sm);
+    font-weight: var(--mc-weight-medium);
+  }
+  .home-sheet p {
+    margin: 0;
     color: var(--mc-ink-secondary);
-    max-width: 40rem;
+  }
+  .home-sheet .home-sheet-count {
+    margin-top: var(--mc-space-sm);
+    color: var(--mc-ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .home-sheets-note {
+    margin: var(--mc-space-md) 0 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+  }
+
+  /* The finder sticks over the catalogue. */
+  .home-find {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mc-space-sm) var(--mc-space-2xl);
+    padding: var(--mc-space-md) 0;
+    background: var(--mc-ground);
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  @media (min-width: 64rem) {
+    .home-find {
+      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+  .home-find[hidden] {
+    display: none;
+  }
+  .home-find-field {
+    display: grid;
+    gap: var(--mc-space-2xs);
+  }
+  .home-find-field p {
+    margin: 0;
+  }
+  .home-find nav ul {
+    display: flex;
+    gap: var(--mc-space-2xs) var(--mc-space-md);
+    overflow-x: auto;
+    font-size: var(--mc-text-sm);
+    white-space: nowrap;
+  }
+  @media (min-width: 64rem) {
+    .home-find nav ul {
+      flex-wrap: wrap;
+    }
+  }
+  .home-find nav a {
+    display: inline-block;
+    padding: var(--mc-space-2xs) 0;
+    color: var(--mc-ink);
+  }
+  .home-find-count {
+    color: var(--mc-ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .home-find nav a[data-none] {
+    color: var(--mc-ink-secondary);
+    text-decoration-style: dotted;
+  }
+
+  /* A family is one region; its entries are bare tiles inside it. */
+  #elements {
+    display: grid;
+    gap: var(--mc-space-xl);
+    margin-block: var(--mc-space-xl) var(--mc-space-3xl);
   }
   .family {
-    margin-top: 2.5rem;
-  }
-  .holds {
-    color: var(--mc-ink-secondary);
-  }
-  ul {
-    list-style: none;
-    padding: 0;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: 1rem;
+    padding: var(--mc-space-xl) var(--mc-space-3xl);
+    background: var(--mc-surface);
+    border-radius: var(--mc-radius-lg);
   }
   @media (max-width: 40rem) {
-    .hero {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 1rem;
+    .family {
+      padding: var(--mc-space-lg) var(--mc-space-xl);
     }
-    .hero :global(.hero-mark) {
-      width: 5rem;
+  }
+  .family h2 {
+    margin: 0;
+  }
+  .holds {
+    max-width: 60ch;
+    margin: var(--mc-space-xs) 0 0;
+    color: var(--mc-ink-secondary);
+  }
+  .family-count {
+    margin: var(--mc-space-xs) 0 var(--mc-space-lg);
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: var(--mc-space-2xs) var(--mc-space-md);
+    margin-inline: calc(-1 * var(--mc-space-md));
+  }
+  .tile {
+    display: block;
+    height: 100%;
+    box-sizing: border-box;
+    padding: var(--mc-space-sm) var(--mc-space-md);
+    border-radius: var(--mc-radius);
+    color: inherit;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover,
+    .home-sheet:hover {
+      background: var(--mc-tint-purple-fill);
     }
+  }
+  .tile:focus-visible,
+  .home-sheet:focus-visible {
+    background: var(--mc-tint-purple-fill);
+  }
+  .tile h3 {
+    margin: 0 0 var(--mc-space-2xs);
+    color: var(--mc-ink-accent);
+    font-size: var(--mc-text-base);
+    overflow-wrap: anywhere;
+  }
+  .tile p {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 </style>

@@ -1,5 +1,7 @@
 ---
+import { Button, Choice } from '@metacensus/library-ui'
 import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
+import { PAGES, importLines, splitProps } from '../components/catalogue'
 import CatalogueNav from '../components/CatalogueNav.astro'
 import Sampler from './Sampler.astro'
 
@@ -12,64 +14,488 @@ interface Props {
 const { shows, rule, props } = Astro.props
 const [element, ...others] = shows
 const family = FAMILIES.find(({ id }) => id === FAMILY_OF[element!])
+const imports = importLines(shows)
+// Each section's examples, read from the `data-title` Example renders.
 const sections = [
-  ['Variants', await Astro.slots.render('variants')],
-  ['States', await Astro.slots.render('states')],
-].filter(([, html]) => html?.trim())
+  ['catalogue-variants', 'Variants', await Astro.slots.render('variants')],
+  ['catalogue-states', 'States', await Astro.slots.render('states')],
+]
+  .filter(([, , html]) => html?.trim())
+  .map(([id, heading, html]) => ({
+    id: id!,
+    heading: heading!,
+    html: html!,
+    examples: [...html!.matchAll(/<section [^>]*class="example[\s"][^>]*>/g)].map(
+      ([tag]) => ({
+        id: /\bid="([^"]*)"/.exec(tag)![1]!,
+        title: /\bdata-title="([^"]*)"/.exec(tag)![1]!,
+      }),
+    ),
+  }))
+const at = PAGES.findIndex((page) => page.element === element)
+const pager = [
+  ['Previous', PAGES[at - 1]],
+  ['Next', PAGES[at + 1]],
+] as const
+const grounds = [
+  { value: 'page', label: 'Page' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const
 ---
 
 <Sampler title={element}>
   <CatalogueNav slot="rail" />
-  <h1>{element}</h1>
+  <header class="catalogue-head">
+    {
+      family && (
+        <p class="family">
+          <a href={`/#${family.id}`}>{family.name}</a>
+        </p>
+      )
+    }
+    <h1 class="mc-type-title">{element}</h1>
+    <p class="rule mc-type-subheading">{rule}</p>
+    <section class="catalogue-api" id="catalogue-api" aria-label="API">
+      <dl>
+        {
+          imports.length > 0 && (
+            <div>
+              <dt>Import</dt>
+              <dd class="catalogue-import">
+                <pre><code>{imports.join('\n')}</code></pre>
+                <Button variant="text" size="compact" className="catalogue-copy" hidden>
+                  <span class="mc-swap"><span>Copy</span></span>
+                </Button>
+                <span class="mc-visually-hidden" role="status" />
+              </dd>
+            </div>
+          )
+        }
+        {
+          props && (
+            <div>
+              <dt>Props</dt>
+              <dd>
+                <ul role="list" class="catalogue-props">
+                  {splitProps(props).map((line) => (
+                    <li>
+                      <code>{line}</code>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+        {
+          others.length > 0 && (
+            <div>
+              <dt>Also exports</dt>
+              <dd>
+                <ul role="list" class="catalogue-chips">
+                  {others.map((name) => (
+                    <li>
+                      <code>{name}</code>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+      {
+        sections.length > 0 && (
+          <p class="catalogue-sections">
+            {sections.map(({ id, heading, examples }) => (
+              <a href={`#${id}`}>
+                {heading} · {examples.length}
+              </a>
+            ))}
+          </p>
+        )
+      }
+    </section>
+  </header>
+  <details class="catalogue-contents-fold">
+    <summary>On this page</summary>
+    <nav class="catalogue-contents" aria-label="On this page">
+      <ul role="list">
+        <li><a href="#catalogue-api">API</a></li>
+        {
+          sections.map(({ id, heading, examples }) => (
+            <li>
+              <a href={`#${id}`}>{heading}</a>
+              <ul role="list">
+                {examples.map((example) => (
+                  <li>
+                    <a href={`#${example.id}`} set:html={example.title} />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="catalogue-ground" hidden>
+        <Choice
+          look="segments"
+          label="Ground"
+          name="catalogue-ground"
+          options={grounds}
+          defaultValue="page"
+        />
+      </div>
+    </nav>
+  </details>
   {
-    family && (
-      <p class="family">
-        <a href={`/#${family.id}`}>{family.name}</a>
-      </p>
-    )
-  }
-  <p class="rule">{rule}</p>
-  {props && <p class="props">Props: <code>{props}</code></p>}
-  {
-    others.length > 0 && (
-      <p>
-        Also here:{' '}
-        {others.map((name, i) => (
-          <>
-            {i > 0 && ', '}
-            <code>{name}</code>
-          </>
-        ))}
-      </p>
-    )
-  }
-  {
-    sections.map(([heading, html]) => (
-      <section>
-        <h2>{heading}</h2>
+    sections.map(({ id, heading, html }) => (
+      <section id={id} class="catalogue-section">
+        <h2 class="mc-type-heading">{heading}</h2>
         <Fragment set:html={html} />
       </section>
     ))
   }
+  <script is:inline>
+    // The stored ground, applied as the stages are parsed so none flashes.
+    ;(() => {
+      let ground = 'page'
+      try {
+        ground = localStorage.getItem('sampler:ground') ?? ground
+      } catch {
+        // Blocked storage: the page's ground.
+      }
+      if (ground !== 'light' && ground !== 'dark') return
+      for (const stage of document.querySelectorAll('.example > .example-stage'))
+        stage.classList.add(ground)
+      document.querySelector(
+        `.catalogue-ground input[value="${ground}"]`,
+      ).checked = true
+    })()
+  </script>
+  <nav class="catalogue-pager" aria-label="More elements">
+    {
+      pager.map(
+        ([way, page]) =>
+          page && (
+            <a href={page.href} rel={way === 'Previous' ? 'prev' : 'next'}>
+              <span class="catalogue-pager-name">
+                {way}: {page.element}
+              </span>
+              <span class="mc-type-caption">{page.family}</span>
+            </a>
+          ),
+      )
+    }
+  </nav>
 </Sampler>
 
-<style>
-  h1,
-  .rule,
-  .props {
-    overflow-wrap: anywhere;
+<script>
+  const root = document.documentElement
+
+  // Ground: a stage takes `.light` or `.dark`, which tokens.css scopes its
+  // roles by, or neither to show the page's. The swap is instant. The inline
+  // script after the sections applied the stored one.
+  const stage = (example: Element) =>
+    example.querySelector<HTMLElement>(':scope > .example-stage')!
+  const set = (stage: HTMLElement, ground: string) => {
+    stage.classList.remove('light', 'dark')
+    if (ground !== 'page') stage.classList.add(ground)
   }
+  const stages = [...document.querySelectorAll('.example')].map(stage)
+  const radios = [
+    ...document.querySelectorAll<HTMLInputElement>('.catalogue-ground input'),
+  ]
+  for (const radio of radios) {
+    radio.addEventListener('change', () => {
+      stages.forEach((stage) => set(stage, radio.value))
+      try {
+        localStorage.setItem('sampler:ground', radio.value)
+      } catch {
+        // Blocked storage: the choice lasts the page.
+      }
+    })
+  }
+  document.querySelector<HTMLElement>('.catalogue-ground')!.hidden = false
+
+  const pageIsDark = () =>
+    root.classList.contains('dark') ||
+    (!root.classList.contains('light') &&
+      matchMedia('(prefers-color-scheme: dark)').matches)
+  for (const flip of document.querySelectorAll<HTMLElement>('.example-flip')) {
+    flip.hidden = false
+    flip.addEventListener('click', () => {
+      const one = stage(flip.closest('.example')!)
+      const dark =
+        one.classList.contains('dark') ||
+        (!one.classList.contains('light') && pageIsDark())
+      set(one, dark ? 'light' : 'dark')
+    })
+  }
+
+  // A wide stage fades at its end while more of it is to the side.
+  for (const wide of document.querySelectorAll<HTMLElement>('.example-wide')) {
+    const more = () =>
+      wide.toggleAttribute(
+        'data-more',
+        Math.abs(wide.scrollLeft) + wide.clientWidth < wide.scrollWidth - 1,
+      )
+    wide.addEventListener('scroll', more, { passive: true })
+    new ResizeObserver(more).observe(wide)
+  }
+
+  // The contents stand open beside the page where it is wide enough.
+  const fold = document.querySelector<HTMLDetailsElement>('details.catalogue-contents-fold')!
+  const roomy = matchMedia('(min-width: 64rem)')
+  const unfold = () => roomy.matches && (fold.open = true)
+  roomy.addEventListener('change', unfold)
+  unfold()
+
+  // The contents mark the example in view, at once.
+  const links = new Map(
+    [...fold.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].map(
+      (link) => [link.hash.slice(1), link],
+    ),
+  )
+  const inView = new Set<Element>()
+  const examples = [...document.querySelectorAll('.example')]
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries)
+        inView[isIntersecting ? 'add' : 'delete'](target)
+      const first = examples.find((example) => inView.has(example))
+      for (const link of links.values()) link.removeAttribute('aria-current')
+      if (first) links.get(first.id)?.setAttribute('aria-current', 'true')
+    },
+    { rootMargin: '0px 0px -50% 0px' },
+  )
+  for (const example of examples) observer.observe(example)
+
+  // Copy: the label swaps in place to what happened, and says it.
+  const copy = document.querySelector<HTMLButtonElement>('.catalogue-copy')
+  if (copy && navigator.clipboard) {
+    const code = copy.parentElement!.querySelector('code')!
+    const status = copy.parentElement!.querySelector('[role="status"]')!
+    const box = copy.querySelector<HTMLElement>('.mc-swap')!
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const swap = (label: string) => {
+      const was = box.firstElementChild as HTMLElement
+      if (was.textContent === label) return
+      const now = document.createElement('span')
+      now.textContent = label
+      now.dataset.swapped = ''
+      was.classList.add('mc-swap-out')
+      was.setAttribute('aria-hidden', 'true')
+      was.inert = true
+      was.addEventListener('animationend', () => was.remove(), { once: true })
+      box.prepend(now)
+    }
+    copy.hidden = false
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '')
+        swap('Copied')
+        status.textContent = 'Copied the import'
+      } catch {
+        getSelection()?.selectAllChildren(code)
+        swap('Selected')
+        status.textContent = 'Selected the import, to copy'
+      }
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        swap('Copy')
+        status.textContent = ''
+      }, 1500)
+    })
+  }
+</script>
+
+<style>
   .family {
-    margin-top: -0.5rem;
-    font-size: 0.875rem;
+    margin: 0 0 var(--mc-space-xs);
+    font-size: var(--mc-text-sm);
     font-weight: 600;
   }
   .family a {
     color: var(--mc-ink-accent);
   }
+  h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
   .rule {
-    max-width: 40rem;
-    font-size: 1.125rem;
-    line-height: 1.5;
+    max-width: 60ch;
+    margin: var(--mc-space-md) 0 var(--mc-space-xl);
+    color: var(--mc-ink-secondary);
+    font-weight: var(--mc-weight-regular);
+    overflow-wrap: anywhere;
+  }
+  .catalogue-api {
+    padding: var(--mc-space-lg) var(--mc-space-2xl);
+    background: var(--mc-surface);
+    border-radius: var(--mc-radius-lg);
+  }
+  dl {
+    display: grid;
+    gap: var(--mc-space-md);
+    margin: 0;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mc-space-2xs);
+  }
+  @media (min-width: 40rem) {
+    dl > div {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: var(--mc-space-xl);
+    }
+  }
+  dt {
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    font-weight: 600;
+  }
+  dd {
+    min-width: 0;
+    margin: 0;
+  }
+  code {
+    font-size: var(--mc-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .catalogue-import {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-sm) var(--mc-space-xl);
+  }
+  .catalogue-import pre {
+    min-width: 0;
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .catalogue-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mc-space-xs);
+  }
+  .catalogue-chips code {
+    display: inline-block;
+    padding: 0 var(--mc-space-sm);
+    background: var(--mc-card);
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius-sm);
+  }
+  .catalogue-sections {
+    display: flex;
+    gap: var(--mc-space-xl);
+    margin: var(--mc-space-md) 0 0;
+    font-size: var(--mc-text-sm);
+  }
+  .catalogue-sections a {
+    color: var(--mc-ink-accent);
+  }
+
+  .catalogue-contents-fold > summary {
+    padding: var(--mc-space-xs) 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .catalogue-contents {
+    display: grid;
+    gap: var(--mc-space-xl);
+    padding-block: var(--mc-space-sm);
+    font-size: var(--mc-text-sm);
+  }
+  .catalogue-contents ul ul {
+    margin-inline-start: var(--mc-space-md);
+  }
+  .catalogue-contents a {
+    display: block;
+    padding: var(--mc-space-2xs) var(--mc-space-sm);
+    border-inline-start: 2px solid var(--mc-hairline);
+    color: var(--mc-ink);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .catalogue-contents a:hover {
+      color: var(--mc-ink-accent);
+    }
+  }
+  .catalogue-contents a[aria-current='true'] {
+    border-inline-start-color: var(--mc-line-accent);
+    color: var(--mc-ink-accent);
+    font-weight: 600;
+  }
+
+  .catalogue-section {
+    margin-block: var(--mc-space-2xl) 0;
+  }
+  .catalogue-section > h2 {
+    margin: 0 0 var(--mc-space-lg);
+  }
+  .catalogue-section > h2 + :global(.example) {
+    margin-block-start: 0;
+  }
+
+  .catalogue-pager {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    gap: var(--mc-space-xl);
+    margin-block: var(--mc-space-4xl) var(--mc-space-xl);
+    padding-block-start: var(--mc-space-xl);
+    border-top: 1px solid var(--mc-hairline);
+  }
+  .catalogue-pager a {
+    display: grid;
+    padding: var(--mc-space-sm) var(--mc-space-lg);
+    border-radius: var(--mc-radius);
+    color: var(--mc-ink);
+    text-decoration: none;
+  }
+  .catalogue-pager a[rel='next'] {
+    grid-column: -2;
+    text-align: end;
+  }
+  .catalogue-pager-name {
+    color: var(--mc-ink-accent);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .catalogue-pager a:hover {
+      background: var(--mc-surface);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    :global(main:has(> .catalogue-head)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 13rem;
+      column-gap: var(--mc-space-3xl);
+      align-items: start;
+    }
+    :global(main:has(> .catalogue-head) > *) {
+      grid-column: 1;
+    }
+    .catalogue-contents-fold {
+      grid-column: 2;
+      /* Beside every other child of main, up to six of them. */
+      grid-row: 1 / span 6;
+      position: sticky;
+      top: var(--mc-space-xl);
+      max-height: calc(100dvh - 2 * var(--mc-space-xl));
+      overflow-y: auto;
+    }
+    .catalogue-contents-fold > summary {
+      display: none;
+    }
   }
 </style>

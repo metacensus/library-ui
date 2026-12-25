@@ -1,10 +1,19 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
 
 type StickyBarProps = {
   /** Which edge of the viewport it sticks to. */
   side?: 'top' | 'bottom'
-  children: ReactNode
+  /** A top bar's steps, laid out before the action row. */
+  children?: ReactNode
+  /** The one primary Button, at the action row's inline end. */
+  action?: ReactNode
+  /** The other Buttons, before it. */
+  secondaryActions?: ReactNode
+  /** A `StatusLine` beside the primary, such as "Saved 2 minutes ago". */
+  actionStatus?: ReactNode
+  /** A `danger` Button, at the row's inline start, apart from the rest. */
+  destructiveAction?: ReactNode
   className?: string
 }
 
@@ -12,15 +21,25 @@ type StickyBarProps = {
 const RING = 4
 
 /** A bar that sticks to the top or the bottom of the viewport and keeps a
- *  focused control clear of it. It publishes its height as
- *  `--mc-sticky-bar-<side>` on the root, which the page's scroll padding
- *  reads; a control the padding leaves under the bar is scrolled clear. */
+ *  focused control clear of it: a long page's steps, or the actions of a form
+ *  taller than the viewport, in one action row with one primary at its end;
+ *  a short form keeps its actions inline, in `FormActions`. It publishes its
+ *  height as `--mc-sticky-bar-<side>` on the root, which the page's scroll
+ *  padding reads; a control the padding leaves under the bar is scrolled
+ *  clear. While it is stuck it carries `data-stuck`, and a shadow fades in
+ *  on the side facing the content; at rest it lies flat on its hairline. */
 export function StickyBar({
   side = 'top',
   children,
+  action,
+  secondaryActions,
+  actionStatus,
+  destructiveAction,
   className,
 }: StickyBarProps) {
   const bar = useRef<HTMLDivElement>(null)
+  const sentinel = useRef<HTMLSpanElement>(null)
+  const [stuck, setStuck] = useState(false)
   useEffect(() => {
     const el = bar.current!
     const root = document.documentElement
@@ -32,6 +51,17 @@ export function StickyBar({
       ),
     )
     observer.observe(el, { box: 'border-box' })
+    // The sentinel sits where the bar would rest; once it has left the
+    // viewport past the bar's edge, the bar is stuck.
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry) return
+      const { top, bottom } = entry.boundingClientRect
+      setStuck(
+        !entry.isIntersecting &&
+          (side === 'top' ? top < 0 : bottom > window.innerHeight),
+      )
+    })
+    watch.observe(sentinel.current!)
     const onFocus = (e: FocusEvent) => {
       const target = e.target as Element
       if (el.contains(target)) return
@@ -51,16 +81,38 @@ export function StickyBar({
     document.addEventListener('focusin', onFocus)
     return () => {
       observer.disconnect()
+      watch.disconnect()
       root.style.removeProperty(name)
       document.removeEventListener('focusin', onFocus)
     }
   }, [side])
+  const acts = action || secondaryActions || actionStatus || destructiveAction
+  const marker = (
+    <span ref={sentinel} className="mc-sticky-bar-sentinel" aria-hidden />
+  )
   return (
-    <div
-      ref={bar}
-      className={cn('mc-sticky-bar', `mc-sticky-bar-${side}`, className)}
-    >
-      {children}
-    </div>
+    <>
+      {side === 'top' && marker}
+      <div
+        ref={bar}
+        data-stuck={stuck ? '' : undefined}
+        className={cn('mc-sticky-bar', `mc-sticky-bar-${side}`, className)}
+      >
+        {children}
+        {acts ? (
+          <div className="mc-sticky-bar-actions">
+            {destructiveAction ? (
+              <span className="mc-sticky-bar-destructive">
+                {destructiveAction}
+              </span>
+            ) : null}
+            {secondaryActions}
+            {actionStatus}
+            {action}
+          </div>
+        ) : null}
+      </div>
+      {side === 'bottom' && marker}
+    </>
   )
 }

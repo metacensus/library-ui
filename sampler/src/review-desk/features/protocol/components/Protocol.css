@@ -4,11 +4,6 @@
   gap: 1rem;
 }
 
-.review-desk-revise {
-  display: grid;
-  gap: 1rem;
-}
-
 .review-desk-revise-send {
   display: flex;
   flex-wrap: wrap;

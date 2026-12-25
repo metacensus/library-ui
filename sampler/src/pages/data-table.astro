@@ -1,9 +1,12 @@
 ---
 import Example from '../components/Example.astro'
 import {
+  Compact,
   Expanding,
   Faceted,
   Fitting,
+  Overflowing,
+  Selected,
   Served,
   SortedAndFiltered,
   States,
@@ -20,7 +23,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, hideBelow, facet, facetCounts, textFilter); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; onOpen; detail (also given the shown columns), expanded (with defaultExpanded and onExpandedChange) and detailLabel; total; filterLabel; pageSizes; loading; empty"
+  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, hideBelow, facet, facetCounts, textFilter, numeric); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; selectionActions; onSelectAll; onOpen; detail (also given the shown columns), expanded (with defaultExpanded and onExpandedChange) and detailLabel; total; filterLabel; filters; countLabel; pageSizes; density; loading; error; onRetry; empty"
 >
   <Fragment slot="variants">
     <Example id="static" title="Rendered at build">
@@ -45,9 +48,36 @@ export const rule =
     <Example id="served" title="Paged from a server">
       <Served client:load />
     </Example>
+    <Example id="compact" title="Compact rows">
+      <Compact client:load />
+    </Example>
+    <Example id="overflowing" title="More columns than fit: the box scrolls, its header and first column held">
+      <Overflowing client:load />
+    </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="empty-and-loading" title="Empty and loading">
+    <Example id="loading" title="Loading, before the first rows">
+      <States client:load state="loading" />
+    </Example>
+    <Example id="refreshing" title="Refreshing, its rows held">
+      <States client:load state="refreshing" />
+    </Example>
+    <Example id="error" title="Failed, with no rows">
+      <States client:load state="error" />
+    </Example>
+    <Example id="error-with-rows" title="Failed, its rows as last loaded">
+      <States client:load state="error-rows" />
+    </Example>
+    <Example id="empty" title="Empty, with the step that fills it">
+      <States client:load state="empty" />
+    </Example>
+    <Example id="no-match" title="Nothing matching its filters">
+      <States client:load state="no-match" />
+    </Example>
+    <Example id="selected" title="Rows selected, with a bulk action">
+      <Selected client:load />
+    </Example>
+    <Example id="every-state" title="Each state, switched">
       <States client:load />
     </Example>
   </Fragment>

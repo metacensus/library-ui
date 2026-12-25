@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 
 import { faded } from './rules/fade'
 
@@ -92,7 +93,8 @@ export function runsAxe(page: Page) {
 /** No axe violation in light and dark, where axe runs, and no sideways scroll
  *  at 375px; it leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
-  await faded(page)
+  // A panel just opened is read once it has grown in.
+  await landed(page)
   const size = page.viewportSize()
   if (runsAxe(page))
     for (const colorScheme of ['light', 'dark'] as const) {

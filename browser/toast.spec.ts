@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
 import { expectFloats } from './rules/floats'
+import { landed } from './rules/motion'
 
 type Toasts = ReturnType<Window['harness']['ui']['useToast']>
 type Input = Parameters<Toasts['show']>[0]
@@ -150,11 +151,26 @@ test.describe('under the clock', () => {
     await mount(page)
   })
 
-  test('a toast without an action is gone 6 s after it is shown', async ({
+  test('a toast without an action is gone 4 s after it is shown, the least any toast stays', async ({
     page,
   }) => {
     await show(page, { title: 'Saved' })
-    await page.clock.runFor(5_900)
+    await page.clock.runFor(3_900)
+    await settle(page)
+    await expect(toasts(page)).toHaveCount(1)
+    await page.clock.runFor(100)
+    await expect(toasts(page)).toHaveCount(0)
+  })
+
+  test('a longer toast stays a second per three words of its title and body', async ({
+    page,
+  }) => {
+    // 21 words: 7 s.
+    await show(page, {
+      title: 'Export ready',
+      body: 'responses.csv holds every answer given so far, and the export page keeps it for a whole week from now.',
+    })
+    await page.clock.runFor(6_900)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await page.clock.runFor(100)
@@ -173,7 +189,7 @@ test.describe('under the clock', () => {
     await expect(toasts(page)).toHaveCount(1)
     await page.mouse.move(0, 0)
     await settle(page)
-    await page.clock.runFor(2_900)
+    await page.clock.runFor(900)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await page.clock.runFor(200)
@@ -298,9 +314,7 @@ for (const scheme of ['light', 'dark'] as const)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('button', { name: 'Dismiss' }).first().focus()
     await expect(page.locator('.mc-tooltip')).toHaveText('Dismiss')
-    await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
-      'data-entering',
-    )
+    await landed(page)
     if (runsAxe(page))
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })

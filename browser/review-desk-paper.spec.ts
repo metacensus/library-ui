@@ -221,6 +221,28 @@ test.describe('the paper screen', () => {
     await expectAccessible(page)
   })
 
+  test('a value that fails to record says so, and its retry sends it again', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const form = section(page, 'Extract a value')
+    await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
+    await form.getByLabel('Value').fill('8.88')
+    await settled(page)
+    await failNext(page)
+    await form.getByRole('button', { name: 'Record value' }).click()
+    const alert = form
+      .getByRole('alert')
+      .filter({ hasText: 'The value was not recorded' })
+    await expect(alert).toBeVisible()
+    await alert.getByRole('button', { name: 'Try again' }).click()
+    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByLabel('Value')).toHaveValue('')
+    await expect(
+      section(page, 'Values read').getByRole('group', { name: 'Odds ratio' }),
+    ).toContainText(/8\.88\s*No place given/)
+  })
+
   test('a value citing the passage selected in the paper records it there, at its page', async ({
     page,
   }) => {

@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { Check, Variants } from '../controls/IconButtons.tsx'
+import { Check, Kept, Variants } from '../controls/IconButtons.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['IconButton']
@@ -11,7 +11,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="icon, label; pressed; variant: 'secondary' | 'text'; href, onClick and Button's other props"
+  props="icon, label; pressed, pressedIcon; variant: 'secondary' | 'text'; href, onClick and Button's other props"
 >
   <Fragment slot="variants">
     <Example id="variants" title="Secondary, text, and a link">
@@ -21,6 +21,9 @@ export const rule =
   <Fragment slot="states">
     <Example id="pressed" title="Pressed: a toggle keeps its name">
       <Check client:load />
+    </Example>
+    <Example id="pressed-icon" title="Pressed, its icon blurring to pressedIcon">
+      <Kept client:load />
     </Example>
   </Fragment>
 </CataloguePage>

@@ -9,6 +9,7 @@ import {
   type ThreadComment,
 } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
+import { landed } from './rules/motion'
 
 /** Compile-only: a tool neither comments nor resolves. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -285,6 +286,17 @@ test('after Reply and resolve fails to resolve, the line says it is not resolved
   await expect(box(page)).not.toBeFocused()
 })
 
+test('each author is set medium, not bold: bold is kept for one or two things per view', async ({
+  page,
+}) => {
+  await mount(page)
+  const weights = await page
+    .locator('.mc-actor-name')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight))
+  expect(weights.length).toBeGreaterThan(1)
+  expect(new Set(weights)).toEqual(new Set(['500']))
+})
+
 test('every word is a Label prop', async ({ page }) => {
   await page.evaluate(
     ({ comments, example }) => {
@@ -382,7 +394,7 @@ test('resolved with defaultOpen it is unfolded at first; without it, folded', as
   await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
 })
 
-test('a link to its id outlines it at 3:1 on the ground, with no transition under still', async ({
+test('a link to its id outlines it at 3:1 on the ground, with no transition under reduced motion', async ({
   page,
 }) => {
   await mount(page)
@@ -401,6 +413,9 @@ test('a link to its id outlines it at 3:1 on the ground, with no transition unde
   }
   await expect(thread).not.toHaveCSS('transition-duration', '0s')
   await page.evaluate(() => document.documentElement.classList.add('still'))
+  await expect(thread).toHaveCSS('transition-duration', '0s')
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(thread).toHaveCSS('transition-duration', '0s')
 })
 
@@ -424,6 +439,8 @@ test('by keyboard alone Tab reaches the reply box, Reply and Resolve, in that or
 
 const axe = async (page: Page, state: string) => {
   if (!runsAxe(page)) return
+  // A fold just opened is read once its content has risen in.
+  await landed(page)
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     const { violations } = await new AxeBuilder({ page })

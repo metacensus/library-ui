@@ -26,13 +26,7 @@ const renderings = {
             'div',
             null,
             h(ui.SiteHeader),
-            h(
-              'nav',
-              { className: 'mc-section-bar', 'aria-label': 'Sections' },
-              ...links.map((l) =>
-                h('a', { key: l.href, href: l.href }, l.label),
-              ),
-            ),
+            h(ui.SectionBar, { label: 'Sections', links }),
             h('main', null, h('h1', null, 'A page')),
             h(ui.SiteFooter),
           ),
@@ -198,3 +192,31 @@ for (const [name, render] of Object.entries(renderings)) {
     }
   }
 }
+
+for (const width of [375, 1280])
+  test(`at ${width}, an anchor’s target lands below the section bar, with room for the ring`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await renderings.react(page)
+    await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      main.style.paddingBlockEnd = '200vh'
+      const target = document.createElement('h2')
+      target.id = 'target'
+      target.textContent = 'A section'
+      main.prepend(document.createElement('div'))
+      main.firstElementChild!.setAttribute('style', 'height: 150vh')
+      main.append(target)
+      location.hash = '#target'
+    })
+    const bar = page.locator('nav.mc-section-bar')
+    const target = page.locator('#target')
+    await expect
+      .poll(async () => (await target.boundingBox())!.y)
+      .toBeLessThan(400)
+    const b = (await bar.boundingBox())!
+    const t = (await target.boundingBox())!
+    expect(b.y).toBe(0)
+    expect(t.y - (b.y + b.height)).toBeCloseTo(4, 0)
+  })
