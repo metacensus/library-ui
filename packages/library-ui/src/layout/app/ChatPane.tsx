@@ -194,7 +194,10 @@ export function ChatPane({
                   key={i}
                   variant="secondary"
                   size="compact"
-                  onClick={() => onSuggest?.(s)}
+                  onClick={() => {
+                    onSuggest?.(s)
+                    composer.current?.focus()
+                  }}
                 >
                   {s}
                 </Button>
@@ -206,6 +209,7 @@ export function ChatPane({
             aria-label={composerLabel}
             placeholder={composerLabel}
             rows={2}
+            enterKeyHint="send"
             value={text}
             onChange={(e) => edit(e.target.value)}
             onKeyDown={onKeyDown}

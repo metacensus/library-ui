@@ -1,0 +1,92 @@
+---
+import Sampler from '../../layouts/Sampler.astro'
+import {
+  Areas,
+  Autofill,
+  Caret,
+  Chat,
+  CopyButton,
+  PasteTargets,
+  Search,
+} from '../../forms/Typing.tsx'
+---
+
+<Sampler title="Typing feel">
+  <h1>Typing feel</h1>
+  <p>
+    Each input change beside what it replaces. The “before” column is reset by a
+    sampler-local class, or by a caller setting the old attributes.
+  </p>
+
+  <section>
+    <h2>Search hints</h2>
+    <p>
+      SearchInput asks the phone not to capitalise, autocorrect, spell-check or
+      autofill, and labels the return key “search”. Inspect the inputs, or type
+      “PICO” on a touch device.
+    </p>
+    <div class="pair">
+      <Search after={false} client:load />
+      <Search after client:load />
+    </div>
+  </section>
+
+  <section>
+    <h2>Pasted text</h2>
+    <p>Copy the text, then paste it into each field.</p>
+    <p><CopyButton client:load /></p>
+    <PasteTargets client:load />
+  </section>
+
+  <section>
+    <h2>Textarea</h2>
+    <p>
+      Vertical resize only, growing with its text from its rows; type several
+      lines in each.
+    </p>
+    <Areas client:load />
+  </section>
+
+  <section>
+    <h2>Caret</h2>
+    <Caret client:load />
+  </section>
+
+  <section>
+    <h2>Autofill</h2>
+    <p>Fill an email from the browser's saved values.</p>
+    <Autofill client:load />
+  </section>
+
+  <section>
+    <h2>Chat composer</h2>
+    <div class="chat"><Chat client:load /></div>
+  </section>
+</Sampler>
+
+<style is:global>
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+  }
+  .paste {
+    display: grid;
+    gap: 1rem;
+    max-width: 24rem;
+  }
+  .chat {
+    height: 26rem;
+  }
+  /* The "before" column puts the new properties back. */
+  .mc-control.was {
+    caret-color: auto;
+    resize: both;
+    field-sizing: fixed;
+    min-block-size: 0;
+  }
+  .mc-control.was:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: revert;
+    box-shadow: none;
+  }
+</style>
