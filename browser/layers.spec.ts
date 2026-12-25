@@ -151,6 +151,32 @@ test('a preview on a trigger in a Dialog paints over the Dialog', async ({
   expect(await onTop(page.locator('.mc-preview'))).toBe(true)
 })
 
+test('a popover opened from an opener in a Dialog paints over the Dialog', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Dialog,
+          { open: true, title: 'Layer', onClose: () => {} } as never,
+          h(ui.Popover, {
+            opener: h('button', { type: 'button' }, 'Year'),
+            label: 'Year',
+            children: h('p', null, 'Details'),
+          }),
+        ),
+      ),
+    )
+  })
+  await page.getByRole('button', { name: 'Year' }).click()
+  await expect(panel(page)).toBeVisible()
+  expect(await onTop(panel(page))).toBe(true)
+})
+
 /** Tabs in an open Dialog, the first tab previewing; the Dialog's `onClose`
  *  logged to `window.calls`. */
 const mountTabs = (page: Page) =>
