@@ -237,17 +237,19 @@ test('keepAll keeps one version of every differing field, and shows only for two
 })
 
 for (const width of ['48rem', '30rem'])
-  test(`axe finds nothing ${width} wide, the fold open, in light or dark`, async ({
-    page,
-  }) => {
-    await mount(page, { value: { verdict: 'b' } }, width)
-    await page.locator('summary').click()
-    await expect(page.locator('details')).toHaveAttribute('open')
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(violations, scheme).toEqual([])
-    }
-  })
+  test(
+    `axe finds nothing ${width} wide, the fold open, in light or dark`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, { value: { verdict: 'b' } }, width)
+      await page.locator('summary').click()
+      await expect(page.locator('details')).toHaveAttribute('open')
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+        expect(violations, scheme).toEqual([])
+      }
+    },
+  )

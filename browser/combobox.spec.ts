@@ -299,29 +299,33 @@ const schemes = async (page: Page, check: () => Promise<void>) => {
   }
 }
 
-test('axe passes closed, open with an active option, and with an error, in light and dark', async ({
-  page,
-}) => {
-  for (const error of [undefined, 'Pick a topic.']) {
-    await mount(page, { sections: true, error })
-    await schemes(page, async () => {
-      await page.keyboard.press('Escape')
-      await box(page).focus()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-      await page.keyboard.press('ArrowDown')
-      await page.keyboard.press('ArrowDown')
-      await expect(box(page)).toHaveAttribute('aria-activedescendant', /.+/)
-      // Open, React Aria hides all but the input and the list, which sits in
-      // its portal at the end of the body, so this run reads those two; the
-      // closed run reads the page.
-      const { violations } = await new AxeBuilder({ page })
-        .include('.mc-combobox')
-        .include('.mc-combobox-panel')
-        .analyze()
-      expect(violations).toEqual([])
-    })
-  }
-})
+test(
+  'axe passes closed, open with an active option, and with an error, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const error of [undefined, 'Pick a topic.']) {
+      await mount(page, { sections: true, error })
+      await schemes(page, async () => {
+        await page.keyboard.press('Escape')
+        await box(page).focus()
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('ArrowDown')
+        await expect(box(page)).toHaveAttribute('aria-activedescendant', /.+/)
+        // Open, React Aria hides all but the input and the list, which sits in
+        // its portal at the end of the body, so this run reads those two; the
+        // closed run reads the page.
+        const { violations } = await new AxeBuilder({ page })
+          .include('.mc-combobox')
+          .include('.mc-combobox-panel')
+          .analyze()
+        expect(violations).toEqual([])
+      })
+    }
+  },
+)
 
 for (const scheme of ['light', 'dark'] as const)
   test(`its panel floats on the float tokens, as wide as the input, in ${scheme}`, async ({
