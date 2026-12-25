@@ -1,0 +1,161 @@
+---
+import Press from '../../controls/Press.tsx'
+import Sampler from '../../layouts/Sampler.astro'
+
+export const title = 'Press and focus'
+---
+
+<Sampler title={title}>
+  <h1 id="press">Press and focus</h1>
+  <p class="lede">
+    A pressed control shrinks a little and darkens, state changes ease on the motion tokens, and a
+    hover only lights where a pointer can hover. Each set below holds the same controls, the first
+    as they were and the second as they are. Press and hold a control with the mouse to see the
+    press; on a touch screen, or with a device emulated, a tap leaves no hover behind and a double tap
+    on a button does not zoom. With reduced motion or <em>Still</em> on, the press keeps its fill and
+    drops its shrink.
+  </p>
+
+  <section>
+    <h2 id="tokens">Tokens</h2>
+    <dl class="tokens">
+      <dt><code>--mc-press-scale</code></dt><dd>what a pressed control shrinks to</dd>
+      <dt><code>--mc-focus-width</code>, <code>--mc-focus-color</code></dt><dd>the ring every control draws</dd>
+      <dt><code>--mc-focus-offset</code>, <code>--mc-focus-inset</code></dt><dd>outside the control, and inside where a scroll container clips it</dd>
+    </dl>
+  </section>
+
+  <div class="pair">
+    <section class="press-before">
+      <h2 id="before">Before</h2>
+      <Press name="before" client:load />
+    </section>
+    <section>
+      <h2 id="after">After</h2>
+      <Press name="after" client:load />
+    </section>
+  </div>
+
+  <section>
+    <h2 id="changes">What differs</h2>
+    <ul>
+      <li>Press: Button, IconButton, Toggle, Segment, Chip remove, the search clear, Tree rows and the nav links answer a press at once.</li>
+      <li>State: hover and press ease on <code>--mc-duration-instant</code> where they snapped.</li>
+      <li>Focus: the section bar's and the nav's links draw the library's ring; on a Purple ground that sets <code>--mc-focus-color</code> every control's ring is white, where it was Purple on Purple. Tab through each set to compare.</li>
+      <li>Targets: a section-bar link is 37px tall where its text was 17px, and under a coarse pointer a Chip's remove, the search clear and an IconButton grow a target around the same drawn size.</li>
+      <li>Hover: every hover rule is under <code>(hover: hover) and (pointer: fine)</code>, which Before cannot show on a mouse.</li>
+    </ul>
+  </section>
+</Sampler>
+
+<style is:global>
+  main section {
+    margin-block: 2rem;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1.5rem;
+  }
+  .pair > section {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .press-set {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .press-set .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .press-set .mc-section-bar {
+    position: static;
+    justify-content: start;
+  }
+  .press-ground {
+    --mc-focus-color: var(--mc-ink-on-fill);
+    display: flex;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: var(--mc-radius);
+  }
+  .press-ground .mc-icon-button {
+    border-color: var(--mc-ink-on-fill);
+    color: var(--mc-ink-on-fill);
+  }
+  .tokens {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+  }
+  .tokens dd {
+    margin: 0;
+  }
+  @media (width < 36rem) {
+    .tokens {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Before: each rule this change added, reset. Unlayered, so it outranks
+     library-ui's @layer mc. A press is answered by its hover colour only. */
+  .press-before :is(
+      .mc-button,
+      .mc-toggle,
+      .mc-segment,
+      .mc-chip-remove,
+      .mc-search-clear,
+      .mc-tree-item,
+      .mc-nav-links a
+    ) {
+    transition: none;
+    scale: none;
+  }
+  .press-before .mc-button-primary:active {
+    background: color-mix(in srgb, var(--mc-action) 85%, black);
+  }
+  .press-before .mc-button-danger:active {
+    background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+  }
+  .press-before .mc-button-inverse:active {
+    background: var(--mc-fill-inverse-hover);
+  }
+  .press-before :is(.mc-button-secondary, .mc-icon-button.mc-button-text, .mc-toggle, .mc-segment):active {
+    background: var(--mc-surface);
+  }
+  .press-before .mc-button-text:active:not(.mc-icon-button) {
+    background: transparent;
+  }
+  .press-before .mc-tree-item:active {
+    background: var(--mc-tint-grey-fill);
+  }
+  .press-before .mc-section-bar {
+    padding-block: 0.625rem;
+  }
+  .press-before .mc-section-bar a {
+    padding-block: 0;
+  }
+  .press-before :is(.mc-section-bar a, .mc-nav-links a):focus-visible {
+    outline: auto;
+    outline-offset: 0;
+  }
+  .press-before .press-ground {
+    --mc-focus-color: var(--mc-ink-accent);
+  }
+  .press-before .mc-search-clear::after,
+  .press-before .mc-icon-button::after {
+    content: none;
+  }
+  .press-before .mc-chip-remove::before {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+</style>

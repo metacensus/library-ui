@@ -135,17 +135,19 @@ test('before hydration, a click and an arrow key check an option, styled from th
   await page.keyboard.press('ArrowRight')
   await expect(radio(page, 'Week')).toBeChecked()
   expect(await submitted(page)).toEqual([['span', 'week']])
-  const backgrounds = await page.evaluate(() => {
-    const probe = document.body.appendChild(document.createElement('i'))
-    probe.style.background = 'var(--mc-fill-solid)'
-    const fill = getComputedStyle(probe).backgroundColor
-    probe.remove()
-    return Array.from(
-      document.querySelectorAll('.mc-segment'),
-      (el) => getComputedStyle(el).backgroundColor === fill,
-    )
-  })
-  expect(backgrounds).toEqual([false, true, false])
+  // A segment eases to its fill, so read it once the colour has settled.
+  const backgrounds = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'))
+      probe.style.background = 'var(--mc-fill-solid)'
+      const fill = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return Array.from(
+        document.querySelectorAll('.mc-segment'),
+        (el) => getComputedStyle(el).backgroundColor === fill,
+      )
+    })
+  await expect.poll(backgrounds).toEqual([false, true, false])
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
 })

@@ -4,8 +4,17 @@
 @layer mc {
   /* React Aria's pressables: no double-tap zoom to delay a click. First, so a
      component's own `touch-action` wins. */
-  [data-react-aria-pressable] {
-    touch-action: pan-x pan-y pinch-zoom;
+  [data-react-aria-pressable],
+  :where(
+    button,
+    [role='button'],
+    a[href],
+    label,
+    summary,
+    input:is([type='checkbox'], [type='radio'], [type='range']),
+    select
+  ) {
+    touch-action: manipulation;
   }
 
   /* Marks. Minimum height 24px on screen. */
@@ -124,7 +133,7 @@
     display: flex;
     justify-content: safe center;
     gap: clamp(0.75rem, 3vw, 1.5rem);
-    padding: 0.625rem 1rem;
+    padding: 0 1rem;
     background: var(--mc-ground);
     border-bottom: 1px solid var(--mc-hairline);
     font-size: 0.875rem;
@@ -132,12 +141,20 @@
     white-space: nowrap;
     overflow-x: auto;
   }
+  /* The link carries the bar's vertical padding: a 24px target at least. */
   .mc-section-bar a {
+    padding-block: 0.625rem;
     color: var(--mc-ink);
     text-decoration: none;
   }
-  .mc-section-bar a:hover {
-    color: var(--mc-ink-accent);
+  .mc-section-bar a:focus-visible {
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-section-bar a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   @media (width < 48rem) {
     .mc-section-bar {
@@ -167,8 +184,8 @@
     cursor: pointer;
   }
   .mc-nav-toggle:focus-visible + .mc-nav-menu {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-nav-links {
     display: none;
@@ -185,6 +202,38 @@
   .mc-nav-toggle:checked ~ .mc-nav-links {
     display: block;
   }
+  /* On a phone the menu fades down as it opens and fades as it closes; the
+     row above 48rem never moves. */
+  @media (max-width: 47.99rem) {
+    .mc-nav-links {
+      --mc-nav-rise: -0.25rem;
+      opacity: 0;
+      translate: 0 var(--mc-nav-rise);
+      transition:
+        opacity var(--mc-duration-instant) var(--mc-ease-out),
+        translate var(--mc-duration-instant) var(--mc-ease-out),
+        display var(--mc-duration-instant) allow-discrete;
+    }
+    .mc-nav-toggle:checked ~ .mc-nav-links {
+      opacity: 1;
+      translate: none;
+      transition-duration: var(--mc-duration-quick);
+    }
+    @starting-style {
+      .mc-nav-toggle:checked ~ .mc-nav-links {
+        opacity: 0;
+        translate: 0 var(--mc-nav-rise);
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-nav-links {
+      --mc-nav-rise: 0;
+    }
+  }
+  :root.still .mc-nav-links {
+    --mc-nav-rise: 0;
+  }
   .mc-nav-links a {
     display: block;
     padding: 0.5rem 0;
@@ -193,9 +242,17 @@
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-nav-links a:hover,
   .mc-nav-links a[aria-current='page'] {
     color: var(--mc-ink-accent);
+  }
+  .mc-nav-links a:focus-visible {
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-nav-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   @media (min-width: 48rem) {
     .mc-nav-toggle,
@@ -210,8 +267,15 @@
       background: none;
       border: 0;
     }
+    /* The drawn box holds; the target grows around it to 24px at least. */
     .mc-nav-links a {
+      position: relative;
       padding: 0;
+    }
+    .mc-nav-links a::after {
+      content: '';
+      position: absolute;
+      inset: -0.5rem -0.375rem;
     }
     /* A link in the row sets its own width, so it may turn bold. */
     .mc-nav-links a[aria-current='page'] .mc-steady {
@@ -313,6 +377,24 @@
   .mc-nav-toggle:checked ~ .mc-rail-panel {
     display: block;
   }
+  /* In flow, so it only fades. */
+  @media (max-width: 47.99rem) {
+    .mc-rail-panel {
+      opacity: 0;
+      transition:
+        opacity var(--mc-duration-instant) var(--mc-ease-out),
+        display var(--mc-duration-instant) allow-discrete;
+    }
+    .mc-nav-toggle:checked ~ .mc-rail-panel {
+      opacity: 1;
+      transition-duration: var(--mc-duration-quick);
+    }
+    @starting-style {
+      .mc-nav-toggle:checked ~ .mc-rail-panel {
+        opacity: 0;
+      }
+    }
+  }
   .mc-rail-links {
     margin: 0;
     padding: 0.5rem;
@@ -326,8 +408,10 @@
     font-weight: 500;
     text-decoration: none;
   }
-  .mc-rail-links a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-rail-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-rail-links a[aria-current='page'] {
     border-inline-start-color: var(--mc-line-accent);
@@ -357,8 +441,8 @@
   }
   /* The list scrolls, which would clip a ring drawn outside the link. */
   .mc-rail-links a:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   .mc-section-content {
     min-width: 0;
@@ -401,8 +485,10 @@
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
-  .mc-tab-links a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tab-links a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-tab-links a[aria-current='page'] {
     border-bottom-color: var(--mc-line-accent);
@@ -414,8 +500,8 @@
   }
   .mc-tab-links a:focus-visible,
   .mc-tab[data-focus-visible] {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   /* A secondary bar, under a primary one: smaller and tighter, a 2px
      marker, and no hairline of its own, the primary's being the one line. */
@@ -553,10 +639,15 @@
     translate: var(--mc-tab-check-inset) var(--mc-tab-check-inset);
   }
   .mc-tab-check[data-shown],
-  .mc-tab-check:hover,
   .mc-tab-check:focus-within {
     opacity: 1;
     pointer-events: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tab-check:hover {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
   /* With no hover to reveal it, a touch screen shows every box. */
   @media (hover: none) {
@@ -575,8 +666,8 @@
     display: none;
   }
   .mc-tab-panel[data-focus-visible] {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
 
   /* Footer. */
@@ -726,8 +817,8 @@
     cursor: pointer;
   }
   .mc-button:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-button:disabled,
   .mc-button[aria-disabled='true'] {
@@ -738,42 +829,50 @@
     background: var(--mc-action);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-primary:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action) 85%, black);
+    }
   }
   .mc-button-danger {
     background: var(--mc-action-risk);
     color: var(--mc-ink-on-fill);
   }
-  .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-danger:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
+    }
   }
   /* For a Purple or night ground, where primary vanishes. */
   .mc-button-inverse {
     background: var(--mc-ink-on-fill);
     color: var(--mc-action);
+    /* The accent ring is Purple in light: 1:1 on a Purple ground. */
+    --mc-focus-color: var(--mc-ink-on-fill);
   }
-  .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-fill-inverse-hover);
-  }
-  /* The accent ring is Purple in light: 1:1 on a Purple ground. */
-  .mc-button-inverse:focus-visible {
-    outline-color: var(--mc-ink-on-fill);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-inverse:hover:not(:disabled, [aria-disabled='true']) {
+      background: var(--mc-fill-inverse-hover);
+    }
   }
   .mc-button-secondary {
     border-color: var(--mc-ink);
     background: transparent;
     color: var(--mc-ink);
   }
-  .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-secondary:hover:not(:disabled, [aria-disabled='true']) {
+      background: var(--mc-surface);
+    }
   }
   .mc-button-text {
     background: transparent;
     color: var(--mc-ink-accent);
   }
-  .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
+      text-decoration: underline;
+    }
   }
   /* A dense row's or empty state's Button: at least 24px, WCAG 2.5.8's target. */
   .mc-button-compact {
@@ -932,8 +1031,8 @@
     color: var(--mc-ink-accent);
   }
   .mc-badge-link:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   /* Open: a tap on the badges, keyboard focus on the button or the link, or
      the pointer on the badges or the panel. Escape closes it until the next
@@ -947,7 +1046,7 @@
     > .mc-badge-panel {
     visibility: visible;
     pointer-events: auto;
-    animation: mc-badge-fade 140ms;
+    animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out);
   }
   .mc-button-badged:not([data-dismissed]):is(
       [data-tapped],
@@ -956,7 +1055,7 @@
     )
     > .mc-badge-panel
     .mc-badge {
-    animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
+    animation: mc-badge-fly var(--mc-duration-panel) var(--mc-ease-out)
       calc(var(--mc-badge-i, 0) * 45ms) both;
   }
   .mc-button-badged:not([data-dismissed]):is(
@@ -966,10 +1065,10 @@
     )
     > .mc-badge-panel
     .mc-badge-name {
-    animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
-      both;
+    animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out)
+      calc(110ms + var(--mc-badge-i, 0) * 45ms) both;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
         :has(> .mc-badge-panel:hover)
@@ -977,7 +1076,7 @@
       > .mc-badge-panel {
       visibility: visible;
       pointer-events: auto;
-      animation: mc-badge-fade 140ms;
+      animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out);
     }
     .mc-button-badged:not([data-dismissed]):is(
         :has(> .mc-badge-strip:hover),
@@ -985,7 +1084,7 @@
       )
       > .mc-badge-panel
       .mc-badge {
-      animation: mc-badge-fly 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
+      animation: mc-badge-fly var(--mc-duration-panel) var(--mc-ease-out)
         calc(var(--mc-badge-i, 0) * 45ms) both;
     }
     .mc-button-badged:not([data-dismissed]):is(
@@ -994,8 +1093,8 @@
       )
       > .mc-badge-panel
       .mc-badge-name {
-      animation: mc-badge-fade 160ms calc(110ms + var(--mc-badge-i, 0) * 45ms)
-        both;
+      animation: mc-badge-fade var(--mc-duration-quick) var(--mc-ease-out)
+        calc(110ms + var(--mc-badge-i, 0) * 45ms) both;
     }
   }
   .mc-badge-row:nth-child(2) {
@@ -1043,16 +1142,24 @@
     block-size: 2.5rem;
     padding: 0;
   }
-  .mc-icon-button.mc-button-text:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--mc-surface);
-  }
-  .mc-icon-button[aria-pressed='true'],
-  .mc-icon-button[aria-pressed='true']:hover:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
+  .mc-icon-button[aria-pressed='true'] {
     background: var(--mc-fill-solid);
     color: var(--mc-ink-on-fill);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-icon-button.mc-button-text:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-surface);
+    }
+    .mc-icon-button[aria-pressed='true']:hover:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: var(--mc-fill-solid);
+      color: var(--mc-ink-on-fill);
+    }
   }
 
   /* Tooltip: a name portalled to the end of the body, at the topmost layer,
@@ -1068,10 +1175,11 @@
     box-shadow: var(--mc-float-shadow);
     font-size: 0.875rem;
   }
-  /* It rises 4px as it fades in over 120 ms, and only fades under reduced
-     motion. */
+  /* It rises 4px as it fades in, and only fades under reduced motion. One
+     shown along a toolbar while another is warm, React Aria marks no entering,
+     so it shows at once. */
   .mc-tooltip[data-entering] {
-    animation: mc-tooltip-in 120ms ease-out;
+    animation: mc-tooltip-in var(--mc-duration-instant) var(--mc-ease-out);
   }
   @keyframes mc-tooltip-in {
     from {
@@ -1199,9 +1307,40 @@
     box-shadow: var(--mc-float-shadow);
     font-size: 0.875rem;
   }
+  /* A toast rises a little as it fades in, and fades out where it was once it
+     leaves; still, it only fades. */
+  .mc-toast {
+    --mc-toast-rise: 0.5rem;
+    transition:
+      opacity var(--mc-duration-quick) var(--mc-ease-out),
+      translate var(--mc-duration-quick) var(--mc-ease-out);
+  }
+  @starting-style {
+    .mc-toast:not([data-exiting]) {
+      opacity: 0;
+      translate: 0 var(--mc-toast-rise);
+    }
+  }
+  .mc-toast[data-exiting] {
+    animation: mc-toast-out var(--mc-duration-instant) var(--mc-ease-out)
+      forwards;
+  }
+  @keyframes mc-toast-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-toast {
+      --mc-toast-rise: 0;
+    }
+  }
+  :root.still .mc-toast {
+    --mc-toast-rise: 0;
+  }
   .mc-toast:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-toast > svg {
     flex: none;
@@ -1232,8 +1371,8 @@
   }
   .mc-reveal-in {
     transition:
-      opacity 600ms ease-out var(--mc-reveal-delay, 0ms),
-      transform 600ms ease-out var(--mc-reveal-delay, 0ms);
+      opacity 600ms var(--mc-ease-out) var(--mc-reveal-delay, 0ms),
+      transform 600ms var(--mc-ease-out) var(--mc-reveal-delay, 0ms);
   }
   .mc-reveal-armed:focus-within,
   :root.still .mc-reveal-armed {
@@ -1400,7 +1539,7 @@
     grid-row: 1;
     grid-column: 2;
     align-self: center;
-    transition: transform 150ms;
+    transition: transform var(--mc-duration-instant) var(--mc-ease-out);
   }
   @container (min-width: 24rem) {
     .mc-card-head > .mc-card-status {
@@ -1435,9 +1574,11 @@
     position: absolute;
     inset: 0;
   }
-  .mc-card-link:hover {
-    color: var(--mc-ink-accent);
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-link:hover {
+      color: var(--mc-ink-accent);
+      text-decoration: underline;
+    }
   }
   .mc-card-linked
     :is(a[href], button, input, select, textarea, summary, [tabindex]):not(
@@ -1446,8 +1587,10 @@
     position: relative;
     z-index: 1;
   }
-  .mc-card-linked:has(.mc-card-link:hover) {
-    border-color: var(--mc-line-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-linked:has(.mc-card-link:hover) {
+      border-color: var(--mc-line-accent);
+    }
   }
   /* The current card: colour and a bar inside the border, so its width holds. */
   .mc-card-current {
@@ -1468,8 +1611,8 @@
   }
   .mc-card-linked:has(.mc-card-link:focus-visible),
   .mc-card-fold:has(> .mc-card-head:focus-visible) {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   /* Collapsible: the summary is the head, and its marker turns. */
   .mc-card-fold {
@@ -1484,17 +1627,51 @@
   .mc-card-fold > .mc-card-head::-webkit-details-marker {
     display: none;
   }
-  .mc-card-fold > .mc-card-head:hover > .mc-card-title {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-card-fold > .mc-card-head:hover > .mc-card-title {
+      color: var(--mc-ink-accent);
+    }
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-marker {
     transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-card-head > .mc-card-marker {
+      transition: none;
+    }
   }
   :root.still .mc-card-head > .mc-card-marker {
     transition: none;
   }
   .mc-card-fold[open] > .mc-card-head > .mc-card-folded {
     display: none;
+  }
+  /* The body eases to its height and back where the browser animates
+     `::details-content`; elsewhere it opens at once. */
+  .mc-card-fold,
+  .mc-chart-table {
+    interpolate-size: allow-keywords;
+  }
+  .mc-card-fold::details-content,
+  .mc-chart-table::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--mc-duration-quick) var(--mc-ease-out),
+      content-visibility var(--mc-duration-quick) allow-discrete;
+  }
+  .mc-card-fold[open]::details-content,
+  .mc-chart-table[open]::details-content {
+    block-size: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-card-fold::details-content,
+    .mc-chart-table::details-content {
+      transition: none;
+    }
+  }
+  :root.still :is(.mc-card-fold, .mc-chart-table)::details-content {
+    transition: none;
   }
   .mc-card-content {
     display: grid;
@@ -1504,6 +1681,7 @@
   /* Paper cannot open a card: print shows every body. */
   @media print {
     .mc-card-fold::details-content {
+      block-size: auto;
       content-visibility: visible;
     }
     .mc-card-head > .mc-card-marker,
@@ -1720,8 +1898,10 @@
     fill: transparent;
     stroke-width: 2;
   }
-  .mc-chart-mark:hover .mc-chart-hit {
-    fill: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-chart-mark:hover .mc-chart-hit {
+      fill: var(--mc-surface);
+    }
   }
   .mc-chart-mark:focus-visible .mc-chart-hit {
     stroke: currentColor;
@@ -1739,8 +1919,8 @@
     cursor: pointer;
   }
   .mc-chart-table > summary:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-chart-table[open] > summary {
     margin-bottom: 0.5rem;
@@ -1748,6 +1928,7 @@
   /* Paper cannot open the table: print shows it. */
   @media print {
     .mc-chart-table::details-content {
+      block-size: auto;
       content-visibility: visible;
     }
   }
@@ -1962,12 +2143,14 @@
     text-align: start;
     cursor: pointer;
   }
-  .mc-value-control-trigger:hover {
-    border-bottom-color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-value-control-trigger:hover:not(:disabled, [aria-disabled='true']) {
+      border-bottom-color: var(--mc-ink-accent);
+    }
   }
   .mc-value-control-trigger:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-value-control-name {
     grid-column: 1 / -1;
@@ -1996,7 +2179,7 @@
     visibility: visible;
     background: var(--mc-agent);
     color: var(--mc-ink-on-agent);
-    animation: mc-value-control-ring 900ms ease-out 1;
+    animation: mc-value-control-ring 900ms var(--mc-ease-out) 1;
   }
   .mc-value-control-dot {
     position: absolute;
@@ -2276,11 +2459,16 @@
   .mc-comment-thread {
     border-radius: var(--mc-radius);
     outline-offset: 0.5rem;
-    transition: outline-offset 200ms;
+    transition: outline-offset var(--mc-duration-panel) var(--mc-ease-out);
   }
   .mc-comment-thread:target {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-comment-thread {
+      transition: none;
+    }
   }
   :root.still .mc-comment-thread {
     transition: none;
@@ -2449,12 +2637,6 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    animation: mc-focus-in 180ms ease-out;
-  }
-  @keyframes mc-focus-in {
-    from {
-      opacity: 0;
-    }
   }
   /* A layered `display` beats the UA's hiding of a closed dialog. */
   .mc-dialog:not([open]) {
@@ -2465,7 +2647,49 @@
   }
   .mc-dialog::backdrop {
     backdrop-filter: blur(6px);
-    animation: mc-focus-in 180ms ease-out;
+  }
+  /* It fades and grows in, and fades and shrinks out a step faster, its scrim
+     with it. Where the browser has `overlay`, it and `display` hold the
+     closed dialog in the top layer until the exit ends; elsewhere it closes at
+     once. Still, only the fade. */
+  .mc-dialog,
+  .mc-dialog::backdrop {
+    --mc-dialog-from: 0.97;
+    transition:
+      opacity var(--mc-duration-quick) var(--mc-ease-out),
+      scale var(--mc-duration-quick) var(--mc-ease-out);
+  }
+  @supports (overlay: auto) {
+    .mc-dialog,
+    .mc-dialog::backdrop {
+      transition-property: opacity, scale, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+  .mc-dialog:not([open]),
+  .mc-dialog:not([open])::backdrop {
+    opacity: 0;
+    transition-duration: var(--mc-duration-instant);
+  }
+  .mc-dialog:not([open]) {
+    scale: var(--mc-dialog-from);
+  }
+  @starting-style {
+    .mc-dialog[open],
+    .mc-dialog[open]::backdrop {
+      opacity: 0;
+    }
+    .mc-dialog[open] {
+      scale: var(--mc-dialog-from);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-dialog {
+      --mc-dialog-from: 1;
+    }
+  }
+  :root.still .mc-dialog {
+    --mc-dialog-from: 1;
   }
   .mc-dialog-header {
     display: flex;
@@ -2515,6 +2739,15 @@
     padding: 4px;
     overflow: auto;
   }
+  /* A level stepped into or back to fades in; the box resizes at once. */
+  .mc-dialog[open] .mc-dialog-body {
+    transition: opacity var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  @starting-style {
+    .mc-dialog[open] .mc-dialog-body:not([hidden]) {
+      opacity: 0;
+    }
+  }
   /* ConfirmDialog, focus mode's small variant: fitted to its content, to 480px. */
   .mc-confirm {
     max-width: min(480px, calc(100vw - 2rem));
@@ -2542,7 +2775,12 @@
     background: var(--mc-float-fill);
     color: var(--mc-ink);
     box-shadow: var(--mc-float-shadow);
-    animation: mc-drawer-in 240ms ease-out;
+    animation: mc-drawer-in var(--mc-duration-panel) var(--mc-ease-out);
+  }
+  /* Closing, it slides back out a step faster, inert, before it unmounts. */
+  .mc-drawer[data-exiting] {
+    animation: mc-drawer-out var(--mc-duration-quick) var(--mc-ease-out)
+      forwards;
   }
   .mc-drawer-start {
     --mc-drawer-from: -100%;
@@ -2565,16 +2803,32 @@
       translate: var(--mc-drawer-from);
     }
   }
+  @keyframes mc-drawer-out {
+    to {
+      translate: var(--mc-drawer-from);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .mc-drawer {
       animation-name: mc-drawer-fade;
+    }
+    .mc-drawer[data-exiting] {
+      animation-name: mc-drawer-fade-out;
     }
   }
   :root.still .mc-drawer {
     animation-name: mc-drawer-fade;
   }
+  :root.still .mc-drawer[data-exiting] {
+    animation-name: mc-drawer-fade-out;
+  }
   @keyframes mc-drawer-fade {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes mc-drawer-fade-out {
+    to {
       opacity: 0;
     }
   }
@@ -2582,13 +2836,14 @@
   /* An open drawer hides the corner controls it covers, not ones in its own
      content: an end drawer the bottom-end ones, a start drawer the
      bottom-start one, and either, all of them where it spans the viewport. */
-  :root:has(.mc-drawer-end)
+  :root:has(.mc-drawer-end:not([data-exiting]))
     :is(.mc-create-button-action, .mc-key-control, .mc-cite):not(.mc-drawer *),
-  :root:has(.mc-drawer-start) .mc-display:not(.mc-drawer *) {
+  :root:has(.mc-drawer-start:not([data-exiting]))
+    .mc-display:not(.mc-drawer *) {
     visibility: hidden;
   }
   @media (max-width: 40rem) {
-    :root:has(.mc-drawer)
+    :root:has(.mc-drawer:not([data-exiting]))
       :is(.mc-create-button-action, .mc-key-control, .mc-cite, .mc-display):not(
         .mc-drawer *
       ) {
@@ -2649,12 +2904,14 @@
     block-size: 1.5rem;
     transform: translate(-50%, -50%);
   }
-  .mc-chip-remove:hover {
-    background: color-mix(in srgb, currentColor 18%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-chip-remove:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, currentColor 18%, transparent);
+    }
   }
   .mc-chip-remove:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
 
   /* Prose: long-form text set by element, to the type scale and a 68ch measure.
@@ -2720,8 +2977,8 @@
     text-underline-offset: 0.2em;
   }
   :where(.mc-prose) a:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   :where(.mc-prose) :where(code, pre) {
     background: var(--mc-surface);
@@ -2871,8 +3128,8 @@
   }
   .mc-split-pane:focus-visible,
   .mc-split-divider:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   .mc-split-divider {
     display: grid;
@@ -2887,9 +3144,13 @@
     border-radius: 2px;
     background: var(--mc-line-input);
   }
-  .mc-split-divider:hover::before,
   .mc-split-divider:focus-visible::before {
     background: var(--mc-ink-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-split-divider:hover::before {
+      background: var(--mc-ink-accent);
+    }
   }
   @container mc-split (width < 40rem) {
     .mc-split-panes {
@@ -2931,8 +3192,9 @@
     color: var(--mc-ink-placeholder);
     opacity: 1;
   }
+  /* A field's ring sits 1px off its border, not the 2px of the other controls. */
   .mc-control:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
     outline-offset: 1px;
   }
   .mc-control[aria-invalid='true'] {
@@ -2963,8 +3225,8 @@
     cursor: pointer;
     appearance: none;
     transition:
-      background-color 120ms,
-      border-color 120ms;
+      background-color var(--mc-duration-instant) var(--mc-ease-out),
+      border-color var(--mc-duration-instant) var(--mc-ease-out);
   }
   .mc-choice > .mc-choice-input {
     margin-block-start: calc((1lh - 1.125rem) / 2);
@@ -2972,8 +3234,10 @@
   .mc-choice-input[type='radio'] {
     border-radius: 50%;
   }
-  .mc-choice-input:where(:hover:not(:disabled)) {
-    border-color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-choice-input:where(:hover:not(:disabled)) {
+      border-color: var(--mc-ink-accent);
+    }
   }
   .mc-choice-input::before {
     content: '';
@@ -2982,7 +3246,7 @@
     background: var(--mc-ink-on-fill);
     clip-path: polygon(6% 52%, 18% 40%, 36% 56%, 82% 12%, 94% 24%, 36% 80%);
     transform: scale(0);
-    transition: transform 120ms;
+    transition: transform var(--mc-duration-instant) var(--mc-ease-out);
   }
   .mc-choice-input[type='radio']::before {
     display: none;
@@ -3012,20 +3276,19 @@
   }
   .mc-choice-input[type='checkbox']:focus-visible,
   .mc-data-table-check[data-focus-visible] > .mc-choice-input {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-choice-input:disabled {
     cursor: not-allowed;
     opacity: 0.5;
   }
+  /* Still, the tick lands at once and the fill still fades. */
   @media (prefers-reduced-motion: reduce) {
-    .mc-choice-input,
     .mc-choice-input::before {
       transition: none;
     }
   }
-  :root.still .mc-choice-input,
   :root.still .mc-choice-input::before {
     transition: none;
   }
@@ -3173,11 +3436,13 @@
     border: 0;
     color: var(--mc-ink-secondary);
   }
-  .mc-search-clear:hover {
-    color: var(--mc-ink);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-search-clear:hover:not(:disabled, [aria-disabled='true']) {
+      color: var(--mc-ink);
+    }
   }
   .mc-search-clear:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
     outline-offset: 1px;
   }
 
@@ -3421,8 +3686,8 @@
   .mc-table[data-focus-visible],
   .mc-table:focus-visible,
   .mc-table [data-focus-visible] {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   .mc-pager {
     display: flex;
@@ -3463,11 +3728,13 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .mc-tree-item:hover {
-    background: var(--mc-tint-grey-fill);
-  }
-  a.mc-tree-item:hover .mc-tree-label {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-tree-item:hover {
+      background: var(--mc-tint-grey-fill);
+    }
+    a.mc-tree-item:hover .mc-tree-label {
+      text-decoration: underline;
+    }
   }
   .mc-tree-item[aria-selected='true'] {
     background: var(--mc-tint-purple-fill);
@@ -3477,8 +3744,8 @@
     font-weight: 600;
   }
   .mc-tree-item:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   .mc-tree-chevron {
     display: inline-flex;
@@ -3492,6 +3759,18 @@
   }
   .mc-tree-chevron:is(:dir(rtl), [dir='rtl'] *) .mc-icon {
     scale: -1 1;
+  }
+  /* The chevron turns as Card's marker does; the children show at once. */
+  .mc-tree-chevron .mc-icon {
+    transition: rotate var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-tree-chevron .mc-icon {
+      transition: none;
+    }
+  }
+  :root.still .mc-tree-chevron .mc-icon {
+    transition: none;
   }
   [aria-expanded='true'] > .mc-tree-chevron .mc-icon {
     rotate: 90deg;
@@ -3580,8 +3859,10 @@
     opacity: 0;
     pointer-events: none;
   }
-  .mc-segment:hover:not(:has(:disabled, :checked)) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-segment:hover:not(:has(:disabled, :checked)) {
+      background: var(--mc-surface);
+    }
   }
   .mc-segment:has(:disabled) {
     cursor: not-allowed;
@@ -3599,8 +3880,8 @@
      arrow key reaches; `displayScript` sets `mc-pointer` on a press. */
   .mc-choice-input[type='radio']:focus,
   .mc-segment:has(:focus) {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   :root.mc-pointer .mc-choice-input[type='radio']:focus:not(:focus-visible),
   :root.mc-pointer .mc-segment:has(:focus:not(:focus-visible)) {
@@ -3726,8 +4007,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .mc-toggle:hover:not(:disabled, [aria-pressed='true']) {
-    background: var(--mc-surface);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-toggle:hover:not(:disabled, [aria-pressed='true']) {
+      background: var(--mc-surface);
+    }
   }
   .mc-toggle:disabled {
     cursor: not-allowed;
@@ -3746,8 +4029,8 @@
     visibility: visible;
   }
   .mc-toggle:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
 
   /* Menu and Popover: a panel portalled to the end of the body, at the
@@ -3766,18 +4049,34 @@
   .mc-popover-surface {
     min-inline-size: min(max(320px, var(--trigger-width, 0px)), 100vw - 24px);
     max-inline-size: min(480px, 100vw - 24px);
-    transition: opacity 120ms ease-out;
   }
-  .mc-popover-surface[data-entering] {
+  /* Each panel fades in and out, React Aria holding it until the fade ends;
+     a surface also grows from the point on its trigger, and still only fades.
+     The Combobox list, opened by typing, lands at once. */
+  .mc-popover {
+    transition: opacity var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  .mc-popover.mc-combobox-panel {
+    transition: none;
+  }
+  .mc-popover:not(.mc-combobox-panel):is([data-entering], [data-exiting]) {
     opacity: 0;
   }
+  .mc-popover.mc-popover-surface {
+    --mc-popover-from: 0.97;
+    transform-origin: var(--trigger-anchor-point, top);
+    transition-property: opacity, scale;
+  }
+  .mc-popover-surface:is([data-entering], [data-exiting]) {
+    scale: var(--mc-popover-from);
+  }
   @media (prefers-reduced-motion: reduce) {
-    .mc-popover-surface {
-      transition: none;
+    .mc-popover.mc-popover-surface {
+      --mc-popover-from: 1;
     }
   }
   :root.still .mc-popover-surface {
-    transition: none;
+    --mc-popover-from: 1;
   }
   .mc-preview,
   .mc-popover > [role='dialog'] {
@@ -3814,8 +4113,8 @@
     background: var(--mc-surface);
   }
   .mc-menu-item[data-focus-visible] {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   .mc-menu-item[data-disabled] {
     color: var(--mc-ink-secondary);
@@ -3853,8 +4152,8 @@
     --mc-icon-size: 1.5rem;
   }
   .mc-display-choices input:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-display {
     inset-block-end: 1rem;
@@ -3903,12 +4202,14 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .mc-create-button-action:hover {
-    background: color-mix(in srgb, var(--mc-action) 85%, black);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-create-button-action:hover:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action) 85%, black);
+    }
   }
   .mc-create-button-action:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-create-button-icon {
     display: inline-flex;
@@ -3984,53 +4285,73 @@
     background: var(--mc-tone-caution-fill);
     color: var(--mc-tone-caution-ink);
   }
-  .mc-key-control-trigger:hover,
-  :root:has(
-      .mc-button-signs:is(:hover, :focus-visible),
-      .mc-button-badged:hover > .mc-button-signs
-    )
-    .mc-key-control-trigger {
+  .mc-key-control-trigger:focus-visible,
+  :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger {
     background: var(--mc-fill-emphasis);
     color: var(--mc-ink);
     box-shadow:
       0 0 0 2px var(--mc-line-accent),
       var(--mc-float-shadow);
   }
-  .mc-key-control-trigger:hover > svg,
-  :root:has(
-      .mc-button-signs:is(:hover, :focus-visible),
-      .mc-button-badged:hover > .mc-button-signs
-    )
-    .mc-key-control-trigger
-    > svg {
+  .mc-key-control-trigger:focus-visible > svg,
+  :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger > svg {
     color: var(--mc-ink-accent);
   }
-  :root:has(
-      .mc-key-control-trigger:is(:hover, :focus-visible, [aria-expanded='true'])
-    )
+  :root:has(.mc-key-control-trigger:is(:focus-visible, [aria-expanded='true']))
     .mc-button-signs {
     box-shadow: 0 0 0 2px var(--mc-line-accent);
   }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-key-control-trigger:hover,
+    :root:has(
+        .mc-button-signs:hover,
+        .mc-button-badged:hover > .mc-button-signs
+      )
+      .mc-key-control-trigger {
+      background: var(--mc-fill-emphasis);
+      color: var(--mc-ink);
+      box-shadow:
+        0 0 0 2px var(--mc-line-accent),
+        var(--mc-float-shadow);
+    }
+    .mc-key-control-trigger:hover > svg,
+    :root:has(
+        .mc-button-signs:hover,
+        .mc-button-badged:hover > .mc-button-signs
+      )
+      .mc-key-control-trigger
+      > svg {
+      color: var(--mc-ink-accent);
+    }
+    :root:has(.mc-key-control-trigger:hover) .mc-button-signs {
+      box-shadow: 0 0 0 2px var(--mc-line-accent);
+    }
+  }
   .mc-key-control-trigger:focus-visible,
   .mc-key-control-panel a:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   /* Forced colours drop the shadow: a dashed outline lights each instead. */
   @media (forced-colors: active) {
+    .mc-key-control-trigger:focus-visible,
+    :root:has(.mc-button-signs:focus-visible) .mc-key-control-trigger,
+    :root:has(
+        .mc-key-control-trigger:is(:focus-visible, [aria-expanded='true'])
+      )
+      .mc-button-signs:not(:focus-visible) {
+      outline: 2px dashed Highlight;
+      outline-offset: 2px;
+    }
+  }
+  @media (forced-colors: active) and (hover: hover) and (pointer: fine) {
     .mc-key-control-trigger:hover,
     :root:has(
-        .mc-button-signs:is(:hover, :focus-visible),
+        .mc-button-signs:hover,
         .mc-button-badged:hover > .mc-button-signs
       )
       .mc-key-control-trigger,
-    :root:has(
-        .mc-key-control-trigger:is(
-          :hover,
-          :focus-visible,
-          [aria-expanded='true']
-        )
-      )
+    :root:has(.mc-key-control-trigger:hover)
       .mc-button-signs:not(:focus-visible) {
       outline: 2px dashed Highlight;
       outline-offset: 2px;
@@ -4301,8 +4622,10 @@
     text-decoration: none;
     text-underline-offset: 4px;
   }
-  .mc-contributor-name a:hover {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .mc-contributor-name a:hover {
+      text-decoration: underline;
+    }
   }
   .mc-contributor-role {
     margin: 0.125rem 0 0;
@@ -4335,8 +4658,8 @@
   }
   .mc-contributor .mc-contributor-bio a:focus-visible,
   .mc-contributor-panel a[data-focus] {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
 
   /* Flavor chips: a family's tint, the pair drawn as one object. */
@@ -4454,8 +4777,8 @@
     text-decoration-thickness: max(2px, 0.15em);
   }
   .mc-source-ref:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-source-ref-note {
     font-size: 0.75em;
@@ -4500,5 +4823,130 @@
     margin-inline-start: 0.5rem;
     color: var(--mc-ink-secondary);
     font-size: 0.875rem;
+  }
+
+  /* Press and state: a control answers a press at once and eases between its
+     states. A pressed control shrinks a little and a primary or danger fill
+     darkens; a row keeps its size and takes the grey wash. Last in the layer,
+     so a press outranks the hover under it. On a touch screen a tap
+     answers here, as hover is for a pointer, and the browser's own tap flash
+     is cleared. `:where()` weighs nothing, so a component's own rule wins. */
+  :where(
+    .mc-button,
+    .mc-toggle,
+    .mc-segment,
+    .mc-chip-remove,
+    .mc-search-clear,
+    .mc-create-button-action,
+    .mc-value-control-trigger,
+    .mc-key-control-trigger,
+    .mc-nav-menu,
+    .mc-tree-item,
+    .mc-card-link,
+    .mc-nav-links a,
+    .mc-rail-links a,
+    .mc-tab-links a,
+    .mc-section-bar a
+  ) {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--mc-duration-instant) var(--mc-ease-out),
+      border-color var(--mc-duration-instant) var(--mc-ease-out),
+      color var(--mc-duration-instant) var(--mc-ease-out),
+      scale var(--mc-duration-instant) var(--mc-ease-out);
+  }
+  :where(
+      .mc-button,
+      .mc-toggle,
+      .mc-segment,
+      .mc-chip-remove,
+      .mc-search-clear,
+      .mc-create-button-action,
+      .mc-value-control-trigger,
+      .mc-key-control-trigger,
+      .mc-nav-menu
+    ):active:not(:disabled, [aria-disabled='true'], :has(:disabled)) {
+    scale: var(--mc-press-scale);
+  }
+  .mc-button-primary:active:not(:disabled, [aria-disabled='true']),
+  .mc-create-button-action:active:not(:disabled, [aria-disabled='true']) {
+    background: color-mix(in srgb, var(--mc-action) 75%, black);
+  }
+  .mc-button-danger:active:not(:disabled, [aria-disabled='true']) {
+    background: color-mix(in srgb, var(--mc-action-risk) 75%, black);
+  }
+  .mc-button-inverse:active:not(:disabled, [aria-disabled='true']) {
+    background: color-mix(in srgb, var(--mc-fill-inverse-hover) 85%, black);
+  }
+  .mc-button-secondary:active:not(:disabled, [aria-disabled='true']),
+  .mc-icon-button.mc-button-text:active:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-pressed='true']
+    ),
+  .mc-toggle:active:not(:disabled, [aria-pressed='true']),
+  .mc-segment:active:not(:has(:disabled, :checked)),
+  .mc-tree-item:active:not([aria-selected='true']),
+  .mc-menu-item[data-pressed]:not([data-disabled]) {
+    background: var(--mc-tint-grey-fill);
+  }
+  .mc-card-linked:has(.mc-card-link:active) {
+    background: var(--mc-tint-grey-fill);
+  }
+  .mc-nav-links a:active,
+  .mc-rail-links a:active,
+  .mc-tab-links a:active,
+  .mc-section-bar a:active {
+    color: var(--mc-ink-accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+      .mc-button,
+      .mc-toggle,
+      .mc-segment,
+      .mc-chip-remove,
+      .mc-search-clear,
+      .mc-create-button-action,
+      .mc-value-control-trigger,
+      .mc-key-control-trigger,
+      .mc-nav-menu
+    ):active {
+      scale: none;
+    }
+  }
+  :root.still
+    :where(
+      .mc-button,
+      .mc-toggle,
+      .mc-segment,
+      .mc-chip-remove,
+      .mc-search-clear,
+      .mc-create-button-action,
+      .mc-value-control-trigger,
+      .mc-key-control-trigger,
+      .mc-nav-menu
+    ):active {
+    scale: none;
+  }
+
+  /* On a touch screen the drawn size of a small control holds and its target
+     grows to about 44px around it. */
+  @media (pointer: coarse) {
+    .mc-chip-remove::before {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+    .mc-icon-button:not(.mc-search-clear) {
+      position: relative;
+    }
+    .mc-search-clear::after,
+    .mc-icon-button::after {
+      content: '';
+      position: absolute;
+      inset: -0.125rem;
+    }
+    .mc-search-clear::after {
+      inset: -0.625rem;
+    }
   }
 }

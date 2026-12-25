@@ -4,6 +4,7 @@ import { harness, site } from './origins'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
+import { faded } from './rules/fade'
 import { expectFoldCloses } from './rules/fold.js'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
@@ -83,6 +84,7 @@ test('at 375 px with the Menu open, the header has no accessibility violations i
     await page.goto('/')
     await page.locator('.mc-nav-menu').click()
     await expect(header(page).locator('.mc-nav-links')).toBeVisible()
+    await faded(page)
     expect(
       (await new AxeBuilder({ page }).analyze()).violations,
       colorScheme,

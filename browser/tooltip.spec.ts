@@ -184,9 +184,9 @@ const entrance = async (page: Page) => {
   })
 }
 
-test('it rises 4px over 120 ms as it fades in', async ({ page }) => {
+test('it rises 4px over 100 ms as it fades in', async ({ page }) => {
   const { ms, keyframes } = await entrance(page)
-  expect(ms).toBe(120)
+  expect(ms).toBe(100)
   expect(keyframes[0]).toEqual({
     opacity: '0',
     transform: 'translateY(4px)',
@@ -197,7 +197,7 @@ test('it rises 4px over 120 ms as it fades in', async ({ page }) => {
 test('it only fades under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const { ms, keyframes } = await entrance(page)
-  expect(ms).toBe(120)
+  expect(ms).toBe(100)
   expect(keyframes[0]?.opacity).toBe('0')
   expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
 })

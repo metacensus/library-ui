@@ -413,6 +413,12 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 
 `--mc-layer-page` (0), `-drawer` (100), `-popover` (200), `-focus` (300) and `-tooltip` (400) order the overlays, bottom to top. The header, section and sticky bars and the floating controls sit between the page and the drawer, and the toast region one step above the drawer. An overlay of your own takes a role as its `z-index`.
 
+### Motion
+
+`--mc-ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`) eases what enters or leaves; `--mc-ease-in-out` (`cubic-bezier(0.77, 0, 0.175, 1)`) what moves while on screen. `--mc-duration-instant` (100ms) times panels, tooltips, presses and turns; `--mc-duration-quick` (160ms) dialogs, toasts, disclosures and toggles; `--mc-duration-panel` (220ms) drawers and other long travel. An exit takes the step below its enter. Under `prefers-reduced-motion` or `.still`, every element keeps its fade and drops its movement, so a rule of your own that stops every transition (`* { transition: none !important }`) cuts those fades too: scope it to your own animated selectors.
+
+A pressed control shrinks to `--mc-press-scale`. Every control draws its focus ring from `--mc-focus-width`, `--mc-focus-color`, `--mc-focus-offset` and, where a scroll container clips it, `--mc-focus-inset`; on a Purple or night ground set `--mc-focus-color: var(--mc-ink-on-fill)`.
+
 ## Upgrading
 
 ### 0.28.0
