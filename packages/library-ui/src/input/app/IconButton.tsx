@@ -15,6 +15,8 @@ type Own = {
    *  it blurs in over `icon`. */
   pressedIcon?: ReactNode
   variant?: 'secondary' | 'text'
+  /** As `Tooltip`'s. */
+  shortcut?: string
 }
 
 type Rest<P> = P extends unknown
@@ -48,12 +50,13 @@ export function IconButton({
   pressed,
   pressedIcon,
   variant = 'secondary',
+  shortcut,
   className,
   ...props
 }: Own & Rest<ComponentProps<typeof Button>>) {
   const toggle = props.href === undefined ? pressed : undefined
   return (
-    <Tooltip label={label}>
+    <Tooltip label={label} shortcut={shortcut}>
       <Button
         {...props}
         variant={variant}

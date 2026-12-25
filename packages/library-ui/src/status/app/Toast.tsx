@@ -9,30 +9,43 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../../input/Button.js'
 import { IconButton } from '../../input/app/IconButton.js'
-import { AlertIcon } from '../../glyphs/icons/AlertIcon.js'
-import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
+import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
+import { Swap } from '../../motion/Swap.js'
+import { TONE_GLYPH } from '../toneGlyph.js'
 
 export type ToastInput = {
   /** Replaces the toast already shown with this id, in place. */
   id?: string
   title: string
   body?: string
-  /** `failed` is for a failure that needs nothing more of the reader. One
-   *  that needs action is never a toast: it stays beside what it concerns,
-   *  as an `ErrorState` or an alert `Notice`, until it is resolved. */
-  tone?: 'info' | 'done' | 'failed'
+  /** `busy` is a step under way: a spinner, and it stays until replaced or
+   *  dismissed, as `promise` replaces it. `problem` is for a failure that
+   *  needs nothing more of the reader. One that needs action is never a
+   *  toast: it stays beside what it concerns, as an `ErrorState` or a
+   *  problem `Notice`, until it is resolved. */
+  tone?: 'info' | 'busy' | 'positive' | 'problem'
   /** A shortcut to something reachable in the page; the toast then stays
    *  until it is dismissed, acted on or replaced. */
   action?: { label: string; onAction: () => void }
 }
 
-type Shown = ToastInput & { id: string; version: number }
+/** What a settled step's toast says: its title, or its words. */
+type Said = string | Omit<ToastInput, 'id' | 'tone'>
+
+type Shown = ToastInput & {
+  id: string
+  version: number
+  /** Its place among the toasts shown in the same tick, which stagger in. */
+  order: number
+  leaving?: boolean
+}
 
 /** How long a toast without an action stays, while nothing pauses it: a
  *  second per three words of its title and body, never under 4 seconds. */
@@ -41,10 +54,21 @@ const lifeOf = (words: string) =>
 /** How many toasts show at once; a fourth drops the oldest. */
 const MOST = 3
 
-const ToastContext = createContext<{
+const words = (said: Said) =>
+  typeof said === 'string' ? { title: said } : said
+
+type Toasts = {
   show: (input: ToastInput) => string
   dismiss: (id: string) => void
-} | null>(null)
+  /** Shows `busy` while `promise` runs, then replaces it in place with `done`
+   *  or `failed`, so a busy toast always ends. Returns `promise`. */
+  promise: <T>(
+    promise: Promise<T>,
+    said: { busy: Said; done: Said; failed: Said },
+  ) => Promise<T>
+}
+
+const ToastContext = createContext<Toasts | null>(null)
 
 /** Raises and dismisses the app's toasts. Throws outside a `ToastProvider`. */
 export function useToast() {
@@ -61,11 +85,16 @@ function onVisibility(listener: () => void) {
   return () => document.removeEventListener('visibilitychange', listener)
 }
 
-/** One region per app, at the bottom-end corner, portalled into `<body>`,
- *  where `useToast` says events. A hidden polite status region announces each
- *  toast's title and body once; the visible list sits outside it. Showing a
- *  toast never moves focus, and every timer pauses while the pointer is over
- *  the region, focus is inside it or the document is hidden. */
+/** One region per app at the bottom-end corner, portalled into `<body>`,
+ *  where `useToast` says events. The toasts stack in one place, the newest
+ *  nearest the corner: on a fine pointer the older ones sit just behind it,
+ *  smaller, until the pointer or focus enters the region and spreads them
+ *  out; on touch they are always spread. A toast rises in from the edge,
+ *  those shown together one after another, and fades back toward it as it
+ *  leaves. A hidden polite status region announces each toast's title and
+ *  body once; the visible list sits outside it. Showing a toast never moves
+ *  focus, and every timer pauses while the pointer is over the region,
+ *  focus is inside it or the document is hidden. */
 export function ToastProvider({
   label = 'Notifications',
   dismissLabel = 'Dismiss',
@@ -96,11 +125,15 @@ export function ToastProvider({
   )
   const list = useRef<Shown[]>([])
   const count = useRef(0)
+  /** How many toasts this tick has shown, so they stagger in. */
+  const tick = useRef(0)
   const region = useRef<HTMLElement>(null)
   const before = useRef<HTMLElement | null>(null)
   /** The toast focus was in when the list last changed, and the list then. */
   const held = useRef<{ id: string; list: Shown[] } | null>(null)
   const moving = useRef(false)
+  /** Each toast's height as laid out, by id, from which the stack places them. */
+  const [heights, setHeights] = useState<Record<string, number>>({})
 
   /** Sets the list, noting the toast focus is in, so the effect below can
    *  tell where focus goes if that toast, or the control holding it, leaves. */
@@ -111,7 +144,9 @@ export function ToastProvider({
     list.current = next
     setItems(next)
     setSaid((said) =>
-      said && next.some((t) => t.id === said.id) ? said : undefined,
+      said && next.some((t) => t.id === said.id && !t.leaving)
+        ? said
+        : undefined,
     )
   }, [])
 
@@ -123,12 +158,16 @@ export function ToastProvider({
     const { id, list: then } = held.current
     held.current = null
     const active = document.activeElement
-    if (!active || active === document.body) {
+    if (
+      !active ||
+      active === document.body ||
+      active.closest('[data-leaving]')
+    ) {
       const listed = (id?: string) =>
         id === undefined
           ? null
           : region.current?.querySelector<HTMLElement>(
-              `[data-toast="${CSS.escape(id)}"]`,
+              `[data-toast="${CSS.escape(id)}"]:not([data-leaving])`,
             )
       const at = then.findIndex((t) => t.id === id)
       const after = then.slice(at + 1).find((t) => listed(t.id))
@@ -150,8 +189,23 @@ export function ToastProvider({
     return () => document.removeEventListener('pointerover', over)
   }, [mounted])
 
+  /** Takes a toast off the list at once. */
+  const remove = useCallback(
+    (id: string) => {
+      commit(list.current.filter((t) => t.id !== id))
+      setHeights((was) =>
+        Object.fromEntries(Object.entries(was).filter(([key]) => key !== id)),
+      )
+    },
+    [commit],
+  )
+
+  /** Starts a toast's exit; it is removed once it has faded. */
   const dismiss = useCallback(
-    (id: string) => commit(list.current.filter((t) => t.id !== id)),
+    (id: string) =>
+      commit(
+        list.current.map((t) => (t.id === id ? { ...t, leaving: true } : t)),
+      ),
     [commit],
   )
 
@@ -159,11 +213,23 @@ export function ToastProvider({
     (input: ToastInput) => {
       count.current += 1
       const id = input.id ?? `${prefix}${count.current}`
-      const shown = { ...input, id, version: count.current }
+      const was = list.current.find((t) => t.id === id && !t.leaving)
+      if (!was && tick.current++ === 0) queueMicrotask(() => (tick.current = 0))
+      const shown: Shown = {
+        ...input,
+        id,
+        version: count.current,
+        order: was?.order ?? tick.current - 1,
+      }
+      const next = was
+        ? list.current.map((t) => (t.id === id ? shown : t))
+        : [...list.current.filter((t) => t.id !== id), shown]
+      // Past the most, the oldest that are not already leaving leave.
+      let over = next.filter((t) => !t.leaving).length - MOST
       commit(
-        list.current.some((t) => t.id === id)
-          ? list.current.map((t) => (t.id === id ? shown : t))
-          : [...list.current, shown].slice(-MOST),
+        next.map((t) =>
+          over > 0 && !t.leaving && over-- ? { ...t, leaving: true } : t,
+        ),
       )
       setSaid({
         id,
@@ -175,8 +241,45 @@ export function ToastProvider({
     [commit, prefix],
   )
 
-  const toast = useMemo(() => ({ show, dismiss }), [show, dismiss])
+  const promise = useCallback(
+    <T,>(
+      running: Promise<T>,
+      { busy, done, failed }: { busy: Said; done: Said; failed: Said },
+    ) => {
+      const id = show({ ...words(busy), tone: 'busy' })
+      running.then(
+        () => show({ ...words(done), id, tone: 'positive' }),
+        () => show({ ...words(failed), id, tone: 'problem' }),
+      )
+      return running
+    },
+    [show],
+  )
+
+  const toast = useMemo(
+    () => ({ show, dismiss, promise }),
+    [show, dismiss, promise],
+  )
   const paused = hovered || focused || hidden
+
+  const measure = useCallback(
+    (id: string, height: number) =>
+      setHeights((was) =>
+        was[id] === height ? was : { ...was, [id]: height },
+      ),
+    [],
+  )
+
+  // Each toast's place: the heights of the toasts newer than it, and how
+  // many there are.
+  let offset = 0
+  const places = new Map<string, { depth: number; offset: number }>()
+  for (let i = items.length - 1, depth = 0; i >= 0; i--, depth++) {
+    const t = items[i]!
+    places.set(t.id, { depth, offset })
+    offset += heights[t.id] ?? 0
+  }
+  const front = items.at(-1)
 
   return (
     <ToastContext.Provider value={toast}>
@@ -187,6 +290,15 @@ export function ToastProvider({
             ref={region}
             className="mc-toasts"
             aria-label={label}
+            data-expanded={hovered || focused || undefined}
+            style={
+              {
+                '--mc-front':
+                  front && heights[front.id]
+                    ? `${heights[front.id]}px`
+                    : undefined,
+              } as CSSProperties
+            }
             onPointerLeave={() => setHovered(false)}
             onFocus={(e) => {
               if (!moving.current && !e.currentTarget.contains(e.relatedTarget))
@@ -197,7 +309,7 @@ export function ToastProvider({
               if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
             }}
           >
-            <div role="status" className="mc-toasts-said">
+            <div role="status" className="mc-visually-hidden">
               {said && <span key={said.count}>{said.words}</span>}
             </div>
             {/* WebKit takes a list whose items draw no marker for no list. */}
@@ -206,9 +318,12 @@ export function ToastProvider({
                 <Toast
                   key={t.id}
                   toast={t}
+                  place={places.get(t.id)!}
                   paused={paused}
                   dismissLabel={dismissLabel}
-                  onLeave={() => dismiss(t.id)}
+                  onDismiss={() => dismiss(t.id)}
+                  onGone={() => remove(t.id)}
+                  onMeasure={(height) => measure(t.id, height)}
                 />
               ))}
             </ol>
@@ -219,64 +334,138 @@ export function ToastProvider({
   )
 }
 
+const GLYPH = {
+  info: <TONE_GLYPH.info />,
+  busy: <ProgressIcon className="mc-toast-spin" />,
+  positive: <TONE_GLYPH.positive />,
+  problem: <TONE_GLYPH.problem />,
+}
+
 function Toast({
   toast,
+  place,
   paused,
   dismissLabel,
-  onLeave,
+  onDismiss,
+  onGone,
+  onMeasure,
 }: {
   toast: Shown
+  place: { depth: number; offset: number }
   paused: boolean
   dismissLabel: string
-  onLeave: () => void
+  onDismiss: () => void
+  onGone: () => void
+  onMeasure: (height: number) => void
 }) {
-  const { id, version, title, body, tone = 'info', action } = toast
-  const leave = useRef(onLeave)
+  const { id, version, title, body, tone = 'info', action, leaving } = toast
+  const self = useRef<HTMLLIElement>(null)
+  const latest = useRef({ onDismiss, onGone, onMeasure })
   useLayoutEffect(() => {
-    leave.current = onLeave
+    latest.current = { onDismiss, onGone, onMeasure }
   })
   const full = lifeOf(`${title} ${body ?? ''}`)
   // What is left of this version's life, kept across pauses.
   const life = useRef({ version, left: full })
 
   useEffect(() => {
-    if (action || paused) return
+    if (action || paused || leaving || tone === 'busy') return
     if (life.current.version !== version) life.current = { version, left: full }
     const start = Date.now()
-    const timer = setTimeout(() => leave.current(), life.current.left)
+    const timer = setTimeout(
+      () => latest.current.onDismiss(),
+      life.current.left,
+    )
     return () => {
       clearTimeout(timer)
       life.current.left -= Date.now() - start
     }
-  }, [action, paused, version, full])
+  }, [action, paused, leaving, tone, version, full])
+
+  // Its whole height, which places the toasts older than it: its row's,
+  // which a collapsed stack does not clip, and its own padding and border.
+  useLayoutEffect(() => {
+    const li = self.current!
+    const row = li.firstElementChild as HTMLElement
+    const observer = new ResizeObserver(() => {
+      const style = getComputedStyle(li)
+      const edges = [
+        'paddingBlockStart',
+        'paddingBlockEnd',
+        'borderBlockStartWidth',
+        'borderBlockEndWidth',
+      ] as const
+      latest.current.onMeasure(
+        edges.reduce(
+          (sum, edge) => sum + parseFloat(style[edge]),
+          row.offsetHeight,
+        ),
+      )
+    })
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [])
+
+  // A leaving toast whose fade runs nothing, as none does after a key, goes
+  // at once.
+  useEffect(() => {
+    if (!leaving) return
+    const frame = requestAnimationFrame(() => {
+      if (self.current?.getAnimations().length === 0) latest.current.onGone()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [leaving])
 
   return (
-    <li data-toast={id} tabIndex={-1} className={`mc-toast mc-toast-${tone}`}>
-      {tone === 'done' && <CheckIcon />}
-      {tone === 'failed' && <AlertIcon />}
-      <div className="mc-toast-words">
-        <p className="mc-toast-title">{title}</p>
-        {body && <p>{body}</p>}
+    <li
+      ref={self}
+      data-toast={id}
+      data-leaving={leaving || undefined}
+      data-behind={place.depth > 0 || undefined}
+      inert={leaving}
+      tabIndex={-1}
+      className={`mc-toast mc-toast-${tone}`}
+      style={
+        {
+          '--mc-depth': place.depth,
+          '--mc-offset': `${place.offset}px`,
+          '--mc-i': toast.order,
+        } as CSSProperties
+      }
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === event.currentTarget)
+          latest.current.onGone()
+      }}
+    >
+      <div className="mc-toast-row">
+        <Swap value={tone} effect="blur" className="mc-toast-glyph">
+          {GLYPH[tone]}
+        </Swap>
+        <Swap value={version} className="mc-toast-words">
+          <span className="mc-toast-title">{title}</span>
+          {body && <span className="mc-toast-body">{body}</span>}
+        </Swap>
+        {action && (
+          <Button
+            variant="secondary"
+            size="compact"
+            // It leaves first, so an action that shows a toast with its id
+            // replaces nothing and is not dismissed with it.
+            onClick={() => {
+              onDismiss()
+              action.onAction()
+            }}
+          >
+            {action.label}
+          </Button>
+        )}
+        <IconButton
+          icon={<CloseIcon />}
+          label={dismissLabel}
+          variant="text"
+          onClick={onDismiss}
+        />
       </div>
-      {action && (
-        <Button
-          variant="secondary"
-          // It leaves first, so an action that shows a toast with its id
-          // replaces nothing and is not dismissed with it.
-          onClick={() => {
-            onLeave()
-            action.onAction()
-          }}
-        >
-          {action.label}
-        </Button>
-      )}
-      <IconButton
-        icon={<CloseIcon />}
-        label={dismissLabel}
-        variant="text"
-        onClick={onLeave}
-      />
     </li>
   )
 }

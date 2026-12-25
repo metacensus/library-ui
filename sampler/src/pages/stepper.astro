@@ -2,6 +2,7 @@
 import { Stepper } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import { Advancing } from '../states/Views.tsx'
 
 export const shows = ['Stepper']
 export const rule =
@@ -13,7 +14,7 @@ const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, steps: string[], current: 0 to steps.length; doneLabel, currentLabel, todoLabel"
+  props="label, steps: string[], current: 0 to steps.length; doneLabel, currentLabel, todoLabel; stepCaption, doneCaption"
 >
   <Fragment slot="variants">
     <Example id="first" title="The first step current">
@@ -27,6 +28,9 @@ const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="advancing" title="Moving on: a done step blurs into a check, and the last fills the bar in turn">
+      <Advancing client:load />
+    </Example>
     <Example id="narrow" title="Below 30rem only the current label shows">
       <div class="narrow">
         <Stepper label="Task 4’s progress" steps={steps} current={1} />

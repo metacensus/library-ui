@@ -1,16 +1,23 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
+  type ComponentProps,
   type DialogHTMLAttributes,
   type MouseEvent,
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Button } from '../../input/Button.js'
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
+import { IconButton } from '../../input/app/IconButton.js'
+import { Form } from '../../input/form.js'
 import { cn } from '../../ground/cn.js'
+import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 import {
   OverlayHost,
   OverlayScope,
@@ -33,28 +40,54 @@ export type Naming =
 /** A level of the trail below the root: its breadcrumb text and its content. */
 export type DialogLevel = { title: ReactNode; content: ReactNode }
 
-type DialogProps = Omit<
-  DialogHTMLAttributes<HTMLDialogElement>,
-  'open' | 'title' | 'onClose'
-> & {
+type FormProps = ComponentProps<typeof Form>
+
+type Shared = {
   open: boolean
   /** Called when the dialog closes by Escape, the close control or a press
-   *  on the backdrop, never while `busy`; not when `open` goes false. */
+   *  on the backdrop, never while `busy`, and once a submit's done has
+   *  shown; not when `open` goes false. */
   onClose: () => void
-  closeLabel?: ReactNode
-  /** Whether the header shows a close button; `false` leaves Escape and the
-   *  backdrop as the ways out. */
+  /** Under the title, in the secondary ink; it describes the dialog. */
+  description?: ReactNode
+  /** The close control's name and tooltip. */
+  closeLabel?: string
+  /** Whether the header shows a close control; `false` leaves Escape and,
+   *  centred, the backdrop as the ways out. */
   closeControl?: boolean
-  /** Whether a press on the backdrop closes it; `false` leaves Escape and the
-   *  close control. */
-  backdropClose?: boolean
   /** While a step runs: nothing the reader does closes it. `open` going false
    *  still does. Another Dialog opened meanwhile waits, closed, until this is
    *  not busy, and then replaces it. */
   busy?: boolean
-  /** The breadcrumb's name for assistive technology. */
-  trailLabel?: string
-} & (
+  /** The actions, a `FormActions`, pinned under the body, which scrolls
+   *  alone above it. */
+  footer?: ReactNode
+  /** Its widest: `small` 24rem, `medium` 32rem, `large` 48rem; an edge
+   *  dialog's `large` is 40rem. */
+  size?: 'small' | 'medium' | 'large'
+  /** Makes the panel a `Form`, so a `SubmitButton` in the footer submits and
+   *  Enter in a field does. A returned promise holds the dialog busy;
+   *  resolved, its done shows for 600ms and then `onClose` is called. */
+  onSubmit?: FormProps['onSubmit']
+  /** As `Form`'s. */
+  status?: FormProps['status']
+  error?: FormProps['error']
+}
+
+type Centred = Omit<
+  DialogHTMLAttributes<HTMLDialogElement>,
+  'open' | 'title' | 'onClose' | 'onSubmit'
+> &
+  Shared & {
+    /** `center` by default, a bottom sheet below 36rem of viewport; `start`
+     *  or `end`, a non-modal panel full height against that edge. */
+    side?: 'center'
+    /** Whether a press on the backdrop closes it; `false` leaves Escape and
+     *  the close control. */
+    backdropClose?: boolean
+    /** The breadcrumb's name for assistive technology. */
+    trailLabel?: string
+  } & (
     | (Naming & { levels?: undefined; onBack?: undefined; page?: undefined })
     | (Naming & {
         /** The levels pushed into the open dialog, shallowest first, below
@@ -84,23 +117,49 @@ type DialogProps = Omit<
       }
   )
 
-/** Focus mode, on the native `<dialog>`: the browser gives the inert
+type Edge = Shared &
+  Naming & {
+    side: 'start' | 'end'
+    /** On the panel, to size it. */
+    className?: string
+    children?: ReactNode
+  }
+
+type DialogProps = Centred | Edge
+
+/** How long a submit's done shows before the dialog closes, in ms. */
+const DONE_FOR = 600
+
+/** A panel with a header holding the title, its description and a close X,
+ *  a body that scrolls alone, and a footer for the actions. Centred, it is
+ *  focus mode, on the native `<dialog>`: the browser gives the inert
  *  background and the top layer, the overlay stack Escape, and this returns
- *  focus to the opener. `open` is the parent's truth: set it false in
- *  `onClose`. A `title` is the visible heading and names the dialog; without
- *  one, `label` does. With `levels` the header is a breadcrumb: deeper content
- *  replaces the shallower, and the breadcrumb and Escape step back. A focus
- *  mode opened inside an open `Dialog` is a level of it, after `levels`, and
- *  its `onClose` is called when stepped back. */
+ *  focus to the opener; it grows in, and below 36rem of viewport it is a
+ *  sheet rising from the bottom. Every React Aria panel opened inside it, a
+ *  link's preview among them, portals into one layer within it, shown above
+ *  it. With `levels` the header is a breadcrumb: deeper content replaces the
+ *  shallower, and the breadcrumb and Escape step back. A focus mode opened
+ *  inside an open `Dialog` is a level of it, after `levels`, and its `onClose`
+ *  is called when stepped back. With `side` `start` or `end` it is a
+ *  non-modal panel against that edge, the page behind still live. `open` is
+ *  the parent's truth: set it false in `onClose`. A `title` is the visible
+ *  heading and names the dialog; without one, `label` does. */
 export function Dialog(props: DialogProps) {
-  return <Modal {...props} kind="focus" />
+  return atEdge(props) ? (
+    <EdgeDialog {...props} />
+  ) : (
+    <Modal {...props} kind="focus" />
+  )
 }
+
+const atEdge = (props: DialogProps): props is Edge =>
+  props.side === 'start' || props.side === 'end'
 
 /** Marks the trail and the levels as part of a panel's layer, so a panel left
  *  open under a level does not hide them. */
 const inLayer = { 'data-react-aria-top-layer': true }
 
-type ModalProps = DialogProps & {
+type ModalProps = Centred & {
   kind: Extract<OverlayKind, 'focus' | 'confirm'>
 }
 
@@ -115,6 +174,131 @@ export function Modal(props: ModalProps) {
     <NativeModal {...props} />
   )
 }
+
+/** A submit's own phase, where the caller holds no `status`, and the submit
+ *  that sets it; done shows for `DONE_FOR`, then `onClose` is called. */
+function useSubmit(
+  open: boolean,
+  onClose: () => void,
+  onSubmit: FormProps['onSubmit'] | undefined,
+  status: FormProps['status'] | undefined,
+) {
+  const [own, setOwn] = useState<'idle' | 'pending' | 'done'>('idle')
+  const phase = status ?? own
+  const latest = useRef(onClose)
+  useEffect(() => {
+    latest.current = onClose
+  })
+  useEffect(() => {
+    if (open) setOwn('idle')
+  }, [open])
+  useEffect(() => {
+    if (!open || phase !== 'done') return
+    const timer = setTimeout(() => latest.current(), DONE_FOR)
+    return () => clearTimeout(timer)
+  }, [open, phase])
+  const submit: FormProps['onSubmit'] | undefined =
+    onSubmit &&
+    ((event, data) => {
+      const result = onSubmit(event, data)
+      if (status !== undefined || !(result instanceof Promise)) return result
+      setOwn('pending')
+      return result.then(
+        (value) => {
+          setOwn('done')
+          return value
+        },
+        (reason: unknown) => {
+          setOwn('idle')
+          throw reason
+        },
+      )
+    })
+  return { stepping: phase === 'pending' || phase === 'done', submit }
+}
+
+/** The header, body and footer, in a `Form` where the dialog submits. */
+function Panel({
+  submit,
+  status,
+  error,
+  header,
+  footer,
+  children,
+}: {
+  submit: FormProps['onSubmit'] | undefined
+  status: FormProps['status'] | undefined
+  error: FormProps['error'] | undefined
+  header: ReactNode
+  footer: ReactNode
+  children: ReactNode
+}) {
+  const content = (
+    <>
+      {header}
+      {children}
+      {footer != null && <div className="mc-dialog-footer">{footer}</div>}
+    </>
+  )
+  return submit ? (
+    <Form
+      className="mc-dialog-panel"
+      onSubmit={submit}
+      status={status}
+      error={error}
+      doneFor={DONE_FOR * 2}
+    >
+      {content}
+    </Form>
+  ) : (
+    <div className="mc-dialog-panel">{content}</div>
+  )
+}
+
+/** Where focus lands as a dialog opens or a level swaps its content: its
+ *  heading, focusable until it is left; with no heading, the first control of
+ *  the body shown; with neither, the dialog itself. Never the header's X,
+ *  whose tooltip would then be the overlay a first Escape closes. */
+const settleFocus = (
+  dialog: HTMLElement,
+  heading: HTMLHeadingElement | null,
+) => {
+  const target =
+    heading ??
+    dialog.querySelector<HTMLElement>(
+      '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
+    ) ??
+    dialog
+  if (!target.hasAttribute('tabindex')) {
+    target.tabIndex = -1
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), {
+      once: true,
+    })
+  }
+  target.focus({ preventScroll: true })
+}
+
+/** The close X at the header's end. */
+const closeX = (label: string, held: boolean, close: () => void) => (
+  <IconButton
+    icon={<CloseIcon />}
+    label={label}
+    variant="text"
+    softDisabled={held}
+    className="mc-dialog-close"
+    onClick={() => {
+      if (!held) close()
+    }}
+  />
+)
+
+const describedBy = (
+  description: ReactNode,
+  id: string,
+  own: string | undefined,
+) =>
+  [description != null ? id : undefined, own].filter(Boolean).join(' ') ||
+  undefined
 
 /** A focus mode inside an open Dialog: no `<dialog>`, its content mounted in
  *  a body the host holds after its own, so React's state and context are kept. */
@@ -168,11 +352,19 @@ function NativeModal({
   onClose,
   title,
   label,
+  description,
   closeLabel = 'Close',
   closeControl = true,
   backdropClose = true,
-  busy = false,
+  busy: held = false,
   trailLabel = 'Breadcrumb',
+  footer,
+  size = 'medium',
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `side` picks the form, and no `<dialog>` attribute takes it
+  side: _side,
+  onSubmit,
+  status,
+  error,
   levels,
   onBack,
   page,
@@ -181,13 +373,17 @@ function NativeModal({
   ...props
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const layer = useRef<HTMLSpanElement>(null)
   const opener = useRef<Opener | null>(null)
   const showing = useRef(false)
   const pressedOutside = useRef(false)
   const headingId = useId()
+  const descriptionId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const id = useId()
   const outer = useOverlayScope()
+  const { stepping, submit } = useSubmit(open, onClose, onSubmit, status)
+  const busy = held || stepping
   const [joined, setJoined] = useState<{ key: number; level: Level }[]>([])
   const keys = useRef(0)
   const departed = useRef<{ at: number; opener: Opener } | null>(null)
@@ -250,29 +446,16 @@ function NativeModal({
   })
   const visible = open && !waiting
 
-  // A level swaps the content under focus, so focus moves to its heading,
-  // focusable only until it is left, or, with no heading, to the first
-  // focusable of the content shown. Stepping back from a focus mode opened
-  // inside returns focus to what opened it, while that is shown.
+  // A level swaps the content under focus, so focus settles in it again.
+  // Stepping back from a focus mode opened inside returns focus to what opened
+  // it, while that is shown.
   useEffect(() => {
     const dialog = ref.current!
     const left = departed.current?.opener
     departed.current = null
     if (shown.current !== depth && dialog.open) {
-      const el = heading.current
       const returned = depth < shown.current && left && returnFocus(left)
-      if (!returned && el) {
-        el.tabIndex = -1
-        el.focus({ preventScroll: true })
-        el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
-          once: true,
-        })
-      } else if (!returned)
-        dialog
-          .querySelector<HTMLElement>(
-            '.mc-dialog-body:not([hidden]) :is(a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]))',
-          )
-          ?.focus({ preventScroll: true })
+      if (!returned) settleFocus(dialog, heading.current)
     }
     shown.current = depth
   }, [depth])
@@ -282,7 +465,10 @@ function NativeModal({
     if (visible && !dialog.open) {
       opener.current = openedFrom()
       dialog.showModal()
+      // Shown after the dialog, so it sits above it in the top layer.
+      layer.current!.showPopover()
       showing.current = true
+      settleFocus(dialog, heading.current)
     } else if (!visible && dialog.open) {
       dialog.close()
       popJoined()
@@ -296,6 +482,7 @@ function NativeModal({
   const settle = (byReader: boolean) => {
     if (!showing.current) return
     showing.current = false
+    if (layer.current?.matches(':popover-open')) layer.current.hidePopover()
     const back = opener.current
     opener.current = null
     if (back) returnFocus(back)
@@ -329,13 +516,78 @@ function NativeModal({
     )
   }
 
+  const header = (title !== undefined || closeControl || depth > 0) && (
+    <div
+      key={joined.length > 0 ? 'level' : 'root'}
+      className="mc-dialog-header"
+      {...(joined.length > 0 ? inLayer : {})}
+    >
+      {depth > 0 ? (
+        <nav aria-label={trailLabel} className="mc-dialog-trail">
+          <ol role="list" className="mc-dialog-trail-list">
+            {[
+              page != null ? page : (title ?? label),
+              ...(levels ?? []).map((l) => l.title),
+              ...joined.map((j) => j.level.title),
+            ].map((crumb, i) => (
+              <li key={i}>
+                {i < depth ? (
+                  <button
+                    type="button"
+                    className="mc-dialog-crumb"
+                    aria-disabled={holds(i) || undefined}
+                    onClick={() => back(i)}
+                  >
+                    {crumb}
+                  </button>
+                ) : (
+                  <h2
+                    ref={heading}
+                    id={headingId}
+                    aria-current="page"
+                    className="mc-dialog-title mc-type-title"
+                  >
+                    {crumb}
+                  </h2>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : (
+        title !== undefined && (
+          <div className="mc-dialog-heading">
+            <h2
+              ref={heading}
+              id={headingId}
+              className="mc-dialog-title mc-type-title"
+            >
+              {title}
+            </h2>
+            {description != null && (
+              <p id={descriptionId} className="mc-dialog-description">
+                {description}
+              </p>
+            )}
+          </div>
+        )
+      )}
+      {closeControl && closeX(closeLabel, holds(0), dismiss)}
+    </div>
+  )
+
   return (
     <dialog
       {...props}
       ref={ref}
-      className={cn('mc-dialog', className)}
+      className={cn('mc-dialog', `mc-dialog-${size}`, className)}
       aria-labelledby={title !== undefined || depth > 0 ? headingId : undefined}
       aria-label={label}
+      aria-describedby={describedBy(
+        description,
+        descriptionId,
+        props['aria-describedby'],
+      )}
       aria-busy={busy || undefined}
       onCancel={(e) => {
         // An inner dialog's event bubbles through React's tree to this one.
@@ -356,85 +608,160 @@ function NativeModal({
         pressedOutside.current = false
       }}
     >
-      {(title !== undefined || closeControl || depth > 0) && (
-        <div
-          key={joined.length > 0 ? 'level' : 'root'}
-          className="mc-dialog-header"
-          {...(joined.length > 0 ? inLayer : {})}
+      <UNSAFE_PortalProvider getContainer={() => layer.current}>
+        <Panel
+          submit={submit}
+          status={status}
+          error={error}
+          header={header}
+          footer={footer}
         >
-          {depth > 0 ? (
-            <nav aria-label={trailLabel} className="mc-dialog-trail">
-              <ol role="list" className="mc-dialog-trail-list">
-                {[
-                  page != null ? page : (title ?? label),
-                  ...(levels ?? []).map((l) => l.title),
-                  ...joined.map((j) => j.level.title),
-                ].map((crumb, i) => (
-                  <li key={i}>
-                    {i < depth ? (
-                      <button
-                        type="button"
-                        className="mc-dialog-crumb"
-                        aria-disabled={holds(i) || undefined}
-                        onClick={() => back(i)}
-                      >
-                        {crumb}
-                      </button>
-                    ) : (
-                      <h2
-                        ref={heading}
-                        id={headingId}
-                        aria-current="page"
-                        className="mc-dialog-title"
-                      >
-                        {crumb}
-                      </h2>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          ) : (
-            title !== undefined && (
-              <h2 ref={heading} id={headingId} className="mc-dialog-title">
-                {title}
-              </h2>
-            )
-          )}
-          {closeControl && (
-            <Button
-              variant="secondary"
-              aria-disabled={holds(0) || undefined}
-              onClick={() => {
-                if (!holds(0)) dismiss()
-              }}
+          <OverlayHost value={kind === 'focus' ? host : null}>
+            <OverlayScope
+              value={kind === 'focus' ? { id, kind: 'focus' } : outer}
             >
-              {closeLabel}
-            </Button>
+              {[children, ...(levels ?? []).map((l) => l.content)].map(
+                (body, i) =>
+                  (i > 0 || page == null) && (
+                    <div
+                      key={i}
+                      className="mc-dialog-body"
+                      hidden={i !== depth}
+                    >
+                      {body}
+                    </div>
+                  ),
+              )}
+            </OverlayScope>
+          </OverlayHost>
+          {joined.map(({ key, level }, i) => (
+            <div
+              key={key}
+              ref={level.mount}
+              className="mc-dialog-body"
+              {...inLayer}
+              hidden={own + 1 + i !== depth}
+            />
+          ))}
+        </Panel>
+      </UNSAFE_PortalProvider>
+      <span ref={layer} popover="manual" className="mc-layer" />
+    </dialog>
+  )
+}
+
+const unchanging = () => () => {}
+
+/** The edge form: a non-modal panel against the start or end edge, full
+ *  height, rendered into the end of `<body>` once hydrated, so a size
+ *  container or a stacking context around it does not place it, and hiding
+ *  the corner controls it covers. The page behind stays interactive and
+ *  readable. It renders nothing closed. Focus moves into it on open, as into
+ *  every dialog, and returns to what held it when it closes, or to the
+ *  trigger of the overlay that did where that has left the page. */
+function EdgeDialog({
+  open,
+  onClose,
+  side,
+  title,
+  label,
+  description,
+  closeLabel = 'Close',
+  closeControl = true,
+  busy: held = false,
+  footer,
+  size = 'medium',
+  onSubmit,
+  status,
+  error,
+  className,
+  children,
+}: Edge) {
+  usePressableStyle()
+  const { stepping, submit } = useSubmit(open, onClose, onSubmit, status)
+  const busy = held || stepping
+  useOverlay('drawer', open, {
+    close: () => {
+      if (!busy) onClose()
+    },
+  })
+  const mounted = useSyncExternalStore(
+    unchanging,
+    () => true,
+    () => false,
+  )
+  const titleId = useId()
+  const descriptionId = useId()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  const node = useRef<HTMLElement | null>(null)
+  const opener = useRef<Opener | null>(null)
+  const attach = useCallback((el: HTMLElement | null) => {
+    node.current = el
+    setPanel(el)
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    // Effects run again under StrictMode, with focus already on the close
+    // control: the opener is only what held focus outside the panel.
+    if (!node.current?.contains(document.activeElement))
+      opener.current = openedFrom()
+    return () => {
+      if (opener.current && document.activeElement === document.body)
+        returnFocus(opener.current)
+    }
+  }, [open])
+  // Whenever the panel mounts, as it does again once hydrated.
+  useEffect(() => {
+    if (panel) settleFocus(panel, heading.current)
+  }, [panel])
+  if (!open) return null
+  const header = (title !== undefined || closeControl) && (
+    <div className="mc-dialog-header">
+      {title !== undefined && (
+        <div className="mc-dialog-heading">
+          <h2
+            ref={heading}
+            id={titleId}
+            className="mc-dialog-title mc-type-title"
+          >
+            {title}
+          </h2>
+          {description != null && (
+            <p id={descriptionId} className="mc-dialog-description">
+              {description}
+            </p>
           )}
         </div>
       )}
-      <OverlayHost value={kind === 'focus' ? host : null}>
-        <OverlayScope value={kind === 'focus' ? { id, kind: 'focus' } : outer}>
-          {[children, ...(levels ?? []).map((l) => l.content)].map(
-            (body, i) =>
-              (i > 0 || page == null) && (
-                <div key={i} className="mc-dialog-body" hidden={i !== depth}>
-                  {body}
-                </div>
-              ),
-          )}
-        </OverlayScope>
-      </OverlayHost>
-      {joined.map(({ key, level }, i) => (
-        <div
-          key={key}
-          ref={level.mount}
-          className="mc-dialog-body"
-          {...inLayer}
-          hidden={own + 1 + i !== depth}
-        />
-      ))}
-    </dialog>
+      {closeControl && closeX(closeLabel, busy, onClose)}
+    </div>
   )
+  const section = (
+    <section
+      ref={attach}
+      role="dialog"
+      aria-label={label}
+      aria-labelledby={title === undefined ? undefined : titleId}
+      aria-describedby={describedBy(description, descriptionId, undefined)}
+      aria-busy={busy || undefined}
+      className={cn(
+        'mc-drawer',
+        `mc-drawer-${side}`,
+        `mc-dialog-${size}`,
+        className,
+      )}
+    >
+      <Panel
+        submit={submit}
+        status={status}
+        error={error}
+        header={header}
+        footer={footer}
+      >
+        <div className="mc-dialog-body">{children}</div>
+      </Panel>
+    </section>
+  )
+  return mounted ? createPortal(section, document.body) : section
 }
