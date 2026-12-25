@@ -42,6 +42,7 @@ const views = [
     value: 'history',
     label: 'History',
     panel: 'Each change to the survey, newest first.',
+    preview: 'Who changed the survey, when, and what they changed.',
   },
 ]
 
@@ -55,7 +56,7 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, className; links (href, label, current?, linkProps) with variant (primary or secondary), or panels (value, label, panel, detail?, progress?) with defaultValue, or value and onChange, and checked with onCheckedChange and checkLabel"
+  props="label, className; links (href, label, current?, linkProps) with variant (primary or secondary), or panels (value, label, panel, detail?, progress?, preview?) with defaultValue, or value and onChange, and checked with onCheckedChange and checkLabel"
 >
   <Fragment slot="variants">
     <Example id="links" title="Link mode: an unframed bar of links, the page below changing">

@@ -34,6 +34,18 @@ export { ConfirmDialog } from './containers/app/ConfirmDialog.js'
 export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
+export {
+  runFieldName,
+  runTerms,
+  type EntryReading,
+  type RunField,
+  type RunTermGap,
+  type RunTerms,
+  type RunValue,
+  type RunVocabulary,
+  type RunWordFamily,
+} from './records/run/terms.js'
+export { RUN_WORDS } from './records/run/words.js'
 export { PersonMark } from './records/PersonMark.js'
 export { ProtectionMark, type Protection } from './records/ProtectionMark.js'
 export {
