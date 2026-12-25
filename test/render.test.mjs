@@ -357,6 +357,7 @@ const STATIC = {
     text: ['Page not found', 'No such page', 'Go to the home page'],
   },
   LoadingState: { text: ['Loading'] },
+  Skeleton: {},
   EmptyState: {
     props: { title: 'Empty', children: 'Add one' },
     text: ['Empty', 'Add one'],
@@ -663,7 +664,7 @@ test('a ConfirmDialog renders closed on the server as an alertdialog named by it
         title: 'Send to QC?',
         confirmLabel: 'Send',
         onConfirm() {},
-        onCancel() {},
+        onClose() {},
       },
       'It cannot be recalled.',
     ),
@@ -675,10 +676,11 @@ test('a ConfirmDialog renders closed on the server as an alertdialog named by it
   assert.ok(body && html.includes(`<div id="${body}">It cannot be recalled.`))
   assert.doesNotMatch(html, /<dialog[^>]* open/)
   assert.doesNotMatch(html, />Close</)
-  assert.deepEqual(
-    [...html.matchAll(/<button[^>]*>([^<]+)</g)].map((m) => m[1]),
-    ['Cancel', 'Send'],
-  )
+  // The confirm submits the dialog's form, first; Cancel follows it.
+  const buttons = [...html.matchAll(/<button([^>]*)>/g)].map((m) => m[1])
+  assert.equal(buttons.length, 2)
+  assert.match(buttons[0], /type="submit"/)
+  assert.match(html, /<form[^>]*>.*Send.*>Cancel</s)
 })
 
 test('the nav disclosure is a checkbox its label controls', () => {
@@ -903,14 +905,23 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
 })
 
 test('a StatusLine renders both regions with no script: idle, busy and done in the status, failed in the alert with its fix after', () => {
-  const region = (html, role) =>
-    new RegExp(`<div role="${role}"[^>]*>(.*?)</div>`, 's').exec(html)[1]
+  /** What sits in each region, and after them. */
+  const parts = (html) => {
+    const status = html.indexOf('<span role="status">')
+    const alert = html.indexOf('<span role="alert">')
+    const after = html.indexOf('</span></span>', alert)
+    return {
+      status: html.slice(status, alert),
+      alert: html.slice(alert, after),
+      after: html.slice(after),
+    }
+  }
   for (const state of ['idle', 'busy', 'done']) {
     const html = renderToString(
       h(ui.StatusLine, { state, fix: h('button', null, 'Retry') }, 'Words'),
     )
-    assert.match(region(html, 'status'), /Words/, state)
-    assert.equal(region(html, 'alert'), '', state)
+    assert.match(parts(html).status, /Words/, state)
+    assert.match(html, /<span role="alert"><\/span>/, state)
     assert.doesNotMatch(html, /Retry/, state)
   }
   const html = renderToString(
@@ -920,36 +931,53 @@ test('a StatusLine renders both regions with no script: idle, busy and done in t
       'Words',
     ),
   )
-  assert.equal(region(html, 'status'), '')
-  assert.match(region(html, 'alert'), /Words/)
-  assert.doesNotMatch(region(html, 'alert'), /Retry/)
-  assert.match(html, /Words.*Retry/s)
+  assert.match(html, /<span role="status"><\/span>/)
+  assert.match(parts(html).alert, /Words/)
+  assert.doesNotMatch(parts(html).alert, /Retry/)
+  assert.match(parts(html).after, /Retry/)
 })
 
-test('a Notice takes a tone: info adds its class and tone stays off the DOM', () => {
+test('a Notice takes a tone, info by default, as its class, and tone stays off the DOM', () => {
+  for (const tone of ['info', 'positive', 'caution', 'problem']) {
+    const html = renderToString(h(ui.Notice, { tone }, 'Body'))
+    assert.ok(html.includes(`mc-notice mc-notice-${tone}`), tone)
+    assert.ok(!html.includes('tone='), tone)
+  }
   const plain = renderToString(h(ui.Notice, null, 'Body'))
-  assert.ok(!plain.includes('mc-notice-info'))
-  const info = renderToString(h(ui.Notice, { tone: 'info' }, 'Body'))
-  assert.ok(info.includes('mc-notice mc-notice-info'))
-  assert.ok(!info.includes('tone='))
-  const ok = renderToString(h(ui.Notice, { tone: 'success' }, 'Body'))
-  assert.ok(ok.includes('mc-notice mc-notice-success'))
-  assert.ok(!ok.includes('mc-notice-info'))
+  assert.ok(plain.includes('mc-notice mc-notice-info'))
 })
 
-test("a Notice leads with its tone's glyph, hidden from assistive technology", () => {
+test("a Notice leads with its tone's glyph, hidden from assistive technology, then its title, body and action row", () => {
   const glyph = (tone) =>
     renderToStaticMarkup(h(ui.Notice, { tone }, 'Body')).match(
-      /^<div [^>]*>(<svg[^>]*>.*?<\/svg>)<div class="mc-notice-body">Body<\/div><\/div>$/,
+      /^<div [^>]*><span class="mc-notice-glyph">(<svg[^>]*>.*?<\/svg>)<\/span><div class="mc-notice-body mc-type-body">Body<\/div><\/div>$/,
     )?.[1]
   for (const [tone, Icon] of [
-    ['alert', ui.AlertIcon],
     ['info', ui.InfoIcon],
-    ['success', ui.CheckIcon],
+    ['positive', ui.CheckIcon],
+    ['caution', ui.AlertIcon],
   ]) {
     assert.equal(glyph(tone), renderToStaticMarkup(h(Icon)), tone)
     assert.match(glyph(tone), /aria-hidden="true"/, tone)
   }
+  assert.match(glyph('problem'), /aria-hidden="true"/)
+  assert.notEqual(glyph('problem'), glyph('caution'))
+  const full = renderToStaticMarkup(
+    h(
+      ui.Notice,
+      {
+        title: 'Title',
+        action: h('button', null, 'Act'),
+        onDismiss() {},
+        dismissLabel: 'Hide',
+      },
+      'Body',
+    ),
+  )
+  assert.match(
+    full,
+    /mc-notice-title[^>]*>Title<.*mc-notice-body[^>]*>Body<.*mc-notice-actions"><button>Act<.*aria-label="Hide"/s,
+  )
 })
 
 test('a Reveal renders shown: its element and mc-reveal alone, with no script', () => {
@@ -2177,36 +2205,70 @@ test('a time reads date, time and zone in its zone, or relative to now, its date
   )
 })
 
-test('the states render on the server', () => {
+test('the states render on the server, each one box of its state', () => {
   const loading = renderToString(
-    h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
+    h(ui.LoadingState, { label: 'Loading papers', count: 2, reserve: '9rem' }),
   )
-  assert.match(loading, /<p class="mc-loading-label">Loading papers<\/p>/)
+  assert.match(loading, /data-state="loading"/)
+  assert.match(loading, /min-block-size:9rem/)
+  assert.match(loading, /<p class="mc-loading-label">.*Loading papers.*<\/p>/)
   assert.match(loading, /<div role="status"[^>]*><\/div>/)
   assert.doesNotMatch(loading, /aria-busy/)
-  assert.equal(loading.match(/mc-loading-bar/g)?.length, 2)
+  assert.equal(loading.match(/mc-skeleton-line/g)?.length, 2)
+  for (const [shape, piece, count] of [
+    ['rows', 'class="mc-loading-row"', 4],
+    ['cards', 'mc-skeleton-block', 4],
+  ])
+    assert.equal(
+      renderToString(h(ui.LoadingState, { shape, count })).match(
+        new RegExp(piece, 'g'),
+      )?.length,
+      count,
+      shape,
+    )
 
-  const error = renderToString(h(ui.ErrorState, { title: 'Failed' }, 'Down'))
+  const error = renderToString(h(ui.ErrorState, null, 'Down'))
   assert.match(error, /role="alert"/)
-  assert.match(error, /mc-notice/)
-  assert.doesNotMatch(error, /<button/)
-  assert.match(
-    renderToString(h(ui.ErrorState, { onRetry() {} }, 'Down')),
-    /<button[^>]*>Try again<\/button>/,
+  assert.match(error, /mc-notice mc-notice-problem/)
+  assert.match(error, /data-state="error"/)
+  assert.ok(error.includes('This didn&#x27;t load'))
+  assert.doesNotMatch(error, /<button|<details/)
+  const retry = renderToString(
+    h(ui.ErrorState, { onRetry() {}, details: '503' }, 'Down'),
   )
+  assert.match(retry, /mc-notice-actions"><button[^>]*>.*Try again/)
+  assert.match(retry, /<details[^>]*>.*Details.*503/)
 
   const empty = renderToString(
     h(
       ui.EmptyState,
-      { title: 'None yet', action: h(ui.Button, { href: '/new' }, 'Add') },
+      {
+        title: 'None yet',
+        action: h(ui.Button, { href: '/new' }, 'Add'),
+        secondaryAction: h(
+          ui.Button,
+          { variant: 'text', href: '/import' },
+          'Import',
+        ),
+      },
       'Nothing here.',
     ),
   )
-  for (const text of ['None yet', 'Nothing here.', 'href="/new"'])
+  for (const text of [
+    'None yet',
+    'Nothing here.',
+    'href="/new"',
+    'href="/import"',
+  ])
     assert.ok(empty.includes(text), text)
+  assert.match(empty, /data-state="empty"/)
   assert.doesNotMatch(
-    renderToString(h(ui.EmptyState, null, 'Nothing here.')),
-    /mc-empty-action/,
+    renderToString(h(ui.EmptyState, { title: 'None' })),
+    /mc-view-state-actions|mc-view-state-body/,
+  )
+  assert.equal(
+    renderToString(h(ui.Skeleton, { shape: 'circle', width: '3rem' })),
+    '<span aria-hidden="true" class="mc-skeleton mc-skeleton-circle" style="inline-size:3rem"></span>',
   )
 })
 
@@ -2583,12 +2645,12 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
     const html = renderToString(node)
     const button = /^<button[^>]*>/.exec(html)?.[0] ?? ''
     for (const attribute of [
-      'class="mc-button mc-button-secondary"',
+      'class="mc-button mc-button-secondary',
       `aria-haspopup="${popup}"`,
       'aria-expanded="false"',
     ])
       assert.ok(button.includes(attribute), attribute)
-    assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
+    assert.doesNotMatch(html, /role="(menu|dialog)"|<script|mc-layer/)
   }
 })
 
@@ -2781,7 +2843,7 @@ test('a Compare renders each differing field as a radio group under its heading,
   assert.match(said(progress), /1 of 4 differences resolvedNext unresolved$/)
   assert.match(
     html,
-    /<div role="status"[^>]*><span>1 of 4 differences resolved</,
+    /<span role="status"><span class="mc-swap[^"]*"><span>1 of 4 differences resolved</,
   )
 })
 
@@ -2801,7 +2863,7 @@ test('a Compare offers keepAll only for two or more differences, and says when e
   const done = compare({ value: all })
   assert.match(
     done,
-    /mc-status-line-done"><div role="status"[^>]*>.*<span>All 4 differences resolved</s,
+    /mc-status-line-done">.*<span role="status">.*<span>All 4 differences resolved</s,
   )
   assert.match(done, /mc-meter-positive/)
   assert.deepEqual(buttons(done), [])
@@ -2970,7 +3032,10 @@ test('a DataTable with no rows renders `empty`, and loading renders LoadingState
   assert.ok(said(empty).includes('0 rows'))
   const loading = table({ rows: [], loading: true })
   assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
-  assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
+  assert.match(
+    outsideTemplates(loading),
+    /<td[^>]*><div class="mc-view-state mc-loading" data-state="loading">.*mc-loading-row/,
+  )
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
@@ -3176,20 +3241,39 @@ test('a ChartMark is named by its words, the first one the tab stop, and its hit
     assert.ok(rect.includes(attribute), attribute)
 })
 
-test('a Drawer renders nothing on the server closed, and a named non-modal dialog open', () => {
-  for (const naming of [{ title: 'Person' }, { label: 'Person' }]) {
-    assert.equal(
-      renderToString(
-        h(ui.Drawer, { open: false, onClose() {}, ...naming }, 'Body'),
-      ),
-      '',
-    )
-    const html = renderToString(
-      h(ui.Drawer, { open: true, onClose() {}, ...naming }, 'Body'),
-    )
-    assert.match(html, /^<section role="dialog" /)
-    assert.doesNotMatch(html, /aria-modal/)
-  }
+test('an edge Dialog renders nothing on the server closed, and open a named non-modal panel against its side with its header, body and footer', () => {
+  for (const side of ['start', 'end'])
+    for (const naming of [{ title: 'Person' }, { label: 'Person' }]) {
+      assert.equal(
+        renderToString(
+          h(ui.Dialog, { open: false, onClose() {}, side, ...naming }, 'Body'),
+        ),
+        '',
+      )
+      const html = renderToString(
+        h(
+          ui.Dialog,
+          {
+            open: true,
+            onClose() {},
+            side,
+            footer: h('p', null, 'Foot'),
+            ...naming,
+          },
+          'Body',
+        ),
+      )
+      assert.match(html, /^<section role="dialog" /)
+      assert.match(
+        html,
+        new RegExp(`class="mc-drawer mc-drawer-${side} mc-dialog-medium"`),
+      )
+      assert.doesNotMatch(html, /aria-modal/)
+      assert.match(
+        html,
+        /mc-dialog-body">Body<\/div><div class="mc-dialog-footer"><p>Foot<\/p>/,
+      )
+    }
 })
 
 test('a ToastProvider renders its children alone on the server, and useToast outside one throws naming it', () => {
@@ -3465,8 +3549,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   assert.deepEqual(timed, [
     'mc-tab-run 1.5s ease-in-out infinite',
     'mc-turn 1s linear infinite',
-    'mc-spin 1s linear infinite',
-    'mc-pulse 1.5s ease-in-out infinite',
+    'mc-turn 1s linear infinite',
     'mc-chat-rise 1.2s ease-in-out infinite',
   ])
   for (const name of [
@@ -3840,31 +3923,26 @@ test('the red fills and the ink on them share one hue in light', () => {
   }
 })
 
-test('the info Notice reads the blue tint pair, 4.5:1 in light and dark', () => {
-  const rule = /\.mc-notice-info \{([^}]*)\}/.exec(styles)[1]
-  const fill = /background:\s*([^;]+);/.exec(rule)[1]
-  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
-  assert.equal(fill, 'var(--mc-tint-blue-fill)')
-  assert.equal(ink, 'var(--mc-tint-blue-ink)')
-  for (const dark of [false, true]) {
-    assert.ok(
-      contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
-      dark ? 'dark' : 'light',
-    )
-  }
-})
-
-test('the success Notice reads the purple tint fill and the accent ink, 4.5:1 in light and dark', () => {
-  const rule = /\.mc-notice-success \{([^}]*)\}/.exec(styles)[1]
-  const fill = /background:\s*([^;]+);/.exec(rule)[1]
-  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
-  assert.equal(fill, 'var(--mc-tint-purple-fill)')
-  assert.equal(ink, 'var(--mc-ink-accent)')
-  for (const dark of [false, true]) {
-    assert.ok(
-      contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
-      dark ? 'dark' : 'light',
-    )
+test('each Notice tone reads its tint pair, 4.5:1 in light and dark', () => {
+  for (const [tone, pair] of [
+    ['info', 'tint-blue'],
+    ['positive', 'tone-positive'],
+    ['caution', 'tone-caution'],
+    ['problem', 'tone-problem'],
+  ]) {
+    const rule = new RegExp(`\\.mc-notice-${tone} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    const fill = /--mc-notice-fill:\s*([^;]+);/.exec(rule)[1]
+    const ink = /--mc-notice-ink:\s*([^;]+);/.exec(rule)[1]
+    assert.equal(fill, `var(--mc-${pair}-fill)`, tone)
+    assert.equal(ink, `var(--mc-${pair}-ink)`, tone)
+    for (const dark of [false, true]) {
+      assert.ok(
+        contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
+        `${tone} ${dark ? 'dark' : 'light'}`,
+      )
+    }
   }
 })
 
@@ -4360,8 +4438,13 @@ test('a Stepper says each step’s state in words, marks the current one, and re
   const html = stepper({ current: 1, className: 'extra' })
   assert.match(
     html,
-    /^<ol role="list" aria-label="Progress" class="mc-stepper extra">/,
+    /^<div class="mc-stepper extra"><ol role="list" aria-label="Progress" class="mc-stepper-bar">/,
   )
+  assert.match(
+    html,
+    /<\/ol><p class="mc-stepper-caption mc-type-caption">B · step .*2.* of .*3.*<\/p><\/div>$/,
+  )
+  assert.match(stepper({ current: 3 }), /All .*3.* steps done<\/p>/)
   assert.deepEqual(html.match(/mc-stepper-(done|current|todo)"/g), [
     'mc-stepper-done"',
     'mc-stepper-current"',
@@ -4612,7 +4695,7 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   assert.ok(css.includes('var(--mc-shadow-float)'))
 })
 
-test('styles.css casts no shadow but --mc-shadow-float, --mc-shadow-raised on a docked button and a held table column and, in the air, --mc-shadow-lift, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-shadow-float, --mc-shadow-raised on a docked button and a held table column, --mc-shadow-modal on a dialog and, in the air, --mc-shadow-lift, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
@@ -4623,6 +4706,7 @@ test('styles.css casts no shadow but --mc-shadow-float, --mc-shadow-raised on a 
       value === 'var(--mc-shadow-float)' ||
         value === 'var(--mc-shadow-raised)' ||
         value === 'var(--mc-shadow-lift)' ||
+        value === 'var(--mc-shadow-modal)' ||
         value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),

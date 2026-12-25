@@ -39,7 +39,7 @@ type AuditLayoutProps = SourceRefWords & {
   source?: string
   /** On its root, to size it. */
   className?: string
-  /** The paper pane's name, and its Drawer's. */
+  /** The paper pane's name, and its drawer's. */
   paperLabel?: string
   hintLabel?: string
   showLabel?: string
@@ -79,7 +79,7 @@ const located = (resolution: Resolution) =>
  *  a page, or nothing, is known. A mark activated in the paper shows its
  *  Excerpt and what cites it, and outlines the cards that do; a row there
  *  opens its subject. Under 40rem of its own width the cards stand alone and
- *  the paper opens in a Drawer. Checking a review against its paper is this;
+ *  the paper opens in a drawer. Checking a review against its paper is this;
  *  doing one is ReviewLayout. */
 export function AuditLayout(props: AuditLayoutProps) {
   const {

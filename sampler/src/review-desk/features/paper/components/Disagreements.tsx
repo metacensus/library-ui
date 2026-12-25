@@ -78,7 +78,7 @@ export default function Disagreements({
     <section className="paper-section" aria-labelledby="paper-disagreements">
       <h2 id="paper-disagreements">Disagreements</h2>
       {stage !== 'published' && (
-        <Notice tone={held ? 'info' : 'success'}>
+        <Notice tone={held ? 'info' : 'positive'}>
           {held
             ? `Publishing is held by ${held} unresolved ${held === 1 ? 'disagreement' : 'disagreements'} in this topic, ${open.length} on this paper.`
             : 'No disagreement holds this topic’s publishing.'}
@@ -118,7 +118,7 @@ export default function Disagreements({
                   void announce('disagreements', {
                     title: 'Disagreement settled',
                     body: `${FIELDS[d.field]}: ${(side === 'a' ? a : b).value}`,
-                    tone: 'done',
+                    tone: 'positive',
                   }),
               },
             )
