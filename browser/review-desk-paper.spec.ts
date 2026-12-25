@@ -156,8 +156,8 @@ test.describe('the paper screen', () => {
     await expectAccessible(page)
 
     await open
-      .getByRole('group', { name: 'Keep for Participants' })
-      .getByText('Keep the first')
+      .getByRole('radiogroup', { name: 'Participants' })
+      .getByRole('radio', { name: 'Keep the first' })
       .click()
     await expect(open).toContainText('No disagreement holds this topic’s')
     await expect(open).toContainText(
@@ -455,8 +455,8 @@ test.describe('keeping a read another hand has settled', () => {
       return read.value as string
     }, paper)
     await section(page, 'Disagreements')
-      .getByRole('group', { name: 'Keep for Participants' })
-      .getByText('Keep the first')
+      .getByRole('radiogroup', { name: 'Participants' })
+      .getByRole('radio', { name: 'Keep the first' })
       .click()
     await expect(
       section(page, 'Disagreements')
@@ -484,11 +484,11 @@ test.describe('resolving a disagreement while the server is slow', () => {
         JSON.stringify({ latency: 600, failures: 0 }),
       ),
     )
-    const keep = section(page, 'Disagreements').getByRole('group', {
-      name: 'Keep for Participants',
+    const keep = section(page, 'Disagreements').getByRole('radiogroup', {
+      name: 'Participants',
     })
-    await keep.getByText('Keep the first').click()
-    await keep.getByText('Keep the second').click()
+    await keep.getByRole('radio', { name: 'Keep the first' }).click()
+    await keep.getByRole('radio', { name: 'Keep the second' }).click()
     await expect(
       section(page, 'Disagreements').getByText('No disagreement holds'),
     ).toBeVisible()

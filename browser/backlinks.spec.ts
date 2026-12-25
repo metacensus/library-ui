@@ -66,7 +66,7 @@ test('its label names the list, and each subject citing the place is a row in li
   page,
 }) => {
   await mount(page)
-  await expect(page.locator('.mc-backlinks-label')).toHaveText('Cited by')
+  await expect(page.locator('.mc-backlinks-label')).toHaveText('Cited by (3)')
   await expect(page.locator('h2, h3, h4')).toHaveCount(0)
   await expect(rows(page)).toHaveCount(3)
   await expect(rows(page).locator('.mc-source-ref')).toHaveText([
@@ -79,15 +79,16 @@ test('its label names the list, and each subject citing the place is a row in li
   ).toHaveCount(1)
 })
 
-test('each row says its relations’ words, the distinct ones joined by a comma, and none when it has none', async ({
+test('each row is unbulleted and follows its SourceRef with a grey Chip per distinct relation, and none when it has none', async ({
   page,
 }) => {
   await mount(page)
   const relation = (row: number) =>
-    rows(page).nth(row).locator('.mc-backlinks-relation')
-  await expect(relation(0)).toHaveText('qualifies')
-  await expect(relation(1)).toHaveText('supports, locates')
+    rows(page).nth(row).locator('.mc-chip.mc-chip-grey')
+  await expect(relation(0)).toHaveText(['qualifies'])
+  await expect(relation(1)).toHaveText(['supports', 'locates'])
   await expect(relation(2)).toHaveCount(0)
+  await expect(rows(page).first()).toHaveCSS('list-style-type', 'none')
 })
 
 for (const scheme of ['light', 'dark'] as const)

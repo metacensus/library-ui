@@ -447,8 +447,8 @@ test.describe('when the server answers at once', () => {
 
     await page.goto('/app/#/topics/t-1/papers/pa-1')
     await page
-      .getByRole('group', { name: 'Keep for Participants' })
-      .getByText('Keep the first')
+      .getByRole('radiogroup', { name: 'Participants' })
+      .getByRole('radio', { name: 'Keep the first' })
       .click()
     await expect(toasts).toContainText('Disagreement settled')
     await expect(toasts).not.toContainText('Thread resolved')

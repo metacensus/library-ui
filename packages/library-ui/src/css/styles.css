@@ -2494,14 +2494,21 @@
     width: 1rem;
     height: 1rem;
   }
-  /* The frame: the SVG scales to its box until it redraws at the box's width. */
+  /* The frame: the SVG scales to its box until it redraws at the box's width.
+     The active mark's words float over it at the mark, gliding between marks
+     and fading in from 0.95 the first time; the other marks dim. The first
+     time it scrolls into view the marks come in one after another, all
+     within 300ms. */
   .mc-chart-frame {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     margin: 0;
   }
-  .mc-chart-frame > svg {
+  .mc-chart-plot {
+    position: relative;
+  }
+  .mc-chart-plot > svg {
     display: block;
     width: 100%;
     height: auto;
@@ -2509,28 +2516,63 @@
   /* A plot with a least width overflows its frame, which scrolls; contained,
      the frame's own width does not follow the plot's, so a flex or grid
      track can narrow it. */
-  .mc-chart-frame:has(> svg[data-scrolls]) {
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]) {
     contain: inline-size;
     overflow-x: auto;
   }
   /* The frame scrolls, which would clip the summary's ring: it reaches 1px
      outside the summary, which the table's padding sets 1px in from the
      frame's edge. */
-  .mc-chart-frame:has(> svg[data-scrolls]) > .mc-chart-table {
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]) > .mc-chart-table {
     padding: 1px;
   }
-  .mc-chart-frame:has(> svg[data-scrolls])
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls])
     .mc-chart-table
     > summary:focus-visible {
     outline-offset: -1px;
   }
-  .mc-chart-frame > svg[data-scrolls] {
+  .mc-chart-plot:has(> svg[data-scrolls]) {
     align-self: flex-start;
+    min-width: 100%;
+  }
+  .mc-chart-plot > svg[data-scrolls] {
     width: auto;
     min-width: 100%;
   }
   .mc-chart-mark {
     outline: none;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity calc(var(--mc-duration-move) * var(--mc-pace))
+      var(--mc-ease-in-out);
+  }
+  svg[data-active] .mc-chart-mark:not([data-active]) {
+    opacity: 0.4;
+  }
+  .mc-chart-frame[data-arrival='armed'] .mc-chart-mark {
+    opacity: 0;
+  }
+  .mc-chart-frame[data-arrival='in']:not([data-settled]) .mc-chart-mark {
+    animation: mc-chart-mark-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) backwards;
+    animation-delay: calc(
+      var(--mc-i) * min(var(--mc-stagger-step), 300ms / var(--mc-chart-count)) *
+        var(--mc-pace)
+    );
+  }
+  .mc-chart-frame[data-arrival='armed']:focus-within .mc-chart-mark {
+    opacity: 1;
+  }
+  @media print {
+    .mc-chart-frame[data-arrival='armed'] .mc-chart-mark {
+      opacity: 1;
+    }
+  }
+  @keyframes mc-chart-mark-in {
+    from {
+      opacity: 0;
+      scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    }
   }
   .mc-chart-hit {
     color: var(--mc-ink-accent);
@@ -2545,24 +2587,73 @@
   .mc-chart-mark:focus-visible .mc-chart-hit {
     stroke: currentColor;
   }
-  .mc-chart-readout {
-    min-height: 1.5em;
-    margin: 0;
+  /* Placed from the plot's top left by a measured translate, in any
+     direction: a point the box stands on, centred over it, since a centred
+     flex item overflows its zero-width line equally on both sides. */
+  .mc-chart-callout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    transition: translate
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
+  }
+  .mc-chart-callout-box {
+    flex: none;
+    max-width: 16rem;
+    margin-block-end: var(--mc-space-xs);
+    padding: var(--mc-space-xs) var(--mc-space-md);
+    border: 1px solid var(--mc-float-line);
+    border-radius: var(--mc-radius);
+    background: var(--mc-float-fill);
+    box-shadow: var(--mc-shadow-float);
     color: var(--mc-ink);
     font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+    transform-origin: bottom center;
+    animation: mc-grow-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-chart-hint {
+    display: none;
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-xs);
+  }
+  .mc-chart-frame:has(.mc-chart-mark:focus-visible) .mc-chart-hint {
+    display: block;
   }
   .mc-chart-table > summary {
     width: fit-content;
-    color: var(--mc-ink);
-    font-size: var(--mc-text-sm);
-    cursor: pointer;
+    gap: var(--mc-space-xs);
+    padding-inline: 0;
   }
-  .mc-chart-table > summary:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+  /* A table wider than its frame scrolls inside it, never the page. */
+  .mc-chart-table::details-content {
+    overflow-x: auto;
   }
-  .mc-chart-table[open] > summary {
-    margin-bottom: 0.5rem;
+  .mc-chart-table > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-chart-table-chevron {
+    transition: rotate
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-out);
+  }
+  .mc-chart-table-chevron:dir(rtl) {
+    scale: -1 1;
+  }
+  .mc-chart-table[open] > summary > .mc-chart-table-chevron {
+    rotate: 90deg;
+  }
+  .mc-chart-table[open] > summary > .mc-chart-table-chevron:dir(rtl) {
+    rotate: -90deg;
   }
   /* Paper cannot open the table: print shows it. */
   @media print {
@@ -3014,7 +3105,9 @@
   }
 
   /* Attribution: from 30rem of its own width the steps share a row, a chevron
-     drawn between them so no wrapped line starts with one. */
+     drawn between them so no wrapped line starts with one. Each flag is a
+     StatusChip after its step's words; the current value is ink at 600, the
+     earlier ones secondary. */
   .mc-attribution {
     container-type: inline-size;
     display: grid;
@@ -3022,17 +3115,14 @@
     color: var(--mc-ink);
     line-height: var(--mc-leading-body);
   }
-  .mc-attribution-steps,
-  .mc-attribution-flags {
+  .mc-attribution-steps {
     display: flex;
+    flex-direction: column;
     flex-wrap: wrap;
     gap: 0.25rem 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .mc-attribution-steps {
-    flex-direction: column;
     font-size: var(--mc-text-sm);
   }
   .mc-attribution-steps > li {
@@ -3041,7 +3131,14 @@
     align-items: center;
   }
   .mc-attribution-value {
-    font-weight: 500;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-attribution-value[data-current] {
+    color: var(--mc-ink);
+    font-weight: 600;
+  }
+  .mc-attribution-steps .mc-status-chip {
+    vertical-align: baseline;
   }
   @container (min-width: 30rem) {
     .mc-attribution-steps {
@@ -3059,109 +3156,170 @@
     }
   }
 
-  /* Timeline: a rule joins each mark to the next. */
+  /* Timeline: a history list, and at its old end a disclosure that shows the
+     events folded behind it, in place, with no JS. */
   .mc-timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    display: grid;
+    gap: var(--mc-space-md);
+    color: var(--mc-ink);
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+  }
+  .mc-timeline:not(:has(> .mc-timeline-earlier[open])) [data-earlier],
+  .mc-timeline-earlier[open] {
+    display: none;
+  }
+  .mc-timeline-earlier > summary {
+    width: fit-content;
+    padding-inline: 0;
+  }
+  .mc-timeline-earlier > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mc-history-row:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+    border-radius: var(--mc-radius-sm);
+  }
+  /* History: every mark a 1.5rem box centred on one rail that runs the whole
+     list; a person's round, a tool's square. Each day's label is a pill on
+     the rail; a run's later rows draw a dot on it. */
+  .mc-history {
+    --mc-history-mark: 1.5rem;
+    position: relative;
+    display: grid;
+    gap: var(--mc-space-md);
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--mc-text-sm);
-    color: var(--mc-ink);
-    line-height: var(--mc-leading-body);
   }
-  .mc-timeline > li {
-    position: relative;
-    display: flex;
-    gap: 0.5rem;
-    align-items: flex-start;
-  }
-  .mc-timeline > li > .mc-actor-mark,
-  .mc-timeline > li > .mc-person-mark {
-    margin-block-start: 0.125rem;
-  }
-  .mc-timeline > li > .mc-actor-mark {
-    margin-inline: 0.125rem;
-  }
-  .mc-timeline > li:not(:last-child)::before {
+  .mc-history::before {
     content: '';
     position: absolute;
-    inset-block: 1.5rem -0.75rem;
-    inset-inline-start: calc(0.625rem - 0.75px);
+    inset-block: calc(var(--mc-history-mark) / 2);
+    inset-inline-start: calc(var(--mc-history-mark) / 2 - 0.75px);
     width: 1.5px;
     background: var(--mc-line-input);
   }
-  .mc-timeline > li > div {
-    min-width: 0;
+  .mc-history-day {
+    display: grid;
+    gap: var(--mc-space-md);
   }
-  .mc-timeline-detail {
-    margin-block-start: 0.125rem;
+  .mc-history-rows {
+    display: grid;
+    gap: var(--mc-space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mc-history-day + .mc-history-day {
+    margin-block-start: var(--mc-space-sm);
+  }
+  .mc-history-date {
+    position: relative;
+    justify-self: start;
+    margin: 0;
+    padding: 0 var(--mc-space-md);
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-tint-grey-fill);
+    color: var(--mc-tint-grey-ink);
+    font-size: var(--mc-text-xs);
+    font-weight: 500;
+    line-height: var(--mc-history-mark);
+  }
+  .mc-history-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--mc-history-mark) minmax(0, 1fr);
+    column-gap: var(--mc-space-md);
+    align-items: start;
+  }
+  .mc-history-row[data-run] {
+    margin-block-start: calc(var(--mc-space-md) * -0.5);
+  }
+  .mc-history-mark {
+    display: grid;
+    place-items: center;
+    block-size: var(--mc-history-mark);
+  }
+  .mc-history-mark > .mc-person-mark {
+    width: var(--mc-history-mark);
+    height: var(--mc-history-mark);
+    font-size: 0.625rem;
+  }
+  .mc-history-mark > .mc-actor-mark {
+    width: var(--mc-history-mark);
+    height: var(--mc-history-mark);
+    border-radius: var(--mc-radius-sm);
+    --mc-icon-size: 0.875rem;
+  }
+  .mc-history-row[data-run] > .mc-history-mark::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: var(--mc-line-input);
+  }
+  .mc-history-said {
+    min-width: 0;
+    padding-block-start: calc(
+      (var(--mc-history-mark) - 1em * var(--mc-leading-body)) / 2
+    );
+  }
+  .mc-history-at {
+    color: var(--mc-ink-secondary);
+    white-space: nowrap;
+  }
+  .mc-history-detail {
+    margin-block-start: var(--mc-space-xs);
     overflow-wrap: anywhere;
   }
+  .mc-history-pending .mc-history-detail {
+    opacity: 0.6;
+  }
 
-  /* CommentThread: a Card, its comments listed, its reply box under them. A
-     link to its id outlines it, the ring closing in. */
+  /* CommentThread: a collapsible Card, its comments a history list, its reply
+     box under them and its actions in the Card's one row. A link to its id
+     outlines it, the ring closing in. */
   .mc-comment-thread {
     border-radius: var(--mc-radius);
     outline-offset: 0.5rem;
-    transition: outline-offset var(--mc-duration-enter) var(--mc-ease-out);
+    transition: outline-offset
+      calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-out);
   }
   .mc-comment-thread:target {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
-  :root.still .mc-comment-thread {
-    transition: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not(.full) .mc-comment-thread {
-      transition: none;
-    }
-  }
   .mc-comment-thread-comments {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
   }
-  .mc-comment-thread-comments > li {
-    display: flex;
-    gap: 0.5rem;
-    align-items: flex-start;
+  .mc-comment-thread-last {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
   }
-  .mc-comment-thread-comments > li > .mc-actor-mark,
-  .mc-comment-thread-comments > li > .mc-person-mark {
-    margin-block-start: 0.125rem;
-  }
-  .mc-comment-thread-comments > li > div {
-    min-width: 0;
-  }
-  .mc-comment-thread-body {
-    margin-block-start: 0.125rem;
-    overflow-wrap: anywhere;
+  .mc-comment-thread-last > * {
+    margin: 0;
   }
   .mc-comment-thread-reply {
     display: grid;
-    gap: 0.75rem;
-    margin-block-start: 1rem;
+    margin-block-start: var(--mc-space-lg);
   }
-  .mc-comment-thread-send {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    align-items: center;
+  .mc-comment-thread-reply .mc-textarea {
+    max-block-size: calc(10lh + 1rem + 2px);
   }
 
-  /* Compare: each differing field stacked, each version under its name; from
-     40rem of its own width the versions share a row under their names, beside
-     the field's label, state and choice. */
+  /* Compare: a progress row stuck to the top, then each differing field, a
+     caution bar at its start until a version is kept; each version a box
+     holding a hidden radio, stacked under its name. From 40rem of its own
+     width the versions share a row under their names, beside the label. */
   .mc-compare {
     display: grid;
-    gap: 1rem;
+    gap: var(--mc-space-lg);
     container-type: inline-size;
     color: var(--mc-ink);
     line-height: var(--mc-leading-body);
@@ -3171,33 +3329,110 @@
     color: var(--mc-ink-secondary);
     font-size: var(--mc-text-sm);
   }
+  .mc-compare-progress {
+    position: sticky;
+    top: var(--mc-sticky-bar-top, 0px);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mc-space-sm) var(--mc-space-md);
+    padding-block: var(--mc-space-sm);
+    background: var(--mc-ground);
+  }
+  .mc-compare-progress > .mc-meter {
+    flex: 1 1 8rem;
+  }
+  .mc-compare-progress .mc-meter-head {
+    display: none;
+  }
+  .mc-compare-count {
+    margin: 0;
+    font-size: var(--mc-text-sm);
+    font-weight: 500;
+  }
   .mc-compare-all {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--mc-space-sm);
+    margin-inline-start: auto;
   }
   .mc-compare-head {
     display: none;
   }
   .mc-compare-field {
     display: grid;
-    gap: 0.5rem;
-    padding-block: 1rem;
+    gap: var(--mc-space-md);
+    padding-block: var(--mc-space-lg);
+    padding-inline-start: var(--mc-space-md);
     border-top: 1px solid var(--mc-hairline);
+    border-inline-start: 3px solid transparent;
+  }
+  .mc-compare-field:not([data-kept]) {
+    border-inline-start-color: var(--mc-tone-caution-ink);
   }
   .mc-compare-label {
+    display: flex;
+    align-items: center;
+    gap: var(--mc-space-sm);
     margin: 0;
     font-size: var(--mc-text-base);
     font-weight: 600;
     line-height: var(--mc-leading-heading);
   }
-  .mc-compare-status {
-    justify-self: start;
+  .mc-compare-resolved {
+    color: var(--mc-tone-positive-ink);
   }
-  .mc-compare-inline,
-  .mc-compare-version {
+  .mc-compare-inline {
+    display: grid;
+    gap: var(--mc-space-sm);
+  }
+  .mc-compare-inline > p {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  .mc-compare-version {
+    position: relative;
+    display: block;
+    padding: var(--mc-space-sm) calc(var(--mc-space-md) + 1.25rem)
+      var(--mc-space-sm) var(--mc-space-md);
+    border: 1px solid var(--mc-line-input);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-compare-version:hover:not([data-compare-kept]) {
+      background: var(--mc-surface);
+    }
+  }
+  .mc-compare-version[data-compare-kept] {
+    border-color: var(--mc-line-accent);
+    outline: 1px solid var(--mc-line-accent);
+  }
+  .mc-compare-field[data-kept] .mc-compare-version:not([data-compare-kept]) {
+    color: var(--mc-ink-secondary);
+  }
+  .mc-compare-version:has(:focus-visible) {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
+  }
+  /* Over the whole box, unseen, so a press anywhere on it is the radio's. */
+  .mc-compare-radio {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .mc-compare-check {
+    position: absolute;
+    inset-block-start: var(--mc-space-sm);
+    inset-inline-end: var(--mc-space-sm);
+    color: var(--mc-ink-accent);
   }
   .mc-compare-name {
     display: block;
@@ -3205,15 +3440,20 @@
     font-size: var(--mc-text-sm);
     font-weight: 500;
   }
+  .mc-compare > .mc-status-line[data-reached] .mc-icon {
+    animation: mc-swap-blur-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
   @container (min-width: 40rem) {
     .mc-compare-head,
     .mc-compare-field {
       grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 1.5rem;
+      column-gap: var(--mc-space-xl);
     }
     .mc-compare-head {
       display: grid;
-      padding-bottom: 0.5rem;
+      padding-bottom: var(--mc-space-sm);
+      padding-inline-start: calc(var(--mc-space-md) + 3px);
       font-weight: 600;
     }
     .mc-compare-head > :first-child,
@@ -3221,7 +3461,7 @@
       grid-column: 2;
     }
     .mc-compare-field {
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto 1fr;
       align-items: start;
     }
     .mc-compare-version + .mc-compare-version {
@@ -3241,6 +3481,11 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  }
+  @media (forced-colors: active) {
+    .mc-compare-version[data-compare-kept] {
+      outline: 2px solid Highlight;
     }
   }
 
@@ -6059,12 +6304,29 @@
     gap: 0.5rem;
   }
 
-  /* Excerpt: one place in a paper, its quote framed by the words around it. */
+  /* Excerpt: one place in a paper, its quote framed by the words around it,
+     behind a 3px rule at its start drawn as SourceRef's underline is: solid
+     accent when exact, solid caution when approximate, dashed caution for a
+     page alone, dotted problem when missing. The quote sits on the tint a
+     PdfReader marks a place in, at the regular weight. */
   .mc-excerpt {
     display: grid;
     gap: 0.5rem;
     margin: 0;
+    padding-inline-start: var(--mc-space-md);
+    border-inline-start: 3px solid var(--mc-line-accent);
     color: var(--mc-ink);
+  }
+  .mc-excerpt[data-resolution='approximate'] {
+    border-inline-start-color: var(--mc-tone-caution-ink);
+  }
+  .mc-excerpt[data-resolution='page'] {
+    border-inline-start-style: dashed;
+    border-inline-start-color: var(--mc-tone-caution-ink);
+  }
+  .mc-excerpt[data-resolution='missing'] {
+    border-inline-start-style: dotted;
+    border-inline-start-color: var(--mc-tone-problem-ink);
   }
   .mc-excerpt-words {
     margin: 0;
@@ -6075,8 +6337,16 @@
   .mc-excerpt-context {
     color: var(--mc-ink-secondary);
   }
+  .mc-excerpt-context:first-child::before,
+  .mc-excerpt-context:last-child::after {
+    content: '…';
+  }
   .mc-excerpt-quote {
-    font-weight: 600;
+    border-radius: var(--mc-radius-sm);
+    background: var(--mc-tint-purple-fill);
+    color: var(--mc-tint-purple-ink);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
   .mc-excerpt-said {
     color: var(--mc-ink-secondary);
@@ -6143,7 +6413,8 @@
     font-size: var(--mc-text-sm);
   }
 
-  /* Backlinks */
+  /* Backlinks: unbulleted rows, each SourceRef followed by its relations as
+     grey Chips. */
   .mc-backlinks {
     display: flex;
     flex-direction: column;
@@ -6154,16 +6425,16 @@
     margin: 0;
     font-weight: 600;
   }
-  .mc-backlinks ul {
+  .mc-backlinks-list {
     margin: 0;
-    padding-inline-start: 1.25rem;
+    padding: 0;
+    list-style: none;
   }
-  .mc-backlinks li {
+  .mc-backlinks-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-xs) var(--mc-space-sm);
     padding-block: 0.25rem;
-  }
-  .mc-backlinks-relation {
-    margin-inline-start: 0.5rem;
-    color: var(--mc-ink-secondary);
-    font-size: var(--mc-text-sm);
   }
 }
