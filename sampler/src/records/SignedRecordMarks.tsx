@@ -8,7 +8,7 @@ import {
 const key = { keyId: 'demo-key' }
 
 /** A record a story shows, beside the words that name it. */
-export const RECORDS: {
+const RECORDS: {
   id: string
   words: string
   record: SignedRecordShape
@@ -55,9 +55,8 @@ const verify: VerifyRecord = (record) => {
   if (keyId === 'slow-key') return new Promise(() => {})
   return Promise.resolve([
     ...(record.userSignature ? (['user-signature'] as const) : []),
-    ...(record.institutionalSignature || record.seal?.institutionalSignature
-      ? (['org-signature'] as const)
-      : []),
+    ...(record.institutionalSignature ? (['org-signature'] as const) : []),
+    ...(record.seal?.institutionalSignature ? (['org-seal'] as const) : []),
   ])
 }
 

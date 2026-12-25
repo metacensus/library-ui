@@ -402,6 +402,7 @@ const STATIC = {
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
   KeysIcon: { props: { label: 'Keys' }, label: ['Keys'] },
+  SealIcon: { props: { label: 'Seal' }, label: ['Seal'] },
   LockIcon: { props: { label: 'Locked' }, label: ['Locked'] },
   MinusIcon: { props: { label: 'Removed' }, label: ['Removed'] },
   PinIcon: { props: { label: 'Pinned' }, label: ['Pinned'] },
@@ -913,6 +914,30 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
+test('an organization seal is a foil seal with a check cut through it, named in a ProtectionMark and a Button', () => {
+  const seal = renderToString(h(ui.SealIcon))
+  assert.match(seal, /fill-rule="evenodd"/)
+  const glyph = (html) => html.split('M12 1.4L14.25 3.6').length - 1
+  const mark = renderToString(
+    h(ui.ProtectionMark, { protections: ['org-seal'] }),
+  )
+  assert.equal(glyph(mark), 1)
+  assert.match(
+    mark,
+    /aria-label="Protected: sealed by the organization when the run finished"/,
+  )
+  assert.match(
+    renderToString(
+      h(ui.ProtectionMark, { protections: ['org-seal', 'org-seal'] }),
+    ),
+    /aria-label="Protected: 2 organization seals"/,
+  )
+  const button = renderToString(h(ui.Button, { badges: ['org-seal'] }, 'Run'))
+  assert.match(button, /Org seal/)
+  assert.match(button, /An organization seals it/)
+  assert.equal(glyph(button), 2, 'one in the strip and one in the panel')
+})
+
 test('a ProtectionMark draws a lock and a badge per protection and a chain per place in the chain, named in the past tense, and nothing for none', () => {
   const mark = (protections, props) =>
     renderToString(h(ui.ProtectionMark, { protections, ...props }))
@@ -1010,7 +1035,7 @@ test('a record claims a signature for each of its signature fields, a seal or a 
       { userSignature: key, institutionalSignature: key },
       ['user-signature', 'org-signature'],
     ],
-    ['sealed', { seal: { institutionalSignature: key } }, ['org-signature']],
+    ['sealed', { seal: { institutionalSignature: key } }, ['org-seal']],
     ['a seal with nothing in it', { seal: {} }, []],
     ['removed', { userSignature: key, removal: {} }, []],
     ['undefined signatures', { userSignature: undefined }, []],
@@ -3121,14 +3146,6 @@ test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and 
     ui.MetaCensusWordmark,
   ])
     assert.doesNotMatch(renderToString(h(mark)), /<filter|<use|<animate/)
-})
-
-test('the deprecated --mc-mark-halo stays defined, as a token and a Tailwind colour', () => {
-  assert.equal(resolve('var(--mc-mark-halo)'), '#d0b5e6')
-  assert.match(
-    read('../packages/library-ui/src/css/theme.css'),
-    /--color-mc-mark-halo: var\(--mc-mark-halo\);/,
-  )
 })
 
 test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {

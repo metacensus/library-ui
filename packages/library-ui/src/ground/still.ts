@@ -5,9 +5,10 @@ export const MOTION_KEY = 'mc-motion'
 const kept = new Map<string, string>()
 
 /** The value stored at `key`, or the page's own where storage is blocked. */
-export function stored(key: string): string | null {
+function stored(key: string): string | null {
   try {
     return localStorage.getItem(key)
+    // eslint-disable-next-line no-restricted-syntax -- blocked storage: the page's own value stands in
   } catch {
     return kept.get(key) ?? null
   }
@@ -18,6 +19,7 @@ export function store(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key)
     else localStorage.setItem(key, value)
+    // eslint-disable-next-line no-restricted-syntax -- blocked storage: the page keeps the value
   } catch {
     if (value === null) kept.delete(key)
     else kept.set(key, value)

@@ -148,8 +148,6 @@
   --mc-mark-solid: var(--mc-purple-bold);
   --mc-mark-reversed: var(--mc-white);
   --mc-arrow-reversed: var(--mc-purple-mid);
-  /* Deprecated: no mark reads it. */
-  --mc-mark-halo: var(--mc-purple-tint);
 
   /* Type: the face only, no scale. */
   --mc-font-sans:

@@ -72,6 +72,7 @@ const opensAfter = async (
       })
       observer.observe(document.body, { childList: true, subtree: true })
     })
+    // eslint-disable-next-line no-restricted-syntax -- awaited after `act`, where the rejection fails the test
     opened.catch(() => {})
     return { opened }
   }, start)

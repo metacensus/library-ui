@@ -95,6 +95,7 @@ export { ChevronRightIcon } from './glyphs/icons/ChevronRightIcon.js'
 export { CloseIcon } from './glyphs/icons/CloseIcon.js'
 export { KeyIcon } from './glyphs/icons/KeyIcon.js'
 export { KeysIcon } from './glyphs/icons/KeysIcon.js'
+export { SealIcon } from './glyphs/icons/SealIcon.js'
 export { LockIcon } from './glyphs/icons/LockIcon.js'
 export { MinusIcon } from './glyphs/icons/MinusIcon.js'
 export { PinIcon } from './glyphs/icons/PinIcon.js'
@@ -116,6 +117,7 @@ export {
   type DataTableFacets,
   type DataTableSort,
   type DataTableTextFilters,
+  type DataTableView,
 } from './records/app/DataTable.js'
 export { EntityRef } from './records/app/EntityRef.js'
 export { Tree, type TreeNodeState } from './records/app/Tree.js'

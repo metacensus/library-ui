@@ -7,6 +7,7 @@ import {
   type DataTableFacets,
   type DataTableSort,
   type DataTableTextFilters,
+  type DataTableView,
 } from '@metacensus/library-ui'
 
 type Survey = {
@@ -171,6 +172,28 @@ export function Expanding() {
         flagged: {flagged ?? 'none'}; opened: {opened ? opened.name : 'none'}
       </p>
     </div>
+  )
+}
+
+/** Country and Responses leave a narrow table; the name says the country then. */
+export function Fitting() {
+  return (
+    <DataTable
+      label="Surveys, by width"
+      {...table}
+      columns={COLUMNS.map((c) =>
+        c.key === 'country' || c.key === 'responses'
+          ? { ...c, hideBelow: 40 }
+          : c.key === 'name'
+            ? {
+                ...c,
+                render: (s: Survey, { shown }: DataTableView) =>
+                  shown.has('country') ? s.name : `${s.name}, ${s.country}`,
+              }
+            : c,
+      )}
+      defaultPageSize={10}
+    />
   )
 }
 

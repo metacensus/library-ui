@@ -80,6 +80,7 @@ export default function Revise({ current }: { current: Edition }) {
         criteria,
         fields: revision.fields,
       })
+      // eslint-disable-next-line no-restricted-syntax -- the mutation's error state shows below
     } catch {
       return
     }
