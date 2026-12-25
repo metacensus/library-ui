@@ -140,6 +140,8 @@ test('the current link is marked in shape as well as colour: a bar under it in t
   await header(page).locator('.mc-nav-menu').click()
   await expect(current).toHaveCSS('box-shadow', /inset/)
   await expect(current.locator('.mc-steady')).toHaveCSS('font-weight', '700')
+  // A row is measured once the fold has grown in, unscaled.
+  await landed(page)
   const row = (await header(page)
     .locator('.mc-nav-links a')
     .first()
