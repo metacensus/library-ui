@@ -2,7 +2,9 @@
 import Example from '../components/Example.astro'
 import {
   Compact,
+  Expanding,
   Faceted,
+  Fitting,
   Overflowing,
   Selected,
   Served,
@@ -21,7 +23,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, facet, facetCounts, textFilter, numeric); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; selectionActions; onSelectAll; onOpen; total; filterLabel; filters; countLabel; pageSizes; density; loading; error; onRetry; empty"
+  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, hideBelow, facet, facetCounts, textFilter, numeric); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; selectionActions; onSelectAll; onOpen; detail (also given the shown columns), expanded (with defaultExpanded and onExpandedChange) and detailLabel; total; filterLabel; filters; countLabel; pageSizes; density; loading; error; onRetry; empty"
 >
   <Fragment slot="variants">
     <Example id="static" title="Rendered at build">
@@ -34,8 +36,14 @@ export const rule =
     <Example id="faceted" title="Faceted by country and licence, with a text filter, and rows that select and open">
       <Faceted client:load />
     </Example>
+    <Example id="expanding" title="Rows that expand to a band of detail, with a row action that neither opens nor selects">
+      <Expanding client:load />
+    </Example>
     <Example id="sorted-and-filtered" title="Sorted and filtered by one column">
       <SortedAndFiltered client:load />
+    </Example>
+    <Example id="fitting" title="Columns that leave a narrow table, with the country moved into the name">
+      <Fitting client:load />
     </Example>
     <Example id="served" title="Paged from a server">
       <Served client:load />

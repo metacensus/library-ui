@@ -1,0 +1,50 @@
+---
+import { paperNamer } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { PaperOptions, PaperRefs, TOPIC } from '../evidence/PaperRefs.tsx'
+
+export const shows = ['PaperRef', 'PaperNames', 'paperNamer', 'usePaperName', 'publicationYear', 'publicationDateText']
+export const rule =
+  'PaperRef names a paper by year and first author and previews its details on hover, focus or a long press; inside something pressable, an option or a label, the name is text from usePaperName.'
+
+const name = paperNamer(TOPIC)
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="paper: { id, published, authors: { family, given, literal }[], title, journal, identifiers: { scheme, value }[] }, href, linkProps, status: { tone, label }, kindLabel, moreAuthorsLabel; PaperNames: papers, children, noYearLabel, untitledLabel"
+>
+  <Fragment slot="variants">
+    <Example id="person" title="A person, by surname">
+      <p>Attention fell after <PaperRefs client:visible shown={['person']} />.</p>
+    </Example>
+    <Example id="group" title="A group, by its name in full">
+      <p>Habits differ by region <PaperRefs client:visible shown={['group']} />.</p>
+    </Example>
+    <Example id="no-authors" title="No authors: the title's first three words">
+      <p>Reviewed in <PaperRefs client:visible shown={['anonymous']} />.</p>
+    </Example>
+    <Example id="no-year" title="No year: n.d.">
+      <p>Measured at home <PaperRefs client:visible shown={['undated']} />.</p>
+    </Example>
+    <Example id="lettered" title="Two papers that read alike, lettered in the topic's order">
+      <p>Recall rose with sleep <PaperRefs client:visible shown={['first', 'second']} />.</p>
+    </Example>
+    <Example id="text" title="As text, in an option, from usePaperName">
+      <PaperOptions client:visible />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="no-js" title="Before hydration">
+      <p>
+        With no directive it is a link named <PaperRefs shown={['first']} />, its kind hidden in
+        its name; the preview opens once hydrated.
+      </p>
+    </Example>
+    <Example id="namer" title="paperNamer, on the server">
+      <p>{TOPIC.map(name).join(', ')}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>

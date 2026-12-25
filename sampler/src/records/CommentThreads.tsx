@@ -15,7 +15,7 @@ export type Thread = {
 /** A thread's state and callbacks, as `me` replies to, resolves and reopens
  *  it. The first reply sent fails, as a dropped connection would, or every
  *  one, `offline`. */
-export function useThread(initial: Thread, me: PersonActor, offline = false) {
+function useThread(initial: Thread, me: PersonActor, offline = false) {
   const [thread, setThread] = useState(initial)
   const dropped = useRef(false)
   return {
@@ -49,7 +49,7 @@ export function useThread(initial: Thread, me: PersonActor, offline = false) {
   }
 }
 
-export const EXAMPLE: PersonActor = { kind: 'person', name: 'A. Example' }
+const EXAMPLE: PersonActor = { kind: 'person', name: 'A. Example' }
 export const SAMPLE: PersonActor = { kind: 'person', name: 'B. Sample' }
 
 export const DOSE: Thread = {

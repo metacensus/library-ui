@@ -77,20 +77,25 @@ export const rule =
     list.replaceChildren()
     said.textContent = 'Finding…'
     let count = 0
-    for await (const { page, matches } of findInPdf(
-      sourceOf(paper),
-      String(fields.get('query')),
-      { signal: aborted.signal },
-    )) {
-      count += matches.length
-      for (const { target } of matches) {
-        const quote = target.selector.find(
-          (selector) => selector.type === 'TextQuoteSelector',
-        )
-        const item = document.createElement('li')
-        item.textContent = `Page ${page}: …${quote?.prefix ?? ''}[${quote?.exact}]${quote?.suffix ?? ''}…`
-        list.append(item)
+    try {
+      for await (const { page, matches } of findInPdf(
+        sourceOf(paper),
+        String(fields.get('query')),
+        { signal: aborted.signal },
+      )) {
+        count += matches.length
+        for (const { target } of matches) {
+          const quote = target.selector.find(
+            (selector) => selector.type === 'TextQuoteSelector',
+          )
+          const item = document.createElement('li')
+          item.textContent = `Page ${page}: …${quote?.prefix ?? ''}[${quote?.exact}]${quote?.suffix ?? ''}…`
+          list.append(item)
+        }
       }
+    } catch {
+      if (!aborted.signal.aborted) said.textContent = 'The find failed: the paper could not be read.'
+      return
     }
     if (!aborted.signal.aborted)
       said.textContent = count === 1 ? '1 match' : `${count} matches`

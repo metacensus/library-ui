@@ -46,9 +46,23 @@ export default function Drawers() {
           }}
         >
           <DescriptionList items={PERSON} />
-          <p>Escape, the close button or a press on the backdrop closes it.</p>
+          <p>
+            Escape or the close button closes it; the page beside it stays
+            usable.
+          </p>
         </Drawer>
       ))}
     </div>
+  )
+}
+
+/** A drawer open when the page loads, so it is in the server's markup and
+ *  moves into `<body>` once hydrated. */
+export function AtLoad() {
+  const [open, setOpen] = useState(true)
+  return (
+    <Drawer title="Open at load" open={open} onClose={() => setOpen(false)}>
+      <p>Focus is on the close control once the page has hydrated.</p>
+    </Drawer>
   )
 }

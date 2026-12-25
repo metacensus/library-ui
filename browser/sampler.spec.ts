@@ -1,15 +1,15 @@
 import { FAMILIES, FAMILY_OF } from '@metacensus/library-ui/families'
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { readdirSync, readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exported, listed } from '../sampler/src/pages'
-import { expectAccessible, screen, settled, sideways } from './review-desk'
+import { expectAccessible, sideways } from './review-desk'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
-import { expectSaidInWords } from './rules/words'
 
 test.use({
-  baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+  baseURL: sampler,
 })
 
 const dist = join(import.meta.dirname, '../sampler/dist')
@@ -20,10 +20,6 @@ for await (const file of glob('**/*.html', { cwd: dist })) {
   pages.push(`/${file}`.replace(/index\.html$/, ''))
 }
 pages.sort()
-
-test('the sampler builds pages', () => {
-  expect(pages).not.toHaveLength(0)
-})
 
 // A page fails when an island never hydrates. That includes a `client:media`
 // island whose query the viewport does not match, and a `client:visible`
@@ -47,21 +43,19 @@ for (const [i, path] of pages.entries()) {
     // Astro observes its children, so the first child with a box is what
     // scrolls. Each poll scrolls again, so an island whose child has no box
     // yet, or is recreated after the first pass, still hydrates.
-    await page
-      .waitForFunction(
-        () => {
-          const islands = document.querySelectorAll('astro-island[ssr]')
-          for (const island of islands) {
-            ;[...island.children]
-              .find((child) => child.getClientRects().length)
-              ?.scrollIntoView()
-          }
-          return islands.length === 0
-        },
-        undefined,
-        { polling: 100, timeout: 5_000 },
-      )
-      .catch(() => {})
+    await page.waitForFunction(
+      () => {
+        const islands = document.querySelectorAll('astro-island[ssr]')
+        for (const island of islands) {
+          ;[...island.children]
+            .find((child) => child.getClientRects().length)
+            ?.scrollIntoView()
+        }
+        return islands.length === 0
+      },
+      undefined,
+      { polling: 100, timeout: 5_000 },
+    )
     await idle(page)
     expect(response?.status()).toBe(200)
     expect(errors).toEqual([])
@@ -115,10 +109,6 @@ for (const [i, path] of pages.entries()) {
     }
   })
 }
-
-test('no built page is under /apps/ or /sketches/', () => {
-  expect(pages.filter((path) => /^\/(apps|sketches)\//.test(path))).toEqual([])
-})
 
 /** A page's one-line export, read from its source under sampler/src/pages. */
 const exportOf = (page: string, name: string) =>
@@ -338,7 +328,8 @@ for (const path of [
   })
 }
 
-/** Each element's catalogue page, read from its source as the contract writes it. */
+/** Each element's catalogue page, read from its source as the contract writes
+ *  it; scripts/sampler-pages.mjs checks each built page against it. */
 const sources = join(import.meta.dirname, '../sampler/src/pages')
 const catalogue = readdirSync(sources)
   .filter((file) => file.endsWith('.astro') && file !== 'index.astro')
@@ -363,56 +354,6 @@ const ordered = [...catalogue].sort(
       FAMILIES.findIndex(({ name }) => name === b.family) ||
     a.element.localeCompare(b.element),
 )
-
-for (const [
-  i,
-  { path, element, family, rule, sections },
-] of ordered.entries()) {
-  test(`${path} renders ${element}'s catalogue page, beside the catalogue`, async ({
-    page,
-  }) => {
-    await page.goto(path)
-    const head = page.locator('main > header.catalogue-head')
-    await expect(head.locator(':scope > .family + h1')).toHaveText([element])
-    await expect(head.locator(':scope > .family')).toHaveText(family)
-    await expect(head.locator(':scope > h1 + .rule')).toHaveText(rule)
-    await expect(page.locator('main > section > h2')).toHaveText(sections)
-    for (const section of await page.locator('main > section').all()) {
-      const examples = section.locator(':scope > section.example')
-      expect(await examples.count()).toBeGreaterThan(0)
-      await expect(
-        examples.locator(':scope > header.example-bar h3'),
-      ).toHaveCount(await examples.count())
-    }
-
-    const nav = page.getByRole('navigation', { name: 'Catalogue', exact: true })
-    await expect(nav.locator('summary')).toHaveText(
-      FAMILIES.map(({ name }) => name),
-    )
-    await expect(nav.locator('details[open] > summary')).toHaveText([family])
-    await expect(nav.locator('[aria-current="page"]')).toHaveText([element])
-    await expect(
-      page.getByRole('navigation', { name: 'Sampler', exact: true }),
-    ).toHaveCount(0)
-
-    const pager = page.locator(
-      'nav.catalogue-pager[aria-label="More elements"]',
-    )
-    const neighbours = [
-      ['Previous', ordered[i - 1]],
-      ['Next', ordered[i + 1]],
-    ].filter(([, neighbour]) => neighbour) as [
-      string,
-      (typeof ordered)[number],
-    ][]
-    await expect(pager.locator('.catalogue-pager-name')).toHaveText(
-      neighbours.map(([way, { element }]) => `${way}: ${element}`),
-    )
-    await expect(pager.locator('a')).toHaveCount(neighbours.length)
-    for (const [j, [, { path }]] of neighbours.entries())
-      await expect(pager.locator('a').nth(j)).toHaveAttribute('href', path)
-  })
-}
 
 const imports = (page: Page) =>
   page.locator('.catalogue-import code').innerText()
@@ -481,73 +422,7 @@ test('the ground control flips every stage at once, and holds across a navigatio
   ).toHaveCount(1)
 })
 
-test('/ lists every catalogue page under its family, in FAMILIES order, by name', async ({
-  page,
-}) => {
-  await page.goto('/')
-  const families = page.locator('#elements > section')
-  await expect(families.locator(':scope > h2')).toHaveText(
-    FAMILIES.map(({ name }) => name),
-  )
-  for (const [i, { name }] of FAMILIES.entries()) {
-    const pages = catalogue
-      .filter(({ family }) => family === name)
-      .sort((a, b) => a.element.localeCompare(b.element))
-    const cards = families.nth(i).getByRole('link')
-    await expect(cards.locator('h3')).toHaveText(
-      pages.map(({ element }) => element),
-    )
-    for (const [j, { path, rule }] of pages.entries()) {
-      await expect(cards.nth(j)).toHaveAttribute('href', path)
-      await expect(cards.nth(j).locator('p')).toHaveText(rule)
-    }
-  }
-})
-
-test.describe('Review desk’s forest plot', () => {
-  const plot = (page: Page) =>
-    screen(page, 'evidence').getByRole('group', {
-      name: /Odds ratio of each paper/,
-    })
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/app/#/topics/t-1/evidence')
-    await expect(plot(page)).toBeVisible()
-    await settled(page)
-  })
-
-  test('lists every paper’s odds ratio and interval in its table, and says the same in each mark', async ({
-    page,
-  }) => {
-    await page.getByText('Show the data as a table').click()
-    const rows = page.locator('.mc-chart-table table tbody tr')
-    const marks = plot(page).locator('.mc-chart-mark')
-    const count = await rows.count()
-    expect(count).toBeGreaterThan(0)
-    await expect(marks).toHaveCount(count)
-    for (let i = 0; i < count; i++) {
-      const [paper, ratio, ci] = await rows
-        .nth(i)
-        .locator('th, td')
-        .allInnerTexts()
-      await expectSaidInWords(marks.nth(i), [paper!, ratio!, ci!])
-    }
-    await expectAccessible(page)
-  })
-
-  test('keeps the plot 160px wide at 375px, and the page from scrolling sideways', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
-    const width = await plot(page)
-      .locator('svg')
-      .evaluate((svg) => (svg as SVGSVGElement).width.baseVal.value)
-    expect(width).toBeGreaterThanOrEqual(160)
-    expect(await sideways(page)).toBeLessThanOrEqual(0)
-  })
-})
-
-/** Waits for the network to settle, but never past what an assertion needs. */
+/** Waits for the network to settle; a network that does not fails the test. */
 async function idle(page: Page) {
-  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await page.waitForLoadState('networkidle', { timeout: 15_000 })
 }

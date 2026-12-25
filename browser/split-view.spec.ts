@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { SplitView } from '@metacensus/library-ui'
 import { expectRingInside } from './rules/ring'
 
 /** Mounts a SplitView `width` wide and 20rem tall, under `storageKey`, at a
@@ -386,14 +390,17 @@ for (const width of ['50rem', '30rem']) {
         .toBeGreaterThan(0)
     }
     expect(await page.evaluate(() => scrollY)).toBe(0)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    }
+    if (runsAxe(page))
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+      }
   })
 }
 
@@ -428,7 +435,8 @@ test('without endLabel the end pane is no region and no Tab stop, so Tab goes fr
   await expect(
     page.getByRole('button', { name: 'Inside the end' }),
   ).toBeFocused()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('a full-width field and an edge-flush button keep their whole focus ring inside a pane, at a 12px root font', async ({
@@ -470,4 +478,61 @@ test('a full-width field and an edge-flush button keep their whole focus ring in
     start.getByRole('button', { name: 'Save' }),
   ])
     await expectRingInside(control, '.mc-split-pane')
+})
+
+const CSP = "default-src 'self'; style-src 'self'"
+const panes = (page: Page) =>
+  page.evaluate(() => {
+    const start = document.querySelector('.mc-split-pane')!
+    const box = document.querySelector('.mc-split-panes')!
+    return [
+      start.getBoundingClientRect().width,
+      box.getBoundingClientRect().width,
+    ] as const
+  })
+
+test.describe('under style-src self', () => {
+  test.describe('with JS disabled', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('the server’s panes split at the even default', async ({ page }) => {
+      await page.route('/split', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          headers: { 'content-security-policy': CSP },
+          body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Split</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+            h(SplitView, {
+              start: 'Task',
+              end: 'Paper',
+              startLabel: 'The task',
+              storageKey: 'split',
+              defaultShare: 0.7,
+            }),
+          )}</body></html>`,
+        }),
+      )
+      await page.setViewportSize({ width: 800, height: 600 })
+      await page.goto('/split')
+      expect(await page.locator('[style]').count()).toBe(0)
+      const [start, box] = await panes(page)
+      expect(start).toBeCloseTo(box * 0.5 - 6, 0)
+    })
+  })
+
+  test('rendered in the browser, the start pane takes its share', async ({
+    page,
+  }) => {
+    await page.route('/', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'content-security-policy': CSP },
+      })
+    })
+    await page.goto('/')
+    await page.evaluate(() => localStorage.clear())
+    await mount(page)
+    const [start, box] = await panes(page)
+    expect(start).toBeCloseTo(box * 0.45 - 6, 0)
+  })
 })

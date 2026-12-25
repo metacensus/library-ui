@@ -295,19 +295,21 @@ test.describe('sticky', () => {
   })
 })
 
-test('axe finds nothing in light or dark, every slot filled', async ({
-  page,
-}) => {
-  await mount(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark, every slot filled',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)

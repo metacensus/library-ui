@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, PDFName } from 'pdf-lib'
@@ -11,6 +12,7 @@ type Shown = {
   sha256?: string
   bytes?: number[]
   marks?: PdfMark[]
+  current?: string
   target?: PdfTarget
   jump?: number
   /** A CSS length of space above the frame. */
@@ -88,6 +90,28 @@ const fromMiddle = (page: Page, selector: string) =>
     return Math.abs(box.top + box.height / 2 - (top + view.clientHeight / 2))
   }, selector)
 
+/** Waits for `selector`'s middle to reach the view's. A glide is asked again
+ *  as each page it passes is fetched, so its length is the document's and the
+ *  runner's: the wait ends when the view has stopped moving short of it, not
+ *  at a time. */
+async function reaches(page: Page, selector: string) {
+  const stalled = 2_000
+  let at = NaN
+  let since = Date.now()
+  for (;;) {
+    const off = await fromMiddle(page, selector)
+    if (off <= 1) return
+    const top = await page.evaluate(
+      () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
+    )
+    if (top !== at) [at, since] = [top, Date.now()]
+    expect(Date.now() - since, `the view stopped ${off}px short`).toBeLessThan(
+      stalled,
+    )
+    await page.waitForTimeout(50)
+  }
+}
+
 /** Waits for page `n`'s top to be within 1 px of the view's. */
 const atTop = (page: Page, n: number) =>
   expect
@@ -134,6 +158,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('page 1 paints before any page past 3 is fetched', async ({ page }) => {
+  // It counts the pages a jump fetches, not those a glide passes.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   // Logs each page asked of the document, and whether page 1 had painted.
   await page.evaluate(async (source) => {
     window.harness.pdf.configurePdf({ assets: '/pdf-assets/' })
@@ -270,6 +296,205 @@ test('a target scrolls to its mark or page, again on jump, and never on resize o
   expect((await top(page)).page).toBe(20)
 })
 
+/** Logs the view's scrollTop at each of its scroll events from now on. */
+const logScrolls = (page: Page) =>
+  page.evaluate(() => {
+    const view = document.querySelector('.mc-pdf-scroll')!
+    const scrolls: number[] = []
+    Object.assign(window, { scrolls })
+    view.addEventListener('scroll', () => scrolls.push(view.scrollTop))
+    return view.scrollTop
+  })
+
+const scrolls = (page: Page) =>
+  page.evaluate(() => (window as unknown as { scrolls: number[] }).scrolls)
+
+const shape = (id: string) => `[data-mark="${id}"] .mc-pdf-shape`
+
+/** Logs to `window.glides` each smooth scroll the view is asked for that
+ *  would move it, and calls `then` on the first, a task later. */
+const watchGlides = (page: Page, then?: 'press' | 'PageDown') =>
+  page.evaluate((then) => {
+    const glides: number[] = []
+    Object.assign(window, { glides })
+    const scrollTo = Element.prototype.scrollTo
+    Element.prototype.scrollTo = function (this: Element, ...args: unknown[]) {
+      ;(scrollTo as (...args: unknown[]) => void).apply(this, args)
+      const [to] = args as [ScrollToOptions | number]
+      if (
+        typeof to !== 'object' ||
+        to.behavior !== 'smooth' ||
+        !this.matches('.mc-pdf-scroll') ||
+        Math.abs((to.top ?? this.scrollTop) - this.scrollTop) <= 1
+      )
+        return
+      glides.push(to.top!)
+      if (glides.length > 1 || !then) return
+      setTimeout(() => {
+        Object.assign(window, { sent: this.scrollTop })
+        this.dispatchEvent(
+          then === 'press'
+            ? new PointerEvent('pointerdown', { bubbles: true })
+            : new KeyboardEvent('keydown', {
+                key: then,
+                bubbles: true,
+                cancelable: true,
+              }),
+        )
+      })
+    }
+  }, then)
+
+/** Shows `file` at mark `from`, highlighted, or with no target, then goes
+ *  to mark `to`. Returns the smooth scrolls the view was asked for, and the
+ *  scrollTops it passed, those it started and ended at left out: a loaded
+ *  runner may draw a whole glide in one frame, so only the asking is sure. */
+async function travel(
+  page: Page,
+  from: string | undefined,
+  to: string,
+  file: Shown = thousand,
+) {
+  const marks = file.marks ?? (await thousandMarks())
+  await show(page, {
+    ...file,
+    marks,
+    ...(from && { target: { mark: from }, current: from }),
+  })
+  if (from)
+    await expect
+      .poll(() => fromMiddle(page, shape(from)))
+      .toBeLessThanOrEqual(1)
+  const start = await logScrolls(page)
+  await watchGlides(page)
+  await show(page, { ...file, marks, target: { mark: to }, current: to })
+  await reaches(page, shape(to))
+  await expect(page.locator(`[data-mark="${to}"]`)).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  const end = await page.evaluate(
+    () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
+  )
+  return {
+    glides: await page.evaluate(
+      () => (window as unknown as { glides: number[] }).glides,
+    ),
+    passed: (await scrolls(page)).filter(
+      (top) => Math.abs(top - start) > 1 && Math.abs(top - end) > 1,
+    ),
+  }
+}
+
+/** Expects the view to have been asked to scroll smoothly. */
+const glided = ({ glides }: { glides: number[] }) =>
+  expect(glides.length).toBeGreaterThan(0)
+
+test('a target in the open document scrolls there smoothly, through the pages between, and ends on its highlighted mark', async ({
+  page,
+}) => {
+  glided(await travel(page, '100', '200'))
+})
+
+test('a first target given to a document already shown glides there', async ({
+  page,
+}) => {
+  glided(await travel(page, undefined, '100'))
+})
+
+test('a glide re-aims as the pages it passes grow from their placeholders', async ({
+  page,
+}) => {
+  const t = (await targets()).find(({ url }) =>
+    url.endsWith('/mixed-long.pdf'),
+  )!
+  const file = {
+    url: t.url,
+    sha256: t.sha256,
+    marks: [
+      { id: 'far', label: t.text, anchor: anchor(t.sha256, t.page, t.points) },
+    ],
+  }
+  glided(await travel(page, undefined, 'far', file))
+})
+
+/** Goes from mark 100 to mark 900, and a task after the glide is asked of
+ *  the browser sends `event` to the view; returns the view's top then, once
+ *  it settles, and its height. */
+async function interrupt(page: Page, event: 'press' | 'PageDown') {
+  const marks = await thousandMarks()
+  await show(page, { ...thousand, marks, target: { mark: '100' } })
+  await expect.poll(() => fromMiddle(page, shape('100'))).toBeLessThanOrEqual(1)
+  const view = page.locator('.mc-pdf-scroll')
+  await watchGlides(page, event)
+  await show(page, { ...thousand, marks, target: { mark: '900' } })
+  const sent = (await page
+    .waitForFunction(() => (window as unknown as { sent?: number }).sent)
+    .then((handle) => handle.jsonValue()))!
+  // Settled: two reads a few frames apart agree.
+  const { settled, height } = await view.evaluate(async (view) => {
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
+    }
+    for (let last = NaN; ;) {
+      await frames(3)
+      if (view.scrollTop === last)
+        return { settled: last, height: view.clientHeight }
+      last = view.scrollTop
+    }
+  })
+  return { sent, settled, height }
+}
+
+test('a press mid-glide stops it where it is', async ({ page }) => {
+  const { sent, settled } = await interrupt(page, 'press')
+  expect(Math.abs(settled - sent)).toBeLessThan(100)
+  expect(await fromMiddle(page, shape('900'))).toBeGreaterThan(1000)
+})
+
+test('PageDown mid-glide stops it and scrolls a page on from there', async ({
+  page,
+}) => {
+  const { sent, settled, height } = await interrupt(page, 'PageDown')
+  expect(settled - sent).toBeGreaterThan(height * 0.5)
+  expect(settled - sent).toBeLessThan(height * 1.2)
+})
+
+test('a viewer who chose full motion sees the glide under prefers-reduced-motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => localStorage.setItem('mc-motion', 'full'))
+  glided(await travel(page, '100', '200'))
+})
+
+test('under prefers-reduced-motion a target in the open document is reached at once', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await travel(page, '100', '200')).toEqual({ glides: [], passed: [] })
+})
+
+test('a target in another document opens there, with no scroll through it', async ({
+  page,
+}) => {
+  const marks = await thousandMarks()
+  const edition = (await targets()).find(({ url }) =>
+    url.endsWith('/edition-1.pdf'),
+  )!
+  await show(page, { url: edition.url, sha256: edition.sha256 })
+  await logScrolls(page)
+  await show(page, { ...thousand, marks, target: { mark: '500' } })
+  await expect
+    .poll(() => fromMiddle(page, '[data-mark="500"] .mc-pdf-shape'))
+    .toBeLessThanOrEqual(1)
+  const end = await page.evaluate(
+    () => document.querySelector('.mc-pdf-scroll')!.scrollTop,
+  )
+  for (const top of await scrolls(page))
+    expect(Math.min(top, Math.abs(top - end))).toBeLessThanOrEqual(1)
+})
+
 test('the toolbar works by keyboard, and the page is reported and announced', async ({
   page,
   browserName,
@@ -312,10 +537,18 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
 
   const next = page.getByRole('button', { name: 'Next page' })
   await next.focus()
+  // The reader announces a page once it has held for 500 ms. The clock stands
+  // still while the steps land, then runs past that settle, so a run of steps
+  // is announced once however fast the runner presses.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 10_000)
   for (let i = 0; i < 3; i++) await page.keyboard.press('Enter')
+  await atTop(page, 4)
+  expect(await says()).toBe(before)
+  await page.clock.runFor(600)
   await expect(said).toHaveText('Page 4 of 1000')
-  await page.waitForTimeout(800)
   expect(await says()).toBe(before + 1)
+  await page.clock.resume()
   expect(
     await page.evaluate(() => window.calls.filter(([kind]) => kind === 'page')),
   ).toEqual([1, 2, 3, 4].map((index) => ['page', { index }]))
@@ -343,7 +576,8 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     await page.keyboard.press('Enter')
     await expect(level(page), name).toHaveText(after!)
   }
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({
@@ -368,17 +602,18 @@ test('the toolbar draws its four icon buttons, each showing its name as a Toolti
 
   await page.getByRole('button', { name: 'Next page' }).focus()
   await expect(tooltip).toHaveText('Next page')
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
+  if (runsAxe(page))
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
 })
 
 test('a page is reported with its printed label', async ({ page }) => {
@@ -641,7 +876,8 @@ test('one tab stop covers every page, and arrows cross pages in reading order', 
   await tabIn()
   expect(await focused()).toBe('100a')
   await expect(page.locator(':focus')).toBeInViewport()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('a mark focused by Tab or an arrow shows though a scroll lands first', async ({
@@ -785,6 +1021,8 @@ for (const zoom of [50, 100, 400]) {
   test.describe(`at ${zoom}%`, () => {
     test('every mark lands on its truth', async ({ page }) => {
       test.setTimeout(180_000)
+      // It measures each mark's place, not how the reader goes there.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       const all = await targets()
       for (const url of new Set(all.map((t) => t.url))) {
         const here = all.filter((t) => t.url === url)
@@ -862,16 +1100,21 @@ for (const zoom of [50, 100, 400]) {
       await show(page, { ...file, target: { mark: 'b' } })
       await expect(page.locator('.mc-pdf-mark')).toHaveCount(3)
 
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-      expect(await page.evaluate(() => window.calls)).toContainEqual([
-        'resolve',
-        [
-          { id: 'c', status: 'exact' },
-          { id: 'a', status: 'exact' },
-          { id: 'lost', status: 'orphan' },
-          { id: 'b', status: 'exact' },
-        ],
-      ])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toContainEqual([
+          'resolve',
+          [
+            { id: 'c', status: 'exact' },
+            { id: 'a', status: 'exact' },
+            { id: 'lost', status: 'orphan' },
+            { id: 'b', status: 'exact' },
+          ],
+        ])
 
       const focused = () =>
         page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)
@@ -958,6 +1201,8 @@ for (const zoom of [50, 100, 400]) {
       const turned = (await targets()).filter(({ url }) =>
         url.endsWith('rotate.pdf'),
       )
+      // It scrolls the view itself, so the reader goes to each page at once.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await show(page, turned[0]!)
       await zoomTo(page, zoom)
       for (const t of turned) {

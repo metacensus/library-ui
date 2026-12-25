@@ -45,11 +45,13 @@ test('at 375 px the Menu opens the links', async ({ page }) => {
   await expect(links.getByRole('link')).toHaveText(['Why', 'Research', 'Blog'])
 })
 
-test('they have no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'they have no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)

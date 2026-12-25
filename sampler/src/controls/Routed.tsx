@@ -177,3 +177,39 @@ export function RoutedTabs() {
     />
   )
 }
+
+const RUNS = [
+  {
+    value: 'draft',
+    label: 'Draft',
+    panel: 'The first reading of the estimate.',
+    detail: '0.82 (0.7 to 0.9)',
+    progress: 0.4,
+  },
+  {
+    value: 'rerun',
+    label: 'Rerun',
+    panel: 'The estimate, recomputing.',
+    detail: 'Computing',
+    progress: true as const,
+  },
+  {
+    value: 'final',
+    label: 'Final',
+    panel: 'The estimate as published.',
+    detail: '0.79 (0.7 to 0.88)',
+  },
+]
+
+/** Panel mode with a value line, a progress line and a checkbox per tab. */
+export function ComparedTabs() {
+  const [checked, setChecked] = useState<string[]>(['final'])
+  return (
+    <Tabs
+      label="Estimate runs"
+      panels={RUNS}
+      checked={checked}
+      onCheckedChange={setChecked}
+    />
+  )
+}

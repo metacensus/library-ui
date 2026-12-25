@@ -26,12 +26,11 @@ type CiteThisPageProps = {
 }
 
 /** A round `Cite this page` button fixed at the viewport's bottom-right
- *  corner. Pressing it grows the button into a panel with the citation as
- *  text, one primary Copy citation, and a link to each file under Download
- *  as. A copy swaps the button's icon to a check for 2s and says "Citation
- *  copied"; where the clipboard refuses, the citation is selected and the
- *  line says how to copy it. Pressing the button again, Escape, a press
- *  elsewhere or Tab out closes it. It formats what the page gives it and
+ *  corner. Pressing it opens a Popover with the citation as text, one
+ *  primary Copy citation, and a link to each file under Download as. A copy
+ *  swaps the button's icon to a check for 2s and says "Citation copied";
+ *  where the clipboard refuses, the citation is selected and the line says
+ *  how to copy it. It formats what the page gives it and
  *  renders nothing without a url. Render it once per page, from the layout;
  *  hydrate it alone. */
 export function CiteThisPage({
@@ -54,6 +53,7 @@ export function CiteThisPage({
     try {
       await navigator.clipboard.writeText(words)
       setCopied('copied')
+      // eslint-disable-next-line no-restricted-syntax -- a refused clipboard selects the citation and says how to copy it
     } catch {
       const range = document.createRange()
       range.selectNodeContents(text.current!)
@@ -69,6 +69,7 @@ export function CiteThisPage({
       className={cn('mc-cite', className)}
       label="Cite this page"
       icon={<QuoteIcon />}
+      align="end"
     >
       <p ref={text} className="mc-cite-text">
         {words}

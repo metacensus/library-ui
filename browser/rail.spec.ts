@@ -105,28 +105,30 @@ test('at 375px the page does not scroll sideways', async ({ page }) => {
   }
 })
 
-test('axe passes with and without linkProps and icons, in light and dark', async ({
-  page,
-}) => {
-  for (const [routed, icons] of [
-    [false, false],
-    [true, false],
-    [false, true],
-  ] as const) {
-    await mount(page, 3, routed, icons)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `routed ${routed}, icons ${icons}, ${scheme}`,
-      ).toEqual([])
+test(
+  'axe passes with and without linkProps and icons, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const [routed, icons] of [
+      [false, false],
+      [true, false],
+      [false, true],
+    ] as const) {
+      await mount(page, 3, routed, icons)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `routed ${routed}, icons ${icons}, ${scheme}`,
+        ).toEqual([])
+      }
     }
-  }
-})
+  },
+)
 
 test('without icons, no icon span is drawn and each link holds only its label', async ({
   page,

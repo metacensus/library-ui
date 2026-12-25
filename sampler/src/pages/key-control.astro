@@ -5,7 +5,7 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['KeyControl']
 export const rule =
-  "KeyControl says once per page whether this device can sign with the account's passkey, and explains signing on hover, focus or a press; each action that signs is a Button with signs, never a sentence beside the form."
+  "KeyControl says once per page whether this device can sign with the account's passkey, and explains signing on hover, focus or a press; each action that signs is a Button with a signature in its badges, never a sentence beside the form."
 ---
 
 <CataloguePage
@@ -17,8 +17,8 @@ export const rule =
     <Example id="key-control" title="The corner pill, lit by the Buttons that sign">
       <p class="note">
         The pill at the bottom-right corner is the live component. Hover or
-        focus a Button with a key, and the pill lights; hover or open the pill,
-        and each key's Button lights.
+        focus a Button with a key badge, and the pill lights; hover or open the
+        pill, and each such Button lights.
       </p>
       <Keys client:load />
     </Example>

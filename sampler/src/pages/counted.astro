@@ -1,0 +1,52 @@
+---
+import {
+  counted,
+  fieldDisplayName,
+  latestRecorded,
+  latestSealed,
+  longDate,
+  plural,
+  shortDate,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['counted', 'plural', 'shortDate', 'longDate', 'latestRecorded', 'latestSealed', 'fieldDisplayName']
+export const rule =
+  'Pages say a count, a date and the latest record the same way: counted gives "1 paper" and "3 papers", shortDate and longDate print a day in UTC, latestRecorded takes the record most recently recorded, latestSealed the newest among those sealed, and fieldDisplayName the name of a field without its own table name leading it.'
+
+const day = new Date('2025-12-31T23:30:00Z')
+const runs = [
+  { name: 'First run', recorded: '2026-01-05T09:00:00Z', seal: {} },
+  { name: 'Second run', recorded: '2026-02-10T09:00:00Z', seal: {} },
+  { name: 'Unrecorded run' },
+  { name: 'Open run', recorded: '2026-03-01T09:00:00Z' },
+]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="counted(n, one, many = one + 's'); plural(n, one, many); shortDate(date); longDate(date); latestRecorded(records: { recorded?: string }[]); latestSealed(records: { recorded?: string; seal?: unknown }[]); fieldDisplayName(table, field)"
+>
+  <Fragment slot="variants">
+    <Example id="counted" title="counted, one or many">
+      <p>{counted(1, 'paper')}, {counted(3, 'paper')}, {counted(1, 'study', 'studies')}, {counted(4, 'study', 'studies')}.</p>
+    </Example>
+    <Example id="plural" title="plural, the word alone">
+      <p>{[0, 1, 2].map((n) => `${n} ${plural(n, 'run', 'runs')}`).join(', ')}.</p>
+    </Example>
+    <Example id="dates" title="shortDate and longDate, in UTC">
+      <p>{shortDate(day)}, {longDate(day)}.</p>
+    </Example>
+    <Example id="latest" title="latestRecorded, an unrecorded record last">
+      <p>{latestRecorded(runs)?.name}</p>
+    </Example>
+    <Example id="sealed" title="latestSealed, a run still being written passed over">
+      <p>{latestSealed(runs)?.name}</p>
+    </Example>
+    <Example id="field" title="fieldDisplayName, its own table's name dropped where something remains">
+      <p>{fieldDisplayName('sample', 'sample.weight')}, {fieldDisplayName('sample', 'sample.')}, {fieldDisplayName('sample', 'other.weight')}.</p>
+    </Example>
+  </Fragment>
+</CataloguePage>

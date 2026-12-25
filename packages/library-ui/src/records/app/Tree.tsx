@@ -11,6 +11,7 @@ import { useFilter } from 'react-aria-components/Autocomplete'
 import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { cn } from '../../ground/cn.js'
 import type { LinkProps } from '../../ground/link.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 
 /** What a node's row is drawn in. */
 export type TreeNodeState = {
@@ -86,6 +87,7 @@ export function Tree<T, K extends string = string>({
   density = 'comfortable',
   className,
 }: TreeProps<T, K>) {
+  usePressableStyle()
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded)
   const [ownSelected, setOwnSelected] = useState<K | null>(null)
   const [active, setActive] = useState<K>()

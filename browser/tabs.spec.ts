@@ -1,12 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
 import { expectInstant, stops } from './rules/motion'
 import { expectWidePadding } from './rules/pad'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
+import { drawn } from './rules/contrast.js'
 import { expectSaidInWords } from './rules/words'
+import { expectFloats } from './rules/floats'
+import { expectSurface, settled } from './rules/preview'
 
 // @ts-expect-error: a Tabs takes links or panels, never both.
 h(Tabs, { label: 'Both', links: [], panels: [] })
@@ -35,7 +39,10 @@ const mount = (page: Page, props: object) =>
     const calls: unknown[][] = (window.calls = [])
     const given = props as {
       panels?: { value: string; label: string }[]
+      checked?: string[]
+      pick?: string
     }
+    const { pick, ...rest } = given
     return mount(
       h(
         'main',
@@ -44,7 +51,11 @@ const mount = (page: Page, props: object) =>
         h('a', { href: '#' }, 'Before'),
         h(ui.Tabs, {
           label: 'Views',
-          ...props,
+          ...rest,
+          ...(given.checked && {
+            onCheckedChange: (v: string[]) => calls.push(['checked', v]),
+            ...(pick && { checkLabel: (l: string) => `${pick} ${l}` }),
+          }),
           ...(given.panels && {
             panels: given.panels.map((p) => ({
               ...p,
@@ -58,6 +69,55 @@ const mount = (page: Page, props: object) =>
       ),
     )
   }, props)
+
+/** The accent-coloured run along a screenshot of `fill`, as shares of its
+ *  width: where it starts and how long it is. */
+const drawnShare = async (fill: Locator) => {
+  const [ink, ground] = await drawn(fill.locator('..'), [
+    'var(--mc-line-accent)',
+    'var(--mc-card)',
+  ])
+  const png = await fill.screenshot()
+  return fill.page().evaluate(
+    async ({ data, ink, ground }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d', { willReadFrequently: true })!
+      context.drawImage(image, 0, 0)
+      const { data: px } = context.getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      )
+      const dist = (i: number, c: number[]) =>
+        (px[i]! - c[0]!) ** 2 +
+        (px[i + 1]! - c[1]!) ** 2 +
+        (px[i + 2]! - c[2]!) ** 2
+      // The element's edge may land between rows: read the one most drawn.
+      let on: number[] = []
+      for (let y = 0; y < canvas.height; y++) {
+        const row: number[] = []
+        for (let x = 0; x < canvas.width; x++) {
+          const i = (y * canvas.width + x) * 4
+          if (dist(i, ink) < dist(i, ground)) row.push(x)
+        }
+        if (row.length > on.length) on = row
+      }
+      return {
+        start: (on[0] ?? 0) / canvas.width,
+        end: ((on.at(-1) ?? -1) + 1) / canvas.width,
+        width: canvas.width,
+        run: on.length,
+      }
+    },
+    { data: png.toString('base64'), ink: ink!, ground: ground! },
+  )
+}
 
 const tab = (page: Page, name: string) =>
   page.getByRole('tab', { name, exact: true })
@@ -186,6 +246,243 @@ test.describe('secondary bar', () => {
 })
 
 test.describe('panel mode', () => {
+  const rich = () =>
+    views(3).map((v, i) => ({
+      ...v,
+      detail: `${i + 1} of 3 checked`,
+      ...(i === 0 && { progress: 0.4 }),
+      ...(i === 1 && { progress: true }),
+    }))
+
+  test('a tab holds its title over a value line, and is described while in progress', async ({
+    page,
+  }) => {
+    await mount(page, { panels: rich() })
+    await expect(tab(page, 'View 1')).toBeVisible()
+    await expect(page.locator('.mc-tab-detail').first()).toHaveText(
+      '1 of 3 checked',
+    )
+    await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
+      '1 of 3 checked In progress, 40%',
+    )
+    await expect(tab(page, 'View 2')).toHaveAccessibleDescription(
+      '2 of 3 checked In progress',
+    )
+    await expect(tab(page, 'View 3')).toHaveAccessibleDescription(
+      '3 of 3 checked',
+    )
+    await expect(page.locator('.mc-tab-progress')).toHaveCount(2)
+    await expect(page.locator('.mc-tab-progress').first()).toHaveCSS(
+      'height',
+      '2px',
+    )
+    const got = await drawnShare(page.locator('progress.mc-tab-progress-fill'))
+    expect(got.run).toBeGreaterThan(0)
+    expect(Math.abs(got.run - 0.4 * got.width)).toBeLessThanOrEqual(2)
+    expect(got.start).toBe(0)
+  })
+
+  test('a share fills from the end the text starts at', async ({ page }) => {
+    await page.evaluate(() => (document.dir = 'rtl'))
+    await mount(page, {
+      panels: views(2).map((v) => ({ ...v, progress: 0.4 })),
+    })
+    const got = await drawnShare(
+      page.locator('progress.mc-tab-progress-fill').first(),
+    )
+    expect(Math.abs(got.run - 0.4 * got.width)).toBeLessThanOrEqual(2)
+    expect(got.end).toBe(1)
+  })
+
+  test('a running progress line moves, and holds still under reduced motion', async ({
+    page,
+  }) => {
+    await mount(page, { panels: rich() })
+    const run = page.locator('.mc-tab-progress-fill[data-running]')
+    await expect(run).not.toHaveCSS('animation-name', 'none')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(run).toHaveCSS('animation-name', 'none')
+  })
+
+  test('a value with a space keeps its description, and a progress that is not a number shows as running', async ({
+    page,
+  }) => {
+    await mount(page, {
+      panels: [
+        { value: 'wave 1', label: 'Wave', detail: 'Open', progress: 0.5 },
+        { value: 'wave 2', label: 'Late', progress: Number.NaN },
+      ],
+    })
+    await expect(tab(page, 'Wave')).toHaveAccessibleDescription(
+      'Open In progress, 50%',
+    )
+    await expect(tab(page, 'Late')).toHaveAccessibleDescription('In progress')
+    await expect(
+      page.locator('.mc-tab-progress-fill[data-running]'),
+    ).toHaveCount(1)
+  })
+
+  test('the running line starts at, and runs from, the end the text starts at', async ({
+    page,
+  }) => {
+    for (const dir of ['ltr', 'rtl']) {
+      await page.goto('/')
+      await page.evaluate((dir) => (document.dir = dir), dir)
+      await mount(page, {
+        panels: views(2).map((v, i) => ({
+          ...v,
+          progress: i === 0 ? 0.25 : true,
+        })),
+      })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const side = await page
+        .locator('.mc-tab-progress-fill[data-running]')
+        .evaluate((el) => {
+          const track = el.parentElement!.getBoundingClientRect()
+          return el.getBoundingClientRect().left === track.left
+            ? 'left'
+            : 'right'
+        })
+      expect(side, dir).toBe(dir === 'rtl' ? 'right' : 'left')
+      const sign = await page
+        .locator('.mc-tab-progress-fill[data-running]')
+        .evaluate((el) => getComputedStyle(el).getPropertyValue('--mc-run'))
+      expect(sign.trim(), dir).toBe(dir === 'rtl' ? '-1' : '1')
+    }
+  })
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true })
+    test.skip(
+      ({ browserName }) => browserName === 'firefox',
+      'Firefox emulates no touch screen',
+    )
+
+    test('every checkbox shows without hover, and a tap checks its tab without choosing it', async ({
+      page,
+    }) => {
+      await mount(page, {
+        panels: views(3),
+        defaultValue: 'view-2',
+        checked: [],
+      })
+      await expect(page.locator('.mc-tab-check').first()).toHaveCSS(
+        'opacity',
+        '1',
+      )
+      await page.getByRole('checkbox', { name: 'Compare View 1' }).tap()
+      expect(await calls(page)).toEqual([['checked', ['view-1']]])
+      await expect(tab(page, 'View 2')).toHaveAttribute('aria-selected', 'true')
+    })
+  })
+
+  test('checkboxes sit outside the tablist, Tab reaches them, and checking one never chooses its tab', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, {
+      panels: views(3),
+      defaultValue: 'view-1',
+      checked: ['view-3'],
+    })
+    const next = () =>
+      page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(page.getByRole('tablist').getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByRole('tablist').locator('input')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Before' }).focus()
+    await next()
+    await expect(tab(page, 'View 1')).toBeFocused()
+    await next()
+    const first = page.getByRole('checkbox', { name: 'Compare View 1' })
+    await expect(first).toBeFocused()
+    await expect(first).toBeVisible()
+    await expect(page.locator('.mc-tab-check').first()).toHaveCSS(
+      'opacity',
+      '1',
+    )
+    await page.keyboard.press('Space')
+    expect(await calls(page)).toEqual([['checked', ['view-3', 'view-1']]])
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    await next()
+    await expect(
+      page.getByRole('checkbox', { name: 'Compare View 2' }),
+    ).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    expect((await calls(page)).map((c) => c[0])).toEqual(['checked', 'checked'])
+    await expect(
+      page.getByRole('checkbox', { name: 'Compare View 3' }),
+    ).toBeChecked()
+    await next()
+    await expect(
+      page.getByRole('checkbox', { name: 'Compare View 3' }),
+    ).toBeFocused()
+    await next()
+    await expect(
+      page.getByRole('textbox', { name: 'View 1 note' }),
+    ).toBeFocused()
+  })
+
+  test('clicking a checkbox reached by the pointer checks it and keeps the chosen tab; hover elsewhere does not hide a focused tab’s box', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(3), defaultValue: 'view-2', checked: [] })
+    const box = page.getByRole('checkbox', { name: 'Compare View 1' })
+    await tab(page, 'View 1').hover()
+    await box.click()
+    expect(await calls(page)).toEqual([['checked', ['view-1']]])
+    await expect(tab(page, 'View 2')).toHaveAttribute('aria-selected', 'true')
+    await tab(page, 'View 2').focus()
+    await tab(page, 'View 3').hover()
+    await expect(page.locator('.mc-tab-check').nth(1)).toHaveCSS('opacity', '1')
+    await expect(page.locator('.mc-tab-check').nth(2)).toHaveCSS('opacity', '1')
+  })
+
+  test('a checkbox sits inside its tab’s end corner, in either direction', async ({
+    page,
+  }) => {
+    for (const dir of ['ltr', 'rtl']) {
+      await page.goto('/')
+      await page.evaluate((dir) => (document.dir = dir), dir)
+      await mount(page, { panels: views(2), checked: [] })
+      await tab(page, 'View 1').hover()
+      const fit = await page.evaluate((dir) => {
+        const t = document.querySelector('.mc-tab')!.getBoundingClientRect()
+        const b = document
+          .querySelector('.mc-tab-check input')!
+          .getBoundingClientRect()
+        return dir === 'rtl'
+          ? [b.left >= t.left, b.right <= t.left + t.width / 2]
+          : [b.right <= t.right, b.left >= t.left + t.width / 2]
+      }, dir)
+      expect(fit, dir).toEqual([true, true])
+    }
+  })
+
+  test('a checkbox shows on its tab’s hover and while checked, and checkLabel names it', async ({
+    page,
+  }) => {
+    await mount(page, {
+      panels: views(3),
+      checked: ['view-3'],
+    })
+    const box = (n: number) => page.locator('.mc-tab-check').nth(n)
+    await expect(box(0)).toHaveCSS('opacity', '0')
+    await expect(box(2)).toHaveCSS('opacity', '1')
+    await tab(page, 'View 1').hover()
+    await expect(box(0)).toHaveCSS('opacity', '1')
+    await page.mouse.move(0, 400)
+    await expect(box(0)).toHaveCSS('opacity', '0')
+    await mount(page, {
+      panels: views(2),
+      checked: [],
+      pick: 'Pick',
+    })
+    await expect(
+      page.getByRole('checkbox', { name: 'Pick View 1' }),
+    ).toHaveCount(1)
+  })
+
   test('a named tablist and one tabpanel, labelled by the chosen tab', async ({
     page,
   }) => {
@@ -281,6 +578,241 @@ test.describe('panel mode', () => {
       })
       expect(ring, scheme).toEqual(['solid', '2px'])
     }
+  })
+})
+
+test.describe('a tab’s preview', () => {
+  const about = (n: number) => `What view ${n} holds.`
+  /** Three panels: the first with a value line and progress, the second
+   *  previewing, the third plain; `first` previews the first as well. */
+  const previewed = (first = false) =>
+    views(3).map((v, i) => ({
+      ...v,
+      ...(i === 0 && { detail: '1 of 3 checked', progress: 0.4 }),
+      ...(((i === 0 && first) || i === 1) && { preview: about(i + 1) }),
+    }))
+  const preview = (page: Page) => page.locator('.mc-preview')
+
+  /** The milliseconds from `start` on the tab named `name` to a preview
+   *  appearing. */
+  const opensAfter = async (
+    page: Page,
+    name: string,
+    start: 'pointerenter' | 'focus',
+    act: () => Promise<unknown>,
+  ) => {
+    const watch = await page.evaluateHandle(
+      ({ name, start }) => {
+        let began: number | undefined
+        const tab = [...document.querySelectorAll('[role="tab"]')].find((t) =>
+          t.textContent?.startsWith(name),
+        )!
+        tab.addEventListener(start, () => (began ??= performance.now()))
+        const opened = new Promise<number>((resolve, reject) => {
+          const observer = new MutationObserver(() => {
+            if (!document.querySelector('.mc-preview')) return
+            observer.disconnect()
+            if (began === undefined) reject(new Error(`no ${start} on ${name}`))
+            else resolve(performance.now() - began)
+          })
+          observer.observe(document.body, { childList: true, subtree: true })
+        })
+        // eslint-disable-next-line no-restricted-syntax -- awaited after `act`, where the rejection fails the test
+        opened.catch(() => {})
+        return { opened }
+      },
+      { name, start },
+    )
+    await act()
+    return watch.evaluate(({ opened }) => opened)
+  }
+
+  test('a hover opens it after its delay, it describes the tab while open, and crossing onto it keeps it open', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed() })
+    await page.mouse.move(1, 1)
+    const shown = await opensAfter(page, 'View 2', 'pointerenter', () =>
+      tab(page, 'View 2').hover(),
+    )
+    expect(shown).toBeGreaterThanOrEqual(590)
+    await expect(preview(page)).toHaveText(about(2))
+    // React Aria ends the preview with a hidden Dismiss button.
+    await expect(tab(page, 'View 2')).toHaveAccessibleDescription(
+      `${about(2)} Dismiss`,
+    )
+    await preview(page).hover()
+    // Longer than the 200 ms React Aria waits before it closes.
+    await page.waitForTimeout(600)
+    await expect(preview(page)).toBeVisible()
+    await page.mouse.move(1, 1)
+    await expect(preview(page)).toBeHidden()
+    await expect(tab(page, 'View 2')).toHaveAccessibleDescription('')
+  })
+
+  test('keyboard focus opens it after its delay, after the value line and progress, and Escape closes it keeping focus and the choice', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { panels: previewed(true), defaultValue: 'view-1' })
+    await page.getByRole('link', { name: 'Before' }).focus()
+    const shown = await opensAfter(page, 'View 1', 'focus', () =>
+      page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'),
+    )
+    await expect(tab(page, 'View 1')).toBeFocused()
+    expect(shown).toBeGreaterThanOrEqual(590)
+    await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
+      `1 of 3 checked In progress, 40% ${about(1)} Dismiss`,
+    )
+    await page.keyboard.press('Escape')
+    await expect(preview(page)).toBeHidden()
+    await expect(tab(page, 'View 1')).toBeFocused()
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
+      '1 of 3 checked In progress, 40%',
+    )
+    expect(await calls(page)).toEqual([])
+  })
+
+  test('with it open, arrows, Home and End still move and choose, and it follows focus', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed(true) })
+    await tab(page, 'View 1').focus()
+    await expect(preview(page)).toHaveText(about(1))
+    for (const [key, name, shows] of [
+      ['ArrowRight', 'View 2', about(2)],
+      ['End', 'View 3', null],
+      ['Home', 'View 1', about(1)],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(tab(page, name), key).toBeFocused()
+      await expect(tab(page, name), key).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      if (shows) await expect(preview(page), key).toHaveText(shows)
+      else await expect(preview(page), key).toHaveCount(0)
+    }
+    expect(await calls(page)).toEqual([['view-2'], ['view-3'], ['view-1']])
+  })
+
+  test('with it open, the tab controls its own panel, which it labels, and carries no popup state', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed(true) })
+    await tab(page, 'View 1').focus()
+    await expect(preview(page)).toBeVisible()
+    const panel = page.getByRole('tabpanel', { name: 'View 1' })
+    await expect(panel).toBeVisible()
+    await expect(tab(page, 'View 1')).toHaveAttribute(
+      'aria-controls',
+      (await panel.getAttribute('id'))!,
+    )
+    for (const attribute of ['aria-expanded', 'aria-haspopup'])
+      await expect(page.locator(`[role="tab"][${attribute}]`)).toHaveCount(0)
+  })
+
+  test('a press on the open panel chooses no tab', async ({ page }) => {
+    await mount(page, { panels: previewed() })
+    await page.mouse.move(1, 1)
+    await tab(page, 'View 2').hover()
+    await expect(preview(page)).toBeVisible()
+    await preview(page).click()
+    await expect(tab(page, 'View 1')).toHaveAttribute('aria-selected', 'true')
+    expect(await calls(page)).toEqual([])
+  })
+
+  test('on the server a previewing tab renders alone', async ({ page }) => {
+    await page.evaluate(
+      (html) => {
+        document.getElementById('root')!.innerHTML = `<main>${html}</main>`
+      },
+      renderToStaticMarkup(
+        h(Tabs, {
+          label: 'Views',
+          panels: [
+            { value: 'one', label: 'One', panel: 'First', preview: 'Details' },
+          ],
+        }),
+      ),
+    )
+    await expect(tab(page, 'One')).toHaveAccessibleName('One')
+    await expect(tab(page, 'One')).toHaveAccessibleDescription('')
+    await expect(page.locator('.mc-preview')).toHaveCount(0)
+  })
+
+  test('a tab without one has the attributes it has in Tabs with none', async ({
+    page,
+  }) => {
+    const read = () =>
+      tab(page, 'View 3').evaluate((el) =>
+        el
+          .getAttributeNames()
+          .sort()
+          .map((n) => [
+            n,
+            /^(id|aria-controls)$/.test(n) || el.getAttribute(n),
+          ]),
+      )
+    await mount(page, {
+      panels: previewed().map((p) => ({ ...p, preview: undefined })),
+    })
+    const plain = await read()
+    await mount(page, { panels: previewed() })
+    expect(await read()).toEqual(plain)
+  })
+
+  test('axe passes with it open, on the Popover surface and the float tokens, in light and dark', async ({
+    page,
+  }) => {
+    await mount(page, { panels: previewed() })
+    await page.mouse.move(1, 1)
+    await tab(page, 'View 2').hover()
+    await expectSurface(preview(page), true)
+    await settled(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expectFloats(preview(page), scheme)
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      if (runsAxe(page)) {
+        const { violations } = await new AxeBuilder({ page })
+          .disableRules(['aria-dialog-name'])
+          .analyze()
+        expect(violations, scheme).toEqual([])
+      }
+    }
+  })
+})
+
+test.describe('under style-src self, with JS disabled', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('a server-rendered share draws at its width', async ({ page }) => {
+    await page.route('/tabs', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        headers: {
+          'content-security-policy': "default-src 'self'; style-src 'self'",
+        },
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tabs</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+          h(Tabs, {
+            label: 'Views',
+            panels: [
+              { value: 'one', label: 'One', panel: 'First', progress: 0.4 },
+            ],
+          }),
+        )}</body></html>`,
+      }),
+    )
+    await page.goto('/tabs')
+    await expect(page.locator('progress.mc-tab-progress-fill')).toHaveAttribute(
+      'value',
+      '40',
+    )
   })
 })
 
@@ -610,25 +1142,38 @@ test.describe('at 375px with JS disabled', () => {
   })
 })
 
-test('axe passes in link, secondary and panel mode, in light and dark', async ({
-  page,
-}) => {
-  for (const [mode, props] of [
-    ['links', { links: pages(3, 1) }],
-    ['secondary', { links: pages(3, 1), variant: 'secondary' }],
-    ['panels', { panels: views(3), defaultValue: 'view-2' }],
-  ] as const) {
-    await mount(page, props)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${mode}, ${scheme}`,
-      ).toEqual([])
-    }
-  }
-})
+for (const [mode, props] of [
+  ['links', { links: pages(3, 1) }],
+  ['secondary', { links: pages(3, 1), variant: 'secondary' }],
+  ['panels', { panels: views(3), defaultValue: 'view-2' }],
+  [
+    'panels with detail, checks and progress',
+    {
+      panels: views(3).map((v, i) => ({
+        ...v,
+        detail: 'A value',
+        progress: i === 0 ? 0.5 : i === 1 ? true : undefined,
+      })),
+      checked: ['view-2'],
+    },
+  ],
+] as const) {
+  test(
+    `axe passes in ${mode}, in light and dark`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, props)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${mode}, ${scheme}`,
+        ).toEqual([])
+      }
+    },
+  )
+}

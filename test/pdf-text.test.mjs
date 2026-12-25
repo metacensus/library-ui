@@ -9,8 +9,10 @@ import { after, before, test } from 'node:test'
 import fontkit from '@pdf-lib/fontkit'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import {
+  charsOf,
   find,
   fold,
+  occurrencesIn,
   pageTexts,
   quadsBetween,
   reanchor,
@@ -215,7 +217,53 @@ test('with no measure, Node throws rather than guess, even on a miss', async () 
     await assert.rejects(find({ exact }, [1], text), ReferenceError, exact)
 })
 
-test('no module in evidence but the text layer folds or normalizes text', () => {
+test('occurrencesIn matches across case and accents, each occurrence after the last ends', () => {
+  const chars = (text) => [...fold(text).folded]
+  const occurrences = occurrencesIn()
+  for (const [text, query, at] of [
+    ['Le CAFÉ crème', 'cafe', [2]],
+    ['crème', 'CREME', [0]],
+    ['aaaa', 'aa', [0, 2]],
+    ['abc', 'abd', []],
+  ])
+    assert.deepEqual(
+      [...occurrences(chars(text), chars(query))],
+      at,
+      `${text} for ${query}`,
+    )
+})
+
+test('occurrencesIn matches a number only where it stands whole', () => {
+  const occurrences = occurrencesIn()
+  for (const [text, query, at] of [
+    ['37 and 37, and 37.', '37', [0, 5, 11]],
+    ['2347, 0.37, 37.5, 1,37 and 3737', '37', []],
+    ['(37) \u221237 +37', '37', [1, 5, 8]],
+    ['1,234 and 11,234 and 1,2345', '1,234', [0]],
+    ['12\n34 and 1234', '1234', [0, 7]],
+    ['0.37 and 10.37.', '0.37', [0]],
+    ['-37 and 2-37', '-37', [0]],
+    ['a 37x', 'x', [3]],
+    ['12\n34', '34', [2]],
+    ['12-\n34', '1234', [0]],
+    ['12-\n34', '34', [2]],
+    ['37, 38 and 12 37', '37', [0, 10]],
+    ['2347', 'A', []],
+  ])
+    assert.deepEqual(
+      [
+        ...occurrences(
+          charsOf(text).chars,
+          charsOf(query).chars,
+          charsOf(text).breaks,
+        ),
+      ],
+      at,
+      `${text} for ${query}`,
+    )
+})
+
+test('no module in evidence but the text layer folds, normalizes or collates text', () => {
   const evidence = join(
     import.meta.dirname,
     '../packages/library-ui/src/evidence',
@@ -227,6 +275,8 @@ test('no module in evidence but the text layer folds or normalizes text', () => 
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
     .filter((path) => path !== join(evidence, 'pdf/text.ts'))
-    .filter((path) => /normalize\(|­|\\u00ad/i.test(readFileSync(path, 'utf8')))
+    .filter((path) =>
+      /normalize\(|Collator|­|\\u00ad/i.test(readFileSync(path, 'utf8')),
+    )
   assert.deepEqual(folding, [])
 })

@@ -1,11 +1,14 @@
 import {
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
+  type SyntheticEvent,
 } from 'react'
+import { Button as AriaButton } from 'react-aria-components/Button'
 import { Checkbox } from 'react-aria-components/Checkbox'
 import {
   Cell,
@@ -14,9 +17,12 @@ import {
   Table,
   TableBody,
   TableHeader,
+  TableStateContext,
 } from 'react-aria-components/Table'
 import { Button } from '../../input/Button.js'
+import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { cn } from '../../ground/cn.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
 import { EmptyState, ErrorState, LoadingState } from '../../status/states.js'
 import { Active } from './data-table/filters.js'
 import { Pager } from './data-table/pager.js'
@@ -24,6 +30,47 @@ import { useTableState } from './data-table/state.js'
 import { Bar } from './data-table/toolbar.js'
 
 export type Value = string | number
+
+/** A band's content. While focus is in a grid inside it, that grid owns its
+ *  keys: the table it sits in stops navigating. */
+function Band({ id, children }: { id: string; children: ReactNode }) {
+  const setHeld = useContext(TableStateContext)?.setKeyboardNavigationDisabled
+  const ref = useRef<HTMLDivElement>(null)
+  const held = useRef(false)
+  const hold = (on: boolean) => {
+    held.current = on
+    setHeld?.(on)
+  }
+  useEffect(
+    () => () => {
+      if (held.current) setHeld?.(false)
+    },
+    [setHeld],
+  )
+  return (
+    <div
+      id={id}
+      ref={ref}
+      onFocus={(e) => {
+        const grid = (e.target as Element).closest('[role=grid]')
+        hold(grid !== null && ref.current!.contains(grid))
+      }}
+      onBlur={(e) => {
+        if (!ref.current!.contains(e.relatedTarget as Node | null)) hold(false)
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** What a table says about itself to `render` and `detail`: the keys of the
+ *  columns it draws now, which a page reads to show inline what a column
+ *  left out holds. */
+export type DataTableView = { shown: ReadonlySet<string> }
+
+/** The table's own width, in rem, under which it is narrow. */
+const NARROW = 40
 
 export type DataTableColumn<R> = {
   key: string
@@ -33,11 +80,14 @@ export type DataTableColumn<R> = {
   /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
   value?: (row: R) => Value
   /** What its cell shows, where that differs from `value`. */
-  render?: (row: R) => ReactNode
+  render?: (row: R, table: DataTableView) => ReactNode
   /** A press on its header sorts it. */
   sortable?: boolean
   /** Hidden until the column menu shows it. */
   hidden?: boolean
+  /** Not drawn while the table is narrower than this many rem; the column
+   *  menu still lists it, and its sort and filters still apply. */
+  hideBelow?: number
   /** What the column holds, shown in a tooltip on its header and read as its
    *  header's description. */
   description?: string
@@ -115,6 +165,15 @@ export type DataTableProps<R> = {
   onSelectAll?: () => void
   /** A click on a row, or Enter, opens it. */
   onOpen?: (row: R) => void
+  /** What a row's band shows beneath it when expanded; a row it returns
+   *  `null` for has no toggle. A `DataTable` in the band keeps its own keys. */
+  detail?: (row: R, table: DataTableView) => ReactNode | null
+  /** The keys of the rows whose band is open. */
+  expanded?: Value[]
+  defaultExpanded?: Value[]
+  onExpandedChange?: (keys: Value[]) => void
+  /** The toggle's name; `Show detail for <first column's value>` unless set. */
+  detailLabel?: (row: R) => string
   /** Zero-based. */
   page?: number
   defaultPage?: number
@@ -139,6 +198,35 @@ export type DataTableProps<R> = {
 }
 
 const SELECT = 'mc-select'
+const EXPAND = 'mc-expand'
+/** A row's collection key and a band's, each with a prefix of its own, so no
+ *  row key equals a band key whatever `rowKey` returns. Neither holds a
+ *  character `CSS.escape` rewrites, so React Aria finds them by `data-key`. */
+const rowId = (key: Value) => `row\u00b7${key}`
+const bandKey = (key: Value) => `band\u00b7${key}`
+/** What a press or key in a cell leaves to its own control. */
+const CONTROL =
+  'button, a[href], input, select, textarea, label, summary, [role=button], [role=link], [role=checkbox], [role=switch], [contenteditable]:not([contenteditable=false])'
+const own = (e: SyntheticEvent) => {
+  if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
+  if ((e.target as Element).closest(CONTROL)) e.stopPropagation()
+}
+
+/** A press or key on a control inside a cell is the control's: it does not
+ *  open or select the row. */
+function Own({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="mc-data-table-cell"
+      onPointerDown={own}
+      onClick={own}
+      onKeyDown={own}
+      onKeyUp={own}
+    >
+      {children}
+    </span>
+  )
+}
 /** Placeholder rows on a first load, at most. */
 const PLACEHOLDERS = 8
 // `aria` validation: native mode sets an empty `title` on the input.
@@ -160,6 +248,7 @@ const selectBox = (
  *  and matching nothing each have a row of their own. Each state is
  *  controlled with its prop, else not. */
 export function DataTable<R>(props: DataTableProps<R>) {
+  usePressableStyle()
   const {
     label,
     rows,
@@ -172,19 +261,51 @@ export function DataTable<R>(props: DataTableProps<R>) {
     className,
     selectable,
     onOpen,
+    detail,
+    detailLabel,
+    columns,
   } = props
-  const t = useTableState(props)
+  const root = useRef<HTMLDivElement>(null)
+  const thresholds = [
+    ...new Set([NARROW, ...columns.flatMap((c) => c.hideBelow ?? [])]),
+  ]
+  const thresholdKey = thresholds.join(',')
+  // The server and the first render draw every column; the measure below
+  // lands before the first paint.
+  const [width, setWidth] = useState<number>()
+  useLayoutEffect(() => {
+    const box = root.current!
+    const steps = thresholdKey.split(',').map(Number)
+    const stage = (w: number) => steps.filter((s) => w < s).length
+    const measure = () => {
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      )
+      const w = box.clientWidth / rem
+      // Only a crossing of a threshold renders again.
+      setWidth((held) =>
+        held !== undefined && stage(held) === stage(w) ? held : w,
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [thresholdKey])
+  const narrow = width !== undefined && width < NARROW
+  const t = useTableState(props, width)
+  const table: DataTableView = { shown: new Set(t.shown.map((c) => c.key)) }
   // React Aria keeps a range's anchor on the Selection it reports; handing
   // back a plain Set would lose it, so the last one returns while it holds.
   const reported = useRef<Set<Value>>(undefined)
   const keys =
     reported.current &&
     reported.current.size === t.selected.length &&
-    t.selected.every((k) => reported.current!.has(k))
+    t.selected.every((k) => reported.current!.has(rowId(k)))
       ? reported.current
-      : new Set(t.selected)
-  const root = useRef<HTMLDivElement>(null)
+      : new Set(t.selected.map(rowId))
   const hintId = useId()
+  const bandId = useId()
   const describedBy = (key: string) => `${hintId}-${key}`
 
   const first = Boolean(loading) && rows.length === 0
@@ -220,7 +341,6 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const [fits, setFits] = useState(false)
   // Until measured, the box is uncapped, so the server's render holds.
   const [measured, setMeasured] = useState(false)
-  const [head, setHead] = useState(0)
   useEffect(() => {
     const box = root.current?.querySelector<HTMLElement>(
       '.mc-data-table-scroll',
@@ -231,7 +351,12 @@ export function DataTable<R>(props: DataTableProps<R>) {
       // A box with no width, as in a closed details, scrolls until shown.
       setFits(box.clientWidth > 0 && table.scrollWidth <= box.clientWidth)
       setMeasured(true)
-      setHead(table.tHead?.offsetHeight ?? 0)
+      // Set here, not in `style`, so the server's markup carries no inline
+      // style that style-src 'self' refuses.
+      box.style.setProperty(
+        '--mc-data-table-head',
+        `${table.tHead?.offsetHeight ?? 0}px`,
+      )
     })
     observer.observe(box)
     observer.observe(table)
@@ -246,13 +371,20 @@ export function DataTable<R>(props: DataTableProps<R>) {
         )
         ?.focus(),
     )
-  const open = (key: Value) => {
+  /** Each row's collection key back to its key; a band's is not here. The
+   *  selected keys are in it, so a selection of rows not loaded, on another
+   *  page, survives a change; a loaded row's own key comes last and wins. */
+  const ids = new Map(
+    [...t.selected, ...rows.map(rowKey)].map((key) => [rowId(key), key]),
+  )
+  const open = (id: Value) => {
+    const key = ids.get(String(id))
     const row = rows.find((r) => rowKey(r) === key)
     if (row) onOpen?.(row)
   }
   type Col = (typeof t.shown)[number]
   const cell = (c: Col, row: R) => {
-    if (c.render) return c.render(row)
+    if (c.render) return <Own>{c.render(row, table)}</Own>
     const v = t.value(c, row)
     return c.numeric && typeof v === 'number'
       ? new Intl.NumberFormat(
@@ -263,6 +395,21 @@ export function DataTable<R>(props: DataTableProps<R>) {
   }
   const numeric = (c: Col) =>
     c.numeric ? 'mc-data-table-numeric mc-numeric' : undefined
+
+  const toggleName = (row: R) =>
+    detailLabel
+      ? detailLabel(row)
+      : `Show detail for ${t.shown[0] ? t.text(t.shown[0], row) : rowKey(row)}`
+  const bandSpan = t.shown.length + (selectable ? 1 : 0) + (detail ? 1 : 0)
+  const details = new Map(
+    (detail && shown ? t.paged : []).map((row) => [
+      rowKey(row),
+      detail!(row, table),
+    ]),
+  )
+  const bands = [...details]
+    .filter(([key, band]) => band !== null && t.expanded.includes(key))
+    .map(([key]) => bandKey(key))
 
   const state = () => {
     if (failed && !held)
@@ -300,6 +447,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       )}
       aria-busy={loading || undefined}
       data-openable={onOpen ? '' : undefined}
+      data-narrow={narrow ? '' : undefined}
     >
       <Bar t={t} props={props} ready={!first} onUnpicked={focusSearch} />
       <Active t={t} onCleared={focusSearch} />
@@ -312,13 +460,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
         className="mc-data-table-scroll"
         data-fits={fits ? '' : undefined}
         data-measured={measured ? '' : undefined}
-        style={{ '--mc-data-table-head': `${head}px` } as CSSProperties}
       >
         {onOpen && (
           <span id={hintId} hidden>
             {selectable
               ? 'Enter opens a row while none is selected.'
               : 'Enter opens a row.'}
+            {detail && ' A row’s detail does not open.'}
           </span>
         )}
         {t.shown.map(
@@ -335,13 +483,15 @@ export function DataTable<R>(props: DataTableProps<R>) {
           aria-describedby={onOpen ? hintId : undefined}
           className="mc-table"
           selectionMode={selectable ? 'multiple' : 'none'}
+          disabledKeys={bands}
+          disabledBehavior="selection"
           selectedKeys={keys}
           onSelectionChange={(next) => {
             reported.current = next === 'all' ? undefined : (next as Set<Value>)
             t.setSelected(
               next === 'all'
                 ? [...new Set([...t.selected, ...t.paged.map(rowKey)])]
-                : [...next],
+                : [...next].flatMap((id) => ids.get(String(id)) ?? []),
             )
           }}
           onRowAction={onOpen && open}
@@ -351,6 +501,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
           }
         >
           <TableHeader>
+            {detail && (
+              <Column id={EXPAND} className="mc-data-table-expand">
+                <span className="mc-data-table-said">Detail</span>
+              </Column>
+            )}
             {selectable && (
               <Column id={SELECT} className="mc-data-table-select">
                 {selectBox}
@@ -393,21 +548,62 @@ export function DataTable<R>(props: DataTableProps<R>) {
             )}
             renderEmptyState={state}
           >
-            {(shown ? t.paged : []).map((row) => (
-              <Row key={rowKey(row)} id={rowKey(row)}>
-                {selectable && (
-                  <Cell className="mc-data-table-select">{selectBox}</Cell>
-                )}
-                {t.shown.map((c, i) => (
-                  <Cell
-                    key={c.key}
-                    className={cn(numeric(c), i === 0 && 'mc-data-table-lead')}
-                  >
-                    {cell(c, row)}
-                  </Cell>
-                ))}
-              </Row>
-            ))}
+            {(shown ? t.paged : []).flatMap((row, index) => {
+              const key = rowKey(row)
+              const band = details.get(key) ?? null
+              const opened = band !== null && t.expanded.includes(key)
+              const line = (
+                <Row key={rowId(key)} id={rowId(key)}>
+                  {detail && (
+                    <Cell className="mc-data-table-expand">
+                      {band !== null && (
+                        <Own>
+                          <AriaButton
+                            className="mc-data-table-toggle"
+                            aria-label={toggleName(row)}
+                            aria-expanded={opened}
+                            aria-controls={
+                              opened ? `${bandId}-${index}` : undefined
+                            }
+                            onPress={() => t.flip(key)}
+                          >
+                            <ChevronRightIcon />
+                          </AriaButton>
+                        </Own>
+                      )}
+                    </Cell>
+                  )}
+                  {selectable && (
+                    <Cell className="mc-data-table-select">{selectBox}</Cell>
+                  )}
+                  {t.shown.map((c, i) => (
+                    <Cell
+                      key={c.key}
+                      className={cn(
+                        numeric(c),
+                        i === 0 && 'mc-data-table-lead',
+                      )}
+                    >
+                      {cell(c, row)}
+                    </Cell>
+                  ))}
+                </Row>
+              )
+              return opened
+                ? [
+                    line,
+                    <Row
+                      key={bandKey(key)}
+                      id={bandKey(key)}
+                      className="mc-data-table-band"
+                    >
+                      <Cell colSpan={bandSpan} className="mc-data-table-detail">
+                        <Band id={`${bandId}-${index}`}>{band}</Band>
+                      </Cell>
+                    </Row>,
+                  ]
+                : [line]
+            })}
           </TableBody>
         </Table>
       </div>

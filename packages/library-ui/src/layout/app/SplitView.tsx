@@ -4,12 +4,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { cn } from '../../ground/cn.js'
 import { SteadyText } from '../../ground/SteadyText.js'
+import { store, stored } from '../../ground/still.js'
 import { useTabIndicator } from '../chrome/indicator.js'
 
 type SplitViewProps = {
@@ -47,29 +47,17 @@ const clamp = (percent: number) =>
   Math.min(MAX, Math.max(MIN, Math.round(percent)))
 
 function recall(key: string) {
-  try {
-    const share = Number(localStorage.getItem(key) || NaN)
-    return Number.isFinite(share) ? clamp(share * 100) : undefined
-  } catch {
-    return undefined
-  }
+  const share = Number(stored(key) || NaN)
+  return Number.isFinite(share) ? clamp(share * 100) : undefined
 }
 
 function remember(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // Blocked storage: the choice lasts the page.
-  }
+  store(key, value)
 }
 
 function recallPane(key: string): Pane | undefined {
-  try {
-    const pane = localStorage.getItem(key)
-    return pane === 'start' || pane === 'end' ? pane : undefined
-  } catch {
-    return undefined
-  }
+  const pane = stored(key)
+  return pane === 'start' || pane === 'end' ? pane : undefined
 }
 
 /** Whether `el` is under 40rem wide, measured before paint; false on the
@@ -193,6 +181,13 @@ export function SplitView({
   const under = useUnder40rem(self)
   const [pane, setPane] = useState<Pane>('start')
   const [lifted, setLifted] = useState(false)
+  /** The panes take the share through the CSSOM, which `style-src 'self'`
+   *  allows where a server-rendered `style` attribute is refused. */
+  const panes = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    panes.current?.style.setProperty('--mc-split-share', `${share}%`)
+  }, [share])
 
   useEffect(() => {
     setShare(recall(storageKey) ?? initial)
@@ -251,10 +246,7 @@ export function SplitView({
           }}
         />
       )}
-      <div
-        className="mc-split-panes"
-        style={{ '--mc-split-share': `${share}%` } as CSSProperties}
-      >
+      <div ref={panes} className="mc-split-panes">
         <section
           {...paneOf('start', startId, startLabel)}
           tabIndex={0}

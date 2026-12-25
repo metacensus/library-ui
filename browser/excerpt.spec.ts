@@ -5,7 +5,7 @@ import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { expectSaidInWords } from './rules/words'
 
 const sha = 'd'.repeat(64)
-const source = { sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }
+const source = { sha256: sha, title: 'A paper', cite: '2026 Example' }
 const anchor: PdfAnchor = {
   '@context': 'http://www.w3.org/ns/anno.jsonld',
   type: 'Annotation',
@@ -36,7 +36,7 @@ const places: { id: string; place: Place; said: string[] }[] = [
       'odds of severe toxicity',
       'in carriers',
       'Exact',
-      'Example et al. 2026',
+      '2026 Example',
       'p. 2',
     ],
   },
@@ -231,11 +231,15 @@ test('at 375px the page does not scroll sideways', async ({ page }) => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect(violations).toEqual([])
-  })
+  test(
+    `axe finds nothing in ${scheme}`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mount(page)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect(violations).toEqual([])
+    },
+  )

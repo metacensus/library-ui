@@ -22,8 +22,9 @@ type CreateButtonProps = {
  *  of viewport it is a primary `Button` there, its plus before its words;
  *  below, the same element docks to the viewport's bottom-end corner as a
  *  round button showing the plus alone, in the thumb's reach, and leaves room
- *  at the page's foot. It hides under a modal `Dialog` or `Drawer`. With
- *  `href` it renders a link. */
+ *  at the page's foot. It hides under a modal `Dialog`, an open end-side
+ *  `Drawer`, and any open `Drawer` under 40rem of viewport width. With `href`
+ *  it renders a link. */
 export function CreateButton({
   label,
   icon = <PlusIcon />,

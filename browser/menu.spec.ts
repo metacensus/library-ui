@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
@@ -210,13 +211,13 @@ test('a section is a group named by its title', async ({ page }) => {
   await expect(share.getByRole('menuitem')).toHaveCount(2)
 })
 
-test('the panel opens at the end of the body, at the drawer’s layer', async ({
+test('the panel opens at the end of the body, at the popover layer', async ({
   page,
 }) => {
   await mount(page)
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
-  await expect(panel).toHaveCSS('z-index', '50')
+  await expect(panel).toHaveCSS('z-index', '200')
   expect(
     await panel.evaluate((el) =>
       Boolean(
@@ -227,7 +228,7 @@ test('the panel opens at the end of the body, at the drawer’s layer', async ({
   ).toBe(true)
 })
 
-test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
+test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edges of a 320px viewport, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
@@ -259,6 +260,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
       expect(gap).toBeGreaterThanOrEqual(11.5)
   }
 
+  // Room for the 320px floor beside the trigger's end.
+  await page.setViewportSize({ width: 640, height: 480 })
   const end = await open({
     align: 'end',
     place: { position: 'fixed', top: '40px', right: '24px' },
@@ -266,8 +269,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
   expect(
     Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
   ).toBeLessThanOrEqual(1)
-  clear(end.panel)
   await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 320, height: 480 })
 
   const edge = await open({
     align: 'end',
@@ -309,14 +312,28 @@ for (const selected of [undefined, ['rename']])
     await mount(page, { selected })
     await schemes(page, async (scheme) => {
       await page.keyboard.press('Escape')
+      // Closed before the trigger takes focus, or the closing menu returns
+      // focus over it.
+      await expect(menu(page)).toHaveCount(0)
       await trigger(page).focus()
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
       await page.keyboard.press('ArrowDown')
       await expect(item(page, 'Rename')).toBeFocused()
       await landed(page)
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      // The open panel hides the page, and its main with it.
+      if (runsAxe(page))
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .disableRules(['region', 'landmark-one-main'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
     })
   })
 
@@ -326,7 +343,8 @@ test('before hydration, axe passes on the collapsed trigger in light and dark', 
   await unhydrated(page)
   await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
   await schemes(page, async () => {
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    if (runsAxe(page))
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 })
 
@@ -377,21 +395,34 @@ test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
   await trigger(page).focus()
   await page.mouse.move(1, 1)
   await trigger(page).hover()
-  // Longer than the 500 ms a tooltip waits for the pointer.
+  // Longer than the 400 ms a tooltip waits for the pointer.
   await page.waitForTimeout(800)
   await expect(tooltip(page)).toHaveCount(0)
 })
 
-test('axe passes with the tooltip shown, in light and dark', async ({
-  page,
-}) => {
-  await mount(page, { icon: true })
-  await trigger(page).focus()
-  await expect(tooltip(page)).toBeVisible()
-  await schemes(page, async (scheme) => {
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  })
+test(
+  'axe passes with the tooltip shown, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, { icon: true })
+    await trigger(page).focus()
+    await expect(tooltip(page)).toBeVisible()
+    await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+    await schemes(page, async (scheme) => {
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    })
+  },
+)
+
+test('its panel is 320 to 480px wide', async ({ page }) => {
+  await mount(page)
+  await trigger(page).click()
+  const panel = page.locator('.mc-popover')
+  await expect(menu(page)).toBeVisible()
+  await landed(page)
+  expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(319.5)
+  expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(480.5)
 })

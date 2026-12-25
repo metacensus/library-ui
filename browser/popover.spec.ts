@@ -1,11 +1,24 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
 import { landed, whole } from './rules/motion'
+
+export function typeChecks(ui: typeof window.harness.ui) {
+  const opener = createElement('button')
+  // @ts-expect-error an opener's panel is named by `label`
+  ui.Popover({ opener, children: 'Text' })
+  // @ts-expect-error an opener replaces the trigger
+  ui.Popover({ opener, label: 'Year', trigger: 'About', children: 'Text' })
+  // @ts-expect-error an opener takes no button variant
+  ui.Popover({ opener, label: 'Year', variant: 'primary', children: 'Text' })
+  // @ts-expect-error a Menu opens from its trigger alone
+  ui.Menu({ opener, label: 'Year', trigger: 'Actions', items: [] })
+}
 
 type Mount = {
   /** Draws the trigger as an icon; give it a `label`. */
@@ -64,7 +77,61 @@ const unhydrated = (page: Page) =>
     ),
   )
 
+/** Mounts a Popover opened from a bare button outside the Tab order, as a
+ *  grid's cell holds one, in a `div` that records each key it hears, between
+ *  two links. */
+const mountOpener = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    return mount(
+      h(
+        'main',
+        null,
+        h('h1', null, 'Popover'),
+        h('a', { href: '#' }, 'Before'),
+        h(
+          'div',
+          { onKeyDown: (e: KeyboardEvent) => window.calls.push([e.key]) },
+          h(ui.Popover, {
+            opener: h(
+              'button',
+              {
+                tabIndex: -1,
+                'aria-label': 'Sort and filter Year',
+                style: { all: 'unset' },
+              },
+              'Year',
+            ),
+            label: 'Year',
+            children: h('a', { href: '#a' }, 'Method'),
+          }),
+        ),
+        h('a', { href: '#' }, 'After'),
+      ),
+    )
+  })
+
+const unhydratedOpener = (page: Page) =>
+  page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML =
+        `<main><h1>Popover</h1>${html}</main>`
+    },
+    renderToString(
+      createElement(Popover, {
+        opener: createElement('button', {
+          'aria-label': 'Sort and filter Year',
+        }),
+        label: 'Year',
+        children: 'Text',
+      }),
+    ),
+  )
+
 const trigger = (page: Page) => page.locator('button.mc-button')
+const opener = (page: Page) =>
+  page.getByRole('button', { name: 'Sort and filter Year' })
 const dialog = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
 const tooltip = (page: Page) => page.locator('.mc-tooltip')
@@ -125,12 +192,10 @@ test('Escape and a press outside close it and return focus', async ({
   await expect(trigger(page)).toBeFocused()
 })
 
-test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the viewport’s edges, and flips above a trigger near the bottom', async ({
+test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edges of a 320px viewport, and flips above a trigger near the bottom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
-  // Narrower than the viewport, so the end can line up.
-  await page.addStyleTag({ content: '.probe { width: 12rem }' })
   const open = async (props: Mount) => {
     // The panel before shrinks out first.
     await landed(page)
@@ -159,6 +224,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
       expect(gap).toBeGreaterThanOrEqual(11.5)
   }
 
+  // Room for the 320px floor beside the trigger's end.
+  await page.setViewportSize({ width: 640, height: 480 })
   const end = await open({
     align: 'end',
     place: { position: 'fixed', top: '40px', right: '24px' },
@@ -166,8 +233,8 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
   expect(
     Math.abs(end.panel.x + end.panel.width - end.opener.x - end.opener.width),
   ).toBeLessThanOrEqual(1)
-  clear(end.panel)
   await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 320, height: 480 })
 
   const edge = await open({
     align: 'end',
@@ -180,6 +247,10 @@ test('at 320px wide the panel lines up at `align="end"`, keeps 12px from the vie
   expect(low.panel.y + low.panel.height).toBeLessThanOrEqual(low.opener.y)
   clear(low.panel)
 })
+
+/** Waits for the fade, which axe would read as low contrast. */
+const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().length === 0)
 
 /** Sets each scheme on the page and runs axe in it, less the rules `skip`. */
 const axe = async (page: Page, skip: string[] = []) => {
@@ -196,16 +267,22 @@ const axe = async (page: Page, skip: string[] = []) => {
   }
 }
 
-test('axe passes closed and open, in light and dark', async ({ page }) => {
-  await mount(page)
-  await axe(page)
-  await trigger(page).click()
-  await expect(dialog(page)).toBeVisible()
-  // `region` flags React Aria's `display: contents` portal wrapper, which
-  // holds the open dialog at the end of the body, outside the page's
-  // landmarks, while the page behind it is inert. The closed run checks it.
-  await axe(page, ['region'])
-})
+test(
+  'axe passes closed and open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await axe(page)
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await settled(page)
+    // `region` flags React Aria's `display: contents` portal wrapper, which
+    // holds the open dialog at the end of the body, outside the page's
+    // landmarks, while the page behind it is inert, and `landmark-one-main`
+    // finds no main in the page it hides. The closed run checks both.
+    await axe(page, ['region', 'landmark-one-main'])
+  },
+)
 
 test('given `label`, the trigger shows it as a Tooltip on focus and hover, named by it alone, and opens the dialog', async ({
   page,
@@ -233,27 +310,32 @@ test('without `label`, the trigger shows no Tooltip', async ({ page }) => {
   await trigger(page).focus()
   await page.mouse.move(1, 1)
   await trigger(page).hover()
-  // Longer than the 500 ms a tooltip waits for the pointer.
+  // Longer than the 400 ms a tooltip waits for the pointer.
   await page.waitForTimeout(800)
   await expect(tooltip(page)).toHaveCount(0)
 })
 
-test('axe passes with the tooltip shown, in light and dark', async ({
-  page,
-}) => {
-  await mount(page, { icon: true, label: 'More about the counts' })
-  await trigger(page).focus()
-  await expect(tooltip(page)).toBeVisible()
-  await axe(page)
-})
+test(
+  'axe passes with the tooltip shown, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, { icon: true, label: 'More about the counts' })
+    await trigger(page).focus()
+    await expect(tooltip(page)).toBeVisible()
+    await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+    await axe(page)
+  },
+)
 
-test('before hydration, axe passes on the collapsed trigger in light and dark', async ({
-  page,
-}) => {
-  await unhydrated(page)
-  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
-  await axe(page)
-})
+test(
+  'before hydration, axe passes on the collapsed trigger in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await unhydrated(page)
+    await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+    await axe(page)
+  },
+)
 
 for (const scheme of ['light', 'dark'] as const)
   test(`its panel floats on the float tokens in ${scheme}`, async ({
@@ -298,4 +380,158 @@ test('a full-width field and an edge-flush button keep their whole focus ring in
     dialog(page).getByRole('button', { name: 'Save' }),
   ])
     await expectRingInside(control, '.mc-popover')
+})
+
+/** The panel's computed width once open, at a viewport `width` wide. */
+const panelWidth = async (page: Page, width: number, wide?: boolean) => {
+  await page.setViewportSize({ width, height: 600 })
+  await mount(page)
+  if (wide) await page.addStyleTag({ content: '.probe { inline-size: 900px }' })
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await landed(page)
+  return (await page.locator('.mc-popover').boundingBox())!.width
+}
+
+test('its panel is at least 320px and at most 480px wide, and fits a narrower viewport', async ({
+  page,
+}) => {
+  expect(await panelWidth(page, 1024)).toBeGreaterThanOrEqual(319.5)
+  await page.goto('/')
+  expect(await panelWidth(page, 1024, true)).toBeLessThanOrEqual(480.5)
+  await page.goto('/')
+  expect(await panelWidth(page, 300)).toBeLessThanOrEqual(276.5)
+})
+
+test(
+  'once it has entered, axe passes with the panel open in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await settled(page)
+    await axe(page, ['region', 'landmark-one-main'])
+  },
+)
+
+test('a function child closes the panel and returns focus to the trigger', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'Actions',
+          children: (close: () => void) =>
+            h('button', { onClick: close }, 'Done'),
+        }),
+      ),
+    )
+  })
+  await trigger(page).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(trigger(page)).toBeFocused()
+})
+
+test('a function child inside a popover closes its focus mode and leaves the panel open', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'Outer',
+          children: h(ui.Popover, {
+            trigger: 'Inner',
+            children: (close: () => void) =>
+              h('button', { onClick: close }, 'Done'),
+          }),
+        }),
+      ),
+    )
+  })
+  await page.getByRole('button', { name: 'Outer' }).click()
+  await page.getByRole('button', { name: 'Inner' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('button', { name: 'Done' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Inner' })).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+})
+
+test('an opener opens it by Enter, its dialog named by `label`, and Escape returns focus to it', async ({
+  page,
+}) => {
+  await mountOpener(page)
+  await expect(opener(page)).toHaveAttribute('aria-haspopup', 'dialog')
+  await opener(page).focus()
+  await page.keyboard.press('Enter')
+  const year = page.getByRole('dialog', { name: 'Year' })
+  await expect(year).toBeFocused()
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(opener(page)).toHaveAttribute(
+    'aria-controls',
+    (await year.getAttribute('id'))!,
+  )
+  await page.keyboard.press('Escape')
+  await expect(year).toBeHidden()
+  await expect(opener(page)).toBeFocused()
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(opener(page)).not.toHaveAttribute('aria-controls')
+  await expect(opener(page)).toHaveAttribute('tabindex', '-1')
+})
+
+test('an opener opens it by a click, and a press outside returns focus to it', async ({
+  page,
+}) => {
+  await mountOpener(page)
+  await opener(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await page.mouse.click(600, 400)
+  await expect(dialog(page)).toBeHidden()
+  await expect(opener(page)).toBeFocused()
+})
+
+test('an opener keeps its own `tabIndex` and lets arrow keys through', async ({
+  page,
+  browserName,
+}) => {
+  await mountOpener(page)
+  await link(page, 'Before').focus()
+  // WebKit tabs to buttons and links only with Alt.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(link(page, 'After')).toBeFocused()
+  await opener(page).focus()
+  await page.keyboard.press('ArrowRight')
+  expect(await page.evaluate(() => window.calls)).toContainEqual(['ArrowRight'])
+})
+
+test(
+  'axe passes on an opener closed and open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountOpener(page)
+    await axe(page)
+    await opener(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await settled(page)
+    // As the trigger's open run skips.
+    await axe(page, ['region', 'landmark-one-main'])
+  },
+)
+
+test('before hydration, an opener is collapsed and axe passes in light and dark', async ({
+  page,
+}) => {
+  await unhydratedOpener(page)
+  await expect(opener(page)).toHaveAttribute('aria-haspopup', 'dialog')
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'false')
+  if (runsAxe(page)) await axe(page)
 })

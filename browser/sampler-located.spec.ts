@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { sampler } from './origins'
 
 test.use({
-  baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 2}`,
+  baseURL: sampler,
 })
 
 test('/pdf-reader lists what Node located, the words OCR read, and both misses', async ({
@@ -12,9 +13,11 @@ test('/pdf-reader lists what Node located, the words OCR read, and both misses',
   const rows = located.locator('table.provenance tbody tr')
   const mark = (id: string) =>
     located.locator(`[data-mark="located:${id}"] .mc-pdf-shape`).first()
-  // The reader draws its pages once it is in view.
+  // The reader opens its document once it is in view.
+  const opened = located.locator('.mc-pdf-reader[aria-busy="false"]')
   await located.scrollIntoViewIfNeeded()
 
+  await opened.waitFor()
   await expect(mark('quote')).toBeVisible()
   await expect(rows).toHaveCount(2)
   await expect(rows.first().locator('td').nth(2)).toHaveText('locate')
@@ -22,6 +25,7 @@ test('/pdf-reader lists what Node located, the words OCR read, and both misses',
   await expect(located.locator('[data-mark="located:number"]')).toHaveCount(1)
 
   await located.getByRole('radio', { name: /A scan with no text/ }).check()
+  await opened.waitFor()
   await expect(mark('ocr')).toBeVisible()
   await expect(rows).toHaveCount(1)
   const cells = rows.first().locator('td')

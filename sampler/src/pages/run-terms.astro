@@ -1,0 +1,100 @@
+---
+import { RUN_WORDS, runFieldName, runTerms } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['runTerms', 'runFieldName', 'RUN_WORDS']
+export const rule =
+  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix."
+
+const vocabularies = [
+  {
+    name: 'colour',
+    entries: [
+      { id: 'red', label: 'Red' },
+      { id: 'crimson', label: 'Crimson' },
+    ],
+    retired: [{ oldId: 'scarlet', reason: 'duplicate', replacedBy: 'crimson' }],
+  },
+]
+const terms = runTerms({ vocabularies, report: () => {} })
+const blank = {
+  kind: 'Unspecified' as const,
+  text: '',
+  number: '',
+  flag: false,
+  missing: '',
+}
+const values = [
+  { name: 'Text', value: { ...blank, kind: 'Text' as const, text: 'Plain words' } },
+  { name: 'Number', value: { ...blank, kind: 'Number' as const, number: '12.5' } },
+  { name: 'Flag', value: { ...blank, kind: 'Flag' as const, flag: true } },
+  {
+    name: 'Term',
+    value: {
+      ...blank,
+      kind: 'Term' as const,
+      term: { vocabulary: 'colour', id: 'red', printed: 'rojo' },
+    },
+  },
+  {
+    name: 'Quantity, both bounds',
+    value: {
+      ...blank,
+      kind: 'Quantity' as const,
+      quantity: {
+        asPrinted: '',
+        scale: '',
+        value: '',
+        lower: { asPrinted: '1.2', value: '1.2' },
+        upper: { asPrinted: '3.4', value: '3.4' },
+      },
+    },
+  },
+  {
+    name: 'Missing',
+    value: { ...blank, kind: 'Missing' as const, missing: 'not_reported' },
+  },
+]
+const families = Object.entries(RUN_WORDS)
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason); runFieldName(entityName, fieldName); RUN_WORDS"
+>
+  <Fragment slot="variants">
+    <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
+      <p>
+        {terms.entry('colour', 'red').text}, {terms.entry('colour', 'scarlet').text},
+        {' '}{terms.entry('colour', 'violet').text}, {terms.entry('colour', '').text}.
+      </p>
+    </Example>
+    <Example id="values" title="A Value of each kind">
+      <ul>
+        {values.map((v) => <li>{v.name}: {terms.value(v.value)}</li>)}
+      </ul>
+    </Example>
+    <Example id="fields" title="A field's name, with and without its entity's prefix">
+      <p>
+        {runFieldName('colour', 'colour.shade_name')}, {runFieldName('colour', 'shade_name')}, {runFieldName('colour', 'other.shade')}.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="words" title="The fixed words of every family, with the engine source each was written for">
+      {
+        families.map(([family, { writtenFor, words }]) => (
+          <section>
+            <h3>{family}, written for {writtenFor}</h3>
+            <ul>
+              {Object.entries(words).map(([word, text]) => <li>{word}: {text}</li>)}
+              {Object.keys(words).length === 0 && <li>No words yet; each reads as unknown.</li>}
+            </ul>
+          </section>
+        ))
+      }
+    </Example>
+  </Fragment>
+</CataloguePage>

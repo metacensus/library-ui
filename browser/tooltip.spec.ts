@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('the pointer shows it 500 ms after entering, keeps it while on it, and hides it on leaving', async ({
+test('the pointer shows it 400 ms after entering, keeps it while on it, and hides it on leaving', async ({
   page,
 }) => {
   await mount(page)
@@ -63,7 +63,7 @@ test('the pointer shows it 500 ms after entering, keeps it while on it, and hide
   await trigger(page).hover()
   // React Aria's own delay is 1500 ms.
   const ms = await shownAfter
-  expect(ms).toBeGreaterThanOrEqual(490)
+  expect(ms).toBeGreaterThanOrEqual(390)
   expect(ms).toBeLessThan(1500)
   await expect(tooltip(page)).toHaveText(label)
   await tooltip(page).hover()
@@ -84,7 +84,7 @@ test('keyboard focus shows it at once, Escape hides it keeping focus, and blur h
   await page.getByRole('link', { name: 'Before' }).focus()
   await page.keyboard.press(tab)
   await expect(trigger(page)).toBeFocused()
-  // Sooner than the pointer's 500 ms.
+  // Sooner than the pointer's 400 ms.
   await expect(tooltip(page)).toHaveText(label, { timeout: 400 })
   await page.keyboard.press('Escape')
   await expect(tooltip(page)).toBeHidden()
@@ -153,4 +153,10 @@ test('it sits inside the viewport with its trigger at each edge, portalled to th
       (el) => el.parentElement?.parentElement === document.body,
     ),
   ).toBe(true)
+})
+
+test('it is at most 240px wide', async ({ page }) => {
+  await mount(page)
+  await trigger(page).focus()
+  await expect(tooltip(page)).toHaveCSS('max-width', '240px')
 })

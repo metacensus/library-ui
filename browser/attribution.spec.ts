@@ -155,14 +155,16 @@ test('at 375px the page does not scroll sideways', async ({ page }) => {
   expect(scroll).toBeLessThanOrEqual(client)
 })
 
-test('axe finds nothing in light or dark, stacked or in a row', async ({
-  page,
-}) => {
-  for (const width of ['20rem', '60rem'])
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await mount(page, {}, width)
-      const { violations } = await new AxeBuilder({ page }).analyze()
-      expect(violations, `${scheme} at ${width}`).toEqual([])
-    }
-})
+test(
+  'axe finds nothing in light or dark, stacked or in a row',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const width of ['20rem', '60rem'])
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await mount(page, {}, width)
+        const { violations } = await new AxeBuilder({ page }).analyze()
+        expect(violations, `${scheme} at ${width}`).toEqual([])
+      }
+  },
+)

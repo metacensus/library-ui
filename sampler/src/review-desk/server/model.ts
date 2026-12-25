@@ -43,7 +43,7 @@ export type Paper = {
   id: string
   topic: Topic['id']
   title: string
-  /** The short in-text form: 'Example et al. 2026'. */
+  /** As `Source.cite`. */
   cite: string
   year: number
   /** Its PDF under the sampler's /papers/ or /evidence/; absent, it has none. */
@@ -91,7 +91,7 @@ export type Choice = 'for' | 'against' | 'abstain'
 export type Vote = Stamp & { topic: Topic['id']; choice: Choice }
 
 /** What a thread is about, when it is about one record. */
-export type Subject =
+type Subject =
   | { kind: 'paper'; id: Paper['id'] }
   | { kind: 'extraction'; id: Extraction['id'] }
   | { kind: 'protocol'; id: ProtocolVersion['id'] }

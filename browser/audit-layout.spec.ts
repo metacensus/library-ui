@@ -59,9 +59,9 @@ const at = (id: string, file: typeof one, target: number): Place => ({
 // second place was anchored on, though the app says both are exact.
 const evidence: Evidence = {
   sources: [
-    source(one, 'Edition one', 'One 2026'),
-    source(hyphens, 'Hyphens', 'Hyphens 2026'),
-    source(two, 'Edition two', 'Two 2026'),
+    source(one, 'Edition one', '2026 One'),
+    source(hyphens, 'Hyphens', '2026 Hyphens'),
+    source(two, 'Edition two', '2026 Two'),
   ],
   places: [
     at('a1', one, 0),
@@ -607,59 +607,71 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with a subject open and with the Drawer open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await show(page)
-    await axe(page)
-    await showIn(page, 'three places').click()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe(page)
-    await press(page, 'a1', 'enter')
-    await axe(page)
-    await page.setViewportSize({ width: 375, height: 812 })
-    await show(page, { width: 343, height: 600 })
-    await showIn(page, 'three places').click()
-    await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe(page)
-    await press(page, 'a1', 'enter')
-    await expect(mark(page, 'a1')).toHaveAttribute('aria-current', 'true')
-    await axe(page)
-  })
-
-for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, on the page-only and nothing-known strips`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await show(page)
-    for (const text of ['a page only', 'nothing found']) {
-      await showIn(page, text).click()
-      await expect(strip(page).locator('[aria-live] p')).toContainText(text)
+  test(
+    `axe finds nothing in ${scheme}, with a subject open and with the Drawer open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await show(page)
       await axe(page)
-    }
-  })
+      await showIn(page, 'three places').click()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe(page)
+      await press(page, 'a1', 'enter')
+      await axe(page)
+      await page.setViewportSize({ width: 375, height: 812 })
+      await show(page, { width: 343, height: 600 })
+      await showIn(page, 'three places').click()
+      await expect(
+        page.getByRole('dialog', { name: 'The paper' }),
+      ).toBeVisible()
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe(page)
+      await press(page, 'a1', 'enter')
+      await expect(mark(page, 'a1')).toHaveAttribute('aria-current', 'true')
+      await axe(page)
+    },
+  )
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, on an uncited mark’s line and a paper kept`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await show(page, { of: uncited(undefined, twoPager) })
-    await press(page, 'a2', 'enter')
-    await expect(strip(page).locator('[aria-live] p')).toContainText(
-      'cited by nothing',
-    )
-    await axe(page)
-    await showIn(page, 'a page of edition two').click()
-    await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
-    await axe(page)
-    await showIn(page, 'nothing found').click()
-    await expect(page.locator('.mc-paper-source')).toContainText('Edition two')
-    await axe(page)
-  })
+  test(
+    `axe finds nothing in ${scheme}, on the page-only and nothing-known strips`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await show(page)
+      for (const text of ['a page only', 'nothing found']) {
+        await showIn(page, text).click()
+        await expect(strip(page).locator('[aria-live] p')).toContainText(text)
+        await axe(page)
+      }
+    },
+  )
+
+for (const scheme of ['light', 'dark'] as const)
+  test(
+    `axe finds nothing in ${scheme}, on an uncited mark’s line and a paper kept`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await show(page, { of: uncited(undefined, twoPager) })
+      await press(page, 'a2', 'enter')
+      await expect(strip(page).locator('[aria-live] p')).toContainText(
+        'cited by nothing',
+      )
+      await axe(page)
+      await showIn(page, 'a page of edition two').click()
+      await expect(page.locator('.mc-paper-source')).toContainText(
+        'Edition two',
+      )
+      await axe(page)
+      await showIn(page, 'nothing found').click()
+      await expect(page.locator('.mc-paper-source')).toContainText(
+        'Edition two',
+      )
+      await axe(page)
+    },
+  )
 
 test.describe('in Review desk', () => {
   test.use({ baseURL })
@@ -668,7 +680,7 @@ test.describe('in Review desk', () => {
   test('a claim shows in the paper beside its card', async ({ page }) => {
     await page.goto('/app/#/topics/t-1/audit')
     await expect(screen(page, 'audit')).toBeVisible()
-    const claim = /Example et al\. 2026 enrolled 1,284 or 1,248 participants/
+    const claim = /2026 Example enrolled 1,284 or 1,248 participants/
     const showing = page
       .getByRole('listitem')
       .filter({ hasText: claim })

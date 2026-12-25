@@ -301,6 +301,12 @@ const files = {
       word(blackPage(doc, [width, height]), 'sized', 30, height - 70, font),
     )
   },
+  // Pages that grow from their placeholders as a reader passes them.
+  'mixed-long.pdf': async (doc) => {
+    const font = await doc.embedFont(StandardFonts.Helvetica)
+    for (let n = 1; n < 30; n++) blackPage(doc, n % 2 ? [300, 200] : [200, 400])
+    return [word(blackPage(doc, [300, 200]), 'far', 30, 130, font)]
+  },
   'truetype.pdf': async (doc) => {
     const font = await doc.embedFont(trueType, { subset: true })
     return [word(blackPage(doc, [300, 200]), 'embedded', 30, 130, font)]
