@@ -2931,7 +2931,10 @@ test('a SplitView renders two named regions at its default share, the divider be
     'tabindex="0"',
   ])
     assert.ok(separator.includes(attribute), attribute)
-  assert.match(html, /<section aria-label="The paper"[^>]*>Paper<\/section>/)
+  assert.match(
+    html,
+    /<section [^>]*aria-label="The paper"[^>]*>Paper<\/section>/,
+  )
   assert.doesNotMatch(html, /<script/)
 })
 

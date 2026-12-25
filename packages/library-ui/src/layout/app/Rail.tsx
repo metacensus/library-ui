@@ -2,6 +2,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { cn } from '../../ground/cn.js'
 import { RAIL_KEY } from '../../ground/app/display.js'
 import { SteadyText } from '../../ground/SteadyText.js'
+import { store } from '../../ground/still.js'
 import { icon } from '../../glyphs/icons/icon.js'
 import { IconButton } from '../../input/app/IconButton.js'
 import { useHydrated } from '../../input/form.js'
@@ -41,12 +42,7 @@ const readCollapsed = () =>
   document.documentElement.classList.contains(COLLAPSED)
 function writeCollapsed(collapsed: boolean) {
   document.documentElement.classList.toggle(COLLAPSED, collapsed)
-  try {
-    if (collapsed) localStorage.setItem(RAIL_KEY, 'collapsed')
-    else localStorage.removeItem(RAIL_KEY)
-  } catch {
-    // Blocked storage: the choice lasts the page.
-  }
+  store(RAIL_KEY, collapsed ? 'collapsed' : null)
   listeners.forEach((listener) => listener())
 }
 

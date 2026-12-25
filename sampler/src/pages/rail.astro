@@ -9,9 +9,8 @@ import {
   ResearchGlyph,
 } from '@metacensus/library-ui'
 import { createElement as h } from 'react'
-import SectionShell from '@metacensus/library-ui-astro/SectionShell.astro'
 import Example from '../components/Example.astro'
-import { CollapsibleRail, RoutedRail } from '../controls/Routed.tsx'
+import { RoutedRail } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Rail']
@@ -66,12 +65,7 @@ const many = Array.from({ length: 12 }, (_, i) => ({
       <div class="frame tall"><Rail sections={counted} footerSections={settings} /></div>
     </Example>
     <Example id="collapsible" title="Collapsible, in a SectionShell: narrowed to its icons, each label a Tooltip">
-      <div class="frame shell">
-        <SectionShell>
-          <CollapsibleRail slot="rail" client:load />
-          <p>The section's content takes the room the rail gives up.</p>
-        </SectionShell>
-      </div>
+      <iframe class="frame shell" src="/frames/rail-collapsible" title="A collapsible Rail in a SectionShell"></iframe>
     </Example>
   </Fragment>
   <Fragment slot="states">
@@ -83,7 +77,10 @@ const many = Array.from({ length: 12 }, (_, i) => ({
 
 <style>
   .frame.shell {
+    display: block;
     max-width: none;
+    inline-size: 100%;
+    block-size: 24rem;
   }
   .tall {
     display: grid;
