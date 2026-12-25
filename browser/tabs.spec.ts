@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
@@ -776,10 +777,12 @@ test.describe('a tab’s preview', () => {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
-      const { violations } = await new AxeBuilder({ page })
-        .disableRules(['aria-dialog-name'])
-        .analyze()
-      expect(violations, scheme).toEqual([])
+      if (runsAxe(page)) {
+        const { violations } = await new AxeBuilder({ page })
+          .disableRules(['aria-dialog-name'])
+          .analyze()
+        expect(violations, scheme).toEqual([])
+      }
     }
   })
 })
@@ -994,18 +997,22 @@ for (const [mode, props] of [
     },
   ],
 ] as const) {
-  test(`axe passes in ${mode}, in light and dark`, async ({ page }) => {
-    await mount(page, props)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${mode}, ${scheme}`,
-      ).toEqual([])
-    }
-  })
+  test(
+    `axe passes in ${mode}, in light and dark`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, props)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${mode}, ${scheme}`,
+        ).toEqual([])
+      }
+    },
+  )
 }

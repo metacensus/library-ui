@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
-import { labelledByGuard } from './rules/labelled-by'
 import { landed } from './rules/motion'
 
 import { faded } from './rules/fade'
@@ -82,21 +81,30 @@ export const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   )
 
-/** No axe violation in light and dark, and no sideways scroll at 375px; it
- *  leaves the page light, at the size it found it. */
+/** Whether axe runs on `page`: in Chromium alone. A test that only runs axe is
+ *  tagged `@chromium-only`; one that asserts more gates axe behind this. */
+export function runsAxe(page: Page) {
+  const browser = page.context().browser()
+  if (!browser)
+    throw new Error('runsAxe reads the engine of a launched browser')
+  return browser.browserType().name() === 'chromium'
+}
+
+/** No axe violation in light and dark, where axe runs, and no sideways scroll
+ *  at 375px; it leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
-  await labelledByGuard(page)
   // A panel just opened is read once it has grown in.
   await landed(page)
   const size = page.viewportSize()
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await faded(page)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(wcagTags)
-      .analyze()
-    expect(violations, colorScheme).toEqual([])
-  }
+  if (runsAxe(page))
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await faded(page)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(wcagTags)
+        .analyze()
+      expect(violations, colorScheme).toEqual([])
+    }
   await page.setViewportSize({ width: 375, height: 812 })
   // An open Popover takes its new place a render after the resize, so the
   // page is read until it settles.

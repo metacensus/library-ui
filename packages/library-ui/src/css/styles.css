@@ -5580,6 +5580,12 @@
     flex-direction: column;
     min-block-size: 0;
   }
+  .mc-chat-scroller {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-block-size: 0;
+  }
   .mc-chat-thread {
     flex: 1;
     min-block-size: 0;
@@ -5608,6 +5614,14 @@
   .mc-chat-block-code {
     border-inline-start-color: var(--mc-code);
   }
+  .mc-chat-block-confirmed {
+    border-inline-start-color: var(--mc-confirmed);
+  }
+  .mc-chat-block:focus-visible,
+  .mc-chat-block:focus {
+    outline: 2px solid var(--mc-agent);
+    outline-offset: 2px;
+  }
   .mc-chat-block-title {
     margin: 0 0 0.25rem;
     font-weight: 600;
@@ -5618,6 +5632,71 @@
     gap: 0.5rem;
     padding: 0.75rem 1rem 1rem;
     border-block-start: 1px solid var(--mc-hairline);
+  }
+  .mc-chat-compose {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+  .mc-chat-compose .mc-control {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  /* The New message pill: 12px above the foot of the thread, centred. */
+  .mc-chat-pill {
+    position: absolute;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    inset-block-end: 12px;
+    border: 1px solid var(--mc-float-line);
+    border-radius: 999px;
+    background: var(--mc-float-fill);
+    box-shadow: var(--mc-float-shadow);
+    z-index: 1;
+  }
+  .mc-chat-working {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .mc-chat-dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .mc-chat-dots span {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--mc-agent);
+    animation: mc-chat-rise 1.2s ease-in-out infinite;
+  }
+  .mc-chat-dots span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .mc-chat-dots span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes mc-chat-rise {
+    0%,
+    60%,
+    100% {
+      translate: 0 0;
+    }
+    30% {
+      translate: 0 -4px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-chat-dots span {
+      animation: none;
+    }
+  }
+  :root.still .mc-chat-dots span {
+    animation: none;
   }
   .mc-chat-suggestions {
     display: flex;

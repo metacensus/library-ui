@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test'
  *  page and Playwright read the `aria-*` attributes instead: Firefox 159
  *  (Playwright 1.65) crashes the tab when both read an element's
  *  ariaLabelledByElements (Mozilla bug 2090055), as a locator named through
- *  `aria-labelledby` followed by `getAnimations` or `getComputedStyle`, or
- *  axe, does. It holds for the document loaded, so call it after `goto`.
+ *  `aria-labelledby` followed by `getAnimations` or `getComputedStyle` does.
+ *  It holds for the document loaded, so call it after `goto`.
  *  Remove when Playwright ships Firefox r1575 or later (1.66). */
 export async function labelledByGuard(page: Page) {
   if (page.context().browser()?.browserType().name() !== 'firefox') return

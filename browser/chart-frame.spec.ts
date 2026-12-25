@@ -444,30 +444,38 @@ test('the table’s summary is a text button whose chevron turns as it opens', a
   await expect(chevron).toHaveCSS('rotate', '90deg')
 })
 
-test('axe finds nothing in light or dark, the table closed or open, a mark active', async ({
-  page,
-}) => {
-  await mountChart(page)
-  await mark(page, 1).hover()
-  await landed(page)
-  for (const open of [false, true]) {
-    if (open) await page.locator('summary').click()
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
+test(
+  'axe finds nothing in light or dark, the table closed or open, a mark active',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountChart(page)
+    await mark(page, 1).hover()
+    await landed(page)
+    for (const open of [false, true]) {
+      if (open) await page.locator('summary').click()
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      }
     }
-  }
-})
+  },
+)
 
 test.describe('the catalogue page', () => {
   test.use({

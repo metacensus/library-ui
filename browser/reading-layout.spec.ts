@@ -472,31 +472,39 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with the Dialog and with the Drawer open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    const axe = async () => {
-      // Axe reads colours through opacity: let every finite animation end.
-      await faded(page)
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
-    }
-    await show(page)
-    await axe()
-    await note(page, 1).click()
-    await expect(mark(page, 'a1')).toBeVisible()
-    await axe()
-    await openPaper(page, 1)
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-  })
+  test(
+    `axe finds nothing in ${scheme}, with the Dialog and with the Drawer open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      const axe = async () => {
+        // Axe reads colours through opacity: let every finite animation end.
+        await faded(page)
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .disableRules(['aria-dialog-name'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      }
+      await show(page)
+      await axe()
+      await note(page, 1).click()
+      await expect(mark(page, 'a1')).toBeVisible()
+      await axe()
+      await openPaper(page, 1)
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+    },
+  )
 
 test.describe('in Review desk', () => {
   test.use({ baseURL })

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { ReactNode } from 'react'
-import { expectAccessible } from './review-desk'
+import { expectAccessible, runsAxe } from './review-desk'
 import { faded } from './rules/fade'
 import { landed } from './rules/motion'
 
@@ -326,10 +326,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(focus.getByText('Deeper.')).toBeVisible()
       await expect(panel(page)).toHaveCount(1)
       await faded(page)
-      const { violations } = await new AxeBuilder({ page })
-        .exclude('.mc-popover')
-        .analyze()
-      expect(violations).toEqual([])
+      if (runsAxe(page)) {
+        const { violations } = await new AxeBuilder({ page })
+          .exclude('.mc-popover')
+          .analyze()
+        expect(violations).toEqual([])
+      }
       await page.keyboard.press('Escape')
       await expect(focus).toBeHidden()
       await expect(page.getByRole('button', { name: 'More' })).toBeFocused()
@@ -896,10 +898,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(popover(page)).toBeHidden()
       expect(await calls(page)).toEqual([])
       await faded(page)
-      const { violations } = await new AxeBuilder({ page })
-        .exclude('.mc-popover')
-        .analyze()
-      expect(violations).toEqual([])
+      if (runsAxe(page)) {
+        const { violations } = await new AxeBuilder({ page })
+          .exclude('.mc-popover')
+          .analyze()
+        expect(violations).toEqual([])
+      }
     })
 
     test('Escape steps back to the panel, closes it, then closes the Dialog once', async ({

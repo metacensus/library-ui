@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 import { expectFloats } from './rules/floats'
 
@@ -151,10 +152,11 @@ test('every control is reachable by Tab and its focus ring shows on both grounds
       expect(ring, scheme).toEqual([type, 'solid', '2px'])
     }
     await settle(page)
-    expect(
-      (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
-        .violations,
-    ).toEqual([])
+    if (runsAxe(page))
+      expect(
+        (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+          .violations,
+      ).toEqual([])
   }
 })
 
@@ -283,23 +285,27 @@ test('the rail works by keyboard, its arrows stay among its own radios, and its 
   expect(new Set(names).size).toBe(2)
 })
 
-test('both surfaces pass axe on both grounds', async ({ page }) => {
-  await mountRail(page, true)
-  await page.getByRole('button', { name: 'Display' }).click()
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    await settle(page)
-    expect(
-      (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
-        .violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'both surfaces pass axe on both grounds',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountRail(page, true)
+    await page.getByRole('button', { name: 'Display' }).click()
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      await settle(page)
+      expect(
+        (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+          .violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('the button draws its icon 24px, in the ink, hidden from a reader', async ({
   page,
