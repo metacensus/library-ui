@@ -26,7 +26,6 @@
         "src/site/organization/index.ts",
         "src/evidence/pdf/ocr.ts",
         "src/review/diff.ts",
-        "src/glyphs/marks/geometry.ts",
         "src/glyphs/evidenceConsensusSteps.ts",
         "src/evidence/pdf/layer.ts",
         "src/records/SignedRecordMark.tsx"
