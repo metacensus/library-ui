@@ -96,3 +96,27 @@ test('the counts name the fields read', () => {
   })
   assert.deepEqual(t.exposed, { rowId: 'a1', events: '40', total: '3' })
 })
+
+test('whitespace text and a cell of several values read as missing', () => {
+  const text = (t) => ({ ...number(''), kind: 'Text', text: t })
+  const odd = new Map([
+    [
+      'w',
+      {
+        id: 'w',
+        cells: [
+          { field: 'up', values: [text('  ')] },
+          { field: 'all', values: [number('1'), number('2')] },
+        ],
+      },
+    ],
+  ])
+  const [t] = modelTable({
+    studies: [study('p', 'w', 'w')],
+    rows: odd,
+    counts,
+    terms,
+  })
+  assert.equal(t.exposed.events, undefined)
+  assert.equal(t.exposed.total, undefined)
+})

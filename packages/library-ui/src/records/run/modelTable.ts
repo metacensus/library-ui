@@ -47,11 +47,12 @@ export function modelTable(input: {
     row: ModelTableRow | undefined,
     field: string,
   ): string | undefined => {
-    const printed = (row?.cells.find((c) => c.field === field)?.values ?? [])
-      .filter((v) => v.kind !== 'Missing' && v.kind !== 'Unspecified')
-      .map((v) => terms.value(v))
-      .filter((text) => text !== '')
-      .join(', ')
+    const values = (
+      row?.cells.find((c) => c.field === field)?.values ?? []
+    ).filter((v) => v.kind !== 'Missing' && v.kind !== 'Unspecified')
+    const [only] = values
+    if (values.length !== 1 || !only) return undefined
+    const printed = terms.value(only).trim()
     return printed === '' ? undefined : printed
   }
   const arm = (rowId: string): ModelTableArm => {
