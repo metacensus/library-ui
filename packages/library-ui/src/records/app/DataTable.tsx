@@ -83,7 +83,8 @@ export type DataTableColumn<R> = {
   key: string
   /** Its header, and its item in the column menu. */
   header: string
-  /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
+  /** What it filters and shows by default, and sorts by unless `sortValue` is
+   *  set; `row[key]` unless set. */
   value?: (row: R) => Value
   /** What it sorts by, where that differs from `value`; `value` still filters and shows. */
   sortValue?: (row: R) => Value

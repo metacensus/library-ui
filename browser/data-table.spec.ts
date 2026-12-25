@@ -1987,6 +1987,19 @@ test('actions gets every row the filter, a text filter, a facet, a sort and a pa
   await expect(actionsButton(page, 'Shown: 6, first Wave 26')).toBeVisible()
 })
 
+test('actions sits after the filter and before the Columns trigger', async ({
+  page,
+}) => {
+  await mount(page, {}, ['actions'])
+  const lefts = await Promise.all(
+    [filter(page), actionsButton(page, /^Shown/), columnsTrigger(page)].map(
+      (l) => l.evaluate((el) => el.getBoundingClientRect().left),
+    ),
+  )
+  expect(lefts[0]).toBeLessThan(lefts[1]!)
+  expect(lefts[1]).toBeLessThan(lefts[2]!)
+})
+
 test('actions gets every row the text filter leaves', async ({ page }) => {
   await mount(page, { columns: panelColumns }, ['actions'])
   await columnButton(page, 'Name').click()
@@ -2049,6 +2062,7 @@ test('a compact table of three rows has no search, Columns or pager, and is one 
   await openCompact(page)
   const inner = sites(page, 'Wave 2')
   const band = page.locator('.mc-data-table[data-density="compact"]')
+  await expect(page.locator('.mc-data-table')).toHaveCount(2)
   await expect(band).toHaveCount(1)
   await expect(band.getByRole('searchbox')).toHaveCount(0)
   await expect(band.getByRole('button', { name: 'Columns' })).toHaveCount(0)
@@ -2059,12 +2073,15 @@ test('a compact table of three rows has no search, Columns or pager, and is one 
   await expect(inner.locator(':focus')).toHaveCount(1)
   await page.keyboard.press(tab)
   await expect(inner.locator(':focus')).toHaveCount(0)
+  // The next stop is the outer table's next row action.
+  await expect(page.getByRole('button', { name: 'Act Wave 3' })).toBeFocused()
 })
 
 test('a compact table over a page shows its search and pager, and one with a hidden column its Columns menu', async ({
   page,
 }) => {
   await mount(page, { density: 'compact', columns: facetColumns })
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
   const root = page.locator('.mc-data-table[data-density="compact"]')
   await expect(root.getByRole('searchbox')).toBeVisible()
   await expect(root.getByRole('button', { name: 'Columns' })).toBeVisible()
@@ -2074,9 +2091,33 @@ test('a compact table over a page shows its search and pager, and one with a hid
     rows: rows.slice(0, 3),
     columns: columns.map((c) => ({ ...c, hidden: false })),
   })
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
   await expect(root.getByRole('button', { name: 'Columns' })).toHaveCount(0)
   await expect(root.getByRole('searchbox')).toHaveCount(0)
   await expect(root.locator('.mc-pager')).toHaveCount(0)
+})
+
+test('a compact table keeps its toolbar for actions, and for a held filter chip', async ({
+  page,
+}) => {
+  await mount(page, { density: 'compact', rows: rows.slice(0, 3) }, ['actions'])
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
+  await expect(actionsButton(page, 'Shown: 3, first Wave 1')).toBeVisible()
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await mount(
+    page,
+    {
+      density: 'compact',
+      rows: rows.slice(0, 3),
+      facets: { country: ['Chile'] },
+    },
+    ['fitted'],
+  )
+  await expect(page.locator('.mc-data-table-toolbar')).toContainText(
+    'Country: Chile',
+  )
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
 test('a compact table shows its pager while a row is selected', async ({
