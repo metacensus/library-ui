@@ -202,6 +202,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   runTerms: 'records',
   runFieldName: 'records',
   RUN_WORDS: 'records',
+  runEntities: 'records',
+  resultFrame: 'records',
   DataTable: 'records',
   EntityRef: 'records',
   ContributorCard: 'records',

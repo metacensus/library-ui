@@ -45,6 +45,12 @@ export {
   type RunVocabulary,
   type RunWordFamily,
 } from './records/run/terms.js'
+export {
+  resultFrame,
+  runEntities,
+  type RunFrameEntity,
+  type RunFrameReading,
+} from './records/run/frames.js'
 export { RUN_WORDS } from './records/run/words.js'
 export { PersonMark } from './records/PersonMark.js'
 export { ProtectionMark, type Protection } from './records/ProtectionMark.js'

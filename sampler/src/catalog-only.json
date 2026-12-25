@@ -125,5 +125,7 @@
   "runTerms": "Not composed yet: the desk's pages read no run's terms.",
   "runFieldName": "Not composed yet: the desk's pages read no run's terms.",
   "RUN_WORDS": "Not composed yet: the desk's pages read no run's terms.",
+  "runEntities": "Not composed yet: the desk's pages read no run's frames.",
+  "resultFrame": "Not composed yet: the desk's pages read no run's frames.",
   "Preview": "Previews a trigger that is not a link; Review desk's previews are EntityRef's and SourceRef's."
 }
