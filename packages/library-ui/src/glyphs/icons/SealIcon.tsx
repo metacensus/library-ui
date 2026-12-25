@@ -14,6 +14,7 @@ const CHECK =
 export const SealIcon = icon('SealIcon', 'drawn here', [
   <path
     d={SEAL + CHECK}
+    className="mc-seal-glyph"
     fill="currentColor"
     fillRule="evenodd"
     stroke="none"
