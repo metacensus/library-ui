@@ -46,7 +46,9 @@ export type OpenerProps = {
   /** The panel's name, and its focus mode's title. */
   label: string
   /** The opener's accessible name and Tooltip, where it shows an icon alone;
-   *  without it, the opener keeps its own name. */
+   *  an opener given it carries no `aria-label` or `aria-labelledby` of its
+   *  own, which would name it apart from the words shown. Without it, the
+   *  opener keeps its own name. */
   openerLabel?: string
   align?: Align
   className?: string

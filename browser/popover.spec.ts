@@ -555,6 +555,7 @@ test('given `openerLabel`, an opener is named by it and shows it as a Tooltip on
   browserName,
 }) => {
   await mountOpener(page, 'Sort and filter Year')
+  await expect(opener(page)).toHaveAccessibleName('Sort and filter Year')
   await expect(opener(page)).toHaveAccessibleDescription('')
   await expect(opener(page)).toHaveAttribute('tabindex', '-1')
   await expect(opener(page)).toHaveAttribute('data-own', 'kept')
@@ -576,6 +577,52 @@ test('given `openerLabel`, an opener is named by it and shows it as a Tooltip on
   await expect(tooltip(page)).toHaveText('Sort and filter Year')
   await page.mouse.move(1, 1)
   await expect(tooltip(page)).toBeHidden()
+})
+
+test('given `openerLabel`, an opener inside a popover shows it on focus, on one Tab stop, and opens its focus mode over the panel', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'Outer',
+          children: [
+            h('a', { key: 'before', href: '#' }, 'Before'),
+            h(ui.Popover, {
+              key: 'inner',
+              opener: h('button', null, h(ui.SlidersIcon)),
+              label: 'Year',
+              openerLabel: 'Sort and filter Year',
+              children: h('a', { href: '#a' }, 'Method'),
+            }),
+            h('a', { key: 'after', href: '#' }, 'After'),
+          ],
+        }),
+      ),
+    )
+  })
+  // WebKit tabs to buttons and links only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await trigger(page).click()
+  await link(page, 'Before').focus()
+  await page.keyboard.press(tab)
+  await expect(opener(page)).toBeFocused()
+  await expect(tooltip(page)).toHaveText('Sort and filter Year')
+  await page.keyboard.press(tab)
+  await expect(link(page, 'After')).toBeFocused()
+  await opener(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Year' })).toBeVisible()
+  await expect(tooltip(page)).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Year' })).toBeHidden()
+  await expect(opener(page)).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
 })
 
 test(

@@ -15,7 +15,9 @@ type ChipProps = HTMLAttributes<HTMLSpanElement> & {
   removeLabel?: string
 }
 
-/** A small label in a family's tint fill, with its bold ink and border. */
+/** A small label in a family's tint fill, with its bold ink and border. Its
+ *  `children` are plain content, text or marks with no id or control: a
+ *  removable Chip renders them twice, in its label and its Tooltip. */
 export function Chip({
   family = 'purple',
   className,
