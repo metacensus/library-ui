@@ -43,7 +43,7 @@ export const rule = 'Reveal fades a section in … renders plainly.'
 </CataloguePage>
 ```
 
-`npm test` fails on a page whose file name is not its element's slug, whose `shows` or `rule` is not written as above, that shows a name another page shows or no package publishes, on a published name no page shows, on a page whose element has no family, and on two names in `FAMILY_OF` that fold to one slug.
+`pnpm test` fails on a page whose file name is not its element's slug, whose `shows` or `rule` is not written as above, that shows a name another page shows or no package publishes, on a published name no page shows, on a page whose element has no family, and on two names in `FAMILY_OF` that fold to one slug.
 
 ## Motion
 
