@@ -27,6 +27,10 @@ export const task: Task = {
       breaks: ["`.mc-pointer` on `<html>` is `[data-mc-input='pointer']`"],
       keep: 'Keep: one place stops motion for every element that reads the kit, and keyboard use stops paying for animation. A revert takes the switches out of tokens.css, the `data-mc-input` listeners out of `displayScript`, and the per-element still blocks back.',
       reach: 5,
+      shots: {
+        before: 'motion-switches-before.webp',
+        after: 'motion-switches-after.webp',
+      },
     },
     {
       id: 'grow-from-trigger',
@@ -57,6 +61,10 @@ export const task: Task = {
       breaks: [],
       keep: 'Keep: each panel now visibly comes from what opened it. A revert takes `mc-grow` out of `panel.ts` and `Tooltip.tsx`.',
       reach: 4,
+      shots: {
+        before: 'grow-from-trigger-before.webp',
+        after: 'grow-from-trigger-after.webp',
+      },
     },
     {
       id: 'motion-tokens',
@@ -94,7 +102,7 @@ export const task: Task = {
           says: 'Under reduced motion keep opacity fades and drop movement.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look.',
         },
@@ -104,7 +112,9 @@ export const task: Task = {
         'The panel’s clip grew from `var(--mc-float-x) calc(100% + 1.375rem)`, and four blocks under `.still` and the media query switched the clip’s transition to 0s.',
       after:
         '`.mc-float-panel` sets `--mc-origin` to that point and its clip grows `at var(--mc-origin)`. The closed radius is `1.375rem + (1 − move) × (141.5% + 1.625rem)`, the open one at move 0, so stopped motion leaves the fade alone; the four blocks are gone, and the durations read pace.',
-      breaks: [],
+      breaks: [
+        '`.mc-float-panel` and its `--mc-float-x` are gone: a Float’s panel grows from `--mc-origin`',
+      ],
       keep: 'Keep: the floats stop by the same switch as every other element. A revert takes the clip radius and the four still blocks back.',
       reach: 3,
     },
@@ -114,7 +124,7 @@ export const task: Task = {
         'Motion is a family of its own, second after Ground, holding Reveal and the new primitives.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look.',
         },
@@ -136,7 +146,7 @@ export const task: Task = {
       title: 'Reveal reads the switches, and a staggered row is Stagger’s.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'occams-razor',
           says: 'Remove what does not earn its place.',
         },
@@ -188,7 +198,7 @@ export const task: Task = {
           says: 'Swap elements in place; blur through an icon change.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-prägnanz',
           says: 'Show the simplest form that carries the meaning.',
         },

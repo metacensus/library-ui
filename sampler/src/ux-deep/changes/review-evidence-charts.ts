@@ -10,27 +10,27 @@ export const task: Task = {
         'Timeline and CommentThread share one history list: every mark on one rail, the rows under a pill per day, one actor’s run under one mark.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'uniform-connectedness',
           says: 'Connect the steps of a sequence.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'A day’s rows sit together under their label.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'A day is one region under its pill.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'The system works out the day and the run.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Say the date once per day, not on every row.',
         },
@@ -59,7 +59,7 @@ export const task: Task = {
         'A long Timeline shows its most recent events and folds the rest behind a disclosure at its old end; an event added later rises in.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'The rest one labelled step away.',
         },
@@ -83,7 +83,7 @@ export const task: Task = {
         'CommentThread is one collapsible Card: a head that counts, the history, a growing reply box and Card’s one action row; resolving swaps the chip and folds it.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'Reply, Resolve and the status share one row.',
         },
@@ -93,12 +93,12 @@ export const task: Task = {
           says: 'Swap elements in place.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Make success unmistakable.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'The folded thread shows its last word.',
         },
@@ -127,32 +127,32 @@ export const task: Task = {
         'Compare is resolved by pressing the version to keep: each differing field a native radio group, one caution bar per open field, and a sticky progress row.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Each version is a box, and pressing it keeps it.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'occams-razor',
           says: 'One control per field, the thing itself.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'One state signal, not a chip per field.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'goal-gradient-effect',
           says: 'Show progress, counting what is done.',
         },
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'zeigarnik-effect',
           says: 'Show what remains, and go to it.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Make success unmistakable.',
         },
@@ -176,12 +176,12 @@ export const task: Task = {
         'Attribution sets each flag on the step it concerns, and the current value apart from the earlier ones.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'A flag sits beside what it concerns.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'The value that holds now is the one that differs.',
         },
@@ -201,17 +201,17 @@ export const task: Task = {
         'An Excerpt carries its resolution as a rule at its start, the quote on the tint PdfReader marks a place in, at the regular weight.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'One place looks alike in the excerpt, the reference and the reader.',
         },
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Bold one or two things per view.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-prägnanz',
           says: 'The simplest shape that carries it.',
         },
@@ -231,7 +231,7 @@ export const task: Task = {
         'Backlinks counts its rows in its label, each an unbulleted row with its relations as grey Chips.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'A relation looks like every other tag.',
         },
@@ -251,7 +251,7 @@ export const task: Task = {
         'A chart speaks at the mark: a callout over the active mark glides between marks, and the others dim to 0.4.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'The words sit at the mark they describe.',
         },
@@ -266,7 +266,7 @@ export const task: Task = {
           says: 'Start a scale-in from 0.95.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Focus plus context: the active mark stands apart.',
         },
@@ -291,7 +291,7 @@ export const task: Task = {
           says: 'Stagger a group’s entrance, inside the budget.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'A disclosure looks like the library’s others.',
         },

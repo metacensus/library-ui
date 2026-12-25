@@ -10,7 +10,7 @@ export const task: Task = {
         'The report is the one place a topic is published, from a bar at its foot, and the work ends on a completion panel that says what was published, by whom, and where to go next.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'The end of the work is a moment of its own.',
         },
@@ -20,7 +20,7 @@ export const task: Task = {
           says: 'No confetti, no sound, no share prompt: the facts are the reward.',
         },
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'A failed write stays where it was made, with its retry; never a toast.',
         },
@@ -37,7 +37,7 @@ export const task: Task = {
         'A Stepper of the stages heads the report. Held, the caution Notice names each open disagreement linked to its paper; not signed off, one info line. Ready, a bottom StickyBar reads "Every value is settled and the topic is signed off." with the action "Publish the report", which opens a ConfirmDialog: "Publish “{title}”? It is published in your name and cannot be unpublished.", its `onConfirm` the write. A failure closes the dialog and stays in the bar as a failed StatusLine, "The report did not publish.", whose "Try again" publishes. Published, the dialog leaves and a completion panel arrives in its place at the top, `section[role=status][aria-labelledby]`, focused: a check growing in through `.mc-grow`, h2 "Published", "Published by you on {date} · {papers} papers · {values} values · vote {for}–{against}–{abstain}" from the records, and "Back to your work" and "Cite this report", which opens CiteThisPage. The Stepper’s last step fills. A later visit shows a positive Notice: "Published by {name} on {date}".',
       breaks: [],
       keep: 'Keep: publishing asks once, fails in place, and ends on what was done and what is next. A revert restores the `Publishing` Notice in `Report.tsx`, removes the Stepper, the bar, `Report.css` and the `values` count in `data/report.ts`.',
-      reach: 2,
+      reach: 1,
     },
     {
       id: 'desk-report-audit-header',
@@ -45,7 +45,7 @@ export const task: Task = {
         'The report’s header holds "Audit the claims" as its one secondary action; the audit’s breadcrumb leads back to the report.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'jakobs-law',
           says: 'A breadcrumb names where a screen sits; the way back is a crumb.',
         },
@@ -65,7 +65,7 @@ export const task: Task = {
         'People arrive in a stagger, a person’s other topics open in place, and an invited person’s card rises into its place with a ring that fades.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'The rest of a list opens in place, on request.',
         },
@@ -95,23 +95,23 @@ export const task: Task = {
         'The invite is the library’s Form inside its Dialog: grouped fields, each choice’s options shown with what they mean, the topics as removable chips, the bio folded.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'Who, their part and about them are three groups.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'The roles and kinds of work are shown, each with a line, not hidden in a Select.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'The optional bio waits behind "Add a bio".',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'element',
+          anchor: 'controls',
           says: 'One primary, "Send invite", and its Cancel, in the footer.',
         },
       ],
@@ -130,7 +130,7 @@ export const task: Task = {
         'One spec walks a topic from scoping to published as the person signed in, and checks the end’s facts against the records.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'The walk ends on the completion panel, focused, its facts the records’.',
         },
