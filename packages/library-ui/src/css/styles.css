@@ -5958,6 +5958,43 @@
   :root:has(.mc-sticky-bar:focus-within) {
     scroll-padding-block: 0;
   }
+
+  /* Scrolling stops at the edges of what scrolls. A strip or a bounded pane
+     keeps its own bounce and hands nothing on to the page or, sideways, to the
+     browser's back gesture. */
+  .mc-section-bar,
+  .mc-tab-links,
+  .mc-tab-bar,
+  .mc-data-table-scroll,
+  .mc-chart-frame:has(> svg[data-scrolls]),
+  :where(.mc-prose) :where(pre, table) {
+    overscroll-behavior-x: contain;
+  }
+  .mc-rail-panel,
+  .mc-split-pane,
+  .mc-chat-thread,
+  .mc-popover,
+  .mc-combobox-list,
+  .mc-data-table-values,
+  .mc-dialog-body {
+    overscroll-behavior: contain;
+  }
+  /* A modal dialog freezes the page, which keeps its scroll position. A
+     Drawer is not modal: its page scrolls on. */
+  :root:has(dialog:modal) {
+    overflow: hidden;
+  }
+  /* The section bar sticks to the top, so a jump, a focus or a find lands clear
+     of it; a StickyBar's own padding adds to it. 2.375rem is its two 0.625rem
+     paddings, a 0.875rem line and the hairline. */
+  :root {
+    --mc-section-bar-size: 2.375rem;
+  }
+  :root:has(.mc-section-bar) {
+    scroll-padding-block-start: calc(
+      var(--mc-section-bar-size) + var(--mc-sticky-bar-top, 0px) + 0.25rem
+    );
+  }
   /* The corner floats rise above a bottom bar. */
   :root:has(.mc-sticky-bar-bottom) :is(.mc-float, .mc-key-control, .mc-toasts) {
     translate: 0 calc(-1 * var(--mc-sticky-bar-bottom, 0px));

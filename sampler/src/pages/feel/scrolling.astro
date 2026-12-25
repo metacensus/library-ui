@@ -1,0 +1,171 @@
+---
+import Sampler from '../../layouts/Sampler.astro'
+
+export const title = 'Scrolling'
+
+const words = Array.from({ length: 24 }, (_, i) => `Item ${i + 1}`)
+const columns = Array.from({ length: 14 }, (_, i) => `Column ${i + 1}`)
+const tabs = ['Overview', 'Studies', 'Datasets', 'Reviews', 'Members', 'Settings', 'Billing', 'Audit log', 'Exports', 'Integrations']
+const sides = [
+  { key: 'before', name: 'Before' },
+  { key: 'after', name: 'After' },
+]
+---
+
+<Sampler title={title}>
+  <h1>Scrolling</h1>
+  <p class="lede">
+    Scrolling stops at the edge of what scrolls. Each pair puts the previous behaviour beside the
+    current one; the platform's own bounce and momentum stay in both. Try each on a trackpad or a
+    phone: scroll a box to its end and keep going, or swipe a strip past its start.
+  </p>
+
+  <nav class="mc-section-bar" aria-label="On this page">
+    <a href="#strips">Strips</a>
+    <a href="#panes">Panes</a>
+    <a href="#dialog">Dialog</a>
+    <a href="#anchor">Anchors</a>
+  </nav>
+
+  <section>
+    <h2 id="strips">Strips keep a sideways swipe</h2>
+    <p>
+      A two-finger swipe at a strip's start used to carry on into the browser's Back gesture. It now
+      stops at the strip.
+    </p>
+    <div class="pairs">
+      {
+        sides.map(({ key, name }) => (
+          <div class={key}>
+            <h3>{name}</h3>
+            <nav class="mc-tab-links" aria-label={`${name} tab links`}>
+              {tabs.map((t, i) => (
+                <a href="#strips" aria-current={i === 0 ? 'page' : undefined}>
+                  {t}
+                </a>
+              ))}
+            </nav>
+            <div class="mc-data-table-scroll">
+              <table class="mc-table">
+                <thead>
+                  <tr>{columns.map((c) => <th>{c}</th>)}</tr>
+                </thead>
+                <tbody>
+                  <tr>{columns.map((_, i) => <td>Value {i + 1}</td>)}</tr>
+                  <tr>{columns.map((_, i) => <td>Value {i + 1}</td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="mc-prose">
+              <pre><code>{'const a = 1 // a long line of code that runs past the edge of the box, so the block scrolls sideways 0123456789 0123456789 0123456789'}</code></pre>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2 id="panes">Panes keep their ends</h2>
+    <p>
+      Scroll a pane to its end and keep going. Before, the page behind moved; now the pane keeps the
+      gesture.
+    </p>
+    <div class="pairs">
+      {
+        sides.map(({ key, name }) => (
+          <div class={key}>
+            <h3>{name}</h3>
+            <div class="mc-chat-thread pane" tabindex="0" role="region" aria-label={`${name} chat thread`}>
+              {words.map((w) => <p>{w}</p>)}
+            </div>
+            <div class="mc-combobox-list pane-small" tabindex="0" role="region" aria-label={`${name} list`}>
+              {words.map((w) => <p>{w}</p>)}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2 id="dialog">A modal dialog holds the page</h2>
+    <p>
+      Before, the page scrolled behind the dialog and the dialog's end handed its scroll on. Now the
+      page is still beneath a modal dialog, and closing it leaves the page where it was.
+    </p>
+    <p class="actions">
+      <button type="button" class="mc-button" data-open="after">Open (after)</button>
+      <button type="button" class="mc-button" data-open="before">Open (before)</button>
+    </p>
+    <dialog class="mc-dialog" id="demo-dialog" aria-label="Scrolling demo">
+      <div class="mc-dialog-body">
+        {words.map((w) => <p>{w}</p>)}
+      </div>
+      <form method="dialog"><button class="mc-button">Close</button></form>
+    </dialog>
+  </section>
+
+  <section>
+    <h2 id="anchor">Jumps land clear of the section bar</h2>
+    <p>
+      Use a link in the bar above. The heading now stops below the bar instead of under it.
+    </p>
+    <label class="reset"><input type="checkbox" id="reset-padding" /> Before: no scroll padding</label>
+    <div class="spacer"></div>
+  </section>
+</Sampler>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#demo-dialog')!
+  document.querySelectorAll<HTMLElement>('[data-open]').forEach((button) =>
+    button.addEventListener('click', () => {
+      document.documentElement.classList.toggle('before-lock', button.dataset.open === 'before')
+      dialog.showModal()
+    }),
+  )
+</script>
+
+<style is:global>
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.5rem;
+    margin-block: 1rem;
+  }
+  .pairs > div {
+    min-inline-size: 0;
+  }
+  .pane,
+  .pane-small {
+    block-size: 10rem;
+    margin-block: 0.5rem;
+    border: 1px solid var(--mc-hairline);
+  }
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .spacer {
+    block-size: 60vh;
+  }
+  /* Before: the new properties reset to the browser's default. */
+  .before :is(.mc-tab-links, .mc-data-table-scroll, pre, .mc-chat-thread, .mc-combobox-list) {
+    overscroll-behavior: auto;
+  }
+  :root.before-lock:has(dialog:modal) {
+    overflow: visible;
+  }
+  :root.before-lock .mc-dialog-body {
+    overscroll-behavior: auto;
+  }
+  :root:has(#reset-padding:checked) {
+    scroll-padding-block-start: 0;
+  }
+  #anchor,
+  #strips,
+  #panes,
+  #dialog {
+    scroll-margin-block-start: 0;
+  }
+</style>
