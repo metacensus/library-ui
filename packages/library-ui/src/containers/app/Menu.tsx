@@ -99,16 +99,15 @@ export function FocusTrigger({
   trigger: props,
   children,
 }: {
-  trigger: TriggerProps | OpenerProps
+  trigger: (TriggerProps & { opener?: never }) | OpenerProps
   children: ReactNode | ((close: () => void) => ReactNode)
 }) {
   usePressableStyle()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
-  const [opens, title] =
-    'opener' in props
-      ? [opening(props.opener, { onPress: () => setOpen(true) }), props.label]
-      : [focusButton(props, () => setOpen(true)), props.label ?? props.trigger]
+  const [opens, title] = props.opener
+    ? [opening(props.opener, { onPress: () => setOpen(true) }), props.label]
+    : [focusButton(props, () => setOpen(true)), props.label ?? props.trigger]
   return (
     <>
       {opens}

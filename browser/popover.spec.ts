@@ -548,6 +548,7 @@ test('before hydration, an opener is collapsed and axe passes in light and dark'
   page,
 }) => {
   await unhydratedOpener(page)
+  await expect(opener(page)).toHaveAttribute('aria-haspopup', 'dialog')
   await expect(opener(page)).toHaveAttribute('aria-expanded', 'false')
   await axe(page)
 })
