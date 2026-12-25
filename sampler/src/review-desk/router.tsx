@@ -103,6 +103,9 @@ const paper = createRoute({
   ...parent,
   path: '/topics/$topic/papers/$paper',
   ...wired(paperRoute),
+  // Each paper starts its screen afresh: what was settled or selected on one
+  // is not carried to the next.
+  remountDeps: ({ params }) => params.paper,
 })
 const report = createRoute({
   ...parent,

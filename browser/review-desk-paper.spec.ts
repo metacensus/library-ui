@@ -600,6 +600,36 @@ test.describe('extracting a paper end to end', () => {
     await expect(section(page, 'Extract a value')).toContainText('Record value')
   })
 
+  test('the next paper starts afresh, with nothing settled on the last one carried over', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const disagreements = section(page, 'Disagreements')
+    await disagreements
+      .getByRole('radiogroup')
+      .first()
+      .getByRole('radio', { name: 'Keep the first' })
+      .click()
+    await expect(disagreements.locator('.paper-settled')).toBeVisible()
+
+    const form = section(page, 'Extract a value')
+    const options = form
+      .getByRole('group', { name: 'Field' })
+      .getByRole('radio')
+    await expect(options.first()).toBeVisible()
+    const n = await options.count()
+    for (let i = 0; i < n; i++) {
+      await form.getByLabel('Value').fill(String(i + 1))
+      await form.getByRole('button', { name: 'Record value' }).click()
+      if (i < n - 1) await expect(options.nth(i + 1)).toBeChecked()
+    }
+    const address = page.url()
+    await form.getByRole('link', { name: /^Next paper: / }).click()
+    await expect(page).not.toHaveURL(address)
+    await expect(section(page, 'Extract a value')).toContainText('Record value')
+    await expect(page.locator('.paper-settled')).toHaveCount(0)
+  })
+
   test('citing the selection fills an empty value with its words', async ({
     page,
   }) => {
