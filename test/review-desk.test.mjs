@@ -19,9 +19,12 @@ import {
   closed,
   invite,
   keptRead,
+  nextStep,
+  nextSteps,
   openThread,
   openDisagreements,
   openThreads,
+  protocolFields,
   publish,
   resolveDisagreement,
   resolveThread,
@@ -505,6 +508,102 @@ test('an invitation adds a person once by their email, and notices are set as ch
   assert.deepEqual(
     setNotify(db, ['threads', 'threads', 'disagreements']).notify,
     ['threads', 'disagreements'],
+  )
+})
+
+test('a person’s next steps hold others first: disagreements, threads, votes, reads, then a lead’s go-ahead', () => {
+  const db = generate()
+  const order = ['settle', 'resolve', 'vote', 'extract', 'advance']
+  for (const person of db.people) {
+    const steps = nextSteps(db, person.id)
+    const kinds = steps.map((s) => order.indexOf(s.kind))
+    assert.deepEqual(
+      kinds,
+      [...kinds].sort((a, b) => a - b),
+      person.id,
+    )
+    assert.ok(steps.every((s) => s.mine))
+  }
+  const kinds = new Set(nextSteps(db, db.me).map((s) => s.kind))
+  for (const kind of ['settle', 'resolve', 'vote', 'advance']) {
+    assert.ok(kinds.has(kind), kind)
+  }
+})
+
+test('a step leaves the list once it is taken', () => {
+  const db = generate()
+  const votes = (d) =>
+    nextSteps(d, db.me)
+      .filter((s) => s.kind === 'vote')
+      .map((s) => s.topic)
+  const [topic] = votes(db)
+  const voted = vote(db, { ...stamp, by: db.me, topic, choice: 'for' })
+  assert.deepEqual(votes(voted), votes(db).slice(1))
+
+  const settle = nextSteps(db, db.me).find((s) => s.kind === 'settle')
+  const settled = openDisagreements(db, settle.topic).reduce(
+    (d, x) => resolveDisagreement(d, x.id, { ...stamp, value: '1' }),
+    db,
+  )
+  assert.ok(
+    !nextSteps(settled, db.me).some(
+      (s) => s.kind === 'settle' && s.topic === settle.topic,
+    ),
+  )
+})
+
+test('an extractor’s step names the papers missing a read of theirs, and a lead extracts nowhere', () => {
+  const db = generate()
+  const topic = inStage(db, 'extracting')
+  const papers = db.papers.filter((p) => p.topic === topic.id)
+  const fields = protocolFields(db, topic.id)
+  const reader = db.people.find(
+    (p) => p.role === 'Extractor' && p.id !== topic.lead,
+  )
+  // The reader reads every field of every paper but the last.
+  let read = {
+    ...db,
+    extractions: db.extractions.filter((x) => x.by !== reader.id),
+  }
+  for (const paper of papers.slice(0, -1))
+    for (const field of fields)
+      read = extract(read, {
+        ...stamp,
+        by: reader.id,
+        paper: paper.id,
+        field,
+        value: '1',
+      })
+  const step = nextSteps(read, reader.id).find(
+    (s) => s.kind === 'extract' && s.topic === topic.id,
+  )
+  assert.equal(step.label, 'Extract from 1 paper')
+  assert.deepEqual(step.at, { paper: papers.at(-1).id })
+  assert.ok(!nextSteps(db, topic.lead).some((s) => s.kind === 'extract'))
+})
+
+test('a topic’s next step is the person’s own, else what holds it, else its lead’s go-ahead', () => {
+  const db = generate()
+  const other = db.people.find((p) => p.role === 'Statistician').id
+  const label = (stage) => nextStep(db, inStage(db, stage), other).label
+  assert.equal(label('published'), 'Published')
+  assert.equal(label('scoping'), 'Start extracting')
+  const voting = db.topics.find(
+    (t) => stageOf(t) === 'voting' && openThreads(db, t.id).length,
+  )
+  const held = nextStep(
+    vote(db, { ...stamp, by: other, topic: voting.id, choice: 'for' }),
+    voting,
+    other,
+  )
+  assert.equal(held.mine, false)
+  assert.equal(
+    held.label,
+    `Held by ${openThreads(db, voting.id).length} thread`,
+  )
+  assert.deepEqual(
+    nextStep(db, voting, voting.lead),
+    nextSteps(db, voting.lead).find((s) => s.topic === voting.id),
   )
 })
 

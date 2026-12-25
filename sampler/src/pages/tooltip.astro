@@ -1,6 +1,7 @@
 ---
 import Example from '../components/Example.astro'
 import { SettingsLink } from '../controls/IconButtons.tsx'
+import { Toolbar } from '../controls/Tooltips.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Tooltip']
@@ -8,10 +9,13 @@ export const rule =
   'Tooltip names an icon-only link or trigger and shows the name on hover and focus; a button showing an icon is an IconButton, and anything longer than a name, or clickable, is a Popover.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="label: string; children: one focusable element">
+<CataloguePage shows={shows} rule={rule} props="label: string; shortcut; children: one focusable element">
   <Fragment slot="variants">
     <Example id="link" title="Round an icon-only link">
       <SettingsLink client:load />
+    </Example>
+    <Example id="toolbar" title="Along a toolbar, each with its shortcut">
+      <Toolbar client:load />
     </Example>
   </Fragment>
 </CataloguePage>

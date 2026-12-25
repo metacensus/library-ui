@@ -39,6 +39,9 @@ const said = [
   ['Changed', 'A. Example', '46%', '1 Dec 2026, 10:40 UTC'],
 ]
 
+const FLAG_WORDS =
+  /A person changed a tool's value|Checked before the last change/
+
 type Props = Partial<Parameters<typeof Attribution>[0]>
 
 const mount = (page: Page, props: Props = {}, width = '40rem') =>
@@ -80,7 +83,8 @@ test("each step says its verb, value, actor and time in words, a tool's alone sa
     const item = items.nth(i)
     const isTool = steps[i]!.actor.kind === 'tool'
     await expectSaidInWords(item, isTool ? [...words, 'tool'] : words)
-    const spoken = await item.ariaSnapshot()
+    // A flag's words are its own, said after the step's.
+    const spoken = (await item.ariaSnapshot()).replace(FLAG_WORDS, '')
     expect(/\btool\b/.test(spoken), spoken).toBe(isTool)
     expect(spoken).not.toMatch(/\p{S}/u)
     await expect(item.locator('time')).toHaveAttribute(
@@ -88,11 +92,17 @@ test("each step says its verb, value, actor and time in words, a tool's alone sa
       new Date(steps[i]!.at).toISOString(),
     )
   }
-  const flags = page.locator('.mc-attribution-flags')
-  await expectSaidInWords(flags, [
-    "A person changed a tool's value",
+  await expect(page.locator('.mc-attribution-flags')).toHaveCount(0)
+  await expect(items.locator('.mc-status-chip')).toHaveText([
     'Checked before the last change',
+    "A person changed a tool's value",
   ])
+  await expect(items.nth(1).locator('.mc-status-chip')).toHaveText(
+    'Checked before the last change',
+  )
+  await expect(items.nth(2).locator('.mc-status-chip')).toHaveText(
+    "A person changed a tool's value",
+  )
 })
 
 test('the same props give the same text on the server and in the browser', async ({
@@ -132,6 +142,35 @@ test('below 30rem of its own width the steps stack one per line, and in a row ab
   await mount(page, { steps: steps.slice(0, 2) }, '60rem')
   const row = await lines(page)
   expect(new Set(row).size).toBe(1)
+})
+
+test('each actor is set medium; the current value alone is 600 in ink, the earlier ones regular in secondary ink', async ({
+  page,
+}) => {
+  await mount(page, {}, 'auto')
+  const weights = await page
+    .locator('.mc-actor-name')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight))
+  expect(new Set(weights)).toEqual(new Set(['500']))
+  const values = await page
+    .locator('.mc-attribution-value')
+    .evaluateAll((els) => {
+      const probe = (color: string) => {
+        const span = document.createElement('span')
+        span.style.color = color
+        document.body.append(span)
+        const said = getComputedStyle(span).color
+        span.remove()
+        return said
+      }
+      const ink = probe('var(--mc-ink)')
+      const secondary = probe('var(--mc-ink-secondary)')
+      return els.map((el) => {
+        const style = getComputedStyle(el)
+        return `${style.fontWeight} ${style.color === ink ? 'ink' : style.color === secondary ? 'secondary' : style.color}`
+      })
+    })
+  expect(values).toEqual(['400 secondary', '400 secondary', '600 ink'])
 })
 
 test('at 375px the page does not scroll sideways', async ({ page }) => {

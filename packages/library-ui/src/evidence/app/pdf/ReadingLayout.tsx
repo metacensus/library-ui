@@ -21,9 +21,9 @@ type ReadingLayoutProps = ExcerptWords & {
   /** The report; its SourceRefs open here. */
   children: ReactNode
   openPaperLabel?: string
-  /** The paper Drawer's name. */
+  /** The paper drawer's name. */
   paperLabel?: string
-  /** The Dialog's and the Drawer's. */
+  /** The Dialog's and the drawer's. */
   closeLabel?: string
 }
 
@@ -72,8 +72,8 @@ function Crop({
 /** A finished report, clean: a SourceRef of the `note` look in it opens a
  *  Dialog titled by its name, saying the subject and its summary, then per
  *  place its Excerpt with a crop of the page. "Open the paper here" closes the
- *  Dialog and opens the paper in a Drawer at that place, marked, and closing
- *  the Drawer returns focus to the note. Nothing fetches a paper until a note
+ *  Dialog and opens the paper in a drawer at that place, marked, and closing
+ *  the drawer returns focus to the note. Nothing fetches a paper until a note
  *  is opened. It renders no element of its own, so the report's markup stays
  *  the app's; doing a review beside its paper is ReviewLayout. */
 export function ReadingLayout({

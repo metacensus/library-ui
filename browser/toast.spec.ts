@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
 import { expectFloats } from './rules/floats'
+import { expectFadeOnly, landed, stops } from './rules/motion'
 
 type Toasts = ReturnType<Window['harness']['ui']['useToast']>
 type Input = Parameters<Toasts['show']>[0]
@@ -40,6 +41,9 @@ const mount = (page: Page, props: Record<string, string> = {}) =>
     )
   }, props)
 
+/** A toast's title as it reads now: not the copy a swap is fading out. */
+const TITLE = '.mc-toast-words > :not(.mc-swap-out) > .mc-toast-title'
+
 /** Lets React finish what it has scheduled, its render and then its effects:
  *  each runs on a message posted before the one awaited. */
 const settle = (page: Page) =>
@@ -75,7 +79,7 @@ async function show(
       }),
     input,
   )
-  await expect(page.locator(`[data-toast="${id}"] .mc-toast-title`)).toHaveText(
+  await expect(page.locator(`[data-toast="${id}"] ${TITLE}`)).toHaveText(
     input.title,
   )
   await settle(page)
@@ -92,7 +96,8 @@ async function stopClock(page: Page) {
 
 const region = (page: Page, name = 'Notifications') =>
   page.getByRole('region', { name })
-const toasts = (page: Page) => page.locator('.mc-toast-title')
+const toasts = (page: Page) =>
+  page.locator(`.mc-toast:not([data-leaving]) ${TITLE}`)
 const before = (page: Page) => page.getByRole('button', { name: 'Before' })
 const elsewhere = (page: Page) =>
   page.getByRole('button', { name: 'Elsewhere' })
@@ -113,8 +118,9 @@ test('a toast shows in a region portalled into the body, is said once by a statu
   await expect(status.locator('li')).toHaveCount(0)
   await expect(before(page)).toBeFocused()
 
-  await show(page, { id, title: 'Export ready', tone: 'done' })
+  await show(page, { id, title: 'Export ready', tone: 'positive' })
   await expect(toasts(page)).toHaveText(['Export ready'])
+  await expect(page.locator('.mc-toast')).toHaveCount(1)
   await expect(status.locator('span')).toHaveCount(1)
   await expect(status).toHaveText('Export ready')
   await expect(before(page)).toBeFocused()
@@ -150,11 +156,26 @@ test.describe('under the clock', () => {
     await mount(page)
   })
 
-  test('a toast without an action is gone 6 s after it is shown', async ({
+  test('a toast without an action is gone 4 s after it is shown, the least any toast stays', async ({
     page,
   }) => {
     await show(page, { title: 'Saved' })
-    await page.clock.runFor(5_900)
+    await page.clock.runFor(3_900)
+    await settle(page)
+    await expect(toasts(page)).toHaveCount(1)
+    await page.clock.runFor(100)
+    await expect(toasts(page)).toHaveCount(0)
+  })
+
+  test('a longer toast stays a second per three words of its title and body', async ({
+    page,
+  }) => {
+    // 21 words: 7 s.
+    await show(page, {
+      title: 'Export ready',
+      body: 'responses.csv holds every answer given so far, and the export page keeps it for a whole week from now.',
+    })
+    await page.clock.runFor(6_900)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await page.clock.runFor(100)
@@ -173,7 +194,7 @@ test.describe('under the clock', () => {
     await expect(toasts(page)).toHaveCount(1)
     await page.mouse.move(0, 0)
     await settle(page)
-    await page.clock.runFor(2_900)
+    await page.clock.runFor(900)
     await settle(page)
     await expect(toasts(page)).toHaveCount(1)
     await page.clock.runFor(200)
@@ -228,6 +249,9 @@ test.describe('under the clock', () => {
       'Export started',
     ])
 
+    // The pointer spreads the stack before it reaches an older toast.
+    await page.locator('.mc-toast').last().hover()
+    await expect(page.locator('.mc-toasts')).toHaveAttribute('data-expanded')
     await page.getByRole('button', { name: 'Undo' }).first().click()
     expect(await page.evaluate(() => window.calls)).toEqual([['Archived']])
     await page.getByRole('button', { name: 'Dismiss' }).first().click()
@@ -283,7 +307,7 @@ for (const scheme of ['light', 'dark'] as const)
     await page.goto('/')
     await page.emulateMedia({ colorScheme: scheme })
     await mount(page)
-    for (const tone of ['info', 'done', 'failed'] as const)
+    for (const tone of ['info', 'positive', 'problem'] as const)
       await show(page, {
         title: `An ${tone} toast`,
         body: 'What happened.',
@@ -291,16 +315,16 @@ for (const scheme of ['light', 'dark'] as const)
         action: true,
       })
     await expect(toasts(page)).toHaveCount(3)
-    await expect(page.locator('.mc-toast svg')).toHaveCount(5)
+    // Each tone's glyph, and each dismiss's close mark.
+    await expect(page.locator('.mc-toast svg')).toHaveCount(6)
+    await landed(page)
     for (const toast of await page.locator('.mc-toast').all())
       await expectFloats(toast, scheme)
     if (runsAxe(page))
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('button', { name: 'Dismiss' }).first().focus()
     await expect(page.locator('.mc-tooltip')).toHaveText('Dismiss')
-    await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
-      'data-entering',
-    )
+    await landed(page)
     if (runsAxe(page))
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
@@ -358,4 +382,108 @@ test('the status region empties once the toast it says leaves', async ({
   await expect(status).toHaveText('Second')
   await page.evaluate((id) => window.toast.dismiss(id), second)
   await expect(status).toHaveText('')
+})
+
+/** Each toast's box, oldest first, once every move has landed. */
+const boxes = async (page: Page) => {
+  await landed(page)
+  return page.locator('.mc-toast').evaluateAll((els) =>
+    els.map((el) => {
+      const { top, bottom, width } = el.getBoundingClientRect()
+      return { top, bottom, width }
+    }),
+  )
+}
+
+test('the toasts stack in one place, older ones just behind and smaller, and spread out while the pointer or focus is in the region', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  for (const title of ['One', 'Two', 'Three'])
+    await show(page, { title, body: 'What happened.', action: true })
+  const [one, two, three] = await boxes(page)
+  expect(Math.round(three!.top - two!.top)).toBe(8)
+  expect(Math.round(two!.top - one!.top)).toBe(8)
+  expect(one!.width).toBeLessThan(two!.width)
+  expect(two!.width).toBeLessThan(three!.width)
+  const spread = async () => {
+    const [a, b, c] = await boxes(page)
+    expect(Math.round(c!.top - b!.bottom)).toBe(8)
+    expect(Math.round(b!.top - a!.bottom)).toBe(8)
+    expect(a!.width).toBe(c!.width)
+  }
+  await page.locator('.mc-toast').last().hover()
+  await spread()
+  await page.mouse.move(1, 1)
+  await page.getByRole('button', { name: 'Undo' }).last().focus()
+  await spread()
+  await before(page).focus()
+  const [, again] = await boxes(page)
+  expect(Math.round(three!.top - again!.top)).toBe(8)
+})
+
+test('a second show with an id updates its toast in place, one toast throughout', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  const id = await show(page, { title: 'Export started', action: true })
+  await show(page, {
+    id,
+    title: 'Export ready',
+    tone: 'positive',
+    action: true,
+  })
+  await expect(page.locator('.mc-toast')).toHaveCount(1)
+  await expect(toasts(page)).toHaveText(['Export ready'])
+  await expect(page.locator('.mc-toast')).toHaveClass(/mc-toast-positive/)
+})
+
+test('toast.promise shows busy while it runs, then its outcome in place, ending busy on a rejection', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  await page.evaluate(() => {
+    const w = window as unknown as { fail: (reason: Error) => void }
+    void window.toast
+      .promise(
+        new Promise((_, reject) => {
+          w.fail = reject
+        }),
+        { busy: 'Exporting', done: 'Exported', failed: 'Export failed' },
+      )
+      // eslint-disable-next-line no-restricted-syntax -- the toast shows the failure
+      .catch(() => {})
+  })
+  await expect(toasts(page)).toHaveText(['Exporting'])
+  await expect(page.locator('.mc-toast')).toHaveClass(/mc-toast-busy/)
+  await page.evaluate(() =>
+    (window as unknown as { fail: (reason: Error) => void }).fail(
+      new Error('Down'),
+    ),
+  )
+  await expect(toasts(page)).toHaveText(['Export failed'])
+  await expect(page.locator('.mc-toast')).toHaveCount(1)
+  await expect(page.locator('.mc-toast')).toHaveClass(/mc-toast-problem/)
+  await expect(page.locator('.mc-toast-spin')).toHaveCount(0)
+})
+
+test('a toast rises in from the edge; reduced motion leaves fades, and it leaves by fading', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await mount(page)
+  await stops(page, async () => {
+    const id = await page.evaluate(() =>
+      window.toast.show({
+        title: 'Saved',
+        action: { label: 'Undo', onAction() {} },
+      }),
+    )
+    await expectFadeOnly(page.locator(`[data-toast="${id}"]`))
+    await page.evaluate((id) => window.toast.dismiss(id), id)
+    await expect(page.locator('.mc-toast')).toHaveCount(0)
+  })
 })

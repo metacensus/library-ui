@@ -41,7 +41,7 @@ function Publishing({ report }: { report: ReportData }) {
   )
   if (published) {
     return (
-      <Notice tone="success" title="Published">
+      <Notice tone="positive" title="Published">
         {published.name} published this report on{' '}
         {date.format(new Date(published.at))}.
       </Notice>
@@ -49,7 +49,7 @@ function Publishing({ report }: { report: ReportData }) {
   }
   if (open.length) {
     return (
-      <Notice title="This report cannot be published">
+      <Notice tone="caution" title="This report cannot be published">
         <p>
           {open.length === 1
             ? 'A disagreement is unresolved:'
@@ -134,7 +134,7 @@ export default function Report() {
             {STAGES[stage].label}
           </StatusChip>
         }
-        actions={
+        secondaryActions={
           <Button variant="secondary" {...audit.linkProps} href={audit.href}>
             Audit the claims
           </Button>

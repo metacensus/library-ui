@@ -1,0 +1,7 @@
+/* The settings are a grid of cards, the shape its skeleton holds. */
+.settings-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--mc-gap-between);
+  align-items: start;
+}

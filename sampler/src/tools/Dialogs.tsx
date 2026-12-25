@@ -1,41 +1,32 @@
-import { useState } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import {
   Button,
+  DescriptionList,
   Dialog,
   Field,
+  FormActions,
   Input,
   Label,
+  SubmitButton,
   type DialogLevel,
 } from '@metacensus/library-ui'
 
-const CASES = [
-  { name: 'title', props: { title: 'A titled dialog' } },
-  { name: 'label alone', props: { label: 'Named by its label' } },
-  {
-    name: 'closeLabel',
-    props: { title: 'Another close', closeLabel: 'Done' },
-  },
-  {
-    name: 'closeControl false',
-    props: { title: 'No close button', closeControl: false },
-  },
-  {
-    name: 'backdropClose false',
-    props: { title: 'Backdrop does nothing', backdropClose: false },
-  },
-  {
-    name: 'sized by className',
-    props: { title: 'Narrow', className: 'sampler-narrow' },
-  },
-] as const
+type Props = Partial<ComponentProps<typeof Dialog>>
 
-export default function Dialogs() {
+/** A row of buttons, each opening its own Dialog, and a count of `onClose`. */
+function Openers({
+  cases,
+  children,
+}: {
+  cases: readonly { name: string; props: Props }[]
+  children: ReactNode
+}) {
   const [opened, setOpened] = useState<string | null>(null)
   const [closes, setCloses] = useState(0)
   return (
     <div>
       <div className="row">
-        {CASES.map(({ name }) => (
+        {cases.map(({ name }) => (
           <Button
             key={name}
             variant="secondary"
@@ -46,19 +37,172 @@ export default function Dialogs() {
         ))}
       </div>
       <p className="note">onClose calls: {closes}</p>
-      {CASES.map(({ name, props }) => (
+      {cases.map(({ name, props }) => (
         <Dialog
           key={name}
-          {...props}
+          title={name}
+          {...(props as object)}
           open={opened === name}
           onClose={() => {
             setOpened(null)
             setCloses((n) => n + 1)
           }}
         >
-          <p>Escape or a press on the backdrop closes it.</p>
+          {children}
         </Dialog>
       ))}
+    </div>
+  )
+}
+
+const CASES = [
+  {
+    name: 'title and description',
+    props: {
+      title: 'Rename the topic',
+      description: 'Everyone on the topic sees the new name.',
+    },
+  },
+  {
+    name: 'label alone',
+    props: { title: undefined, label: 'Named by its label' },
+  },
+  { name: 'closeLabel', props: { title: 'Another close', closeLabel: 'Done' } },
+  {
+    name: 'closeControl false',
+    props: { title: 'No close button', closeControl: false },
+  },
+  {
+    name: 'backdropClose false',
+    props: { title: 'Backdrop does nothing', backdropClose: false },
+  },
+] as const
+
+export default function Dialogs() {
+  return (
+    <Openers cases={CASES}>
+      <p>Escape or a press on the backdrop closes it.</p>
+    </Openers>
+  )
+}
+
+const SIZES = [
+  { name: 'small', props: { size: 'small' } },
+  { name: 'medium', props: { size: 'medium' } },
+  { name: 'large', props: { size: 'large' } },
+] as const
+
+/** Each size: below 36rem of viewport each is a sheet from the bottom. */
+export function Sizes() {
+  return (
+    <Openers cases={SIZES}>
+      <p>
+        Its widest is its size. Below 36rem of viewport it rises from the bottom
+        as a sheet, full width.
+      </p>
+    </Openers>
+  )
+}
+
+const PERSON = [
+  { label: 'Name', value: 'Ada Lovelace' },
+  { label: 'Role', value: 'Analyst' },
+  { label: 'Region', value: 'North' },
+]
+
+const SIDES = [
+  { name: 'end', props: { side: 'end', title: 'Person' } },
+  { name: 'start', props: { side: 'start', title: 'Filters' } },
+  { name: 'end, large', props: { side: 'end', size: 'large', title: 'Wide' } },
+] as const
+
+/** Against an edge: full height, sliding in from its side. */
+export function Sides() {
+  return (
+    <Openers cases={SIDES}>
+      <DescriptionList items={PERSON} />
+      <p>Escape, the close control or a press on the backdrop closes it.</p>
+    </Openers>
+  )
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** A dialog that is a form: Enter in the field submits; while it saves
+ *  nothing closes it; once saved, it says so and closes. A name of "fail"
+ *  fails. */
+export function Submit({ side }: { side?: 'start' | 'end' }) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('Jane Doe')
+  const dialog = {
+    title: 'Edit the name',
+    description: 'Type “fail” to see a failure.',
+    open,
+    onClose: () => setOpen(false),
+    onSubmit: async (_: unknown, data: FormData) => {
+      await wait(1200)
+      const next = String(data.get('name'))
+      if (next === 'fail') throw new Error('The name was not saved.')
+      setName(next)
+    },
+    footer: (
+      <FormActions
+        action={
+          <SubmitButton pendingLabel="Saving" doneLabel="Saved">
+            Save the name
+          </SubmitButton>
+        }
+        secondaryActions={
+          <Button variant="text" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+        }
+      />
+    ),
+    children: (
+      <Field>
+        <Label>Name</Label>
+        <Input name="name" defaultValue={name} required />
+      </Field>
+    ),
+  }
+  return (
+    <div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Edit the name
+      </Button>
+      <p className="note">name: {name}</p>
+      {side ? <Dialog {...dialog} side={side} /> : <Dialog {...dialog} />}
+    </div>
+  )
+}
+
+/** A long body that scrolls alone, its footer's hairline showing while more
+ *  is below. */
+export function Long() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <Dialog
+        title="Terms of the panel"
+        open={open}
+        onClose={() => setOpen(false)}
+        footer={
+          <FormActions
+            action={<Button onClick={() => setOpen(false)}>Accept</Button>}
+          />
+        }
+      >
+        {Array.from({ length: 12 }, (_, i) => (
+          <p key={i}>
+            Clause {i + 1}. Each panelist answers in their own words, and may
+            leave the panel at any time without giving a reason.
+          </p>
+        ))}
+      </Dialog>
     </div>
   )
 }

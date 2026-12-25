@@ -466,8 +466,9 @@ for (const layer of ['Dialog', 'Drawer'] as const)
             'main',
             null,
             h(
-              layer === 'Dialog' ? ui.Dialog : ui.Drawer,
+              ui.Dialog,
               {
+                side: layer === 'Dialog' ? undefined : 'end',
                 open: true,
                 title: 'Layer',
                 onClose: () => window.calls.push(['close']),
@@ -740,7 +741,7 @@ const mountDialogPress = (page: Page, after: boolean) =>
             open,
             title: 'Before it signs',
             confirmLabel: 'Continue',
-            onCancel: () => void render(false),
+            onClose: () => void render(false),
             onConfirm: () => finish(),
             children: 'Your device will ask for your passkey.',
           }),

@@ -1,17 +1,41 @@
 ---
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import Dialogs, { Busy, Edges, Levels, PageRooted } from '../tools/Dialogs.tsx'
+import Dialogs, {
+  Busy,
+  Edges,
+  Levels,
+  Long,
+  PageRooted,
+  Sides,
+  Sizes,
+  Submit,
+} from '../tools/Dialogs.tsx'
 
 export const shows = ['Dialog']
 export const rule =
-  'Dialog interrupts the page for a decision or a short task that must finish first; a panel the reader can leave open beside the page is a Drawer.'
+  'Dialog interrupts the page for a decision or a short task that must finish first, centred or against an edge; a step that cannot be undone is a ConfirmDialog, and anything the reader keeps open beside the page belongs in the layout.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, closeLabel, closeControl, backdropClose, busy, levels, onBack, page, trailLabel, className">
+<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, description, closeLabel, closeControl, backdropClose, busy, footer, size: 'small' | 'medium' | 'large', side: 'center' | 'start' | 'end', onSubmit, status, error, levels, onBack, page, trailLabel, className">
   <Fragment slot="variants">
-    <Example id="cases" title="Titled, labelled, closed by another label, without a close button, sized by className">
+    <Example id="cases" title="Titled and described, labelled, closed by another label, without a close control">
       <Dialogs client:load />
+    </Example>
+    <Example id="sizes" title="Each size, a sheet below 36rem of viewport">
+      <Sizes client:load />
+    </Example>
+    <Example id="form" title="A form: Enter submits, busy while it saves, closing once saved">
+      <Submit client:load />
+    </Example>
+    <Example id="long" title="A long body scrolling above its footer">
+      <Long client:load />
+    </Example>
+    <Example id="sides" title="Against an edge: each side, and large">
+      <Sides client:load />
+    </Example>
+    <Example id="side-form" title="An edge dialog that is a form">
+      <Submit side="end" client:load />
     </Example>
   </Fragment>
   <Fragment slot="states">
@@ -29,9 +53,3 @@ export const rule =
     </Example>
   </Fragment>
 </CataloguePage>
-
-<style is:global>
-  .sampler-narrow {
-    max-width: 16rem;
-  }
-</style>

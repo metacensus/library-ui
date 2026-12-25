@@ -2,6 +2,7 @@
 import { Button, StatusLine } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import { Cycling } from '../states/Views.tsx'
 
 export const shows = ['StatusLine']
 export const rule =
@@ -38,6 +39,11 @@ const states = [
           <Button slot="fix" variant="secondary">Try again</Button>
         </StatusLine>
       </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="changing" title="Changing state: the glyph blurs, the words cross in place">
+      <Cycling client:load />
     </Example>
   </Fragment>
 </CataloguePage>

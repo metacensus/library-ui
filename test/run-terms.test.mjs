@@ -45,7 +45,7 @@ const term = (id, printed = '') =>
 const quantity = (q) =>
   val({
     kind: 'Quantity',
-    quantity: { asPrinted: '', scale: 'pct', value: '', ...q },
+    quantity: { asPrinted: '', scale: '', value: '', ...q },
   })
 
 test('a retired id reads as the live entry it became', () => {
@@ -132,7 +132,7 @@ test('each kind of Value reads as text, never as an id', () => {
   assert.equal(terms.value(blank), '')
 })
 
-test('a quantity reads as printed, by its bounds, or by value, and never shows its scale', () => {
+test('a quantity reads as printed, by its bounds, or by value', () => {
   const { terms } = reader()
   assert.equal(
     terms.value(quantity({ asPrinted: '33.3%', value: '0.333' })),
@@ -144,7 +144,6 @@ test('a quantity reads as printed, by its bounds, or by value, and never shows i
   assert.equal(terms.value(quantity({ lower })), '≥ 1.2')
   assert.equal(terms.value(quantity({ upper })), '≤ 3.4%')
   assert.equal(terms.value(quantity({ value: '7' })), '7')
-  assert.ok(!terms.value(quantity({ value: '7' })).includes('pct'))
 })
 
 test('a field name drops its own entity prefix and reads underscores as spaces', () => {
@@ -204,4 +203,41 @@ test('the default reporter is console.warn, once per family, vocabulary and word
     console.warn = original
   }
   assert.equal(warns.length, 2)
+})
+
+test('a conflict tier reads spaced and capitalised', () => {
+  const { terms } = reader()
+  assert.equal(terms.tier('some_tier'), 'Some tier')
+  assert.equal(terms.tier(''), '')
+})
+
+test('a quantity adds its scale only where the paper gave no spelling', () => {
+  const { terms } = reader()
+  assert.equal(
+    terms.value(quantity({ asPrinted: '5 mg', scale: 'some_scale' })),
+    '5 mg',
+  )
+  assert.equal(
+    terms.value(
+      quantity({
+        scale: 'some_scale',
+        lower: { asPrinted: '1.2', value: '1.2' },
+        upper: { asPrinted: '3.4', value: '3.4' },
+      }),
+    ),
+    '1.2–3.4 (some scale)',
+  )
+  assert.equal(
+    terms.value(quantity({ scale: 'some_scale', value: '7' })),
+    '7 (some scale)',
+  )
+  assert.equal(
+    terms.value(
+      quantity({
+        scale: 'some_scale',
+        lower: { asPrinted: '', value: '1.2' },
+      }),
+    ),
+    '≥ 1.2 (some scale)',
+  )
 })

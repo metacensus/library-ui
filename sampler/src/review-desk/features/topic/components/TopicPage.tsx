@@ -86,17 +86,17 @@ export default function TopicPage() {
         title={topic.title}
         status={<StatusChip tone={stage.tone}>{stage.label}</StatusChip>}
         description={topic.question}
-        actions={
+        secondaryActions={
           <>
             <Button
               variant="secondary"
               {...report.linkProps}
               href={report.href}
             >
-              Report
+              Read the report
             </Button>
             <Button variant="secondary" {...audit.linkProps} href={audit.href}>
-              Audit
+              Audit the claims
             </Button>
           </>
         }

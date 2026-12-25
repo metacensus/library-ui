@@ -57,3 +57,13 @@ test('a link deniedLinks denies fails the build', async () => {
     /links \/no/,
   )
 })
+
+test('with no deniedLinks, a link the link policy denies fails the build', async () => {
+  await assert.rejects(
+    build({
+      entries: { '/': entry },
+      hrefs: ['https://not-listed.metacensus.org/'],
+    }),
+    /links https:\/\/not-listed\.metacensus\.org\//,
+  )
+})

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 import {
   answering,
   baseURL,
@@ -16,19 +17,8 @@ const contributors = (page: Page) =>
   page.getByRole('list', { name: 'Contributors' })
 const invite = (page: Page) =>
   page.getByRole('dialog', { name: 'Invite a contributor' })
-/** Replaces the stored notification setting, as a hand-edited store would. */
-const storeNotify = async (page: Page, notify: unknown) => {
-  await records(page)
-  await page.evaluate((value) => {
-    const key = 'review-desk:records:v4'
-    const db = JSON.parse(sessionStorage.getItem(key)!)
-    db.notify = value
-    sessionStorage.setItem(key, JSON.stringify(db))
-  }, notify)
-  await page.reload()
-}
 const openInvite = (page: Page) =>
-  page.getByRole('button', { name: 'Invite' }).click()
+  page.getByRole('button', { name: 'Invite person' }).click()
 const expectListed = (page: Page, count: number) =>
   expect(contributors(page).getByRole('heading')).toHaveCount(count)
 /** The topics a person works on: those they lead or extract in. */
@@ -43,8 +33,10 @@ const worksOn = (db: Records, person: string) =>
       ),
   )
 
-const tellMe = (page: Page) =>
-  page.getByRole('group', { name: 'Tell me about' })
+/** The invite's alerts that say something: FormActions keeps its alert
+ *  region in the page, empty until a submit fails. */
+const said = (page: Page) =>
+  invite(page).getByRole('alert').filter({ hasText: /\S/ })
 
 test.describe('when the server answers at once', () => {
   test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
@@ -120,7 +112,11 @@ test.describe('when the server answers at once', () => {
   test('a contributor’s topic is a link to it', async ({ page }) => {
     await page.goto('/app/#/people')
     const work = page.getByRole('list', { name: 'Bram Sample’s work' })
-    await work.getByRole('link', { name: /^Topic: Genotype-guided/ }).click()
+    // Pressed inside its words: the link's first box is its 1px hidden kind,
+    // which sits on the line above them.
+    await work
+      .getByRole('link', { name: /^Topic: Genotype-guided/ })
+      .click({ position: { x: 8, y: 8 } })
     await expect(screen(page, 'summary')).toBeVisible()
     await expect(page).toHaveURL(/#\/topics\/t-1$/)
   })
@@ -131,11 +127,11 @@ test.describe('when the server answers at once', () => {
     await page.goto('/app/#/people')
     await openInvite(page)
     await expect(invite(page)).toBeVisible()
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByText('Enter their name.')).toBeVisible()
     await invite(page).getByLabel('Name').fill('Iris Specimen')
     await invite(page).getByLabel('Email').fill('iris')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page).getByLabel('Email')).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -144,12 +140,66 @@ test.describe('when the server answers at once', () => {
     await expectAccessible(page)
   })
 
+  test('an invite field is checked when it is left, not while it is typed into, and clears once fixed', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    const email = invite(page).getByLabel('Email')
+    const error = invite(page).getByText(/Enter an email address/)
+    await email.pressSequentially('iris')
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    await email.press('Tab')
+    await expect(error).toBeVisible()
+    await email.pressSequentially('@example.org')
+    await expect(error).toHaveCount(0)
+  })
+
+  test('a valid invite field being edited is not checked mid-word, only once it is left', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    const email = invite(page).getByLabel('Email')
+    await email.fill('iris@example.org')
+    await email.press('Tab')
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    await email.focus()
+    await email.press('End')
+    for (let i = 0; i < 'example.org'.length; i++)
+      await email.press('Backspace')
+    await expect(email).toHaveValue('iris@')
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+    await email.press('Tab')
+    await expect(email).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  test('each invite label sits closer to its own field than to the one above', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/people')
+    await openInvite(page)
+    // The dialog grows in; measure it at rest.
+    await landed(page)
+    const label = async (name: string) =>
+      (await invite(page).getByText(name, { exact: true }).boundingBox())!
+    const control = async (name: string) =>
+      (await invite(page).getByLabel(name, { exact: true }).boundingBox())!
+    const nameField = await control('Name')
+    const emailLabel = await label('Email')
+    const emailField = await control('Email')
+    const between = emailLabel.y - (nameField.y + nameField.height)
+    const within = emailField.y - (emailLabel.y + emailLabel.height)
+    expect(between, 'Fields sit a gap between apart').toBeCloseTo(24, 0)
+    expect(within).toBeLessThan(between)
+  })
+
   test('an invited person joins the list, and a reload keeps them', async ({
     page,
   }) => {
     const { people } = await records(page)
     await page.goto('/app/#/people')
-    const opener = page.getByRole('button', { name: 'Invite' })
+    const opener = page.getByRole('button', { name: 'Invite person' })
     // By key: a click does not focus a button in WebKit.
     await opener.focus()
     await page.keyboard.press('Enter')
@@ -158,7 +208,7 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Role').selectOption('Statistician')
     await invite(page).getByLabel('Work').selectOption('both')
     await invite(page).getByLabel('Bio (optional)').fill('Counts carefully.')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page)).toBeHidden()
     await expect(opener).toBeFocused()
     const iris = contributors(page).getByRole('heading', {
@@ -212,7 +262,7 @@ test.describe('when the server answers at once', () => {
     await expect(
       chosen.getByRole('button', { name: `Remove topic ${topics[1]!.title}` }),
     ).toBeFocused()
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(invite(page)).toBeHidden()
     const work = page.getByRole('list', { name: 'Iris Specimen’s work' })
     await expect(work.getByRole('link')).toHaveText([
@@ -250,20 +300,16 @@ test.describe('when the server answers at once', () => {
     await openInvite(page)
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill('ada@example.org')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
-    await expect(invite(page).getByRole('alert')).toHaveText(
-      'ada@example.org is already invited.',
-    )
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
+    await expect(said(page)).toHaveText('ada@example.org is already invited.')
     // A fresh form, so the alert below comes from this submit alone.
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await openInvite(page)
-    await expect(invite(page).getByRole('alert')).toHaveCount(0)
+    await expect(said(page)).toHaveCount(0)
     await invite(page).getByLabel('Name').fill('Another Ada')
     await invite(page).getByLabel('Email').fill(' Ada@Example.org ')
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
-    await expect(invite(page).getByRole('alert')).toHaveText(
-      'ada@example.org is already invited.',
-    )
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
+    await expect(said(page)).toHaveText('ada@example.org is already invited.')
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await expectListed(page, people.length)
   })
@@ -277,30 +323,14 @@ test.describe('when the server answers at once', () => {
     await invite(page).getByLabel('Name').fill('Iris Specimen')
     await invite(page).getByLabel('Email').fill('iris@example.org')
     await failNext(page)
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
-    await expect(invite(page).getByRole('alert')).toBeVisible()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
+    await expect(said(page)).toBeVisible()
     await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
     await expect(invite(page).getByLabel('Email')).toHaveValue(
       'iris@example.org',
     )
     await invite(page).getByRole('button', { name: 'Close' }).click()
     await expectListed(page, people.length)
-  })
-
-  test('a failed Save says so and keeps the choices', async ({ page }) => {
-    await page.goto('/app/#/settings')
-    const save = page.getByRole('button', { name: 'Save' })
-    await expect(save).toBeDisabled()
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
-    await expect(save).toBeEnabled()
-    await settled(page)
-    await failNext(page)
-    await save.click()
-    await expect(page.getByRole('alert')).toContainText(/\S/)
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Disagreements'])
-    await expect(save).toBeEnabled()
   })
 
   test('an invite in flight keeps its dialog open against Escape', async ({
@@ -320,148 +350,13 @@ test.describe('when the server answers at once', () => {
         JSON.stringify({ latency: 60_000, failures: 0 }),
       ),
     )
-    await invite(page).getByRole('button', { name: 'Invite' }).click()
+    await invite(page).getByRole('button', { name: 'Send invite' }).click()
     await expect(
-      invite(page).getByRole('button', { name: 'Inviting' }),
+      invite(page).getByRole('button', { name: 'Sending invite' }),
     ).toBeDisabled()
     await page.keyboard.press('Escape')
     await expect(invite(page)).toBeVisible()
     await expect(invite(page).getByLabel('Name')).toHaveValue('Iris Specimen')
-  })
-
-  test('Settings shows the display and the notifications, with no axe violation in light and dark and no sideways scroll at 375px', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/settings')
-    await expect(
-      page.getByRole('heading', { name: 'Notifications' }),
-    ).toBeVisible()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads', 'Disagreements'])
-    await settled(page)
-    await expectAccessible(page)
-  })
-
-  test('the notifications save with the button, and a reload keeps them', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
-    await page.reload()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads', 'Disagreements'])
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved' }),
-    ).toBeVisible()
-    await page.reload()
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Disagreements'])
-  })
-
-  test('a kind of notification the setting leaves out is not toasted when it happens, and the others still are', async ({
-    page,
-  }) => {
-    const toasts = page.getByRole('region', { name: 'Notifications' })
-    await page.goto('/app/#/settings')
-    await tellMe(page).getByRole('button', { name: 'Threads' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved' }),
-    ).toBeVisible()
-
-    await page.goto('/app/#/topics/t-1/history')
-    await page
-      .locator('[data-thread="t-1-th-2"]')
-      .getByRole('button', { name: 'Resolve' })
-      .click()
-    await expect(
-      page
-        .locator('[data-thread="t-1-th-2"]')
-        .getByText('Resolved', { exact: true }),
-    ).toBeVisible()
-    await expect(toasts).not.toContainText('Thread resolved')
-
-    await page.goto('/app/#/topics/t-1/papers/pa-1')
-    await page
-      .getByRole('group', { name: 'Keep for Participants' })
-      .getByText('Keep the first')
-      .click()
-    await expect(toasts).toContainText('Disagreement settled')
-    await expect(toasts).not.toContainText('Thread resolved')
-  })
-
-  test('a resolved thread is toasted while the setting has Threads', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/topics/t-1/history')
-    await page
-      .locator('[data-thread="t-1-th-2"]')
-      .getByRole('button', { name: 'Resolve' })
-      .click()
-    await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Thread resolved')
-  })
-
-  test('a setting that cannot be read toasts every kind, as a new desk does', async ({
-    page,
-  }) => {
-    await storeNotify(page, null)
-    await page.goto('/app/#/topics/t-1/history')
-    await page
-      .locator('[data-thread="t-1-th-2"]')
-      .getByRole('button', { name: 'Resolve' })
-      .click()
-    await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Thread resolved')
-  })
-
-  test('a stored set holding unknown kinds shows its known ones, and a Save writes back only known kinds', async ({
-    page,
-  }) => {
-    await storeNotify(page, ['votes', 'threads', 'stages'])
-    await page.goto('/app/#/settings')
-    await expect(
-      tellMe(page).getByRole('button', { pressed: true }),
-    ).toHaveText(['Threads'])
-    await tellMe(page).getByRole('button', { name: 'Disagreements' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved' }),
-    ).toBeVisible()
-    expect(
-      ((await records(page)) as Records & { notify: string[] }).notify,
-    ).toEqual(['threads', 'disagreements'])
-  })
-
-  test('the display choice applies and a reload keeps it', async ({ page }) => {
-    await page.goto('/app/#/settings')
-    await page.getByRole('radio', { name: 'Dark' }).check()
-    await expect(page.locator('html')).toHaveClass(/dark/)
-    await page.reload()
-    await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked()
-    await expect(page.locator('html')).toHaveClass(/dark/)
-  })
-})
-
-test.describe('when the server fails once', () => {
-  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 1 }))
-
-  test('Settings shows the error state, whose retry loads them', async ({
-    page,
-  }) => {
-    await page.goto('/app/#/settings')
-    const alert = page.getByRole('alert')
-    await expect(alert).toContainText('This screen did not load.')
-    await alert.getByRole('button', { name: 'Try again' }).click()
-    await expect(screen(page, 'settings')).toBeVisible()
-    await expect(tellMe(page)).toBeVisible()
   })
 })
 

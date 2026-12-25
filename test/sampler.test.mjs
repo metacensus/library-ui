@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 import { FAMILY_OF } from '@metacensus/library-ui/families'
@@ -22,7 +22,13 @@ const NOT_ELEMENTS = {
     './theme.css',
     './package.json',
   ]),
-  'packages/library-ui-astro': new Set(['./route-inventory', './package.json']),
+  'packages/library-ui-astro': new Set([
+    './route-inventory',
+    './site-policy',
+    './links',
+    './sitemap',
+    './package.json',
+  ]),
 }
 
 /** The names a package's `exports` publishes, as a page lists them. */
@@ -443,4 +449,93 @@ test('no layout imports a page, so each page hands the layout its own names', ()
     ),
     [],
   )
+})
+
+test('the UX overhaul’s findings each name their group, once, the library’s by impact and then the Review desk’s', async () => {
+  const { FINDINGS, GROUPS, groupOf } =
+    await import('../sampler/src/ux-overhaul/findings.ts')
+  const rank = { high: 0, medium: 1, low: 2 }
+  const order = FINDINGS.map((f) => [
+    groupOf(f) === 'R' ? 1 : 0,
+    rank[f.impact],
+  ])
+  const sorted = order.toSorted(([a, b], [c, d]) => a - c || b - d)
+  assert.deepEqual(order, sorted)
+  for (const { id } of FINDINGS)
+    assert.match(id, new RegExp(`^(${Object.keys(GROUPS).join('|')})-\\d+$`))
+  const ids = FINDINGS.map(({ id }) => id)
+  assert.equal(new Set(ids).size, ids.length)
+})
+
+test('each UX overhaul finding has an outcome, and each change its pull request, before and after, and keep-or-revert line', async () => {
+  const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
+  for (const { id, outcome, pr, before, after, keep, revert } of FINDINGS) {
+    assert.ok(outcome, id)
+    assert.ok(before, `${id}: before`)
+    if (outcome.disposition === 'not taken') {
+      assert.ok(outcome.reason, `${id}: reason`)
+      continue
+    }
+    assert.ok(pr?.length, `${id}: pull request`)
+    assert.ok(after, `${id}: after`)
+    assert.ok(keep, `${id}: keep`)
+    assert.ok(revert?.commits.length, `${id}: revert`)
+    for (const sha of revert.commits) assert.match(sha, /^[0-9a-f]{7}$/, id)
+    for (const file of revert.conflicts)
+      assert.ok(existsSync(join(root, file)), `${id}: ${file}`)
+  }
+})
+
+test('each UX overhaul public API change names its findings, its component, and a name that component’s source or stylesheet holds', async () => {
+  const { FINDINGS, PUBLIC_API } =
+    await import('../sampler/src/ux-overhaul/findings.ts')
+  const ids = new Set(FINDINGS.map(({ id }) => id))
+  const read = (path) =>
+    readFileSync(join(root, 'packages/library-ui/src', path), 'utf8')
+  const sheets = Object.fromEntries(
+    ['tokens.css', 'theme.css', 'styles.css'].map((file) => [
+      file,
+      read(`css/${file}`),
+    ]),
+  )
+  const source = readdirSync(join(root, 'packages/library-ui/src'), {
+    recursive: true,
+  })
+    .filter((file) => /\.tsx?$/.test(file))
+    .map(read)
+    .join('\n')
+  const index = read('index.ts')
+  for (const { component, name, findings } of PUBLIC_API) {
+    assert.ok(findings.length, name)
+    for (const id of findings) assert.ok(ids.has(id), `${name}: ${id}`)
+    for (const part of component.split(', '))
+      assert.ok(
+        part in sheets || new RegExp(`\\b${part}\\b`).test(index),
+        `${name}: ${part}`,
+      )
+    const holder = sheets[component] ?? `${sheets['styles.css']}\n${source}`
+    for (const word of name.match(/--[\w-]+|\.?mc-[\w-]+|:hover|[A-Za-z]\w*/g))
+      assert.ok(holder.includes(word), `${component} ${name}: ${word}`)
+  }
+})
+
+test('each UX overhaul finding’s sampler paths name a page and its example, or a Review desk route', async () => {
+  const { FINDINGS } = await import('../sampler/src/ux-overhaul/findings.ts')
+  const route =
+    /^\/app\/#\/(topics(\/t-\d+(\/(evidence|votes|protocol|history|report|audit|papers\/pa-\d+))?)?|people|settings)$/
+  for (const { id, see } of FINDINGS) {
+    for (const path of see) {
+      if (path.startsWith('/app/')) {
+        assert.match(path, route, `${id}: ${path}`)
+        continue
+      }
+      const [, page, example] = /^\/([a-z0-9-]+)#(.+)$/.exec(path) ?? []
+      assert.ok(page, `${id}: ${path} is /<page>#<example>`)
+      const source = readFileSync(
+        join(root, `sampler/src/pages/${page}.astro`),
+        'utf8',
+      )
+      assert.ok(source.includes(`id="${example}"`), `${id}: ${path}`)
+    }
+  }
 })

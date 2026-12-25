@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { hex, resolve as paints } from './tokens.mjs'
 import { createElement as h, Fragment } from 'react'
 import { compile } from 'tailwindcss'
 // Loaded before the guards below: the Popover's portal imports react-dom and
@@ -81,6 +82,50 @@ test('marks and chrome render to static HTML with no script', () => {
   assert.match(html, /<footer/)
 })
 
+// The app layer's chrome, whose extras wait for hydration, still gives a
+// reader with no JavaScript its content.
+const APP_CHROME = {
+  PageHeader: {
+    props: {
+      title: 'Task 4',
+      breadcrumb: [{ href: '/t', label: 'Tasks' }],
+      status: h(ui.Chip, null, 'Open'),
+      description: 'Check the data',
+      action: h(ui.Button, null, 'Save'),
+    },
+    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
+    label: ['Breadcrumb'],
+  },
+  Rail: {
+    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
+    text: ['Section', 'Help'],
+  },
+  SectionShell: {
+    props: {
+      rail: 'Rail',
+      links: [{ href: '/l', label: 'Link' }],
+      children: 'Content',
+    },
+    text: ['Rail', 'Link', 'Content'],
+  },
+}
+
+test('the app chrome renders its content with no script', () => {
+  for (const [name, { props, text: shown = [], label = [] }] of Object.entries(
+    APP_CHROME,
+  )) {
+    const html = renderToString(h(ui[name], props))
+    assert.doesNotMatch(html, /<script/, name)
+    for (const content of shown)
+      assert.ok(text(html).includes(content), `${name} shows ${content}`)
+    for (const content of label)
+      assert.ok(
+        html.includes(`aria-label="${content}"`),
+        `${name} is labelled ${content}`,
+      )
+  }
+})
+
 test('Footer renders a given brand in place of the default lockup', () => {
   const lockup = /<svg[^>]*aria-label="MetaCensus"/
   const given = renderToString(
@@ -97,7 +142,7 @@ const hrefs = (html) =>
 const currentLinks = (html) =>
   [
     ...html.matchAll(
-      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)?([^<]+)</g,
+      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)*([^<]+)</g,
     ),
   ].map((m) => m[1])
 
@@ -140,28 +185,15 @@ const STATIC = {
     props: { links: [{ href: '/r', label: 'Research' }] },
     text: ['Research'],
   },
-  PageHeader: {
-    props: {
-      title: 'Task 4',
-      breadcrumb: [{ href: '/t', label: 'Tasks' }],
-      status: h(ui.Chip, null, 'Open'),
-      description: 'Check the data',
-      actions: h(ui.Button, null, 'Save'),
-    },
-    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
-    label: ['Breadcrumb'],
+  NavCount: {
+    props: { count: 3, countLabel: '3 waiting' },
+    text: ['3', '3 waiting'],
   },
-  Rail: {
-    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
-    text: ['Section', 'Help'],
-  },
-  SectionShell: {
-    props: {
-      rail: 'Rail',
-      links: [{ href: '/l', label: 'Link' }],
-      children: 'Content',
-    },
-    text: ['Rail', 'Link', 'Content'],
+  FoldToggle: { props: { children: () => 'Menu' }, text: ['Menu'] },
+  SectionBar: {
+    props: { label: 'On this page', links: [{ href: '#a', label: 'A' }] },
+    text: ['A'],
+    label: ['On this page'],
   },
   SiteHeader: {
     text: [...HEADER_LINKS.map((link) => link.label), 'Join us'],
@@ -292,10 +324,26 @@ const STATIC = {
       ],
     },
     text: [
-      'extractor v3 (tool) extracted, 2 Dec 2026, 14:05 UTC',
+      '2 Dec 2026',
+      'extractor v3 (tool) extracted 14:05 UTC',
       'Six values',
     ],
     label: ['History'],
+  },
+  HistoryList: {
+    props: {
+      'aria-label': 'Comments',
+      rows: [
+        {
+          id: 'a',
+          at: '2026-12-02T14:05:00Z',
+          actor: { kind: 'person', name: 'A. Example' },
+          detail: 'Is 46% right?',
+        },
+      ],
+    },
+    text: ['2 Dec 2026', 'A. Example 14:05 UTC', 'Is 46% right?'],
+    label: ['Comments'],
   },
   MatchBadge: {
     props: { resolution: 'page', page: 2 },
@@ -310,6 +358,7 @@ const STATIC = {
     text: ['Page not found', 'No such page', 'Go to the home page'],
   },
   LoadingState: { text: ['Loading'] },
+  Skeleton: {},
   EmptyState: {
     props: { title: 'Empty', children: 'Add one' },
     text: ['Empty', 'Add one'],
@@ -319,6 +368,15 @@ const STATIC = {
     text: ['It failed', 'Try again'],
   },
   Reveal: { props: { children: 'Shown' }, text: ['Shown'] },
+  Stagger: {
+    props: { as: 'ul', children: [h('li', { key: 1 }, 'One')] },
+    text: ['One'],
+  },
+  Swap: {
+    props: { value: 'copy', reserve: ['Copied'], children: 'Copy link' },
+    text: ['Copy link'],
+  },
+  Odometer: { props: { value: 1234 }, text: ['1,234'] },
   PaperNames: { props: { papers: [], children: 'Named' }, text: ['Named'] },
   SteadyText: { props: { children: 'Week' }, text: ['Week'] },
   Field: {
@@ -333,7 +391,7 @@ const STATIC = {
     text: ['Apples'],
   },
   Checkbox: { props: { label: 'Agree' }, text: ['Agree'] },
-  RadioGroup: {
+  Choice: {
     props: {
       label: 'Size',
       name: 'size',
@@ -344,41 +402,29 @@ const STATIC = {
     },
     text: ['Size', 'Small', 'Large'],
   },
-  CheckboxGroup: {
-    props: {
-      label: 'Sizes',
-      name: 'sizes',
-      options: [
-        { value: 's', label: 'Small' },
-        { value: 'l', label: 'Large' },
-      ],
-    },
-    text: ['Sizes', 'Small', 'Large'],
+  Fieldset: {
+    props: { legend: 'Contact', hint: 'How we reach you', children: 'Body' },
+    text: ['Contact', 'How we reach you', 'Body'],
   },
-  ChoiceCards: {
-    props: {
-      label: 'Verdict',
-      options: [
-        { value: 'yes', label: 'Supports', description: 'Says what it says.' },
-        { value: 'no', label: 'Contradicts', description: 'Says no.' },
-      ],
-    },
-    text: ['Verdict', 'Supports', 'Says what it says.', 'Contradicts'],
+  Form: {
+    props: { onSubmit: () => {}, children: h(ui.Label, null, 'Name') },
+    text: ['Name'],
   },
-  TabLinks: {
-    props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
-    text: ['Link'],
-    label: ['Pages'],
+  FormActions: {
+    props: { action: h(ui.Button, { type: 'submit' }, 'Send') },
+    text: ['Send'],
   },
-  SegmentedControl: {
+  SubmitButton: {
     props: {
-      label: 'Span',
-      options: [
-        { value: 'day', label: 'Day' },
-        { value: 'week', label: 'Week' },
-      ],
+      pendingLabel: 'Sending',
+      doneLabel: 'Sent',
+      children: 'Send',
     },
-    text: ['Span', 'Day', 'Week'],
+    text: ['Send'],
+  },
+  Disclosure: {
+    props: { label: 'More options', defaultOpen: true, children: 'Inside' },
+    text: ['More options', 'Inside'],
   },
   ChoiceGroup: {
     props: {
@@ -400,6 +446,7 @@ const STATIC = {
   ChevronLeftIcon: { props: { label: 'Back' }, label: ['Back'] },
   ChevronRightIcon: { props: { label: 'Forward' }, label: ['Forward'] },
   CloseIcon: { props: { label: 'Close' }, label: ['Close'] },
+  InfoIcon: { props: { label: 'Note' }, label: ['Note'] },
   KeyIcon: { props: { label: 'Key' }, label: ['Key'] },
   KeysIcon: { props: { label: 'Keys' }, label: ['Keys'] },
   SealIcon: { props: { label: 'Seal' }, label: ['Seal'] },
@@ -618,7 +665,7 @@ test('a ConfirmDialog renders closed on the server as an alertdialog named by it
         title: 'Send to QC?',
         confirmLabel: 'Send',
         onConfirm() {},
-        onCancel() {},
+        onClose() {},
       },
       'It cannot be recalled.',
     ),
@@ -630,10 +677,11 @@ test('a ConfirmDialog renders closed on the server as an alertdialog named by it
   assert.ok(body && html.includes(`<div id="${body}">It cannot be recalled.`))
   assert.doesNotMatch(html, /<dialog[^>]* open/)
   assert.doesNotMatch(html, />Close</)
-  assert.deepEqual(
-    [...html.matchAll(/<button[^>]*>([^<]+)</g)].map((m) => m[1]),
-    ['Cancel', 'Send'],
-  )
+  // The confirm submits the dialog's form, first; Cancel follows it.
+  const buttons = [...html.matchAll(/<button([^>]*)>/g)].map((m) => m[1])
+  assert.equal(buttons.length, 2)
+  assert.match(buttons[0], /type="submit"/)
+  assert.match(html, /<form[^>]*>.*Send.*>Cancel</s)
 })
 
 test('the nav disclosure is a checkbox its label controls', () => {
@@ -672,7 +720,7 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
-    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>(?:<span[^>]*>)*People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
   )
   assert.equal(html.match(/aria-current="page"/g).length, 2)
   assert.deepEqual(currentLinks(html), ['People', 'Invites'])
@@ -694,7 +742,12 @@ test("link-mode Tabs renders SectionShell's links bar, the current link marked, 
   assert.deepEqual(currentLinks(tabs), ['Invites'])
   assert.equal(
     /<nav aria-label="People".*?<\/nav>/s.exec(shell())[0],
-    tabs.replace('"mc-tab-links"', '"mc-tab-links mc-section-links"'),
+    tabs
+      .replace(
+        '"mc-tab-links"',
+        '"mc-tab-links mc-tab-links-secondary mc-section-links"',
+      )
+      .replace(/react-aria-[^"]+/, /react-aria-[^"]+/.exec(shell())[0]),
   )
 })
 
@@ -722,7 +775,7 @@ test('panel-mode Tabs renders a named tablist and one tabpanel labelled by its t
 
 test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
   const bare = renderToString(h(ui.PageHeader, { title: 'Task 4' }))
-  assert.match(bare, /<h1>Task 4<\/h1>/)
+  assert.match(bare, /<h1 class="mc-type-display">Task 4<\/h1>/)
   assert.doesNotMatch(bare, /<nav|<p|mc-page-header-actions|<script/)
 
   const html = renderToString(
@@ -747,7 +800,7 @@ test('PageHeader renders one heading, its ancestors as links and only the slots 
     ],
   )
   assert.equal(html.match(/<h[1-6]/g).length, 1)
-  assert.match(html, /<h2>Task 4<\/h2>/)
+  assert.match(html, /<h2 class="mc-type-display">Task 4<\/h2>/)
   assert.equal(text(html).split('Task 4').length, 2)
   assert.doesNotMatch(
     renderToString(h(ui.PageHeader, { title: 'T', breadcrumb: [] })),
@@ -795,7 +848,7 @@ test('the tools render on the server', () => {
       h(ui.Textarea),
       h(ui.Select, null, h('option', null, 'One')),
       h(ui.Checkbox, { label: 'Agree' }),
-      h(ui.RadioGroup, {
+      h(ui.Choice, {
         label: 'Pick',
         name: 'pick',
         options: [{ value: 'a', label: 'A' }],
@@ -804,7 +857,7 @@ test('the tools render on the server', () => {
       h(ui.Notice, { title: 'Heads up' }, 'Body'),
       h(ui.Chip, { family: 'blue' }, 'Chip'),
       h(ui.Button, { variant: 'secondary' }, 'Save'),
-      h(ui.Button, { variant: 'danger' }, 'Delete'),
+      h(ui.Button, { danger: true }, 'Delete'),
       h(ui.Button, { variant: 'inverse' }, 'Join'),
       h(ui.DisplayControls),
     ),
@@ -814,7 +867,7 @@ test('the tools render on the server', () => {
     'mc-control',
     'mc-choice',
     'mc-choice-input',
-    'mc-radio-group',
+    'mc-choice-list',
     'mc-notice',
     'mc-chip-blue',
     'mc-button-secondary',
@@ -853,14 +906,23 @@ test('PdfPage renders a busy frame on the server, whole or cropped', async () =>
 })
 
 test('a StatusLine renders both regions with no script: idle, busy and done in the status, failed in the alert with its fix after', () => {
-  const region = (html, role) =>
-    new RegExp(`<div role="${role}"[^>]*>(.*?)</div>`, 's').exec(html)[1]
+  /** What sits in each region, and after them. */
+  const parts = (html) => {
+    const status = html.indexOf('<span role="status">')
+    const alert = html.indexOf('<span role="alert">')
+    const after = html.indexOf('</span></span>', alert)
+    return {
+      status: html.slice(status, alert),
+      alert: html.slice(alert, after),
+      after: html.slice(after),
+    }
+  }
   for (const state of ['idle', 'busy', 'done']) {
     const html = renderToString(
       h(ui.StatusLine, { state, fix: h('button', null, 'Retry') }, 'Words'),
     )
-    assert.match(region(html, 'status'), /Words/, state)
-    assert.equal(region(html, 'alert'), '', state)
+    assert.match(parts(html).status, /Words/, state)
+    assert.match(html, /<span role="alert"><\/span>/, state)
     assert.doesNotMatch(html, /Retry/, state)
   }
   const html = renderToString(
@@ -870,31 +932,92 @@ test('a StatusLine renders both regions with no script: idle, busy and done in t
       'Words',
     ),
   )
-  assert.equal(region(html, 'status'), '')
-  assert.match(region(html, 'alert'), /Words/)
-  assert.doesNotMatch(region(html, 'alert'), /Retry/)
-  assert.match(html, /Words.*Retry/s)
+  assert.match(html, /<span role="status"><\/span>/)
+  assert.match(parts(html).alert, /Words/)
+  assert.doesNotMatch(parts(html).alert, /Retry/)
+  assert.match(parts(html).after, /Retry/)
 })
 
-test('a Notice takes a tone: info adds its class and tone stays off the DOM', () => {
+test('a Notice takes a tone, info by default, as its class, and tone stays off the DOM', () => {
+  for (const tone of ['info', 'positive', 'caution', 'problem']) {
+    const html = renderToString(h(ui.Notice, { tone }, 'Body'))
+    assert.ok(html.includes(`mc-notice mc-notice-${tone}`), tone)
+    assert.ok(!html.includes('tone='), tone)
+  }
   const plain = renderToString(h(ui.Notice, null, 'Body'))
-  assert.ok(!plain.includes('mc-notice-info'))
-  const info = renderToString(h(ui.Notice, { tone: 'info' }, 'Body'))
-  assert.ok(info.includes('mc-notice mc-notice-info'))
-  assert.ok(!info.includes('tone='))
-  const ok = renderToString(h(ui.Notice, { tone: 'success' }, 'Body'))
-  assert.ok(ok.includes('mc-notice mc-notice-success'))
-  assert.ok(!ok.includes('mc-notice-info'))
+  assert.ok(plain.includes('mc-notice mc-notice-info'))
+})
+
+test("a Notice leads with its tone's glyph, hidden from assistive technology, then its title, body and action row", () => {
+  const glyph = (tone) =>
+    renderToStaticMarkup(h(ui.Notice, { tone }, 'Body')).match(
+      /^<div [^>]*><span class="mc-notice-glyph">(<svg[^>]*>.*?<\/svg>)<\/span><div class="mc-notice-body mc-type-body">Body<\/div><\/div>$/,
+    )?.[1]
+  for (const [tone, Icon] of [
+    ['info', ui.InfoIcon],
+    ['positive', ui.CheckIcon],
+    ['caution', ui.AlertIcon],
+  ]) {
+    assert.equal(glyph(tone), renderToStaticMarkup(h(Icon)), tone)
+    assert.match(glyph(tone), /aria-hidden="true"/, tone)
+  }
+  assert.match(glyph('problem'), /aria-hidden="true"/)
+  assert.notEqual(glyph('problem'), glyph('caution'))
+  const full = renderToStaticMarkup(
+    h(
+      ui.Notice,
+      {
+        title: 'Title',
+        action: h('button', null, 'Act'),
+        onDismiss() {},
+        dismissLabel: 'Hide',
+      },
+      'Body',
+    ),
+  )
+  assert.match(
+    full,
+    /mc-notice-title[^>]*>Title<.*mc-notice-body[^>]*>Body<.*mc-notice-actions"><button>Act<.*aria-label="Hide"/s,
+  )
 })
 
 test('a Reveal renders shown: its element and mc-reveal alone, with no script', () => {
-  const html = renderToString(
-    h(ui.Reveal, { as: 'section', delay: 120 }, 'Body'),
+  const html = renderToString(h(ui.Reveal, { as: 'section' }, 'Body'))
+  assert.equal(html, '<section class="mc-reveal">Body</section>')
+})
+
+test('a Stagger renders its element and children plainly; on view it renders shown', () => {
+  const list = (on) =>
+    renderToString(
+      h(ui.Stagger, { as: 'ol', on }, h('li', null, 'A'), h('li', null, 'B')),
+    )
+  assert.equal(list(), '<ol class="mc-stagger"><li>A</li><li>B</li></ol>')
+  assert.equal(
+    list('view'),
+    '<ol class="mc-stagger" data-arrival="shown"><li>A</li><li>B</li></ol>',
   )
-  assert.match(html, /^<section [^>]*>Body<\/section>$/)
-  assert.match(html, / class="mc-reveal"/)
-  assert.doesNotMatch(html, / style=/)
-  assert.doesNotMatch(html, /<script/)
+})
+
+test('a Swap renders its content first, then each reserve hidden, with nothing leaving', () => {
+  assert.equal(
+    renderToString(
+      h(ui.Swap, { value: 0, effect: 'blur', reserve: ['Copied'] }, 'Copy'),
+    ),
+    '<span class="mc-swap mc-swap-blur"><span>Copy</span><span class="mc-swap-reserve" aria-hidden="true">Copied</span></span>',
+  )
+})
+
+test('an Odometer is read as its formatted number once, and draws a cell per character', () => {
+  const html = renderToString(
+    h(ui.Odometer, { value: 0.125, format: { style: 'percent' } }),
+  )
+  assert.match(
+    html,
+    /^<span class="mc-odometer mc-numeric"><span class="mc-visually-hidden">13%<\/span><span class="mc-odometer-row" aria-hidden="true">/,
+  )
+  assert.equal(text(html), '13%13%')
+  assert.equal(html.match(/class="mc-swap mc-swap-up"/g).length, 2)
+  assert.equal(html.match(/class="mc-swap mc-swap-fade"/g).length, 1)
 })
 
 test('a PersonMark names itself, draws first-and-last initials and lays a photo over them', () => {
@@ -917,7 +1040,7 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
 test('an organization seal is a foil seal with a check cut through it, named in a ProtectionMark and a Button', () => {
   const seal = renderToString(h(ui.SealIcon))
   assert.match(seal, /fill-rule="evenodd"/)
-  const glyph = (html) => html.split('M12 1.4L14.25 3.6').length - 1
+  const glyph = (html) => html.split('mc-seal-glyph').length - 1
   const mark = renderToString(
     h(ui.ProtectionMark, { protections: ['org-seal'] }),
   )
@@ -925,6 +1048,12 @@ test('an organization seal is a foil seal with a check cut through it, named in 
   assert.match(
     mark,
     /aria-label="Protected: sealed by the organization when the run finished"/,
+  )
+  assert.match(
+    renderToString(
+      h(ui.ProtectionMark, { protections: ['org-seal'], upload: true }),
+    ),
+    /aria-label="Protected: sealed by the organization when uploaded"/,
   )
   assert.match(
     renderToString(
@@ -1063,7 +1192,7 @@ test('a SignedRecordMark draws nothing on the server, where no check has run', (
   )
 })
 
-test('a DescriptionList renders div groups, a node value as given and an empty value as a dash', () => {
+test('a DescriptionList renders div groups, a node value as given and an empty value as a dash heard as Not given', () => {
   const html = renderToString(
     h(ui.DescriptionList, {
       className: 'extra',
@@ -1078,11 +1207,12 @@ test('a DescriptionList renders div groups, a node value as given and an empty v
   )
   assert.ok(
     html.startsWith(
-      '<dl class="mc-dl extra"><div><dt>Title</dt><dd>A record</dd></div>',
+      '<dl class="mc-dl mc-dl-grid extra"><div><dt>Title</dt><dd>A record</dd></div>',
     ),
   )
   assert.ok(html.includes('<dd><a href="/ada">Ada</a></dd>'))
-  const dash = '<dd class="mc-dl-empty">—</dd>'
+  const dash =
+    '<dd class="mc-dl-empty"><span aria-hidden="true">—</span><span class="mc-visually-hidden">Not given</span></dd>'
   assert.ok(html.includes(`<dt>Funding</dt>${dash}`))
   assert.ok(html.includes(`<dt>Source</dt>${dash}`))
   assert.ok(html.includes('<dt>Issues</dt><dd>0</dd>'))
@@ -1094,12 +1224,20 @@ test('a Card is plain, a link its title carries, or a native details whose summa
       h(ui.Card, { title: 'T', level: 3, ...props }, h('p', null, 'B')),
     )
   assert.equal(
-    card({ className: 'extra', as: 'section', meta: 'M', actions: 'A' }),
-    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions">A</div></div></section>',
+    card({
+      className: 'extra',
+      as: 'section',
+      meta: 'M',
+      action: 'A',
+      secondaryActions: 'S',
+      actionStatus: 'W',
+      destructiveAction: 'D',
+    }),
+    '<section class="mc-card extra"><div class="mc-card-box"><div class="mc-card-head"><h3 class="mc-card-title mc-type-subheading">T</h3><span class="mc-card-meta">M</span></div><div class="mc-card-body"><p>B</p></div><div class="mc-card-actions"><span class="mc-card-destructive">D</span>S<!-- -->W<!-- -->A</div></div></section>',
   )
   assert.match(
     card({ href: '/t', current: true, linkProps: { rel: 'next' } }),
-    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<\/a><\/h3>/,
+    /^<article class="mc-card"><div class="mc-card-box mc-card-linked mc-card-current"><div class="mc-card-head"><h3 class="mc-card-title mc-type-subheading"><a rel="next" href="\/t" class="mc-card-link" aria-current="page">T<svg [^>]*class="mc-icon mc-card-arrow"[^>]*>.*?<\/svg><\/a><\/h3>/,
   )
   assert.doesNotMatch(card({ href: '/t' }), /aria-current/)
   const folded = card({
@@ -1110,7 +1248,7 @@ test('a Card is plain, a link its title carries, or a native details whose summa
   })
   assert.match(
     folded,
-    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
+    /^<article class="mc-card"><details class="mc-card-box mc-card-fold" name="g"><summary class="mc-card-head"><h4 class="mc-card-title mc-type-subheading">T<\/h4><span class="mc-card-folded">F<\/span><svg [^>]*aria-hidden="true"[^>]*class="mc-icon mc-card-marker"[^>]*>.*<\/summary><div class="mc-card-content"><div class="mc-card-body"><p>B<\/p><\/div><\/div><\/details><\/article>$/,
   )
   assert.doesNotMatch(folded, /role=|aria-expanded|<script| open=""/)
   assert.match(
@@ -1129,13 +1267,20 @@ test('a Checklist says each state in hidden words when read-only, and is native 
       '<!-- -->',
       '',
     )
-  assert.equal(
-    list({ className: 'extra' }),
-    '<ul role="list" class="mc-checklist extra"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span>Draft</li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span>Field</li></ul>',
+  const read = list({ className: 'extra' })
+  assert.ok(read.startsWith('<div class="mc-checklist-box extra">'))
+  assert.match(
+    read,
+    /<div role="meter" aria-label="Progress" aria-valuenow="1"[^>]* aria-valuetext="1 of 2 done"/,
+  )
+  assert.ok(
+    read.endsWith(
+      '<ul role="list" class="mc-checklist"><li class="mc-checklist-item mc-checklist-done"><span class="mc-checklist-status">Done: </span><span class="mc-checklist-label">Draft</span></li><li class="mc-checklist-item"><span class="mc-checklist-status">Not done: </span><span class="mc-checklist-label">Field</span></li></ul></div>',
+    ),
   )
   assert.match(
     list({ doneLabel: 'Fait', notDoneLabel: 'À faire' }),
-    /Fait: <\/span>Draft.*À faire: <\/span>Field/,
+    /Fait: <\/span><span class="mc-checklist-label">Draft<\/span>.*À faire: <\/span><span class="mc-checklist-label">Field/,
   )
   const togglable = list({ onToggle: () => {} })
   const boxes = togglable.match(/<input[^>]*>/g) ?? []
@@ -1143,7 +1288,11 @@ test('a Checklist says each state in hidden words when read-only, and is native 
   assert.ok(boxes.every((box) => box.includes('type="checkbox"')))
   assert.ok(boxes[0].includes('checked=""'))
   assert.ok(!boxes[1].includes('checked'))
-  assert.ok(togglable.includes('<span>Draft</span></label>'))
+  assert.ok(
+    togglable.includes(
+      '<span><span class="mc-checklist-label">Draft</span></span></label>',
+    ),
+  )
   assert.doesNotMatch(togglable, /mc-checklist-status|<script/)
 })
 
@@ -1267,7 +1416,7 @@ const flagsIn = (html) =>
     ),
   ].map(([, tone, words]) => `${tone}: ${words.replaceAll('&#x27;', "'")}`)
 
-test('an Attribution lists its steps in time order, each with its verb, value, actor and time', () => {
+test('an Attribution lists its steps in time order, each with its verb, value, actor, time and flag', () => {
   const html = renderToString(
     h(ui.Attribution, {
       steps: [
@@ -1317,7 +1466,11 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
         true,
         'Extracted by extractor v3 (tool): 42%, 1 Dec 2026, 08:00 UTC',
       ],
-      ['person', true, 'Changed by A. Example, 2 Dec 2026, 14:05 UTC'],
+      [
+        'person',
+        true,
+        'Changed by A. Example, 2 Dec 2026, 14:05 UTC A person changed a tool&#x27;s value',
+      ],
       ['person', true, 'Checked by B. Sample: 46%, 3 Dec 2026, 09:30 UTC'],
     ],
   )
@@ -1350,6 +1503,12 @@ test('an Attribution lists its steps in time order, each with its verb, value, a
   assert.match(tied(['Second', 'First']), /Second.*First/)
 })
 
+/** Each step's flags in an Attribution's markup, joined by spaces. */
+const flagsBy = (html) =>
+  [...html.matchAll(/<li class="mc-actor-said"[^>]*>(.*?)<\/li>/g)].map(
+    ([, step]) => flagsIn(step).join(' '),
+  )
+
 const FLAGS = {
   changed: "neutral: A person changed a tool's value",
   replaced: "caution: A tool replaced a person's value",
@@ -1357,14 +1516,15 @@ const FLAGS = {
 }
 
 // Each row: its steps, oldest first, each `T` (the tool) or `P` (the person),
-// a kind and an optional value; then `=>` and the flags it raises.
+// a kind and an optional value; then `=>` and the flags it raises, in the
+// order of the steps they sit on.
 const rows = [
   'T made 42%',
   'T made 42%, P changed 46% => changed',
   'T made, P made',
   'P made, P changed',
   'T made, P changed, P changed => changed',
-  'T made, P checked, P changed => changed stale',
+  'T made, P checked, P changed => stale changed',
   'P made 1, T changed 2 => replaced',
   'P made, T made => replaced',
   'T changed, P changed, T changed => changed replaced',
@@ -1375,7 +1535,7 @@ const rows = [
   'T made 42%, P checked 42%, T made => stale',
   'T made, P checked, P checked',
   'P checked, T made, T checked',
-  'T made 1, P checked 1, P changed 2, P changed 1 => changed stale',
+  'T made 1, P checked 1, P changed 2, P changed 1 => stale changed',
 ]
 
 for (const row of rows)
@@ -1415,11 +1575,38 @@ test('an Attribution says its flags in the labels it is given', () => {
         }),
       ),
     ),
-    ['neutral: Person', 'caution: Tool', 'caution: Stale'],
+    ['caution: Stale', 'neutral: Person', 'caution: Tool'],
   )
 })
 
-test('a Timeline lists its events in time order, each with its actor, act, detail and time', () => {
+test('an Attribution sets each flag on the step it concerns, and the current value apart', () => {
+  const html = renderToString(
+    h(ui.Attribution, {
+      steps: [
+        { kind: 'made', actor: person, at: '2026-12-01', value: '40%' },
+        { kind: 'checked', actor: person, at: '2026-12-02', value: '40%' },
+        { kind: 'changed', actor: tool, at: '2026-12-03', value: '42%' },
+        { kind: 'changed', actor: person, at: '2026-12-04', value: '46%' },
+      ],
+    }),
+  )
+  assert.deepEqual(flagsBy(html), [
+    '',
+    FLAGS.stale,
+    FLAGS.replaced,
+    FLAGS.changed,
+  ])
+  assert.deepEqual(
+    [
+      ...html.matchAll(
+        /<span class="mc-attribution-value"( data-current="")?>([^<]+)</g,
+      ),
+    ].map(([, current, value]) => `${value}${current ? ' current' : ''}`),
+    ['40%', '40%', '42%', '46% current'],
+  )
+})
+
+test('a Timeline lists its events in time order under a label per day, each with its actor, act, detail and time', () => {
   const event = (id, at, extra = {}) => ({
     id,
     at,
@@ -1439,25 +1626,38 @@ test('a Timeline lists its events in time order, each with its actor, act, detai
   )
   assert.match(
     html,
-    /^<ol role="list" aria-label="History" class="mc-timeline extra">/,
+    /^<div class="mc-timeline extra"><ol role="list" aria-label="History" class="mc-history">/,
   )
-  const items = [
+  const days = [
     ...html.matchAll(
-      /<li class="mc-actor-said" data-kind="(\w+)">(.*?)<\/li>/g,
+      /<li class="mc-history-day"><p id="([^"]+)" class="mc-history-date">([^<]+)<\/p><ol role="list" aria-labelledby="([^"]+)" class="mc-history-rows">(.*?)<\/ol><\/li>/g,
     ),
-  ].map(([, kind, item]) => [
-    kind,
-    text(
-      item.replace(/<span (?:class="mc-actor-mark"|role="img").*?<\/span>/, ''),
-    ),
-  ])
-  assert.deepEqual(items, [
-    ['person', 'A. Example did a, 1 Dec 2026, 08:00 UTC'],
-    ['tool', 'extractor v3 (tool) did b, 2 Dec 2026, 08:00 UTCSix values'],
-    ['person', 'A. Example commented, 3 Dec 2026, 08:00 UTC'],
+  ].map(([, id, day, labelledBy, rows]) => {
+    assert.equal(labelledBy, id)
+    return [
+      day,
+      [
+        ...rows.matchAll(
+          /<li class="mc-history-row mc-actor-said" data-kind="(\w+)">(.*?)<\/li>/g,
+        ),
+      ].map(([, kind, row]) => [
+        kind,
+        text(
+          row.replace(
+            /<span (?:class="mc-actor-mark"|role="img").*?<\/span>/,
+            '',
+          ),
+        ),
+      ]),
+    ]
+  })
+  assert.deepEqual(days, [
+    ['1 Dec 2026', [['person', 'A. Example did a 08:00 UTC']]],
+    ['2 Dec 2026', [['tool', 'extractor v3 (tool) did b 08:00 UTCSix values']]],
+    ['3 Dec 2026', [['person', 'A. Example commented 08:00 UTC']]],
   ])
   assert.match(html, /<a href="#thread">commented<\/a>/)
-  assert.doesNotMatch(html, /<button|<input|<script/)
+  assert.doesNotMatch(html, /<button|<input|<script|<details/)
   const reads = (order, given) =>
     text(renderToString(h(ui.Timeline, { events: given, label: 'H', order })))
   assert.match(reads('newest', events), /commented.*did b.*did a/)
@@ -1465,6 +1665,122 @@ test('a Timeline lists its events in time order, each with its actor, act, detai
   assert.match(reads('oldest', tied), /did x.*did y/)
   assert.match(reads('newest', tied), /did x.*did y/)
   assert.match(reads('oldest', tied.toReversed()), /did y.*did x/)
+})
+
+test('a Timeline names a day from now: Today, Yesterday, a weekday within the week, else its date; today’s times in words', () => {
+  const at = (day, hour = 8) =>
+    new Date(Date.UTC(2026, 11, day, hour)).toISOString()
+  const events = [24, 22, 18, 16, 15].map((day) => ({
+    id: `${day}`,
+    at: at(day),
+    actor: person,
+    act: `did ${day}`,
+  }))
+  const html = renderToString(
+    h(ui.Timeline, {
+      events,
+      label: 'H',
+      now: new Date(at(24, 15)),
+      order: 'newest',
+    }),
+  )
+  assert.deepEqual(
+    [...html.matchAll(/class="mc-history-date">([^<]+)</g)].map(([, d]) => d),
+    ['Today', 'Tuesday', 'Friday', '16 Dec 2026', '15 Dec 2026'],
+  )
+  assert.match(text(html), /did 24 7 hours ago/)
+  assert.match(text(html), /did 22 08:00 UTC/)
+  const yesterday = renderToString(
+    h(ui.Timeline, {
+      events: [{ id: 'y', at: at(23), actor: person, act: 'did' }],
+      label: 'H',
+      now: new Date(at(24, 15)),
+    }),
+  )
+  assert.match(yesterday, /class="mc-history-date">Yesterday</)
+  const tokyo = renderToString(
+    h(ui.Timeline, {
+      events: [{ id: 't', at: at(1, 20), actor: person, act: 'did' }],
+      label: 'H',
+      timeZone: 'Asia/Tokyo',
+    }),
+  )
+  assert.match(tokyo, /class="mc-history-date">2 Dec 2026</)
+  assert.match(text(tokyo), /did 05:00 GMT\+9/)
+})
+
+test('a Timeline gives one actor’s events within 10 minutes one mark and a dot, the name still said', () => {
+  const html = renderToString(
+    h(ui.Timeline, {
+      label: 'H',
+      events: [
+        { id: 'a', at: '2026-12-01T08:00:00Z', actor: person, act: 'did a' },
+        { id: 'b', at: '2026-12-01T08:09:00Z', actor: person, act: 'did b' },
+        { id: 'c', at: '2026-12-01T08:30:00Z', actor: person, act: 'did c' },
+        { id: 'd', at: '2026-12-01T08:31:00Z', actor: tool, act: 'did d' },
+      ],
+    }),
+  )
+  const rows = [...html.matchAll(/<li class="mc-history-row[^>]*>(.*?)<\/li>/g)]
+  assert.deepEqual(
+    rows.map(([row]) => [
+      / data-run=""/.test(row),
+      /mc-person-mark|mc-actor-mark/.test(row),
+    ]),
+    [
+      [false, true],
+      [true, false],
+      [false, true],
+      [false, true],
+    ],
+  )
+  assert.match(
+    rows[1][1],
+    /<span class="mc-visually-hidden"><span class="mc-actor-name">A\. Example<\/span> <\/span>did b/,
+  )
+})
+
+test('a Timeline with collapseAfter shows the most recent events, the rest behind a disclosure at its old end that opens with no JS', () => {
+  const events = ['a', 'b', 'c', 'd'].map((id, i) => ({
+    id,
+    at: new Date(Date.UTC(2026, 11, 1 + i, 8)).toISOString(),
+    actor: person,
+    act: `did ${id}`,
+  }))
+  const oldest = renderToString(
+    h(ui.Timeline, { events, label: 'H', collapseAfter: 2 }),
+  )
+  assert.match(
+    oldest,
+    /^<div class="mc-timeline"><details class="mc-timeline-earlier"><summary class="mc-button mc-button-text">Show 2 earlier events<\/summary><\/details><ol/,
+  )
+  assert.deepEqual(
+    [...oldest.matchAll(/did (\w)<!-- --> <time/g)].map(([, id]) => id),
+    ['a', 'b', 'c', 'd'],
+  )
+  assert.equal(
+    oldest.match(/data-earlier=""/g)?.length,
+    4,
+    'two days, two rows',
+  )
+  const newest = renderToString(
+    h(ui.Timeline, {
+      events,
+      label: 'H',
+      order: 'newest',
+      collapseAfter: 3,
+      showEarlierLabel: (n) => `${n} more`,
+    }),
+  )
+  assert.match(
+    newest,
+    /<\/ol><details class="mc-timeline-earlier"><summary[^>]*>1 more<\/summary><\/details><\/div>$/,
+  )
+  assert.match(newest, /data-earlier=""><p[^>]*>1 Dec 2026/)
+  assert.doesNotMatch(
+    renderToString(h(ui.Timeline, { events, label: 'H', collapseAfter: 4 })),
+    /<details|data-earlier/,
+  )
 })
 
 /** Each MatchBadge in the markup, as `tone: words`. */
@@ -1539,7 +1855,10 @@ test('an Excerpt is a figure: the anchor quote framed by its context, then a cap
       h('p', { id: 'after' }, 'Found by a tool'),
     ),
   )
-  assert.match(html, /^<figure class="mc-excerpt extra">/)
+  assert.match(
+    html,
+    /^<figure class="mc-excerpt extra" data-resolution="exact">/,
+  )
   assert.match(
     html,
     /<blockquote class="mc-excerpt-words"><span class="mc-excerpt-context">about three times the <\/span><q class="mc-excerpt-quote">odds of severe toxicity<\/q><span class="mc-excerpt-context"> in carriers<\/span><\/blockquote>/,
@@ -1664,6 +1983,41 @@ const evidence = {
   ],
 }
 
+test('Backlinks counts its rows in its label and follows each SourceRef with a grey Chip per relation', () => {
+  const html = renderToString(
+    h(ui.Backlinks, {
+      evidence: {
+        ...evidence,
+        links: [
+          ...evidence.links,
+          { subject: 'pages', place: 'gone', relation: 'qualifies' },
+        ],
+      },
+      place: 'gone',
+      except: 'gone',
+      label: 'Also cited by',
+    }),
+  ).replaceAll('<!-- -->', '')
+  const label = /<p id="([^"]+)" class="mc-backlinks-label">([^<]+)<\/p>/.exec(
+    html,
+  )
+  assert.equal(label[2], 'Also cited by (3)')
+  assert.match(
+    html,
+    new RegExp(
+      `<ul role="list" aria-labelledby="${label[1]}" class="mc-backlinks-list">`,
+    ),
+  )
+  assert.deepEqual(
+    [...html.matchAll(/<li>(.*?)<\/li>/g)].map(([, row]) =>
+      [...row.matchAll(/<span class="mc-chip mc-chip-grey">([^<]+)</g)].map(
+        ([, relation]) => relation,
+      ),
+    ),
+    [[], [], ['qualifies']],
+  )
+})
+
 test('a SourceRef is a button named by its words and described by its summary before any hover, or a plain text with no place', () => {
   const ref = (props) =>
     renderToString(
@@ -1735,24 +2089,41 @@ test('a CommentThread renders its subject as a heading and its comments in time 
     )
   const read = thread({ id: 'dose' })
   assert.match(read, /^<div id="dose" class="mc-comment-thread">/)
-  assert.match(read, /<h3 class="mc-card-title">The dose<\/h3>/)
   assert.match(
-    said(read),
-    /Open.*A\. Example 1 Dec 2026, 10:40 UTCIs 46% right\?B\. Sample 2 Dec 2026, 09:05 UTCAgreed\./,
+    read,
+    /<h3 class="mc-card-title mc-type-subheading">The dose<\/h3>/,
   )
-  assert.doesNotMatch(read, /<form|<button|<textarea|<details|<script/)
+  assert.match(read, /<details class="mc-card-box mc-card-fold" open="">/)
+  const head = text(/<summary[^>]*>(.*?)<\/summary>/.exec(read)[1])
+  assert.equal(
+    head,
+    'The dose2 comments · last by B. Sample, 2 Dec 2026, 09:05 UTCOpen',
+  )
+  assert.match(
+    said(/<\/summary>(.*)<\/details>/.exec(read)[1]),
+    /^1 Dec 2026A\. Example 10:40 UTCIs 46% right\?2 Dec 2026B\. Sample 09:05 UTCAgreed\.$/,
+  )
+  assert.doesNotMatch(read, /<form|<button|<textarea|<script/)
 
   const open = thread({ onReply: () => {}, me: person, onResolve: () => {} })
-  assert.match(open, /<form noValidate=""/)
+  const form = /<form id="([^"]+)" noValidate=""/.exec(open)?.[1]
+  assert.ok(form)
   const box = /<textarea[^>]* id="([^"]+)"/.exec(open)?.[1]
   assert.match(
     open,
     new RegExp(
-      `<label id="${box}-label" class="mc-label" for="${box}">Your reply</label>`,
+      `<label id="${box}-label" class="mc-label mc-type-label" for="${box}">Your reply</label>`,
     ),
   )
-  assert.match(text(open), /You reply as A\. Example/)
-  assert.match(text(open), /Reply.*Resolve$/)
+  assert.match(open, /<textarea rows="2"/)
+  const row =
+    /<div class="mc-card-actions">(.*?)<\/div><\/div><\/details>/.exec(open)[1]
+  assert.match(
+    row,
+    new RegExp(
+      `^<button type="button" class="mc-button mc-button-secondary">.*Resolve.*</button><div class="mc-status-line mc-status-line-idle">.*You reply as A\\. Example.*<button type="submit" class="mc-button mc-button-primary" form="${form}">Reply</button>$`,
+    ),
+  )
 
   const resolved = thread({
     resolved: { by: sample, at: '2026-12-02T14:05:00Z' },
@@ -1762,7 +2133,7 @@ test('a CommentThread renders its subject as a heading and its comments in time 
   const summary = text(/<summary[^>]*>(.*?)<\/summary>/.exec(resolved)[1])
   assert.equal(
     summary,
-    'The doseResolved by B. Sample, 2 Dec 2026, 14:05 UTCResolved',
+    'The dose2 comments · resolved by B. Sample, 2 Dec 2026, 14:05 UTCResolvedAgreed.',
   )
   assert.match(
     said(/<\/summary>(.*)<\/details>/.exec(resolved)[1]),
@@ -1835,36 +2206,70 @@ test('a time reads date, time and zone in its zone, or relative to now, its date
   )
 })
 
-test('the states render on the server', () => {
+test('the states render on the server, each one box of its state', () => {
   const loading = renderToString(
-    h(ui.LoadingState, { label: 'Loading papers', lines: 2 }),
+    h(ui.LoadingState, { label: 'Loading papers', count: 2, reserve: '9rem' }),
   )
-  assert.match(loading, /<p class="mc-loading-label">Loading papers<\/p>/)
+  assert.match(loading, /data-state="loading"/)
+  assert.match(loading, /min-block-size:9rem/)
+  assert.match(loading, /<p class="mc-loading-label">.*Loading papers.*<\/p>/)
   assert.match(loading, /<div role="status"[^>]*><\/div>/)
   assert.doesNotMatch(loading, /aria-busy/)
-  assert.equal(loading.match(/mc-loading-bar/g)?.length, 2)
+  assert.equal(loading.match(/mc-skeleton-line/g)?.length, 2)
+  for (const [shape, piece, count] of [
+    ['rows', 'class="mc-loading-row"', 4],
+    ['cards', 'mc-skeleton-block', 4],
+  ])
+    assert.equal(
+      renderToString(h(ui.LoadingState, { shape, count })).match(
+        new RegExp(piece, 'g'),
+      )?.length,
+      count,
+      shape,
+    )
 
-  const error = renderToString(h(ui.ErrorState, { title: 'Failed' }, 'Down'))
+  const error = renderToString(h(ui.ErrorState, null, 'Down'))
   assert.match(error, /role="alert"/)
-  assert.match(error, /mc-notice/)
-  assert.doesNotMatch(error, /<button/)
-  assert.match(
-    renderToString(h(ui.ErrorState, { onRetry() {} }, 'Down')),
-    /<button[^>]*>Try again<\/button>/,
+  assert.match(error, /mc-notice mc-notice-problem/)
+  assert.match(error, /data-state="error"/)
+  assert.ok(error.includes('This didn&#x27;t load'))
+  assert.doesNotMatch(error, /<button|<details/)
+  const retry = renderToString(
+    h(ui.ErrorState, { onRetry() {}, details: '503' }, 'Down'),
   )
+  assert.match(retry, /mc-notice-actions"><button[^>]*>.*Try again/)
+  assert.match(retry, /<details[^>]*>.*Details.*503/)
 
   const empty = renderToString(
     h(
       ui.EmptyState,
-      { title: 'None yet', action: h(ui.Button, { href: '/new' }, 'Add') },
+      {
+        title: 'None yet',
+        action: h(ui.Button, { href: '/new' }, 'Add'),
+        secondaryAction: h(
+          ui.Button,
+          { variant: 'text', href: '/import' },
+          'Import',
+        ),
+      },
       'Nothing here.',
     ),
   )
-  for (const text of ['None yet', 'Nothing here.', 'href="/new"'])
+  for (const text of [
+    'None yet',
+    'Nothing here.',
+    'href="/new"',
+    'href="/import"',
+  ])
     assert.ok(empty.includes(text), text)
+  assert.match(empty, /data-state="empty"/)
   assert.doesNotMatch(
-    renderToString(h(ui.EmptyState, null, 'Nothing here.')),
-    /mc-empty-action/,
+    renderToString(h(ui.EmptyState, { title: 'None' })),
+    /mc-view-state-actions|mc-view-state-body/,
+  )
+  assert.equal(
+    renderToString(h(ui.Skeleton, { shape: 'circle', width: '3rem' })),
+    '<span aria-hidden="true" class="mc-skeleton mc-skeleton-circle" style="inline-size:3rem"></span>',
   )
 })
 
@@ -1923,7 +2328,7 @@ test('a Field puts its description between the label and the control, and before
   assert.match(
     html,
     new RegExp(
-      `</label><p id="${id}-description" class="mc-field-description">Hint</p><input`,
+      `</label><div class="mc-field-hint"><p id="${id}-description" class="mc-field-description mc-type-caption">Hint</p></div><input`,
     ),
   )
   assert.ok(html.includes(`aria-describedby="${id}-description"`))
@@ -1953,18 +2358,19 @@ test('a Choice group in a Field is described by the Field description', () => {
     { value: 'a', label: 'A' },
     { value: 'b', label: 'B' },
   ]
-  for (const group of [
-    ui.RadioGroup,
-    ui.CheckboxGroup,
-    ui.SegmentedControl,
-    ui.ToggleGroup,
+  for (const look of [
+    { look: 'list' },
+    { look: 'list', multiple: true },
+    { look: 'segments' },
+    { look: 'cards' },
+    { look: 'pills' },
   ]) {
     const html = renderToString(
       h(
         ui.Field,
         { description: 'Hint' },
         h(ui.Label, null, 'N'),
-        h(group, { label: 'L', options, name: 'n' }),
+        h(ui.Choice, { label: 'L', options, name: 'n', ...look }),
       ),
     )
     const id = /<p id="([^"]+)-description"/.exec(html)?.[1]
@@ -1976,57 +2382,78 @@ test('a Choice group in a Field is described by the Field description', () => {
   }
 })
 
-test('a SegmentedControl renders a fieldset of native radios under its label, with no script', () => {
-  const html = renderToString(
-    h(ui.SegmentedControl, {
-      label: 'Span',
-      name: 'span',
-      options: [
-        { value: 'day', label: 'Day' },
-        { value: 'week', label: 'Week' },
-      ],
-      defaultValue: 'week',
-    }),
-  )
-  assert.match(
-    html,
-    /^<fieldset class="mc-segmented"><legend class="mc-label">Span<\/legend>/,
-  )
-  const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
-  for (const attribute of ['type="radio"', 'name="span"', 'value="week"'])
-    assert.ok(checked.includes(attribute), attribute)
-  assert.doesNotMatch(html, /<script|title=/)
+test('each Choice look renders a fieldset of native inputs under its label, checked from defaultValue, with no script', () => {
+  const options = [
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week', count: 3 },
+  ]
+  for (const [look, type, defaultValue] of [
+    ['list', 'radio', 'week'],
+    ['segments', 'radio', 'week'],
+    ['cards', 'radio', 'week'],
+    ['pills', 'checkbox', ['week']],
+  ]) {
+    const html = renderToString(
+      h(ui.Choice, {
+        look,
+        label: 'Span',
+        name: 'span',
+        options: options.map((o) => ({ ...o, description: `${o.label}.` })),
+        defaultValue,
+      }),
+    )
+    assert.match(
+      html,
+      new RegExp(
+        `^<fieldset class="mc-choice-group mc-choice-${look}"><legend class="mc-label mc-type-label">Span</legend>`,
+      ),
+      look,
+    )
+    const checked = /<input[^>]* checked=""[^>]*>/.exec(html)?.[0] ?? ''
+    for (const attribute of [`type="${type}"`, 'name="span"', 'value="week"'])
+      assert.ok(checked.includes(attribute), `${look} ${attribute}`)
+    assert.match(html, /<span class="mc-choice-count mc-numeric">3<\/span>/)
+    assert.doesNotMatch(html, /<script|title=|aria-pressed/, look)
+  }
 })
 
-test('a ToggleGroup renders a fieldset of pill buttons under its label, pressed from defaultValue, each pressed one carried by name', () => {
+test('a long Choice list renders every option on the server, folding only once hydrated', () => {
+  const options = Array.from({ length: 10 }, (_, i) => ({
+    value: `v${i}`,
+    label: `Option ${i}`,
+  }))
   const html = renderToString(
-    h(ui.ToggleGroup, {
-      label: 'Only show',
-      name: 'only',
-      options: [
-        { value: 'mine', label: 'Mine' },
-        { value: 'flagged', label: 'Flagged' },
-        { value: 'late', label: 'Late' },
-      ],
-      defaultValue: ['mine', 'late'],
-    }),
+    h(ui.Choice, { label: 'L', options, multiple: true, defaultValue: ['v9'] }),
   )
-  assert.match(
-    html,
-    /^<fieldset class="mc-toggles"><legend class="mc-label">Only show<\/legend>/,
-  )
-  assert.equal(html.match(/aria-pressed="true"/g)?.length, 2)
-  assert.equal(html.match(/aria-pressed="false"/g)?.length, 1)
-  assert.deepEqual(
-    [...html.matchAll(/<input type="hidden" name="only" value="(\w+)"/g)].map(
-      (m) => m[1],
-    ),
-    ['mine', 'late'],
-  )
-  assert.match(html, /<svg[^>]*aria-hidden="true"/)
+  assert.equal(html.match(/<label class="mc-choice"/g)?.length, 10)
+  assert.doesNotMatch(html, /hidden=""|Show \d+ more/)
 })
 
-test("no react-aria-components import is reachable from SegmentedControl's module", () => {
+test('a Form renders without noValidate, so the browser checks it until it hydrates', () => {
+  const html = renderToString(
+    h(ui.Form, { onSubmit: () => {} }, h('button', { type: 'submit' }, 'Go')),
+  )
+  assert.match(html, /^<form class="mc-form">/)
+  assert.doesNotMatch(html, /novalidate/i)
+})
+
+test('a Choice inside a Field leaves its error to the Field, said once', () => {
+  const html = renderToString(
+    h(ui.Field, {
+      error: 'Pick one.',
+      children: h(ui.Choice, {
+        label: 'L',
+        options: [{ value: 'a', label: 'A' }],
+        error: 'Own.',
+      }),
+    }),
+  )
+  assert.equal(html.match(/class="mc-error/g)?.length, 1)
+  assert.match(html, /Pick one\./)
+  assert.doesNotMatch(html, /Own\./)
+})
+
+test("no react-aria-components import is reachable from Choice's module", () => {
   const dist = dirname(
     createRequire(import.meta.url).resolve('@metacensus/library-ui'),
   )
@@ -2043,7 +2470,7 @@ test("no react-aria-components import is reachable from SegmentedControl's modul
       else bare.add(specifier)
     }
   }
-  walk(join(dist, 'input/SegmentedControl.js'))
+  walk(join(dist, 'input/Choice.js'))
   assert.ok(seen.size > 1)
   assert.deepEqual(
     [...bare].filter((s) => s.startsWith('react-aria')),
@@ -2188,7 +2615,7 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   const button = render()
   const tag = opens(button, 'button', [
     'type="button"',
-    'class="mc-button mc-button-secondary mc-icon-button"',
+    'class="mc-button mc-button-secondary mc-button-icon-start mc-icon-button"',
     'aria-label="Check"',
   ])
   assert.doesNotMatch(tag, /aria-pressed/)
@@ -2196,7 +2623,7 @@ test('an IconButton renders a button, or with href a link, named by its label, i
   assert.doesNotMatch(button, /role="tooltip"|<script/)
   const link = opens(render({ href: '/check', variant: 'text' }), 'a', [
     'href="/check"',
-    'class="mc-button mc-button-text mc-icon-button"',
+    'class="mc-button mc-button-text mc-button-icon-start mc-icon-button"',
     'aria-label="Check"',
   ])
   assert.doesNotMatch(link, /aria-pressed/)
@@ -2219,12 +2646,12 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
     const html = renderToString(node)
     const button = /^<button[^>]*>/.exec(html)?.[0] ?? ''
     for (const attribute of [
-      'class="mc-button mc-button-secondary"',
+      'class="mc-button mc-button-secondary',
       `aria-haspopup="${popup}"`,
       'aria-expanded="false"',
     ])
       assert.ok(button.includes(attribute), attribute)
-    assert.doesNotMatch(html, /role="(menu|dialog)"|<script/)
+    assert.doesNotMatch(html, /role="(menu|dialog)"|<script|mc-layer/)
   }
 })
 
@@ -2251,7 +2678,7 @@ test('an EntityRef renders a link whose text opens with its hidden kind, with no
   const plain = ref({ linkProps: { rel: 'next', 'data-probe': 'x' } })
   assert.match(
     plain,
-    /^<a rel="next" data-probe="x" href="\/papers\/1"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
+    /^<a rel="next" data-probe="x" href="\/papers\/1" class="mc-entity-ref"><span class="mc-entity-ref-kind">Paper: <\/span>Dosing<\/a>$/,
   )
 })
 
@@ -2327,9 +2754,10 @@ const compare = (props) =>
   ).replaceAll('<!-- -->', '')
 const groups = (html) =>
   Object.fromEntries(
-    [...html.matchAll(/<div role="group"[^>]*>(.*?<\/fieldset>)<\/div>/gs)].map(
-      ([, group]) => [/<h3[^>]*>(.*?)<\/h3>/.exec(group)[1], group],
-    ),
+    html
+      .split(/(?=<div role="radiogroup")/)
+      .slice(1)
+      .map((group) => [/<h3[^>]*>([^<]*)/.exec(group)[1], group]),
   )
 
 test('differingFields gives the ids a reader sees differ: a value at all, a text by more than spacing, a list by which keys it holds', () => {
@@ -2342,56 +2770,105 @@ test('differingFields gives the ids a reader sees differ: a value at all, a text
   assert.deepEqual(ui.differingFields(reviewed.slice(1, 2)), [])
 })
 
-test('a Compare renders each differing field as a group under its heading, a value whole, a little-changed text inline, with no script', () => {
+test('a Compare renders each differing field as a radio group under its heading, a value whole, a little-changed text inline, with no script', () => {
   const html = compare({ value: { verdict: 'b' } })
   const fields = groups(html)
   assert.deepEqual(Object.keys(fields), ['Verdict', 'Note', 'Aim', 'Tags'])
   for (const [label, group] of Object.entries(fields)) {
-    assert.match(group, new RegExp(`<legend[^>]*>.*Keep for ${label}<`))
+    const heading = /<h3 id="([^"]+)"/.exec(group)[1]
+    assert.match(
+      group,
+      new RegExp(`^<div role="radiogroup" aria-labelledby="${heading}"`),
+    )
+    const radios = [
+      ...group.matchAll(
+        /<input type="radio" aria-label="([^"]+)"[^>]* name="([^"]+)"/g,
+      ),
+    ]
+    assert.deepEqual(
+      radios.map(([, name]) => name),
+      ['A’s', 'B’s'],
+      label,
+    )
+    assert.equal(new Set(radios.map(([, , name]) => name)).size, 1, label)
     assert.match(
       group,
       label === 'Verdict' ? /checked="" value="b"/ : /^(?!.*checked)/s,
     )
-    assert.ok(
-      text(group).includes(label === 'Verdict' ? 'Resolved' : 'Differs'),
+    assert.match(
+      group,
+      new RegExp(
+        `<span class="mc-compare-said">${label === 'Verdict' ? 'Resolved' : 'Differs'}</span>`,
+      ),
     )
+    assert.doesNotMatch(group, /mc-status-chip/)
   }
+  assert.match(fields.Verdict, /data-kept="b"/)
+  assert.match(fields.Verdict, /mc-compare-resolved/)
+  assert.doesNotMatch(fields.Aim, /data-kept|mc-compare-resolved/)
   assert.equal(
-    text(fields.Verdict).replace(/^.*?Resolved/, ''),
-    'Reviewer ASupportsReviewer BQualifiesKeep for VerdictA’sB’s',
+    fields.Verdict.match(
+      /<label class="mc-compare-version"( data-compare-kept="")?>/g,
+    ).join(' '),
+    '<label class="mc-compare-version"> <label class="mc-compare-version" data-compare-kept="">',
+  )
+  assert.equal(
+    text(fields.Verdict),
+    'VerdictResolvedReviewer ASupportsReviewer BQualifies',
   )
   assert.doesNotMatch(fields.Verdict, /<(del|ins)\b/)
   assert.match(
     fields.Note,
-    /<p class="mc-compare-inline"><span>[^<]*<ins class="mc-diff-added"><span class="mc-diff-said">only in B: <\/span>Late\.?<\/ins>/,
+    /<div class="mc-compare-inline"><p><span>[^<]*<ins class="mc-diff-added"><span class="mc-diff-said">only in B: <\/span>Late\.?<\/ins>/,
   )
+  assert.match(fields.Note, /<label class="mc-pill"><input type="radio"/)
   assert.doesNotMatch(fields.Note, /mc-compare-version/)
   assert.equal(fields.Aim.match(/class="mc-compare-version"/g).length, 2)
   assert.match(fields.Aim, /only in Reviewer A: <\/span>Count homes/)
   assert.match(html, /^<div class="mc-compare"><p class="mc-compare-legend">/)
-  assert.doesNotMatch(html, /<button|<script/)
+  assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
     /<details class="mc-card-box mc-card-fold"><summary[^>]*><h3[^>]*>3 fields match<\/h3><span class="mc-card-folded">Level, Spacing, Order<\/span>/,
   )
+  assert.match(html, /<dl class="mc-dl mc-dl-rows">/)
+  const progress =
+    /<div class="mc-compare-progress">(.*?)<div class="mc-compare-fields">/.exec(
+      html,
+    )[1]
+  assert.match(
+    progress,
+    /role="meter" aria-label="Differences resolved" aria-valuenow="1" aria-valuemin="0" aria-valuemax="4" aria-valuetext="1 of 4"/,
+  )
+  assert.match(progress, /mc-meter-progress/)
+  assert.match(said(progress), /1 of 4 differences resolvedNext unresolved$/)
   assert.match(
     html,
-    /<div role="status"[^>]*><span>1 of 4 differences resolved</,
+    /<span role="status"><span class="mc-swap[^"]*"><span>1 of 4 differences resolved</,
   )
 })
 
 test('a Compare offers keepAll only for two or more differences, and says when every difference is resolved or none is', () => {
   const keepAll = ['Keep all A', 'Keep all B']
-  assert.equal(compare({ keepAll }).match(/<button/g).length, 2)
-  assert.doesNotMatch(
-    compare({ keepAll, fields: reviewed.slice(0, 2) }),
-    /<button/,
+  const buttons = (html) =>
+    [...html.matchAll(/<button[^>]*>([^<]*)</g)].map(([, b]) => b)
+  assert.deepEqual(buttons(compare({ keepAll })), [
+    'Next unresolved',
+    ...keepAll,
+  ])
+  assert.deepEqual(
+    buttons(compare({ keepAll, fields: reviewed.slice(0, 2) })),
+    ['Next unresolved'],
   )
   const all = { verdict: 'a', note: 'b', aim: 'a', tags: 'b' }
+  const done = compare({ value: all })
   assert.match(
-    compare({ value: all }),
-    /mc-status-line-done"><div role="status"[^>]*>.*<span>All 4 differences resolved</s,
+    done,
+    /mc-status-line-done">.*<span role="status">.*<span>All 4 differences resolved</s,
   )
+  assert.match(done, /mc-meter-positive/)
+  assert.deepEqual(buttons(done), [])
+  assert.doesNotMatch(done, /data-reached/, 'already done at first is still')
   assert.match(compare(), /mc-compare-head/)
   assert.doesNotMatch(
     compare({ fields: reviewed.slice(1, 3) }),
@@ -2399,7 +2876,10 @@ test('a Compare offers keepAll only for two or more differences, and says when e
     'no column head when every difference is inline',
   )
   const none = compare({ fields: reviewed.slice(1, 2) })
-  assert.doesNotMatch(none, /role="group"|mc-compare-legend/)
+  assert.doesNotMatch(
+    none,
+    /role="radiogroup"|mc-compare-legend|mc-compare-progress/,
+  )
   assert.match(
     none,
     /<h3[^>]*>1 field matches<\/h3><span class="mc-card-folded">Level</,
@@ -2431,6 +2911,15 @@ const table = (props) =>
   )
 const outsideTemplates = (html) =>
   html.replace(/<template>.*?<\/template>/gs, '')
+/** The words a reader hears: an Odometer's rolling digits, hidden from
+ *  assistive tech, left out. */
+const said = (html) =>
+  text(
+    html.replace(
+      /<span class="mc-odometer-row" aria-hidden="true">(?:<span class="mc-swap[^"]*"><span>[^<]*<\/span><\/span>)*<\/span>/g,
+      '',
+    ),
+  )
 const rowHeaders = (html) =>
   [...outsideTemplates(html).matchAll(/role="rowheader"[^>]*>([^<]*)</g)].map(
     (m) => m[1],
@@ -2463,17 +2952,34 @@ test('a DataTable renders its first page as a named grid, sorted, with no script
     'Wave 5',
     'Wave 12',
   ])
-  assert.ok(text(html).includes('Rows 1–10 of 30'))
+  assert.ok(said(html).includes('30 rows'))
+  assert.ok(text(html).includes('1–10'))
   assert.doesNotMatch(html, /<script/)
+  // The default count groups its numbers in the locale.
+  const many = Array.from({ length: 1200 }, (_, i) => ({
+    id: i,
+    name: `Wave ${i + 1}`,
+    year: 2000,
+  }))
+  assert.ok(said(table({ rows: many })).includes('1,200 rows'))
 })
 
-test('a DataTable names its filter by filterLabel, else Filter rows, with no script', () => {
-  assert.match(table(), /aria-label="Filter rows"/)
-  assert.match(table({ filterLabel: '' }), /aria-label="Filter rows"/)
-  assert.match(
-    table({ filterLabel: 'Filter surveys' }),
-    /aria-label="Filter surveys"/,
+test('a DataTable labels its filter, above it, by filterLabel, else Filter rows, with no script', () => {
+  const label = (html) => {
+    const input = /<input[^>]* type="search"[^>]*>/.exec(html)?.[0] ?? ''
+    const id = / id="([^"]+)"/.exec(input)?.[1]
+    assert.ok(id)
+    return new RegExp(`<label[^>]* for="${id}"[^>]*>([^<]*)</label>`).exec(
+      html,
+    )?.[1]
+  }
+  assert.equal(label(table()), 'Filter rows')
+  assert.equal(label(table({ filterLabel: '' })), 'Filter rows')
+  assert.equal(
+    label(table({ filterLabel: 'Filter surveys' })),
+    'Filter surveys',
   )
+  assert.doesNotMatch(table(), /aria-label="Filter rows"/)
 })
 
 test('a DataTable with a default filter renders only the matching rows', () => {
@@ -2490,7 +2996,8 @@ test('a DataTable with a default filter renders only the matching rows', () => {
     'Wave 27',
     'Wave 28',
   ])
-  assert.ok(text(html).includes('Rows 1–10 of 11'))
+  assert.ok(said(html).includes('11 of 30 rows'))
+  assert.ok(text(html).includes('1–10'))
 })
 
 test('a DataTable sorts blank values last in either direction, keeping their order', () => {
@@ -2523,10 +3030,13 @@ test('a DataTable sorts blank values last in either direction, keeping their ord
 test('a DataTable with no rows renders `empty`, and loading renders LoadingState in a busy table', () => {
   const empty = table({ rows: [], empty: h('b', null, 'No surveys yet.') })
   assert.match(outsideTemplates(empty), /<td[^>]*><b>No surveys yet.<\/b>/)
-  assert.ok(text(empty).includes('No rows'))
-  const loading = table({ loading: true })
+  assert.ok(said(empty).includes('0 rows'))
+  const loading = table({ rows: [], loading: true })
   assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
-  assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
+  assert.match(
+    outsideTemplates(loading),
+    /<td[^>]*><div class="mc-view-state mc-loading" data-state="loading">.*mc-loading-row/,
+  )
   assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
 })
 
@@ -2544,18 +3054,15 @@ test('a DataTable with a default facet renders only the chosen values, and its h
     'Wave 18',
     'Wave 25',
   ])
-  const head = /<button [^>]*mc-data-table-head[^>]*>.*?<\/button>/s.exec(
-    html,
-  )?.[0]
-  assert.ok(head)
-  assert.match(head, /data-filtered/)
-  assert.match(head, /aria-haspopup="dialog"/)
+  // The header is the name alone; the filter shows on the Filters button and
+  // as a chip.
+  assert.match(html, /<th [^>]*>Year<\/th>/)
   assert.match(
-    head,
-    /^<button [^>]*>Year<span [^>]*aria-hidden="true">1<\/span>/,
+    html,
+    /<span class="mc-data-table-badge mc-numeric" aria-hidden="true">1<\/span>/,
   )
-  assert.match(head, /class="mc-data-table-said">, filtered<\/span>/)
-  assert.ok(text(html).includes('Rows 1–4 of 4'))
+  assert.match(text(html), /Year: 2003Remove/)
+  assert.ok(said(html).includes('4 of 30 rows'))
 })
 
 test('a DataTable with a default text filter renders only the rows that contain it, ignoring case and accents', () => {
@@ -2567,11 +3074,11 @@ test('a DataTable with a default text filter renders only the rows that contain 
     defaultTextFilters: { name: 'WAVE 3' },
   })
   assert.deepEqual(rowHeaders(html), ['Wave 3', 'Wave 30'])
-  assert.match(html, /data-filtered/)
-  assert.ok(text(html).includes('Rows 1–2 of 2'))
+  assert.match(text(html), /Name contains “WAVE 3”Remove/)
+  assert.ok(said(html).includes('2 of 30 rows'))
 })
 
-test('a DataTable with a described column names its description in a hidden span, and its header button points at it, with no script', () => {
+test('a DataTable with a described column names its description in a hidden span, and shows it in a tooltip under its header, with no script', () => {
   const html = table({
     columns: [
       { key: 'name', header: 'Name' },
@@ -2583,16 +3090,13 @@ test('a DataTable with a described column names its description in a hidden span
       },
     ],
   })
-  const button = /<button [^>]*mc-data-table-head[^>]*>/.exec(html)?.[0]
-  assert.ok(button)
-  assert.match(button, /data-described/)
-  const id = /aria-describedby="([^"]+)"/.exec(button)?.[1]
-  assert.ok(id)
+  const head = /<th [^>]*mc-data-table-described[^>]*>.*?<\/th>/.exec(html)?.[0]
+  assert.ok(head)
   assert.match(
-    html,
-    new RegExp(`<span id="${id}" hidden="">When the survey ran\\.</span>`),
+    head,
+    /<span class="mc-data-table-tip mc-tooltip" aria-hidden="true">When the survey ran\.<\/span>/,
   )
-  // The name has no panel of its own: it is plain text.
+  assert.match(html, /<span id="[^"]+" hidden="">When the survey ran\.<\/span>/)
   assert.match(html, /<th [^>]*>Name<\/th>/)
 })
 
@@ -2620,14 +3124,15 @@ test('a DataTable with selectable renders its selected rows, a select-all header
   )
   assert.equal(rows.filter((r) => r.includes('aria-selected="true"')).length, 2)
   assert.match(html, /aria-label="Select All"/i)
-  assert.ok(text(html).includes('Rows 1–10 of 30, 2 selected'))
+  assert.ok(said(html).includes('2 selected'))
+  assert.ok(text(html).includes('Clear selection'))
 })
 
 test('a DataTable renders its default page, clamped to the last', () => {
   assert.equal(rowHeaders(table({ defaultPage: 1 }))[0], 'Wave 11')
   const last = table({ defaultPage: 9 })
   assert.equal(rowHeaders(last)[0], 'Wave 21')
-  assert.ok(text(last).includes('Rows 21–30 of 30'))
+  assert.ok(text(last).includes('21–30'))
 })
 
 test('a DataTable given total shows its rows as given, paged by the total', () => {
@@ -2651,7 +3156,8 @@ test('a DataTable given total shows its rows as given, paged by the total', () =
       .map((s) => s.name)
       .join(),
   )
-  assert.ok(text(html).includes('Rows 21–30 of 30'))
+  assert.ok(text(html).includes('21–30'))
+  assert.ok(said(html).includes('30 rows'))
 })
 
 const chart = (props) =>
@@ -2681,7 +3187,7 @@ const chart = (props) =>
     }),
   )
 
-test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the margin and its table in a closed details, with no script', () => {
+test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the margin, its hint hidden and its table in a closed details, with no script', () => {
   const html = chart()
   const [frame, plot] = [...html.matchAll(/<svg [^>]*>/g)].map((m) => m[0])
   for (const attribute of [
@@ -2707,9 +3213,14 @@ test('a ChartFrame renders at initialWidth behind a viewBox, its plot inside the
     assert.ok(plot.includes(attribute), attribute)
   assert.match(
     html,
-    /<details class="mc-chart-table"><summary>Show the data as a table<\/summary><table>/,
+    /<details class="mc-chart-table"><summary class="mc-button mc-button-text"><svg[^>]*class="mc-icon mc-chart-table-chevron">.*?<\/svg>Show the data as a table<\/summary><table>/,
   )
-  assert.doesNotMatch(html, /<script/)
+  assert.match(
+    html,
+    /<p class="mc-chart-hint" aria-hidden="true">Arrow keys move between marks<\/p>/,
+  )
+  assert.doesNotMatch(html, /<script|mc-chart-callout|mc-chart-readout/)
+  assert.match(html, /<figure class="mc-chart-frame" data-arrival="shown"/)
   assert.match(chart({ initialWidth: 320 }), /viewBox="0 0 320 200"/)
 })
 
@@ -2731,20 +3242,39 @@ test('a ChartMark is named by its words, the first one the tab stop, and its hit
     assert.ok(rect.includes(attribute), attribute)
 })
 
-test('a Drawer renders nothing on the server closed, and a named non-modal dialog open', () => {
-  for (const naming of [{ title: 'Person' }, { label: 'Person' }]) {
-    assert.equal(
-      renderToString(
-        h(ui.Drawer, { open: false, onClose() {}, ...naming }, 'Body'),
-      ),
-      '',
-    )
-    const html = renderToString(
-      h(ui.Drawer, { open: true, onClose() {}, ...naming }, 'Body'),
-    )
-    assert.match(html, /^<section role="dialog" /)
-    assert.doesNotMatch(html, /aria-modal/)
-  }
+test('an edge Dialog renders nothing on the server closed, and open a named non-modal panel against its side with its header, body and footer', () => {
+  for (const side of ['start', 'end'])
+    for (const naming of [{ title: 'Person' }, { label: 'Person' }]) {
+      assert.equal(
+        renderToString(
+          h(ui.Dialog, { open: false, onClose() {}, side, ...naming }, 'Body'),
+        ),
+        '',
+      )
+      const html = renderToString(
+        h(
+          ui.Dialog,
+          {
+            open: true,
+            onClose() {},
+            side,
+            footer: h('p', null, 'Foot'),
+            ...naming,
+          },
+          'Body',
+        ),
+      )
+      assert.match(html, /^<section role="dialog" /)
+      assert.match(
+        html,
+        new RegExp(`class="mc-drawer mc-drawer-${side} mc-dialog-medium"`),
+      )
+      assert.doesNotMatch(html, /aria-modal/)
+      assert.match(
+        html,
+        /mc-dialog-body">Body<\/div><div class="mc-dialog-footer"><p>Foot<\/p>/,
+      )
+    }
 })
 
 test('a ToastProvider renders its children alone on the server, and useToast outside one throws naming it', () => {
@@ -2784,7 +3314,10 @@ test('a SplitView renders two named regions at its default share, the divider be
     'tabindex="0"',
   ])
     assert.ok(separator.includes(attribute), attribute)
-  assert.match(html, /<section aria-label="The paper"[^>]*>Paper<\/section>/)
+  assert.match(
+    html,
+    /<section [^>]*aria-label="The paper"[^>]*>Paper<\/section>/,
+  )
   assert.doesNotMatch(html, /<script/)
 })
 
@@ -2796,7 +3329,7 @@ test('a StickyBar renders its children in a top or bottom bar on the server, wit
     assert.match(
       html,
       new RegExp(
-        `^<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>$`,
+        `^(<span class="mc-sticky-bar-sentinel" aria-hidden="true"></span>)?<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>(<span class="mc-sticky-bar-sentinel" aria-hidden="true"></span>)?$`,
       ),
     )
   }
@@ -2833,7 +3366,8 @@ test('DisplayChoices renders the theme and motion in flow, with no float', () =>
   const html = renderToString(h(ui.DisplayChoices))
   assert.match(html, /^<div class="mc-display-choices">/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
-  assert.match(html, /Stop animations/)
+  assert.match(html, /<input[^>]*checked=""[^>]*value="full"/)
+  assert.match(html, />Reduced</)
   assert.ok(!html.includes('mc-float'))
 })
 
@@ -2854,8 +3388,11 @@ test('the head script puts the stored display choices on the root and never thro
   assert.deepEqual(run(stored({ 'mc-theme': 'dark' })), ['dark'])
   assert.deepEqual(run(stored({ 'mc-motion': 'still' })), ['still'])
   assert.deepEqual(run(stored({}), true), ['still'])
-  assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), [])
+  assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), ['full'])
   assert.deepEqual(run(stored({ 'mc-theme': 'nonsense' })), [])
+  assert.deepEqual(run(stored({ 'mc-rail': 'collapsed' })), [
+    'mc-rail-collapsed',
+  ])
   assert.deepEqual(
     run(
       {
@@ -2955,9 +3492,32 @@ test('styles.css prefixes every class and scopes nothing to a site', () => {
     .replace(/\{[^{}]*\}/g, '{}')
   const classes = css.match(/\.[a-z][\w-]*/g) ?? []
   assert.ok(classes.length > 0)
-  // `.dark` and `.light` are tokens.css's scheme overrides, read as it reads them.
-  for (const c of classes) assert.match(c, /^\.(mc-|dark$|light$|still$)/)
+  // `.dark` and `.light` are tokens.css's scheme overrides, read as it reads
+  // them; `.still` and `.full` are displayScript's motion choice.
+  for (const c of classes) assert.match(c, /^\.(mc-|dark$|light$|still$|full$)/)
   assert.doesNotMatch(css, /marketing-site/)
+})
+
+test('every :hover rule in styles.css applies only where a pointer hovers', () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const open = []
+  const loose = []
+  let from = 0
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      const prelude = css.slice(from, i).trim()
+      if (prelude.includes(':hover') && !prelude.startsWith('@'))
+        if (!open.some((p) => p.includes('(hover: hover) and (pointer: fine)')))
+          loose.push(prelude)
+      open.push(prelude)
+      from = i + 1
+    } else if (css[i] === '}') {
+      open.pop()
+      from = i + 1
+    } else if (css[i] === ';') from = i + 1
+  }
+  assert.ok(styles.includes(':hover'))
+  assert.deepEqual(loose, [])
 })
 
 test('styles.css is one `@layer mc` block', () => {
@@ -2983,13 +3543,71 @@ test('styles.css is one `@layer mc` block', () => {
   assert.match(top[0], /^@layer mc \{/)
 })
 
-test('a primary Button fills Purple and a danger Button Garnet', () => {
+test('each transition and animation reads the motion tokens; a loop keeps its own, and a visibility step is instant', () => {
+  const timed = [
+    ...styles.matchAll(/\n {4}(?:transition|animation):([^;]*\d+m?s[^;]*);/g),
+  ].map((m) => m[1].replace(/\s+/g, ' ').trim())
+  assert.deepEqual(timed, [
+    'mc-tab-run 1.5s ease-in-out infinite',
+    'mc-turn 1s linear infinite',
+    'mc-turn 1s linear infinite',
+    'mc-chat-rise 1.2s ease-in-out infinite',
+  ])
+  for (const name of [
+    '--mc-ease-out',
+    '--mc-ease-in-out',
+    '--mc-duration-press',
+    '--mc-duration-enter',
+    '--mc-duration-exit',
+    '--mc-duration-move',
+    '--mc-stagger-step',
+    '--mc-grow-from',
+    '--mc-rise',
+    '--mc-lift-scale',
+    '--mc-swap-blur',
+    '--mc-move',
+    '--mc-pace',
+  ])
+    assert.match(tokens, new RegExp(`${name}: [^;]+;`))
+})
+
+/** The rules of styles.css from the comment opening `title` to the next
+ *  section's. */
+const section = (title) => {
+  const start = styles.indexOf(`  /* ${title}`)
+  assert.ok(start > 0, title)
+  const next = styles.slice(start + 1).search(/\n\n {2}\/\* [A-Z]/)
+  return styles.slice(start, start + 1 + next)
+}
+
+test('the Motion section times every animation by --mc-pace and moves only by --mc-move', () => {
+  const motion = [
+    'Motion:',
+    'Grow:',
+    'Rise:',
+    'Lift:',
+    'Reveal, and Stagger',
+    'Stagger:',
+    'Swap:',
+    'Odometer:',
+  ]
+    .map(section)
+    .join('\n')
+  for (const duration of motion.matchAll(/var\(--mc-duration-\w+\)/g))
+    assert.match(
+      motion.slice(duration.index - 5, duration.index + 50),
+      /^calc\(var\(--mc-duration-\w+\) \* var\(--mc-pace\)\)/,
+    )
+  for (const move of motion.matchAll(/(?:translate|scale|filter): ([^;]+);/g))
+    assert.match(move[1], /--mc-move|^none$/, move[0])
+})
+
+test('a primary Button fills Purple and a danger Button Garnet, in light', () => {
   const tokens = read('../packages/library-ui/src/css/tokens.css')
   const styles = read('../packages/library-ui/src/css/styles.css')
-  // Follows `var(--x)` chains to a hex colour; both roles are constant in
-  // both colour schemes, so a single value resolves each.
+  // Follows `var(--x)` chains, and a `light-dark()`'s light branch, to a hex colour.
   const resolve = (value) => {
-    const ref = /^var\((--[\w-]+)\)$/.exec(value)
+    const ref = /^(?:light-dark\(\s*)?var\((--[\w-]+)\)/.exec(value)
     if (!ref) return value
     return resolve(new RegExp(`${ref[1]}:\\s*([^;]+?);`).exec(tokens)[1])
   }
@@ -3004,13 +3622,12 @@ test('a primary Button fills Purple and a danger Button Garnet', () => {
       'div',
       null,
       h(ui.Button, null, 'P'),
-      h(ui.Button, { variant: 'danger' }, 'D'),
+      h(ui.Button, { danger: true }, 'D'),
     ),
   )
-  assert.ok(html.includes('mc-button-primary'))
-  assert.ok(html.includes('mc-button-danger'))
+  assert.ok(html.includes('mc-button-primary mc-button-danger'))
   assert.equal(background('primary'), '#3B0E75')
-  assert.equal(background('danger'), '#91042A')
+  assert.equal(background('primary\\.mc-button-danger'), '#91042A')
 })
 
 test('theme.css builds bg-mc-card under Tailwind 4, with and without a modifier', async () => {
@@ -3030,6 +3647,24 @@ test('styles.css wraps the Header and keeps control labels on one line', () => {
   assert.ok(declares('mc-header', 'flex-wrap: wrap'))
   assert.ok(declares('mc-header-actions', 'flex-wrap: wrap'))
   assert.ok(declares('mc-button', 'white-space: nowrap'))
+})
+
+test('theme.css names the type scale, the leadings and the curves for Tailwind', () => {
+  const theme = read('../packages/library-ui/src/css/theme.css')
+  const names = {
+    text: ['xs', 'sm', 'base', 'lg', 'xl'],
+    leading: ['body', 'heading'],
+    ease: ['out', 'in-out'],
+  }
+  for (const [kind, steps] of Object.entries(names))
+    for (const step of steps) {
+      const token = `--mc-${kind}-${step}`
+      assert.match(tokens, new RegExp(`${token}: [^;]+;`))
+      assert.ok(
+        theme.includes(`--${kind}-mc-${step}: var(${token});`),
+        `theme.css has no --${kind}-mc-${step}`,
+      )
+    }
 })
 
 test('every role in tokens.css has a Tailwind colour in theme.css', () => {
@@ -3054,9 +3689,12 @@ const styles = read('../packages/library-ui/src/css/styles.css')
 
 test('styles.css reads roles, never a palette variable', () => {
   const palette = new Set(
-    [...tokens.split('/* Roles. */')[0].matchAll(/(--mc-[\w-]+):/g)].map(
-      (m) => m[1],
-    ),
+    [
+      ...tokens
+        .split('/* Roles. */')[0]
+        .split('/* Motion switches')[0]
+        .matchAll(/(--mc-[\w-]+):/g),
+    ].map((m) => m[1]),
   )
   const reads = [
     ...styles.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\((--mc-[\w-]+)/g),
@@ -3091,11 +3729,19 @@ const resolve = (value, dark = false) => {
   }
   const fn = /^([\w-]+)\(([\s\S]*)\)$/.exec(v)
   if (!fn) return v
+  if (fn[1] === 'oklch') {
+    const colour = paints(v)
+    assert.equal(colour[3], 1, `${v} is translucent, which a hex cannot carry`)
+    return hex(colour)
+  }
   const args = split(fn[2])
   if (fn[1] === 'light-dark') return resolve(args[dark ? 1 : 0], dark)
   if (fn[1] === 'color-mix') {
     const [x, px] = args[1].split(/\s+(?=[\d.]+%$)/)
-    const colours = [resolve(x, dark), resolve(args[2].split(/\s+/)[0], dark)]
+    // `#fff` mixes as `#ffffff`.
+    const colours = [x, args[2].split(/\s+/)[0]]
+      .map((c) => resolve(c, dark))
+      .map((c) => c.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3'))
     const w = parseFloat(px) / 100
     const channel = (i) =>
       Math.round(
@@ -3148,17 +3794,31 @@ test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and 
     assert.doesNotMatch(renderToString(h(mark)), /<filter|<use|<animate/)
 })
 
-test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers', () => {
-  const ink = resolve('var(--mc-ink-on-fill)')
-  for (const variant of ['primary', 'danger']) {
-    const rule = new RegExp(`\\.mc-button-${variant} \\{([^}]*)\\}`).exec(
-      styles,
-    )[1]
-    assert.equal(/color:\s*([^;]+);/.exec(rule)[1], 'var(--mc-ink-on-fill)')
+test('buttons read the on-fill ink, which holds 4.5:1 on every fill it covers, in light and dark', () => {
+  const rule = (selector) =>
+    new RegExp(`${selector} \\{([^}]*)\\}`).exec(styles)[1]
+  assert.equal(
+    /color:\s*([^;]+);/.exec(rule('\\.mc-button-primary'))[1],
+    'var(--mc-ink-on-fill)',
+  )
+  // The danger solid keeps the primary's ink.
+  assert.doesNotMatch(
+    rule('\\.mc-button-primary\\.mc-button-danger'),
+    /(^|[^-])color:/,
+  )
+  for (const dark of [false, true]) {
+    const ink = resolve('var(--mc-ink-on-fill)', dark)
+    for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check']) {
+      const mode = `${fill} ${dark ? 'dark' : 'light'}`
+      assert.ok(contrast(ink, resolve(`var(--mc-${fill})`, dark)) >= 4.5, mode)
+    }
   }
-  for (const fill of ['fill-solid', 'action', 'action-risk']) {
-    assert.ok(contrast(ink, resolve(`var(--mc-${fill})`)) >= 4.5, fill)
-  }
+})
+
+test('dark lifts each action fill off the ground, 3:1 or more', () => {
+  const ground = resolve('var(--mc-ground)', true)
+  for (const fill of ['fill-solid', 'action', 'action-risk', 'fill-check'])
+    assert.ok(contrast(resolve(`var(--mc-${fill})`, true), ground) >= 3, fill)
 })
 
 test('a Chip draws a remove button only given onRemove, named by its verb and the Chip’s text', () => {
@@ -3252,31 +3912,38 @@ test('each tone role holds its ink 4.5:1 on its fill and on --mc-card, in light 
   }
 })
 
-test('the info Notice reads the blue tint pair, 4.5:1 in light and dark', () => {
-  const rule = /\.mc-notice-info \{([^}]*)\}/.exec(styles)[1]
-  const fill = /background:\s*([^;]+);/.exec(rule)[1]
-  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
-  assert.equal(fill, 'var(--mc-tint-blue-fill)')
-  assert.equal(ink, 'var(--mc-tint-blue-ink)')
-  for (const dark of [false, true]) {
-    assert.ok(
-      contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
-      dark ? 'dark' : 'light',
-    )
+test('the red fills and the ink on them share one hue in light', () => {
+  const hue = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI
+  }
+  const ink = hue(resolve('var(--mc-tint-red-ink)'))
+  for (const fill of ['tint-red-fill', 'alert-fill']) {
+    const apart = Math.abs(hue(resolve(`var(--mc-${fill})`)) - ink)
+    assert.ok(Math.min(apart, 360 - apart) < 3, fill)
   }
 })
 
-test('the success Notice reads the purple tint fill and the accent ink, 4.5:1 in light and dark', () => {
-  const rule = /\.mc-notice-success \{([^}]*)\}/.exec(styles)[1]
-  const fill = /background:\s*([^;]+);/.exec(rule)[1]
-  const ink = /(?<![-\w])color:\s*([^;]+);/.exec(rule)[1]
-  assert.equal(fill, 'var(--mc-tint-purple-fill)')
-  assert.equal(ink, 'var(--mc-ink-accent)')
-  for (const dark of [false, true]) {
-    assert.ok(
-      contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
-      dark ? 'dark' : 'light',
-    )
+test('each Notice tone reads its tint pair, 4.5:1 in light and dark', () => {
+  for (const [tone, pair] of [
+    ['info', 'tint-blue'],
+    ['positive', 'tone-positive'],
+    ['caution', 'tone-caution'],
+    ['problem', 'tone-problem'],
+  ]) {
+    const rule = new RegExp(`\\.mc-notice-${tone} \\{([^}]*)\\}`).exec(
+      styles,
+    )[1]
+    const fill = /--mc-notice-fill:\s*([^;]+);/.exec(rule)[1]
+    const ink = /--mc-notice-ink:\s*([^;]+);/.exec(rule)[1]
+    assert.equal(fill, `var(--mc-${pair}-fill)`, tone)
+    assert.equal(ink, `var(--mc-${pair}-ink)`, tone)
+    for (const dark of [false, true]) {
+      assert.ok(
+        contrast(resolve(ink, dark), resolve(fill, dark)) >= 4.5,
+        `${tone} ${dark ? 'dark' : 'light'}`,
+      )
+    }
   }
 })
 
@@ -3296,7 +3963,7 @@ test("the rail's current section reads the purple tint fill and the accent ink, 
   }
 })
 
-test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark', () => {
+test('a control borders with --mc-line-input, 3:1 on the ground, the card and the surface in light and dark', () => {
   const rule = /\.mc-control \{([^}]*)\}/.exec(styles)[1]
   assert.equal(
     /border:\s*1px solid ([^;]+);/.exec(rule)[1],
@@ -3304,8 +3971,10 @@ test('a control borders with --mc-line-input, 3:1 on --mc-card in light and dark
   )
   for (const dark of [false, true]) {
     const line = resolve('var(--mc-line-input)', dark)
-    const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+    for (const ground of ['ground', 'card', 'surface']) {
+      const on = resolve(`var(--mc-${ground})`, dark)
+      assert.ok(contrast(line, on) >= 3, `${ground} ${dark ? 'dark' : 'light'}`)
+    }
   }
 })
 
@@ -3321,7 +3990,7 @@ test("a SearchInput's clear button draws in --mc-ink-secondary, 3:1 on --mc-card
 
 test('a described radio is named by its label and described by its description, in the secondary ink', () => {
   const html = renderToString(
-    h(ui.RadioGroup, {
+    h(ui.Choice, {
       label: 'Pick',
       name: 'pick',
       options: [
@@ -3355,9 +4024,10 @@ test('a described radio is named by its label and described by its description, 
   }
 })
 
-test('ChoiceCards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
+test('Choice cards renders a fieldset of native radios, each card named by its label and described by its sentence, its tone a class, with no script', () => {
   const html = renderToString(
-    h(ui.ChoiceCards, {
+    h(ui.Choice, {
+      look: 'cards',
       label: 'Verdict',
       name: 'verdict',
       defaultValue: 'no',
@@ -3375,7 +4045,7 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   )
   assert.match(
     html,
-    /^<fieldset class="mc-choice-cards" aria-describedby="status"><legend class="mc-label">Verdict<\/legend>/,
+    /^<fieldset class="mc-choice-group mc-choice-cards" aria-describedby="status"><legend class="mc-label mc-type-label">Verdict<\/legend>/,
   )
   const cards = html.match(/<label class="mc-choice-card [^"]*">/g)
   assert.deepEqual(cards, [
@@ -3406,9 +4076,10 @@ test('ChoiceCards renders a fieldset of native radios, each card named by its la
   assert.doesNotMatch(html, /<script|title=/)
 })
 
-test('ChoiceCards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
+test('Choice cards with multiple renders a fieldset of native checkboxes under one name, each named by its label and described by its sentence, its defaultValue checked, with no script', () => {
   const html = renderToString(
-    h(ui.ChoiceCards, {
+    h(ui.Choice, {
+      look: 'cards',
       label: 'Verdict',
       name: 'verdict',
       multiple: true,
@@ -3441,7 +4112,7 @@ test('ChoiceCards with multiple renders a fieldset of native checkboxes under on
   assert.doesNotMatch(html, /<script|type="radio"/)
 })
 
-test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
+test('each Choice cards tone reads only its own --mc-tone roles, and its bar, outline and words hold their contrast in light and dark', () => {
   const rule = (selector) =>
     new RegExp(`${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(
       styles,
@@ -3523,16 +4194,19 @@ test('each ChoiceCards tone reads only its own --mc-tone roles, and its bar, out
   assert.match(label, /color:\s*var\(--mc-choice-card-ink\)/)
 })
 
-test('the selected segment borders with --mc-line-accent, 3:1 on --mc-card in light and dark', () => {
-  const rule = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
-  assert.equal(
-    /border-color:\s*([^;]+);/.exec(rule)[1],
-    'var(--mc-line-accent)',
-  )
+test('the segments thumb fills with --mc-fill-solid, 3:1 on --mc-card, and the label over it reads the on-fill ink, 4.5:1, in light and dark', () => {
+  const thumb = /\.mc-segments-thumb \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(/background:\s*([^;]+);/.exec(thumb)[1], 'var(--mc-fill-solid)')
+  const label = /\.mc-segment:has\(:checked\) \{([^}]*)\}/.exec(styles)[1]
+  assert.equal(/color:\s*([^;]+);/.exec(label)[1], 'var(--mc-ink-on-fill)')
   for (const dark of [false, true]) {
-    const line = resolve('var(--mc-line-accent)', dark)
-    const card = resolve('var(--mc-card)', dark)
-    assert.ok(contrast(line, card) >= 3, dark ? 'dark' : 'light')
+    const fill = resolve('var(--mc-fill-solid)', dark)
+    const mode = dark ? 'dark' : 'light'
+    assert.ok(contrast(fill, resolve('var(--mc-card)', dark)) >= 3, mode)
+    assert.ok(
+      contrast(resolve('var(--mc-ink-on-fill)', dark), fill) >= 4.5,
+      mode,
+    )
   }
 })
 
@@ -3765,8 +4439,13 @@ test('a Stepper says each step’s state in words, marks the current one, and re
   const html = stepper({ current: 1, className: 'extra' })
   assert.match(
     html,
-    /^<ol role="list" aria-label="Progress" class="mc-stepper extra">/,
+    /^<div class="mc-stepper extra"><ol role="list" aria-label="Progress" class="mc-stepper-bar">/,
   )
+  assert.match(
+    html,
+    /<\/ol><p class="mc-stepper-caption mc-type-caption">B · step .*2.* of .*3.*<\/p><\/div>$/,
+  )
+  assert.match(stepper({ current: 3 }), /All .*3.* steps done<\/p>/)
   assert.deepEqual(html.match(/mc-stepper-(done|current|todo)"/g), [
     'mc-stepper-done"',
     'mc-stepper-current"',
@@ -3879,6 +4558,9 @@ test('every list styles.css unmarks says it is a list', () => {
           comments: [{ id: 'a', author: person, at: '2026-12-01', body: 'B' }],
         }),
       ),
+      renderToString(
+        h(ui.Backlinks, { evidence, place: 'gone', label: 'Cited by' }),
+      ),
       renderToString(h(ui.ContributorFlavorKey)),
       renderToString(
         h(ui.Dialog, {
@@ -3982,7 +4664,7 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
       'form',
       null,
       h(ui.Checkbox, { label: 'Agree' }),
-      h(ui.RadioGroup, {
+      h(ui.Choice, {
         label: 'Pick',
         name: 'pick',
         options: [
@@ -3994,7 +4676,6 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
         items: [{ label: 'One', done: true }],
         onToggle() {},
       }),
-      h(ui.DisplayChoices),
     ),
   )
   const inputs = html.match(/<input [^>]*>/g)
@@ -4012,18 +4693,21 @@ test('theme.css builds bg-mc-float-fill, border-mc-float-line and shadow-mc-floa
   ])
   assert.ok(css.includes('background-color: var(--mc-float-fill)'))
   assert.ok(css.includes('border-color: var(--mc-float-line)'))
-  assert.ok(css.includes('var(--mc-float-shadow)'))
+  assert.ok(css.includes('var(--mc-shadow-float)'))
 })
 
-test('styles.css casts no shadow but --mc-float-shadow, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
+test('styles.css casts no shadow but --mc-shadow-float, --mc-shadow-raised on a docked button and a held table column, --mc-shadow-modal on a dialog and, in the air, --mc-shadow-lift, besides none, inset and ring shadows, and reads no --mc-shadow', () => {
   const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
   const shadows = [...css.matchAll(/(?<![-\w])box-shadow:\s*([^;]+);/g)].map(
     (m) => m[1].replace(/\s+/g, ' ').trim(),
   )
-  assert.ok(shadows.includes('var(--mc-float-shadow)'))
+  assert.ok(shadows.includes('var(--mc-shadow-float)'))
   for (const value of shadows) {
     assert.ok(
-      value === 'var(--mc-float-shadow)' ||
+      value === 'var(--mc-shadow-float)' ||
+        value === 'var(--mc-shadow-raised)' ||
+        value === 'var(--mc-shadow-lift)' ||
+        value === 'var(--mc-shadow-modal)' ||
         value === 'none' ||
         value.startsWith('inset ') ||
         /^0 0 0 [\d.]+(px|rem) /.test(value),

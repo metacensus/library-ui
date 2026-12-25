@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 import { runsAxe } from './review-desk'
 
 /** Mounts a SearchInput with `props`, between two stops, its `onChange` logged
@@ -190,10 +191,30 @@ test('controlled, it reports what is typed and shows only the value it is given'
   await expect(box(page)).toHaveValue('x')
 })
 
-test('the clear button draws a 24px icon', async ({ page }) => {
+test('the clear button draws a 24px icon and is hit across 44px', async ({
+  page,
+}) => {
   await mount(page, { label: 'Filter', defaultValue: 'x' })
-  const box = (await clear(page).locator('.mc-icon').boundingBox())!
-  expect([box.width, box.height]).toEqual([24, 24])
+  // It grows in, so it is measured once it has.
+  await landed(page)
+  const icon = (await clear(page).locator('.mc-icon').boundingBox())!
+  expect([icon.width, icon.height]).toEqual([24, 24])
+  const centre = { x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 }
+  // 21px out from the centre is past the drawn box and inside the hit area,
+  // on every side, the inline end just past the input's own edge.
+  for (const [dx, dy] of [
+    [-21, 0],
+    [21, 0],
+    [0, -21],
+    [0, 21],
+  ] as const) {
+    const hit = await page.evaluate(
+      ({ x, y }) =>
+        Boolean(document.elementFromPoint(x, y)?.closest('.mc-search-clear')),
+      { x: centre.x + dx, y: centre.y + dy },
+    )
+    expect(hit, `${dx}, ${dy}`).toBe(true)
+  }
 })
 
 test('the engine draws no clear button of its own', async ({ page }) => {
@@ -254,10 +275,50 @@ test('with text, the focus ring shows on the input and the button, and axe passe
     await expect(clear(page)).toBeFocused()
     expect(await ring(page), scheme).toEqual(['solid', '2px'])
     await expect(page.locator('.mc-tooltip')).toBeVisible()
-    await expect(page.locator('.mc-tooltip')).not.toHaveAttribute(
-      'data-entering',
-    )
+    await landed(page)
     if (runsAxe(page))
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   }
+})
+
+test('the search glyph blurs to a spinner while pending, and the clear button grows in, each only fading under reduced motion and landing at once after a key', async ({
+  page,
+}) => {
+  const glyph = page.locator('.mc-search-glyph')
+  await stops(page, async () => {
+    await mount(page, { label: 'Filter' })
+    await box(page).fill('')
+    await landed(page)
+    // Mounted and held in one task, so a slow runner reads the swap at its
+    // start rather than after it ends.
+    await page.evaluate(async () => {
+      const { ui, h, mount } = window.harness
+      await mount(h(ui.SearchInput, { label: 'Filter', pending: true }))
+      void getComputedStyle(document.querySelector('.mc-search-glyph')!).opacity
+      for (const a of document.getAnimations()) a.pause()
+    })
+    await expect(glyph.locator('.mc-search-spin')).toBeAttached()
+    await expectFadeOnly(glyph)
+    await box(page).pressSequentially('x')
+    await expect(clear(page)).toBeVisible()
+    await expectFadeOnly(clear(page))
+    await landed(page)
+    await mount(page, { label: 'Filter' })
+    await landed(page)
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await box(page).fill('')
+  await box(page).focus()
+  await page.keyboard.press('y')
+  await expectInstant(clear(page))
+  await mount(page, { label: 'Filter', pending: true })
+  // The spinner turns on; the swap to it lands at once.
+  const swapping = await glyph.evaluate((el) =>
+    el
+      .getAnimations({ subtree: true })
+      .filter((a) => (a as CSSAnimation).animationName !== 'mc-turn')
+      .map((a) => Number(a.effect!.getComputedTiming().endTime))
+      .filter((end) => end > 0),
+  )
+  expect(swapping).toEqual([])
 })

@@ -1,0 +1,51 @@
+---
+import { Odometer } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { Count, Share, Thousand } from '../motion/Odometers.tsx'
+
+export const shows = ['Odometer']
+export const rule =
+  'Odometer shows a number that changes while the reader watches, a count or a share, rolling each changed digit up as it rises and down as it falls; a number that is only read once is plain text.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="value; format (Intl.NumberFormatOptions); locale; className">
+  <Fragment slot="variants">
+    <Example id="count" title="A count">
+      <Count client:idle />
+    </Example>
+    <Example id="percent" title="A percentage">
+      <Share client:idle />
+    </Example>
+    <Example id="thousand" title="999 to 1,000">
+      <p class="note">The nines roll over; the separator and the new place fade in.</p>
+      <Thousand client:idle />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="reduced-motion" title="Reduced motion">
+      <p class="note">With <code>--mc-move</code> at 0 the digits fade where they stand.</p>
+      <div class="still">
+        <Count client:idle />
+      </div>
+    </Example>
+    <Example id="keyboard" title="Keyboard">
+      <p class="note">After a key press the number lands at once: Tab to a button here, then Enter.</p>
+      <Count client:idle start={1998} step={1} />
+    </Example>
+    <Example id="no-js" title="Without JavaScript">
+      <p class="note">With no directive it renders the number in tabular figures.</p>
+      <p class="figure"><Odometer value={12480} /> readers</p>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .still {
+    --mc-move: 0;
+  }
+  .figure {
+    font-size: var(--mc-text-lg);
+    font-weight: 700;
+  }
+</style>

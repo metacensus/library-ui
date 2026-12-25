@@ -40,24 +40,27 @@ test.describe('faded', () => {
   test('names an animation that is pending and not running', async ({
     page,
   }) => {
-    // With no timeline, a pause task never completes: the animation reads
-    // `paused` and pending for as long as the page lives, so only the pending
-    // branch of `faded` can see it.
-    const read = await page.evaluate(() => {
-      const a = new Animation(
-        new KeyframeEffect(
-          document.getElementById('shown'),
-          { opacity: [0, 1] },
-          { duration: 60_000 },
-        ),
-        null,
-      )
-      a.id = 'shown-fade'
-      a.pause()
-      return { playState: a.playState, pending: a.pending }
-    })
-    expect(read).toEqual({ playState: 'paused', pending: true })
-    await expect(faded(page)).rejects.toThrow('shown-fade on <p>, pending')
+    // A pause stays pending until the next frame, so it reads `paused` and
+    // pending only in the task that makes it. Each read of `faded` is run in
+    // such a task: a fresh paused animation, then the page's own read, then
+    // its cancel. Only the pending branch of `faded` can see it.
+    const inTask = {
+      evaluate: (read: () => string[]) =>
+        page.evaluate((source) => {
+          const a = document
+            .getElementById('shown')!
+            .animate(
+              { opacity: [0, 1] },
+              { duration: 60_000, id: 'shown-fade' },
+            )
+          a.pause()
+          const state = [a.playState, a.pending]
+          const seen = (0, eval)(`(${source})`)() as string[]
+          a.cancel()
+          return state.join() === 'paused,true' ? seen : ['not pending-only']
+        }, read.toString()),
+    } as unknown as Page
+    await expect(faded(inTask)).rejects.toThrow('shown-fade on <p>, pending')
   })
 
   test('fails within its bound, naming the animation left', async ({

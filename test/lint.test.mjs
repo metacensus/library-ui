@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { ESLint } from 'eslint'
@@ -53,4 +54,35 @@ test('a component title prop, an iframe title and an SVG title element pass the 
       assert.deepEqual(await broken(path, jsx(body)), [], `${name} in ${path}`)
     }
   }
+})
+
+const styles = readFileSync(
+  join(root, 'packages/library-ui/src/css/styles.css'),
+  'utf8',
+)
+
+/** The sections of styles.css, each from its opening comment to the next. */
+const sections = styles.split(/\n\n(?= {2}\/\* )/).map((text) => ({
+  title: /(?:^|@layer mc \{\n) {2}\/\* ([^:.]+)/.exec(text)?.[1],
+  text,
+}))
+
+test('the Motion and Float sections hold no reduced-motion block: the switches in tokens.css stop them', () => {
+  const kit = [
+    'Motion',
+    'Grow',
+    'Rise',
+    'Lift',
+    'Reveal, and Stagger on view',
+    'Stagger',
+    'Swap',
+    'Odometer',
+    'Floating controls',
+  ]
+  assert.deepEqual(
+    kit.filter((title) => !sections.some((s) => s.title === title)),
+    [],
+  )
+  for (const { title, text } of sections.filter((s) => kit.includes(s.title)))
+    assert.doesNotMatch(text, /prefers-reduced-motion|:root\.still/, title)
 })
