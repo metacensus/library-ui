@@ -428,8 +428,35 @@
     padding-block: 0.5rem;
     border-bottom-width: 2px;
   }
+  /* Panel mode's row: `start`, the bar and `end`, stretched to one height.
+     Only the bar scrolls, so `start` and `end` hold their place at their
+     content's width, each drawing the hairline the tablist runs to its end,
+     so one line spans the row. */
+  .mc-tab-row {
+    display: flex;
+  }
+  .mc-tab-start,
+  .mc-tab-end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  .mc-tab-start {
+    padding-inline-end: 0.75rem;
+  }
+  .mc-tab-end {
+    padding-inline-start: 0.75rem;
+  }
+  /* The tablist sits on the bar's foot, so its line meets theirs when `start`
+     or `end` is the taller. */
   .mc-tab-bar {
     position: relative;
+    display: flex;
+    align-items: flex-end;
+    flex: 1;
+    min-inline-size: 0;
     overflow-x: auto;
     --mc-tab-check-inset: 0.5rem;
   }
@@ -573,6 +600,22 @@
   }
   .mc-tab-panel[data-inert] {
     display: none;
+  }
+  /* Filling its container: the row keeps its height, the chosen panel takes
+     the rest and scrolls itself. */
+  .mc-tabs[data-fill] {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+  .mc-tabs[data-fill] > .mc-tab-row {
+    flex: none;
+  }
+  .mc-tabs[data-fill] > .mc-tab-panel {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
   }
   .mc-tab-panel[data-focus-visible] {
     outline: 2px solid var(--mc-ink-accent);

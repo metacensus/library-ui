@@ -23,6 +23,9 @@ const pages = (count: number, current: number) =>
 // @ts-expect-error: `variant` is for link mode, never with panels.
 h(Tabs, { label: 'Both', panels: [], variant: 'secondary' })
 
+// @ts-expect-error: `start`, `end` and `fill` are for panel mode, never links.
+h(Tabs, { label: 'Both', links: [], fill: true })
+
 const views = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
     value: `view-${i + 1}`,
@@ -30,38 +33,54 @@ const views = (count: number) =>
   }))
 
 /** Mounts Tabs with `props` between two stops, its panels' text inputs named
- *  after their view, its `onChange` logged to `window.calls`. */
+ *  after their view, its `onChange` logged to `window.calls`. A `start` names
+ *  a heading's link and an `end` a button; `box` is the height of a box round it. */
 const mount = (page: Page, props: object) =>
   page.evaluate((props) => {
     const { ui, h, mount } = window.harness
     const calls: unknown[][] = (window.calls = [])
     const given = props as {
-      panels?: { value: string; label: string }[]
+      panels?: { value: string; label: string; rows?: number }[]
       checked?: string[]
       pick?: string
+      start?: string
+      end?: string
+      box?: string
     }
-    const { pick, ...rest } = given
+    const { pick, start, end, box, ...rest } = given
+    const tabs = h(ui.Tabs, {
+      label: 'Views',
+      ...rest,
+      ...(start && { start: h('h2', null, h('a', { href: '#' }, start)) }),
+      ...(end && { end: h('button', { type: 'button' }, end) }),
+      ...(given.checked && {
+        onCheckedChange: (v: string[]) => calls.push(['checked', v]),
+        ...(pick && { checkLabel: (l: string) => `${pick} ${l}` }),
+      }),
+      ...(given.panels && {
+        panels: given.panels.map(({ rows, ...p }) => ({
+          ...p,
+          panel: h(
+            'div',
+            null,
+            h('input', { 'aria-label': `${p.label} note` }),
+            ...Array.from({ length: rows ?? 0 }, (_, i) =>
+              h('p', null, `Row ${i + 1}`),
+            ),
+          ),
+        })),
+        onChange: (v: string) => calls.push([v]),
+      }),
+    } as Parameters<typeof ui.Tabs>[0])
     return mount(
       h(
         'main',
         null,
         h('h1', null, 'Tabs'),
         h('a', { href: '#' }, 'Before'),
-        h(ui.Tabs, {
-          label: 'Views',
-          ...rest,
-          ...(given.checked && {
-            onCheckedChange: (v: string[]) => calls.push(['checked', v]),
-            ...(pick && { checkLabel: (l: string) => `${pick} ${l}` }),
-          }),
-          ...(given.panels && {
-            panels: given.panels.map((p) => ({
-              ...p,
-              panel: h('input', { 'aria-label': `${p.label} note` }),
-            })),
-            onChange: (v: string) => calls.push([v]),
-          }),
-        } as Parameters<typeof ui.Tabs>[0]),
+        box
+          ? h('div', { 'data-box': '', style: { blockSize: box } }, tabs)
+          : tabs,
         h('section', null, h('p', null, 'The content below.')),
         h('a', { href: '#' }, 'After'),
       ),
@@ -577,6 +596,182 @@ test.describe('panel mode', () => {
       expect(ring, scheme).toEqual(['solid', '2px'])
     }
   })
+})
+
+test.describe('beside its tabs, and filling its container', () => {
+  const chrome = { start: 'Responses', end: 'Close' }
+
+  test('start and end share the tabs’ line outside the tablist, with one hairline under all three', async ({
+    page,
+  }) => {
+    await mount(page, { panels: views(3), ...chrome })
+    const list = page.getByRole('tablist', { name: 'Views' })
+    await expect(list.getByRole('heading')).toHaveCount(0)
+    await expect(list.getByRole('button')).toHaveCount(0)
+    const line = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect()
+      const start = document.querySelector('.mc-tab-start')!
+      const end = document.querySelector('.mc-tab-end')!
+      const list = document.querySelector('[role="tablist"]')!
+      const tab = document.querySelector(
+        '[role="tab"]:not([aria-selected="true"])',
+      )!
+      return {
+        order: [
+          box(start).right,
+          box(list).left,
+          box(list).right,
+          box(end).left,
+        ],
+        bottoms: [box(start).bottom, box(tab).bottom, box(end).bottom],
+        lines: [start, tab, end].map((el) => {
+          const s = getComputedStyle(el)
+          return [s.borderBottomWidth, s.borderBottomColor]
+        }),
+        heading: box(start.querySelector('h2')!),
+        row: box(document.querySelector('.mc-tab-row')!),
+      }
+    })
+    expect(line.order[0]).toBeLessThanOrEqual(line.order[1]! + 0.5)
+    expect(line.order[2]).toBeLessThanOrEqual(line.order[3]! + 0.5)
+    for (const bottom of line.bottoms)
+      expect(bottom).toBeCloseTo(line.bottoms[1]!, 0)
+    expect(new Set(line.lines.map(String)).size).toBe(1)
+    expect(line.lines[0]![0]).toBe('1px')
+    expect(line.heading.top).toBeGreaterThanOrEqual(line.row.top - 0.5)
+    expect(line.heading.bottom).toBeLessThanOrEqual(line.row.bottom + 0.5)
+  })
+
+  test('in either direction, start sits at the line’s start', async ({
+    page,
+  }) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      await page.evaluate((dir) => (document.dir = dir), dir)
+      await mount(page, { panels: views(3), ...chrome })
+      const [start, end] = await page.evaluate(() =>
+        ['.mc-tab-start', '.mc-tab-end'].map(
+          (s) => document.querySelector(s)!.getBoundingClientRect().left,
+        ),
+      )
+      if (dir === 'ltr') expect(start, dir).toBeLessThan(end!)
+      else expect(start, dir).toBeGreaterThan(end!)
+    }
+  })
+
+  test('at 375px the tablist scrolls between them while they hold their place', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await mount(page, { panels: views(9), ...chrome })
+    const place = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector('.mc-tab-bar')!
+        const at = (s: string) =>
+          document.querySelector(s)!.getBoundingClientRect()
+        return {
+          scrolls: bar.scrollWidth > bar.clientWidth,
+          page:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
+          start: at('.mc-tab-start').left,
+          end: at('.mc-tab-end').right,
+        }
+      })
+    const before = await place()
+    expect(before).toMatchObject({ scrolls: true, page: false })
+    expect(before.end).toBeLessThanOrEqual(375)
+    await tab(page, 'View 1').click()
+    await page.keyboard.press('End')
+    await expect(tab(page, 'View 9')).toHaveAttribute('aria-selected', 'true')
+    await expect
+      .poll(() => page.locator('.mc-tab-bar').evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0)
+    const after = await place()
+    expect(after.start).toBeCloseTo(before.start, 1)
+    expect(after.end).toBeCloseTo(before.end, 1)
+  })
+
+  test('Tab runs from start through the tablist to end, then into the panel', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { panels: views(3), ...chrome })
+    await page.getByRole('link', { name: 'Before' }).focus()
+    const next = () =>
+      page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await next()
+    await expect(page.getByRole('link', { name: 'Responses' })).toBeFocused()
+    await next()
+    await expect(tab(page, 'View 1')).toBeFocused()
+    await next()
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+    await next()
+    await expect(
+      page.getByRole('textbox', { name: 'View 1 note' }),
+    ).toBeFocused()
+  })
+
+  test('with fill, the bar keeps its height and the chosen panel takes the rest, scrolling itself', async ({
+    page,
+  }) => {
+    const panels = views(3).map((v, i) => ({ ...v, rows: i === 0 ? 60 : 1 }))
+    await mount(page, { panels, ...chrome, box: '16rem' })
+    const open = await page.evaluate(
+      () =>
+        document.querySelector('.mc-tab-row')!.getBoundingClientRect().height,
+    )
+    await mount(page, { panels, ...chrome, box: '16rem', fill: true })
+    const sizes = () =>
+      page.evaluate(() => {
+        const at = (s: string) =>
+          document.querySelector(s)!.getBoundingClientRect()
+        const panel = document.querySelector('[role="tabpanel"]')!
+        return {
+          box: at('[data-box]').height,
+          root: at('.mc-tabs').height,
+          row: at('.mc-tab-row').height,
+          panel: panel.getBoundingClientRect().height,
+          scrolls: panel.scrollHeight > panel.clientHeight,
+          page:
+            document.documentElement.scrollHeight <=
+            document.documentElement.clientHeight,
+        }
+      })
+    const long = await sizes()
+    expect(long.root).toBeCloseTo(long.box, 0)
+    expect(long.row).toBeCloseTo(open, 0)
+    expect(long.row + long.panel).toBeCloseTo(long.box, 0)
+    expect(long.scrolls).toBe(true)
+    expect(long.page).toBe(true)
+    await tab(page, 'View 2').click()
+    const short = await sizes()
+    expect(short.row + short.panel).toBeCloseTo(short.box, 0)
+    expect(short.scrolls).toBe(false)
+  })
+
+  test(
+    'axe passes with start, end and fill, in light and dark',
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, {
+        panels: views(3).map((v) => ({ ...v, rows: 30 })),
+        ...chrome,
+        box: '16rem',
+        fill: true,
+      })
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          scheme,
+        ).toEqual([])
+      }
+    },
+  )
 })
 
 test.describe('a tab’s preview', () => {
