@@ -292,3 +292,15 @@
 :root[data-mc-input='key'] {
   --mc-pace: 0;
 }
+
+/* The edges a scrolling tab bar fades, which its scroll animates. */
+@property --mc-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --mc-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}

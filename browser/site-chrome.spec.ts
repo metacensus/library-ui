@@ -26,13 +26,7 @@ const renderings = {
             'div',
             null,
             h(ui.SiteHeader),
-            h(
-              'nav',
-              { className: 'mc-section-bar', 'aria-label': 'Sections' },
-              ...links.map((l) =>
-                h('a', { key: l.href, href: l.href }, l.label),
-              ),
-            ),
+            h(ui.SectionBar, { label: 'Sections', links }),
             h('main', null, h('h1', null, 'A page')),
             h(ui.SiteFooter),
           ),

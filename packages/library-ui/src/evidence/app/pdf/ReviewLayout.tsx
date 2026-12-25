@@ -276,6 +276,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
       startLabel={paperLabel}
       endLabel={asideLabel}
       storageKey={`${storageKey}-aside`}
+      narrow="stack"
       className="mc-review-sides"
     />
   ) : (

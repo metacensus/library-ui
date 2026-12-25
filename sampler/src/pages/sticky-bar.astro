@@ -5,12 +5,12 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['StickyBar']
 export const rule =
-  "StickyBar pins a long page's steps to the top or its actions to the bottom and scrolls a focused control clear of it; use PageHeader for a heading that scrolls away, and CreateButton in the PageHeader for a lone create action."
+  "StickyBar pins a long page's steps to the top, or the action row of a form taller than the viewport to the bottom, and scrolls a focused control clear of it; a short form keeps its actions inline in FormActions, and a lone create action is the PageHeader's CreateButton."
 ---
 
-<CataloguePage shows={shows} rule={rule} props="side ('top' or 'bottom'), children, className">
+<CataloguePage shows={shows} rule={rule} props="side ('top' or 'bottom'), children, action, secondaryActions, actionStatus, destructiveAction, className">
   <Fragment slot="variants">
-    <Example id="long-form" title="Steps at the top, actions at the bottom, over a long form">
+    <Example id="long-form" title="Steps at the top, the action row at the bottom, over a long form: a shadow while stuck">
       <StickyBars client:load />
     </Example>
   </Fragment>

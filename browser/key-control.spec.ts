@@ -354,7 +354,7 @@ test('it sits above a docked CreateButton, and the toasts rise above it', async 
         h(ui.KeyControl, { state: 'ready' }),
         h(ui.PageHeader, {
           title: 'Topics',
-          actions: h(ui.CreateButton, {
+          action: h(ui.CreateButton, {
             label: 'New topic',
             onPress: () => {},
           }),
@@ -422,7 +422,7 @@ test('with a docked CreateButton and CiteThisPage on one page, it sits above bot
         h(ui.CiteThisPage, cite),
         h(ui.PageHeader, {
           title: 'Topics',
-          actions: h(ui.CreateButton, {
+          action: h(ui.CreateButton, {
             label: 'New topic',
             onPress: () => {},
           }),
