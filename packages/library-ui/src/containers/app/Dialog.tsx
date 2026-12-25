@@ -34,7 +34,7 @@ import {
   type OverlayKind,
 } from '../../ground/app/overlay.js'
 
-export type Naming =
+type Naming =
   { title: ReactNode; label?: undefined } | { title?: undefined; label: string }
 
 /** A level of the trail below the root: its breadcrumb text and its content. */
@@ -464,6 +464,9 @@ function NativeModal({
     const dialog = ref.current!
     if (visible && !dialog.open) {
       opener.current = openedFrom()
+      // The dialog takes showModal's focus itself, so the X never holds it and
+      // opens its tooltip; settleFocus then places it.
+      dialog.setAttribute('autofocus', '')
       dialog.showModal()
       // Shown after the dialog, so it sits above it in the top layer.
       layer.current!.showPopover()

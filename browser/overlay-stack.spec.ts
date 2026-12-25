@@ -259,7 +259,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     const nest = (
       page: Page,
       inner:
-        'popover' | 'opener' | 'menu' | 'combobox' | 'card' | 'ref' | 'value',
+        | 'popover'
+        | 'opener'
+        | 'menu'
+        | 'choice'
+        | 'combobox'
+        | 'card'
+        | 'ref'
+        | 'value',
     ) =>
       page.evaluate((inner) => {
         const { ui, h, mount } = window.harness
@@ -277,6 +284,18 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           menu: h(ui.Menu, {
             trigger: 'Actions',
             items: [{ id: 'a', label: 'Archive' }],
+            onAction: (id: string) => window.calls.push(['action', id]),
+          }),
+          choice: h(ui.Menu, {
+            trigger: 'Order',
+            items: [
+              { id: 'a', label: 'Newest' },
+              { id: 'b', label: 'Oldest' },
+            ],
+            selectionMode: 'single',
+            selected: 'a',
+            onSelectionChange: (id: string) =>
+              window.calls.push(['choose', id]),
             onAction: (id: string) => window.calls.push(['action', id]),
           }),
           combobox: h(ui.Combobox<{ id: string }>, {
@@ -370,6 +389,35 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       expect(await page.evaluate(() => window.calls)).toEqual([['action', 'a']])
       await expect(page.getByRole('dialog', { name: 'Actions' })).toBeHidden()
       await expect(panel(page)).toBeVisible()
+    })
+
+    test('a single-choice Menu in a Popover opens its choices in focus mode, and a choice closes it, the checked one calling `onAction` alone', async ({
+      page,
+    }) => {
+      await nest(page, 'choice')
+      await outer(page).click()
+      const focus = page.getByRole('dialog', { name: 'Order' })
+      await page.getByRole('button', { name: 'Order' }).click()
+      await expect(focus).toBeVisible()
+      await page.getByRole('menuitemradio', { name: 'Oldest' }).click()
+      await expect(focus).toBeHidden()
+      await expect(panel(page)).toBeVisible()
+      await page.getByRole('button', { name: 'Order' }).click()
+      await expect(
+        page.getByRole('menuitemradio', { name: 'Newest' }),
+      ).toHaveAttribute('aria-checked', 'true')
+      await page.getByRole('menuitemradio', { name: 'Newest' }).click()
+      await expect(focus).toBeHidden()
+      await expect(panel(page)).toBeVisible()
+      const calls = await page.evaluate(() => window.calls)
+      expect(calls).toHaveLength(3)
+      expect(calls.slice(0, 2)).toEqual(
+        expect.arrayContaining([
+          ['action', 'b'],
+          ['choose', 'b'],
+        ]),
+      )
+      expect(calls[2]).toEqual(['action', 'a'])
     })
 
     test('a Combobox in a Popover opens its list, and Escape closes only the list', async ({
@@ -1063,7 +1111,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(page.locator('[inert]')).toHaveCount(0)
       await expect(page.locator('#page')).toBeEnabled()
       await reopen(page)
-      await expect(page.locator('dialog[open]')).toHaveCount(1)
+      await expect(page.getByRole('heading', { name: 'Layer' })).toBeFocused()
       await expect(popover(page)).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(page.locator('dialog[open]')).toHaveCount(0)
