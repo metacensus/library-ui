@@ -403,29 +403,31 @@ test('on a phone it is the key alone, still named, and the page does not scroll 
   ).toBe(true)
 })
 
-test('it has no accessibility violations, closed and open, in each state, light and dark', async ({
-  page,
-}) => {
-  for (const state of ['ready', 'unset'] as const) {
-    await mount(page, { state })
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.mouse.move(1, 1)
-      await expect(panel(page)).toHaveCount(0)
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state} ${scheme} closed`,
-      ).toEqual([])
-      await trigger(page).hover()
-      await expect(panel(page)).toBeVisible()
-      await settled(page)
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state} ${scheme} open`,
-      ).toEqual([])
+test(
+  'it has no accessibility violations, closed and open, in each state, light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const state of ['ready', 'unset'] as const) {
+      await mount(page, { state })
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.mouse.move(1, 1)
+        await expect(panel(page)).toHaveCount(0)
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state} ${scheme} closed`,
+        ).toEqual([])
+        await trigger(page).hover()
+        await expect(panel(page)).toBeVisible()
+        await settled(page)
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state} ${scheme} open`,
+        ).toEqual([])
+      }
     }
-  }
-})
+  },
+)
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {

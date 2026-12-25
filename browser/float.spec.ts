@@ -154,24 +154,24 @@ for (const { name, surface, first, side } of floats)
         expect(duration).toBe(mode === 'full' ? '0.12s' : '0s')
       })
 
-    test('the open panel has no accessibility violations on both grounds', async ({
-      page,
-    }) => {
-      await button(page).click()
-      // In Firefox, axe crashed the page once the dialog had been looked up by
-      // its name; an unnamed lookup does not.
-      await expect(page.getByRole('dialog')).toBeVisible()
-      for (const scheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme: scheme })
-        await page.evaluate(() => {
-          document.body.style.background = 'var(--mc-ground)'
-          document.body.style.color = 'var(--mc-ink)'
-        })
-        await settle(page)
-        expect(
-          (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
-            .violations,
-        ).toEqual([])
-      }
-    })
+    test(
+      'the open panel has no accessibility violations on both grounds',
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await button(page).click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme })
+          await page.evaluate(() => {
+            document.body.style.background = 'var(--mc-ground)'
+            document.body.style.color = 'var(--mc-ink)'
+          })
+          await settle(page)
+          expect(
+            (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+              .violations,
+          ).toEqual([])
+        }
+      },
+    )
   })

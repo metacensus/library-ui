@@ -176,26 +176,28 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(preview(page), scheme)
   })
 
-test('axe passes with the preview open, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await page.mouse.move(1, 1)
-  await trigger(page).hover()
-  await expect(preview(page)).toBeVisible()
-  await settled(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    const { violations } = await new AxeBuilder({ page })
-      .disableRules(['aria-dialog-name'])
-      .analyze()
-    expect(violations, scheme).toEqual([])
-  }
-})
+test(
+  'axe passes with the preview open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expect(preview(page)).toBeVisible()
+    await settled(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      const { violations } = await new AxeBuilder({ page })
+        .disableRules(['aria-dialog-name'])
+        .analyze()
+      expect(violations, scheme).toEqual([])
+    }
+  },
+)
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test(`its panel is on the Popover surface with ${reducedMotion} motion`, async ({

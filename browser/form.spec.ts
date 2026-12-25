@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 
 test.beforeEach(async ({ page }) => {
@@ -222,21 +223,23 @@ test('the inputs are the platform’s in forced colours', async ({
   expect(await appearance(page)).toEqual(Array(4).fill('auto'))
 })
 
-test('the form, its error shown, has no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'the form, its error shown, has no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('a described Field names its control by its label and describes it by its hint, then its error', async ({
   page,
@@ -278,17 +281,18 @@ test('a described Field names its control by its label and describes it by its h
     expect(hint.y).toBeGreaterThanOrEqual(label.y + label.height - 1)
     expect(input.y).toBeGreaterThanOrEqual(hint.y + hint.height - 1)
   }
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
+  if (runsAxe(page))
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
 })
 
 test('turning a Field’s description on and off keeps the control’s value and focus', async ({

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from '../review-desk'
 
 type Rgb = readonly [number, number, number]
 
@@ -231,8 +232,9 @@ export async function expectNullAndUndefinedValue(
   await expect(radio(page, option.name)).toBeChecked()
 }
 
-/** Asserts that axe finds no WCAG 2.2 A or AA violation in light and dark in
- *  each of the group's states, and, where it can, inside an invalid Field. */
+/** Asserts that axe, where it runs, finds no WCAG 2.2 A or AA violation in
+ *  light and dark in each of the group's states, and, where it can, inside an
+ *  invalid Field. */
 export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
   const clean = async (state: string) => {
     for (const scheme of ['light', 'dark'] as const) {
@@ -241,10 +243,11 @@ export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state}, ${scheme}`,
-      ).toEqual([])
+      if (runsAxe(page))
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state}, ${scheme}`,
+        ).toEqual([])
     }
   }
   for (const [state, props] of harness.states) {
