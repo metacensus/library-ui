@@ -11,7 +11,7 @@ type Opts = {
 }
 
 /** Mounts a page of rows longer than the viewport, a CreateButton in its
- *  PageHeader's actions, and a Dialog and a Drawer, each opened as its parent
+ *  PageHeader's action, and a Dialog and a Drawer, each opened as its parent
  *  would: by mounting again with it open. */
 async function mount(page: Page, opts: Opts = {}) {
   await page.evaluate(({ rows = 60, footer, display, href }) => {
@@ -33,7 +33,7 @@ async function mount(page: Page, opts: Opts = {}) {
             null,
             h(ui.PageHeader, {
               title: 'People',
-              actions: href
+              action: href
                 ? h(ui.CreateButton, {
                     label: 'New person',
                     href: '/new',

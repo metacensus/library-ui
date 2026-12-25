@@ -40,6 +40,8 @@
   "OrganizationJsonLd": "The public-site kit: the site's header, footer, navigation and structured data frame public pages, while the desk has its own Header, Rail and SectionShell.",
   "Header.astro": "The public site's Astro element; the desk is React and uses its own Header, Rail and SectionShell from the library.",
   "Footer.astro": "The public site's Astro element; the desk is React and uses its own Header, Rail and SectionShell from the library.",
+  "SectionBar": "The public-page kit: a long page's in-page sections, while the desk's screens are short and navigate by its Rail and SectionShell.",
+  "SectionBar.astro": "The public site's Astro element; the desk is React and its screens hold no long page of sections.",
   "SectionShell.astro": "The public site's Astro element; the desk is React and uses its own Header, Rail and SectionShell from the library.",
   "OrganizationJsonLd.astro": "The public site's structured data, an Astro element; the desk is React and has no public page to describe.",
   "organization/advisoryBoard": "The organization's own facts, for the public site's pages, humans.txt and structured data; no desk screen shows them.",

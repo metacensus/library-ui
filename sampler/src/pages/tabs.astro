@@ -45,6 +45,18 @@ const views = [
   },
 ]
 
+const counted = [
+  { href: '#next', label: 'Next steps', current: true, count: 3, countLabel: '3 next steps' },
+  { href: '#votes', label: 'Votes', count: 1, countLabel: '1 vote waiting' },
+  { href: '#history', label: 'History' },
+]
+
+const manyViews = Array.from({ length: 9 }, (_, i) => ({
+  value: `view-${i + 1}`,
+  label: `View ${i + 1}`,
+  panel: `The panel of view ${i + 1}.`,
+}))
+
 const many = Array.from({ length: 9 }, (_, i) => ({
   href: `#page-${i + 1}`,
   label: `Page ${i + 1}`,
@@ -55,21 +67,24 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, className; links (href, label, current?, linkProps) with variant (primary or secondary), or panels (value, label, panel) with defaultValue, or value and onChange"
+  props="label, className; links (href, label, current?, count?, countLabel?, linkProps) with variant (primary or secondary), or panels (value, label, panel, count?, countLabel?) with defaultValue, or value and onChange"
 >
   <Fragment slot="variants">
     <Example id="links" title="Link mode: an unframed bar of links, the page below changing">
       <Tabs label="Catalogue pages" links={pages} />
       <p class="note">
-        Renders whole with no directive and no JS; the current link carries
-        aria-current="page".
+        Renders whole with no directive and no JS, the current link under its
+        own bar; once hydrated, one marker slides to the current link.
       </p>
     </Example>
     <Example id="tiers" title="Two tiers: a secondary bar of sub-views under the section's bar">
-      <Tabs label="Directory sections" links={sections} />
-      <Tabs label="People views" variant="secondary" links={peopleViews} />
+      <Tabs client:load label="Directory sections" links={sections} />
+      <Tabs client:load label="People views" variant="secondary" links={peopleViews} />
     </Example>
-    <Example id="panels" title="Panel mode: the chosen tab joins the panel it shows">
+    <Example id="counts" title="Counts of what waits, heard as their countLabel">
+      <Tabs client:load label="Task views" links={counted} />
+    </Example>
+    <Example id="panels" title="Panel mode: the tablist and its panel in one framed region">
       <Tabs client:load label="Survey views" panels={views} />
       <p class="note">
         Arrows, Home and End move and choose; Tab moves into the panel. The
@@ -81,9 +96,17 @@ const many = Array.from({ length: 9 }, (_, i) => ({
     </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="narrow" title="Wider than its row: the bar scrolls itself, the current link in view">
+    <Example id="narrow" title="Wider than its row: what does not fit goes under More, the current link shown">
       <div class="narrow">
         <Tabs client:load label="Directory pages" links={many} />
+      </div>
+      <div class="narrow">
+        <Tabs client:load label="Survey views, many" panels={manyViews} defaultValue="view-8" />
+      </div>
+    </Example>
+    <Example id="no-js" title="Wider than its row, before hydration: the bar scrolls, its edges fading">
+      <div class="narrow">
+        <Tabs label="Directory pages, static" links={many} />
       </div>
     </Example>
     <Example id="chosen" title="Panel mode, the last view chosen with defaultValue">

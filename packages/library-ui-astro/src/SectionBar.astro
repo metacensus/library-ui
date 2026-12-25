@@ -1,0 +1,56 @@
+---
+import { SectionBar } from '@metacensus/library-ui'
+
+type Props = Parameters<typeof SectionBar>[0]
+---
+
+<SectionBar {...Astro.props} />
+
+<script>
+  // SectionBar's scroll-spy without React: the last section whose top has
+  // reached the bar's foot is `aria-current="location"`, and the marker
+  // slides to it. With no script, nothing is marked.
+  const footOf = (bar: HTMLElement) =>
+    Math.max(
+      bar.getBoundingClientRect().bottom,
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
+        0,
+    )
+  for (const bar of document.querySelectorAll<HTMLElement>('.mc-section-bar')) {
+    const links = [...bar.querySelectorAll<HTMLAnchorElement>(':scope > a')]
+    const targets = links.map((link) => {
+      const href = link.getAttribute('href')!
+      return document.getElementById(
+        decodeURIComponent(href.slice(href.indexOf('#') + 1)),
+      )
+    })
+    const update = () => {
+      const foot = footOf(bar) + 1
+      let found = -1
+      targets.forEach((target, i) => {
+        if (target && target.getBoundingClientRect().top <= foot) found = i
+      })
+      links.forEach((link, i) =>
+        i === found
+          ? link.setAttribute('aria-current', 'location')
+          : link.removeAttribute('aria-current'),
+      )
+      const item = links[found]
+      if (!item) return void delete bar.dataset.indicator
+      bar.style.setProperty('--mc-tab-indicator-x', `${item.offsetLeft}px`)
+      bar.style.setProperty('--mc-tab-indicator-w', String(item.offsetWidth))
+      if (!bar.dataset.indicator) {
+        bar.dataset.indicator = 'still'
+        requestAnimationFrame(() => (bar.dataset.indicator = 'live'))
+      }
+    }
+    update()
+    const foot = Math.round(footOf(bar))
+    const observer = new IntersectionObserver(update, {
+      rootMargin: `0px 0px ${foot + 1 - innerHeight}px 0px`,
+    })
+    for (const target of targets) if (target) observer.observe(target)
+    observer.observe(bar)
+    new ResizeObserver(update).observe(bar)
+  }
+</script>

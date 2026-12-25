@@ -44,10 +44,10 @@ test('the surface sits at the bottom-right corner, 2.75rem round, panel closed',
   expect(box.height).toBe(44)
   expect(view.width - (box.x + box.width)).toBe(16)
   expect(view.height - (box.y + box.height)).toBe(16)
-  await expect(page.getByRole('link', { name: 'Download RIS' })).toBeHidden()
+  await expect(page.getByRole('link', { name: 'RIS' })).toBeHidden()
 })
 
-test('Tab from the button reaches the RIS link, then the BibTeX link, the panel open', async ({
+test('Tab from the button reaches Copy citation, then the RIS and BibTeX links under Download as, the panel open', async ({
   page,
   browserName,
 }) => {
@@ -55,11 +55,56 @@ test('Tab from the button reaches the RIS link, then the BibTeX link, the panel 
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await button(page).click()
   await button(page).focus()
-  for (const name of ['Download RIS', 'Download BibTeX']) {
+  await page.keyboard.press(tab)
+  await expect(
+    page.getByRole('button', { name: 'Copy citation' }),
+  ).toBeFocused()
+  for (const name of ['RIS', 'BibTeX']) {
     await page.keyboard.press(tab)
     await expect(page.getByRole('link', { name })).toBeFocused()
     await expect(page.getByRole('link', { name })).toBeVisible()
   }
+  await expect(page.locator('.mc-cite-downloads')).toContainText('Download as')
+})
+
+test('Copy citation is the one primary, and a copy writes the citation, swaps its icon to a check for 2s and says so', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.evaluate(() => {
+    const copied: string[] = (window.calls = []) as unknown as string[]
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text: string) => void copied.push(text) },
+    })
+  })
+  await button(page).click()
+  const copy = page.getByRole('button', { name: 'Copy citation' })
+  await expect(copy).toHaveClass(/mc-button-primary/)
+  await expect(page.locator('.mc-cite .mc-button-primary')).toHaveCount(1)
+  await copy.click()
+  expect(
+    ((await page.evaluate(() => window.calls)) as unknown as string[])[0],
+  ).toContain('A page')
+  await expect(page.getByRole('status')).toHaveText('Citation copied')
+  await expect(copy.locator('.mc-swap > [data-swapped]')).toHaveCount(1)
+  await page.clock.runFor(2100)
+  await expect(page.getByRole('status')).toHaveText('')
+})
+
+test('where the clipboard refuses, the citation is selected and the line says how to copy it', async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('denied')) },
+    }),
+  )
+  await button(page).click()
+  await page.getByRole('button', { name: 'Copy citation' }).click()
+  await expect(page.getByRole('status')).toHaveText('Press Ctrl+C (⌘C) to copy')
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(
+    'A page',
+  )
 })
 
 test('the open panel sits above the button, inside a 320 px viewport', async ({

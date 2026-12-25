@@ -356,8 +356,8 @@
     }
   }
 
-  /* The page's section bar: scrolls with the page until it reaches the
-     viewport's top. Its one line sets its height, which the page's scroll
+  /* The page's section bar, SectionBar: scrolls with the page until it
+     reaches the viewport's top. Its one line sets its height, which the page's scroll
      padding clears, with 0.25rem of room for the focus ring, so an anchor's
      target lands below it; while focus is in the bar the padding drops, as
      StickyBar's does. */
@@ -387,7 +387,19 @@
   }
   .mc-section-bar a {
     color: var(--mc-ink);
+    --mc-rest-weight: 500;
     text-decoration: none;
+  }
+  /* Once its script runs, the section in view is marked as every tier marks
+     its current item, its bar the one marker that slides along. */
+  .mc-section-bar a[aria-current='location'] {
+    color: var(--mc-ink-accent);
+  }
+  .mc-section-bar a[aria-current='location'] .mc-steady {
+    font-weight: var(--mc-weight-bold);
+  }
+  .mc-section-bar > .mc-tab-indicator {
+    block-size: 2px;
   }
   @media (hover: hover) and (pointer: fine) {
     .mc-section-bar a:hover {
@@ -400,7 +412,10 @@
     }
   }
 
-  /* Nav: a checkbox opens the list on a narrow screen, with no JS. */
+  /* Nav: a checkbox opens the list on a narrow screen, with no JS. The
+     panel grows from the Menu button's side as it opens and fades out over
+     the exit as it closes, its rows 44px tall; from 48rem the links sit in a
+     row, the current one in the accent ink and bold over a 2px bar. */
   .mc-nav {
     position: relative;
   }
@@ -413,43 +428,90 @@
     pointer-events: none;
   }
   .mc-nav-menu {
-    display: inline-block;
-    padding: 0.375rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mc-space-sm);
+    min-block-size: 2.75rem;
+    box-sizing: border-box;
+    padding: var(--mc-space-xs) var(--mc-space-md);
     border: 1px solid var(--mc-ink);
     border-radius: var(--mc-radius);
     color: var(--mc-ink);
-    font-weight: 500;
+    font-weight: var(--mc-weight-medium);
     cursor: pointer;
+    --mc-icon-size: 1.25rem;
+  }
+  .mc-nav-menu .mc-icon {
+    inline-size: var(--mc-icon-size);
+    block-size: var(--mc-icon-size);
   }
   .mc-nav-toggle:focus-visible + .mc-nav-menu {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
   .mc-nav-links {
+    --mc-origin: 100% 0;
     display: none;
     position: absolute;
     inset-inline: 0;
     top: 100%;
     z-index: 10;
     margin: 0;
-    padding: 0.5rem 1rem;
+    padding: var(--mc-space-sm) var(--mc-space-xl);
     list-style: none;
     background: var(--mc-card);
     border-bottom: 1px solid var(--mc-hairline);
+    box-shadow: var(--mc-shadow-float);
+  }
+  .mc-nav-links:dir(rtl) {
+    --mc-origin: 0 0;
+  }
+  /* The fold: grown in from its button through `@starting-style`, and kept
+     drawn through its exit by a discrete transition of `display`. */
+  .mc-nav-toggle ~ .mc-nav-links,
+  .mc-nav-toggle ~ .mc-rail-panel {
+    opacity: 0;
+    scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    transition:
+      opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      scale calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      display calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete;
+  }
+  .mc-nav-toggle:checked ~ .mc-nav-links,
+  .mc-nav-toggle:checked ~ .mc-rail-panel {
+    opacity: 1;
+    scale: none;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+  }
+  @starting-style {
+    .mc-nav-toggle:checked ~ .mc-nav-links,
+    .mc-nav-toggle:checked ~ .mc-rail-panel {
+      opacity: 0;
+      scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
+    }
   }
   .mc-nav-toggle:checked ~ .mc-nav-links {
     display: block;
   }
   .mc-nav-links a {
-    display: block;
-    padding: 0.5rem 0;
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
     color: var(--mc-ink);
-    --mc-rest-weight: 500;
+    --mc-rest-weight: var(--mc-weight-medium);
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
   .mc-nav-links a[aria-current='page'] {
     color: var(--mc-ink-accent);
+    box-shadow: inset 3px 0 var(--mc-line-accent);
+    padding-inline-start: var(--mc-space-md);
+  }
+  .mc-nav-links a[aria-current='page']:dir(rtl) {
+    box-shadow: inset -3px 0 var(--mc-line-accent);
+  }
+  .mc-nav-links a[aria-current='page'] .mc-steady {
+    font-weight: var(--mc-weight-bold);
   }
   @media (hover: hover) and (pointer: fine) {
     .mc-nav-links a:hover {
@@ -461,100 +523,163 @@
     .mc-nav-menu {
       display: none;
     }
-    .mc-nav-links {
+    .mc-nav-toggle ~ .mc-nav-links {
       display: flex;
       position: static;
-      gap: 1.5rem;
+      gap: var(--mc-space-2xl);
       padding: 0;
       background: none;
       border: 0;
+      box-shadow: none;
+      opacity: 1;
+      scale: none;
+      transition: none;
     }
-    .mc-nav-links a {
-      padding: 0;
+    .mc-nav-links a,
+    .mc-nav-links a[aria-current='page'] {
+      min-block-size: 0;
+      padding: var(--mc-space-2xs) 0;
+      border-block-end: 2px solid transparent;
+      box-shadow: none;
     }
-    /* A link in the row sets its own width, so it may turn bold. */
-    .mc-nav-links a[aria-current='page'] .mc-steady {
-      font-weight: 700;
+    .mc-nav-links a[aria-current='page'] {
+      border-block-end-color: var(--mc-line-accent);
     }
   }
 
-  /* PageHeader: a task page's crumbs, heading, status, description and
-     actions. Below 36rem of its own width the actions drop under the
-     description and the status under the title; above it, actions too wide
-     to sit beside the title wrap under it. */
-  .mc-page-header {
-    container-type: inline-size;
-  }
+  /* PageHeader: a task page's crumbs, heading, status, action row and
+     description. The action row shares the title's row at its end, on the
+     title's baseline, and wraps under the title where both do not fit; the
+     description follows, a line apart, at a reading measure. */
   .mc-page-header-crumbs-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    margin: 0 0 0.5rem;
+    align-items: center;
+    gap: var(--mc-space-xs);
+    margin: 0 0 var(--mc-space-md);
     padding: 0;
     list-style: none;
-    font-size: var(--mc-text-sm);
   }
-  .mc-page-header-crumbs-list li:not(:last-child)::after {
-    margin-inline-start: 0.25rem;
+  .mc-page-header-crumbs-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mc-space-xs);
+  }
+  .mc-page-header-crumbs a,
+  .mc-page-header-crumbs-more {
     color: var(--mc-ink-secondary);
-    content: '/' / '';
   }
-  .mc-page-header-crumbs a {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-page-header-crumbs a:hover {
+      color: var(--mc-ink-accent);
+    }
+  }
+  .mc-page-header-crumbs-sep {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    color: var(--mc-ink-secondary);
+  }
+  .mc-page-header-crumbs-sep:dir(rtl) {
+    scale: -1 1;
+  }
+  .mc-page-header-crumbs-more {
+    position: relative;
+    padding: 0 var(--mc-space-xs);
+    border: 0;
+    border-radius: var(--mc-radius-sm);
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* A 24px target round the ellipsis, without moving the line. */
+  .mc-page-header-crumbs-more::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, 1.5rem);
+    block-size: 1.5rem;
+    translate: -50% -50%;
+  }
+  .mc-page-header-crumbs-more:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
   }
   .mc-page-header-row {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-  .mc-page-header-titles {
-    flex: 1;
-    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-md) var(--mc-space-2xl);
   }
   .mc-page-header-title {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    align-items: start;
+    flex: 1 1 20rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--mc-space-sm) var(--mc-space-md);
+    min-inline-size: 0;
   }
   .mc-page-header-title :is(h1, h2) {
     margin: 0;
-    font-size: var(--mc-text-xl);
-    line-height: var(--mc-leading-heading);
-  }
-  .mc-page-header-description {
-    max-width: 42rem;
-    margin: 0.5rem 0 0;
-    color: var(--mc-ink-secondary);
-    line-height: var(--mc-leading-body);
   }
   .mc-page-header-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
+    align-items: baseline;
+    gap: var(--mc-space-sm);
   }
-  @container (min-width: 36rem) {
-    .mc-page-header-row {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.75rem 1.5rem;
-      align-items: end;
-      justify-content: space-between;
-    }
-    .mc-page-header-titles {
-      flex: 1 1 20rem;
-    }
-    .mc-page-header-title {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.5rem 0.75rem;
-      align-items: baseline;
+  .mc-page-header-destructive {
+    display: contents;
+  }
+  .mc-page-header-destructive > * {
+    margin-inline-end: var(--mc-space-xl);
+  }
+  .mc-page-header-description {
+    max-inline-size: 60ch;
+    margin: 1lh 0 0;
+    color: var(--mc-ink-secondary);
+    line-height: var(--mc-leading-body);
+  }
+  /* The compact copy: fixed to the top across the header's column, rising
+     down into place and leaving over the exit. */
+  .mc-page-header-condensed {
+    --mc-rise-dir: -1;
+    position: fixed;
+    inset-block-start: 0;
+    z-index: 35;
+    box-sizing: border-box;
+  }
+  .mc-page-header-condensed > .mc-sticky-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: var(--mc-space-sm) 0;
+  }
+  .mc-page-header-condensed > .mc-sticky-bar::after {
+    opacity: 1;
+  }
+  .mc-page-header-condensed-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mc-page-header-condensed-action {
+    display: flex;
+    margin-inline-start: auto;
+  }
+  /* The docked create button has its own place; its copy keeps none. */
+  @media (width < 48rem) {
+    .mc-page-header-condensed-action:has(.mc-create-button) {
+      display: none;
     }
   }
 
   /* App shell: the rail beside the section. Under 48rem the rail is a bar
-     whose toggle shows its panel in flow, a checkbox as in Nav. */
+     whose toggle, naming the current section, shows its panel in flow, a
+     checkbox as in Nav, the panel growing from it. The section's links stick
+     to its top, a secondary tier under the rail's, and the page's scroll
+     padding clears their one line. */
   .mc-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -565,25 +690,49 @@
     border-bottom: 1px solid var(--mc-hairline);
   }
   .mc-rail .mc-nav-menu {
-    margin: 0.5rem 1rem;
+    margin: var(--mc-space-sm) var(--mc-space-xl);
+  }
+  .mc-rail-chevron {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .mc-nav-toggle:checked + .mc-nav-menu .mc-rail-chevron {
+    rotate: 180deg;
   }
   .mc-rail-panel {
+    --mc-origin: 0 0;
     display: none;
+    flex-direction: column;
+  }
+  .mc-rail-panel:dir(rtl) {
+    --mc-origin: 100% 0;
   }
   .mc-nav-toggle:checked ~ .mc-rail-panel {
-    display: block;
+    display: flex;
   }
   .mc-rail-links {
     margin: 0;
-    padding: 0.5rem;
+    padding: var(--mc-space-sm);
     list-style: none;
   }
+  /* The sections fill the panel, so what follows them sits at its end. */
+  .mc-rail-panel > .mc-rail-links:first-child {
+    flex: 1 0 auto;
+  }
+  .mc-rail-end {
+    border-top: 1px solid var(--mc-hairline);
+  }
   .mc-rail-links a {
-    display: block;
-    padding: 0.5rem 0.75rem;
+    display: flex;
+    align-items: baseline;
+    gap: var(--mc-space-sm);
+    padding: var(--mc-space-sm) var(--mc-space-md);
     border-inline-start: 3px solid transparent;
     color: var(--mc-ink);
-    font-weight: 500;
+    font-size: var(--mc-text-base);
+    line-height: var(--mc-leading-body);
+    --mc-rest-weight: var(--mc-weight-medium);
+    font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -596,26 +745,52 @@
     background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
   }
-  .mc-rail-links a:has(> .mc-rail-icon) {
-    display: flex;
-    gap: 0.5rem;
+  .mc-rail-links a[aria-current='page'] .mc-steady {
+    font-weight: var(--mc-weight-bold);
+  }
+  .mc-rail-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-rail-icon {
     display: flex;
     flex: none;
     align-items: center;
+    align-self: start;
     block-size: 1lh;
   }
   .mc-rail-footer {
-    margin-inline: 0.5rem;
-    padding: 1rem 0.75rem;
+    margin-inline: var(--mc-space-sm);
+    padding: var(--mc-space-xl) var(--mc-space-md);
     border-top: 1px solid var(--mc-hairline);
+  }
+  .mc-rail-collapse {
+    display: none;
+    padding: var(--mc-space-sm);
   }
   .mc-section {
     min-width: 0;
   }
   .mc-section-links {
-    padding-inline: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding-inline: var(--mc-space-xl);
+    background: var(--mc-ground);
+    border-bottom: 1px solid var(--mc-hairline);
+  }
+  :root:has(.mc-section-links) {
+    scroll-padding-block-start: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) +
+        3px + 0.25rem
+    );
+  }
+  :root:has(.mc-section-links:focus-within) {
+    scroll-padding-block-start: 0;
   }
   /* The list scrolls, which would clip a ring drawn outside the link. */
   .mc-rail-links a:focus-visible {
@@ -624,7 +799,7 @@
   }
   .mc-section-content {
     min-width: 0;
-    padding: 1rem;
+    padding: var(--mc-space-xl);
   }
   @media (min-width: 48rem) {
     .mc-shell {
@@ -634,102 +809,226 @@
       border-bottom: 0;
       border-inline-end: 1px solid var(--mc-hairline);
     }
-    .mc-rail-panel {
-      display: block;
+    .mc-rail .mc-nav-menu {
+      display: none;
+    }
+    .mc-nav-toggle ~ .mc-rail-panel {
+      display: flex;
       position: sticky;
       top: 0;
-      max-height: 100dvh;
+      box-sizing: border-box;
+      block-size: 100%;
+      max-block-size: 100dvh;
       overflow-y: auto;
+      opacity: 1;
+      scale: none;
+      transition: none;
+    }
+    /* In a shell the panel is the viewport's height, its end on screen. */
+    .mc-shell > .mc-rail > .mc-rail-panel {
+      block-size: 100dvh;
+    }
+    .mc-rail-collapse {
+      display: block;
+    }
+    /* Collapsed, the column narrows at once, a grid track being layout, and
+       the labels fade; each link's name is its Tooltip. */
+    :root.mc-rail-collapsed .mc-shell:has(> .mc-rail-collapsible) {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-rail-label,
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-nav-count {
+      opacity: 0;
+    }
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-rail-links a {
+      padding-inline: calc(var(--mc-space-md) - 3px);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    :root.mc-rail-collapsed .mc-rail-collapsible .mc-rail-footer {
+      display: none;
     }
   }
 
-  /* Tabs. Both bars scroll themselves when they outgrow their row, so each
-     rings a focused tab inside it, and each marks the current or chosen tab
-     with the accent ink and a bar, 3px in the primary tier and 2px in the
-     secondary. Link mode, and SectionShell's links:
-     an unframed bar, since the whole page below is what changes. */
-  .mc-tab-links {
+  /* Tabs. Every bar marks its current or chosen tab as each tier of
+     navigation does: the accent ink, 700 weight, and a bar under it, 3px in
+     the primary tier and 2px in the secondary. Once measured, the bar carries
+     `data-indicator` and one marker slides between its tabs, a thing already
+     on screen moving, landing at once after a key and without moving under
+     reduced motion; before, each tab draws its own. A bar that outgrows its row scrolls, its edges fading, until
+     hydration moves what does not fit into More; so each rings a focused tab
+     inside it. Link mode, and SectionShell's links: an unframed bar, since
+     the whole page below is what changes. */
+  .mc-tab-links,
+  .mc-tab-bar {
+    position: relative;
     display: flex;
-    gap: 1.5rem;
+    align-items: stretch;
     border-bottom: 1px solid var(--mc-hairline);
     white-space: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
   }
-  .mc-tab-links a {
-    padding-block: 0.75rem;
+  .mc-tab-links {
+    gap: var(--mc-space-xl);
+  }
+  .mc-tab-links > a[hidden] {
+    display: none;
+  }
+  .mc-tab-links a,
+  .mc-tab {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--mc-space-xs);
+    padding-block: var(--mc-space-md);
     border-bottom: 3px solid transparent;
     color: var(--mc-ink);
-    --mc-rest-weight: 500;
+    --mc-rest-weight: var(--mc-weight-medium);
     font-weight: var(--mc-rest-weight);
     text-decoration: none;
   }
   @media (hover: hover) and (pointer: fine) {
-    .mc-tab-links a:hover {
+    .mc-tab-links a:hover,
+    .mc-tab[data-hovered]:not([data-selected]) {
       color: var(--mc-ink-accent);
     }
   }
-  .mc-tab-links a[aria-current='page'] {
+  .mc-tab-links a[aria-current='page'],
+  .mc-tab[data-selected] {
     border-bottom-color: var(--mc-line-accent);
     color: var(--mc-ink-accent);
   }
   .mc-tab-links a[aria-current='page'] .mc-steady,
   .mc-tab[data-selected] .mc-steady {
-    font-weight: 700;
+    font-weight: var(--mc-weight-bold);
   }
   .mc-tab-links a:focus-visible,
   .mc-tab[data-focus-visible] {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: -2px;
   }
-  /* A secondary bar, under a primary one: smaller and tighter, a 2px
+  /* The marker: 1px wide, scaled to the tab's width from its start, so it
+     moves by transform alone, on whole pixels. */
+  .mc-tab-indicator {
+    display: none;
+  }
+  [data-indicator] > .mc-tab-indicator {
+    display: block;
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 3px;
+    background: var(--mc-line-accent);
+    transform-origin: 0 0;
+    transform: translateX(var(--mc-tab-indicator-x))
+      scaleX(var(--mc-tab-indicator-w));
+    pointer-events: none;
+  }
+  [data-indicator='live'] > .mc-tab-indicator {
+    transition: transform
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out);
+  }
+  /* Offsets are measured from the left in either direction. */
+  [data-indicator] > .mc-tab-indicator:dir(rtl) {
+    inset-inline-start: auto;
+    left: 0;
+  }
+  .mc-tab-links[data-indicator] a[aria-current='page'],
+  .mc-tab-bar[data-indicator] .mc-tab[data-selected] {
+    border-bottom-color: transparent;
+  }
+  /* More: the trigger after the tabs that fit, measured unseen while all do. */
+  .mc-tab-more {
+    display: flex;
+    align-items: center;
+    flex: none;
+    margin-inline-start: auto;
+  }
+  .mc-tab-more[data-probe] {
+    position: absolute;
+    visibility: hidden;
+  }
+  /* The count: a pill after the label, in tabular numerals and the
+     secondary ink. */
+  .mc-nav-count {
+    align-self: center;
+    min-inline-size: 1.5em;
+    padding: 0 var(--mc-space-xs);
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-surface);
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    font-weight: var(--mc-weight-medium);
+    line-height: 1.5;
+    text-align: center;
+  }
+  /* Before hydration a bar wider than its row scrolls, and an edge with more
+     beyond it fades. */
+  @supports (animation-timeline: scroll()) {
+    .mc-tab-links,
+    .mc-tab-bar {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--mc-fade-start),
+        #000 calc(100% - var(--mc-fade-end)),
+        transparent
+      );
+      animation: mc-tab-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  @keyframes mc-tab-fade {
+    from {
+      --mc-fade-start: 0px;
+      --mc-fade-end: 1.5rem;
+    }
+    10%,
+    90% {
+      --mc-fade-start: 1.5rem;
+      --mc-fade-end: 1.5rem;
+    }
+    to {
+      --mc-fade-start: 1.5rem;
+      --mc-fade-end: 0px;
+    }
+  }
+  /* A secondary bar, under a primary one: a step smaller and tighter, a 2px
      marker, and no hairline of its own, the primary's being the one line. */
   .mc-tab-links-secondary {
-    gap: 1rem;
+    gap: var(--mc-space-lg);
     border-bottom: 0;
     font-size: var(--mc-text-sm);
   }
   .mc-tab-links-secondary a {
-    padding-block: 0.5rem;
+    padding-block: var(--mc-space-sm);
     border-bottom-width: 2px;
   }
-  /* Panel mode: the chosen tab joins the framed panel it shows, its fill and
-     border the panel's, with no line between them. The line under the other
-     tabs runs on to the row's end. */
+  .mc-tab-links-secondary > .mc-tab-indicator {
+    block-size: 2px;
+  }
+  /* Panel mode looks as link mode does, in one framed region: the tablist
+     its first row over a hairline, the panel under it. */
+  .mc-tabs {
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius-lg);
+    background: var(--mc-card);
+    overflow: clip;
+  }
+  .mc-tab-bar {
+    padding-inline: var(--mc-space-xl);
+  }
   .mc-tab-list {
     display: flex;
-    white-space: nowrap;
-    overflow-x: auto;
-  }
-  .mc-tab-list::after {
-    content: '';
-    flex: 1;
-    border-bottom: 1px solid var(--mc-hairline);
+    gap: var(--mc-space-xl);
   }
   .mc-tab {
-    padding: 0.5rem 1rem;
-    border: 1px solid transparent;
-    border-top-width: 3px;
-    border-bottom-color: var(--mc-hairline);
-    color: var(--mc-ink);
-    --mc-rest-weight: 500;
-    font-weight: var(--mc-rest-weight);
     cursor: pointer;
   }
-  .mc-tab[data-hovered]:not([data-selected]) {
-    color: var(--mc-ink-accent);
-  }
-  .mc-tab[data-selected] {
-    border-color: var(--mc-hairline);
-    border-top-color: var(--mc-line-accent);
-    border-bottom-color: transparent;
-    background: var(--mc-card);
-    color: var(--mc-ink-accent);
-  }
   .mc-tab-panel {
-    padding: 1rem 1.5rem;
-    border: 1px solid var(--mc-hairline);
-    border-top: 0;
-    background: var(--mc-card);
+    padding: var(--mc-space-xl) var(--mc-space-3xl);
     line-height: var(--mc-leading-body);
   }
   .mc-tab-panel[data-inert] {
@@ -737,7 +1036,7 @@
   }
   .mc-tab-panel[data-focus-visible] {
     outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   /* Footer. */
@@ -2796,16 +3095,43 @@
     overflow-wrap: anywhere;
     line-height: var(--mc-leading-body);
   }
+  /* Copy is the one primary, full width; the line under it says what it did. */
+  .mc-cite-copy {
+    inline-size: 100%;
+  }
+  .mc-cite-said {
+    margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+    line-height: var(--mc-leading-body);
+  }
+  /* Empty, out of flow, so it takes no gap and stays a live region. */
+  .mc-cite-said:empty {
+    position: absolute;
+  }
   .mc-cite-downloads {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    align-items: baseline;
+    gap: var(--mc-space-md);
     margin: 0;
+    color: var(--mc-ink-secondary);
+    font-size: var(--mc-text-sm);
+  }
+  .mc-cite-downloads a {
+    color: var(--mc-ink-accent);
+  }
+  .mc-cite-downloads a:focus-visible {
+    outline: 2px solid var(--mc-ink-accent);
+    outline-offset: 2px;
   }
 
   /* SplitView: two panes filling the block size its parent gives, the
-     divider's centre at the start's share; under 40rem of its own width they
-     stack in two rows and the divider goes. */
+     divider's centre at the start's share; under 40rem of its own width,
+     before hydration or with `narrow="stack"`, they stack in two rows and
+     the divider goes. The divider's track is 0.75rem, its target 2.75rem
+     round a line and a grip, which hover and focus turn to the accent and a
+     drag lifts; its moves land at once, a grid track being layout. */
   .mc-split {
     container: mc-split / inline-size;
     block-size: 100%;
@@ -2819,6 +3145,15 @@
     grid-template-rows: minmax(0, 1fr);
     block-size: 100%;
   }
+  .mc-split-alone > .mc-split-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-split-alone :is(.mc-split-divider, .mc-split-pane)[hidden] {
+    display: none;
+  }
+  .mc-split-tabbed {
+    overflow: auto;
+  }
   /* No negative margin here: it would widen the pane past its track. */
   .mc-split-pane {
     box-sizing: border-box;
@@ -2831,6 +3166,7 @@
     outline-offset: -2px;
   }
   .mc-split-divider {
+    position: relative;
     display: grid;
     place-items: center;
     cursor: col-resize;
@@ -2838,18 +3174,43 @@
   }
   .mc-split-divider::before {
     content: '';
-    inline-size: 3px;
+    grid-area: 1 / 1;
+    inline-size: 1px;
     block-size: 100%;
-    border-radius: 2px;
     background: var(--mc-line-input);
   }
-  .mc-split-divider:focus-visible::before {
+  .mc-split-divider::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: -1rem;
+  }
+  .mc-split-grip {
+    grid-area: 1 / 1;
+    inline-size: 4px;
+    block-size: 24px;
+    border-radius: var(--mc-radius-full);
+    background: var(--mc-line-input);
+  }
+  .mc-split-divider:focus-visible::before,
+  .mc-split-divider:focus-visible .mc-split-grip,
+  .mc-split-grip[data-lifted] {
     background: var(--mc-ink-accent);
   }
+  .mc-split-grip.mc-lift {
+    --mc-lift-scale: 1.05;
+    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+  }
   @media (hover: hover) and (pointer: fine) {
-    .mc-split-divider:hover::before {
+    .mc-split-divider:hover::before,
+    .mc-split-divider:hover .mc-split-grip {
       background: var(--mc-ink-accent);
     }
+  }
+  :root.mc-split-dragging,
+  :root.mc-split-dragging * {
+    cursor: col-resize;
+    user-select: none;
   }
   @container mc-split (width < 40rem) {
     .mc-split-panes {
@@ -4389,20 +4750,25 @@
     padding: 0.75rem 1rem;
     line-height: var(--mc-leading-body);
   }
-  .mc-float-button:focus-visible,
-  .mc-display-choices input:focus-visible {
+  .mc-float-button:focus-visible {
     outline: 2px solid var(--mc-ink-accent);
     outline-offset: 2px;
   }
   .mc-display {
     inset-block-end: 1rem;
     inset-inline-start: 1rem;
-    --mc-float-width: min(14rem, calc(100vw - 2rem));
+    --mc-float-width: min(19rem, calc(100vw - 2rem));
   }
   .mc-display-choices {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--mc-gap-between);
+  }
+  /* A theme a pointer chose crossfades the page. */
+  :root.mc-theme-fading::view-transition-old(root),
+  :root.mc-theme-fading::view-transition-new(root) {
+    animation-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    animation-timing-function: var(--mc-ease-out);
   }
   /* The footer's last line stays clear of the button at the page's end. */
   :root:has(.mc-display) .mc-footer {
@@ -4420,10 +4786,6 @@
       content: '';
       display: block;
       block-size: 5.5rem;
-    }
-    /* A container would hold the fixed button inside the header. */
-    .mc-page-header:has(.mc-create-button) {
-      container-type: normal;
     }
     .mc-create-button-action {
       --mc-origin: 100% 100%;
@@ -4635,8 +4997,8 @@
     );
   }
 
-  /* Sticky bar: steps pinned to the top of a long page, or its actions to the
-     bottom. The element publishes each bar's height; the page's scroll padding
+  /* Sticky bar: steps pinned to the top of a long page, or the action row of
+     a form taller than the viewport to the bottom. The element publishes each bar's height; the page's scroll padding
      keeps a focused control clear of both, and drops to 0 while focus is in a
      bar. The side facing the content ends in a strip no control enters. */
   .mc-sticky-bar {
@@ -4657,6 +5019,49 @@
     inset-block-end: 0;
     padding-block: 1.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-block-start: 1px solid var(--mc-hairline);
+  }
+  /* Stuck, a shadow toward the content fades in, opacity alone; at rest the
+     bar lies flat on its hairline. A bottom bar's shadow is the top's
+     mirrored, so it falls upward. */
+  .mc-sticky-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    box-shadow: var(--mc-shadow-raised);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-sticky-bar-bottom::after {
+    transform: scaleY(-1);
+  }
+  .mc-sticky-bar[data-stuck]::after {
+    opacity: 1;
+  }
+  /* Where the bar rests, watched to tell when it has stuck. */
+  .mc-sticky-bar-sentinel {
+    display: block;
+    block-size: 1px;
+    margin-block-end: -1px;
+    visibility: hidden;
+  }
+  /* The action row: the destructive action alone at the start, then the
+     secondary ones, the primary's status, and the primary at the end. */
+  .mc-sticky-bar-actions {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--mc-space-sm);
+  }
+  .mc-sticky-bar-destructive {
+    display: contents;
+  }
+  .mc-sticky-bar-destructive > * {
+    margin-inline-end: auto;
   }
   /* A nav of steps lays out as the bar does. */
   .mc-sticky-bar > nav {

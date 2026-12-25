@@ -9,13 +9,14 @@ import {
   ResearchGlyph,
 } from '@metacensus/library-ui'
 import { createElement as h } from 'react'
+import SectionShell from '@metacensus/library-ui-astro/SectionShell.astro'
 import Example from '../components/Example.astro'
-import { RoutedRail } from '../controls/Routed.tsx'
+import { CollapsibleRail, RoutedRail } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Rail']
 export const rule =
-  'Rail lists the sections of one page beside it, folding under a Sections toggle when narrow; a row of links to other pages is a Nav, and the whole layout is a SectionShell.'
+  'Rail lists the sections of one page beside it, folding under a toggle naming the current one when narrow; a row of links to other pages is a Nav, and the whole layout is a SectionShell.'
 
 const sections = ['People', 'Studies', 'Datasets', 'Reviews', 'Settings'].map(
   (label, i) => ({ href: `#${label.toLowerCase()}`, label, current: i === 1 }),
@@ -33,13 +34,17 @@ const withIcons = [
   current: label === 'Code',
   icon: h(Glyph),
 }))
+const counted = sections.map((section, i) =>
+  i === 3 ? { ...section, count: 2, countLabel: '2 reviews waiting' } : section,
+)
+const settings = [{ href: '#settings', label: 'Settings' }]
 const many = Array.from({ length: 12 }, (_, i) => ({
   href: `#section-${i + 1}`,
   label: `Section ${i + 1}`,
 }))
 ---
 
-<CataloguePage shows={shows} rule={rule} props="sections, label, footer, className; section current, linkProps, icon">
+<CataloguePage shows={shows} rule={rule} props="sections, footerSections, label, footer, collapsible, className; section current, count, countLabel, linkProps, icon">
   <Fragment slot="variants">
     <Example id="footer" title="DisplayChoices as its footer">
       <div class="frame">
@@ -57,6 +62,17 @@ const many = Array.from({ length: 12 }, (_, i) => ({
     <Example id="icons" title="With icons">
       <div class="frame"><Rail sections={withIcons} /></div>
     </Example>
+    <Example id="counts" title="A count of what waits, and footerSections at the end">
+      <div class="frame tall"><Rail sections={counted} footerSections={settings} /></div>
+    </Example>
+    <Example id="collapsible" title="Collapsible, in a SectionShell: narrowed to its icons, each label a Tooltip">
+      <div class="frame shell">
+        <SectionShell>
+          <CollapsibleRail slot="rail" client:load />
+          <p>The section's content takes the room the rail gives up.</p>
+        </SectionShell>
+      </div>
+    </Example>
   </Fragment>
   <Fragment slot="states">
     <Example id="many" title="Twelve sections">
@@ -66,6 +82,13 @@ const many = Array.from({ length: 12 }, (_, i) => ({
 </CataloguePage>
 
 <style>
+  .shell {
+    max-width: none;
+  }
+  .tall {
+    display: grid;
+    min-height: 24rem;
+  }
   .frame {
     max-width: 15rem;
     margin-block: 0.5rem 1.5rem;

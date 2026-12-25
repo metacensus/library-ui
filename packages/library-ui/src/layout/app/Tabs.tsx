@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import {
   Tab,
   TabList,
@@ -7,10 +7,19 @@ import {
 } from 'react-aria-components/Tabs'
 import { cn } from '../../ground/cn.js'
 import { SteadyText } from '../../ground/SteadyText.js'
-import type { NavLink } from '../chrome/Nav.js'
-import { TabLinks } from '../chrome/TabLinks.js'
+import { NavCount, type NavLink } from '../chrome/Nav.js'
+import { moreLabel, TabLinks, TabMore } from './TabLinks.js'
+import { useOverflow, useTabIndicator } from '../chrome/indicator.js'
 
-type Panel<V extends string> = { value: V; label: string; panel: ReactNode }
+type Panel<V extends string> = {
+  value: V
+  label: string
+  panel: ReactNode
+  /** As `NavLink.count`. */
+  count?: number
+  /** As `NavLink.countLabel`. */
+  countLabel?: string
+}
 
 type TabsProps<V extends string> = { label: string; className?: string } & (
   | {
@@ -33,26 +42,15 @@ type TabsProps<V extends string> = { label: string; className?: string } & (
     }
 )
 
-/** Scrolls `bar` along until its current link or chosen tab is in view. */
-function useCurrentInView(bar: { current: HTMLElement | null }, at: unknown) {
-  useEffect(() => {
-    const tab = bar.current?.querySelector(
-      '[aria-current="page"], [aria-selected="true"]',
-    )
-    if (!bar.current || !tab) return
-    const outer = bar.current.getBoundingClientRect()
-    const inner = tab.getBoundingClientRect()
-    bar.current.scrollLeft +=
-      Math.min(0, inner.left - outer.left) +
-      Math.max(0, inner.right - outer.right)
-  }, [bar, at])
-}
-
-/** Views named under `label`. With `links`, a bar of links to other addresses,
+/** Views named under `label`, the current one marked by one bar that slides
+ *  to it once hydrated. With `links`, a bar of links to other addresses,
  *  which renders whole on the server and needs no JS. With `panels`, a
- *  tablist over a framed panel that swaps in place, never changing the
- *  address: controlled with `value`, else not. Every panel stays mounted, so
- *  what is typed in one survives a switch. */
+ *  tablist over its panel in one framed region, the panel swapping in place
+ *  and never changing the address: controlled with `value`, else not. Every
+ *  panel stays mounted, so what is typed in one survives a switch. Once
+ *  hydrated, the tabs that do not fit go into a trailing More menu, the
+ *  current one always shown; before, the bar scrolls, its edges fading. A
+ *  tab's `count` follows its label, heard as its `countLabel`. */
 export function Tabs<V extends string>({
   label,
   className,
@@ -63,15 +61,18 @@ export function Tabs<V extends string>({
   defaultValue,
   onChange,
 }: TabsProps<V>) {
+  // Link mode's bar is TabLinks', which measures its own marker and overflow.
   const bar = useRef<HTMLDivElement>(null)
+  const more = useRef<HTMLSpanElement>(null)
   const [own, setOwn] = useState(defaultValue ?? panels?.[0]?.value)
   const chosen = value ?? own
-  useCurrentInView(bar, links ? links.find((l) => l.current)?.href : chosen)
+  const index = panels ? panels.findIndex((p) => p.value === chosen) : -1
+  const shown = useOverflow(bar, more, panels?.length ?? 0, index)
+  useTabIndicator(bar, `${chosen} ${shown ? [...shown].join() : ''}`)
 
   if (links) {
     return (
       <TabLinks
-        ref={bar}
         label={label}
         links={links}
         className={cn(
@@ -81,23 +82,43 @@ export function Tabs<V extends string>({
       />
     )
   }
+  const choose = (key: V) => {
+    if (key === chosen) return
+    if (value === undefined) setOwn(key)
+    onChange?.(key)
+  }
   return (
     <AriaTabs
       className={cn('mc-tabs', className)}
       selectedKey={chosen}
-      onSelectionChange={(key) => {
-        if (key === chosen) return
-        if (value === undefined) setOwn(key as V)
-        onChange?.(key as V)
-      }}
+      onSelectionChange={(key) => choose(key as V)}
     >
-      <TabList ref={bar} aria-label={label} className="mc-tab-list">
-        {panels.map((p) => (
-          <Tab key={p.value} id={p.value} className="mc-tab">
-            <SteadyText>{p.label}</SteadyText>
-          </Tab>
-        ))}
-      </TabList>
+      <div ref={bar} className="mc-tab-bar">
+        <TabList aria-label={label} className="mc-tab-list">
+          {panels.map(
+            (p, i) =>
+              (!shown || shown.has(i)) && (
+                <Tab
+                  key={p.value}
+                  id={p.value}
+                  className="mc-tab"
+                  data-tab-index={i}
+                >
+                  <SteadyText>{p.label}</SteadyText>
+                  <NavCount count={p.count} countLabel={p.countLabel} />
+                </Tab>
+              ),
+          )}
+        </TabList>
+        <TabMore
+          more={more}
+          items={panels
+            .filter((_, i) => shown && !shown.has(i))
+            .map((p) => ({ id: p.value, label: moreLabel(p) }))}
+          onAction={(key) => choose(key as V)}
+        />
+        <span className="mc-tab-indicator" aria-hidden="true" />
+      </div>
       {panels.map((p) => (
         <TabPanel
           key={p.value}

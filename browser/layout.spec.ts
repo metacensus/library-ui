@@ -168,3 +168,53 @@ test('the layout has no accessibility violations at 375 px with the Menu open', 
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations).toEqual([])
 })
+
+test('the section bar marks the section in view and slides its marker there; a click jumps with no smooth scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const bar = page.getByRole('navigation', { name: 'Sections' })
+  await expect(bar.locator('[aria-current]')).toHaveCount(0)
+  await page.evaluate(() =>
+    document.getElementById('cost')!.scrollIntoView({ block: 'start' }),
+  )
+  const cost = bar.getByRole('link', { name: 'The cost' })
+  await expect(cost).toHaveAttribute('aria-current', 'location')
+  await expect(bar.locator('[aria-current]')).toHaveCount(1)
+  await expect(cost.locator('.mc-steady')).toHaveCSS('font-weight', '700')
+  const placed = () =>
+    page.evaluate(() => {
+      const mark = document.querySelector('.mc-section-bar .mc-tab-indicator')!
+      const link = document.querySelector('.mc-section-bar [aria-current]')!
+      const a = mark.getBoundingClientRect()
+      const b = link.getBoundingClientRect()
+      return [Math.round(a.left - b.left), Math.round(a.width - b.width)]
+    })
+  await expect.poll(placed).toEqual([0, 0])
+  await bar.getByRole('link', { name: 'The people' }).click()
+  await expect(bar.getByRole('link', { name: 'The people' })).toHaveAttribute(
+    'aria-current',
+    'location',
+  )
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollBehavior,
+    ),
+  ).toBe('auto')
+})
+
+test.describe('with scripts blocked', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the section bar renders its links, marking none', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    const bar = page.getByRole('navigation', { name: 'Sections' })
+    await expect(bar.getByRole('link')).toHaveCount(4)
+    await expect(bar.locator('[aria-current]')).toHaveCount(0)
+    await expect(bar.locator('.mc-tab-indicator')).toBeHidden()
+    expect(errors).toEqual([])
+  })
+})

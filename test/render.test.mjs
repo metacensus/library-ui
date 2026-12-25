@@ -82,6 +82,50 @@ test('marks and chrome render to static HTML with no script', () => {
   assert.match(html, /<footer/)
 })
 
+// The app layer's chrome, whose extras wait for hydration, still gives a
+// reader with no JavaScript its content.
+const APP_CHROME = {
+  PageHeader: {
+    props: {
+      title: 'Task 4',
+      breadcrumb: [{ href: '/t', label: 'Tasks' }],
+      status: h(ui.Chip, null, 'Open'),
+      description: 'Check the data',
+      action: h(ui.Button, null, 'Save'),
+    },
+    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
+    label: ['Breadcrumb'],
+  },
+  Rail: {
+    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
+    text: ['Section', 'Help'],
+  },
+  SectionShell: {
+    props: {
+      rail: 'Rail',
+      links: [{ href: '/l', label: 'Link' }],
+      children: 'Content',
+    },
+    text: ['Rail', 'Link', 'Content'],
+  },
+}
+
+test('the app chrome renders its content with no script', () => {
+  for (const [name, { props, text: shown = [], label = [] }] of Object.entries(
+    APP_CHROME,
+  )) {
+    const html = renderToString(h(ui[name], props))
+    assert.doesNotMatch(html, /<script/, name)
+    for (const content of shown)
+      assert.ok(text(html).includes(content), `${name} shows ${content}`)
+    for (const content of label)
+      assert.ok(
+        html.includes(`aria-label="${content}"`),
+        `${name} is labelled ${content}`,
+      )
+  }
+})
+
 test('Footer renders a given brand in place of the default lockup', () => {
   const lockup = /<svg[^>]*aria-label="MetaCensus"/
   const given = renderToString(
@@ -98,7 +142,7 @@ const hrefs = (html) =>
 const currentLinks = (html) =>
   [
     ...html.matchAll(
-      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)?([^<]+)</g,
+      /<a [^>]*aria-current="page"[^>]*>(?:<span[^>]*>)*([^<]+)</g,
     ),
   ].map((m) => m[1])
 
@@ -141,28 +185,15 @@ const STATIC = {
     props: { links: [{ href: '/r', label: 'Research' }] },
     text: ['Research'],
   },
-  PageHeader: {
-    props: {
-      title: 'Task 4',
-      breadcrumb: [{ href: '/t', label: 'Tasks' }],
-      status: h(ui.Chip, null, 'Open'),
-      description: 'Check the data',
-      actions: h(ui.Button, null, 'Save'),
-    },
-    text: ['Task 4', 'Tasks', 'Open', 'Check the data', 'Save'],
-    label: ['Breadcrumb'],
+  NavCount: {
+    props: { count: 3, countLabel: '3 waiting' },
+    text: ['3', '3 waiting'],
   },
-  Rail: {
-    props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
-    text: ['Section', 'Help'],
-  },
-  SectionShell: {
-    props: {
-      rail: 'Rail',
-      links: [{ href: '/l', label: 'Link' }],
-      children: 'Content',
-    },
-    text: ['Rail', 'Link', 'Content'],
+  FoldToggle: { props: { children: () => 'Menu' }, text: ['Menu'] },
+  SectionBar: {
+    props: { label: 'On this page', links: [{ href: '#a', label: 'A' }] },
+    text: ['A'],
+    label: ['On this page'],
   },
   SiteHeader: {
     text: [...HEADER_LINKS.map((link) => link.label), 'Join us'],
@@ -352,11 +383,6 @@ const STATIC = {
   Disclosure: {
     props: { label: 'More options', defaultOpen: true, children: 'Inside' },
     text: ['More options', 'Inside'],
-  },
-  TabLinks: {
-    props: { label: 'Pages', links: [{ href: '/l', label: 'Link' }] },
-    text: ['Link'],
-    label: ['Pages'],
   },
   ChoiceGroup: {
     props: {
@@ -646,7 +672,7 @@ test('SectionShell renders the rail, the section nav, then one main, with no scr
   assert.doesNotMatch(html, /<script/)
   assert.match(
     html,
-    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
+    /<nav[^>]*aria-label="Sections".*aria-current="page"[^>]*>(?:<span[^>]*>)*People<.*class="mc-rail-footer"><button>Theme<\/button>.*<\/nav><div class="mc-section"><nav[^>]*aria-label="People".*<main[^>]*><h1>Invites<\/h1><\/main>/s,
   )
   assert.equal(html.match(/aria-current="page"/g).length, 2)
   assert.deepEqual(currentLinks(html), ['People', 'Invites'])
@@ -668,7 +694,12 @@ test("link-mode Tabs renders SectionShell's links bar, the current link marked, 
   assert.deepEqual(currentLinks(tabs), ['Invites'])
   assert.equal(
     /<nav aria-label="People".*?<\/nav>/s.exec(shell())[0],
-    tabs.replace('"mc-tab-links"', '"mc-tab-links mc-section-links"'),
+    tabs
+      .replace(
+        '"mc-tab-links"',
+        '"mc-tab-links mc-tab-links-secondary mc-section-links"',
+      )
+      .replace(/react-aria-[^"]+/, /react-aria-[^"]+/.exec(shell())[0]),
   )
 })
 
@@ -696,7 +727,7 @@ test('panel-mode Tabs renders a named tablist and one tabpanel labelled by its t
 
 test('PageHeader renders one heading, its ancestors as links and only the slots given', () => {
   const bare = renderToString(h(ui.PageHeader, { title: 'Task 4' }))
-  assert.match(bare, /<h1>Task 4<\/h1>/)
+  assert.match(bare, /<h1 class="mc-type-display">Task 4<\/h1>/)
   assert.doesNotMatch(bare, /<nav|<p|mc-page-header-actions|<script/)
 
   const html = renderToString(
@@ -721,7 +752,7 @@ test('PageHeader renders one heading, its ancestors as links and only the slots 
     ],
   )
   assert.equal(html.match(/<h[1-6]/g).length, 1)
-  assert.match(html, /<h2>Task 4<\/h2>/)
+  assert.match(html, /<h2 class="mc-type-display">Task 4<\/h2>/)
   assert.equal(text(html).split('Task 4').length, 2)
   assert.doesNotMatch(
     renderToString(h(ui.PageHeader, { title: 'T', breadcrumb: [] })),
@@ -2652,7 +2683,7 @@ test('a StickyBar renders its children in a top or bottom bar on the server, wit
     assert.match(
       html,
       new RegExp(
-        `^<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>$`,
+        `^(<span class="mc-sticky-bar-sentinel" aria-hidden="true"></span>)?<div class="mc-sticky-bar mc-sticky-bar-${side ?? 'top'} mine"><a>Next</a></div>(<span class="mc-sticky-bar-sentinel" aria-hidden="true"></span>)?$`,
       ),
     )
   }
@@ -2687,14 +2718,16 @@ test('DisplayControls renders its button and a closed panel of theme and motion'
   )
   assert.doesNotMatch(html, /data-open/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
-  assert.match(html, /Stop animations/)
+  assert.match(html, /<input[^>]*checked=""[^>]*value="full"/)
+  assert.match(html, />Reduced</)
 })
 
 test('DisplayChoices renders the theme and motion in flow, with no float', () => {
   const html = renderToString(h(ui.DisplayChoices))
   assert.match(html, /^<div class="mc-display-choices">/)
   assert.match(html, /<input[^>]*checked=""[^>]*value="system"/)
-  assert.match(html, /Stop animations/)
+  assert.match(html, /<input[^>]*checked=""[^>]*value="full"/)
+  assert.match(html, />Reduced</)
   assert.ok(!html.includes('mc-float'))
 })
 
@@ -2717,6 +2750,9 @@ test('the head script puts the stored display choices on the root and never thro
   assert.deepEqual(run(stored({}), true), ['still'])
   assert.deepEqual(run(stored({ 'mc-motion': 'full' }), true), ['full'])
   assert.deepEqual(run(stored({ 'mc-theme': 'nonsense' })), [])
+  assert.deepEqual(run(stored({ 'mc-rail': 'collapsed' })), [
+    'mc-rail-collapsed',
+  ])
   assert.deepEqual(
     run(
       {
@@ -4002,7 +4038,6 @@ test('the form kit renders every checkbox and radio with mc-choice-input', () =>
         items: [{ label: 'One', done: true }],
         onToggle() {},
       }),
-      h(ui.DisplayChoices),
     ),
   )
   const inputs = html.match(/<input [^>]*>/g)

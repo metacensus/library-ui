@@ -181,6 +181,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Nav: 'layout',
   PageHeader: 'layout',
   Rail: 'layout',
+  SectionBar: 'layout',
   SectionShell: 'layout',
   DisplayChoices: 'layout',
   DisplayControls: 'layout',

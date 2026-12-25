@@ -135,9 +135,11 @@ test('without icons, no icon span is drawn and each link holds only its label', 
   const nav = page.getByRole('navigation', { name: 'Sections' })
   await expect(nav.locator('.mc-rail-icon')).toHaveCount(0)
   for (const [i, html] of (
-    await nav.getByRole('link').evaluateAll((a) => a.map((l) => l.innerHTML))
+    await nav
+      .getByRole('link')
+      .evaluateAll((a) => a.map((l) => [l.children.length, l.textContent]))
   ).entries()) {
-    expect(html).toBe(`Section ${i + 1}`)
+    expect(html).toEqual([1, `Section ${i + 1}`])
   }
 })
 
@@ -192,7 +194,7 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
     await page.setViewportSize({ width, height: 800 })
     await mount(page, 3, false, true)
     const nav = page.getByRole('navigation', { name: 'Sections' })
-    if (width === 375) await nav.getByText('Sections', { exact: true }).click()
+    if (width === 375) await nav.locator('.mc-nav-menu').click()
     const rows = await nav.getByRole('link').evaluateAll((links) =>
       links.map((a) => {
         const icon = a.querySelector('.mc-rail-icon')!.getBoundingClientRect()
@@ -234,9 +236,117 @@ test('below 48rem a followed link closes the open fold, by click or Enter, and a
   await expectFoldCloses(
     page,
     page.getByRole('navigation', { name: 'Sections' }),
-    'Sections',
     page.locator('.mc-rail-panel'),
     ['Section 1', 'Section 3'],
     ['section-1', 'section-3'],
   )
+})
+
+test('the current section is bold over its tint and bar, and the narrow toggle names it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mount(page, 3)
+  const nav = page.getByRole('navigation', { name: 'Sections' })
+  await expect(
+    nav.getByRole('checkbox', { name: 'Sections: Section 2' }),
+  ).toBeAttached()
+  await expect(nav.locator('.mc-nav-menu')).toContainText('Section 2')
+  await nav.locator('.mc-nav-menu').click()
+  const current = nav.locator('a[aria-current="page"]')
+  await expect(current.locator('.mc-steady')).toHaveCSS('font-weight', '700')
+  await expect(current).toHaveCSS('border-left-width', '3px')
+})
+
+/** A collapsible Rail in a SectionShell, its sections iconed, one counted,
+ *  and a settings section at its end. */
+const mountShell = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    new Function(ui.displayScript)()
+    const section = (label: string, extra = {}) => ({
+      href: `#${label.toLowerCase()}`,
+      label,
+      icon: h(ui.CheckIcon),
+      ...extra,
+    })
+    return mount(
+      h(
+        ui.SectionShell,
+        {
+          rail: h(ui.Rail, {
+            collapsible: true,
+            sections: [
+              section('Topics', { current: true }),
+              section('Votes', { count: 3, countLabel: '3 votes waiting' }),
+            ],
+            footerSections: [section('Settings')],
+          }),
+        },
+        h('h1', null, 'Topics'),
+      ),
+    )
+  })
+
+test('a count is heard as its countLabel, and footerSections sit at the panel’s end', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.evaluate(() => localStorage.clear())
+  await mountShell(page)
+  const nav = page.getByRole('navigation', { name: 'Sections' })
+  await expect(
+    nav.getByRole('link', { name: /^Votes\s*,\s*3 votes waiting$/ }),
+  ).toBeVisible()
+  const settings = (await nav
+    .getByRole('link', { name: 'Settings' })
+    .boundingBox())!
+  const votes = (await nav.getByRole('link', { name: /Votes/ }).boundingBox())!
+  expect(settings.y - (votes.y + votes.height)).toBeGreaterThan(200)
+})
+
+test('collapsed, the rail narrows to its icons, each label a Tooltip, and the choice holds across a reload before paint', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.evaluate(() => localStorage.clear())
+  await mountShell(page)
+  const rail = page.locator('.mc-rail')
+  expect((await rail.boundingBox())!.width).toBeCloseTo(240, 0)
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(page.locator('html')).toHaveClass(/mc-rail-collapsed/)
+  await expect
+    .poll(async () => (await rail.boundingBox())!.width)
+    .toBeCloseTo(56, 0)
+  await expect(rail.locator('.mc-rail-label').first()).toHaveCSS('opacity', '0')
+  const topics = page.getByRole('link', { name: 'Topics' })
+  await topics.focus()
+  await expect(page.locator('.mc-tooltip')).toHaveText('Topics')
+  expect(await page.evaluate(() => localStorage.getItem('mc-rail'))).toBe(
+    'collapsed',
+  )
+  await page.reload()
+  // The harness runs displayScript as it mounts, where a page runs it in <head>.
+  await mountShell(page)
+  await expect(page.locator('html')).toHaveClass(/mc-rail-collapsed/)
+  await page.getByRole('button', { name: 'Expand sidebar' }).click()
+  await expect(page.locator('html')).not.toHaveClass(/mc-rail-collapsed/)
+  expect(await page.evaluate(() => localStorage.getItem('mc-rail'))).toBeNull()
+})
+
+test('a rail with a section lacking an icon ignores collapsible', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.Rail, {
+        collapsible: true,
+        sections: [{ href: '#a', label: 'A' }],
+      }),
+    )
+  })
+  await expect(
+    page.getByRole('button', { name: 'Collapse sidebar' }),
+  ).toHaveCount(0)
 })
