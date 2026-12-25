@@ -1,6 +1,12 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
+  Button,
+  Chip,
   CloseIcon,
+  CodeGlyph,
+  FundingGlyph,
+  ResearchGlyph,
+  ToolIcon,
   Header,
   IconButton,
   Nav,
@@ -52,16 +58,44 @@ export function RoutedHeader() {
   return <Header homeHref="?to=home" homeLinkProps={linkProps('?to=home')} />
 }
 
-export function RoutedPageHeader() {
+/** With `deep`, four ancestors, which fold under 36rem; with `sticky`, the
+ *  compact copy. */
+export function RoutedPageHeader({
+  deep,
+  sticky,
+}: {
+  deep?: boolean
+  sticky?: boolean
+}) {
   const { linkProps } = useRouter()
+  const trail = deep
+    ? ['Studies', 'Toxicity', 'Genotypes', 'Tasks']
+    : ['Studies', 'Tasks']
   return (
     <PageHeader
       level={2}
       title="Severe toxicity by genotype"
-      breadcrumb={[
-        { href: '?to=studies', label: 'Studies' },
-        { href: '?to=tasks', label: 'Tasks' },
-      ].map((crumb) => ({ ...crumb, linkProps: linkProps(crumb.href) }))}
+      sticky={sticky}
+      breadcrumb={trail.map((label) => {
+        const href = `?to=${label.toLowerCase()}`
+        return { href, label, linkProps: linkProps(href) }
+      })}
+      status={deep || sticky ? <Chip family="blue">In review</Chip> : undefined}
+      description={
+        deep || sticky
+          ? 'Check each genotype group against the paper, then approve.'
+          : undefined
+      }
+      secondaryActions={
+        deep || sticky ? (
+          <Button variant="secondary" href="#share">
+            Share
+          </Button>
+        ) : undefined
+      }
+      action={
+        deep || sticky ? <Button href="#approve">Approve</Button> : undefined
+      }
     />
   )
 }
@@ -92,6 +126,38 @@ export function RoutedRail() {
         current: at === section.href,
         linkProps: linkProps(section.href),
       }))}
+    />
+  )
+}
+
+const ICONED = [
+  { label: 'Research', Glyph: ResearchGlyph },
+  { label: 'Code', Glyph: CodeGlyph },
+  { label: 'Funding', Glyph: FundingGlyph },
+]
+
+/** A collapsible Rail, its icons drawn here since an island's props are data. */
+export function CollapsibleRail() {
+  const { at, linkProps } = useRouter()
+  const section = (label: string, icon: ReactNode, count?: number) => {
+    const href = `?to=${label.toLowerCase()}`
+    return {
+      href,
+      label,
+      icon,
+      count,
+      countLabel: count === undefined ? undefined : `${count} waiting`,
+      current: (at ?? '?to=code') === href,
+      linkProps: linkProps(href),
+    }
+  }
+  return (
+    <Rail
+      collapsible
+      sections={ICONED.map(({ label, Glyph }) =>
+        section(label, <Glyph />, label === 'Funding' ? 2 : undefined),
+      )}
+      footerSections={[section('Settings', <ToolIcon />)]}
     />
   )
 }

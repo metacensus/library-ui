@@ -1,0 +1,36 @@
+---
+import Sampler from '../../layouts/Sampler.astro'
+import Sheet from '../../ux-overhaul/Sheet'
+import '../../ux-overhaul/sheet.css'
+
+export const title = 'First pass'
+export const summary = 'The first pass’s review sheet: each place library-ui departed from a rule of the ux skill, what changed, and what keeping or reverting it takes.'
+---
+
+<Sampler title={title}>
+  <div class="ux-sheet">
+    <h1>{title}</h1>
+    <p class="ux-lede">
+      The review sheet for the <code>ux-overhaul</code> branch: each place library-ui departed
+      from a rule of the <a href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux"
+        >ux skill</a
+      >, what changed, and what keeping or reverting it takes.
+    </p>
+    <h2 id="how-to-review">How to review</h2>
+    <ol class="ux-list">
+      <li>Run <code>make sampler</code> and open <code>/ux-overhaul/</code>.</li>
+      <li>
+        Walk the changes in order. Each links where it shows in the sampler; the Review desk is
+        at <a href="/app/">/app/</a>.
+      </li>
+      <li>See each in light and dark with the sampler’s display controls, bottom corner.</li>
+      <li>
+        Keep or revert each change. Its last line names the commits a revert takes on
+        <code>ux-overhaul</code>, newest first, and says whether <code>git revert</code> applies
+        cleanly or stops on later commits’ edits in the files it names. To resolve those, keep the
+        later commits’ side.
+      </li>
+    </ol>
+    <Sheet />
+  </div>
+</Sampler>

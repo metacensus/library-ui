@@ -1,0 +1,114 @@
+---
+import { Choice } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import { Committing, InForm as CardsInForm, VERDICTS } from '../controls/Cards.tsx'
+import { SPAN, STAGES, Tracked as Segments } from '../controls/Segmented.tsx'
+import { Beside, InForm as PillsInForm, Tracked as Pills } from '../controls/Toggles.tsx'
+import {
+  Controlled,
+  ControlledBoxes,
+  Counts,
+  Described,
+  DisabledGroup,
+  InvalidBoxes,
+  InvalidGroup,
+  Long,
+  Uncontrolled,
+  UncontrolledBoxes,
+} from '../forms/Kit.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+const CAVEATS = [
+  { value: 'overstated', label: 'Overstated', description: 'Claims more than the paper shows.', tone: 'caution' },
+  { value: 'small', label: 'Small sample', description: 'Too few people to trust the size of the effect.', tone: 'caution' },
+  { value: 'dated', label: 'Dated', description: 'Older than the field has since moved past.', tone: 'neutral' },
+  { value: 'unsourced', label: 'Unsourced', description: 'States a figure without saying where it came from.', tone: 'problem' },
+] as const
+
+export const shows = ['Choice']
+export const rule =
+  'Choice picks one, or with multiple any number, of options all shown at once, as a list, segments, cards or pills; a list too long to show is a Select or a Combobox, one yes-or-no is a Checkbox, and a list of actions is a Menu.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="label, options (value, label, disabled?, description?, count?, tone? on cards); name, disabled, hint, error, required, aria-describedby, className; look: 'list' | 'segments' | 'cards' | 'pills'; multiple (list, cards; pills always); defaultValue, or value (null, or [] with multiple, for none) and onChange; onCommit (one-of); visible (list, 7)"
+>
+  <Fragment slot="variants">
+    <Example id="list" title="A list, one of: uncontrolled, controlled and described">
+      <div class="grid">
+        <Uncontrolled />
+        <Controlled client:load />
+        <Described />
+      </div>
+    </Example>
+    <Example id="list-multiple" title="A list, any number of, with counts">
+      <div class="grid">
+        <UncontrolledBoxes />
+        <ControlledBoxes client:load />
+        <Counts />
+      </div>
+    </Example>
+    <Example id="long" title="A long list shows its first seven and what is checked">
+      <Long client:load />
+      <p class="note">
+        "Show 3 more" reveals the rest in place and moves focus to the first of them.
+      </p>
+    </Example>
+    <Example id="segments" title="Segments: 2 to 4 short options, equal widths under one thumb">
+      <div class="grid">
+        <Choice look="segments" label="Span" name="span" options={SPAN} defaultValue="week" />
+        <Segments client:load />
+        <Choice look="segments" label="Stage" name="stage" options={STAGES} defaultValue="signed" />
+      </div>
+      <p class="note">
+        The thumb slides to a click, and lands at once after an arrow key. Rendered at build, it works with no
+        JavaScript.
+      </p>
+    </Example>
+    <Example id="cards" title="Cards: options that each need a sentence, each carrying its tone">
+      <div class="grid">
+        <Choice look="cards" label="Verdict" name="plain" options={VERDICTS} defaultValue="supports" />
+        <Choice look="cards" label="Caveats" name="caveats" options={CAVEATS} multiple defaultValue={['overstated', 'unsourced']} />
+      </div>
+    </Example>
+    <Example id="committing" title="Committing a settled choice, its state said after it">
+      <Committing client:load />
+      <p class="note">
+        <code>onChange</code> fires on every arrow key, as for any radio group; <code>onCommit</code> fires once, on a click,
+        Space or Enter, or when focus leaves the group after the choice changed. Choosing "Not about this" fails the first
+        time, to show the fix.
+      </p>
+    </Example>
+    <Example id="pills" title="Pills: any number on, each its own pill">
+      <div class="grid">
+        <Pills client:load />
+        <Beside client:load />
+      </div>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="form" title="In a form: each look submits name=value">
+      <div class="grid">
+        <CardsInForm />
+        <PillsInForm />
+      </div>
+    </Example>
+    <Example id="drawn" title="Disabled and invalid">
+      <!-- An invalid group's bar sits outside its start, so the groups stand further apart. -->
+      <div class="row" style="align-items: start; column-gap: 2rem">
+        <DisabledGroup />
+        <InvalidGroup />
+        <InvalidBoxes />
+      </div>
+      <p class="note">
+        Drawn as a <code>Checkbox</code> is, held by <code>expectDrawnChoice</code> in <code>browser/rules/choice.ts</code>.
+        An error marks every option invalid, and a bar outside the group's start.
+      </p>
+    </Example>
+    <Example id="disabled" title="The whole group disabled">
+      <Choice look="cards" label="Verdict" name="off" options={VERDICTS} defaultValue="contradicts" disabled />
+    </Example>
+  </Fragment>
+</CataloguePage>

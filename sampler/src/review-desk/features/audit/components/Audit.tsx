@@ -11,7 +11,7 @@ import './Audit.css'
 const route = getRouteApi('/topics/$topic/audit')
 
 /** A topic's report claim by claim, each against the places its extractors
- *  read in the paper, which opens beside the cards, or in a Drawer where the
+ *  read in the paper, which opens beside the cards, or in a drawer where the
  *  screen is narrow. */
 export default function Audit() {
   const { topic: id } = route.useParams()
@@ -27,7 +27,7 @@ export default function Audit() {
         breadcrumb={trail(data.topic.title)}
         title="Audit"
         description={`The claims of the report on ${data.topic.title}, each against where it was read.`}
-        actions={
+        secondaryActions={
           <Button variant="secondary" {...report.linkProps} href={report.href}>
             Read the report
           </Button>

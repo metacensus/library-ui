@@ -4,6 +4,8 @@ import { runsAxe } from './review-desk'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Tabs } from '@metacensus/library-ui'
+import { expectInstant, stops } from './rules/motion'
+import { expectWidePadding } from './rules/pad'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { drawn } from './rules/contrast.js'
 import { expectSaidInWords } from './rules/words'
@@ -617,9 +619,8 @@ test.describe('beside its tabs, and filling its container', () => {
       const start = document.querySelector('.mc-tab-start')!
       const end = document.querySelector('.mc-tab-end')!
       const list = document.querySelector('[role="tablist"]')!
-      const tab = document.querySelector(
-        '[role="tab"]:not([aria-selected="true"])',
-      )!
+      const bar = document.querySelector('.mc-tab-bar')!
+      const tab = document.querySelector('[role="tab"][aria-selected="true"]')!
       return {
         order: [
           box(start).right,
@@ -627,8 +628,11 @@ test.describe('beside its tabs, and filling its container', () => {
           box(list).right,
           box(end).left,
         ],
-        bottoms: [box(start).bottom, box(tab).bottom, box(end).bottom],
-        lines: [start, tab, end].map((el) => {
+        bottoms: [box(start).bottom, box(bar).bottom, box(end).bottom],
+        tab: box(tab).bottom,
+        foot:
+          box(bar).bottom - parseFloat(getComputedStyle(bar).borderBottomWidth),
+        lines: [start, bar, end].map((el) => {
           const s = getComputedStyle(el)
           return [s.borderBottomWidth, s.borderBottomColor]
         }),
@@ -640,6 +644,7 @@ test.describe('beside its tabs, and filling its container', () => {
     expect(line.order[2]).toBeLessThanOrEqual(line.order[3]! + 0.5)
     for (const bottom of line.bottoms)
       expect(bottom).toBeCloseTo(line.bottoms[1]!, 0)
+    expect(line.tab).toBeCloseTo(line.foot, 0)
     expect(new Set(line.lines.map(String)).size).toBe(1)
     expect(line.lines[0]![0]).toBe('1px')
     expect(line.heading.top).toBeGreaterThanOrEqual(line.row.top - 0.5)
@@ -662,34 +667,34 @@ test.describe('beside its tabs, and filling its container', () => {
     }
   })
 
-  test('at 375px the tablist scrolls between them while they hold their place', async ({
+  test('at 375px the tabs that do not fit go under More while start and end hold their place', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 800 })
     await mount(page, { panels: views(9), ...chrome })
+    const more = page.locator('.mc-tab-bar').getByRole('button', {
+      name: 'More',
+    })
+    await expect(more).toBeVisible()
     const place = () =>
       page.evaluate(() => {
-        const bar = document.querySelector('.mc-tab-bar')!
         const at = (s: string) =>
           document.querySelector(s)!.getBoundingClientRect()
         return {
-          scrolls: bar.scrollWidth > bar.clientWidth,
+          start: at('.mc-tab-start').left,
+          end: at('.mc-tab-end').right,
           page:
             document.documentElement.scrollWidth >
             document.documentElement.clientWidth,
-          start: at('.mc-tab-start').left,
-          end: at('.mc-tab-end').right,
         }
       })
+    await expect.poll(async () => (await place()).page).toBe(false)
     const before = await place()
-    expect(before).toMatchObject({ scrolls: true, page: false })
+    expect(before.start).toBeGreaterThanOrEqual(0)
     expect(before.end).toBeLessThanOrEqual(375)
-    await tab(page, 'View 1').click()
-    await page.keyboard.press('End')
+    await more.click()
+    await page.getByRole('menuitem', { name: 'View 9' }).click()
     await expect(tab(page, 'View 9')).toHaveAttribute('aria-selected', 'true')
-    await expect
-      .poll(() => page.locator('.mc-tab-bar').evaluate((el) => el.scrollLeft))
-      .toBeGreaterThan(0)
     const after = await place()
     expect(after.start).toBeCloseTo(before.start, 1)
     expect(after.end).toBeCloseTo(before.end, 1)
@@ -733,6 +738,7 @@ test.describe('beside its tabs, and filling its container', () => {
         return {
           box: at('[data-box]').height,
           root: at('.mc-tabs').height,
+          inside: document.querySelector('.mc-tabs')!.clientHeight,
           row: at('.mc-tab-row').height,
           panel: panel.getBoundingClientRect().height,
           scrolls: panel.scrollHeight > panel.clientHeight,
@@ -744,12 +750,12 @@ test.describe('beside its tabs, and filling its container', () => {
     const long = await sizes()
     expect(long.root).toBeCloseTo(long.box, 0)
     expect(long.row).toBeCloseTo(open, 0)
-    expect(long.row + long.panel).toBeCloseTo(long.box, 0)
+    expect(long.row + long.panel).toBeCloseTo(long.inside, 0)
     expect(long.scrolls).toBe(true)
     expect(long.page).toBe(true)
     await tab(page, 'View 2').click()
     const short = await sizes()
-    expect(short.row + short.panel).toBeCloseTo(short.box, 0)
+    expect(short.row + short.panel).toBeCloseTo(short.inside, 0)
     expect(short.scrolls).toBe(false)
   })
 
@@ -869,6 +875,42 @@ test.describe('a tab’s preview', () => {
       '1 of 3 checked In progress, 40%',
     )
     expect(await calls(page)).toEqual([])
+  })
+
+  test('Escape on its tab closes it while open, and reaches an ancestor unprevented while closed', async ({
+    page,
+    browserName,
+  }) => {
+    await mount(page, { panels: previewed(true), defaultValue: 'view-1' })
+    // An ancestor that closes on an unhandled Escape, as a drawer does.
+    await page.evaluate(() =>
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape')
+          window.calls.push(['escape', e.defaultPrevented])
+      }),
+    )
+    // Clicked, and so never opened.
+    await page.mouse.move(1, 1)
+    await tab(page, 'View 2').click()
+    await page.mouse.move(1, 1)
+    await expect(tab(page, 'View 2')).toBeFocused()
+    await expect(preview(page)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    // Opened from the keyboard: its Escape closes it and goes no further, and
+    // the next one, with it closed, passes on.
+    await page.getByRole('link', { name: 'Before' }).focus()
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(tab(page, 'View 2')).toBeFocused()
+    await expect(preview(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(preview(page)).toBeHidden()
+    await expect(tab(page, 'View 2')).toBeFocused()
+    await page.keyboard.press('Escape')
+    expect(await calls(page)).toEqual([
+      ['view-2'],
+      ['escape', false],
+      ['escape', false],
+    ])
   })
 
   test('with it open, arrows, Home and End still move and choose, and it follows focus', async ({
@@ -1013,38 +1055,29 @@ test.describe('under style-src self, with JS disabled', () => {
   })
 })
 
-test('panel mode joins the chosen tab to its panel, and link mode frames nothing below, in light and dark', async ({
+test('panel mode is one framed region, its tabs drawn as link mode’s, and link mode frames nothing below, in light and dark', async ({
   page,
 }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    await mount(page, {
-      panels: views(3).map((v) => ({ ...v, progress: 0.5 })),
-      defaultValue: 'view-2',
-    })
-    const join = await page.evaluate(() => {
-      const chosen = document.querySelector('.mc-tab[aria-selected="true"]')!
-      const panel = document.querySelector('[role="tabpanel"]')!
-      const t = getComputedStyle(chosen)
-      const p = getComputedStyle(panel)
+    await mount(page, { panels: views(3), defaultValue: 'view-2' })
+    const region = await page.evaluate(() => {
+      const frame = getComputedStyle(document.querySelector('.mc-tabs')!)
+      const bar = getComputedStyle(document.querySelector('.mc-tab-bar')!)
+      const chosen = getComputedStyle(
+        document.querySelector('.mc-tab[aria-selected="true"]')!,
+      )
       return {
-        fills: [t.backgroundColor, p.backgroundColor],
-        between: [t.borderBottomColor, p.borderTopWidth],
-        sides: [t.borderLeftWidth, p.borderLeftWidth],
-        edges: [
-          chosen.getBoundingClientRect().bottom,
-          panel.getBoundingClientRect().top,
-        ],
-        track: getComputedStyle(chosen.querySelector('.mc-tab-progress')!)
-          .backgroundColor,
+        frame: [frame.borderTopWidth, frame.borderTopLeftRadius],
+        fill: frame.backgroundColor,
+        line: bar.borderBottomWidth,
+        top: chosen.borderTopWidth,
       }
     })
-    expect(join.fills[0], scheme).toBe(join.fills[1])
-    expect(join.fills[0], scheme).not.toBe('rgba(0, 0, 0, 0)')
-    expect(join.between, scheme).toEqual(['rgba(0, 0, 0, 0)', '0px'])
-    expect(join.sides, scheme).toEqual(['1px', '1px'])
-    expect(join.edges[0], scheme).toBeCloseTo(join.edges[1]!, 1)
-    expect(join.track, scheme).toBe('rgba(0, 0, 0, 0)')
+    expect(region.frame, scheme).toEqual(['1px', '10px'])
+    expect(region.fill, scheme).not.toBe('rgba(0, 0, 0, 0)')
+    expect(region.line, scheme).toBe('1px')
+    expect(region.top, scheme).toBe('0px')
 
     await mount(page, { links: pages(3, 1) })
     const frame = await page.evaluate(() => {
@@ -1064,6 +1097,158 @@ test('panel mode joins the chosen tab to its panel, and link mode frames nothing
     expect(frame.nav, scheme).toEqual(['0px', '0px', '1px', '0px'])
     expect(frame.below, scheme).toEqual(['0px', '0px', '0px', '0px'])
   }
+})
+
+test.describe('the marker', () => {
+  const marker = (page: Page) => page.locator('.mc-tab-indicator')
+  /** The marker's place and width, and the current tab's, in whole pixels. */
+  const placed = (page: Page, current: string) =>
+    page.evaluate((current) => {
+      const tab = document.querySelector<HTMLElement>(current)!
+      const bar = tab.closest('[data-indicator]') as HTMLElement | null
+      const box = (el: Element) => el.getBoundingClientRect()
+      const mark = bar?.querySelector('.mc-tab-indicator')
+      return mark
+        ? {
+            left: Math.round(box(mark).left - box(tab).left) || 0,
+            width: Math.round(box(mark).width - box(tab).width) || 0,
+          }
+        : null
+    }, current)
+
+  for (const [mode, props, next, current] of [
+    ['links', { links: pages(3, 0) }, 'Page 3', '[aria-current="page"]'],
+    ['panels', { panels: views(3) }, 'View 3', '[aria-selected="true"]'],
+  ] as const) {
+    test(`${mode}: a pointer press slides one marker to the new tab, and an arrow key lands it`, async ({
+      page,
+    }) => {
+      await mount(page, props)
+      await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+      await expect
+        .poll(() => placed(page, current))
+        .toEqual({
+          left: 0,
+          width: 0,
+        })
+      await expect(page.locator('[data-indicator="live"]')).toHaveCount(1)
+      // A tab's own bar gives way to the marker.
+      await expect(page.locator(current).first()).toHaveCSS(
+        'border-bottom-color',
+        'rgba(0, 0, 0, 0)',
+      )
+      if (mode === 'links') {
+        await page.evaluate(() =>
+          document
+            .querySelectorAll('.mc-tab-links a')
+            .forEach((a) =>
+              a.addEventListener('click', (e) => e.preventDefault()),
+            ),
+        )
+        await page.getByRole('link', { name: next }).click()
+        await mount(page, { links: pages(3, 2) })
+      } else await tab(page, next).click()
+      const running = await marker(page).evaluate(
+        (el) => el.getAnimations().length,
+      )
+      expect(running).toBe(1)
+      await expect
+        .poll(() => placed(page, current))
+        .toEqual({
+          left: 0,
+          width: 0,
+        })
+      if (mode === 'panels') {
+        await tab(page, 'View 3').focus()
+        await page.keyboard.press('ArrowLeft')
+        await expectInstant(marker(page))
+        await expect
+          .poll(() => placed(page, current))
+          .toEqual({
+            left: 0,
+            width: 0,
+          })
+      }
+    })
+  }
+
+  test('under reduced motion the marker does not move', async ({ page }) => {
+    await mount(page, { panels: views(3) })
+    await stops(page, async () => {
+      await tab(page, 'View 2').click()
+      await expectInstant(marker(page))
+      await tab(page, 'View 1').click()
+    })
+  })
+
+  test.describe('with JS disabled', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('the current tab draws its own bar, and no marker shows', async ({
+      page,
+    }) => {
+      await page.route('/tabs', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tabs</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+            h(Tabs, { label: 'Pages', links: pages(3, 1) }),
+          )}</body></html>`,
+        }),
+      )
+      await page.goto('/tabs')
+      const current = page.locator('[aria-current="page"]')
+      await expect(current).toHaveCSS('border-bottom-width', '3px')
+      await expect(current).not.toHaveCSS(
+        'border-bottom-color',
+        'rgba(0, 0, 0, 0)',
+      )
+      await expect(page.locator('.mc-tab-indicator')).toBeHidden()
+    })
+  })
+})
+
+test('a tab’s count follows its label and is heard as its countLabel', async ({
+  page,
+}) => {
+  await mount(page, {
+    links: [
+      {
+        href: '#a',
+        label: 'Steps',
+        current: true,
+        count: 3,
+        countLabel: '3 next steps',
+      },
+      { href: '#b', label: 'Done' },
+    ],
+  })
+  const link = page.getByRole('link', { name: /^Steps\s*,\s*3 next steps$/ })
+  await expect(link).toBeVisible()
+  await expect(link.locator('.mc-nav-count')).toHaveText('3')
+  await expect(link.locator('.mc-nav-count')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  )
+  await expect(link.locator('.mc-nav-count')).toHaveCSS(
+    'font-variant-numeric',
+    'tabular-nums',
+  )
+  await mount(page, {
+    panels: [
+      { value: 'a', label: 'Votes', count: 2, countLabel: '2 votes waiting' },
+      { value: 'b', label: 'Notes' },
+    ],
+  })
+  await expect(
+    page.getByRole('tab', { name: /^Votes\s*,\s*2 votes waiting$/ }),
+  ).toBeVisible()
+})
+
+test('a panel pads its sides about twice its top and bottom', async ({
+  page,
+}) => {
+  await mount(page, { panels: views(3) })
+  await expectWidePadding(page.getByRole('tabpanel'))
 })
 
 test('a secondary bar under a primary reads apart, with one hairline, in light and dark', async ({
@@ -1123,53 +1308,77 @@ test('a secondary bar under a primary reads apart, with one hairline, in light a
   }
 })
 
-test('at 375px a bar wider than its row scrolls itself, the page does not, and the current or chosen tab is in view', async ({
+test('at 375px the tabs that do not fit sit in More, the current one stays shown, and nothing scrolls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  for (const [mode, props, current] of [
-    ['links', { links: pages(9, 7) }, '.mc-tab-links [aria-current="page"]'],
+  for (const [mode, props, role, current, other] of [
+    ['links', { links: pages(9, 7) }, 'link', 'Page 8', 'Page 9'],
     [
       'panels',
       { panels: views(9), defaultValue: 'view-8' },
-      '.mc-tab[aria-selected="true"]',
+      'tab',
+      'View 8',
+      'View 9',
     ],
   ] as const) {
+    // A fresh page, so panel mode's Tabs is not link mode's, re-rendered.
+    await page.goto('/')
     await mount(page, props)
-    const seen = () =>
-      page.evaluate((current) => {
-        const tab = document.querySelector(current)!
-        const bar = tab.closest('.mc-tab-links, .mc-tab-bar')!
-        const outer = bar.getBoundingClientRect()
-        const inner = tab.getBoundingClientRect()
-        return {
-          bar: bar.scrollWidth > bar.clientWidth,
-          page:
-            document.documentElement.scrollWidth >
-            document.documentElement.clientWidth,
-          inView:
-            inner.left >= outer.left - 1 && inner.right <= outer.right + 1,
-        }
-      }, current)
+    const bar = page.locator('.mc-tab-links, .mc-tab-bar')
+    const more = bar.getByRole('button', { name: 'More' })
+    await expect(more, mode).toBeVisible()
+    await expect(page.getByRole(role, { name: current }), mode).toBeVisible()
+    await expect(page.getByRole(role, { name: other }), mode).toBeHidden()
+    // The overflow settles over a ResizeObserver's frames.
     await expect
-      .poll(seen, { message: mode })
-      .toEqual({ bar: true, page: false, inView: true })
+      .poll(
+        () =>
+          bar.evaluate((el) => [
+            el.scrollWidth > el.clientWidth,
+            document.documentElement.scrollWidth >
+              document.documentElement.clientWidth,
+          ]),
+        { message: mode },
+      )
+      .toEqual([false, false])
+    await more.click()
+    await page.getByRole('menuitem', { name: other }).click()
+    if (mode === 'panels') {
+      await expect(tab(page, other)).toHaveAttribute('aria-selected', 'true')
+      await expect(tab(page, other)).toBeVisible()
+    } else await expect(page).toHaveURL(/#page-9$/)
   }
 })
 
-test('re-rendering a link bar with the same links leaves a scrolled bar where the reader put it', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 800 })
-  await mount(page, { links: pages(9, 7) })
-  const bar = page.locator('.mc-tab-links')
-  await expect
-    .poll(() => bar.evaluate((el) => el.scrollLeft))
-    .toBeGreaterThan(0)
-  await bar.evaluate((el) => (el.scrollLeft = 0))
-  await mount(page, { links: pages(9, 7) })
-  await page.waitForTimeout(200)
-  expect(await bar.evaluate((el) => el.scrollLeft)).toBe(0)
+test.describe('at 375px with JS disabled', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 800 } })
+
+  test('a bar wider than its row scrolls itself, its far edge faded, and the page does not', async ({
+    page,
+    browserName,
+  }) => {
+    await page.route('/tabs', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tabs</title><link rel="stylesheet" href="/harness.css"></head><body>${renderToStaticMarkup(
+          h(Tabs, { label: 'Pages', links: pages(9, 0) }),
+        )}</body></html>`,
+      }),
+    )
+    await page.goto('/tabs')
+    const bar = page.locator('.mc-tab-links')
+    const read = await bar.evaluate((el) => ({
+      bar: el.scrollWidth > el.clientWidth,
+      page:
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+      fade: getComputedStyle(el).getPropertyValue('--mc-fade-end'),
+    }))
+    expect([read.bar, read.page]).toEqual([true, false])
+    // Firefox runs no scroll timelines, so it fades nothing.
+    if (browserName !== 'firefox') expect(read.fade).toBe('24px')
+  })
 })
 
 for (const [mode, props] of [

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   DataTable,
-  SegmentedControl,
+  EmptyState,
+  Choice,
   type DataTableColumn,
   type DataTableFacets,
   type DataTableSort,
@@ -40,13 +41,18 @@ const SURVEYS: Survey[] = Array.from({ length: 60 }, (_, i) => ({
 const COLUMNS: DataTableColumn<Survey>[] = [
   { key: 'name', header: 'Name', sortable: true, textFilter: true },
   { key: 'country', header: 'Country', sortable: true, facet: true },
-  { key: 'year', header: 'Year', sortable: true },
+  {
+    key: 'year',
+    header: 'Year',
+    sortable: true,
+    numeric: { useGrouping: false },
+  },
   {
     key: 'responses',
     header: 'Responses',
+    numeric: true,
     description: 'Completed questionnaires the survey received.',
     sortable: true,
-    render: (s) => s.responses.toLocaleString('en'),
   },
   { key: 'licence', header: 'Licence', hidden: true, facet: LICENCES },
 ]
@@ -285,28 +291,130 @@ export function Served() {
   )
 }
 
-export function States() {
-  const [state, setState] = useState<'rows' | 'empty' | 'loading'>('empty')
+type State =
+  'loading' | 'refreshing' | 'error' | 'error-rows' | 'empty' | 'no-match'
+
+const STATES: { value: State; label: string }[] = [
+  { value: 'loading', label: 'Loading' },
+  { value: 'refreshing', label: 'Refreshing' },
+  { value: 'error', label: 'Error' },
+  { value: 'error-rows', label: 'Error, rows held' },
+  { value: 'empty', label: 'Empty' },
+  { value: 'no-match', label: 'No match' },
+]
+
+/** One table in each state, chosen, and a state given as `state`. */
+export function States({ state: given }: { state?: State }) {
+  const [state, setState] = useState<State>(given ?? 'loading')
+  const rows =
+    state === 'loading' || state === 'error' || state === 'empty'
+      ? []
+      : SURVEYS.slice(0, 12)
   return (
     <div>
-      <SegmentedControl
-        label="State"
-        options={[
-          { value: 'rows', label: 'Rows' },
-          { value: 'empty', label: 'Empty' },
-          { value: 'loading', label: 'Loading' },
-        ]}
-        value={state}
-        onChange={setState}
-      />
+      {!given && (
+        <Choice
+          label="State"
+          options={STATES}
+          value={state}
+          onChange={setState}
+        />
+      )}
       <DataTable
-        label="Surveys, by state"
+        key={state}
+        label={`Surveys, ${STATES.find((s) => s.value === state)!.label.toLowerCase()}`}
         {...table}
-        rows={state === 'empty' ? [] : SURVEYS.slice(0, 5)}
-        loading={state === 'loading'}
-        empty="No surveys yet."
+        rows={rows}
+        loading={state === 'loading' || state === 'refreshing'}
+        error={
+          state === 'error' || state === 'error-rows'
+            ? 'The survey index did not answer.'
+            : undefined
+        }
+        onRetry={() => setState('refreshing')}
+        defaultFacets={
+          state === 'no-match' ? { country: ['Japan'] } : undefined
+        }
+        defaultFilter={state === 'no-match' ? 'Water' : undefined}
+        empty={
+          <EmptyState
+            title="No surveys yet"
+            action={<Button variant="secondary">Add a survey</Button>}
+          >
+            A survey shows here once its first wave is in.
+          </EmptyState>
+        }
         defaultPageSize={10}
       />
     </div>
+  )
+}
+
+/** Rows selected, with one primary bulk action and a secondary one. */
+export function Selected() {
+  const [done, setDone] = useState('')
+  return (
+    <div>
+      <DataTable
+        label="Surveys, selected"
+        {...table}
+        defaultPageSize={10}
+        selectable
+        defaultSelected={SURVEYS.slice(0, 10).map((s) => s.id)}
+        selectionActions={(keys) => (
+          <>
+            <Button onClick={() => setDone(`Exported ${keys.length}`)}>
+              Export
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setDone(`Archived ${keys.length}`)}
+            >
+              Archive
+            </Button>
+          </>
+        )}
+      />
+      <p className="note">last action: {done || 'none'}</p>
+    </div>
+  )
+}
+
+/** Compact rows, for a dense view. */
+export function Compact() {
+  return (
+    <DataTable
+      label="Surveys, compact"
+      {...table}
+      defaultPageSize={10}
+      density="compact"
+      selectable
+    />
+  )
+}
+
+const WIDE: DataTableColumn<Survey>[] = [
+  ...COLUMNS.map((c) => ({ ...c, hidden: false })),
+  ...['Lead', 'Method', 'Sample', 'Weighting', 'Mode', 'Funder'].map(
+    (header, i) => ({
+      key: `extra-${i}`,
+      header,
+      value: (s: Survey) => `${header} ${(s.id % 4) + 1}`,
+    }),
+  ),
+]
+
+/** More columns than the box holds: it scrolls both ways, its header and
+ *  first column held. */
+export function Overflowing() {
+  return (
+    <DataTable
+      label="Surveys, every field"
+      {...table}
+      columns={WIDE}
+      defaultPageSize={25}
+      selectable
+      onOpen={() => {}}
+    />
   )
 }

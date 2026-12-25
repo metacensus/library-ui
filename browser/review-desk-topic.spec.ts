@@ -48,6 +48,7 @@ type Records = {
     resolved?: { by: string; at: string; value: string }
   }[]
   threads: unknown[]
+  votes: { topic: string }[]
 }
 
 /** Reopens a page on records `edit` has changed: the desk has no screen yet
@@ -229,14 +230,17 @@ test.describe('Summary', () => {
         .getByRole('term')
         .filter({ hasText: 'Participants' })
         .locator('xpath=following-sibling::dd'),
-    ).toHaveText('—')
+    ).toHaveText('—Not given')
     await expectAccessible(page)
   })
 })
 
 test.describe('Summary steps', () => {
+  /** A step's button on the page, not a confirm in a dialog still closing. */
   const step = (page: Page, name: string) =>
-    screen(page, 'summary').getByRole('button', { name, exact: true })
+    screen(page, 'summary')
+      .getByRole('button', { name, exact: true })
+      .and(page.locator(':not(dialog *)'))
   const confirm = (page: Page, name: string) =>
     page.getByRole('alertdialog').getByRole('button', { name, exact: true })
   const stage = (page: Page, label: string) =>
@@ -282,6 +286,7 @@ test.describe('Summary steps', () => {
     })
     await step(page, 'Sign off').click()
     await confirm(page, 'Sign off').click()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     const summary = screen(page, 'summary')
     await expect(summary.getByRole('alert')).toContainText(
       'Sign off was refused: A thread is still open.',
@@ -365,6 +370,7 @@ test.describe('Summary steps', () => {
     await open(page, 't-4', 'summary')
     await step(page, 'Publish').click()
     await confirm(page, 'Publish').click()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(screen(page, 'summary').getByRole('alert')).toContainText(
       'Publish was refused: A disagreement is unresolved.',
     )
@@ -486,18 +492,28 @@ test.describe('Evidence', () => {
     await expect.poll(() => page.evaluate(() => window.kept)).toBe(true)
   })
 
-  test('says so where no paper has values to compare', async ({ page }) => {
+  test('says so where no paper has values to compare, and opens the first paper left unplotted', async ({
+    page,
+  }) => {
     await open(page, 't-6/evidence', 'evidence')
-    await expect(
-      screen(page, 'evidence').getByText('Nothing to compare yet'),
-    ).toBeVisible()
-    await expect(screen(page, 'evidence').getByRole('group')).toHaveCount(0)
+    const evidence = screen(page, 'evidence')
+    await expect(evidence.getByText('Nothing to compare yet')).toBeVisible()
+    await expect(evidence.getByRole('group')).toHaveCount(0)
     await expectAccessible(page)
+    const first = await evidence
+      .getByRole('list')
+      .first()
+      .getByRole('listitem')
+      .first()
+      .textContent()
+    const cite = first!.slice(0, first!.lastIndexOf(':'))
+    await evidence.getByRole('link', { name: `Open ${cite}` }).click()
+    await expect(screen(page, 'paper')).toBeVisible()
   })
 })
 
 test.describe('Votes', () => {
-  test('takes a vote after a confirmation, moves the tally, and keeps it on reload', async ({
+  test('records a vote on the choice, with no dialog, moves the tally, and keeps it on reload', async ({
     page,
   }) => {
     await open(page, 't-1/votes', 'votes')
@@ -507,18 +523,13 @@ test.describe('Votes', () => {
     await expectAccessible(page)
 
     await choice(page, 'For').check()
-    const dialog = page.getByRole('alertdialog', {
-      name: 'Vote for the motion?',
-    })
-    await expect(dialog).toBeVisible()
-    await expectAccessible(page)
-    await dialog.getByRole('button', { name: 'Cast vote' }).click()
-
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(votes.getByText('You voted for.')).toBeVisible()
     await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
     await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Vote recorded')
+      page.getByText('Vote recorded'),
+      'the StatusLine alone says it',
+    ).toHaveCount(0)
     await expect(
       votes.getByRole('listitem').filter({ hasText: 'Ada Example' }),
     ).toContainText('for')
@@ -530,50 +541,25 @@ test.describe('Votes', () => {
     await expect(choice(page, 'For')).toBeChecked()
   })
 
-  test('changes nothing when the confirmation is cancelled, and moves a changed vote between counts', async ({
-    page,
-  }) => {
+  test('moves a changed vote between counts', async ({ page }) => {
     await open(page, 't-1/votes', 'votes')
-    const votes = screen(page, 'votes')
     await choice(page, 'Against').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cancel' })
-      .click()
-    await expect(page.getByRole('alertdialog')).toHaveCount(0)
-    await expect(votes.getByText('You have not voted.')).toBeVisible()
-    await expect(choice(page, 'Against')).not.toBeChecked()
-    await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '1')
-
-    await choice(page, 'Against').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cast vote' })
-      .click()
     await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '2')
     await choice(page, 'Abstain').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cast vote' })
-      .click()
     await expect(count(page, 'Against')).toHaveAttribute('aria-valuenow', '1')
     await expect(count(page, 'Abstain')).toHaveAttribute('aria-valuenow', '2')
   })
 
-  test('is taken by keyboard alone, and Escape leaves the vote unrecorded', async ({
-    page,
-  }) => {
+  test('is taken by keyboard alone', async ({ page }) => {
     await open(page, 't-1/votes', 'votes')
     const radio = choice(page, 'For')
     await radio.focus()
     await page.keyboard.press('Space')
-    await expect(page.getByRole('alertdialog')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('alertdialog')).toHaveCount(0)
-    await expect(radio).toBeFocused()
     await expect(
-      screen(page, 'votes').getByText('You have not voted.'),
+      screen(page, 'votes').getByText('You voted for.'),
     ).toBeVisible()
+    await expect(radio).toBeFocused()
+    await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
   })
 
   test('says a vote failed, and records it on another try', async ({
@@ -582,20 +568,14 @@ test.describe('Votes', () => {
     await open(page, 't-1/votes', 'votes')
     await failNext(page)
     const votes = screen(page, 'votes')
-    await choice(page, 'For').check()
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Cast vote' })
-      .click()
+    await choice(page, 'For').click()
     await expect(votes.getByRole('alert')).toContainText(
       'Your vote was not recorded',
     )
+    await expect(choice(page, 'For')).not.toBeChecked()
     await expectAccessible(page)
     await votes.getByRole('button', { name: 'Try again' }).click()
     await expect(votes.getByText('You voted for.')).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Notifications' }),
-    ).toContainText('Vote recorded')
     await expect(count(page, 'For')).toHaveAttribute('aria-valuenow', '4')
   })
 
@@ -622,10 +602,50 @@ test.describe('Votes', () => {
 
     await open(page, 't-2/votes', 'votes')
     await expect(screen(page, 'votes').getByRole('meter')).toHaveCount(0)
-    await expect(
-      screen(page, 'votes').getByText('No votes have been cast yet.'),
-    ).toBeVisible()
+    await expect(screen(page, 'votes').getByText('No votes yet')).toBeVisible()
     await expectAccessible(page)
+
+    await reopened(page, 't-1/votes', 'votes', (db) => {
+      db.votes = db.votes.filter((v) => v.topic !== 't-1')
+    })
+    await expect(
+      screen(page, 'votes').getByText(
+        'Choose For, Against or Abstain above to cast the first.',
+      ),
+    ).toBeVisible()
+  })
+
+  test('draws each voter’s chip in its choice’s family, For purple as its card and meter are', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const voters = screen(page, 'votes').getByRole('listitem')
+    for (const [choice, family] of [
+      ['for', 'purple'],
+      ['against', 'red'],
+      ['abstain', 'grey'],
+    ])
+      await expect(
+        voters
+          .locator('.mc-chip', { hasText: new RegExp(`^${choice}$`) })
+          .first(),
+      ).toHaveClass(new RegExp(`mc-chip-${family}`))
+  })
+
+  test('sets a heading twice as far from the section before as from its own', async ({
+    page,
+  }) => {
+    await open(page, 't-1/votes', 'votes')
+    const gaps = await screen(page, 'votes')
+      .getByRole('heading', { name: 'Tally' })
+      .evaluate((h) => {
+        const box = h.getBoundingClientRect()
+        const before = h.previousElementSibling!.getBoundingClientRect()
+        const after = h.nextElementSibling!.getBoundingClientRect()
+        return { above: box.top - before.bottom, below: after.top - box.bottom }
+      })
+    expect(gaps.above).toBeCloseTo(32, 0)
+    expect(gaps.below).toBeCloseTo(16, 0)
   })
 
   test('closes once the topic is past voting', async ({ page }) => {
