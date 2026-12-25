@@ -81,8 +81,9 @@ export default function ExtractForm({
       })
       reset({ field, value: '', page: '' })
       setCited(undefined)
+      // eslint-disable-next-line no-restricted-syntax -- the mutation's error state shows below
     } catch {
-      // Shown below.
+      return
     } finally {
       sending.current = false
     }

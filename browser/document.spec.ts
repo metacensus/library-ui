@@ -215,7 +215,7 @@ test('a lease released while its document loads settles quietly', async ({
     const request: Served = { range: route.request().headers().range, bytes: 0 }
     const answer = () => route.fulfill(respond(bytes, request))
     if (!holding || request.range === 'bytes=0-65535') return answer()
-    held.push(() => answer().catch(() => {}))
+    held.push(() => answer())
   })
   // Chromium reports the worker's rejection as a page error, Firefox and
   // WebKit as a console error.

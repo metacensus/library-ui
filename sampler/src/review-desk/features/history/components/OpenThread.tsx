@@ -41,6 +41,7 @@ export default function OpenThread({ topic }: { topic: Topic['id'] }) {
         about,
         body,
       })
+      // eslint-disable-next-line no-restricted-syntax -- the mutation's error state shows below
     } catch {
       return
     }

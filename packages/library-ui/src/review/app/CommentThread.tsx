@@ -119,6 +119,7 @@ export function CommentThread({
     setState({ act, is: 'busy' })
     try {
       await call()
+      // eslint-disable-next-line no-restricted-syntax -- the failure shows as the thread's failed state
     } catch {
       focusNext.current = undefined
       setState({ act, is: 'failed' })
