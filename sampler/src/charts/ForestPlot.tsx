@@ -34,7 +34,7 @@ export function ForestPlot() {
           `${row.label}: odds ratio ${row.ratio.toFixed(1)}, 95% CI ${interval(row)}`,
       )}
       table={
-        <table>
+        <table className="mc-table">
           <thead>
             <tr>
               <th scope="col">Tumour type</th>
