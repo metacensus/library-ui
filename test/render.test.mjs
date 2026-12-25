@@ -917,7 +917,7 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
 test('an organization seal is a foil seal with a check cut through it, named in a ProtectionMark and a Button', () => {
   const seal = renderToString(h(ui.SealIcon))
   assert.match(seal, /fill-rule="evenodd"/)
-  const glyph = (html) => html.split('M12 1.4L14.25 3.6').length - 1
+  const glyph = (html) => html.split('mc-seal-glyph').length - 1
   const mark = renderToString(
     h(ui.ProtectionMark, { protections: ['org-seal'] }),
   )
@@ -925,6 +925,12 @@ test('an organization seal is a foil seal with a check cut through it, named in 
   assert.match(
     mark,
     /aria-label="Protected: sealed by the organization when the run finished"/,
+  )
+  assert.match(
+    renderToString(
+      h(ui.ProtectionMark, { protections: ['org-seal'], upload: true }),
+    ),
+    /aria-label="Protected: sealed by the organization when uploaded"/,
   )
   assert.match(
     renderToString(
