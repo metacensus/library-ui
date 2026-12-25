@@ -2,19 +2,15 @@
   "name": "library-ui",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "packages/library-ui",
-    "packages/library-ui-astro"
-  ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "tsc --noEmit",
+    "build": "pnpm -r --if-present run build",
+    "typecheck": "tsc",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "test": "node --test",
     "test:browser": "playwright test -c browser",
     "sampler:assets": "node packages/library-ui/scripts/pdf-assets.mjs sampler/public/pdf-assets && node scripts/sampler-papers/main.mjs sampler/public/papers && node scripts/evidence-paper.mjs sampler/public/evidence",
-    "sampler": "npm run -s sampler:assets && cd sampler && astro dev",
+    "sampler": "pnpm -s sampler:assets && cd sampler && astro dev",
     "packed": "node scripts/packed.mjs"
   },
   "devDependencies": {
@@ -23,6 +19,8 @@
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
     "@hookform/resolvers": "^7.0.12",
+    "@metacensus/library-ui": "workspace:*",
+    "@metacensus/library-ui-astro": "workspace:*",
     "@pdf-lib/fontkit": "^1.1.1",
     "@playwright/test": "^1.65.1",
     "@tanstack/react-query": "^5.108.6",
@@ -31,25 +29,25 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "ajv": "^8.20.0",
     "astro": "^7.4.13",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "lightningcss": "^1.33.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
     "prettier": "^3.6.0",
     "react": "^19.3.1",
+    "react-aria-components": "^1.22.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "tailwindcss": "^4.3.5",
     "tesseract.js": "^7.0.0",
-    "typescript": "^6.0.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.46.0",
+    "vite": "^8.4.5",
     "zod": "^4.6.7"
   },
-  "overrides": {
-    "svgo": {
-      "css-select": "^7.0.0"
-    }
-  }
+  "packageManager": "pnpm@12.30.1"
 }
