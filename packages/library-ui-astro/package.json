@@ -18,6 +18,9 @@
     "./SectionShell.astro": "./src/SectionShell.astro",
     "./OrganizationJsonLd.astro": "./src/OrganizationJsonLd.astro",
     "./route-inventory": "./src/route-inventory.mjs",
+    "./site-policy": "./src/site-policy.mjs",
+    "./links": "./src/links.mjs",
+    "./sitemap": "./src/sitemap.mjs",
     "./package.json": "./package.json"
   },
   "files": [
@@ -27,5 +30,9 @@
     "@astrojs/react": "^7.1.9",
     "@metacensus/library-ui": "0.0.0",
     "astro": "^7"
+  },
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.3.0"
   }
 }
