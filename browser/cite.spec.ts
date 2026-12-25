@@ -80,7 +80,9 @@ test('Copy citation is the one primary, and a copy writes the citation, swaps it
   await button(page).click()
   const copy = page.getByRole('button', { name: 'Copy citation' })
   await expect(copy).toHaveClass(/mc-button-primary/)
-  await expect(page.locator('.mc-cite .mc-button-primary')).toHaveCount(1)
+  await expect(
+    page.getByRole('dialog').locator('.mc-button-primary'),
+  ).toHaveCount(1)
   await copy.click()
   expect(
     ((await page.evaluate(() => window.calls)) as unknown as string[])[0],
