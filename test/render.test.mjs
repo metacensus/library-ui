@@ -3424,6 +3424,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
     'mc-turn 1s linear infinite',
     'mc-spin 1s linear infinite',
     'mc-pulse 1.5s ease-in-out infinite',
+    'mc-chat-rise 1.2s ease-in-out infinite',
   ])
   for (const name of [
     '--mc-ease-out',

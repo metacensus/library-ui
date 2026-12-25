@@ -137,15 +137,17 @@ for (const { path, element, family, rule, sections } of catalogue) {
     const mains = findAll(root, (node) => node.tag === 'main')
     assert.equal(mains.length, 1, 'the page has one main')
     const main = mains[0]
-    const children = elements(main)
-    assert.deepEqual(texts(direct(main, 'h1')), [element])
-    const h1 = children.findIndex((node) => node.tag === 'h1')
-    assert.ok(classes(children[h1 + 1] ?? {}).includes('family'))
-    assert.equal(text(children[h1 + 1]), family)
-    assert.deepEqual(
-      texts(children.filter((node) => classes(node).includes('rule'))),
-      [rule],
+    const heads = direct(main, 'header').filter((node) =>
+      classes(node).includes('catalogue-head'),
     )
+    assert.equal(heads.length, 1, 'the page has one catalogue head')
+    const children = elements(heads[0])
+    assert.deepEqual(texts(direct(heads[0], 'h1')), [element])
+    const h1 = children.findIndex((node) => node.tag === 'h1')
+    assert.ok(classes(children[h1 - 1] ?? {}).includes('family'))
+    assert.equal(text(children[h1 - 1]), family)
+    assert.ok(classes(children[h1 + 1] ?? {}).includes('rule'))
+    assert.equal(text(children[h1 + 1]), rule)
     const blocks = direct(main, 'section')
     assert.deepEqual(
       blocks.flatMap((section) => texts(direct(section, 'h2'))),
@@ -158,7 +160,11 @@ for (const { path, element, family, rule, sections } of catalogue) {
         `${section.attrs.id ?? 'a section'} holds examples`,
       )
       assert.equal(
-        examples.flatMap((example) => direct(example, 'h3')).length,
+        examples.flatMap((example) =>
+          direct(example, 'header')
+            .filter((bar) => classes(bar).includes('example-bar'))
+            .flatMap((bar) => findAll(bar, (node) => node.tag === 'h3')),
+        ).length,
         examples.length,
       )
     }

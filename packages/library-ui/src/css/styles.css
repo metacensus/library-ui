@@ -5651,7 +5651,7 @@
     border: 1px solid var(--mc-float-line);
     border-radius: 999px;
     background: var(--mc-float-fill);
-    box-shadow: var(--mc-float-shadow);
+    box-shadow: var(--mc-shadow-float);
     z-index: 1;
   }
   .mc-chat-working {
