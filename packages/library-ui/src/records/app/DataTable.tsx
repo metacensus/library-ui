@@ -519,7 +519,6 @@ export function DataTable<R>(props: DataTableProps<R>) {
     onClick: () => can && setPage(to),
   })
 
-  /** Columns holding a filter that are not drawn. */
   const held = columns.filter((c) => !drawn.includes(c) && isFiltered(c))
 
   const toggleName = (row: R) =>
