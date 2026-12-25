@@ -169,7 +169,7 @@ export function runTerms(input: {
     b ? b.asPrinted || b.value : ''
 
   const missing = (reason: string): string => {
-    const spaced = reason.replaceAll('_', ' ').trim()
+    const spaced = plain(reason)
     return spaced === ''
       ? NOT_GIVEN
       : spaced.charAt(0).toUpperCase() + spaced.slice(1)
@@ -217,8 +217,18 @@ export function runTerms(input: {
   }
 }
 
+/** A name as a member reads it: underscores as spaces, trimmed. */
+function plain(name: string): string {
+  return name.replaceAll('_', ' ').trim()
+}
+
 /** A field's name for a member: without its own entity's prefix, underscores
  *  as spaces. */
 export function runFieldName(entityName: string, fieldName: string): string {
-  return fieldDisplayName(entityName, fieldName).replaceAll('_', ' ')
+  return plain(fieldDisplayName(entityName, fieldName))
+}
+
+/** An entity's name for a member: underscores as spaces. */
+export function runEntityName(entityName: string): string {
+  return plain(entityName)
 }
