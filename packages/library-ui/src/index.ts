@@ -34,6 +34,18 @@ export { ConfirmDialog } from './containers/app/ConfirmDialog.js'
 export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
+export {
+  runFieldName,
+  runTerms,
+  type EntryReading,
+  type RunField,
+  type RunTermGap,
+  type RunTerms,
+  type RunValue,
+  type RunVocabulary,
+  type RunWordFamily,
+} from './records/run/terms.js'
+export { RUN_WORDS } from './records/run/words.js'
 export { PersonMark } from './records/PersonMark.js'
 export { ProtectionMark, type Protection } from './records/ProtectionMark.js'
 export {
@@ -85,6 +97,7 @@ export { KeyIcon } from './glyphs/icons/KeyIcon.js'
 export { KeysIcon } from './glyphs/icons/KeysIcon.js'
 export { LockIcon } from './glyphs/icons/LockIcon.js'
 export { MinusIcon } from './glyphs/icons/MinusIcon.js'
+export { PinIcon } from './glyphs/icons/PinIcon.js'
 export { PlusIcon } from './glyphs/icons/PlusIcon.js'
 export { ProgressIcon } from './glyphs/icons/ProgressIcon.js'
 export { QuoteIcon } from './glyphs/icons/QuoteIcon.js'

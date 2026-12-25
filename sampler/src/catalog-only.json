@@ -64,6 +64,7 @@
   "KeyIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "LockIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "MinusIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
+  "PinIcon": "An app's pin toggle draws it in an IconButton; Review desk pins nothing.",
   "PlusIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "ProgressIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
   "QuoteIcon": "A glyph the library's own elements draw; the desk reaches for the element, not the bare glyph.",
@@ -120,5 +121,8 @@
   "latestRecorded": "Not composed yet: the desk's pages choose no latest record.",
   "latestSealed": "Not composed yet: the desk's pages choose no latest sealed record.",
   "fieldDisplayName": "Not composed yet: the desk's pages head no column with a field.",
+  "runTerms": "Not composed yet: the desk's pages read no run's terms.",
+  "runFieldName": "Not composed yet: the desk's pages read no run's terms.",
+  "RUN_WORDS": "Not composed yet: the desk's pages read no run's terms.",
   "Preview": "Previews a trigger that is not a link; Review desk's previews are EntityRef's and SourceRef's."
 }
