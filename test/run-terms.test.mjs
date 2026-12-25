@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict'
 import console from 'node:console'
 import { test } from 'node:test'
-import { RUN_WORDS, runFieldName, runTerms } from '@metacensus/library-ui'
+import {
+  RUN_WORDS,
+  runFieldDerived,
+  runFieldName,
+  runTerms,
+} from '@metacensus/library-ui'
 
 const colour = {
   name: 'colour',
@@ -204,4 +209,15 @@ test('the default reporter is console.warn, once per family, vocabulary and word
     console.warn = original
   }
   assert.equal(warns.length, 2)
+})
+
+test('a field is derived when its mode is computed or read, or computed is set', () => {
+  assert.equal(runFieldDerived({ name: 'a', mode: 'computed' }), true)
+  assert.equal(runFieldDerived({ name: 'a', mode: 'read' }), true)
+  assert.equal(
+    runFieldDerived({ name: 'a', mode: 'stated', computed: {} }),
+    true,
+  )
+  assert.equal(runFieldDerived({ name: 'a', mode: 'stated' }), false)
+  assert.equal(runFieldDerived({ name: 'a', mode: 'free' }), false)
 })

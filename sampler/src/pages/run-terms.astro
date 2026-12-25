@@ -1,11 +1,11 @@
 ---
-import { RUN_WORDS, runFieldName, runTerms } from '@metacensus/library-ui'
+import { RUN_WORDS, runFieldDerived, runFieldName, runTerms } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['runTerms', 'runFieldName', 'RUN_WORDS']
+export const shows = ['runTerms', 'runFieldName', 'runFieldDerived', 'RUN_WORDS']
 export const rule =
-  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix."
+  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix; runFieldDerived says whether a frame's field is derived: its mode is computed or read, or computed is set."
 
 const vocabularies = [
   {
@@ -62,7 +62,7 @@ const families = Object.entries(RUN_WORDS)
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason); runFieldName(entityName, fieldName); RUN_WORDS"
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason); runFieldName(entityName, fieldName); runFieldDerived(field); RUN_WORDS"
 >
   <Fragment slot="variants">
     <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
@@ -79,6 +79,18 @@ const families = Object.entries(RUN_WORDS)
     <Example id="fields" title="A field's name, with and without its entity's prefix">
       <p>
         {runFieldName('colour', 'colour.shade_name')}, {runFieldName('colour', 'shade_name')}, {runFieldName('colour', 'other.shade')}.
+      </p>
+    </Example>
+    <Example id="derived" title="Whether a frame's field is derived">
+      <p>
+        {[
+          { name: 'shade', mode: 'stated' },
+          { name: 'tint', mode: 'read' },
+          { name: 'hue', mode: 'computed' },
+          { name: 'tone', mode: 'stated', computed: {} },
+        ]
+          .map((field) => `${field.name}: ${runFieldDerived(field) ? 'derived' : 'not derived'}`)
+          .join(', ')}.
       </p>
     </Example>
   </Fragment>

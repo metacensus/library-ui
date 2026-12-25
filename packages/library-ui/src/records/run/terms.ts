@@ -29,6 +29,17 @@ export type RunValue = {
 /** A frame's field as mode reads it; the contract's RunFrame.Field assigns to it. */
 export type RunField = { name: string; mode: string; computed?: object }
 
+/** Whether a run's frame calls a field derived: its `mode` is "computed" or
+ *  "read", or `computed` is set. A derived field's values are left out unless
+ *  the analysis includes derived values. */
+export function runFieldDerived(field: RunField): boolean {
+  return (
+    field.mode === 'computed' ||
+    field.mode === 'read' ||
+    field.computed !== undefined
+  )
+}
+
 export type RunWordFamily = 'mode' | 'reviewKind' | 'retiredReason'
 
 /** A term with no member's words: an entry id the vocabularies do not
