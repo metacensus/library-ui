@@ -3204,6 +3204,12 @@
     justify-content: space-between;
     gap: 0.75rem;
   }
+  /* A filter held on a column the table does not draw, and its Clear. */
+  .mc-data-table-held {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .mc-data-table-toolbar .mc-search {
     flex: 1 1 14rem;
     max-width: 24rem;
@@ -3254,6 +3260,15 @@
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
+  }
+  /* A table under 40rem wide tightens its cells. */
+  .mc-data-table[data-narrow]
+    .mc-table
+    :is(td, th:not(:has(> .mc-data-table-head))) {
+    padding-inline: 0.25rem;
+  }
+  .mc-data-table[data-narrow] .mc-data-table-head {
+    padding-inline: 0.25rem;
   }
   .mc-data-table-head:where([data-hovered]) {
     color: var(--mc-ink);

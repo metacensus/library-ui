@@ -32,7 +32,14 @@ const facetColumns = columns.map((c) =>
 )
 
 type Also =
-  'facets' | 'texts' | 'selected' | 'page' | 'open' | 'detail' | 'nested'
+  | 'facets'
+  | 'texts'
+  | 'selected'
+  | 'page'
+  | 'open'
+  | 'detail'
+  | 'nested'
+  | 'fitted'
 
 /** Mounts Surveys with `props` between two links, each change logged to
  *  `window.calls`, and those of `also` too. */
@@ -48,6 +55,27 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
         selected: { onSelectedChange: log('selected') },
         page: { onPageChange: log('page') },
         open: { onOpen: (r: { id: number }) => calls.push(['open', r.id]) },
+        // Country leaves a table under 40rem wide; Id says whether it is drawn.
+        fitted: {
+          columns: [
+            { key: 'name', header: 'Name', sortable: true },
+            {
+              key: 'country',
+              header: 'Country',
+              sortable: true,
+              facet: true,
+              hideBelow: 40,
+            },
+            { key: 'year', header: 'Year', sortable: true },
+            {
+              key: 'id',
+              header: 'Id',
+              render: (_: unknown, table: { shown: ReadonlySet<string> }) =>
+                table.shown.has('country') ? 'with' : 'without',
+            },
+            { key: 'licence', header: 'Licence', hidden: true },
+          ],
+        },
         nested: {
           detail: (r: { id: number; name: string }) =>
             r.id % 2
@@ -485,6 +513,11 @@ test('at 320px the page does not scroll sideways; the table scrolls in its box',
   await page.setViewportSize({ width: 320, height: 640 })
   await mount(page, {
     visibleColumns: ['name', 'country', 'year', 'id', 'licence'],
+    columns: columns.map((c) =>
+      c.key === 'name'
+        ? { ...c, header: 'Name of the survey wave, in full' }
+        : c,
+    ),
   })
   await expect(grid(page)).toBeVisible()
   expect(
@@ -1720,4 +1753,109 @@ test('with a nested DataTable open, axe passes in light and dark', async ({
 }) => {
   await openNested(page)
   await schemes(page, (scheme) => axe(page, scheme))
+})
+
+const fitted = (page: Page, props: object = {}) =>
+  mount(page, props, ['fitted'])
+
+test('a column with hideBelow is not drawn while the table is under that width, and a live resize toggles it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await expect(headers(page)).toHaveText(['Name', 'Year', 'Id'])
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(headers(page)).toHaveText(['Name', 'Year', 'Id'])
+})
+
+test('ArrowRight across a narrow row never stops on a missing cell', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await clickCell(page.getByRole('gridcell', { name: '2000' }).first())
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator(':focus')).toHaveText('without')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator(':focus')).toHaveText('Wave 1')
+})
+
+test('the column menu lists a width-hidden column unchecked and draws it when chosen, until the width changes the set', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await columnsTrigger(page).click()
+  await expect(item(page, 'Country')).toHaveAttribute('aria-checked', 'false')
+  await item(page, 'Country').click()
+  await page.keyboard.press('Escape')
+  await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(headers(page)).toHaveText(['Name', 'Year', 'Id'])
+})
+
+test('a width-hidden column keeps its facet, which the toolbar names and clears, and the row search still reads it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page, { defaultFacets: { country: ['Chile'] } })
+  await expect(status(page)).toHaveText('Rows 1–6 of 6')
+  await expect(page.locator('.mc-data-table-toolbar')).toContainText(
+    'Country: Chile',
+  )
+  await page.getByRole('button', { name: 'Clear Country filter' }).click()
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  await expect(page.locator('.mc-data-table-held')).toHaveCount(0)
+  await filter(page).fill('Perú')
+  await expect(status(page)).toHaveText('Rows 1–6 of 6')
+})
+
+test('render and detail are told which columns are drawn', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  await expect(page.getByRole('rowheader').first()).toBeVisible()
+  await expect(
+    grid(page).locator('tbody tr').first().getByRole('gridcell').last(),
+  ).toHaveText('without')
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect(
+    grid(page).locator('tbody tr').first().getByRole('gridcell').last(),
+  ).toHaveText('with')
+})
+
+test('a table under 40rem tightens its cell padding', async ({ page }) => {
+  const padding = () =>
+    grid(page)
+      .locator('tbody td')
+      .first()
+      .evaluate((td) => getComputedStyle(td).paddingInlineStart)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fitted(page)
+  expect(await padding()).toBe('4px')
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await expect.poll(padding).toBe('12px')
+})
+
+test('at 320px a hideBelow column keeps the page from scrolling sideways and axe passes, and the server draws every column', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await fitted(page)
+  await expect(headers(page)).toHaveText(['Name', 'Year', 'Id'])
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+  await schemes(page, (scheme) => axe(page, scheme))
+  await page.goto('/')
+  await unhydrated(page, {
+    columns: columns.map((c) =>
+      c.key === 'country' ? { ...c, hideBelow: 40 } : c,
+    ),
+  })
+  await expect(headers(page)).toHaveText(['Name', 'Country', 'Year', 'Id'])
 })

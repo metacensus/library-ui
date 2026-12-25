@@ -3,6 +3,7 @@ import Example from '../components/Example.astro'
 import {
   Expanding,
   Faceted,
+  Fitting,
   Served,
   SortedAndFiltered,
   States,
@@ -19,7 +20,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, facet, facetCounts, textFilter); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; onOpen; detail, expanded (with defaultExpanded and onExpandedChange) and detailLabel; total; filterLabel; pageSizes; loading; empty"
+  props="label, rows, rowKey, columns (key, header, value, render, description, sortable, hidden, hideBelow, facet, facetCounts, textFilter); sort, filter, pageSize, visibleColumns, facets, textFilters, selected (with selectable), page, each with a default and an on…Change; onOpen; detail (also given the shown columns), expanded (with defaultExpanded and onExpandedChange) and detailLabel; total; filterLabel; pageSizes; loading; empty"
 >
   <Fragment slot="variants">
     <Example id="static" title="Rendered at build">
@@ -37,6 +38,9 @@ export const rule =
     </Example>
     <Example id="sorted-and-filtered" title="Sorted and filtered by one column">
       <SortedAndFiltered client:load />
+    </Example>
+    <Example id="fitting" title="Columns that leave a narrow table, with the country moved into the name">
+      <Fitting client:load />
     </Example>
     <Example id="served" title="Paged from a server">
       <Served client:load />

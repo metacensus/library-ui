@@ -2,6 +2,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -70,6 +71,14 @@ function Band({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
+/** What a table says about itself to `render` and `detail`: the keys of the
+ *  columns it draws now, which a page reads to show inline what a column
+ *  left out holds. */
+export type DataTableView = { shown: ReadonlySet<string> }
+
+/** The table's own width, in rem, under which it is narrow. */
+const NARROW = 40
+
 export type DataTableColumn<R> = {
   key: string
   /** Its header, and its item in the column menu. */
@@ -77,10 +86,13 @@ export type DataTableColumn<R> = {
   /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
   value?: (row: R) => Value
   /** What its cell shows, where that differs from `value`. */
-  render?: (row: R) => ReactNode
+  render?: (row: R, table: DataTableView) => ReactNode
   sortable?: boolean
   /** Hidden until the column menu shows it. */
   hidden?: boolean
+  /** Not drawn while the table is narrower than this many rem; the column
+   *  menu still lists it, and its sort and filters still apply. */
+  hideBelow?: number
   /** What the column holds, shown from its header and read as its header's
    *  description. */
   description?: string
@@ -144,7 +156,7 @@ type DataTableProps<R> = {
   onOpen?: (row: R) => void
   /** What a row's band shows beneath it when expanded; a row it returns
    *  `null` for has no toggle. A `DataTable` in the band keeps its own keys. */
-  detail?: (row: R) => ReactNode | null
+  detail?: (row: R, table: DataTableView) => ReactNode | null
   /** The keys of the rows whose band is open. */
   expanded?: Value[]
   defaultExpanded?: Value[]
@@ -321,7 +333,52 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const { locale } = useLocale()
   const { contains } = useFilter({ sensitivity: 'base' })
 
-  const shown = columns.filter((c) => visible.includes(c.key))
+  const rootRef = useRef<HTMLDivElement>(null)
+  const thresholds = [
+    ...new Set([NARROW, ...columns.flatMap((c) => c.hideBelow ?? [])]),
+  ]
+  const thresholdKey = thresholds.join(',')
+  // The server and the first render draw every column; the measure below
+  // lands before the first paint.
+  const [width, setWidth] = useState<number>()
+  useLayoutEffect(() => {
+    const root = rootRef.current!
+    const steps = thresholdKey.split(',').map(Number)
+    const stage = (w: number) => steps.filter((t) => w < t).length
+    const measure = () => {
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      )
+      const w = root.clientWidth / rem
+      // Only a crossing of a threshold renders again.
+      setWidth((held) =>
+        held !== undefined && stage(held) === stage(w) ? held : w,
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [thresholdKey])
+  const narrow = width !== undefined && width < NARROW
+  const squeezed = columns.filter(
+    (c) =>
+      c.hideBelow !== undefined && width !== undefined && width < c.hideBelow,
+  )
+  const fit = squeezed.map((c) => c.key).join(',')
+  // A menu choice made while columns are width-hidden holds for that fit.
+  const [chosenFit, setChosenFit] = useState<{ fit: string; keys: string[] }>()
+  if (chosenFit && chosenFit.fit !== fit) setChosenFit(undefined)
+  const choice = chosenFit?.fit === fit && fit ? chosenFit : undefined
+  const drawn = choice
+    ? columns.filter((c) => choice.keys.includes(c.key))
+    : columns.filter((c) => visible.includes(c.key) && !squeezed.includes(c))
+  // What the row search reads never depends on the width.
+  const searched = columns.filter(
+    (c) =>
+      drawn.includes(c) || (squeezed.includes(c) && visible.includes(c.key)),
+  )
+  const table: DataTableView = { shown: new Set(drawn.map((c) => c.key)) }
   const value = (c: DataTableColumn<R>, row: R): Value | undefined =>
     c.value ? c.value(row) : (row as Record<string, Value | undefined>)[c.key]
 
@@ -342,7 +399,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       (c) => c.key === except || facets[c.key]!.includes(text(c, row)),
     ) &&
     texted.every((c) => contains(text(c, row), texts[c.key]!)) &&
-    (!filter || shown.some((c) => contains(text(c, row), filter)))
+    (!filter || searched.some((c) => contains(text(c, row), filter)))
   const matched = served ? rows : rows.filter((row) => passes(row))
   const by = sort && columns.find((c) => c.key === sort.column)
   const sorted =
@@ -434,11 +491,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
     if (row) onOpen?.(row)
   }
   const show = (keys: string[]) => {
-    setVisible(keys)
-    const sortGone = sort && !keys.includes(sort.column)
+    if (fit) setChosenFit({ fit, keys })
+    else setVisible(keys)
+    // A column the menu hides takes its sort and filters with it; one the
+    // width hides keeps them.
+    const gone = drawn.map((c) => c.key).filter((k) => !keys.includes(k))
+    const sortGone = sort && gone.includes(sort.column)
     if (sortGone) setSort(undefined)
-    // A filtered column hidden takes its filter with it.
-    const gone = visible.filter((k) => !keys.includes(k))
     const without = <T,>(held: Record<string, T>) =>
       Object.fromEntries(
         Object.entries(held).filter(([k]) => !gone.includes(k)),
@@ -460,13 +519,19 @@ export function DataTable<R>(props: DataTableProps<R>) {
     onClick: () => can && setPage(to),
   })
 
+  /** Columns holding a filter that are not drawn. */
+  const held = columns.filter((c) => !drawn.includes(c) && isFiltered(c))
+
   const toggleName = (row: R) =>
     detailLabel
       ? detailLabel(row)
-      : `Show detail for ${shown[0] ? text(shown[0], row) : rowKey(row)}`
-  const bandSpan = shown.length + (selectable ? 1 : 0) + (detail ? 1 : 0)
+      : `Show detail for ${drawn[0] ? text(drawn[0], row) : rowKey(row)}`
+  const bandSpan = drawn.length + (selectable ? 1 : 0) + (detail ? 1 : 0)
   const details = new Map(
-    (detail && !loading ? paged : []).map((row) => [rowKey(row), detail!(row)]),
+    (detail && !loading ? paged : []).map((row) => [
+      rowKey(row),
+      detail!(row, table),
+    ]),
   )
   const bands = [...details]
     .filter(([key, band]) => band !== null && expanded.includes(key))
@@ -557,8 +622,10 @@ export function DataTable<R>(props: DataTableProps<R>) {
 
   return (
     <div
+      ref={rootRef}
       className={cn('mc-data-table', className)}
       aria-busy={loading || undefined}
+      data-narrow={narrow ? '' : undefined}
     >
       <div className="mc-data-table-toolbar">
         <SearchInput
@@ -574,11 +641,24 @@ export function DataTable<R>(props: DataTableProps<R>) {
           items={columns.map((c) => ({
             id: c.key,
             label: c.header,
-            disabled: visible.length === 1 && visible[0] === c.key,
+            disabled: drawn.length === 1 && drawn[0]!.key === c.key,
           }))}
-          selected={visible}
+          selected={drawn.map((c) => c.key)}
           onSelectionChange={show}
         />
+        {held.map((c) => (
+          <span key={c.key} className="mc-data-table-held">
+            {c.header}:{' '}
+            {facets[c.key]?.length ? facets[c.key]!.join(', ') : texts[c.key]}
+            <Button
+              variant="secondary"
+              aria-label={`Clear ${c.header} filter`}
+              onClick={() => clearColumn(c.key)}
+            >
+              Clear
+            </Button>
+          </span>
+        ))}
       </div>
       <div className="mc-data-table-scroll">
         {onOpen && (
@@ -589,7 +669,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
             {detail && ' A row’s detail does not open.'}
           </span>
         )}
-        {shown.map(
+        {drawn.map(
           (c) =>
             c.description && (
               <span key={c.key} id={describedBy(c)} hidden>
@@ -630,7 +710,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
                 {selectBox}
               </Column>
             )}
-            {shown.map((c, i) => (
+            {drawn.map((c, i) => (
               <Column
                 key={c.key}
                 id={c.key}
@@ -731,9 +811,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
                   {selectable && (
                     <Cell className="mc-data-table-select">{selectBox}</Cell>
                   )}
-                  {shown.map((c) => (
+                  {drawn.map((c) => (
                     <Cell key={c.key}>
-                      {c.render ? <Own>{c.render(row)}</Own> : value(c, row)}
+                      {c.render ? (
+                        <Own>{c.render(row, table)}</Own>
+                      ) : (
+                        value(c, row)
+                      )}
                     </Cell>
                   ))}
                 </Row>
