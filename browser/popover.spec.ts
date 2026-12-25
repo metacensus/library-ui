@@ -5,7 +5,16 @@ import { renderToString } from 'react-dom/server'
 import { Popover } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectRingInside } from './rules/ring'
-import { landed, whole } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  expectOrigin,
+  hold,
+  landed,
+  release,
+  stops,
+  whole,
+} from './rules/motion'
 
 type Mount = {
   /** Draws the trigger as an icon; give it a `label`. */
@@ -93,6 +102,34 @@ test('its dialog is named by the trigger or its label, takes focus and keeps Tab
   await expect(
     page.getByRole('dialog', { name: 'More about the counts' }),
   ).toBeVisible()
+})
+
+test('its panel grows from the trigger, by a fade alone under each stop, and opened by a key lands at once', async ({
+  page,
+}) => {
+  await mount(page)
+  const panel = page.locator('.mc-popover')
+  await hold(page)
+  await trigger(page).click()
+  await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
+  await expectOrigin(panel)
+  await release(page)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await stops(page, async () => {
+    await hold(page)
+    await trigger(page).click()
+    await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
+    await expectFadeOnly(panel)
+    await release(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeHidden()
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await expectInstant(panel)
 })
 
 test('its panel pads its sides more than its top and bottom', async ({

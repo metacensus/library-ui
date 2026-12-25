@@ -536,7 +536,7 @@ export const task: Task = {
       where: ['/loading-state/', '/data-table/'],
       before: '`lines` bars, shown at once, saying the label forever.',
       after:
-        '`shape` (`lines`, `rows`, `cards`) and `count` choose the Skeletons, staggered in after 200ms. Past `slowAfter` (8s) the label reads `slowLabel`, with a retry where `onRetry` is given.',
+        '`shape` (`lines`, `rows`, `cards`) and `count` choose the Skeletons, shown after 200ms, their pulse a wave of `--mc-stagger-step` delays rather than `Stagger`, a one-shot rise capped at the fourth item, which fits no looping pulse. Past `slowAfter` (8s) the label reads `slowLabel`, with a retry where `onRetry` is given.',
       breaks: [
         'LoadingState `lines` is `shape="lines"` with `count`',
         '`.mc-loading-bar` is `.mc-skeleton`',
@@ -644,7 +644,7 @@ export const task: Task = {
       where: ['/stepper/#advancing'],
       before: 'An `ol` of numbered steps; the done marks changed at once.',
       after:
-        'A `div.mc-stepper` holds the bar and a caption whose numbers roll on an Odometer; a done step’s number blurs to a check, the steps staggered in.',
+        'A `div.mc-stepper` holds the bar and a caption whose numbers roll on an Odometer; a done step’s number blurs to a check, and once every step is done the fills turn positive `--mc-stagger-step` apart, by transition delays rather than `Stagger`, a one-shot rise capped at the fourth item, which fits no colour change.',
       breaks: [
         'Stepper’s root is a `div` holding the `ol`; `className` lands on the div',
       ],

@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { cn } from '../../ground/cn.js'
 import { PersonMark } from '../PersonMark.js'
 import {
@@ -59,6 +60,7 @@ export function ContributorCard({
 }: ContributorCardProps) {
   const Name = `h${level}` as const
   const shellRef = useRef<HTMLDivElement>(null)
+  const { getContainer } = useUNSAFE_PortalContext()
   const [rect, setRect] = useState<Rect | null>(null)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -184,10 +186,14 @@ export function ContributorCard({
     >
       {card()}
       {/* A transformed ancestor, such as a marquee, would hold a fixed card
-          inside it; the portal sets it against the viewport. */}
+          inside it; the portal sets it against the viewport, in the layer of
+          a Dialog round it. */}
       {copy &&
         rect &&
-        createPortal(card({ ...rect, zIndex: 50 }), document.body)}
+        createPortal(
+          card({ ...rect, zIndex: 50 }),
+          getContainer?.() ?? document.body,
+        )}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
-import { landed } from './rules/motion'
+import { expectFadeOnly, hold, landed, release, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
 const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
@@ -84,6 +84,54 @@ test('a done step draws the tick, the others their number', async ({
       String(i + 1),
     )
   }
+})
+
+test('advancing swaps the step just done from its number to the check, by a fade alone under each stop', async ({
+  page,
+}) => {
+  await mount(page, 1)
+  await landed(page)
+  await hold(page)
+  await mount(page, 2)
+  const mark = (i: number) => item(page, i).locator('.mc-stepper-mark')
+  expect(
+    await mark(1).evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBeGreaterThan(0)
+  await release(page)
+  await stops(page, async (stop) => {
+    const current = stop === 'still' ? 3 : 4
+    await landed(page)
+    await hold(page)
+    await mount(page, current)
+    await expectFadeOnly(mark(current - 1))
+    await release(page)
+  })
+})
+
+test('completing staggers the fills by their place, and under each stop changes colour alone', async ({
+  page,
+}) => {
+  const complete = async () => {
+    await mount(page, steps.length - 1)
+    await landed(page)
+    await hold(page)
+    await mount(page, steps.length)
+  }
+  await complete()
+  const delays = await list(page)
+    .getByRole('listitem')
+    .evaluateAll((els) =>
+      els.map((el) => parseFloat(getComputedStyle(el).transitionDelay)),
+    )
+  expect(delays[0]).toBe(0)
+  for (let i = 1; i < delays.length; i++)
+    expect(delays[i]).toBeGreaterThan(delays[i - 1]!)
+  await release(page)
+  await stops(page, async () => {
+    await complete()
+    await expectFadeOnly(list(page))
+    await release(page)
+  })
 })
 
 const colours = async (page: Page, i: number) => {

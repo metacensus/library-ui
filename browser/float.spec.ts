@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
-import { stops } from './rules/motion'
+import { expectFadeOnly, hold, release, stops } from './rules/motion'
 
 const floats = [
   { name: 'Display', surface: '.mc-display', first: 'radio', side: 'left' },
@@ -32,6 +32,39 @@ test.beforeEach(async ({ page }) => {
         h('a', { href: '#' }, 'Elsewhere'),
       ),
     )
+  })
+})
+
+test('opening swaps its button’s icon to a close by a blur, a fade alone under each stop', async ({
+  page,
+}) => {
+  const button = page.getByRole('button', { name: 'Display' })
+  const icon = button.locator('.mc-swap')
+  const panel = page.locator('.mc-display .mc-float-panel')
+  const open = async () => {
+    await hold(page)
+    await button.click()
+    await expect(panel).toBeVisible()
+  }
+  const shut = async () => {
+    await release(page)
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+  }
+  await open()
+  const blurred = await icon.evaluate((el) =>
+    el.getAnimations({ subtree: true }).some((animation) => {
+      animation.currentTime = 0
+      const target = (animation.effect as KeyframeEffect).target!
+      return getComputedStyle(target).filter.startsWith('blur')
+    }),
+  )
+  expect(blurred).toBe(true)
+  await shut()
+  await stops(page, async () => {
+    await open()
+    await expectFadeOnly(icon)
+    await shut()
   })
 })
 

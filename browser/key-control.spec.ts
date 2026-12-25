@@ -2,7 +2,15 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
 import { expectFloats } from './rules/floats'
-import { landed } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  expectOrigin,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 /** Mounts a KeyControl, `props` over its own, between a link and two Buttons,
  *  one that signs and one that does not. */
@@ -102,6 +110,35 @@ test('keyboard focus opens it, Tab reaches the link, Escape closes it back on th
   await expect(panel(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
+})
+
+test('its panel grows from the pill, by a fade alone under each stop, and opened by a key lands at once', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await hold(page)
+  await trigger(page).hover()
+  await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
+  await expectOrigin(panel(page))
+  await release(page)
+  await page.mouse.move(1, 1)
+  await expect(panel(page)).toBeHidden()
+  await stops(page, async () => {
+    await hold(page)
+    await trigger(page).hover()
+    await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
+    await expectFadeOnly(panel(page))
+    await release(page)
+    await page.mouse.move(1, 1)
+    await expect(panel(page)).toBeHidden()
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.getByRole('button', { name: 'Cancel' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(panel(page)).toBeVisible()
+  await expectInstant(panel(page))
 })
 
 test('a click with no pointer, as a screen reader sends, opens it', async ({

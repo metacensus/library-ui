@@ -152,3 +152,26 @@ export const whole = (locator: Locator) =>
       }),
     )
     .toBe('1 none 0')
+
+/** Holds every animation and transition on the page at its start, as it
+ *  starts, until `release`, so a slow page cannot end one before it is read. */
+export const hold = (page: Page) =>
+  page.evaluate(() => {
+    const pause = (event: Event) => {
+      for (const animation of (event.target as Element).getAnimations())
+        animation.pause()
+    }
+    ;(window as { mcHold?: typeof pause }).mcHold = pause
+    for (const type of ['animationstart', 'transitionrun'])
+      document.addEventListener(type, pause, true)
+  })
+
+/** Ends `hold`, and lets every animation it held run on. */
+export const release = (page: Page) =>
+  page.evaluate(() => {
+    const pause = (window as { mcHold?: (event: Event) => void }).mcHold
+    if (pause)
+      for (const type of ['animationstart', 'transitionrun'])
+        document.removeEventListener(type, pause, true)
+    for (const animation of document.getAnimations()) animation.play()
+  })

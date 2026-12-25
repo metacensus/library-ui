@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
+import { expectInstant, hold, release, stops } from './rules/motion'
 
 const mount = (page: Page) =>
   page.evaluate(() => {
@@ -100,6 +101,39 @@ test('the fill’s width is the value’s share of the range', async ({ page }) 
   expect(await share('Against')).toBeCloseTo(0.5, 2)
   expect(await share('Empty')).toBeCloseTo(0, 2)
   expect(await share('Full')).toBeCloseTo(1, 2)
+})
+
+test('a new value moves the fill from its old share; under each stop it lands at once', async ({
+  page,
+}) => {
+  const show = (value: number) =>
+    page.evaluate((value) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Votes'),
+          h(ui.Meter, { label: 'For', value, max: 12, tone: 'positive' }),
+        ),
+      )
+    }, value)
+  // A CSS locator: Firefox crashes a tab whose meter Playwright names by its
+  // aria-labelledby while the page reads it too (Mozilla bug 2090055).
+  const fill = page.locator('.mc-meter-fill').first()
+  // A transition starts only from a style the browser has computed.
+  await fill.evaluate((el) => getComputedStyle(el).transform)
+  await hold(page)
+  await show(9)
+  const moving = await fill.evaluate((el) =>
+    el.getAnimations().map((a) => (a as CSSTransition).transitionProperty),
+  )
+  await release(page)
+  expect(moving).toEqual(['transform'])
+  await stops(page, async (stop) => {
+    await show(stop === 'still' ? 3 : 9)
+    await expectInstant(fill)
+  })
 })
 
 test('in light and dark, each fill holds 3:1 against its track', async ({

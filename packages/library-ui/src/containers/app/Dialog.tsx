@@ -8,6 +8,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { IconButton } from '../../input/app/IconButton.js'
 import { Form } from '../../input/form.js'
 import { cn } from '../../ground/cn.js'
@@ -67,9 +68,10 @@ const DONE_FOR = 600
  *  holds the title, its description and a close control; the body scrolls
  *  alone; the footer holds the actions. Centred, it grows in; below 36rem of
  *  viewport it is a sheet rising from the bottom; against an edge, it slides
- *  in from it. `open` is the parent's truth: set it false in `onClose`. A
- *  `title` is the visible heading and names the dialog; without one, `label`
- *  does. */
+ *  in from it. Every React Aria panel opened inside, a link's preview among
+ *  them, portals into one layer within it, shown above it in the top layer.
+ *  `open` is the parent's truth: set it false in `onClose`. A `title` is the
+ *  visible heading and names the dialog; without one, `label` does. */
 export function Dialog({
   open,
   onClose,
@@ -91,6 +93,7 @@ export function Dialog({
   ...props
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const layer = useRef<HTMLSpanElement>(null)
   const opener = useRef<Element | null>(null)
   const closing = useRef(false)
   const pressedOutside = useRef(false)
@@ -112,6 +115,8 @@ export function Dialog({
       opener.current = document.activeElement
       setOwn('idle')
       dialog.showModal()
+      // Shown after the dialog, so it sits above it in the top layer.
+      layer.current!.showPopover()
     } else if (!open && dialog.open) {
       // The close event this raises is the parent's own doing; `closed` skips it.
       closing.current = true
@@ -140,6 +145,7 @@ export function Dialog({
   }, [open, busy])
 
   const closed = () => {
+    if (layer.current?.matches(':popover-open')) layer.current.hidePopover()
     // A selection left in the closed dialog is unseen, yet still copied.
     const selection = getSelection()
     if (selection?.anchorNode && ref.current?.contains(selection.anchorNode))
@@ -190,7 +196,7 @@ export function Dialog({
     .join(' ')
 
   const panel = (
-    <>
+    <UNSAFE_PortalProvider getContainer={() => layer.current}>
       {(title !== undefined || closeControl) && (
         <div className="mc-dialog-header">
           {title !== undefined && (
@@ -219,7 +225,7 @@ export function Dialog({
       )}
       <div className="mc-dialog-body">{children}</div>
       {footer != null && <div className="mc-dialog-footer">{footer}</div>}
-    </>
+    </UNSAFE_PortalProvider>
   )
 
   return (
@@ -269,6 +275,7 @@ export function Dialog({
       ) : (
         <div className="mc-dialog-panel">{panel}</div>
       )}
+      <span ref={layer} popover="manual" className="mc-panel-layer" />
     </dialog>
   )
 }

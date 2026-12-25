@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Evidence, Place } from '@metacensus/library-ui'
+import { landed } from './rules/motion.js'
 import { expectSaidInWords } from './rules/words.js'
 import { annotation, anchor, corpus, sha256 } from './targets.js'
 import {
@@ -565,6 +566,33 @@ test.describe('at 375px', () => {
     await expect(
       showIn(page, 'A claim that cites the first place'),
     ).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('a backlink’s preview opened in the Drawer shows above it', async ({
+    page,
+  }) => {
+    await show(page, { width: 343, height: 600 })
+    await showIn(page, 'three places').click()
+    await expect(drawer(page)).toBeVisible()
+    await page.mouse.move(1, 1)
+    await cited(page)
+      .getByRole('button', { name: 'A claim that cites the first place' })
+      .hover()
+    const preview = page.locator('.mc-source-ref-preview')
+    await expect(preview).toBeVisible()
+    await landed(page)
+    // The top layer paints the dialog over anything outside it: the preview
+    // is on top only where it sits in the dialog's layer.
+    expect(
+      await preview.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        )
+        return el.contains(hit)
+      }),
+    ).toBe(true)
   })
 
   test('the page does not scroll sideways, the Drawer shut or open', async ({
