@@ -52,6 +52,14 @@ const values = [
     },
   },
   {
+    name: 'Quantity, by value, with a scale',
+    value: {
+      ...blank,
+      kind: 'Quantity' as const,
+      quantity: { asPrinted: '', scale: 'some_scale', value: '7' },
+    },
+  },
+  {
     name: 'Missing',
     value: { ...blank, kind: 'Missing' as const, missing: 'not_reported' },
   },
@@ -62,7 +70,7 @@ const families = Object.entries(RUN_WORDS)
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason); runFieldNames(entityName, fieldNames); RUN_WORDS"
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldNames(entityName, fieldNames); RUN_WORDS"
 >
   <Fragment slot="variants">
     <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
@@ -74,6 +82,7 @@ const families = Object.entries(RUN_WORDS)
     <Example id="values" title="A Value of each kind">
       <ul>
         {values.map((v) => <li>{v.name}: {terms.value(v.value)}</li>)}
+        <li>A conflict's tier: {terms.tier('some_tier')}</li>
       </ul>
     </Example>
     <Example id="fields" title="An entity's fields' names, with and without its entity's prefix">
