@@ -2495,14 +2495,20 @@ test('a DataTable sorts blank values last in either direction, keeping their ord
     )
 })
 
-test('a DataTable with no rows renders `empty`, and loading renders LoadingState in a busy table', () => {
+test('a DataTable with no rows renders `empty`; loading renders skeleton rows with LoadingState when it has none, and keeps the rows it has', () => {
   const empty = table({ rows: [], empty: h('b', null, 'No surveys yet.') })
   assert.match(outsideTemplates(empty), /<td[^>]*><b>No surveys yet.<\/b>/)
   assert.ok(text(empty).includes('No rows'))
-  const loading = table({ loading: true })
+  const loading = table({ rows: [], loading: true })
   assert.match(loading, /^<div class="mc-data-table" aria-busy="true">/)
-  assert.match(outsideTemplates(loading), /<td[^>]*><div class="mc-loading">/)
-  assert.doesNotMatch(text(outsideTemplates(loading)), /Wave/)
+  assert.match(
+    outsideTemplates(loading),
+    /<td[^>]*><div class="mc-loading mc-data-table-waiting">/,
+  )
+  assert.match(outsideTemplates(loading), /mc-data-table-skeleton-row/)
+  const kept = table({ loading: true })
+  assert.match(kept, /^<div class="mc-data-table" aria-busy="true">/)
+  assert.match(text(outsideTemplates(kept)), /Wave 1/)
 })
 
 test('a DataTable with a default facet renders only the chosen values, and its header says it is filtered, with no script', () => {

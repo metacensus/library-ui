@@ -34,6 +34,7 @@ import { SegmentedControl } from '../../input/SegmentedControl.js'
 import { SearchInput } from '../../input/app/SearchInput.js'
 import { EmptyState, LoadingState } from '../../status/states.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useShownBusy } from '../../ground/busy.js'
 import { OverlayScope, useOverlayState } from '../../ground/app/overlay.js'
 
 type Value = string | number
@@ -423,6 +424,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const paged = served ? rows : sorted.slice(first, first + pageSize)
   const byColumn = chosen.length > 0 || texted.length > 0
   const narrowed = Boolean(filter) || byColumn
+  // A load keeps the rows it has, dimmed once the wait shows; with none it
+  // draws skeleton rows. Rows that arrive show at once: no minimum holds them.
+  const waiting = useShownBusy(Boolean(loading), { min: 0 }) && Boolean(loading)
+  const skeleton = Boolean(loading) && paged.length === 0
+  const listed = skeleton ? [] : paged
 
   const toFirst = () => {
     if (page !== 0) setPage(0)
@@ -527,10 +533,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       : `Show detail for ${drawn[0] ? text(drawn[0], row) : rowKey(row)}`
   const bandSpan = drawn.length + (selectable ? 1 : 0) + (detail ? 1 : 0)
   const details = new Map(
-    (detail && !loading ? paged : []).map((row) => [
-      rowKey(row),
-      detail!(row, table),
-    ]),
+    (detail ? listed : []).map((row) => [rowKey(row), detail!(row, table)]),
   )
   const bands = [...details]
     .filter(([key, band]) => band !== null && expanded.includes(key))
@@ -624,6 +627,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       ref={rootRef}
       className={cn('mc-data-table', className)}
       aria-busy={loading || undefined}
+      data-waiting={waiting && !skeleton ? '' : undefined}
       data-narrow={narrow ? '' : undefined}
     >
       <div className="mc-data-table-toolbar">
@@ -754,8 +758,25 @@ export function DataTable<R>(props: DataTableProps<R>) {
           </TableHeader>
           <TableBody
             renderEmptyState={() =>
-              loading ? (
-                <LoadingState />
+              skeleton ? (
+                <>
+                  <LoadingState lines={0} className="mc-data-table-waiting" />
+                  <div aria-hidden="true" className="mc-data-table-skeleton">
+                    {Array.from({ length: Math.min(pageSize, 5) }, (_, i) => (
+                      <div
+                        key={i}
+                        className="mc-data-table-skeleton-row"
+                        style={{
+                          gridTemplateColumns: `repeat(${bandSpan}, 1fr)`,
+                        }}
+                      >
+                        {Array.from({ length: bandSpan }, (_, j) => (
+                          <div key={j} className="mc-loading-bar" />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </>
               ) : (served ? !narrowed : rows.length === 0) ? (
                 (empty ?? <EmptyState>No rows.</EmptyState>)
               ) : (
@@ -782,7 +803,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
               )
             }
           >
-            {(loading ? [] : paged).flatMap((row, index) => {
+            {listed.flatMap((row, index) => {
               const key = rowKey(row)
               const band = details.get(key) ?? null
               const open = band !== null && expanded.includes(key)
@@ -857,7 +878,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
           </Select>
         </Field>
         <p role="status" className="mc-pager-status">
-          {loading
+          {skeleton
             ? ''
             : `${
                 paged.length

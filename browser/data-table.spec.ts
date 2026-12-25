@@ -511,21 +511,59 @@ test('controlled, each interaction reports the new value and the table shows wha
   await expect(page.getByLabel('Rows per page')).toHaveValue('10')
 })
 
-test('loading shows LoadingState in a busy table, and `empty` spans every column', async ({
+test('loading with no rows draws skeleton rows and says Loading, and `empty` spans every column', async ({
   page,
 }) => {
-  await mount(page, { loading: true })
+  await mount(page, { rows: [], loading: true })
   await expect(page.locator('.mc-data-table')).toHaveAttribute(
     'aria-busy',
     'true',
   )
   await expect(grid(page).getByRole('status')).toHaveText('Loading')
   await expect(status(page)).toHaveText('')
+  const skeleton = grid(page).locator('.mc-data-table-skeleton-row')
+  await expect(skeleton).toHaveCount(5)
+  await expect(skeleton.first().locator('.mc-loading-bar')).toHaveCount(4)
   await mount(page, { rows: [], empty: 'No surveys yet.' })
   const cell = grid(page).locator('tbody td')
   await expect(cell).toHaveText('No surveys yet.')
   await expect(cell).toHaveAttribute('colspan', '4')
   await expect(page.locator('.mc-data-table')).not.toHaveAttribute('aria-busy')
+})
+
+test('loading keeps the rows it has, dimmed only once the wait has lasted', async ({
+  page,
+}) => {
+  await mount(page)
+  const table = page.locator('.mc-data-table')
+  const height = (await table.boundingBox())!.height
+  await mount(page, { loading: true })
+  await expect(table).toHaveAttribute('aria-busy', 'true')
+  await expect(shownRows(page)).toHaveCount(10)
+  await expect(status(page)).toHaveText('Rows 1–10 of 30')
+  await expect(table).not.toHaveAttribute('data-waiting')
+  await expect(table).toHaveAttribute('data-waiting', '')
+  expect((await table.boundingBox())!.height).toBe(height)
+  await mount(page)
+  await expect(table).not.toHaveAttribute('aria-busy')
+  await expect(table).not.toHaveAttribute('data-waiting')
+})
+
+test('rows and the pager status show the moment loading ends, after a shown wait', async ({
+  page,
+}) => {
+  await mount(page, { rows: [], loading: true })
+  const skeleton = grid(page).locator('.mc-data-table-skeleton')
+  await expect
+    .poll(() => skeleton.evaluate((el) => Number(getComputedStyle(el).opacity)))
+    .toBe(1)
+  await mount(page)
+  await expect(shownRows(page)).toHaveCount(10, { timeout: 200 })
+  await expect(status(page)).toHaveText('Rows 1–10 of 30', { timeout: 200 })
+  await expect(page.locator('.mc-data-table')).not.toHaveAttribute(
+    'data-waiting',
+    { timeout: 200 },
+  )
 })
 
 test('at 320px the page does not scroll sideways; the table scrolls in its box', async ({

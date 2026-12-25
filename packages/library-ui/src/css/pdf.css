@@ -21,6 +21,36 @@
   .mc-pdf-view > canvas {
     display: block;
   }
+  /* Until its canvas holds a picture, the page is a pulsing surface; the
+     picture then fades in. */
+  .mc-pdf-view:not([data-painted])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--mc-surface);
+    animation: mc-pdf-pulse 1.5s ease-in-out infinite;
+  }
+  :root.still .mc-pdf-view:not([data-painted])::before {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-pdf-view:not([data-painted])::before {
+      animation: none;
+    }
+  }
+  .mc-pdf-view[data-painted] > canvas {
+    animation: mc-pdf-in var(--mc-duration-quick) var(--mc-ease-out);
+  }
+  @keyframes mc-pdf-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+  @keyframes mc-pdf-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   .mc-pdf-marks {
     position: absolute;

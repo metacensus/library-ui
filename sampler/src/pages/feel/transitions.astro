@@ -1,0 +1,214 @@
+---
+import { Card, Nav } from '@metacensus/library-ui'
+import { ForestPlot } from '../../charts/ForestPlot.tsx'
+import { Actions as MenuActions } from '../../controls/Menus.tsx'
+import { About } from '../../controls/Popovers.tsx'
+import Drawers from '../../controls/Drawers.tsx'
+import { Rest } from '../../controls/ValueControls.tsx'
+import { Files } from '../../records/Trees.tsx'
+import Toasts from '../../states/Toasts.tsx'
+import { Step } from '../../tools/ConfirmDialogs.tsx'
+import Dialogs, { Levels } from '../../tools/Dialogs.tsx'
+import Sampler from '../../layouts/Sampler.astro'
+
+export const title = 'Transitions'
+
+const links = [
+  { href: '#nav', label: 'Research' },
+  { href: '#nav', label: 'Blog', current: true },
+  { href: '#nav', label: 'About' },
+]
+---
+
+<Sampler title={title}>
+  <h1>Transitions</h1>
+  <p class="lede">
+    Panels, dialogs, drawers and toasts move in and out on the motion tokens in <code>tokens.css</code>,
+    and smaller state changes ease where they snapped. Choose <em>Before</em> to see the same page as
+    it moved before, then <em>After</em>; with reduced motion or <em>Still</em> on, each keeps its fade
+    and drops its movement.
+  </p>
+
+  <fieldset class="feel-switch">
+    <legend>Motion</legend>
+    <label><input type="radio" name="feel" value="before" data-sweep /> Before</label>
+    <label><input type="radio" name="feel" value="after" data-sweep checked /> After</label>
+  </fieldset>
+
+  <section>
+    <h2 id="tokens">Tokens</h2>
+    <dl class="tokens">
+      <dt><code>--mc-ease-out</code></dt><dd>what enters or leaves</dd>
+      <dt><code>--mc-ease-in-out</code></dt><dd>what moves while on screen</dd>
+      <dt><code>--mc-duration-instant</code></dt><dd>panels, tooltips, presses, turns</dd>
+      <dt><code>--mc-duration-quick</code></dt><dd>dialogs, toasts, disclosures, toggles</dd>
+      <dt><code>--mc-duration-panel</code></dt><dd>drawers and other long travel</dd>
+    </dl>
+    <div class="curves">
+      <div class="curve" style="--feel-ease: var(--mc-ease-out)"><span></span><code>ease-out</code></div>
+      <div class="curve" style="--feel-ease: var(--mc-ease-in-out)"><span></span><code>ease-in-out</code></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="panels">Menu, Popover and ValueControl panels</h2>
+    <p>Each fades in and out; a surface grows from its trigger. The Combobox list stays instant.</p>
+    <div class="row">
+      <MenuActions client:load />
+      <About client:load />
+      <Rest client:load />
+    </div>
+  </section>
+
+  <section>
+    <h2 id="dialog">Dialog and ConfirmDialog</h2>
+    <p>
+      Each fades and grows in, and fades out a step faster with its scrim. A level stepped into
+      fades in.
+    </p>
+    <div class="row">
+      <Dialogs client:load />
+      <Levels client:load />
+      <Step client:load />
+    </div>
+  </section>
+
+  <section>
+    <h2 id="drawer">Drawer</h2>
+    <p>It slides out as it closes, where it used to vanish; focus returns at once.</p>
+    <Drawers client:load />
+  </section>
+
+  <section>
+    <h2 id="toast">Toast</h2>
+    <p>A toast rises as it fades in, and fades where it was when it leaves.</p>
+    <Toasts client:load />
+  </section>
+
+  <section>
+    <h2 id="disclosure">Card fold and a chart's table</h2>
+    <p>The body eases to its height where the browser animates <code>::details-content</code>.</p>
+    <Card title="Methods" level={3} collapsible foldedSummary="How the waves were drawn.">
+      <p>
+        Each wave was drawn from the register, stratified by region, and weighted to the census
+        margins. Those who did not answer were followed up twice.
+      </p>
+      <p>The second wave reused the first's frame.</p>
+    </Card>
+    <ForestPlot client:load />
+  </section>
+
+  <section>
+    <h2 id="tree">Tree chevron</h2>
+    <p>The chevron turns as Card's marker does; the children show at once.</p>
+    <Files client:load />
+  </section>
+
+  <section>
+    <h2 id="nav">Nav menu on a phone</h2>
+    <p>Under 48rem, the menu fades down as it opens. Narrow the window to try it.</p>
+    <div class="frame"><Nav links={links} /></div>
+  </section>
+</Sampler>
+
+<script>
+  const root = document.documentElement
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="feel"]')) {
+    input.addEventListener('change', () => {
+      if (input.value === 'before') root.dataset.feel = 'before'
+      else delete root.dataset.feel
+    })
+  }
+</script>
+
+<style is:global>
+  main section {
+    margin-block: 2.5rem;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+  .feel-switch {
+    display: flex;
+    gap: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .tokens {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+  }
+  .tokens dd {
+    margin: 0;
+  }
+  .curves {
+    display: grid;
+    gap: 0.5rem;
+    margin-block-start: 1rem;
+  }
+  .curve {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  .curve span {
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: 50%;
+    background: var(--mc-ink-accent);
+  }
+  .curves:hover .curve span {
+    translate: min(12rem, 40vw);
+    transition: translate 600ms var(--feel-ease);
+  }
+  .frame {
+    position: relative;
+    padding: 0.5rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+
+  /* Before: each surface as it moved until the tokens. Unlayered, so it
+     outranks library-ui's @layer mc. */
+  :root[data-feel='before'] :is(.mc-popover, .mc-dialog, .mc-toast, .mc-nav-links, .mc-rail-panel),
+  :root[data-feel='before'] .mc-dialog::backdrop,
+  :root[data-feel='before'] .mc-dialog-body,
+  :root[data-feel='before'] .mc-tree-chevron .mc-icon,
+  :root[data-feel='before'] :is(.mc-card-fold, .mc-chart-table)::details-content {
+    transition: none;
+    scale: none;
+    translate: none;
+  }
+  :root[data-feel='before'] .mc-popover[data-exiting] {
+    opacity: 1;
+  }
+  :root[data-feel='before'] .mc-popover-surface {
+    transition: opacity 120ms ease-out;
+  }
+  :root[data-feel='before'] .mc-popover-surface[data-exiting] {
+    transition: none;
+  }
+  :root[data-feel='before'] .mc-dialog[open],
+  :root[data-feel='before'] .mc-dialog[open]::backdrop {
+    animation: feel-fade-in 180ms ease-out;
+  }
+  :root[data-feel='before'] .mc-drawer {
+    animation: mc-drawer-in 240ms ease-out;
+  }
+  :root[data-feel='before'] :is(.mc-drawer, .mc-toast)[data-exiting] {
+    display: none;
+    animation: none;
+  }
+  :root[data-feel='before'] .mc-card-head > .mc-card-marker {
+    transition: transform 150ms;
+  }
+  @keyframes feel-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

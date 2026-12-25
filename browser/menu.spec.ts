@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectSurface } from './rules/preview'
 import { expectSaidInWords } from './rules/words'
 
 const actions = {
@@ -403,23 +404,18 @@ test('axe passes with the tooltip shown, in light and dark', async ({
   })
 })
 
-test('its panel is 320 to 480px wide and fades in over 120ms, and not under reduced motion', async ({
+test('its panel is 320 to 480px wide and fades in over 100ms, growing from its trigger but not under reduced motion', async ({
   page,
 }) => {
   await mount(page)
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
   await expect(menu(page)).toBeVisible()
-  expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(319.5)
-  expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(480.5)
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0.12s')
+  await expectSurface(panel, true)
   await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await trigger(page).click()
   await expect(menu(page)).toBeVisible()
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0s')
+  await expectSurface(panel, false)
 })

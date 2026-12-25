@@ -130,18 +130,25 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       }
     })
 
-    test(`the panel ${reducedMotion === 'reduce' ? 'does not fade' : 'fades in over 120ms'}`, async ({
+    test(`the panel fades in over 100ms${reducedMotion === 'reduce' ? ' and does not grow' : ', growing from its trigger'}`, async ({
       page,
     }) => {
       await point(page)
       const open = page.locator(panel)
       await expect(open).toBeVisible()
-      const [property, duration] = await open.evaluate((el) => {
+      const [property, duration, from] = await open.evaluate((el) => {
         const s = getComputedStyle(el)
-        return [s.transitionProperty, s.transitionDuration]
+        return [
+          s.transitionProperty,
+          s.transitionDuration,
+          s.getPropertyValue('--mc-popover-from').trim(),
+        ]
       })
-      if (reducedMotion === 'reduce') expect(duration).toBe('0s')
-      else expect([property, duration]).toEqual(['opacity', '0.12s'])
+      expect([property, duration, from]).toEqual([
+        'opacity, scale',
+        '0.1s',
+        reducedMotion === 'reduce' ? '1' : '0.97',
+      ])
     })
   })
 

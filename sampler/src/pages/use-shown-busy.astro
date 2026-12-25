@@ -1,0 +1,37 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { ShownBusy } from '../states/Waits.tsx'
+
+export const shows = ['useShownBusy']
+export const rule =
+  'useShownBusy gates what a wait draws, so a quick one never shows and a shown one never blinks; the wait is announced from busy itself, at once.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="busy; { delay, min }">
+  <Fragment slot="variants">
+    <Example id="default" title="300ms before it shows, 500ms once shown">
+      <ShownBusy client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .stack {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .feel-bar {
+    block-size: 0.5rem;
+    border-radius: var(--mc-radius);
+    background: var(--mc-surface);
+  }
+  .feel-bar[data-on] {
+    background: var(--mc-ink-accent);
+  }
+</style>

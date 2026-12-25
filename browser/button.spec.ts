@@ -486,3 +486,33 @@ test('buttons with badges have no accessibility violations in light and dark', a
     ).toEqual([])
   }
 })
+
+test('a busy Button draws a spinner once the wait lasts, keeping its width, words and colour', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h('main', null, h(ui.Button, { id: 'save' }, 'Save the protocol')),
+    )
+  })
+  const button = page.locator('#save')
+  const before = await button.evaluate((el) => ({
+    width: el.getBoundingClientRect().width,
+    color: getComputedStyle(el).color,
+    background: getComputedStyle(el).backgroundColor,
+  }))
+  await button.evaluate((el) => el.setAttribute('aria-busy', 'true'))
+  const spinner = () =>
+    button.evaluate((el) => Number(getComputedStyle(el, '::after').opacity))
+  expect(await spinner()).toBeLessThan(0.5)
+  await expect.poll(spinner).toBe(1)
+  await expect(button).toHaveText('Save the protocol')
+  expect(
+    await button.evaluate((el) => ({
+      width: el.getBoundingClientRect().width,
+      color: getComputedStyle(el).color,
+      background: getComputedStyle(el).backgroundColor,
+    })),
+  ).toEqual(before)
+})

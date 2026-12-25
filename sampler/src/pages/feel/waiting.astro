@@ -1,0 +1,142 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Sampler from '../../layouts/Sampler.astro'
+import { BusyButtons, Lines, Loads, ShownBusy, Tables } from '../../states/Waits.tsx'
+import { PdfLoads } from '../../pdf/PdfLoads.tsx'
+
+export const title = 'Waiting'
+---
+
+<Sampler title={title}>
+  <h1>Waiting</h1>
+  <p class="lede">
+    A wait shows only once it lasts: past <code>--mc-delay-wait</code> (300ms) it fades in, in the
+    place it already holds, and once shown it stays at least 500ms. Each control below waits 150ms,
+    400ms or 1.5s; choose <em>Before</em> to see the same page as it waited before, then
+    <em>After</em>. A screen reader hears each wait at once either way.
+  </p>
+
+  <fieldset class="feel-switch">
+    <legend>Waiting</legend>
+    <label><input type="radio" name="feel" value="before" /> Before</label>
+    <label><input type="radio" name="feel" value="after" checked /> After</label>
+  </fieldset>
+
+  <section>
+    <h2 id="button">A busy Button</h2>
+    <p>
+      With <code>aria-busy</code>, a spinner fades in at the end once the wait lasts; the button
+      keeps its width, words and colour. Before, it looked idle for the whole wait.
+    </p>
+    <BusyButtons client:load />
+  </section>
+
+  <section>
+    <h2 id="loading">LoadingState</h2>
+    <p>It fades in past the delay, so a 150ms load never paints its bars. Before, it flashed.</p>
+    <Loads client:load />
+  </section>
+
+  <section>
+    <h2 id="status-line">StatusLine</h2>
+    <p>
+      The busy words fade in past the delay; a busy line once shown stays drawn at least 500ms,
+      while its status already says the next state. Before, “Sending” blinked on a quick send.
+      With <em>Before</em> chosen the fade resets; the hold is the component's own.
+    </p>
+    <Lines client:load />
+  </section>
+
+  <section>
+    <h2 id="data-table">DataTable</h2>
+    <p>
+      Refresh keeps the rows, dimmed once the wait shows. A first load draws skeleton rows at a
+      row's height. Before, the rows went and three bars stood in their place.
+    </p>
+    <div class="feel-after"><Tables client:load /></div>
+    <div class="feel-before"><Tables before client:load /></div>
+  </section>
+
+  <section>
+    <h2 id="pdf">A PDF page</h2>
+    <p>
+      Until its canvas holds a picture, the page pulses on the surface colour; the picture fades in.
+      Before, it was a white box until the picture snapped in.
+    </p>
+    <PdfLoads client:only="react" />
+  </section>
+
+  <section>
+    <h2 id="hook">useShownBusy</h2>
+    <p>What the others are drawn by, for an app's own waits.</p>
+    <ShownBusy client:load />
+  </section>
+</Sampler>
+
+<script>
+  const root = document.documentElement
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="feel"]')) {
+    input.addEventListener('change', () => {
+      if (input.value === 'before') root.dataset.feel = 'before'
+      else delete root.dataset.feel
+    })
+  }
+</script>
+
+<style is:global>
+  main section {
+    margin-block: 2.5rem;
+  }
+  .stack {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .feel-switch {
+    display: flex;
+    gap: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .feel-slot {
+    min-block-size: 6rem;
+  }
+  .feel-bar {
+    block-size: 0.5rem;
+    border-radius: var(--mc-radius);
+    background: var(--mc-surface);
+  }
+  .feel-bar[data-on] {
+    background: var(--mc-ink-accent);
+  }
+  .feel-pdf {
+    max-inline-size: 20rem;
+  }
+  .feel-before,
+  :root[data-feel='before'] .feel-after {
+    display: none;
+  }
+  :root[data-feel='before'] .feel-before {
+    display: block;
+  }
+
+  /* Before: each wait as it showed until this pass. Unlayered, so it outranks
+     library-ui's @layer mc. */
+  :root[data-feel='before'] :is(.mc-loading, .mc-status-line-busy > [role='status']),
+  :root[data-feel='before'] .mc-button[aria-busy='true'],
+  :root[data-feel='before'] .mc-pdf-view[data-painted] > canvas {
+    animation: none;
+  }
+  :root[data-feel='before'] .mc-button[aria-busy='true'] {
+    cursor: pointer;
+  }
+  :root[data-feel='before'] .mc-button[aria-busy='true']::after,
+  :root[data-feel='before'] .mc-pdf-view::before {
+    content: none;
+  }
+</style>

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
+import { expectSurface } from './rules/preview'
 
 type Props = {
   proposal?: string
@@ -245,24 +246,16 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('its panel is 320 to 480px wide, and fades in over 120ms unless motion is reduced', async ({
+test('its panel is 320 to 480px wide, and fades in over 100ms, growing from its trigger unless motion is reduced', async ({
   page,
 }) => {
   await mount(page)
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
-  await expect(panel).toBeVisible()
-  const { width } = (await panel.boundingBox())!
-  expect(width).toBeGreaterThanOrEqual(319.5)
-  expect(width).toBeLessThanOrEqual(480.5)
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0.12s')
+  await expectSurface(panel, true)
   await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await trigger(page).click()
-  await expect(panel).toBeVisible()
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0s')
+  await expectSurface(panel, false)
 })
