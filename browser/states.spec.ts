@@ -136,7 +136,19 @@ test('Tab reaches the empty state’s action, then the retry, and Enter calls on
   expect(await page.evaluate(() => window.calls)).toEqual([['retry']])
 })
 
-test('the bars pulse until .still stops them', async ({ page }) => {
+test('the empty state’s words and action start at its start edge', async ({
+  page,
+}) => {
+  const empty = page.locator('.mc-empty')
+  expect(await empty.evaluate((el) => getComputedStyle(el).textAlign)).toBe(
+    'start',
+  )
+  const start = async (selector: string) =>
+    (await empty.locator(selector).boundingBox())!.x
+  expect(await start('.mc-empty-action a')).toBe(await start('.mc-empty-title'))
+})
+
+test('the bars pulse until reduced motion stops them', async ({ page }) => {
   const animation = () =>
     page
       .locator('.mc-loading-bar')
@@ -144,6 +156,9 @@ test('the bars pulse until .still stops them', async ({ page }) => {
       .evaluate((el) => getComputedStyle(el).animationName)
   expect(await animation()).not.toBe('none')
   await page.evaluate(() => document.documentElement.classList.add('still'))
+  expect(await animation()).toBe('none')
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await animation()).toBe('none')
 })
 

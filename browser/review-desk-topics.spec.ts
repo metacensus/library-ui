@@ -51,6 +51,20 @@ test.describe('when the server answers at once', () => {
     await expect(lead).not.toBeEmpty()
   })
 
+  test('the paper counts align to the end in tabular numerals', async ({
+    page,
+  }) => {
+    await page.goto('/app/#/topics')
+    const header = table(page).getByRole('columnheader', { name: 'Papers' })
+    const column = await header.evaluate((th) =>
+      [...th.parentElement!.children].indexOf(th),
+    )
+    const count = rows(page).first().locator('td, th').nth(column)
+    for (const cell of [header, count])
+      await expect(cell).toHaveCSS('font-variant-numeric', 'tabular-nums')
+    await expect(count).toHaveCSS('text-align', 'end')
+  })
+
   test('the stage filter shows only that stage’s topics', async ({ page }) => {
     const all = (await records(page)).topics.length
     await page.getByLabel('Rows per page').selectOption('100')

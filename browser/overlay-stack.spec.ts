@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { ReactNode } from 'react'
 import { expectAccessible, runsAxe } from './review-desk'
 import { faded } from './rules/fade'
+import { landed } from './rules/motion'
 
 /** A Dialog over a page, open, its `onClose` logged and closing it, holding
  *  `inside`'s content; `after` sits beside it. */
@@ -281,7 +282,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
             items: [{ id: 'Dosing' }, { id: 'Warfarin' }],
             itemKey: (t) => t.id,
             itemLabel: (t) => t.id,
-            onChange: (key) => window.calls.push(['change', key]),
+            onChange: (key: string | null) =>
+              window.calls.push(['change', key]),
           }),
           ref: h(ui.EntityRef, {
             href: '#task',
@@ -407,7 +409,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(panel(page)).toBeHidden()
     })
 
-    test('a DataTable header panel is a popover on the surface, closed alone by Escape', async ({
+    test('a DataTable Filters panel is a popover on the surface, closed alone by Escape', async ({
       page,
     }) => {
       await page.evaluate(() => {
@@ -433,14 +435,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           ),
         )
       })
-      const head = page.getByRole('button', { name: 'Country' })
+      const head = page.getByRole('button', { name: /^Filters/ })
       await head.click()
-      const panel = page.getByRole('dialog', { name: 'Country' })
+      const panel = page.getByRole('dialog', { name: /^Filters/ })
       await expect(panel).toBeVisible()
       await faded(page)
-      const width = await page
-        .locator('.mc-data-table-panel')
-        .evaluate((e) => e.getBoundingClientRect().width)
+      const width = await panel.evaluate(
+        (e) => e.closest('.mc-popover')!.getBoundingClientRect().width,
+      )
       expect(width).toBeGreaterThanOrEqual(320)
       expect(width).toBeLessThanOrEqual(480)
       await page.keyboard.press('Escape')
@@ -454,7 +456,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await nest(page, 'ref')
       await outer(page).click()
       await page.mouse.move(1, 1)
-      await page.locator('a[href="#task"]').hover()
+      // Moved to by its box once the panel has grown in: an actionability
+      // check reads the panel's content as covering the link.
+      await landed(page)
+      const box = (await page.locator('a[href="#task"]').boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       const open = page.locator('.mc-popover-surface')
       await expect(open).toHaveCount(2)
       await expect(page.locator('.mc-entity-ref-preview')).toBeVisible()
@@ -478,7 +484,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(open).toHaveCount(0)
     })
 
-    test('a DataTable header panel in a Popover is above it in the stack: Escape closes the panel alone', async ({
+    test('a DataTable Filters panel in a Popover is above it in the stack: Escape closes the panel alone', async ({
       page,
     }) => {
       await page.evaluate(() => {
@@ -502,11 +508,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         )
       })
       await page.getByRole('button', { name: 'Outer' }).click()
-      const head = page.getByRole('button', { name: 'Country' })
+      const head = page.getByRole('button', { name: /^Filters/ })
       await head.click()
-      await expect(page.getByRole('dialog', { name: 'Country' })).toBeVisible()
+      await expect(page.getByRole('dialog', { name: /^Filters/ })).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog', { name: 'Country' })).toBeHidden()
+      await expect(page.getByRole('dialog', { name: /^Filters/ })).toBeHidden()
       await expect(page.getByRole('dialog', { name: 'Outer' })).toBeVisible()
     })
   })

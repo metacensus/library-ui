@@ -5,16 +5,30 @@ import SectionShell from '@metacensus/library-ui-astro/SectionShell.astro'
 import {
   DisplayControls,
   Header,
+  Nav,
   displayScript,
 } from '@metacensus/library-ui'
 import { organization } from '@metacensus/library-ui/organization'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
+import '../sampler.css'
 
 const { title } = Astro.props
 // The home page names itself Sampler, which the title would say twice.
-const page = title === 'Sampler' ? 'Home' : title
+const home = title === 'Sampler'
+const page = home ? 'Home' : title
+// An element's page sits beside the catalogue, under Elements. The home's
+// own panel is its one link to the Review desk.
+const path = Astro.url.pathname.replace(/\/?$/, '/')
+const sections = [
+  { href: '/#elements', label: 'Elements', current: home || Astro.slots.has('rail') },
+  { href: '/app/', label: 'Review desk' },
+  { href: '/ux-deep/', label: 'Deep pass' },
+  { href: '/ux-overhaul/', label: 'First pass' },
+]
+  .filter(({ href }) => !(home && href === '/app/'))
+  .map((link) => ({ ...link, current: link.current ?? path === link.href }))
 ---
 
 <html lang="en">
@@ -23,11 +37,12 @@ const page = title === 'Sampler' ? 'Home' : title
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{`${page} · Sampler`}</title>
     <script is:inline set:html={displayScript} />
+    <slot name="head" />
     <OrganizationJsonLd />
   </head>
   <body>
     <Header>
-      <span slot="nav" class="sampler-title">Sample UI elements</span>
+      <Nav slot="nav" label="Sampler sections" links={sections} />
     </Header>
     {
       Astro.slots.has('rail') ? (
@@ -45,31 +60,3 @@ const page = title === 'Sampler' ? 'Home' : title
     <DisplayControls client:visible />
   </body>
 </html>
-
-<style is:global>
-  .sampler-title {
-    font-weight: 600;
-    color: var(--mc-ink);
-  }
-  body {
-    margin: 0;
-    background: var(--mc-ground);
-    color: var(--mc-ink);
-    font-family: var(--mc-font-sans);
-  }
-  /* A wide example scrolls inside its own box, never the page. */
-  main table.sampler,
-  main .ground {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  main .row > figure {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  main {
-    padding: 1rem;
-    min-height: 60vh;
-  }
-</style>

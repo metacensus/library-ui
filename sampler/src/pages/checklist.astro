@@ -12,11 +12,11 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="items: { label, done }[]; onToggle(index, done) makes each item a checkbox; doneLabel, notDoneLabel"
+  props="items: { label, done, href, linkProps, detail }[]; onToggle(index, done) makes each item a checkbox; label; progressLabel(done, total); doneLabel, notDoneLabel"
 >
   <Fragment slot="variants">
-    <Example id="read-only" title="Read only">
-      <Checklist items={STEPS} />
+    <Example id="read-only" title="Read only, under a label; a step not done links to where it is done, with what it needs">
+      <Checklist items={STEPS} label="Before the release" />
       <p class="note">It ships no JS.</p>
     </Example>
     <Example id="toggle" title="With onToggle, each item a checkbox">

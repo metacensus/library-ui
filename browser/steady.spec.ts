@@ -83,7 +83,8 @@ test('the hidden copies move no label: its anchor and text sit as they do withou
         null,
         h(ui.Nav, { links }),
         h(ui.Tabs, { label: 'Views', links }),
-        h(ui.SegmentedControl, {
+        h(ui.Choice, {
+          look: 'segments',
           label: 'Span',
           name: 'span',
           defaultValue: 'week',

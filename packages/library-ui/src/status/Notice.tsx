@@ -1,4 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
+import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
+import { InfoIcon } from '../glyphs/icons/InfoIcon.js'
 import { cn } from '../ground/cn.js'
 
 type NoticeProps = ComponentProps<'div'> & {
@@ -6,8 +9,11 @@ type NoticeProps = ComponentProps<'div'> & {
   tone?: 'alert' | 'info' | 'success'
 }
 
-/** A callout: a tint fill at full width. The guidelines' Callout pattern
- *  does not bind yet. */
+/** Each tone's glyph, so the tone is told by shape as well as colour. */
+const GLYPH = { alert: AlertIcon, info: InfoIcon, success: CheckIcon }
+
+/** A callout: a tint fill at full width, led by its tone's glyph. The
+ *  guidelines' Callout pattern does not bind yet. */
 export function Notice({
   title,
   tone = 'alert',
@@ -15,6 +21,7 @@ export function Notice({
   className,
   ...props
 }: NoticeProps) {
+  const Glyph = GLYPH[tone]
   return (
     <div
       role="note"
@@ -26,8 +33,11 @@ export function Notice({
       )}
       {...props}
     >
-      {title && <p className="mc-notice-title">{title}</p>}
-      {children}
+      <Glyph />
+      <div className="mc-notice-body">
+        {title && <p className="mc-notice-title">{title}</p>}
+        {children}
+      </div>
     </div>
   )
 }

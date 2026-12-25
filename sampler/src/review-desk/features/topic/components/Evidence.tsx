@@ -1,4 +1,4 @@
-import { EmptyState, Tree } from '@metacensus/library-ui'
+import { Button, EmptyState, Tree } from '@metacensus/library-ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
@@ -41,6 +41,7 @@ export default function Evidence() {
   const toPaper = usePaperLink(topic)
   if (!data || !reads) return null
   const { effects, left } = effectsOf(data)
+  const first = left[0] && { ...left[0].paper, ...toPaper(left[0].paper.id) }
 
   return (
     <Screen id="evidence">
@@ -48,7 +49,16 @@ export default function Evidence() {
       {effects.length > 0 ? (
         <ForestPlot effects={effects} topic={topic} />
       ) : (
-        <EmptyState title="Nothing to compare yet">
+        <EmptyState
+          title="Nothing to compare yet"
+          action={
+            first && (
+              <Button href={first.href} {...first.linkProps}>
+                Open {first.cite}
+              </Button>
+            )
+          }
+        >
           No paper has an agreed odds ratio and interval.
         </EmptyState>
       )}

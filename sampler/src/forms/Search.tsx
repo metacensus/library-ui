@@ -8,8 +8,7 @@ const KIT = [
   'Textarea',
   'Select',
   'Checkbox',
-  'RadioGroup',
-  'CheckboxGroup',
+  'Choice',
   'FieldError',
   'SearchInput',
 ]
@@ -35,5 +34,21 @@ export function Named() {
       <SearchInput aria-label="Filter rows" value={value} onChange={setValue} />
       <p className="note">value: {value}</p>
     </div>
+  )
+}
+
+/** Results on their way: the search glyph turns to a spinner while a fetch is
+ *  out, here 600 ms after each keystroke. */
+export function Pending() {
+  const [pending, setPending] = useState(false)
+  return (
+    <SearchInput
+      label="Find a paper"
+      pending={pending}
+      onChange={() => {
+        setPending(true)
+        setTimeout(() => setPending(false), 600)
+      }}
+    />
   )
 }

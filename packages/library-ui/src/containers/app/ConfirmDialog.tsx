@@ -68,7 +68,7 @@ export function ConfirmDialog<L extends string = string>({
           {cancelLabel}
         </Button>
         {confirmLabel !== undefined && (
-          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
+          <Button danger={danger} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         )}

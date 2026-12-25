@@ -1,4 +1,4 @@
-/* The two faces steady.spec.ts measures, as the library ships them. The harness
+/* The faces the specs measure, as the library ships them. The harness
    loads no web font, so a weight it measures would otherwise be the system
    font's, and a system font with no bold face draws bold from the regular one,
    which keeps the regular widths. */
@@ -11,6 +11,11 @@
   font-family: 'Inter';
   font-weight: 500;
   src: url('/inter/inter-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 600;
+  src: url('/inter/inter-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
