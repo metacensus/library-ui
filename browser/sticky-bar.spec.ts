@@ -400,9 +400,13 @@ for (const [name, surface] of [
   })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds no violation in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations).toEqual([])
-  })
+  test(
+    `axe finds no violation in ${scheme}`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mount(page)
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    },
+  )

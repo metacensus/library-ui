@@ -35,8 +35,12 @@ export function Keys() {
           ))}
         </Select>
       </Field>
-      <Button signs>Record value</Button>
-      <Button variant="secondary" size="compact" signs>
+      <Button badges={['user-signature']}>Record value</Button>
+      <Button
+        variant="secondary"
+        size="compact"
+        badges={['user-signature', 'hash-chain']}
+      >
         Publish version 3
       </Button>
       <Button variant="secondary">Cancel</Button>

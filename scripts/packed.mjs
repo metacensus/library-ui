@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { env } from 'node:process'
+import { env, execPath } from 'node:process'
 
 /** The consumers CI builds against the packed packages, each a directory. */
 const CONSUMERS = ['sampler', 'browser/site']
@@ -72,6 +72,7 @@ try {
       ]),
     }),
   )
+  cpSync(join(root, '.npmrc'), join(tmp, '.npmrc'))
   run('npm', ['install', '--no-audit', '--no-fund'], tmp)
 
   // The repository's options, without the paths that point at the source,
@@ -92,6 +93,14 @@ try {
       JSON.stringify({ compilerOptions, include: ['src'] }),
     )
     run(astro, ['build'], dir)
+    if (consumer === 'sampler') {
+      // The pages' text, read from the build as a consumer gets it.
+      execFileSync(execPath, ['--test', 'scripts/sampler-pages.mjs'], {
+        cwd: root,
+        stdio: 'inherit',
+        env: { ...env, SAMPLER_DIST: join(dir, 'dist') },
+      })
+    }
     run(astro, ['check'], dir)
   }
 } finally {

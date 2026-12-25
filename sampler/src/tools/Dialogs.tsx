@@ -8,6 +8,7 @@ import {
   Input,
   Label,
   SubmitButton,
+  type DialogLevel,
 } from '@metacensus/library-ui'
 
 type Props = Partial<ComponentProps<typeof Dialog>>
@@ -130,47 +131,48 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** A dialog that is a form: Enter in the field submits; while it saves
  *  nothing closes it; once saved, it says so and closes. A name of "fail"
  *  fails. */
-export function Submit({ side = 'center' }: { side?: Props['side'] }) {
+export function Submit({ side }: { side?: 'start' | 'end' }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('Jane Doe')
+  const dialog = {
+    title: 'Edit the name',
+    description: 'Type “fail” to see a failure.',
+    open,
+    onClose: () => setOpen(false),
+    onSubmit: async (_: unknown, data: FormData) => {
+      await wait(1200)
+      const next = String(data.get('name'))
+      if (next === 'fail') throw new Error('The name was not saved.')
+      setName(next)
+    },
+    footer: (
+      <FormActions
+        action={
+          <SubmitButton pendingLabel="Saving" doneLabel="Saved">
+            Save the name
+          </SubmitButton>
+        }
+        secondaryActions={
+          <Button variant="text" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+        }
+      />
+    ),
+    children: (
+      <Field>
+        <Label>Name</Label>
+        <Input name="name" defaultValue={name} required />
+      </Field>
+    ),
+  }
   return (
     <div>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         Edit the name
       </Button>
       <p className="note">name: {name}</p>
-      <Dialog
-        title="Edit the name"
-        description="Type “fail” to see a failure."
-        side={side}
-        open={open}
-        onClose={() => setOpen(false)}
-        onSubmit={async (_, data) => {
-          await wait(1200)
-          const next = String(data.get('name'))
-          if (next === 'fail') throw new Error('The name was not saved.')
-          setName(next)
-        }}
-        footer={
-          <FormActions
-            action={
-              <SubmitButton pendingLabel="Saving" doneLabel="Saved">
-                Save the name
-              </SubmitButton>
-            }
-            secondaryActions={
-              <Button variant="text" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-            }
-          />
-        }
-      >
-        <Field>
-          <Label>Name</Label>
-          <Input name="name" defaultValue={name} required />
-        </Field>
-      </Dialog>
+      {side ? <Dialog {...dialog} side={side} /> : <Dialog {...dialog} />}
     </div>
   )
 }
@@ -247,6 +249,73 @@ export function Edges() {
         </Field>
         <Button onClick={() => setOpen(false)}>Save</Button>
       </Dialog>
+    </div>
+  )
+}
+
+export function Levels() {
+  const [open, setOpen] = useState(false)
+  const [levels, setLevels] = useState<DialogLevel[]>([])
+  const push = (title: string) =>
+    setLevels((l) => [
+      ...l,
+      {
+        title,
+        content: (
+          <Button variant="secondary" onClick={() => push(`${title} detail`)}>
+            Go deeper
+          </Button>
+        ),
+      },
+    ])
+  return (
+    <div>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <Dialog
+        title="Report"
+        open={open}
+        levels={levels}
+        onBack={(depth) => setLevels((l) => l.slice(0, depth))}
+        onClose={() => {
+          setOpen(false)
+          setLevels([])
+        }}
+      >
+        <Button variant="secondary" onClick={() => push('Note')}>
+          Open the note
+        </Button>
+      </Dialog>
+    </div>
+  )
+}
+
+export function PageRooted() {
+  const [levels, setLevels] = useState<DialogLevel[]>([])
+  const open = levels.length > 0
+  return (
+    <div>
+      <Button
+        variant="secondary"
+        onClick={() =>
+          setLevels([
+            {
+              title: 'Note',
+              content: <p>A focus mode opened from the page.</p>,
+            },
+          ])
+        }
+      >
+        Open
+      </Button>
+      <Dialog
+        page="Report"
+        open={open}
+        levels={levels}
+        onBack={(depth) => setLevels((l) => l.slice(0, depth))}
+        onClose={() => setLevels([])}
+      />
     </div>
   )
 }

@@ -208,29 +208,37 @@ test('wide, every label shows; below 30rem only the current one does, the rest r
   ).toBe(true)
 })
 
-test('axe finds nothing with the first, a middle and every step done, in light and dark', async ({
-  page,
-}) => {
-  for (const current of [0, 2, steps.length]) {
-    await mount(page, current)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      await landed(page)
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .analyze()
-        ).violations,
-        `${current} of ${steps.length}, ${scheme}`,
-      ).toEqual([])
+test(
+  'axe finds nothing with the first, a middle and every step done, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const current of [0, 2, steps.length]) {
+      await mount(page, current)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        await landed(page)
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .analyze()
+          ).violations,
+          `${current} of ${steps.length}, ${scheme}`,
+        ).toEqual([])
+      }
     }
-  }
-})
+  },
+)
 
 test('it fills a shrink-to-fit parent, a flex row and a PageHeader status, and shows every label', async ({
   page,

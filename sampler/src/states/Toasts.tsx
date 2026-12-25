@@ -76,6 +76,7 @@ function Raise() {
               },
               failed: 'The export failed',
             })
+            // eslint-disable-next-line no-restricted-syntax -- the toast shows the failure
             .catch(() => {})
         }
       >

@@ -32,6 +32,12 @@ type Rest<P> = P extends unknown
       | 'state'
       | 'pendingLabel'
       | 'doneLabel'
+      | 'badges'
+      | 'badgesLabel'
+      | 'badgesHref'
+      | 'badgesLinkLabel'
+      | 'badgesLinkProps'
+      | 'wrapperClassName'
     >
   : never
 

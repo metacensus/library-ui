@@ -251,7 +251,10 @@ export function ErrorState({
     const result = onRetry?.()
     if (!(result instanceof Promise)) return
     setRetrying(true)
-    void result.finally(() => setRetrying(false)).catch(() => {})
+    void result
+      .finally(() => setRetrying(false))
+      // eslint-disable-next-line no-restricted-syntax -- the caller's promise reports its own failure; this copy only ends the pending state
+      .catch(() => {})
   }
   return (
     <Notice

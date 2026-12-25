@@ -1,7 +1,8 @@
 import type { PdfAnchor } from '../../pdf/anchor.js'
 import {
   around,
-  fold,
+  charsOf,
+  occurrencesIn,
   pageTexts,
   quadsBetween,
   type PageText,
@@ -9,43 +10,8 @@ import {
 import { open } from './document.js'
 import type { PdfSource } from './index.js'
 
-/** `text` `fold`ed, as characters, each with where in `text` it lies. */
-function charsOf(text: string) {
-  const { folded, spans } = fold(text)
-  const chars: string[] = []
-  const at: [number, number][] = []
-  let i = 0
-  for (const char of folded) {
-    chars.push(char)
-    at.push(spans[i]!)
-    i += char.length
-  }
-  return { chars, at }
-}
-
 // A page's text is folded once, however many queries read it.
 const folds = new WeakMap<PageText, ReturnType<typeof charsOf>>()
-
-/** Where `query` starts in `chars`, each occurrence after the last ends,
- *  comparing characters without case or accents, as DataTable's filter does. */
-function* occurrences(chars: string[], query: string[]) {
-  const collator = new Intl.Collator(undefined, { sensitivity: 'base' })
-  const known = new Map<string, boolean>()
-  const same = (a: string, b: string) => {
-    const pair = `${a}\0${b}`
-    if (!known.has(pair)) known.set(pair, !collator.compare(a, b))
-    return known.get(pair)!
-  }
-  for (let i = 0; i + query.length <= chars.length;) {
-    let n = 0
-    while (n < query.length && same(chars[i + n]!, query[n]!)) n++
-    if (n < query.length) i++
-    else {
-      yield i
-      i += n
-    }
-  }
-}
 
 /** Each page in turn, its matches for `query` and whether it holds text; it
  *  ends, yielding nothing more, once `signal` aborts. */
@@ -58,14 +24,15 @@ export async function* pagesMatching(
 ): AsyncGenerator<{ page: number; matches: PdfAnchor[]; text: boolean }> {
   const wanted = charsOf(query).chars
   if (!wanted.length) return
+  const occurrences = occurrencesIn()
   for (let page = 1; page <= pages; page++) {
     if (signal?.aborted) return
     const read = await text(page)
     if (signal?.aborted) return
     if (!folds.has(read)) folds.set(read, charsOf(read.text))
-    const { chars, at } = folds.get(read)!
+    const { chars, at, breaks } = folds.get(read)!
     const matches: PdfAnchor[] = []
-    for (const i of occurrences(chars, wanted)) {
+    for (const i of occurrences(chars, wanted, breaks)) {
       const [start, end] = [at[i]![0], at[i + wanted.length - 1]![1]]
       const { prefix, suffix } = around(read.text, start, end)
       matches.push({

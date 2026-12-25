@@ -4,7 +4,9 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 import Dialogs, {
   Busy,
   Edges,
+  Levels,
   Long,
+  PageRooted,
   Sides,
   Sizes,
   Submit,
@@ -15,7 +17,7 @@ export const rule =
   'Dialog interrupts the page for a decision or a short task that must finish first, centred or against an edge; a step that cannot be undone is a ConfirmDialog, and anything the reader keeps open beside the page belongs in the layout.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, description, closeLabel, closeControl, backdropClose, busy, footer, size: 'small' | 'medium' | 'large', side: 'center' | 'start' | 'end', onSubmit, status, error, className">
+<CataloguePage shows={shows} rule={rule} props="open, onClose, title | label, description, closeLabel, closeControl, backdropClose, busy, footer, size: 'small' | 'medium' | 'large', side: 'center' | 'start' | 'end', onSubmit, status, error, levels, onBack, page, trailLabel, className">
   <Fragment slot="variants">
     <Example id="cases" title="Titled and described, labelled, closed by another label, without a close control">
       <Dialogs client:load />
@@ -37,6 +39,12 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="levels" title="Levels pushed into the open dialog: a breadcrumb steps back">
+      <Levels client:load />
+    </Example>
+    <Example id="page" title="Rooted at the page: stepping back to it closes the dialog">
+      <PageRooted client:load />
+    </Example>
     <Example id="edges" title="A full-width field first and a button last, each focus ring whole">
       <Edges client:load />
     </Example>

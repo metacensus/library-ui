@@ -1,9 +1,4 @@
-import {
-  useId,
-  type CSSProperties,
-  type HTMLAttributes,
-  type ReactNode,
-} from 'react'
+import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 import type { Tone } from '../ground/tone.js'
 import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
@@ -27,8 +22,8 @@ type MeterProps = Omit<
      *  number rolling as it changes. */
     valueText?: string
     /** A real threshold the value must reach, such as a quorum, within the
-     *  range: a tick at its place, a check once reached. Never a target set
-     *  to urge. */
+     *  range: a tick at its place, and a check after the value once reached.
+     *  Never a target set to urge. */
     goal?: number
     /** The word after "3 of 5" with a `goal`. */
     neededLabel?: string
@@ -39,8 +34,10 @@ type MeterProps = Omit<
 const PERCENT = { style: 'percent' } as const
 
 /** A value within a known range, such as a share of votes or progress toward
- *  a threshold, drawn as a bar whose fill moves as the value changes. An ordered process is a `Stepper`, and a
- *  value that changes the page is a control. */
+ *  a threshold, drawn as a bar; its fill and goal tick are `<progress>`
+ *  elements, which take their width with no inline style for a strict CSP to
+ *  refuse. An ordered process is a `Stepper`, and a value that changes the
+ *  page is a control. */
 export function Meter({
   label,
   'aria-label': ariaLabel,
@@ -90,6 +87,7 @@ export function Meter({
         )}
         <span className="mc-meter-value mc-numeric" aria-hidden="true">
           {shown}
+          {reached && <CheckIcon />}
         </span>
       </div>
       <div className="mc-meter-bar">
@@ -106,20 +104,21 @@ export function Meter({
           aria-valuetext={text}
           className="mc-meter-track"
         >
-          <span
+          <progress
             className="mc-meter-fill"
-            style={{ '--mc-share': share } as CSSProperties}
+            value={share}
+            max={1}
+            aria-hidden="true"
           />
         </div>
         {goal !== undefined && (
-          <span
-            aria-hidden="true"
+          <progress
             className="mc-meter-goal"
             data-reached={reached || undefined}
-            style={{ '--mc-at': (goal - min) / (max - min) } as CSSProperties}
-          >
-            {reached && <CheckIcon />}
-          </span>
+            value={(goal - min) / (max - min)}
+            max={1}
+            aria-hidden="true"
+          />
         )}
       </div>
     </div>

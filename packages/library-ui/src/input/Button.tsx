@@ -1,9 +1,17 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
-import { KeyIcon } from '../glyphs/icons/KeyIcon.js'
 import { ProgressIcon } from '../glyphs/icons/ProgressIcon.js'
+import type { LinkProps } from '../ground/link.js'
 import { Swap } from '../motion/Swap.js'
+import {
+  ButtonBadges,
+  describeBadges,
+  signs,
+  type ButtonBadge,
+} from './ButtonBadges.js'
+
+export type { ButtonBadge }
 
 type Own = {
   /** How loud: `primary`, a solid fill, one per view; `secondary`, an outline;
@@ -40,12 +48,26 @@ export type ButtonProps = Own &
         /** Disabled to the eye and to a press, but focusable, so a reader
          *  reaches it and the reason its `aria-describedby` names. */
         softDisabled?: boolean
-        /** Presses a passkey signature: draws the key mark, says so in its
-         *  description, and lights the page's KeyControl on hover and
-         *  keyboard focus. */
-        signs?: boolean
-        /** The description `signs` adds. */
-        signsLabel?: string
+        /** What a press makes, one badge each, on the button's top edge, the
+         *  last at its end corner: `'user-signature'` is a key,
+         *  `'org-signature'` two keys on a ring, `'org-seal'` a foil seal and
+         *  `'hash-chain'` a chain. A kind repeats for a press that
+         *  makes it more than once. One panel names every badge, on hover
+         *  over them, a tap on them or keyboard focus on the button. A
+         *  signature lights the page's KeyControl on hover and focus. */
+        badges?: readonly ButtonBadge[]
+        /** The description the badges add, which says what the press makes;
+         *  said from `badges` where absent. */
+        badgesLabel?: string
+        /** A page that explains the marks, which ends the panel in a link. */
+        badgesHref?: string
+        /** The link's words. */
+        badgesLinkLabel?: string
+        /** Read only with `badgesHref`. */
+        badgesLinkProps?: LinkProps
+        /** The wrapper the badges need round the button: its width, margin,
+         *  flex and `align-self` go here, not on `className`. */
+        wrapperClassName?: string
       } & ComponentProps<'button'>)
     | ({
         href: string
@@ -53,8 +75,12 @@ export type ButtonProps = Own &
         pendingLabel?: undefined
         doneLabel?: undefined
         softDisabled?: undefined
-        signs?: undefined
-        signsLabel?: undefined
+        badges?: undefined
+        badgesLabel?: undefined
+        badgesHref?: undefined
+        badgesLinkLabel?: undefined
+        badgesLinkProps?: undefined
+        wrapperClassName?: undefined
       } & ComponentProps<'a'>)
   )
 
@@ -74,9 +100,11 @@ const glyph = (drawn: ReactNode, end = false) =>
  *  bar never holds two solid fills. `size` `compact` is for dense rows and
  *  empty states, and `large`, one and a half times the default, for the one
  *  call to action of a landing page. With an `href` it renders a link, which
- *  never signs and has no state. With `signs`, a key in its top-end corner
- *  marks a press that makes a passkey signature: its name stays its words,
- *  and `signsLabel` describes it. */
+ *  never makes badges and has no state. With `badges`, circles on the top
+ *  edge show what a press makes, a key for each signature, an organization's
+ *  as two keys on a ring, and a chain for the hash chain; they sit beside the
+ *  button element, which keeps its words as its name and is described by what
+ *  the press makes. */
 export function Button({
   variant = 'primary',
   danger = false,
@@ -87,13 +115,18 @@ export function Button({
   pendingLabel,
   doneLabel,
   softDisabled = false,
-  signs = false,
-  signsLabel = 'Signs with your passkey',
+  badges,
+  badgesLabel,
+  badgesHref,
+  badgesLinkLabel = 'About these marks',
+  badgesLinkProps,
+  wrapperClassName,
   className,
   children,
   ...props
 }: ButtonProps) {
   const said = useId()
+  const marked = badges !== undefined && badges.length > 0
   const classes = cn(
     'mc-button',
     `mc-button-${variant}`,
@@ -101,7 +134,8 @@ export function Button({
     size !== 'default' && `mc-button-${size}`,
     (icon != null || state !== undefined) && 'mc-button-icon-start',
     iconEnd != null && 'mc-button-icon-end',
-    signs && 'mc-button-signs',
+    marked && 'mc-button-marked',
+    marked && signs(badges) && 'mc-button-signs',
     className,
   )
   const plain = (
@@ -157,7 +191,7 @@ export function Button({
   const pending = state === 'pending'
   const inert = pending || softDisabled
   const { onClick, 'aria-describedby': described, ...rest } = props
-  return (
+  const button = (
     <button
       type="button"
       className={classes}
@@ -165,7 +199,7 @@ export function Button({
       aria-disabled={inert ? true : rest['aria-disabled']}
       aria-busy={pending || undefined}
       aria-describedby={
-        signs ? [described, said].filter(Boolean).join(' ') : described
+        marked ? [described, said].filter(Boolean).join(' ') : described
       }
       // A press ignored keeps focus where `disabled` would drop it to the
       // body, and stops the submit a submit button would send.
@@ -175,14 +209,24 @@ export function Button({
       }}
     >
       {body}
-      {signs && (
-        <>
-          <KeyIcon className="mc-button-key" />
-          <span id={said} hidden>
-            {signsLabel}
-          </span>
-        </>
+      {marked && (
+        <span id={said} hidden>
+          {badgesLabel ?? describeBadges(badges)}
+        </span>
       )}
     </button>
+  )
+  if (!marked) return button
+  return (
+    <ButtonBadges
+      badges={badges}
+      compact={size === 'compact'}
+      href={badgesHref}
+      linkLabel={badgesLinkLabel}
+      linkProps={badgesLinkProps}
+      className={wrapperClassName}
+    >
+      {button}
+    </ButtonBadges>
   )
 }

@@ -44,7 +44,7 @@ test.describe('the audit screen', () => {
     }) => {
       await page.goto(`/app/#/topics/${first}/audit`)
       await expect(screen(page, 'audit')).toBeVisible()
-      const opener = showIn(page, /Example et al\. 2026 enrolled/)
+      const opener = showIn(page, /2026 Example enrolled/)
       await opener.click()
       const drawer = page.getByRole('dialog', { name: 'The paper' })
       await expect(drawer).toBeVisible()

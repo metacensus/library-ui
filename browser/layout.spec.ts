@@ -1,8 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-const sitePort = Number(process.env.HARNESS_PORT ?? 5919) + 1
-
-test.use({ baseURL: `http://localhost:${sitePort}` })
+import { site } from './origins'
+test.use({ baseURL: site })
 
 test('the main bar has the brand at the left, links centred, actions at the right', async ({
   page,
@@ -147,24 +146,28 @@ test('the licence line reads with its space inside the footer, clear of the disp
   expect(apart).toBe(true)
 })
 
-test('the layout has no accessibility violations, light or dark', async ({
-  page,
-}) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
+test(
+  'the layout has no accessibility violations, light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations).toEqual([])
+    }
+  },
+)
+
+test(
+  'the layout has no accessibility violations at 375 px with the Menu open',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
     await page.goto('/')
+    await page.locator('.mc-nav-menu').click()
+    await expect(page.locator('.mc-nav-links')).toBeVisible()
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations).toEqual([])
-  }
-})
-
-test('the layout has no accessibility violations at 375 px with the Menu open', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 800 })
-  await page.goto('/')
-  await page.locator('.mc-nav-menu').click()
-  await expect(page.locator('.mc-nav-links')).toBeVisible()
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(violations).toEqual([])
-})
+  },
+)

@@ -47,7 +47,7 @@ export const CHAPTERS = {
   motion: 'Motion',
 } as const
 
-export type Chapter = keyof typeof CHAPTERS
+type Chapter = keyof typeof CHAPTERS
 
 const SKILL =
   'https://github.com/metacensus/skills/blob/ux-skill/skills/ux/references'
@@ -1550,6 +1550,14 @@ export const PUBLIC_API: ApiChange[] = [
   },
   {
     component: 'Dialog',
+    name: '.mc-drawer',
+    change: 'changed default',
+    what: 'Padding `1rem` → `1rem 1.5rem`; body at `--mc-leading-body`.',
+    pr: 655,
+    findings: ['L-04', 'T-04'],
+  },
+  {
+    component: 'Dialog',
     name: '.mc-dialog',
     change: 'changed default',
     what: 'Padding `1rem` → `1rem 1.5rem`; body at `--mc-leading-body`; title `--mc-text-lg` at `--mc-leading-heading` (was `normal`).',
@@ -1563,22 +1571,6 @@ export const PUBLIC_API: ApiChange[] = [
     what: 'Panel padding `0.75rem 1rem` → `0.75rem 1.25rem`; body at `--mc-leading-body`.',
     pr: 655,
     findings: ['L-04', 'T-04'],
-  },
-  {
-    component: 'DisplayControls, CiteThisPage',
-    name: '--mc-float-x',
-    change: 'additive',
-    what: 'The button’s centre across the panel, where the reveal grows from.',
-    pr: 655,
-    findings: ['F-04'],
-  },
-  {
-    component: 'DisplayControls, CiteThisPage',
-    name: '.mc-float, .mc-float-panel',
-    change: 'changed default',
-    what: '`.mc-float` stays 2.75rem square when open (grew to `--mc-float-width`); `.mc-float-panel` is placed absolutely above the button at `--mc-float-width`, its `::before` the open surface, revealed by `clip-path` and opacity; body at `--mc-leading-body`.',
-    pr: 655,
-    findings: ['F-04', 'T-04'],
   },
   {
     component: 'Chip, StatusChip',

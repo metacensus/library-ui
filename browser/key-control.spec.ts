@@ -11,31 +11,56 @@ import {
   release,
   stops,
 } from './rules/motion'
+import { expectSurface } from './rules/preview'
 
 /** Mounts a KeyControl, `props` over its own, between a link and two Buttons,
- *  one that signs and one that does not. */
-const mount = (page: Page, props: object = {}) =>
-  page.evaluate((props) => {
-    const { ui, h, mount } = window.harness
-    document.body.style.background = 'var(--mc-ground)'
-    document.body.style.color = 'var(--mc-ink)'
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'KeyControl'),
-        h('a', { href: '#before' }, 'Before'),
-        h(ui.Button, { signs: true }, 'Record value'),
-        h(ui.Button, { variant: 'secondary' }, 'Cancel'),
-        h(ui.KeyControl, {
-          state: 'ready',
-          href: '#signing',
-          linkProps: { rel: 'help' },
-          ...props,
-        }),
-      ),
-    )
-  }, props)
+ *  one that signs and one that does not; in a Dialog or a Drawer when `within`
+ *  says. */
+const mount = (page: Page, props: object = {}, within?: 'dialog' | 'drawer') =>
+  page.evaluate(
+    ({ props, within }) => {
+      const { ui, h, mount } = window.harness
+      window.calls = []
+      const control = h(ui.KeyControl, {
+        state: 'ready',
+        href: '#signing',
+        linkProps: { rel: 'help' },
+        ...props,
+      })
+      document.body.style.background = 'var(--mc-ground)'
+      document.body.style.color = 'var(--mc-ink)'
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'KeyControl'),
+          h('a', { href: '#before' }, 'Before'),
+          h(
+            ui.Button,
+            {
+              badges: ['user-signature'],
+              'aria-describedby': (props as { id?: string }).id,
+            },
+            'Record value',
+          ),
+          h(ui.Button, { variant: 'secondary' }, 'Cancel'),
+          within
+            ? h(
+                ui.Dialog,
+                {
+                  side: within === 'dialog' ? undefined : 'end',
+                  open: true,
+                  title: 'Layer',
+                  onClose: () => window.calls.push(['close']),
+                } as never,
+                control,
+              )
+            : control,
+        ),
+      )
+    },
+    { props, within },
+  )
 
 const trigger = (page: Page) => page.locator('.mc-key-control-trigger')
 const panel = (page: Page) => page.locator('.mc-key-control-panel')
@@ -140,6 +165,24 @@ test('its panel grows from the pill, by a fade alone under each stop, and opened
   await expect(panel(page)).toBeVisible()
   await expectInstant(panel(page))
 })
+
+for (const [state, words] of [
+  ['ready', /Key set up/],
+  ['unset', /No key on this device/],
+] as const)
+  test(`${state}, its id lands on the pill, closed and open, and a signing Button described by it has the pill's words`, async ({
+    page,
+  }) => {
+    await mount(page, { state, id: 'key-state' })
+    const button = page.getByRole('button', { name: 'Record value' })
+    await expect(trigger(page)).toHaveAttribute('id', 'key-state')
+    await expect(button).toHaveAccessibleDescription(words)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expect(panel(page)).toBeVisible()
+    await expect(trigger(page)).toHaveAttribute('id', 'key-state')
+    await expect(button).toHaveAccessibleDescription(words)
+  })
 
 test('a click with no pointer, as a screen reader sends, opens it', async ({
   page,
@@ -361,7 +404,7 @@ test("it sits above CiteThisPage's button, and hides while its panel is open", a
   expect(bottom).toBeLessThan(top)
   await button.click()
   await expect(trigger(page)).toBeHidden()
-  await button.click()
+  await page.keyboard.press('Escape')
   await expect(trigger(page)).toBeVisible()
 })
 
@@ -413,26 +456,84 @@ test('on a phone it is the key alone, still named, and the page does not scroll 
   ).toBe(true)
 })
 
-test('it has no accessibility violations, closed and open, in each state, light and dark', async ({
-  page,
-}) => {
-  for (const state of ['ready', 'unset'] as const) {
-    await mount(page, { state })
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
+test(
+  'it has no accessibility violations, closed and open, in each state, light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const state of ['ready', 'unset'] as const) {
+      await mount(page, { state })
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.mouse.move(1, 1)
+        await expect(panel(page)).toHaveCount(0)
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state} ${scheme} closed`,
+        ).toEqual([])
+        await trigger(page).hover()
+        await expect(panel(page)).toBeVisible()
+        await landed(page)
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state} ${scheme} open`,
+        ).toEqual([])
+      }
+    }
+  },
+)
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
+
+    test('its explanation is on the Popover surface, at least 320px wide, and opens on hover and on focus', async ({
+      page,
+      browserName,
+    }) => {
+      await mount(page)
       await page.mouse.move(1, 1)
-      await expect(panel(page)).toHaveCount(0)
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state} ${scheme} closed`,
-      ).toEqual([])
+      await trigger(page).hover()
+      await expectSurface(panel(page), reducedMotion === 'no-preference')
+      await page.mouse.move(1, 1)
+      await expect(panel(page)).toBeHidden()
+      await page.getByRole('button', { name: 'Cancel' }).focus()
+      await page.keyboard.press(tab(browserName))
+      await expectSurface(panel(page), reducedMotion === 'no-preference')
+    })
+
+    for (const within of ['dialog', 'drawer'] as const)
+      test(`Escape over a ${within} closes only the explanation`, async ({
+        page,
+      }) => {
+        await mount(page, {}, within)
+        await page.mouse.move(1, 1)
+        await trigger(page).hover()
+        await expect(panel(page)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(panel(page)).toBeHidden()
+        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+        expect(await page.evaluate(() => window.calls)).toEqual([])
+      })
+
+    test('opening a Popover closes the explanation', async ({ page }) => {
+      await page.evaluate(() => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            h(ui.KeyControl, { state: 'ready' }),
+            h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+          ),
+        )
+      })
+      await page.getByRole('button', { name: 'About' }).focus()
+      await page.mouse.move(1, 1)
       await trigger(page).hover()
       await expect(panel(page)).toBeVisible()
-      await landed(page)
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state} ${scheme} open`,
-      ).toEqual([])
-    }
-  }
-})
+      // The pointer stays on the trigger, so only the stack closes it.
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+      await expect(panel(page)).toBeHidden()
+    })
+  })

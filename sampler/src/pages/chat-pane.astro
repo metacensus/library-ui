@@ -1,0 +1,21 @@
+---
+import Example from '../components/Example.astro'
+import ChatPanes from '../controls/ChatPanes.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ChatPane', 'ChatMessage', 'ChatBlock']
+export const rule =
+  'ChatPane holds a conversation with the agent beside the work, folding to a rail; use Drawer for a panel that covers the page, and CommentThread for notes between members.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="title, meta, children, suggestions (the first three show), onSuggest, draft, defaultDraft, onDraftChange, onSend, composerLabel, folded, defaultFolded, onFoldedChange, className; ChatMessage: from, children; ChatBlock: edge, title, children"
+>
+  <Fragment slot="variants">
+    <Example id="thread" title="A thread with a block of work and a block of code, suggestions and a controlled draft">
+      <ChatPanes client:visible />
+    </Example>
+  </Fragment>
+</CataloguePage>

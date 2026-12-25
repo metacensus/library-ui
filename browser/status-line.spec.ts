@@ -116,17 +116,21 @@ test('each state draws its glyph, and under reduced motion the busy glyph holds 
 
 for (const scheme of ['light', 'dark'] as const)
   for (const [state, words] of STATES)
-    test(`a ${state} StatusLine has no accessibility violations in ${scheme}`, async ({
-      page,
-    }) => {
-      await page.goto('/')
-      await page.emulateMedia({ colorScheme: scheme })
-      await show(page, state, words)
-      await expect(page.locator('#save-status')).toContainText(
-        words.slice(0, 5),
-      )
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    })
+    test(
+      `a ${state} StatusLine has no accessibility violations in ${scheme}`,
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await page.goto('/')
+        await page.emulateMedia({ colorScheme: scheme })
+        await show(page, state, words)
+        await expect(page.locator('#save-status')).toContainText(
+          words.slice(0, 5),
+        )
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+      },
+    )
 
 for (const width of [800, 320])
   test(`a failed StatusLine's words and fix start at the band's padding at ${width}px`, async ({

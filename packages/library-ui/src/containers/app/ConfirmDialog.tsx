@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../input/Button.js'
 import { FormActions, SubmitButton } from '../../input/form.js'
 import { cn } from '../../ground/cn.js'
-import { Dialog } from './Dialog.js'
+import { Modal } from './Dialog.js'
 
 type ConfirmDialogProps<L extends string> = {
   open: boolean
@@ -47,7 +47,7 @@ type ConfirmDialogProps<L extends string> = {
 )
 
 /** A question before a step that cannot be taken back here: a small
- *  `alertdialog` on `Dialog`, its question the title, its consequence the
+ *  `alertdialog` on `Dialog`, stacked over an open one, its question the title, its consequence the
  *  body, and the confirm and Cancel its only buttons, in a `FormActions`.
  *  With no confirm it states a refusal, and Close is its only button. Focus
  *  opens on Cancel, so a second Enter does not take the step. `open` is the
@@ -89,7 +89,8 @@ export function ConfirmDialog<L extends string = string>({
   )
 
   return (
-    <Dialog
+    <Modal
+      kind="confirm"
       open={open}
       onClose={onClose}
       title={title}
@@ -130,6 +131,6 @@ export function ConfirmDialog<L extends string = string>({
       }
     >
       <div id={bodyId}>{children}</div>
-    </Dialog>
+    </Modal>
   )
 }

@@ -38,7 +38,9 @@ export default function CreateButtons() {
         open={drawer}
         onClose={() => setDrawer(false)}
       >
-        <p>Escape, the close control or a press on the backdrop closes it.</p>
+        <p>
+          Escape or the close control closes it; the page behind stays live.
+        </p>
       </Dialog>
     </div>
   )

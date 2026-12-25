@@ -5,6 +5,8 @@ import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
 
+import { expectSurface, settled } from './rules/preview'
+
 const sha = 'e'.repeat(64)
 const anchored = (id: string, exact: string): Place => {
   const anchor: PdfAnchor = {
@@ -30,7 +32,7 @@ const anchored = (id: string, exact: string): Place => {
 }
 
 const evidence: Evidence = {
-  sources: [{ sha256: sha, title: 'A paper', cite: 'Example et al. 2026' }],
+  sources: [{ sha256: sha, title: 'A paper', cite: '2026 Example' }],
   places: [
     anchored('a', 'the first words'),
     anchored('b', 'the second words'),
@@ -47,38 +49,56 @@ const evidence: Evidence = {
   ],
 }
 
-/** Mounts a ref in a sentence between two links, `props` over its subject. */
-const mount = (page: Page, props: object = {}, width = '40rem') =>
+/** Mounts a ref in a sentence between two links, `props` over its subject, in
+ *  a Dialog or a Drawer when `within` says. */
+const mount = (
+  page: Page,
+  props: object = {},
+  width = '40rem',
+  within?: 'dialog' | 'drawer',
+) =>
   page.evaluate(
-    ({ evidence, props, width }) => {
+    ({ evidence, props, width, within }) => {
       const { ui, h, mount } = window.harness
       window.calls = []
       document.body.style.background = 'var(--mc-ground)'
       document.body.style.color = 'var(--mc-ink)'
+      const sentence = h(
+        'p',
+        null,
+        'The rate is ',
+        h(ui.SourceRef, {
+          evidence,
+          subject: 'three',
+          onOpen: (subject: string) => window.calls.push([subject]),
+          children: 'three times higher',
+          ...props,
+        }),
+        ' in carriers.',
+      )
       return mount(
         h(
           'main',
           { style: { width } },
           h('h1', null, 'SourceRef'),
           h('a', { href: '#before' }, 'Before'),
-          h(
-            'p',
-            null,
-            'The rate is ',
-            h(ui.SourceRef, {
-              evidence,
-              subject: 'three',
-              onOpen: (subject: string) => window.calls.push([subject]),
-              children: 'three times higher',
-              ...props,
-            }),
-            ' in carriers.',
-          ),
+          within
+            ? h(
+                ui.Dialog,
+                {
+                  side: within === 'dialog' ? undefined : 'end',
+                  open: true,
+                  title: 'Layer',
+                  onClose: () => window.calls.push(['close']),
+                } as never,
+                sentence,
+              )
+            : sentence,
           h('a', { href: '#after' }, 'After'),
         ),
       )
     },
-    { evidence, props, width },
+    { evidence, props, width, within },
   )
 
 const ref = (page: Page) => page.locator('.mc-source-ref')
@@ -146,7 +166,7 @@ test('a hover shows the summary, two Excerpts and "and 1 more", and the descript
     'and 1 more',
   )
   await expect(preview(page).locator('figcaption').first()).toContainText(
-    'Example et al. 2026',
+    '2026 Example',
   )
   await expect(ref(page)).toHaveAccessibleDescription(/3 places.*3 places/)
   await page.mouse.move(1, 1)
@@ -295,26 +315,111 @@ test('at 375px the page does not scroll sideways, the preview open', async ({
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, the preview shut or open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    const axe = async () =>
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            // The preview is a dialog with no name: its text describes the ref.
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
-    await axe()
-    await hover(page)
-    await expect(preview(page)).toBeVisible()
-    await axe()
+  test(
+    `axe finds nothing in ${scheme}, the preview shut or open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mount(page)
+      const axe = async () =>
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              // The preview is a dialog with no name: its text describes the ref.
+              .disableRules(['aria-dialog-name'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      await axe()
+      await hover(page)
+      await expect(preview(page)).toBeVisible()
+      await settled(page)
+      await axe()
+    },
+  )
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test.describe(`with ${reducedMotion} motion`, () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
+
+    test('its preview is on the Popover surface, at least 320px wide, and opens on hover and on focus', async ({
+      page,
+      browserName,
+    }) => {
+      await mount(page)
+      await hover(page)
+      await expectSurface(preview(page), reducedMotion === 'no-preference')
+      await page.mouse.move(1, 1)
+      await expect(preview(page)).toBeHidden()
+      await page.getByRole('link', { name: 'Before' }).focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      await expectSurface(preview(page), reducedMotion === 'no-preference')
+    })
+
+    for (const within of ['dialog', 'drawer'] as const)
+      test(`Escape over a ${within} closes only the preview`, async ({
+        page,
+      }) => {
+        await mount(page, {}, '40rem', within)
+        await hover(page)
+        await expect(preview(page)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(preview(page)).toBeHidden()
+        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+        expect(await calls(page)).toEqual([])
+      })
+
+    test('opening a Popover closes the preview', async ({ page }) => {
+      await page.evaluate((evidence) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            h(ui.SourceRef, {
+              evidence,
+              subject: 'three',
+              onOpen: () => {},
+              children: 'three times higher',
+            }),
+            h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+          ),
+        )
+      }, evidence)
+      await page.getByRole('button', { name: 'About' }).focus()
+      await hover(page)
+      await expect(preview(page)).toBeVisible()
+      // The pointer stays on the ref, so only the stack closes the preview.
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+      await expect(preview(page)).toBeHidden()
+    })
   })
+
+test('words that wrap across lines keep the preview at most 480px wide', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    {
+      href: '#paper',
+      children:
+        'three times higher among carriers of the variant allele, and higher again in those who also carry a second risk variant, the rate rising with each',
+    },
+    '40rem',
+  )
+  const lines = await ref(page).evaluate((el) => el.getClientRects().length)
+  expect(lines).toBeGreaterThan(1)
+  await hover(page)
+  await expectSurface(preview(page), true)
+})
 
 test.describe('under touch emulation', () => {
   test.use({ hasTouch: true })

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { faded } from './rules/fade'
 import {
   answering,
   baseURL,
@@ -397,7 +398,10 @@ test.describe('the paper screen at 375px', () => {
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
     await expect(value).toBeFocused()
-    await settled(page)
+    // The Drawer leaves the page live, so the value's preview opens on the
+    // returned focus; axe reads it once it has faded in.
+    await expect(page.locator('.mc-popover')).toBeVisible()
+    await faded(page)
     await expectAccessible(page)
   })
 })
@@ -433,7 +437,7 @@ test.describe('keeping a read another hand has settled', () => {
     const paper = new URL(page.url()).hash.split('/').pop()
     // Another tab settles it, keeping the second read.
     const second = await page.evaluate((paper) => {
-      const key = 'review-desk:records:v3'
+      const key = 'review-desk:records:v4'
       const db = JSON.parse(sessionStorage.getItem(key)!)
       const open = db.disagreements.find(
         (d: { paper: string; resolved?: unknown }) =>

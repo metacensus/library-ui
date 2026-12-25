@@ -1,6 +1,6 @@
 ---
 import Example from '../components/Example.astro'
-import { About, Help } from '../controls/Popovers.tsx'
+import { About, Actions, Help, Opener, Opens } from '../controls/Popovers.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Popover']
@@ -8,13 +8,22 @@ export const rule =
   'Popover shows a small panel of explanation beside its trigger; a list of actions is a Menu, and a decision that blocks the page is a Dialog.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="trigger, children; label; variant; align; className">
+<CataloguePage shows={shows} rule={rule} props="trigger or opener, children; label; variant; align; className">
   <Fragment slot="variants">
     <Example id="about" title="About this data">
       <About client:load />
     </Example>
     <Example id="help" title="Help">
       <Help client:load />
+    </Example>
+    <Example id="opener" title="Opened from the app's own element">
+      <Opener client:load />
+    </Example>
+    <Example id="actions" title="An action closes it">
+      <Actions client:load />
+    </Example>
+    <Example id="opens" title="An action opens a Drawer or a Dialog; closing it returns to the trigger">
+      <Opens client:load />
     </Example>
   </Fragment>
   <Fragment slot="states">
@@ -38,12 +47,6 @@ export const rule =
     </Example>
   </Fragment>
 </CataloguePage>
-
-<style is:global>
-  .sampler-popover {
-    max-width: 20rem;
-  }
-</style>
 
 <style>
   .floats {
@@ -73,7 +76,7 @@ export const rule =
     min-height: 5rem;
   }
   .float-popover {
-    width: 16rem;
+    width: 20rem;
     min-height: 6rem;
   }
   .float-dialog {

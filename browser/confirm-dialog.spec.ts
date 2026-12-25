@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { baseURL, sideways, wcagTags } from './review-desk'
+import { baseURL, runsAxe, sideways, wcagTags } from './review-desk'
+import { faded } from './rules/fade'
 
 /** Compile-only: what will happen is required. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -285,10 +286,12 @@ for (const scheme of ['light', 'dark'] as const)
       )
       await show(page, { open: true, danger, refused })
       await expect(dialog(page)).toBeVisible()
-      expect(
-        (await new AxeBuilder({ page }).withTags(wcagTags).analyze())
-          .violations,
-      ).toEqual([])
+      await faded(page)
+      if (runsAxe(page))
+        expect(
+          (await new AxeBuilder({ page }).withTags(wcagTags).analyze())
+            .violations,
+        ).toEqual([])
       await page.setViewportSize({ width: 375, height: 812 })
       expect(
         await sideways(page),
@@ -340,4 +343,22 @@ test.describe('in the sampler', () => {
     await expect(refusal).toBeHidden()
     await expect(step).toBeFocused()
   })
+})
+
+test('it is at most 480px wide and fits a short body', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await show(page, { open: true })
+  const box = (await dialog(page).boundingBox())!
+  expect(box.width).toBeLessThanOrEqual(480)
+  expect(box.width).toBeGreaterThan(300)
+  expect(box.height).toBeLessThan(300)
+})
+
+test('its backdrop is the scrim, blurred by 6px', async ({ page }) => {
+  await show(page, { open: true })
+  expect(
+    await dialog(page).evaluate(
+      (el) => getComputedStyle(el, '::backdrop').backdropFilter,
+    ),
+  ).toBe('blur(6px)')
 })

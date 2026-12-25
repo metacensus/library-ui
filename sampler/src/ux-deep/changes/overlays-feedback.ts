@@ -127,7 +127,7 @@ export const task: Task = {
     {
       id: 'drawer-in-dialog',
       title:
-        'Drawer is Dialog with `side="start"` or `side="end"`, keeping the `mc-drawer` class.',
+        'Drawer is Dialog with `side="start"` or `side="end"`, still non-modal, keeping the `mc-drawer` class.',
       rules: [
         {
           chapter: 'laws',
@@ -142,12 +142,12 @@ export const task: Task = {
       ],
       where: ['/dialog/#sides', '/dialog/#side-form', '/paper-reader/'],
       before:
-        'Drawer was its own component on React Aria’s Modal, with its own close, padding, keyframes and `.mc-drawer-dialog` panel.',
+        'Drawer was its own non-modal component, rendered into the body, with a worded Close button and its own padding and keyframes.',
       after:
-        '`<Dialog side="end">` is a native modal dialog flush to the inline end (start in RTL), full height, with the header, body, footer, `onSubmit` and motion every dialog has. Its class list still holds `mc-drawer`.',
+        '`<Dialog side="end">` is a non-modal panel flush to the inline end (start in RTL), full height, rendered into the body and hiding the corner controls it covers, with the header and X, body, footer, `busy` and `onSubmit` every dialog has; it slides in as it fades, and only fades under a stop. Its class list still holds `mc-drawer`. It stays non-modal, as the page beside the paper stays live: the Design’s modal edge would have undone that, so `side` is the nearest fit to folding Drawer in.',
       breaks: [
         '`Drawer` and `DrawerProps` are removed: use `Dialog` with `side`',
-        '`.mc-drawer-dialog` is gone; the panel is `.mc-dialog-panel`',
+        'its close is the header’s X, not a worded Button',
         'the sampler’s `/drawer/` page is `/dialog/#sides`',
       ],
       keep: 'Keep: one overlay to learn and one to maintain. A revert restores Drawer.tsx and its rules.',
@@ -258,7 +258,7 @@ export const task: Task = {
     {
       id: 'use-panel',
       title:
-        '`usePanel()` gives each panel a layer inside the modal dialog that holds it, so it paints above the dialog.',
+        'Every panel opened inside a modal Dialog paints above it, a link’s preview among them.',
       rules: [
         {
           chapter: 'laws',
@@ -270,8 +270,8 @@ export const task: Task = {
       before:
         'Only Combobox placed its list in a layer of its own; a menu or tooltip inside a modal dialog rendered under it.',
       after:
-        'Menu, Popover, Tooltip, KeyControl and Combobox share `usePanel()`, which portals into a `.mc-panel-layer` popover inside the nearest dialog.',
-      breaks: ['`.mc-combobox-layer` is `.mc-panel-layer`'],
+        'Menu, Popover, Tooltip, Combobox and ContributorCard portal into a `.mc-layer` popover inside the dialog that holds them, through `useLayer()`; Dialog wraps its panel in React Aria’s portal provider over a layer of its own, so a SourceRef or EntityRef preview, which names no layer, paints there too.',
+      breaks: ['`.mc-combobox-layer` is `.mc-layer`'],
       keep: 'Keep: every panel works inside every dialog. A revert puts Combobox’s own layer back and breaks the others inside a dialog.',
       reach: 2,
     },
@@ -653,8 +653,7 @@ export const task: Task = {
     },
     {
       id: 'meter-goal',
-      title:
-        'Meter fills by scale, rolls its value, and takes a `goal` marked on the track.',
+      title: 'Meter rolls its value, and takes a `goal` marked on the track.',
       rules: [
         {
           chapter: 'laws',
@@ -680,9 +679,9 @@ export const task: Task = {
       where: ['/meter/#goal', '/meter/#moving'],
       before: 'A fill set by width, its value text changing at once.',
       after:
-        'The fill moves by `scaleX`; the value rolls on an Odometer; `goal` draws a tick on the track that turns to a check once reached, the value reading “n of goal needed”.',
+        'The value rolls on an Odometer; `goal` draws a tick on the track, a second `<progress>` whose clear bar ends in it, and a check follows the value once reached, which reads “n of goal needed”. The fill stays a `<progress>`, which a strict CSP lets draw its width; a scaled fill would need the inline style it refuses, so the fill lands at once.',
       breaks: [],
-      keep: 'Keep: the fill moves on the compositor, and a quorum shows how far off it is. A revert drops `goal` and the Odometer.',
+      keep: 'Keep: a quorum shows how far off it is. A revert drops `goal` and the Odometer.',
       reach: 2,
     },
   ],

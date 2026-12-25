@@ -1,4 +1,4 @@
-.PHONY: help deps browsers lint typecheck format build test test-browser packed check sampler release
+.PHONY: help deps browsers lint typecheck knip format build test test-browser packed check sampler release
 .DEFAULT_GOAL := help
 
 help: ## — list the targets
@@ -16,10 +16,14 @@ lint: ## — eslint
 typecheck: ## — tsc without emit
 	npm run -s typecheck
 
+knip: ## — knip: unused files, exports and dependencies
+	npx knip
+
 format: ## — prettier check
 	npm run -s format:check
 
-build: ## — compile to dist
+build: ## — compile to an empty dist
+	rm -rf packages/library-ui/dist
 	npm run -s build
 
 test: build ## — the Node tests, against the built package
@@ -31,7 +35,7 @@ test-browser: build ## — the browser specs, in Chromium, Firefox and WebKit
 packed: build ## — build and type-check each consumer against the packed packages
 	npm run -s packed
 
-check: lint typecheck format test test-browser packed ## — everything CI runs
+check: lint typecheck knip format test test-browser packed ## — everything CI runs
 
 sampler: build ## — the sampler site, on a local port
 	@npm run -s sampler

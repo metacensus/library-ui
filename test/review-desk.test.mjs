@@ -556,16 +556,16 @@ test('the store waits its latency, and fails as many requests as its switch says
   assert.deepEqual(waited, [5, 5, 5])
 })
 
-test('the store starts afresh over records or switches that are not JSON', async () => {
+test('the store throws over records or switches that are not JSON', async () => {
   const { store, items } = world()
   items.set(RECORDS, '{"topics":')
   items.set('review-desk:server', 'not json')
-  assert.deepEqual(store.switches(), { latency: 300, failures: 0 })
-  assert.equal(
-    await store.read((db) => db.topics.length),
-    generate().topics.length,
+  assert.throws(() => store.switches(), SyntaxError)
+  items.set('review-desk:server', '{}')
+  await assert.rejects(
+    store.read((db) => db.topics.length),
+    SyntaxError,
   )
-  assert.doesNotThrow(() => JSON.parse(items.get(RECORDS)))
 })
 
 // Each records key, and the hash of the seed it holds. A change to the seed
@@ -578,6 +578,8 @@ const SEEDS = {
     '00ee4ffb8f9112a73f9ff632d7bfac93ee3870fbcfb497cb6464d28fbdb4020a',
   'review-desk:records:v3':
     'b01c3b67c91317a584c220d44372276dd8aa768a2cf7ef750156002dcdbdb7fe',
+  'review-desk:records:v4':
+    '713d3ddbebd8412f53fd4a41abf9f1003f0a49bcfc7add1081ebd6871140fcbc',
 }
 
 test('the seed is the one its records key names', () => {

@@ -1,16 +1,15 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { harness, site } from './origins'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
 import { expectFoldCloses } from './rules/fold.js'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
-const harnessPort = Number(process.env.HARNESS_PORT ?? 5919)
-const sitePort = harnessPort + 1
 
 // The site renders Nav through Header.astro.
-test.use({ baseURL: `http://localhost:${sitePort}` })
+test.use({ baseURL: site })
 
 const header = (page: Page) => page.locator('header.mc-header')
 const link = (page: Page, name: string) =>
@@ -75,21 +74,23 @@ test.describe('with JS disabled', () => {
 })
 
 // axe needs JS.
-test('at 375 px with the Menu open, the header has no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 800 })
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.goto('/')
-    await page.locator('.mc-nav-menu').click()
-    await expect(header(page).locator('.mc-nav-links')).toBeVisible()
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      colorScheme,
-    ).toEqual([])
-  }
-})
+test(
+  'at 375 px with the Menu open, the header has no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      await page.locator('.mc-nav-menu').click()
+      await expect(header(page).locator('.mc-nav-links')).toBeVisible()
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        colorScheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('moving the current link changes no element width', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -152,7 +153,7 @@ test('the current link Nav marks says it is the current page in words', async ({
 })
 
 test.describe('with a router, on the harness', () => {
-  test.use({ baseURL: `http://localhost:${harnessPort}` })
+  test.use({ baseURL: harness })
 
   test('below 48rem a followed link closes the open Menu, by click or Enter, and a modifier click leaves it open', async ({
     page,

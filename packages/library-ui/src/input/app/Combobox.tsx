@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import {
   ComboBox,
+  ComboBoxStateContext,
   Input,
   ListBox,
   ListBoxItem,
@@ -15,7 +23,18 @@ import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
 import { cn } from '../../ground/cn.js'
 import { Button } from '../Button.js'
 import { useControl, useLabelId } from '../form.js'
-import { panel, usePanel } from './panel.js'
+import { panel } from './panel.js'
+import { usePressableStyle } from '../../ground/app/pressable.js'
+import { useLayer } from '../../ground/app/layer.js'
+import { useOverlay } from '../../ground/app/overlay.js'
+
+/** The open list, held in the overlay stack: Escape closes it and restores the
+ *  picked text before anything it sits in. */
+function OpenList() {
+  const state = useContext(ComboBoxStateContext)
+  useOverlay('field', Boolean(state?.isOpen), { close: () => state?.revert() })
+  return null
+}
 
 export type ComboboxSection<T> = { title: string; items: readonly T[] }
 
@@ -139,10 +158,10 @@ export function Combobox<T, K extends string = string>({
   ref,
   ...props
 }: ComboboxProps<T, K>) {
+  usePressableStyle()
   const control = useControl(props)
   const labelId = useLabelId()
-  // Inside a modal <dialog> the list paints above it.
-  const { layer, portal } = usePanel()
+  const { locate, raise, portal, layer } = useLayer()
 
   // The typed text, mirrored so the matched run can be drawn.
   const [ownText, setOwnText] = useState('')
@@ -224,6 +243,7 @@ export function Combobox<T, K extends string = string>({
   const picker = (
     <ComboBox
       key={picks}
+      ref={locate}
       id={control.id}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-label'] ? undefined : labelId}
@@ -264,15 +284,7 @@ export function Combobox<T, K extends string = string>({
         className={props.multiple ? 'mc-combobox-input' : 'mc-control'}
         placeholder={placeholder}
         aria-describedby={control['aria-describedby']}
-        // Escape that closes the list goes no further, so a Dialog stays; one
-        // that ends an IME composition is the IME's, as in SearchInput.
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing || e.keyCode === 229) return
-          if (
-            e.key === 'Escape' &&
-            e.currentTarget.getAttribute('aria-expanded') === 'true'
-          )
-            e.preventDefault()
           if (
             e.key === 'Backspace' &&
             e.currentTarget.value === '' &&
@@ -281,7 +293,11 @@ export function Combobox<T, K extends string = string>({
             remove(keys.at(-1)!)
         }}
       />
-      <Popover {...portal} {...panel({ className: 'mc-combobox-panel' })}>
+      <Popover
+        ref={raise}
+        {...panel({ className: 'mc-combobox-panel' })}
+        UNSTABLE_portalContainer={portal}
+      >
         <ListBox className="mc-combobox-list" renderEmptyState={empty}>
           {sections
             ? sections.map((section) => (
@@ -296,6 +312,7 @@ export function Combobox<T, K extends string = string>({
         </ListBox>
       </Popover>
       {layer}
+      <OpenList />
     </ComboBox>
   )
   // Rendered wherever a fetch can fail, so a screen reader hears the failure

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["browser/steady.css", "packages/*/dist/**"],
+  "ignoreDependencies": [
+    "@astrojs/check",
+    "@tesseract.js-data/eng",
+    "tesseract.js",
+    "pdfjs-dist",
+    "pdf-lib",
+    "zod",
+    "vite",
+    "react-aria-components"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "sampler/astro.config.mjs",
+        "sampler/src/pages/**/*.astro",
+        "sampler/src/ux-deep/changes/*.ts",
+        "browser/*.{ts,mjs}",
+        "browser/site/astro.config.mjs",
+        "browser/site/src/pages/**/*.astro",
+        "scripts/**/*.mjs",
+        "test/**/*.mjs"
+      ]
+    },
+    "packages/library-ui": {
+      "entry": [
+        "src/site/organization/index.ts",
+        "src/evidence/pdf/ocr.ts",
+        "src/review/diff.ts",
+        "src/glyphs/marks/geometry.ts",
+        "src/glyphs/evidenceConsensusSteps.ts",
+        "src/evidence/pdf/layer.ts",
+        "src/records/SignedRecordMark.tsx"
+      ]
+    },
+    "packages/library-ui-astro": {}
+  }
+}

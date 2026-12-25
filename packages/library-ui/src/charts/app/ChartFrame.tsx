@@ -55,6 +55,7 @@ export function ChartFrame({
   tableLabel = 'Show the data as a table',
   hint = 'Arrow keys move between marks',
   initialWidth = 640,
+  minPlotWidth = 0,
   className,
   children,
 }: {
@@ -67,6 +68,8 @@ export function ChartFrame({
   tableLabel?: string
   hint?: string
   initialWidth?: number
+  /** The least the plot measures, in px: a narrower box scrolls its container. */
+  minPlotWidth?: number
   className?: string
   children: (plot: Plot) => ReactNode
 }) {
@@ -100,8 +103,10 @@ export function ChartFrame({
       ? undefined
       : Math.min(active, marks.length - 1)
   const at = { ...MARGIN, ...margin }
+  const least = at.left + at.right + minPlotWidth
+  const drawn = Math.max(width, least)
   const plot = {
-    width: Math.max(0, width - at.left - at.right),
+    width: Math.max(0, drawn - at.left - at.right),
     height: height - at.top - at.bottom,
   }
   const frame: Marks = {
@@ -126,9 +131,10 @@ export function ChartFrame({
         role="group"
         aria-label={label}
         aria-describedby={hintId}
-        width={width}
+        width={drawn}
         height={height}
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={`0 0 ${drawn} ${height}`}
+        data-scrolls={minPlotWidth > 0 ? '' : undefined}
       >
         <desc id={hintId}>{hint}</desc>
         <svg

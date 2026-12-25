@@ -70,7 +70,7 @@ function Facet<R>({ c, t }: { c: DataTableColumn<R>; t: TableState<R> }) {
 /** The toolbar's Filters button, badged with the columns filtering, and the
  *  one panel it opens: a fieldset per column that filters, then Clear all. */
 export function Filters<R>({ t }: { t: TableState<R> }) {
-  const filtered = t.shown.filter((c) => c.facet || c.textFilter)
+  const filtered = t.listed.filter((c) => c.facet || c.textFilter)
   if (!filtered.length) return null
   const n = t.filtering
   return (

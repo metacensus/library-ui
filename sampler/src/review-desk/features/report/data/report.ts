@@ -87,7 +87,7 @@ const recordsOf = (db: Db, id: Topic['id']): Records | null => {
   }
 }
 
-export type Claim = {
+type Claim = {
   /** Its Subject's id in the evidence. */
   id: string
   text: string
@@ -95,10 +95,10 @@ export type Claim = {
   cites: number
 }
 
-export type Dispute = {
+type Dispute = {
   id: string
   paper: Paper['id']
-  /** 'Participants in Example et al. 2026'. */
+  /** 'Participants in 2026 Example'. */
   name: string
   /** The two values read, '1,284 or 1,248'. */
   reads: string

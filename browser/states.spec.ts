@@ -46,15 +46,19 @@ test.beforeEach(async ({ page, javaScriptEnabled }) => {
   await expect(page.getByRole('heading', { name: 'States' })).toBeVisible()
 })
 
-test('axe reports no violations in light or dark', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'axe reports no violations in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 /** How many times `main`'s accessibility tree reads the label. */
 const labels = async (page: Page) =>

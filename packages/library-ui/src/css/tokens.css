@@ -23,7 +23,7 @@
   --mc-blue-bold: #0a4a78; /* Deep Ocean */
   --mc-blue-mid: #3d9bd1; /* Azure */
   --mc-blue-tint: #dcedf7; /* Azure Wash */
-  /* Gold: the caution tint pair only; Chip has no gold. */
+  /* Gold: the caution tint pair, series 3 and the member's confirmed mark; Chip has no gold. */
   --mc-gold-bold: #c28e2f; /* Ochre Gold */
   --mc-gold-mid: #e0d3a8; /* Champagne Sand */
   --mc-gold-tint: #f9f7ef; /* Sand Wash */
@@ -67,6 +67,10 @@
     color-mix(in srgb, var(--mc-grey-bold) 25%, var(--mc-grey-mid)),
     var(--mc-grey-mid)
   );
+  --mc-ink-placeholder: light-dark(
+    color-mix(in srgb, var(--mc-grey-bold) 50%, var(--mc-grey-mid)),
+    var(--mc-grey-mid)
+  );
   --mc-series: var(--mc-series-1);
   --mc-series-1: light-dark(
     color-mix(in srgb, var(--mc-blue-bold) 85%, var(--mc-blue-mid)),
@@ -91,6 +95,19 @@
     var(--mc-white),
     var(--mc-night)
   ); /* on fill-solid, action, action-risk */
+
+  /* Chat roles: the agent's colour, the member's confirmed gold, and code. */
+  --mc-agent: light-dark(
+    color-mix(in srgb, var(--mc-purple-bold) 50%, var(--mc-purple-mid)),
+    var(--mc-purple-tint)
+  );
+  --mc-chat-surface: color-mix(in srgb, var(--mc-agent) 4%, var(--mc-ground));
+  --mc-ink-on-agent: light-dark(var(--mc-white), var(--mc-night));
+  --mc-confirmed: light-dark(
+    color-mix(in srgb, var(--mc-gold-bold) 65%, var(--mc-night)),
+    color-mix(in srgb, var(--mc-gold-mid) 50%, var(--mc-white))
+  );
+  --mc-code: light-dark(var(--mc-series-1), var(--mc-blue-mid));
   --mc-alert-fill: light-dark(
     color-mix(in srgb, var(--mc-red-bold) 12%, var(--mc-white)),
     oklch(0.33 0.07 17)
@@ -156,8 +173,6 @@
   --mc-mark-solid: var(--mc-purple-bold);
   --mc-mark-reversed: var(--mc-white);
   --mc-arrow-reversed: var(--mc-purple-mid);
-  /* Deprecated: no mark reads it. */
-  --mc-mark-halo: var(--mc-purple-tint);
 
   /* Type: the face, its weights, a major-third scale every size sits on, and
      a leading and tracking per role: body for running text, xs to lg; heading
@@ -245,6 +260,15 @@
   --mc-rise: 0.5rem; /* the distance a notice rises in by */
   --mc-lift-scale: 1.03; /* the scale of what is in the air */
   --mc-swap-blur: 3px; /* the blur an icon passes through as it changes */
+
+  /* Layers, bottom to top: the page, whose bars and floats sit a few steps
+     above it, a drawer, a popover, focus mode, a tooltip. Inside a Dialog the browser's top layer holds the
+     popovers and tooltips, which keep this order there by when they open. */
+  --mc-layer-page: 0;
+  --mc-layer-drawer: 100;
+  --mc-layer-popover: 200;
+  --mc-layer-focus: 300;
+  --mc-layer-tooltip: 400;
 }
 
 .dark {

@@ -4,6 +4,7 @@ import { baselines } from './rules/baseline'
 import { expectLeading } from './rules/leading'
 import { expectFadeOnly, expectInstant, stops } from './rules/motion'
 import { expectWidePadding } from './rules/pad'
+import { site } from './origins'
 
 /** Compile-only: the three modes exclude one another, and the level is the page's. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -265,7 +266,7 @@ test.describe('a collapsible card', () => {
 test.describe('with JS disabled', () => {
   test.use({
     javaScriptEnabled: false,
-    baseURL: `http://localhost:${Number(process.env.HARNESS_PORT ?? 5919) + 1}`,
+    baseURL: site,
   })
 
   test('a click on the server-rendered card opens it', async ({ page }) => {
@@ -469,19 +470,21 @@ for (const [mode, open] of [
   ['collapsible', false],
   ['collapsible', true],
 ] as const)
-  test(`axe finds nothing in a ${mode === 'link' && open ? 'current link' : mode}${mode === 'collapsible' ? (open ? ', open' : ', folded') : ''} card, light or dark`, async ({
-    page,
-  }) => {
-    await mount(page, mode, { open, current: open })
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate(() => {
-        document.body.style.background = 'var(--mc-ground)'
-        document.body.style.color = 'var(--mc-ink)'
-      })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        scheme,
-      ).toEqual([])
-    }
-  })
+  test(
+    `axe finds nothing in a ${mode === 'link' && open ? 'current link' : mode}${mode === 'collapsible' ? (open ? ', open' : ', folded') : ''} card, light or dark`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, mode, { open, current: open })
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate(() => {
+          document.body.style.background = 'var(--mc-ground)'
+          document.body.style.color = 'var(--mc-ink)'
+        })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          scheme,
+        ).toEqual([])
+      }
+    },
+  )

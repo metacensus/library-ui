@@ -26,5 +26,9 @@ function sourceAlias() {
 export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [react()],
-  vite: { resolve: { alias: env.PACKED ? [] : sourceAlias() } },
+  vite: {
+    // The harness serves the sampler on the port it found free, so preview fails rather than move.
+    preview: { strictPort: true },
+    resolve: { alias: env.PACKED ? [] : sourceAlias() },
+  },
 })

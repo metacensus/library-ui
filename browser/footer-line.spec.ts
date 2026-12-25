@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { sampler } from './origins'
 import { contrast, drawn } from './rules/contrast'
 
-const astroPort = Number(process.env.HARNESS_PORT ?? 5919) + 2
 const widths = [375, 1280]
 const schemes = ['light', 'dark'] as const
 
@@ -102,7 +102,7 @@ test('React: SiteFooter without a line has none, and ends with its columns', asy
 test('Astro: Footer.astro renders a line only when its slot is filled', async ({
   page,
 }) => {
-  await page.goto(`http://localhost:${astroPort}/site-footer/`)
+  await page.goto(`${sampler}/site-footer/`)
   await expect(page.locator('#astro .mc-footer-line')).toHaveCount(0)
   const footer = page.locator('#line footer.mc-footer')
   await expect(footer.locator(':scope > :last-child')).toHaveClass(

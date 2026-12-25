@@ -1,0 +1,161 @@
+---
+import { ProtectionMark, type Protection } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['ProtectionMark']
+export const rule =
+  'ProtectionMark shows that a saved record is protected and by what, as one mark beside the words that name it; a press that makes the protection is a Button with badges, and a lock never goes on a button.'
+
+const grounds = ['light', 'dark'] as const
+const cases: { id: string; words: string; protections: Protection[] }[] = [
+  { id: 'one-key', words: 'One key', protections: ['user-signature'] },
+  {
+    id: 'two-keys',
+    words: 'Two keys',
+    protections: ['user-signature', 'org-signature'],
+  },
+  {
+    id: 'key-chain',
+    words: 'A key with a chain',
+    protections: ['user-signature', 'hash-chain'],
+  },
+  {
+    id: 'two-keys-chain',
+    words: 'Two keys with a chain',
+    protections: ['user-signature', 'org-signature', 'hash-chain'],
+  },
+  { id: 'sealed', words: 'An organization seal', protections: ['org-seal'] },
+]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="protections: Protection[] ('user-signature' | 'org-signature' | 'org-seal' | 'hash-chain'), signer, className"
+>
+  <Fragment slot="variants">
+    <Example id="in-a-line" title="In a line of text, on light and dark grounds">
+      <p class="note">The people are invented.</p>
+      <div class="grid">
+        {
+          grounds.map((ground) => (
+            <Ground ground={ground}>
+              {cases.map(({ words, protections }) => (
+                <p class="line">
+                  <ProtectionMark protections={protections} />
+                  <span>
+                    Ada · {words.toLowerCase()}
+                  </span>
+                </p>
+              ))}
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="stacked" title="Stacked in a list, beside a record with none">
+      <div class="grid">
+        {
+          grounds.map((ground) => (
+            <Ground ground={ground}>
+              <ul class="list">
+                {cases.map(({ words, protections }) => (
+                  <li>
+                    <span>
+                      <ProtectionMark protections={protections} />
+                    </span>
+                    <span>{words}</span>
+                  </li>
+                ))}
+                <li>
+                  <span>
+                    <ProtectionMark protections={[]} />
+                  </span>
+                  <span>A record with none</span>
+                </li>
+              </ul>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="side-by-side" title="Side by side, on light and dark grounds">
+      <div class="grid">
+        {
+          grounds.map((ground) => (
+            <Ground ground={ground}>
+              <div class="row">
+                {cases.map(({ protections }) => (
+                  <ProtectionMark protections={protections} />
+                ))}
+              </div>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="named" title="Repeats counted, and a signer named">
+      <div class="row">
+        <ProtectionMark protections={['user-signature', 'user-signature']} />
+        <ProtectionMark protections={['org-signature', 'org-signature']} />
+        <ProtectionMark protections={['org-seal']} />
+        <ProtectionMark
+          protections={['user-signature', 'org-signature', 'hash-chain']}
+          signer="Ada Lovelace"
+        />
+      </div>
+      <p class="note">
+        The first is named "Protected: 2 user signatures", since each may be by
+        someone else, the second "Protected: 2 organization signatures" and the third "Protected: sealed by the organization when the run finished".
+        The fourth names its one user signature: "Protected: signed by Ada
+        Lovelace, signed by an organization, recorded in the hash chain". A
+        consumer passes <code>signer</code> wherever the record's title is
+        someone else's, as in an admission.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="none" title="No protections">
+      <p class="line">
+        <ProtectionMark protections={[]} />
+        <span>A record with none draws nothing here.</span>
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0.25rem 0;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+  .list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .list li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+</style>
