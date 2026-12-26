@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Swap } from '@metacensus/library-ui'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 
 type Effect = 'fade' | 'blur' | 'up' | 'down'
 
@@ -174,8 +174,10 @@ test('under both stops every effect only fades', async ({ page }) => {
   await stops(page, async () => {
     for (const effect of ['fade', 'blur', 'up', 'down'] as const) {
       await show(page, `${effect} a`, effect)
+      const undo = await slow(page, ':root')
       await show(page, `${effect} b`, effect, true)
       await expectFadeOnly(swap(page))
+      await undo()
       await play(page)
     }
   })

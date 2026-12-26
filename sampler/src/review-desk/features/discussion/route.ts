@@ -1,16 +1,18 @@
 import { z } from 'zod'
 import { feature } from '../../feature'
 import { meQuery } from '../../server/people'
-import History from './components/History'
-import { historyQuery } from './data/history'
+import Discussion from './components/Discussion'
+import DiscussionPending from './components/DiscussionPending'
+import { discussionQuery } from './data/discussion'
 
-export const historyRoute = feature({
-  component: History,
+export const discussionRoute = feature({
+  component: Discussion,
+  pendingComponent: DiscussionPending,
   /** `?thread=…`: the thread a link points to. */
   search: z.object({ thread: z.string().optional().catch(undefined) }),
   loader: ({ context: { queryClient }, params }) =>
     Promise.all([
-      queryClient.ensureQueryData(historyQuery(params.topic!)),
+      queryClient.ensureQueryData(discussionQuery(params.topic!)),
       queryClient.ensureQueryData(meQuery),
     ]),
 })

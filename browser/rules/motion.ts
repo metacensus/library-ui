@@ -28,6 +28,18 @@ export async function stops(
  *  move nothing there: no translate, scale, transform or filter off rest, so
  *  what remains is a fade. Fails on a locator with nothing running. */
 export async function expectFadeOnly(locator: Locator) {
+  // WebKit can start a just-shown element's animation a frame late: with
+  // none yet, it is read again two frames on.
+  await locator.evaluateAll(async (elements) => {
+    const any = () =>
+      elements
+        .flatMap((el) => el.getAnimations({ subtree: true }))
+        .some((animation) => animation.timeline === document.timeline)
+    if (!any())
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      )
+  })
   const { running, moved } = await locator.evaluateAll((elements) => {
     const rest: Record<string, string[]> = {
       translate: ['none', '0px', '0%', '0px 0px', '0px 0%'],
@@ -157,6 +169,28 @@ export const whole = (locator: Locator) =>
       }),
     )
     .toBe('1 none 0')
+
+/** Draws each entrance and exit in `selector` out over 10s, until the undo it
+ *  resolves to runs, so a runner slow enough to raise an animation's start
+ *  with its end, past where `hold` can catch it, still reads it running. The
+ *  undo also ends each drawn-out transition, which keeps the duration it
+ *  started with; an animation takes its own back. It reads the duration
+ *  tokens, so a literal duration is not drawn out. */
+export const slow = async (page: Page, selector: string) => {
+  const tag = await page.addStyleTag({
+    content: `${selector} { --mc-duration-enter: 10s !important; --mc-duration-exit: 10s !important }`,
+  })
+  return () =>
+    tag.evaluate((el) => {
+      ;(el as Element).remove()
+      for (const animation of document.getAnimations())
+        if (
+          animation instanceof CSSTransition &&
+          Number(animation.effect?.getTiming().duration) >= 10_000
+        )
+          animation.finish()
+    })
+}
 
 /** Holds every animation and transition on the page at its start, as it
  *  starts, until `release`, so a slow page cannot end one before it is read. */

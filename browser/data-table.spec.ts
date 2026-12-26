@@ -6,7 +6,14 @@ import { renderToString } from 'react-dom/server'
 import { DataTable } from '@metacensus/library-ui'
 import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 const COUNTRIES = ['Chile', 'Perú', 'Kenya', 'Japan', 'Ghana']
 const rows = Array.from({ length: 30 }, (_, i) => ({
@@ -1007,6 +1014,7 @@ test('the count reads every row, or the rows that pass of every row, rolls as it
   await mount(page)
   await expect(count(page)).toHaveAttribute('role', 'status')
   await expect.poll(() => heard(count(page))).toBe('30 rows')
+  await hold(page)
   await filter(page).fill('wave 1')
   // The digits roll: the old ones leave as the new ones enter.
   expect(
@@ -1014,6 +1022,7 @@ test('the count reads every row, or the rows that pass of every row, rolls as it
       (el) => el.getAnimations({ subtree: true }).length,
     ),
   ).toBeGreaterThan(0)
+  await release(page)
   await expect.poll(() => heard(count(page))).toBe('11 of 30 rows')
   await expect(count(page).locator('.mc-odometer')).toHaveCount(2)
   await page.evaluate(
@@ -1079,10 +1088,12 @@ test('rows selected swap a selection bar into the toolbar’s box: by the pointe
   )
   const bar = page.locator('.mc-data-table-bar')
   const before = (await bar.boundingBox())!
+  await hold(page)
   await box(page, 'Wave 1').click()
   expect(
     await bar.evaluate((el) => el.getAnimations({ subtree: true }).length),
   ).toBeGreaterThan(0)
+  await release(page)
   await expectStatus(page, '1–10', 30, 1)
   await expect(
     page.getByRole('status').filter({ hasText: '1 selected' }),
@@ -1105,8 +1116,10 @@ test('rows selected swap a selection bar into the toolbar’s box: by the pointe
   await page.getByRole('button', { name: 'Clear selection' }).click()
   await stops(page, async () => {
     await page.mouse.move(0, 0)
+    await hold(page)
     await box(page, 'Wave 1').click()
     await expectFadeOnly(bar)
+    await release(page)
     await page.getByRole('button', { name: 'Clear selection' }).click()
     await expect(filter(page)).toBeFocused()
   })
