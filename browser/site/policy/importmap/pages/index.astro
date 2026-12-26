@@ -1,0 +1,10 @@
+---
+import Page from '../../Page.astro'
+---
+
+<Page>
+  <h1>An inline import map the policy does not hash</h1>
+  <script is:inline type="importmap">
+    { "imports": { "x": "/x.js" } }
+  </script>
+</Page>

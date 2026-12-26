@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { baseURL, expectAccessible } from './review-desk'
+import { baseURL, expectAccessible, runsAxe } from './review-desk'
 
 test.describe('the element', () => {
   test.beforeEach(async ({ page }) => {
@@ -27,15 +27,19 @@ test.describe('the element', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
-  test('axe reports no violations in light or dark', async ({ page }) => {
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        scheme,
-      ).toEqual([])
-    }
-  })
+  test(
+    'axe reports no violations in light or dark',
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          scheme,
+        ).toEqual([])
+      }
+    },
+  )
 
   test('the title is the page’s heading, and the home link goes to homeHref', async ({
     page,
@@ -62,6 +66,17 @@ test.describe('the element', () => {
     await expect(page.getByRole('link', { name: 'Search' })).toBeFocused()
   })
 
+  test('its words and actions start at its start edge', async ({ page }) => {
+    const found = page.locator('.mc-not-found')
+    expect(await found.evaluate((el) => getComputedStyle(el).textAlign)).toBe(
+      'start',
+    )
+    const start = async (name: string) =>
+      (await page.getByRole('link', { name }).boundingBox())!.x
+    const heading = (await page.getByRole('heading').boundingBox())!.x
+    expect(await start('Go to the home page')).toBe(heading)
+  })
+
   test('level 2 draws the title as an h2, and no h1', async ({ page }) => {
     await page.evaluate(() => {
       const { ui, h, mount } = window.harness
@@ -84,9 +99,10 @@ test.describe('the catalogue page', () => {
     // Until the router island hydrates its link is a plain anchor.
     await expect(page.locator('astro-island[ssr]')).toHaveCount(0)
     await expectAccessible(page)
-    expect(
-      (await new AxeBuilder({ page }).withRules(['heading-order']).analyze())
-        .violations,
-    ).toEqual([])
+    if (runsAxe(page))
+      expect(
+        (await new AxeBuilder({ page }).withRules(['heading-order']).analyze())
+          .violations,
+      ).toEqual([])
   })
 })

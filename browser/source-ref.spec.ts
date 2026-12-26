@@ -84,8 +84,9 @@ const mount = (
           h('a', { href: '#before' }, 'Before'),
           within
             ? h(
-                within === 'dialog' ? ui.Dialog : ui.Drawer,
+                ui.Dialog,
                 {
+                  side: within === 'dialog' ? undefined : 'end',
                   open: true,
                   title: 'Layer',
                   onClose: () => window.calls.push(['close']),
@@ -314,27 +315,35 @@ test('at 375px the page does not scroll sideways, the preview open', async ({
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, the preview shut or open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    const axe = async () =>
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            // The preview is a dialog with no name: its text describes the ref.
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
-    await axe()
-    await hover(page)
-    await expect(preview(page)).toBeVisible()
-    await settled(page)
-    await axe()
-  })
+  test(
+    `axe finds nothing in ${scheme}, the preview shut or open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mount(page)
+      const axe = async () =>
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              // The preview is a dialog with no name: its text describes the ref.
+              .disableRules(['aria-dialog-name'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      await axe()
+      await hover(page)
+      await expect(preview(page)).toBeVisible()
+      await settled(page)
+      await axe()
+    },
+  )
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {

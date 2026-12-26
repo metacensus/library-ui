@@ -56,7 +56,7 @@ type ReviewLayoutProps = SourceRefWords & {
   onSelect?: (anchor: PdfAnchor | null) => void
   /** On its root, to size it. */
   className?: string
-  /** The paper pane's name, and its Drawer's. */
+  /** The paper pane's name, and its drawer's. */
   paperLabel?: string
   hintLabel?: string
   /** `{n}` and `{count}` stand for the place's number and the places. */
@@ -84,7 +84,7 @@ type ReviewLayoutProps = SourceRefWords & {
  *  source. An `aside` sits after the paper, each pane scrolling on its own,
  *  and stacks under it where the two share under 40rem. Under 40rem of its
  *  own width the work stands alone and the paper, with its aside, opens in a
- *  Drawer. */
+ *  drawer. */
 export function ReviewLayout(props: ReviewLayoutProps) {
   const {
     evidence,
@@ -276,6 +276,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
       startLabel={paperLabel}
       endLabel={asideLabel}
       storageKey={`${storageKey}-aside`}
+      narrow="stack"
       className="mc-review-sides"
     />
   ) : (

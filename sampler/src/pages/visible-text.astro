@@ -1,0 +1,25 @@
+---
+import { visibleText } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['visibleText']
+export const rule =
+  'visibleText shows the bidirectional and control characters of text from outside as their code points in braces, so text reads as it is stored; text already trusted needs nothing.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="visibleText(text)">
+  <Fragment slot="variants">
+    <Example id="bidi" title="A bidirectional override">
+      <p>{visibleText('file\u202Etxt.exe')}</p>
+    </Example>
+    <Example id="control" title="A control character">
+      <p>{visibleText('a\u0007b')}</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="plain" title="Plain text, newline and tab">
+      <p>{visibleText('plain words')}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>

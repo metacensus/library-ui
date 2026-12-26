@@ -1,17 +1,18 @@
 ---
-import { Notice } from '@metacensus/library-ui'
+import { Button, Notice } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import { Dismissible } from '../states/Views.tsx'
 
 export const shows = ['Notice']
 export const rule =
-  'Notice states a fact about the page, in a tone that says how much it matters; a label on a thing is a Chip.'
+  'Notice states a fact about the page, in a tone that says how much it matters, with the step it asks for; a label on a thing is a Chip.'
 
-const tones = ['alert', 'info', 'success'] as const
+const tones = ['info', 'positive', 'caution', 'problem'] as const
 const quoted = tones.map((tone) => `'${tone}'`).join(' | ')
 ---
 
-<CataloguePage shows={shows} rule={rule} props={`tone: ${quoted}; title; role`}>
+<CataloguePage shows={shows} rule={rule} props={`tone: ${quoted}; title; action; secondaryActions; onDismiss; dismissLabel; role`}>
   <Fragment slot="variants">
     {
       tones.map((tone) => (
@@ -25,10 +26,20 @@ const quoted = tones.map((tone) => `'${tone}'`).join(' | ')
         </Example>
       ))
     }
+    <Example id="actions" title="With its next step">
+      <Notice tone="caution" title="Two values are still open">
+        The topic cannot be signed off until both are settled.
+        <Button slot="action" variant="secondary" size="compact" href="#actions">Settle the values</Button>
+        <Button slot="secondaryActions" variant="text" size="compact" href="#actions">See why</Button>
+      </Notice>
+    </Example>
+    <Example id="dismiss" title="Dismissed, it fades out">
+      <Dismissible client:load />
+    </Example>
   </Fragment>
   <Fragment slot="states">
     <Example id="role-alert" title="An error a screen reader announces">
-      <Notice tone="alert" role="alert" title={'role="alert"'}>
+      <Notice tone="problem" role="alert" title={'role="alert"'}>
         An error a screen reader announces.
       </Notice>
     </Example>

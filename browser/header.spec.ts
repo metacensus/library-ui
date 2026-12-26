@@ -54,6 +54,8 @@ for (const name of ['Walk Tester', LONG]) {
     page,
   }) => {
     await mount(page, name)
+    // Measured in the page's own font: a fallback runs wider.
+    await page.evaluate(() => document.fonts.ready)
     const header = page.locator('header')
     const home = (await header.locator('.mc-header-home').boundingBox())!
     const menu = (await header.locator('.mc-nav-menu').boundingBox())!

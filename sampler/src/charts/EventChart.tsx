@@ -49,7 +49,7 @@ export function EventChart() {
           `${short(day(event.date))}, ${KINDS[event.kind].label}: ${event.what}`,
       )}
       table={
-        <table>
+        <table className="mc-table">
           <thead>
             <tr>
               <th scope="col">Date</th>

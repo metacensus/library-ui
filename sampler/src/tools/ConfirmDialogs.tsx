@@ -36,13 +36,55 @@ export function Step({ danger }: { danger?: boolean }) {
         title="Close this survey?"
         confirmLabel="Close survey"
         danger={danger}
-        onCancel={() => setAsking(false)}
+        onClose={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false)
           setCurrent(STEPS.length - 1)
         }}
       >
         <p>It stops collecting responses, and cannot be reopened.</p>
+      </ConfirmDialog>
+    </div>
+  )
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** A step that runs: the confirm says it is under way, then done, and the
+ *  dialog closes; the first attempt fails, and stays open with its retry. */
+export function Async() {
+  const [asking, setAsking] = useState(false)
+  const [tries, setTries] = useState(0)
+  const [deleted, setDeleted] = useState(false)
+  return (
+    <div className="row">
+      <Button
+        variant="secondary"
+        danger
+        aria-disabled={deleted}
+        onClick={() => !deleted && setAsking(true)}
+      >
+        Delete panel
+      </Button>
+      <StatusLine state={deleted ? 'done' : 'idle'}>
+        {deleted ? 'Deleted.' : 'The first delete fails; the retry works.'}
+      </StatusLine>
+      <ConfirmDialog
+        open={asking}
+        title="Delete this panel?"
+        confirmLabel="Delete panel"
+        pendingLabel="Deleting"
+        doneLabel="Deleted"
+        danger
+        onClose={() => setAsking(false)}
+        onConfirm={async () => {
+          await wait(1200)
+          setTries((n) => n + 1)
+          if (tries === 0) throw new Error('The server did not answer.')
+          setDeleted(true)
+        }}
+      >
+        <p>Its 240 panelists leave every survey that uses it.</p>
       </ConfirmDialog>
     </div>
   )
@@ -59,7 +101,7 @@ export function Refused() {
       <ConfirmDialog
         open={open}
         title="This panel can't be deleted"
-        onCancel={() => setOpen(false)}
+        onClose={() => setOpen(false)}
       >
         <p>Two surveys still use it. Remove it from them first.</p>
       </ConfirmDialog>
