@@ -1,0 +1,10 @@
+---
+import Page from '../../Page.astro'
+---
+
+<Page>
+  <h1>An inline script the policy does not hash</h1>
+  <script is:inline>
+    document.documentElement.dataset.ran = 'yes'
+  </script>
+</Page>

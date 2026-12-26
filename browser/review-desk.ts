@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 
 import { faded } from './rules/fade'
 
@@ -38,7 +39,8 @@ export const settled = async (page: Page) => {
 
 /** The fake server's records, as the specs read them. */
 export type Records = {
-  people: { id: string; name: string; role: string }[]
+  me: string
+  people: { id: string; name: string; role: string; topics?: string[] }[]
   topics: {
     id: string
     title: string
@@ -46,8 +48,15 @@ export type Records = {
     stages: { stage: string }[]
   }[]
   papers: { id: string; topic: string; cite: string; file?: string }[]
-  extractions: { paper: string; by: string }[]
+  extractions: { paper: string; field: string; by: string }[]
   disagreements: { paper: string; resolved?: Record<string, unknown> }[]
+  votes: { topic: string; by: string }[]
+  threads: {
+    topic: string
+    comments: { by: string }[]
+    resolved?: Record<string, unknown>
+  }[]
+  protocols: { topic: string; version: number; fields: string[] }[]
 }
 
 /** Opens the app so the fake server writes its records, and reads them: the
@@ -92,7 +101,8 @@ export function runsAxe(page: Page) {
 /** No axe violation in light and dark, where axe runs, and no sideways scroll
  *  at 375px; it leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
-  await faded(page)
+  // A panel just opened is read once it has grown in.
+  await landed(page)
   const size = page.viewportSize()
   if (runsAxe(page))
     for (const colorScheme of ['light', 'dark'] as const) {

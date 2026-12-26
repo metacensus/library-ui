@@ -1,20 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
-import { ErrorState, LoadingState } from '@metacensus/library-ui'
+import { ErrorState } from '@metacensus/library-ui'
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** An ErrorState whose retry runs for a moment and fails again: its Button is
+ *  pending while it runs; the technical message sits behind Details. */
 export default function Retry() {
-  const [loading, setLoading] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  if (loading) return <LoadingState label="Loading papers" />
   return (
     <ErrorState
       title="The papers did not load"
-      onRetry={() => {
-        setLoading(true)
-        timer.current = setTimeout(() => setLoading(false), 1500)
-      }}
+      onRetry={() => wait(1500)}
+      details="GET /api/papers: 503 Service Unavailable"
     >
-      The server did not answer. Each retry loads for a moment and fails again.
+      The server did not answer. Each retry runs for a moment and fails again.
     </ErrorState>
   )
 }
