@@ -282,6 +282,18 @@ test('`openOn="focus"` keeps the list open when the page scrolls as the input ta
   await expect(page.getByRole('option')).toHaveCount(3)
 })
 
+test('a scroll after the list has settled closes it', async ({ page }) => {
+  await mount(page, { props: { openOn: 'focus', value: null } })
+  await page.evaluate(() => {
+    document.querySelector('main')!.style.paddingBottom = '3000px'
+  })
+  await box(page).focus()
+  await expect(box(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.waitForTimeout(300)
+  await page.evaluate(() => scrollTo(0, 100))
+  await expect(box(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('in a Popover, a click on the input opens the list with `openOn="focus"`, and it stays open', async ({
   page,
 }) => {

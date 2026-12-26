@@ -46,8 +46,9 @@ const SETTLING = 100
  *  Aria closes a list as any scroll event reaches it, but an input that takes
  *  focus scrolls into view first, and its scroll event is delivered after the
  *  list has opened from that focus, so the list opened and closed again as
- *  the browser's own scroll arrived. A scroll that follows the user's own, once
- *  the list has settled, still closes it. */
+ *  the browser's own scroll arrived. A scroll after the list has settled
+ *  closes it. React Aria offers no switch for close-on-scroll, so `close` of
+ *  the state it reads is held for `SETTLING` ms when a scroll event calls it. */
 function Settling({ children }: { children: ReactNode }) {
   const state = useContext(OverlayTriggerStateContext)
   const opened = useRef(0)
