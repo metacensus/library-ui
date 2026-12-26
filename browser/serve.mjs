@@ -94,7 +94,7 @@ const faceFor = (path) =>
     : path.startsWith('/inter/')
       ? join(
           import.meta.dirname,
-          '../node_modules/@fontsource/inter/files',
+          '../packages/library-ui/node_modules/@fontsource/inter/files',
           path.slice('/inter/'.length),
         )
       : undefined

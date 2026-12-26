@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFadeOnly, hold } from './rules/motion'
+import { expectFadeOnly } from './rules/motion'
 import {
   answering,
   baseURL,
@@ -158,7 +158,19 @@ test.describe('when the server answers at once', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await hold(page)
+    // Held as `hold` holds, from the new document's start, since the visit
+    // replaces the page a `hold` would sit in.
+    await page.addInitScript(() => {
+      for (const type of ['animationstart', 'transitionrun'])
+        document.addEventListener(
+          type,
+          (event) => {
+            for (const animation of (event.target as Element).getAnimations())
+              animation.pause()
+          },
+          true,
+        )
+    })
     await page.goto('/app/#/work')
     await expect(steps(page).first()).toBeAttached()
     await expectFadeOnly(screen(page, 'work').locator('.mc-stagger'))

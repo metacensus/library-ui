@@ -1,0 +1,46 @@
+/* The moment a report is published: a check, the heading and its facts, and
+   where to go next, in the positive tone's region. */
+.review-desk-published {
+  display: grid;
+  justify-items: start;
+  gap: var(--mc-space-sm);
+  padding: var(--mc-space-xl);
+  border-radius: var(--mc-radius);
+  background: var(--mc-tone-positive-fill);
+  color: var(--mc-tone-positive-ink);
+}
+
+.review-desk-published h2 {
+  margin: 0;
+}
+
+.review-desk-published-check {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--mc-tone-positive-ink);
+  color: var(--mc-tone-positive-fill);
+}
+
+.review-desk-published-check svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.review-desk-published-facts {
+  margin: 0;
+}
+
+.review-desk-published-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-space-md);
+  margin-block-start: var(--mc-space-sm);
+}
+
+.review-desk-publish-bar p {
+  margin: 0;
+  margin-inline-end: auto;
+}

@@ -379,6 +379,53 @@ export const protocolFields = (db: Db, topic: Topic['id']) =>
       undefined,
     )?.fields ?? []
 
+/** Who may vote on a topic, in the people's order: its lead, the extractors
+ *  on its papers, anyone whose `topics` names it, and anyone who has voted
+ *  on it, since `vote` takes anyone's. */
+export function eligibleVoters(db: Db, topic: Topic['id']): Person[] {
+  const { lead } = find(db.topics, topic)
+  const papers = new Set(
+    db.papers.filter((p) => p.topic === topic).map((p) => p.id),
+  )
+  const named = new Set([
+    lead,
+    ...db.extractions.filter((x) => papers.has(x.paper)).map((x) => x.by),
+    ...db.votes.filter((v) => v.topic === topic).map((v) => v.by),
+  ])
+  return db.people.filter((p) => named.has(p.id) || p.topics?.includes(topic))
+}
+
+/** The current protocol's fields read from a paper, by anyone, or by `by`
+ *  where given, in the protocol's order. */
+export function fieldsRead(db: Db, paper: Paper['id'], by?: Person['id']) {
+  const fields = protocolFields(db, find(db.papers, paper).topic)
+  return fields.filter((field) =>
+    db.extractions.some(
+      (x) =>
+        x.paper === paper &&
+        x.field === field &&
+        (by === undefined || x.by === by),
+    ),
+  )
+}
+
+/** The paper after `paper` in its topic, wrapping round, with a file to read
+ *  and a field of the current protocol `me` has not read; none when every
+ *  other is read. */
+export function nextPaper(
+  db: Db,
+  paper: Paper['id'],
+  me: Person['id'],
+): Paper | undefined {
+  const { topic } = find(db.papers, paper)
+  const papers = db.papers.filter((p) => p.topic === topic)
+  const at = papers.findIndex((p) => p.id === paper)
+  const fields = protocolFields(db, topic).length
+  return [...papers.slice(at + 1), ...papers.slice(0, at)].find(
+    (p) => p.file !== undefined && fieldsRead(db, p.id, me).length < fields,
+  )
+}
+
 /** Every step on `topic` that waits on `me`, most holding first. */
 function stepsOn(db: Db, topic: Topic, me: Person['id']): Step[] {
   const stage = stageOf(topic)

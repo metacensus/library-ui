@@ -324,6 +324,7 @@ test('the pill floats 12px above the thread foot, centred, fully rounded', async
   page,
 }) => {
   await mount(page, 20)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
   await scrollToTop(page)
   await add(page, 'late')
   const box = (await pill(page).boundingBox())!

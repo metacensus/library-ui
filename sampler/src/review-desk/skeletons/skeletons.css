@@ -12,3 +12,20 @@
   block-size: 0.75em;
   margin-block: calc((1lh - 0.75em) / 2);
 }
+
+/* A tab's placeholder holds a tab's box: its padding and its marker's
+   room. */
+.review-desk-skeleton-tabs > span {
+  padding-block: var(--mc-space-md);
+  border-bottom: 3px solid transparent;
+}
+
+.review-desk-skeleton-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--mc-space-md);
+}
+.review-desk-skeleton-split > .mc-skeleton {
+  block-size: 100%;
+  min-block-size: 16rem;
+}

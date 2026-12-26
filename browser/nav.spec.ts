@@ -5,7 +5,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
 import { expectFoldCloses } from './rules/fold.js'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
@@ -273,8 +279,10 @@ test.describe('hydrated, on the harness', () => {
       /^(100%|\d+(\.\d+)?px) 0px$/,
     )
     await stops(page, async () => {
+      const undo = await slow(page, ':root')
       await page.locator('.mc-nav-menu').click()
       await expectFadeOnly(fold)
+      await undo()
       await page.locator('.mc-nav-menu').click()
       await expect(fold).toBeHidden()
     })
