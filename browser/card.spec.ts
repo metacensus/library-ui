@@ -446,10 +446,12 @@ test('opened, a collapsible card’s content rises in; reduced motion leaves a f
 }) => {
   await mount(page, 'collapsible')
   const content = page.locator('.mc-card-content')
+  const undo = await slow(page, '.mc-card-content')
   await page.locator('summary').click()
   await expect
     .poll(() => content.evaluate((el) => el.getAnimations().length))
     .toBe(1)
+  await undo()
   await stops(page, async () => {
     await page.locator('summary').click()
     await expect(content).toBeHidden()
