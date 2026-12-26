@@ -2456,9 +2456,9 @@ test('actions gets every row the filter, a text filter, a facet, a sort and a pa
   await filter(page).fill('wave 1')
   await expect(actionsButton(page, 'Shown: 11, first Wave 1')).toBeVisible()
   await filter(page).fill('')
-  await columnButton(page, 'Country').click()
+  await openFilters(page)
   await value(page, 'Chile').click()
-  await page.keyboard.press('Escape')
+  await closeFilters(page)
   await expect(actionsButton(page, 'Shown: 6, first Wave 1')).toBeVisible()
   await header(page, 'Name').click()
   await header(page, 'Name').click()
@@ -2467,10 +2467,8 @@ test('actions gets every row the filter, a text filter, a facet, a sort and a pa
 
 test('actions gets every row the text filter leaves', async ({ page }) => {
   await mount(page, { columns: panelColumns }, ['actions'])
-  await columnButton(page, 'Name').click()
-  await panel(page, 'Name')
-    .getByRole('searchbox', { name: 'Contains' })
-    .fill('Wave 2')
+  await openFilters(page)
+  await contains(page).fill('Wave 2')
   await expect(actionsButton(page, 'Shown: 11, first Wave 2')).toBeVisible()
 })
 
@@ -2511,5 +2509,5 @@ test('a column with sortValue sorts by it in both directions while the filter re
   await header(page, 'Licence').click()
   await expect(first()).toHaveText('Wave 1')
   await filter(page).fill('CC BY')
-  await expect(status(page)).toHaveText('Rows 1–15 of 15')
+  await expectStatus(page, '1–15', 15)
 })
