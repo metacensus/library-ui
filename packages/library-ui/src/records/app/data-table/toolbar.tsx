@@ -45,7 +45,10 @@ export function Bar<R>({
   const countLabel = props.countLabel ?? counter(t.locale)
   const total = t.served ? t.count : props.rows.length
   const picked = t.selected.length
-  const withSearch = !props.nested || total > t.pageSize || Boolean(t.filter)
+  const withSearch =
+    !props.nested ||
+    total > Math.min(t.pageSize, ...t.pageSizes) ||
+    Boolean(t.filter)
   const withColumns = !props.nested || columns.some((c) => c.hidden)
   if (
     props.nested &&
