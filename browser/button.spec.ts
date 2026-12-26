@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { RefObject } from 'react'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 import type { ButtonBadge } from '@metacensus/library-ui'
 
 /** Compile-only: `ref` is typed for the element Button renders. */
@@ -659,8 +666,10 @@ test.describe('state', () => {
   }) => {
     await stateful(page)
     await stops(page, async () => {
+      await hold(page)
       await to(page, 'pending')
       await expectFadeOnly(send(page).locator('.mc-button-row .mc-swap-fade'))
+      await release(page)
       await to(page, 'idle')
       await landed(page)
     })
