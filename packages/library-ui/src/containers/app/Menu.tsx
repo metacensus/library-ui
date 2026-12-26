@@ -47,8 +47,13 @@ export type OpenerProps = {
    *  spreads its props, such as a `<button>`. Its press opens the panel, and
    *  it keeps its own props, `tabIndex` among them. */
   opener: ReactElement
-  /** The panel's name, and its focus mode's title. The opener keeps its own. */
+  /** The panel's name, and its focus mode's title. */
   label: string
+  /** The opener's accessible name and Tooltip, where it shows an icon alone;
+   *  an opener given it carries no `aria-label` or `aria-labelledby` of its
+   *  own, which would name it apart from the words shown. Without it, the
+   *  opener keeps its own name. */
+  openerLabel?: string
   align?: Align
   className?: string
 }
@@ -121,15 +126,24 @@ export const triggerButton = (
 
 /** The app's opener, pressed through React Aria's `Pressable`, shared with
  *  Popover. `Pressable` types its child as a DOM element, and a component
- *  that spreads its props and ref onto one is pressed the same. */
+ *  that spreads its props and ref onto one is pressed the same. `Tooltip`
+ *  clones the `Pressable`, which passes the name and the handlers on to the
+ *  opener beneath its own props. */
 export const opening = (
-  opener: ReactElement,
+  { opener, openerLabel }: OpenerProps,
   props: Omit<ComponentProps<typeof Pressable>, 'children'>,
-) => (
-  <Pressable aria-haspopup="dialog" {...props}>
-    {opener as ComponentProps<typeof Pressable>['children']}
-  </Pressable>
-)
+) => {
+  const pressable = (
+    <Pressable aria-haspopup="dialog" {...props}>
+      {opener as ComponentProps<typeof Pressable>['children']}
+    </Pressable>
+  )
+  return openerLabel ? (
+    <Tooltip label={openerLabel}>{pressable}</Tooltip>
+  ) : (
+    pressable
+  )
+}
 
 /** What a `Popover` or `Menu` opens inside another: its trigger, as a
  *  button or the app's opener, opens its content in focus mode, titled by
@@ -147,7 +161,7 @@ export function FocusTrigger({
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const [opens, title] = props.opener
-    ? [opening(props.opener, { onPress: () => setOpen(true) }), props.label]
+    ? [opening(props, { onPress: () => setOpen(true) }), props.label]
     : [focusButton(props, () => setOpen(true)), props.label ?? props.trigger]
   return (
     <>
