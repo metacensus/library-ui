@@ -36,6 +36,7 @@ export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
 export {
+  runEntityName,
   runFieldNames,
   runTerms,
   type EntryReading,

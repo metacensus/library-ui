@@ -214,6 +214,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   Checklist: 'records',
   EstimateHeadline: 'records',
   runTerms: 'records',
+  runEntityName: 'records',
   runFieldNames: 'records',
   RUN_WORDS: 'records',
   delegatorOf: 'records',
