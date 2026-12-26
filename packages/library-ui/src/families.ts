@@ -218,6 +218,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   runFieldNames: 'records',
   modelTable: 'records',
   RUN_WORDS: 'records',
+  runEntities: 'records',
+  resultFrame: 'records',
   delegatorOf: 'records',
   escalations: 'records',
   escalationSortKey: 'records',

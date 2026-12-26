@@ -1,0 +1,51 @@
+---
+import { resultFrame, runEntities } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['runEntities', 'resultFrame']
+export const rule =
+  "runEntities holds a run's entities across every frame it adopted, so a field only an earlier frame names still resolves; resultFrame is the frame a result was written in, found by its schema version."
+
+const frame = (version: string, entities: { name: string; fields: string[] }[]) => ({
+  version,
+  sha256: version,
+  entities: entities.map(({ name, fields }) => ({
+    name,
+    fields: fields.map((field) => ({ name: field })),
+  })),
+})
+const run = {
+  frames: [
+    frame('v1', [{ name: 'crate', fields: ['tag', 'count'] }]),
+    frame('v2', [
+      { name: 'crate', fields: ['count', 'weight'] },
+      { name: 'jar', fields: ['shade'] },
+    ]),
+  ],
+}
+const entities = runEntities(run)
+const written = resultFrame(run, { schemaVersion: 'v1' })
+const unknown = resultFrame(run, { schemaVersion: 'v9' })
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="runEntities(run): the entities of every frame, a frame read once by sha256; resultFrame(run, result): the frame whose version is result.schemaVersion, else undefined"
+>
+  <Fragment slot="variants">
+    <Example id="entities" title="Two frames: the first's field survives, the second's wins">
+      <ul>
+        {entities.map((e) => <li>{e.name}: {e.fields.map((f) => f.name).join(', ')}</li>)}
+      </ul>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="frame" title="A result's frame, and an unknown version">
+      <p>
+        v1: {written ? written.version : 'none'}; v9: {unknown ? unknown.version : 'none'}.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
