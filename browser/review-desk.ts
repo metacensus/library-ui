@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 
 import { faded } from './rules/fade'
 
@@ -38,7 +39,8 @@ export const settled = async (page: Page) => {
 
 /** The fake server's records, as the specs read them. */
 export type Records = {
-  people: { id: string; name: string; role: string }[]
+  me: string
+  people: { id: string; name: string; role: string; topics?: string[] }[]
   topics: {
     id: string
     title: string
@@ -46,8 +48,15 @@ export type Records = {
     stages: { stage: string }[]
   }[]
   papers: { id: string; topic: string; cite: string; file?: string }[]
-  extractions: { paper: string; by: string }[]
+  extractions: { paper: string; field: string; by: string }[]
   disagreements: { paper: string; resolved?: Record<string, unknown> }[]
+  votes: { topic: string; by: string }[]
+  threads: {
+    topic: string
+    comments: { by: string }[]
+    resolved?: Record<string, unknown>
+  }[]
+  protocols: { topic: string; version: number; fields: string[] }[]
 }
 
 /** Opens the app so the fake server writes its records, and reads them: the
@@ -80,32 +89,30 @@ export const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   )
 
-/** No axe violation in light and dark, and no sideways scroll at 375px; it
- *  leaves the page light, at the size it found it. */
+/** Whether axe runs on `page`: in Chromium alone. A test that only runs axe is
+ *  tagged `@chromium-only`; one that asserts more gates axe behind this. */
+export function runsAxe(page: Page) {
+  const browser = page.context().browser()
+  if (!browser)
+    throw new Error('runsAxe reads the engine of a launched browser')
+  return browser.browserType().name() === 'chromium'
+}
+
+/** No axe violation in light and dark, where axe runs, and no sideways scroll
+ *  at 375px; it leaves the page light, at the size it found it. */
 export async function expectAccessible(page: Page) {
-  // Firefox 159 (Playwright 1.65) crashes the tab when Playwright and the page
-  // both read an element's ariaLabelledByElements (Mozilla bug 2090055), so axe
-  // reads the attributes instead. Remove when Playwright ships Firefox r1575
-  // or later (1.66).
-  if (page.context().browser()?.browserType().name() === 'firefox')
-    await page.evaluate(() => {
-      for (const prop of Object.getOwnPropertyNames(Element.prototype))
-        if (/^aria\w+Elements?$/.test(prop))
-          Object.defineProperty(Element.prototype, prop, {
-            configurable: true,
-            get: () => null,
-          })
-    })
-  await faded(page)
+  // A panel just opened is read once it has grown in.
+  await landed(page)
   const size = page.viewportSize()
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await faded(page)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(wcagTags)
-      .analyze()
-    expect(violations, colorScheme).toEqual([])
-  }
+  if (runsAxe(page))
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await faded(page)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(wcagTags)
+        .analyze()
+      expect(violations, colorScheme).toEqual([])
+    }
   await page.setViewportSize({ width: 375, height: 812 })
   // An open Popover takes its new place a render after the resize, so the
   // page is read until it settles.

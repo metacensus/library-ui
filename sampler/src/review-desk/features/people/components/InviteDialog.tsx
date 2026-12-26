@@ -1,165 +1,138 @@
 import {
   Button,
-  Chip,
+  Choice,
   Combobox,
   Dialog,
+  Disclosure,
   Field,
-  FieldError,
+  Fieldset,
+  FormActions,
   Input,
   Label,
-  Select,
+  SubmitButton,
   Textarea,
 } from '@metacensus/library-ui'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useRef } from 'react'
 import { invite } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { topicsQuery } from '../../topics/data/topics'
-import { FLAVORS, inviteSchema, ROLES, type Invite } from './invite'
+import { FLAVORS, inviteSchema, ROLES } from './invite'
 
-const EMPTY: Invite = {
-  name: '',
-  email: '',
-  role: 'Extractor',
-  flavor: 'quantitative',
-  bio: '',
-  topics: [],
+const NAME = {
+  valueMissing: 'Enter their name.',
+  patternMismatch: 'Enter their name.',
+}
+const EMAIL = {
+  valueMissing: 'Enter an email address, such as name@example.org.',
+  typeMismatch: 'Enter an email address, such as name@example.org.',
 }
 
+/** A form in a dialog that invites a person: who they are, their part in
+ *  the reviews, and, if wanted, a bio. Mounted fresh for each opening. */
 export default function InviteDialog({
   open,
   onClose,
+  onInvited,
 }: {
   open: boolean
   onClose: () => void
+  /** Called with their email once the dialog has closed on a sent invite. */
+  onInvited: (email: string) => void
 }) {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm<Invite>({
-    resolver: zodResolver(inviteSchema),
-    defaultValues: EMPTY,
-  })
   const write = useWrite(invite)
-  const { data: topics = [] } = useQuery(topicsQuery)
-  const chosen = watch('topics')
-  const picker = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState('')
-  const [picks, setPicks] = useState(0)
-  useEffect(() => {
-    if (picks) picker.current?.focus()
-  }, [picks])
-  const close = () => {
-    reset(EMPTY)
-    setQuery('')
-    write.reset()
-    onClose()
-  }
+  const topics = useQuery(topicsQuery)
+  const sent = useRef<string | null>(null)
 
   return (
     <Dialog
       open={open}
-      onClose={close}
-      busy={write.isPending}
+      onClose={() => {
+        onClose()
+        if (sent.current) onInvited(sent.current)
+      }}
       title="Invite a contributor"
+      onSubmit={(_, data) => {
+        const parsed = inviteSchema.safeParse({
+          name: data.get('name'),
+          email: data.get('email'),
+          role: data.get('role'),
+          flavor: data.get('flavor'),
+          bio: data.get('bio') ?? '',
+          topics: data.getAll('topics'),
+        })
+        if (!parsed.success)
+          return Promise.reject(new Error(parsed.error.issues[0]!.message))
+        return write.mutateAsync(parsed.data).then(() => {
+          sent.current = parsed.data.email
+        })
+      }}
+      footer={
+        <FormActions
+          action={
+            <SubmitButton pendingLabel="Sending invite" doneLabel="Invite sent">
+              Send invite
+            </SubmitButton>
+          }
+          secondaryActions={
+            <Button variant="text" onClick={onClose}>
+              Cancel
+            </Button>
+          }
+        />
+      }
     >
-      <form
-        noValidate
-        aria-busy={write.isPending}
-        onSubmit={handleSubmit((person) =>
-          write.mutate(person, { onSuccess: close }),
-        )}
-      >
-        <Field error={errors.name?.message}>
+      <Fieldset legend="Who">
+        <Field messages={NAME}>
           <Label>Name</Label>
-          <Input autoComplete="off" {...register('name')} />
+          <Input name="name" required pattern=".*\S.*" autoComplete="off" />
         </Field>
-        <Field error={errors.email?.message}>
+        <Field messages={EMAIL}>
           <Label>Email</Label>
-          <Input type="email" autoComplete="off" {...register('email')} />
+          <Input name="email" type="email" required autoComplete="off" />
         </Field>
-        <Field>
-          <Label>Role</Label>
-          <Select {...register('role')}>
-            {ROLES.map((role) => (
-              <option key={role}>{role}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field>
-          <Label>Work</Label>
-          <Select {...register('flavor')}>
-            {FLAVORS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field>
-          <Label>Topics (optional)</Label>
+      </Fieldset>
+      <Fieldset legend="Their part">
+        <Choice
+          label="Role"
+          name="role"
+          defaultValue="Extractor"
+          options={ROLES.map(({ value, description }) => ({
+            value,
+            label: value,
+            description,
+          }))}
+        />
+        <Choice
+          label="Work"
+          name="flavor"
+          defaultValue="quantitative"
+          options={FLAVORS}
+        />
+        <Field optional>
+          <Label>Topics</Label>
           <Combobox
-            // Emptied while focused, the list would open again over the
-            // Chips: a pick mounts a fresh picker, which takes focus closed.
-            key={picks}
-            ref={picker}
-            items={topics.filter((topic) => !chosen.includes(topic.id))}
+            multiple
+            name="topics"
+            items={topics.data ?? []}
             itemKey={(topic) => topic.id}
             itemLabel={(topic) => topic.title}
             placeholder="Add a topic"
-            value={null}
-            inputValue={query}
-            onInputChange={setQuery}
-            onChange={(id) => {
-              if (!id) return
-              setValue('topics', [...chosen, id])
-              setQuery('')
-              setPicks((n) => n + 1)
-            }}
+            removeLabel="Remove topic"
+            loading={topics.isPending}
+            loadError={topics.isError ? 'The topics did not load.' : undefined}
+            onRetry={() => void topics.refetch()}
           />
         </Field>
-        {chosen.length > 0 && (
-          <div
-            role="group"
-            aria-label="Chosen topics"
-            className="review-desk-chips"
-          >
-            {chosen.map((id) => (
-              <Chip
-                key={id}
-                removeLabel="Remove topic"
-                onRemove={() => {
-                  setValue(
-                    'topics',
-                    chosen.filter((topic) => topic !== id),
-                  )
-                  if (chosen.length === 1) picker.current?.focus()
-                }}
-              >
-                {topics.find((topic) => topic.id === id)?.title ?? id}
-              </Chip>
-            ))}
-          </div>
-        )}
-        <Field>
-          <Label>Bio (optional)</Label>
-          <Textarea rows={3} {...register('bio')} />
-        </Field>
-        {write.error && (
-          <FieldError role="alert">{write.error.message}</FieldError>
-        )}
-        <div className="review-desk-form-actions">
-          <Button type="submit" disabled={write.isPending}>
-            {write.isPending ? 'Inviting' : 'Invite'}
-          </Button>
-        </div>
-      </form>
+      </Fieldset>
+      <Fieldset legend="About them">
+        <Disclosure label="Add a bio">
+          <Field optional>
+            <Label>Bio</Label>
+            <Textarea name="bio" rows={3} />
+          </Field>
+        </Disclosure>
+      </Fieldset>
     </Dialog>
   )
 }

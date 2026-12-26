@@ -6,6 +6,7 @@ type Props = {
   endLabel?: string
   storageKey: string
   defaultShare?: number
+  narrow?: 'tabs' | 'stack'
 }
 
 const LINES = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`)

@@ -29,7 +29,7 @@ export function EntityRef({
 }: EntityRefProps) {
   usePressableStyle()
   const link = (
-    <a {...linkProps} href={href}>
+    <a {...linkProps} href={href} className="mc-entity-ref">
       <span className="mc-entity-ref-kind">{`${kind}: `}</span>
       {children}
     </a>

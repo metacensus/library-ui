@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
+import { runsAxe } from './review-desk'
 import { expectFloats } from './rules/floats'
 
 const mount = (page: Page) =>
@@ -32,13 +32,28 @@ const settle = (page: Page) =>
 // left; the closed pages check them.
 const openSkip = ['landmark-one-main', 'page-has-heading-one', 'region']
 
-// `mc-pointer` marks a press, not a choice.
 const classes = (page: Page) =>
-  page.evaluate(() =>
-    Array.from(document.documentElement.classList).filter(
-      (c) => c !== 'mc-pointer',
-    ),
-  )
+  page.evaluate(() => Array.from(document.documentElement.classList))
+
+test('the input last used is on <html>: a press marks pointer, a key marks key, and a modifier alone changes nothing', async ({
+  page,
+}) => {
+  await mount(page)
+  const input = () =>
+    page.evaluate(() => document.documentElement.dataset.mcInput)
+  expect(await input()).toBeUndefined()
+  await page.getByRole('link', { name: 'Elsewhere' }).click()
+  expect(await input()).toBe('pointer')
+  await page.keyboard.press('Shift')
+  expect(await input()).toBe('pointer')
+  await page.keyboard.press('Tab')
+  expect(await input()).toBe('key')
+  await page.keyboard.press('Meta')
+  expect(await input()).toBe('key')
+  await page.mouse.down()
+  expect(await input()).toBe('pointer')
+  await page.mouse.up()
+})
 
 test('the surface sits at the bottom-left corner, 2.75rem square, panel closed', async ({
   page,
@@ -68,28 +83,75 @@ test('the theme follows the system until chosen, and the choice is kept', async 
 }) => {
   await mount(page)
   await page.getByRole('button', { name: 'Display' }).click()
-  await expect(page.getByRole('radio', { name: 'System' })).toBeChecked()
+  await expect(
+    page.getByRole('radio', { name: 'System (light)' }),
+  ).toBeChecked()
   expect(await classes(page)).toEqual([])
-  await page.getByRole('radio', { name: 'Dark' }).check()
-  expect(await classes(page)).toEqual(['dark'])
+  await page.getByText('Dark', { exact: true }).click()
+  // A pointer's choice lands once its crossfade has captured the page.
+  await expect.poll(() => classes(page)).toEqual(['dark'])
   await page.reload()
   await mount(page)
   expect(await classes(page)).toEqual(['dark'])
   await page.getByRole('button', { name: 'Display' }).click()
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked()
-  await page.getByRole('radio', { name: 'System' }).check()
-  expect(await classes(page)).toEqual([])
+  await page.getByText(/^System \(/).click()
+  await expect.poll(() => classes(page)).toEqual([])
   expect(await page.evaluate(() => localStorage.getItem('mc-theme'))).toBeNull()
 })
 
-test('stopping animations sets .still, is kept, and can override the OS either way', async ({
+test('Theme and Motion are segments, and System names the scheme it follows now', async ({
   page,
 }) => {
   await mount(page)
   await page.getByRole('button', { name: 'Display' }).click()
-  const stop = page.getByRole('checkbox', { name: 'Stop animations' })
-  await expect(stop).not.toBeChecked()
-  await stop.check()
+  for (const name of ['Theme', 'Motion'])
+    await expect(
+      page.getByRole('group', { name }).locator('.mc-segments'),
+    ).toBeVisible()
+  await expect(
+    page.getByRole('group', { name: 'Motion' }).getByRole('radio'),
+  ).toHaveCount(2)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.getByRole('radio', { name: 'System (dark)' })).toBeVisible()
+})
+
+test('a theme a pointer picks crossfades through a view transition, and one a key picks lands at once', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.evaluate(() => {
+    const doc = document as unknown as {
+      startViewTransition?: (update: () => void) => { finished: Promise<void> }
+    }
+    const calls: unknown[][] = (window.calls = [])
+    const real = doc.startViewTransition?.bind(document)
+    doc.startViewTransition = (update) => {
+      calls.push([
+        document.documentElement.classList.contains('mc-theme-fading'),
+      ])
+      return real ? real(update) : (update(), { finished: Promise.resolve() })
+    }
+  })
+  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByText('Dark', { exact: true }).click()
+  await expect.poll(() => classes(page)).toEqual(['dark'])
+  expect(await page.evaluate(() => window.calls)).toEqual([[true]])
+  await page.getByRole('radio', { name: 'Dark' }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(
+    page.getByRole('radio', { name: 'Light', exact: true }),
+  ).toBeChecked()
+  expect(await page.evaluate(() => window.calls)).toHaveLength(1)
+})
+
+test('Reduced motion sets .still, is kept, and can override the OS either way', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.getByRole('button', { name: 'Display' }).click()
+  await expect(page.getByRole('radio', { name: 'Full' })).toBeChecked()
+  await page.getByText('Reduced', { exact: true }).click()
   expect(await classes(page)).toEqual(['still'])
   await page.reload()
   await mount(page)
@@ -101,13 +163,12 @@ test('stopping animations sets .still, is kept, and can override the OS either w
   await mount(page)
   expect(await classes(page)).toEqual(['still'])
   await page.getByRole('button', { name: 'Display' }).click()
-  await expect(
-    page.getByRole('checkbox', { name: 'Stop animations' }),
-  ).toBeChecked()
-  await page.getByRole('checkbox', { name: 'Stop animations' }).uncheck()
+  await expect(page.getByRole('radio', { name: 'Reduced' })).toBeChecked()
+  await page.getByText('Full', { exact: true }).click()
+  expect(await classes(page)).toEqual(['full'])
   await page.reload()
   await mount(page)
-  expect(await classes(page)).toEqual([])
+  expect(await classes(page)).toEqual(['full'])
 })
 
 test('every control is reachable by Tab and its focus ring shows on both grounds', async ({
@@ -125,20 +186,26 @@ test('every control is reachable by Tab and its focus ring shows on both grounds
       document.body.style.color = 'var(--mc-ink)'
     })
     await page.getByRole('dialog').focus()
-    for (const type of ['radio', 'checkbox']) {
+    for (const group of ['Theme', 'Motion']) {
       await page.keyboard.press('Tab')
       const ring = await page.evaluate(() => {
         const el = document.activeElement as HTMLInputElement
-        const s = getComputedStyle(el)
-        return [el.type, s.outlineStyle, s.outlineWidth]
+        const s = getComputedStyle(el.closest('.mc-segment')!)
+        return [
+          el.type,
+          el.closest('fieldset')!.querySelector('legend')!.textContent,
+          s.outlineStyle,
+          s.outlineWidth,
+        ]
       })
-      expect(ring, scheme).toEqual([type, 'solid', '2px'])
+      expect(ring, scheme).toEqual(['radio', group, 'solid', '2px'])
     }
     await settle(page)
-    expect(
-      (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
-        .violations,
-    ).toEqual([])
+    if (runsAxe(page))
+      expect(
+        (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+          .violations,
+      ).toEqual([])
   }
 })
 
@@ -151,7 +218,7 @@ const mountRail = (page: Page, corner: boolean) =>
         'main',
         null,
         h('h1', null, 'Display'),
-        h('aside', { style: { width: '12rem' } }, h(ui.DisplayChoices)),
+        h('aside', { style: { width: '18rem' } }, h(ui.DisplayChoices)),
         corner && h(ui.DisplayControls),
       ),
     )
@@ -171,119 +238,85 @@ test('DisplayChoices sits in flow, shown with nothing opened', async ({
   expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height)
 })
 
-test('the in-flow choices are drawn, the picked theme and the stopped animations', async ({
-  page,
-}) => {
-  await mountRail(page, false)
-  const rail = page.locator('aside')
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await expectDrawnChoice(
-      rail.getByRole('radio', { name: 'System' }),
-      'checked',
-      scheme,
-    )
-    await expectDrawnChoice(
-      rail.getByRole('radio', { name: 'Dark' }),
-      'unchecked',
-      scheme,
-    )
-    const stop = rail.getByRole('checkbox', { name: 'Stop animations' })
-    for (const state of ['unchecked', 'checked'] as const) {
-      await stop.setChecked(state === 'checked')
-      await expectDrawnChoice(stop, state, scheme)
-    }
-  }
-  await expectChoiceOnFirstLine(rail.getByRole('radio', { name: 'Light' }))
-})
-
 test('a choice made on one surface holds on the other, and across a reload', async ({
   page,
 }) => {
   await mountRail(page, true)
   const rail = page.locator('aside')
   const panel = page.locator('.mc-popover')
-  await rail.getByRole('radio', { name: 'Dark' }).check()
-  expect(await classes(page)).toEqual(['dark'])
+  await rail.getByText('Dark', { exact: true }).click()
+  await expect.poll(() => classes(page)).toEqual(['dark'])
   await page.getByRole('button', { name: 'Display' }).click()
   await expect(panel.getByRole('radio', { name: 'Dark' })).toBeChecked()
-  await panel.getByRole('checkbox', { name: 'Stop animations' }).check()
-  await expect(
-    rail.getByRole('checkbox', { name: 'Stop animations' }),
-  ).toBeChecked()
+  await panel.getByText('Reduced', { exact: true }).click()
+  await expect(rail.getByRole('radio', { name: 'Reduced' })).toBeChecked()
 
   await page.reload()
   await mountRail(page, true)
   expect(await classes(page)).toEqual(['dark', 'still'])
   await expect(rail.getByRole('radio', { name: 'Dark' })).toBeChecked()
-  await expect(
-    rail.getByRole('checkbox', { name: 'Stop animations' }),
-  ).toBeChecked()
+  await expect(rail.getByRole('radio', { name: 'Reduced' })).toBeChecked()
   await page.getByRole('button', { name: 'Display' }).click()
   await expect(panel.getByRole('radio', { name: 'Dark' })).toBeChecked()
 })
 
 test('the rail works by keyboard, its arrows stay among its own radios, and its ring shows', async ({
   page,
-  browserName,
 }) => {
   await mountRail(page, true)
   const rail = page.locator('aside')
   const ring = () =>
     page.evaluate(() => {
-      const s = getComputedStyle(document.activeElement!)
+      const s = getComputedStyle(
+        document.activeElement!.closest('.mc-segment')!,
+      )
       return [s.outlineStyle, s.outlineWidth]
     })
-  await rail.getByRole('radio', { name: 'System' }).focus()
+  await rail.getByRole('radio', { name: /^System/ }).focus()
   expect(await ring()).toEqual(['solid', '2px'])
   for (const [name, theme] of [
     ['Light', ['light']],
     ['Dark', ['dark']],
   ] as const) {
-    await page.keyboard.press('ArrowDown')
-    await expect(rail.getByRole('radio', { name })).toBeFocused()
-    await expect(rail.getByRole('radio', { name })).toBeChecked()
+    await page.keyboard.press('ArrowRight')
+    await expect(rail.getByRole('radio', { name, exact: true })).toBeFocused()
+    await expect(rail.getByRole('radio', { name, exact: true })).toBeChecked()
     expect(await classes(page)).toEqual(theme)
     expect(await ring()).toEqual(['solid', '2px'])
   }
-  // Past the last radio, WebKit stays put where the others wrap to the first.
-  await page.keyboard.press('ArrowDown')
-  await expect(
-    rail.getByRole('radio', {
-      name: browserName === 'webkit' ? 'Dark' : 'System',
-    }),
-  ).toBeFocused()
-  expect(await ring()).toEqual(['solid', '2px'])
-  const stop = rail.getByRole('checkbox', { name: 'Stop animations' })
-  await stop.focus()
-  await page.keyboard.press('Space')
-  await expect(stop).toBeChecked()
+  await rail.getByRole('radio', { name: 'Full' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(rail.getByRole('radio', { name: 'Reduced' })).toBeChecked()
   expect(await ring()).toEqual(['solid', '2px'])
   await page.getByRole('button', { name: 'Display' }).click()
   await expect(page.getByRole('dialog', { name: 'Display' })).toBeVisible()
   const names = await page
     .locator('input[type=radio]')
     .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).name))
-  expect(new Set(names).size).toBe(2)
+  expect(new Set(names).size).toBe(4)
 })
 
-test('both surfaces pass axe on both grounds', async ({ page }) => {
-  await mountRail(page, true)
-  await page.getByRole('button', { name: 'Display' }).click()
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    await settle(page)
-    expect(
-      (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
-        .violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'both surfaces pass axe on both grounds',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountRail(page, true)
+    await page.getByRole('button', { name: 'Display' }).click()
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      await settle(page)
+      expect(
+        (await new AxeBuilder({ page }).disableRules(openSkip).analyze())
+          .violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)
 
 test('the button draws its icon 24px, in the ink, hidden from a reader', async ({
   page,

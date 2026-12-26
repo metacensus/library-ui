@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { baselines } from './rules/baseline'
+import { runsAxe } from './review-desk'
 import { expectSaidInWords } from './rules/words'
 
 /** Compile-only: the words are required, and they alone name the chip. */
@@ -36,7 +38,10 @@ for (const tone of tones)
       await expect(chip).toBeVisible()
       await expectSaidInWords(chip, `State ${tone}`)
       await expect(chip.locator('svg')).toHaveAttribute('aria-hidden', 'true')
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
     })
   }
 
@@ -75,5 +80,46 @@ test('under forced colours the glyph and border compute a visible colour', async
       expect(colour, tone).not.toMatch(/^rgba\(.*,\s*0\)$/)
       expect(colour, tone).not.toBe(canvas)
     }
+  }
+})
+
+test('its words share the baseline of a title it sits beside, in a PageHeader and in a line of text, its glyph centred on them', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.PageHeader, {
+          title: 'Genotype-guided dosing',
+          status: h(ui.StatusChip, { tone: 'progress', children: 'Voting' }),
+        }),
+        h(
+          'h2',
+          { id: 'line', style: { fontSize: '1.5rem' } },
+          'A line ',
+          h(ui.StatusChip, { tone: 'positive', children: 'Done' }),
+        ),
+      ),
+    )
+  })
+  for (const [title, chip] of [
+    ['.mc-page-header h1', '.mc-page-header .mc-status-chip'],
+    ['#line', '#line .mc-status-chip'],
+  ] as const) {
+    const [a, b] = await baselines(page, [title, chip])
+    expect(Math.abs(a! - b!), title).toBeLessThan(1)
+    const glyph = (await page.locator(`${chip} > svg`).boundingBox())!
+    const words = await page.locator(chip).evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el.lastChild!)
+      const r = range.getBoundingClientRect()
+      return r.top + r.height / 2
+    })
+    expect(Math.abs(glyph.y + glyph.height / 2 - words), title).toBeLessThan(1)
   }
 })

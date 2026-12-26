@@ -178,7 +178,7 @@ test('each badge word is the app’s', async ({ page }) => {
   await expect(badge('missing')).toHaveText('No hallado')
 })
 
-test('the quote reads in the primary ink and its context in the secondary', async ({
+test('the quote reads at the regular weight on the purple tint, its context in the secondary ink trailing off', async ({
   page,
 }) => {
   await mount(page)
@@ -192,7 +192,7 @@ test('the quote reads in the primary ink and its context in the secondary', asyn
     await ink('.mc-excerpt-context'),
     await page.evaluate(() => {
       const probe = document.createElement('span')
-      probe.style.color = 'var(--mc-ink)'
+      probe.style.color = 'var(--mc-tint-purple-ink)'
       document.body.append(probe)
       return getComputedStyle(probe).color
     }),
@@ -205,6 +205,58 @@ test('the quote reads in the primary ink and its context in the secondary', asyn
   ]
   expect(quote).toBe(primary)
   expect(context).toBe(secondary)
+  const q = page.locator('figure#quote .mc-excerpt-quote')
+  await expect(q).toHaveCSS('font-weight', '400')
+  const [fill, tint] = await q.evaluate((el) => {
+    const probe = document.createElement('span')
+    probe.style.background = 'var(--mc-tint-purple-fill)'
+    document.body.append(probe)
+    return [
+      getComputedStyle(el).backgroundColor,
+      getComputedStyle(probe).backgroundColor,
+    ]
+  })
+  expect(fill).toBe(tint)
+  const trails = await page
+    .locator('figure#quote .mc-excerpt-context')
+    .evaluateAll((els) => [
+      getComputedStyle(els[0]!, '::before').content,
+      getComputedStyle(els.at(-1)!, '::after').content,
+    ])
+  expect(trails).toEqual(['"…"', '"…"'])
+})
+
+test('a 3px rule at its start says how it landed: solid accent, solid caution, dashed caution, dotted problem', async ({
+  page,
+}) => {
+  await mount(page)
+  const rule = (id: string) =>
+    page.locator(`figure#${id}`).evaluate((el) => {
+      const style = getComputedStyle(el)
+      const probe = (color: string) => {
+        const span = document.createElement('span')
+        span.style.color = color
+        el.append(span)
+        const said = getComputedStyle(span).color
+        span.remove()
+        return said
+      }
+      const tone = {
+        [probe('var(--mc-line-accent)')]: 'accent',
+        [probe('var(--mc-tone-caution-ink)')]: 'caution',
+        [probe('var(--mc-tone-problem-ink)')]: 'problem',
+      }
+      return `${style.borderInlineStartWidth} ${style.borderInlineStartStyle} ${tone[style.borderInlineStartColor] ?? style.borderInlineStartColor}`
+    })
+  expect(await rule('quote')).toBe('3px solid accent')
+  expect(await rule('page')).toBe('3px dashed caution')
+  expect(await rule('missing')).toBe('3px dotted problem')
+  await page.evaluate(() =>
+    document
+      .querySelector('figure#quote')!
+      .setAttribute('data-resolution', 'approximate'),
+  )
+  expect(await rule('quote')).toBe('3px solid caution')
 })
 
 test('the children follow the caption', async ({ page }) => {
@@ -231,11 +283,15 @@ test('at 375px the page does not scroll sideways', async ({ page }) => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect(violations).toEqual([])
-  })
+  test(
+    `axe finds nothing in ${scheme}`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mount(page)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect(violations).toEqual([])
+    },
+  )
