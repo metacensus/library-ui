@@ -203,6 +203,11 @@ export type DataTableProps<R> = {
   /** `compact` rows are about 2rem tall, for a dense view; `comfortable`
    *  rows 44px. */
   density?: 'comfortable' | 'compact'
+  /** For a table in another's detail: compact rows, a tighter gap, and chrome
+   *  only where it has work to do. The search shows above one page of rows or
+   *  while held, and Columns where a column is `hidden`; the toolbar goes
+   *  when it holds neither, nor `actions`, `filters` or a filtering column. */
+  nested?: boolean
   className?: string
 }
 
@@ -454,12 +459,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
       ref={root}
       className={cn(
         'mc-data-table',
-        density === 'compact' && 'mc-data-table-compact',
+        (density === 'compact' || props.nested) && 'mc-data-table-compact',
         className,
       )}
       aria-busy={loading || undefined}
       data-openable={onOpen ? '' : undefined}
       data-narrow={narrow ? '' : undefined}
+      data-nested={props.nested ? '' : undefined}
     >
       <Bar t={t} props={props} ready={!first} onUnpicked={focusSearch} />
       <Active t={t} onCleared={focusSearch} />

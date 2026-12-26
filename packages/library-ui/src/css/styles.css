@@ -5131,6 +5131,9 @@
     text-align: start;
     outline: none;
   }
+  .mc-data-table[data-nested] {
+    gap: var(--mc-space-sm);
+  }
   .mc-data-table-compact .mc-table :is(th, td) {
     padding: 0.25rem 0.5rem;
   }
