@@ -1,4 +1,4 @@
-import { Skeleton } from '@metacensus/library-ui'
+import { cn, Skeleton } from '@metacensus/library-ui'
 import './skeletons.css'
 
 // The pieces a route's pendingComponent builds its screen's shape from, inside
@@ -39,6 +39,33 @@ export function HeaderSkeleton({
           />
         </div>
       )}
+    </div>
+  )
+}
+
+/** A bar of tab links, `count` of them, on the bar's hairline. */
+export function TabsSkeleton({ count }: { count: number }) {
+  return (
+    <div className="mc-tab-links review-desk-skeleton-tabs" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i}>
+          <Skeleton width="5rem" className="review-desk-skeleton-text" />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** A review layout's two panes, side by side, stacked on a narrow screen,
+ *  at the height the loaded layout takes. */
+export function SplitSkeleton({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn('review-desk-skeleton-split', className)}
+      aria-hidden="true"
+    >
+      <Skeleton shape="block" />
+      <Skeleton shape="block" />
     </div>
   )
 }

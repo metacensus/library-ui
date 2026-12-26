@@ -16,11 +16,13 @@ test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
 const ROUTES = [
   ['#/work', 'work'],
   ['#/topics', 'topics'],
-  ['#/topics/t-1', 'summary'],
+  ['#/topics/t-1', 'overview'],
+  ['#/topics/t-1/protocol', 'protocol'],
+  ['#/topics/t-1/papers', 'papers'],
   ['#/topics/t-1/evidence', 'evidence'],
   ['#/topics/t-1/votes', 'votes'],
-  ['#/topics/t-1/protocol', 'protocol'],
-  ['#/topics/t-1/history?thread=t-1-th-2', 'history'],
+  ['#/topics/t-1/discussion?thread=t-1-th-2', 'discussion'],
+  ['#/topics/t-1/history?thread=t-1-th-2', 'discussion'],
   ['#/topics/t-1/papers/pa-1', 'paper'],
   ['#/topics/t-1/report', 'report'],
   ['#/topics/t-1/audit', 'audit'],
@@ -70,11 +72,11 @@ test('a screen reached in the app takes focus to its heading; the first screen a
   ).toBeFocused()
   await page.goto('/app/#/topics/t-1/votes')
   const tabs = page.getByRole('navigation', { name: 'Topic' })
-  const summary = tabs.getByRole('link', { name: 'Summary' })
-  await summary.focus()
+  const overview = tabs.getByRole('link', { name: 'Overview' })
+  await overview.focus()
   await page.keyboard.press('Enter')
-  await expect(screen(page, 'summary')).toBeVisible()
-  await expect(summary).toBeFocused()
+  await expect(screen(page, 'overview')).toBeVisible()
+  await expect(overview).toBeFocused()
 })
 
 for (const path of ['#/work', '#/topics', '#/settings'])
@@ -98,11 +100,11 @@ for (const [path, id] of ROUTES) {
 test('a topic’s tabs mark the one shown', async ({ page }) => {
   await page.goto('/app/#/topics/t-1/votes')
   const tabs = page.getByRole('navigation', { name: 'Topic' })
-  await expect(tabs.locator('[aria-current="page"]')).toHaveText('Votes')
-  await tabs.getByRole('link', { name: 'Summary' }).click()
+  await expect(tabs.locator('[aria-current="page"]')).toHaveText(/^Votes/)
+  await tabs.getByRole('link', { name: 'Overview' }).click()
   await expect(page).toHaveURL(/#\/topics\/t-1$/)
-  await expect(screen(page, 'summary')).toBeVisible()
-  await expect(tabs.locator('[aria-current="page"]')).toHaveText('Summary')
+  await expect(screen(page, 'overview')).toBeVisible()
+  await expect(tabs.locator('[aria-current="page"]')).toHaveText('Overview')
 })
 
 test('the rail marks People on its pages', async ({ page }) => {
@@ -121,21 +123,27 @@ test('the rail marks People on its pages', async ({ page }) => {
 test('the app sets its text on the type scale, body at 1.5 and headings at 1.2', async ({
   page,
 }) => {
-  await page.goto('/app/#/topics/t-1/history')
-  const history = screen(page, 'history')
+  await page.goto('/app/#/topics/t-1/protocol')
+  const protocol = screen(page, 'protocol')
   const type = (name: string, level: number) =>
-    history.getByRole('heading', { name, level }).evaluate((h) => {
-      const { fontSize, lineHeight } = getComputedStyle(h)
-      return parseFloat(lineHeight) / parseFloat(fontSize)
-    })
+    protocol
+      .getByRole('heading', { name, level, exact: true })
+      .evaluate((h) => {
+        const { fontSize, lineHeight } = getComputedStyle(h)
+        return parseFloat(lineHeight) / parseFloat(fontSize)
+      })
   await expect(
-    history.getByRole('heading', { name: 'History', level: 2 }),
+    protocol.getByRole('heading', { name: 'Protocol', level: 2 }),
   ).toHaveCSS('font-size', '24px')
   await expect(
-    history.getByRole('heading', { name: 'Discussion', level: 3 }),
+    protocol.getByRole('heading', {
+      name: 'Versions',
+      level: 3,
+      exact: true,
+    }),
   ).toHaveCSS('font-size', '20px')
-  expect(await type('History', 2)).toBeCloseTo(1.2)
-  expect(await type('Discussion', 3)).toBeCloseTo(1.2)
+  expect(await type('Protocol', 2)).toBeCloseTo(1.2)
+  expect(await type('Versions', 3)).toBeCloseTo(1.2)
   await expect(page.locator('body')).toHaveCSS('line-height', '24px')
 })
 
@@ -171,7 +179,7 @@ test('a loader that fails shows the router’s error state, whose retry loads th
   await expect(failed.getByRole('alert')).toContainText('did not load')
   await expectAccessible(page)
   await failed.getByRole('button', { name: 'Try again' }).click()
-  await expect(screen(page, 'summary')).toBeVisible()
+  await expect(screen(page, 'overview')).toBeVisible()
   await expect(failed).toHaveCount(0)
 })
 

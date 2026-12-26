@@ -116,7 +116,7 @@ test.describe('when the server answers at once', () => {
       }),
     ).toHaveAttribute('aria-valuetext', /^\d+ of \d+ values read$/)
     await row.getByRole('gridcell').nth(1).click()
-    await expect(screen(page, 'summary')).toBeVisible()
+    await expect(screen(page, 'overview')).toBeVisible()
   })
 
   test('at 375px the stage filter stays inside the page, every stage in reach', async ({
