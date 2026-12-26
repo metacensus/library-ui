@@ -1302,7 +1302,13 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
         pane: el.scrollTop,
         top: el.getBoundingClientRect().top,
       }))
-    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    // The reader keeps the place shown for a moment after it is asked for,
+    // until a person's wheel, touch, press or key leaves the window to them;
+    // the scroll that follows is that person's, so the wheel comes first.
+    await page.evaluate(() => {
+      window.dispatchEvent(new WheelEvent('wheel'))
+      scrollTo(0, document.body.scrollHeight)
+    })
     const { top: ringTop } = await rests(page, 'a1')
     await pane.evaluate(
       (el, by) => el.scrollBy(0, by),

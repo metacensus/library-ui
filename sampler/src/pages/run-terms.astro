@@ -1,11 +1,11 @@
 ---
-import { RUN_WORDS, modelTable, runFieldName, runTerms } from '@metacensus/library-ui'
+import { RUN_WORDS, modelTable, runFieldNames, runTerms } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['runTerms', 'runFieldName', 'RUN_WORDS', 'modelTable']
+export const shows = ['runTerms', 'runFieldNames', 'RUN_WORDS', 'modelTable']
 export const rule =
-  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix; modelTable is the table an analysis runs on, one row per study with each arm's events and total, a missing one never zero."
+  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldNames is an entity's fields' names without its entity's prefix where they stay distinct; modelTable is the table an analysis runs on, one row per study with each arm's events and total, a missing one never zero."
 
 const vocabularies = [
   {
@@ -85,7 +85,7 @@ const families = Object.entries(RUN_WORDS)
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldName(entityName, fieldName); RUN_WORDS; modelTable({ studies, rows, counts, terms })"
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldNames(entityName, fieldNames); RUN_WORDS; modelTable({ studies, rows, counts, terms })"
 >
   <Fragment slot="variants">
     <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
@@ -114,9 +114,9 @@ const families = Object.entries(RUN_WORDS)
         </tbody>
       </table>
     </Example>
-    <Example id="fields" title="A field's name, with and without its entity's prefix">
+    <Example id="fields" title="An entity's fields' names, with and without its entity's prefix">
       <p>
-        {runFieldName('colour', 'colour.shade_name')}, {runFieldName('colour', 'shade_name')}, {runFieldName('colour', 'other.shade')}.
+        {runFieldNames('colour', ['colour.shade_name', 'hue_angle', 'other.shade']).join(', ')}.
       </p>
     </Example>
   </Fragment>
