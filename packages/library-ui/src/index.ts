@@ -47,6 +47,14 @@ export {
   type RunVocabulary,
   type RunWordFamily,
 } from './records/run/terms.js'
+export {
+  modelTable,
+  type ModelTableArm,
+  type ModelTableCounts,
+  type ModelTableRow,
+  type ModelTableStudy,
+  type ModelTableStudyRow,
+} from './records/run/modelTable.js'
 export { RUN_WORDS } from './records/run/words.js'
 export {
   delegatorOf,

@@ -216,6 +216,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   runTerms: 'records',
   runEntityName: 'records',
   runFieldNames: 'records',
+  modelTable: 'records',
   RUN_WORDS: 'records',
   delegatorOf: 'records',
   escalations: 'records',

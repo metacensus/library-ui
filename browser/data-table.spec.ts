@@ -48,6 +48,8 @@ type Also =
   | 'open'
   | 'detail'
   | 'nested'
+  | 'actions'
+  | 'ranked'
   | 'fitted'
   | 'fittedDetail'
 
@@ -105,6 +107,27 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
                   table.shown.has('country') ? 'Detail with' : 'Detail without',
                 )
               : null,
+        },
+        actions: {
+          actions: (shown: { id: number; name: string }[]) =>
+            h(
+              ui.Button,
+              { onClick: () => calls.push(['act', shown.length]) },
+              `Shown: ${shown.length}, first ${shown[0]?.name ?? 'none'}`,
+            ),
+        },
+        // CC0 ranks before CC BY, against their text order.
+        ranked: {
+          columns: [
+            { key: 'name', header: 'Name' },
+            {
+              key: 'licence',
+              header: 'Licence',
+              sortable: true,
+              sortValue: (r: { licence: string }) =>
+                r.licence === 'CC0' ? 0 : 1,
+            },
+          ],
         },
         nested: {
           detail: (r: { id: number; name: string }) =>
@@ -2417,4 +2440,74 @@ test('at 320px a hideBelow column keeps the page from scrolling sideways and axe
   await expect
     .poll(() => headerNames(page))
     .toEqual(['Name', 'Country', 'Year', 'Id'])
+})
+
+const actionsButton = (page: Page, text: string | RegExp) =>
+  page.locator('.mc-data-table-toolbar').getByRole('button', { name: text })
+
+test('actions gets every row the filter, a text filter, a facet, a sort and a page leave, in order', async ({
+  page,
+}) => {
+  await mount(page, { columns: facetColumns }, ['actions'])
+  await expect(actionsButton(page, 'Shown: 30, first Wave 1')).toBeVisible()
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(actionsButton(page, 'Shown: 30, first Wave 1')).toBeVisible()
+  // Chile is every fifth row: 6 of 30.
+  await filter(page).fill('wave 1')
+  await expect(actionsButton(page, 'Shown: 11, first Wave 1')).toBeVisible()
+  await filter(page).fill('')
+  await openFilters(page)
+  await value(page, 'Chile').click()
+  await closeFilters(page)
+  await expect(actionsButton(page, 'Shown: 6, first Wave 1')).toBeVisible()
+  await header(page, 'Name').click()
+  await header(page, 'Name').click()
+  await expect(actionsButton(page, 'Shown: 6, first Wave 26')).toBeVisible()
+})
+
+test('actions gets every row the text filter leaves', async ({ page }) => {
+  await mount(page, { columns: panelColumns }, ['actions'])
+  await openFilters(page)
+  await contains(page).fill('Wave 2')
+  await expect(actionsButton(page, 'Shown: 11, first Wave 2')).toBeVisible()
+})
+
+test('actions renders before hydration', async ({ page }) => {
+  await page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML = html
+    },
+    renderToString(
+      createElement(DataTable<(typeof rows)[number]>, {
+        ...surveys,
+        rowKey: (r) => r.id,
+        actions: (shown) => createElement('b', null, `Shown: ${shown.length}`),
+      }),
+    ),
+  )
+  await expect(page.getByText('Shown: 30')).toBeVisible()
+})
+
+test('given total, actions gets exactly rows', async ({ page }) => {
+  await mount(page, { rows: rows.slice(0, 10), total: 30 }, ['actions'])
+  await expect(actionsButton(page, 'Shown: 10, first Wave 1')).toBeVisible()
+  await filter(page).fill('zzz')
+  await expect(actionsButton(page, 'Shown: 10, first Wave 1')).toBeVisible()
+})
+
+test('a column with sortValue sorts by it in both directions while the filter reads value', async ({
+  page,
+}) => {
+  await mount(page, { defaultPageSize: 50 }, ['ranked'])
+  const first = () => shownRows(page).first()
+  await header(page, 'Licence').click()
+  await expect(header(page, 'Licence')).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  )
+  await expect(first()).toHaveText('Wave 2')
+  await header(page, 'Licence').click()
+  await expect(first()).toHaveText('Wave 1')
+  await filter(page).fill('CC BY')
+  await expectStatus(page, '1–15', 15)
 })

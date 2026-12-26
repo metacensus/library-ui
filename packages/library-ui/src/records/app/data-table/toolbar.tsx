@@ -61,6 +61,7 @@ export function Bar<R>({
       ) : (
         <p role="status" className="mc-data-table-total" />
       )}
+      {props.actions?.(t.sorted)}
       <Menu
         trigger="Columns"
         align="end"
