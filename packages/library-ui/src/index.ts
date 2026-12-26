@@ -47,6 +47,12 @@ export {
   type RunWordFamily,
 } from './records/run/terms.js'
 export {
+  resultFrame,
+  runEntities,
+  type RunFrameEntity,
+  type RunFrameReading,
+} from './records/run/frames.js'
+export {
   modelTable,
   type ModelTableArm,
   type ModelTableCounts,
