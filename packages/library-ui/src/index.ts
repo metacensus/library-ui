@@ -23,13 +23,13 @@ export { type Actor, type PersonActor, type ToolActor } from './review/actor.js'
 export { Timeline, type TimelineEvent } from './review/Timeline.js'
 export { Card } from './containers/Card.js'
 export { Checklist } from './records/Checklist.js'
-export { Chip } from './containers/Chip.js'
+export { Chip } from './containers/app/Chip.js'
 export { Prose } from './containers/Prose.js'
 export { cn } from './ground/cn.js'
 export { counted, plural } from './ground/count.js'
 export { longDate, shortDate } from './ground/dates.js'
 export { latestRecorded, latestSealed } from './ground/latest.js'
-export { fieldDisplayName } from './ground/fieldName.js'
+export { fieldDisplayNames } from './ground/fieldName.js'
 export { type LinkProps } from './ground/link.js'
 export { ConfirmDialog } from './containers/app/ConfirmDialog.js'
 export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
@@ -37,7 +37,7 @@ export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
 export {
   runEntityName,
-  runFieldName,
+  runFieldNames,
   runTerms,
   type EntryReading,
   type RunField,

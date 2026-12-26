@@ -19,6 +19,8 @@ type Mount = {
   off?: string
   /** Mounts the form in an open Dialog. */
   dialog?: boolean
+  /** Mounts the form in an open Popover, opened from its trigger. */
+  popover?: boolean
   props?: Record<string, unknown>
 }
 
@@ -26,10 +28,10 @@ type Mount = {
  *  `window.calls` and each submit's `topic` pushed there too. */
 const mount = (
   page: Page,
-  { bare, sections, error, off, dialog, props }: Mount = {},
+  { bare, sections, error, off, dialog, popover, props }: Mount = {},
 ) =>
   page.evaluate(
-    ({ bare, sections, error, off, dialog, props }) => {
+    ({ bare, sections, error, off, dialog, popover, props }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const topics = [
@@ -86,11 +88,16 @@ const mount = (
                 onClose: () => calls.push(['close']),
                 children: form,
               })
-            : form,
+            : popover
+              ? h(ui.Popover, {
+                  trigger: 'Filters',
+                  children: form,
+                })
+              : form,
         ),
       )
     },
-    { bare, sections, error, off, dialog, props },
+    { bare, sections, error, off, dialog, popover, props },
   )
 
 const box = (page: Page) => page.getByRole('combobox')
@@ -256,6 +263,55 @@ test('in a Dialog, the list paints inside it, above the page; a click picks, and
   await box(page).pressSequentially('d')
   await option(page, 'Dosing').click()
   expect(await calls(page)).toEqual([['change', 'dose', 'Dosing']])
+})
+
+test('`openOn="focus"` keeps the list open when the page scrolls as the input takes focus', async ({
+  page,
+}) => {
+  await mount(page, { props: { openOn: 'focus', value: null } })
+  // The browser scrolls a focused input into view as it focuses it, and the
+  // scroll event follows after the list has opened.
+  await page.evaluate(() => {
+    document.querySelector('main')!.style.paddingBottom = '3000px'
+    document.querySelector('input')!.focus()
+    scrollTo(0, 100)
+  })
+  await page.waitForTimeout(600)
+  expect(await page.evaluate(() => scrollY)).toBe(100)
+  await expect(box(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('option')).toHaveCount(3)
+})
+
+test('a scroll after the list has settled closes it', async ({ page }) => {
+  await mount(page, { props: { openOn: 'focus', value: null } })
+  await page.evaluate(() => {
+    document.querySelector('main')!.style.paddingBottom = '3000px'
+  })
+  await box(page).focus()
+  await expect(box(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.waitForTimeout(300)
+  await page.evaluate(() => scrollTo(0, 100))
+  await expect(box(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('in a Popover, a click on the input opens the list with `openOn="focus"`, and it stays open', async ({
+  page,
+}) => {
+  await mount(page, {
+    popover: true,
+    sections: true,
+    props: { openOn: 'focus', value: null, placeholder: 'All topics' },
+  })
+  await page.evaluate(() => {
+    document.querySelector('main')!.style.paddingBottom = '3000px'
+  })
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await box(page).click()
+  await page.waitForTimeout(600)
+  await expect(box(page)).toHaveAttribute('aria-expanded', 'true')
+  await option(page, 'Dosing').click()
+  expect(await calls(page)).toEqual([['change', 'dose', 'Dosing']])
+  await expect(page.getByRole('dialog')).toBeVisible()
 })
 
 test('in a Dialog, the list opens at the input: under it, its start edge on the input’s', async ({

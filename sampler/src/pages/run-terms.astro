@@ -1,11 +1,11 @@
 ---
-import { RUN_WORDS, runEntityName, runFieldName, runTerms } from '@metacensus/library-ui'
+import { RUN_WORDS, runEntityName, runFieldNames, runTerms } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['runTerms', 'runFieldName', 'runEntityName', 'RUN_WORDS']
+export const shows = ['runTerms', 'runFieldNames', 'runEntityName', 'RUN_WORDS']
 export const rule =
-  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix; runEntityName is an entity's name, underscores as spaces."
+  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldNames is an entity's fields' names without its entity's prefix where they stay distinct; runEntityName is an entity's name, underscores as spaces."
 
 const vocabularies = [
   {
@@ -70,7 +70,7 @@ const families = Object.entries(RUN_WORDS)
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldName(entityName, fieldName); runEntityName(entityName); RUN_WORDS"
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldNames(entityName, fieldNames); runEntityName(entityName); RUN_WORDS"
 >
   <Fragment slot="variants">
     <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
@@ -85,9 +85,9 @@ const families = Object.entries(RUN_WORDS)
         <li>A conflict's tier: {terms.tier('some_tier')}</li>
       </ul>
     </Example>
-    <Example id="fields" title="A field's name, with and without its entity's prefix">
+    <Example id="fields" title="An entity's fields' names, with and without its entity's prefix">
       <p>
-        {runFieldName('colour', 'colour.shade_name')}, {runFieldName('colour', 'shade_name')}, {runFieldName('colour', 'other.shade')}.
+        {runFieldNames('colour', ['colour.shade_name', 'hue_angle', 'other.shade']).join(', ')}.
       </p>
     </Example>
     <Example id="entities" title="An entity's name in a member's words">
