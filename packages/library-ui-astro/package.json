@@ -35,5 +35,8 @@
   "dependencies": {
     "axe-core": "^4.14.1",
     "jsdom": "^31.3.0"
+  },
+  "devDependencies": {
+    "@metacensus/library-ui": "workspace:*"
   }
 }

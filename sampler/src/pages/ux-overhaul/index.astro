@@ -1,6 +1,7 @@
 ---
 import Sampler from '../../layouts/Sampler.astro'
 import Sheet from '../../ux-overhaul/Sheet'
+import { SKILL } from '../../ux-overhaul/findings'
 import '../../ux-overhaul/sheet.css'
 
 export const title = 'First pass'
@@ -12,7 +13,7 @@ export const summary = 'The first pass’s review sheet: each place library-ui d
     <h1>{title}</h1>
     <p class="ux-lede">
       The review sheet for the <code>ux-overhaul</code> branch: each place library-ui departed
-      from a rule of the <a href="https://github.com/metacensus/skills/tree/ux-skill/skills/ux"
+      from a rule of the <a href={SKILL}
         >ux skill</a
       >, what changed, and what keeping or reverting it takes.
     </p>
