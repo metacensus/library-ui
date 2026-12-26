@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Reveal } from '@metacensus/library-ui'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 
 /** A link at the top, then the reveals, `below` the fold or in view. */
 const mount = async (page: Page, below = true, still?: 'stored') => {
@@ -229,8 +229,10 @@ test('under both stops, armed content arrives by a fade alone', async ({
     await mount(page)
     if (stop === 'still')
       await page.evaluate(() => document.documentElement.classList.add('still'))
+    const undo = await slow(page, ':root')
     await arrive(first(page))
     await expectFadeOnly(first(page))
+    await undo()
   })
 })
 

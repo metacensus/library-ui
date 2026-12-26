@@ -378,6 +378,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    /* A menu's trigger drops its chevron here, so the room goes to its
+       label. */
+    .mc-header-actions .mc-menu-trigger {
+      padding-inline-end: 1rem;
+    }
+    .mc-header-actions .mc-menu-trigger .mc-button-glyph-end {
+      display: none;
+    }
     .mc-main-bar {
       padding-block: 0.5rem;
     }

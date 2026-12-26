@@ -1,0 +1,14 @@
+packages:
+  - packages/library-ui
+  - packages/library-ui-astro
+allowBuilds:
+  esbuild: false
+  tesseract.js: false
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@metacensus/*'
+overrides:
+  svgo>css-select: ^7.0.0
+permissions:
+  '@tanstack/react-router':
+    skills: false

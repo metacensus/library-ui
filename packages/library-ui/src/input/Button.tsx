@@ -197,7 +197,7 @@ export function Button({
       className={classes}
       {...rest}
       aria-disabled={inert ? true : rest['aria-disabled']}
-      aria-busy={pending || undefined}
+      aria-busy={pending || rest['aria-busy'] || undefined}
       aria-describedby={
         marked ? [described, said].filter(Boolean).join(' ') : described
       }

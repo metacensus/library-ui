@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expectFloats } from './rules/floats'
-import { expectFadeOnly, stops } from './rules/motion'
+import { expectFadeOnly, slow, stops } from './rules/motion'
 import { corpus, sha256 } from './targets.js'
 
 const edition = {
@@ -231,9 +231,11 @@ test('it slides in as it fades over 200ms, and only fades under reduced motion o
 
   await stops(page, async () => {
     await animations()
+    const undo = await slow(page, '.mc-drawer')
     await show(page, { open: true, title: 'Person' })
     await expect.poll(started).toContain('mc-drawer-in')
     await expectFadeOnly(panel(page))
+    await undo()
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
   })

@@ -1107,6 +1107,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await mountIn(page, 'popover')
       await openMore(page)
       await page.getByRole('button', { name: 'Close' }).click()
+      // Off the X, whose tooltip would otherwise open under the pointer once
+      // the Dialog is back, and take the Escape.
+      await page.mouse.move(0, 0)
       await expect(page.locator('dialog[open]')).toHaveCount(0)
       await expect(page.locator('[inert]')).toHaveCount(0)
       await expect(page.locator('#page')).toBeEnabled()

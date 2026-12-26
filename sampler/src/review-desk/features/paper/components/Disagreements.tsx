@@ -1,9 +1,12 @@
 import {
   Compare,
   ErrorState,
+  fly,
   Notice,
   type CompareField,
 } from '@metacensus/library-ui'
+import { Link } from '@tanstack/react-router'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   FIELDS,
   type Disagreement,
@@ -11,6 +14,7 @@ import {
   type Person,
   type Stage,
   type Stamp,
+  type Topic,
 } from '../../../server/model'
 import { useAnnounce } from '../../../announce'
 import { nameOf } from '../../../server/people'
@@ -23,17 +27,22 @@ type Side = 'a' | 'b'
  *  Compare to show while it saves. */
 type Kept = Stamp & { id: Disagreement['id']; value: string; side: Side }
 
+/** A disagreement settled here, its line standing where its pair was. */
+type Settled = Pick<Kept, 'id' | 'value'> & { field: Disagreement['field'] }
+
 /** The open disagreements, each field's two reads side by side; keeping one
- *  settles it. What the topic's publishing waits on is said above them. */
+ *  settles it in place, the kept value flying to the line that says so.
+ *  What the topic's publishing waits on is said above them. */
 export default function Disagreements({
+  topic,
   open,
   reads,
   people,
   me,
   held,
   stage,
-  settled,
 }: {
+  topic: Topic['id']
   open: Disagreement[]
   reads: Extraction[]
   people: Person[]
@@ -41,18 +50,37 @@ export default function Disagreements({
   /** Unresolved disagreements across the whole topic. */
   held: number
   stage: Stage
-  settled: boolean
 }) {
   const resolve = useWrite((db, { id, value, by, at }: Kept) =>
     resolveDisagreement(db, id, { value, by, at }),
   )
   const announce = useAnnounce()
+  const [settled, setSettled] = useState<Settled[]>([])
+  // Where the kept value stood in the Compare, which its settled line flies
+  // from once it shows.
+  const box = useRef<HTMLElement>(null)
+  const from = useRef<DOMRectReadOnly>(null)
+  const landing = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (resolve.isPending)
+      from.current =
+        box.current
+          ?.querySelector('[data-compare-kept]')
+          ?.getBoundingClientRect() ?? null
+  }, [resolve.isPending])
+  useLayoutEffect(() => {
+    const el = landing.current
+    const rect = from.current
+    if (!el || !rect) return
+    from.current = null
+    void fly(el, rect, { lift: true })
+  }, [settled])
+
   const pair = (d: Disagreement) =>
     d.extractions.map((id) => reads.find((x) => x.id === id)!) as [
       Extraction,
       Extraction,
     ]
-
   const fields: CompareField[] = open.map((d) => {
     const [a, b] = pair(d)
     return {
@@ -73,23 +101,53 @@ export default function Disagreements({
   const picked = resolve.isPending
     ? { [resolve.variables.id]: resolve.variables.side }
     : {}
+  // The last one the topic held is settled here: nothing holds it now.
+  const freed = held === 0 && settled.length > 0
 
   return (
-    <section className="paper-section" aria-labelledby="paper-disagreements">
+    <section
+      ref={box}
+      className="paper-section"
+      aria-labelledby="paper-disagreements"
+    >
       <h2 id="paper-disagreements">Disagreements</h2>
-      {stage !== 'published' && (
-        <Notice tone={held ? 'info' : 'positive'}>
-          {held
-            ? `Publishing is held by ${held} unresolved ${held === 1 ? 'disagreement' : 'disagreements'} in this topic, ${open.length} on this paper.`
-            : 'No disagreement holds this topic’s publishing.'}
-        </Notice>
-      )}
+      {stage !== 'published' &&
+        (freed ? (
+          <Notice tone="positive">
+            Nothing holds this topic’s publishing now.{' '}
+            <Link to="/topics/$topic" params={{ topic }}>
+              See the topic’s next step
+            </Link>
+          </Notice>
+        ) : (
+          held > 0 && (
+            <Notice tone="info">
+              {`Publishing is held by ${held} unresolved ${held === 1 ? 'disagreement' : 'disagreements'} in this topic, ${open.length} on this paper.`}
+            </Notice>
+          )
+        ))}
       {resolve.isError && (
         <ErrorState onRetry={() => resolve.mutate(resolve.variables)}>
           The choice was not saved: {resolve.error.message}
         </ErrorState>
       )}
-      {open.length > 0 ? (
+      {settled.length > 0 && (
+        <ul className="paper-settled">
+          {settled.map((s, i) => (
+            <li key={s.id}>
+              {FIELDS[s.field]}: settled on{' '}
+              <strong
+                ref={i === settled.length - 1 ? landing : undefined}
+                className="paper-settled-value"
+              >
+                {s.value}
+              </strong>
+              , by you
+            </li>
+          ))}
+        </ul>
+      )}
+      {open.length > 0 && (
         <Compare
           level={3}
           versions={[
@@ -105,31 +163,25 @@ export default function Disagreements({
             const d = open.find((o) => o.id === id)
             if (!d || !side) return
             const [a, b] = pair(d)
+            const value = (side === 'a' ? a : b).value
             resolve.mutate(
+              { id: d.id, side, value, by: me, at: new Date().toISOString() },
               {
-                id: d.id,
-                side,
-                value: (side === 'a' ? a : b).value,
-                by: me,
-                at: new Date().toISOString(),
-              },
-              {
-                onSuccess: () =>
+                onSuccess: () => {
+                  setSettled((was) => [
+                    ...was,
+                    { id: d.id, field: d.field, value },
+                  ])
                   void announce('disagreements', {
                     title: 'Disagreement settled',
-                    body: `${FIELDS[d.field]}: ${(side === 'a' ? a : b).value}`,
+                    body: `${FIELDS[d.field]}: ${value}`,
                     tone: 'positive',
-                  }),
+                  })
+                },
               },
             )
           }}
         />
-      ) : (
-        <p>
-          {settled
-            ? 'Every disagreement on this paper is settled.'
-            : 'No two readers differ on this paper.'}
-        </p>
       )}
     </section>
   )

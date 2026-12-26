@@ -3,7 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 import type { CompareField } from '@metacensus/library-ui'
 import { labelledByGuard } from './rules/labelled-by'
 import { expectLeading } from './rules/leading'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 const NOTE =
   'Severe toxicity was 46% in carriers against 22% in non-carriers. Table 1 gives the counts.'
@@ -334,12 +341,14 @@ test('the kept check and the closing check blur in, a fade under reduced motion 
   }
   await stops(page, async () => {
     await fresh()
+    await hold(page)
     await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
     await expectFadeOnly(
       field(page, 'Verdict').locator('[data-compare-kept] .mc-compare-check'),
     )
     await page.getByRole('button', { name: 'Keep all A’s' }).click()
     await expectFadeOnly(page.locator('.mc-compare > .mc-status-line'))
+    await release(page)
   })
   await fresh()
   await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))

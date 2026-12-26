@@ -1,6 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
 import { key, read } from '../../../server'
-import type { Db, Extraction, Field, Paper, Topic } from '../../../server/model'
+import {
+  FIELDS,
+  type Db,
+  type Extraction,
+  type Field,
+  type Paper,
+  type Topic,
+} from '../../../server/model'
 import { keptRead } from '../../../server/rules'
 
 /** What a topic's papers say of one field once the extractors agree. */
@@ -42,12 +49,10 @@ export function readingsOf(
     .map((paper) => ({
       paper,
       readings: Object.fromEntries(
-        (['participants', 'odds-ratio', 'ci-low', 'ci-high'] as const).flatMap(
-          (field) => {
-            const reading = readingOf(db, paper, field)
-            return reading ? [[field, reading]] : []
-          },
-        ),
+        (Object.keys(FIELDS) as Field[]).flatMap((field) => {
+          const reading = readingOf(db, paper, field)
+          return reading ? [[field, reading]] : []
+        }),
       ),
     }))
 }

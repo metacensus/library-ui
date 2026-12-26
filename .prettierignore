@@ -1,6 +1,6 @@
 dist
 node_modules
-package-lock.json
+pnpm-lock.yaml
 marks
 packages/library-ui/src/evidence/pdf/anchor.schema.json
 .github/ISSUE_TEMPLATE

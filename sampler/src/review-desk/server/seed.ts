@@ -17,7 +17,7 @@ import type {
 
 const GIVEN = ['Ada', 'Bram', 'Cleo', 'Dev', 'Esme', 'Farid', 'Greta', 'Hugo']
 const FAMILY = ['Example', 'Sample', 'Placeholder', 'Specimen', 'Fixture']
-export const ROLES: Person['role'][] = [
+const ROLES: Person['role'][] = [
   'Lead reviewer',
   'Extractor',
   'Extractor',

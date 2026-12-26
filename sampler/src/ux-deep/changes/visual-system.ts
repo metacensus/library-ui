@@ -10,12 +10,12 @@ export const task: Task = {
         'Light neutrals lean toward the brand hue, and the white card stands off a ground of its own.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'color',
           says: 'Tint grays slightly toward blue; a warm brand may tint toward its own hue.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Draw a border or background around a group where spacing alone cannot separate it.',
         },
@@ -28,6 +28,10 @@ export const task: Task = {
       breaks: [],
       keep: 'Keep: every light screen gains a ground the card sits on. A revert takes the four light values in tokens.css back.',
       reach: 5,
+      shots: {
+        before: 'neutrals-light-before.webp',
+        after: 'neutrals-light-after.webp',
+      },
     },
     {
       id: 'ink-hierarchy',
@@ -35,7 +39,7 @@ export const task: Task = {
         'Secondary text in light is a step lighter than primary text, and primary text a step darker.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Make the one action or fact that matters most the one that differs.',
         },
@@ -48,6 +52,10 @@ export const task: Task = {
       breaks: [],
       keep: 'Keep: captions, descriptions and table meta read as secondary for the first time. A revert takes the two light values in tokens.css and README § Slate Mist back.',
       reach: 5,
+      shots: {
+        before: 'ink-hierarchy-before.webp',
+        after: 'ink-hierarchy-after.webp',
+      },
     },
     {
       id: 'dark-tones-by-hue',
@@ -55,12 +63,12 @@ export const task: Task = {
         'In dark, each tint family takes the hue of the brand colour it is known by, every fill at one lightness and every ink at another.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'color',
           says: 'Keep one hue across every shade of a color.',
         },
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'color',
           says: 'Lower the saturation of brand colors in dark mode.',
         },
@@ -80,6 +88,10 @@ export const task: Task = {
       breaks: [],
       keep: 'Keep: tones read as one set in dark and stay visible. A revert takes the dark tint, emphasis, alert and scrim values in tokens.css, and the dark Stepper fills, back.',
       reach: 4,
+      shots: {
+        before: 'dark-tones-by-hue-before.webp',
+        after: 'dark-tones-by-hue-after.webp',
+      },
     },
     {
       id: 'elevation',
@@ -87,12 +99,12 @@ export const task: Task = {
         'Four elevations, each three layers of purple-leaning shadow in light and black with a sheen in dark.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'space-and-depth',
           says: 'Build a shadow from two or three layers.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'aesthetic-usability-effect',
           says: 'Polish what people see first.',
         },
@@ -114,6 +126,7 @@ export const task: Task = {
       ],
       keep: 'Keep: floats read as lit objects. A revert takes the Elevation group and the renames at every call site back.',
       reach: 4,
+      shots: { before: 'elevation-before.webp', after: 'elevation-after.webp' },
     },
     {
       id: 'weights',
@@ -121,8 +134,8 @@ export const task: Task = {
         'The weights are tokens, and Inter’s 600 face loads, so semibold rules render as written.',
       rules: [
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Bold one or two things per view.',
         },
       ],
@@ -133,7 +146,8 @@ export const task: Task = {
         '`--mc-weight-regular` to `--mc-weight-heavy`, 400 to 800, and fonts.css loads 600.',
       breaks: [],
       keep: 'Keep: semibold reads lighter than bold, so bold keeps its signal. A revert drops the 600 import, which draws those rules at 700 again.',
-      reach: 4,
+      reach: 5,
+      shots: { before: 'weights-before.webp', after: 'weights-after.webp' },
     },
     {
       id: 'series-dark',
@@ -141,7 +155,7 @@ export const task: Task = {
         'In dark, chart series 1 and 2 part by lightness, series 1 on Azure’s hue and series 2 at lower chroma.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'color',
           says: 'Lower the saturation of brand colors in dark mode, and set lightness so contrast still passes.',
         },
@@ -161,12 +175,12 @@ export const task: Task = {
         'A major-third type scale with 2xl and display sizes, and a leading and tracking per role.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'type',
           says: 'Set headlines tighter than body text.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Make the one action or fact that matters most the one that differs.',
         },
@@ -187,13 +201,13 @@ export const task: Task = {
         'Each type role is one class, and visually hidden text one shared rule.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look.',
         },
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Set numbers in tables with tabular numerals.',
         },
       ],
@@ -212,13 +226,13 @@ export const task: Task = {
         'A spacing scale set by the body line, with gaps that carry proximity and heading space twice above as below.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'Set the space within a group smaller than the space between groups.',
         },
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Give a heading more space above it than below.',
         },
       ],
@@ -235,7 +249,7 @@ export const task: Task = {
       title: 'A radius scale, so a box inside a box can take a smaller radius.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'aesthetic-usability-effect',
           says: 'Polish what people see first.',
         },
@@ -254,8 +268,8 @@ export const task: Task = {
         'The checks know the new values: a display leading, rhythm rules, a float elevation, the 600 face and an oklch resolver.',
       rules: [
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Space stacked text by the line height of the smaller text.',
         },
       ],

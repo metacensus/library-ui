@@ -9,7 +9,7 @@ import {
 } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
 import { labelledByGuard } from './rules/labelled-by'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
 const extractor: Actor = { kind: 'tool', name: 'extractor v3' }
@@ -348,8 +348,10 @@ test('an event added after mount rises in, the first render is still, and the ri
   await expect(added).toHaveClass(/mc-rise/)
   await stops(page, async () => {
     await mount(page)
+    const undo = await slow(page, ':root')
     await add('two')
     await expectFadeOnly(rows(page).filter({ hasText: 'added two' }))
+    await undo()
   })
   await mount(page)
   await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))

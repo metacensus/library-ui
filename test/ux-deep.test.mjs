@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { CHAPTERS } from '../sampler/src/ux-overhaul/findings.ts'
+import { TASK_ORDER } from '../sampler/src/ux-deep/epic.ts'
+import { CHAPTERS, FINDINGS } from '../sampler/src/ux-overhaul/findings.ts'
 
-const dir = join(import.meta.dirname, '../sampler/src/ux-deep/changes')
+const sheet = join(import.meta.dirname, '../sampler/src/ux-deep')
+const dir = join(sheet, 'changes')
+const pages = join(import.meta.dirname, '../sampler/src/pages')
 
 /** What is wrong with the Tasks' changes, a line each: a field a change must
  *  carry and lacks, a rule with no chapter or anchor, a reach outside 1–5, or
@@ -44,7 +47,7 @@ function problems(tasks) {
 const good = {
   id: 'a',
   title: 'A',
-  rules: [{ chapter: 'laws', anchor: 'cognitive-load', says: 'keep it' }],
+  rules: [{ chapter: 'screen', anchor: 'cognitive-load', says: 'keep it' }],
   where: ['/'],
   before: 'b',
   after: 'c',
@@ -73,14 +76,81 @@ test('problems finds a change missing rules, before, after, keep or reach, and a
   )
 })
 
-test('every Task’s change file carries whole changes, under ids no two share', async () => {
-  const files = readdirSync(dir).filter((file) => file.endsWith('.ts'))
-  assert.ok(files.includes('sheet.ts'))
-  const tasks = []
-  for (const file of files) {
+/** Every Task's file, as it exports it. */
+async function tasks() {
+  const found = []
+  for (const file of readdirSync(dir).filter((file) => file.endsWith('.ts'))) {
     const { task } = await import(join(dir, file))
     assert.ok(task, `${file} exports task`)
-    tasks.push(task)
+    found.push(task)
   }
-  assert.deepEqual(problems(tasks), [])
+  return found
+}
+
+const changes = async () => (await tasks()).flatMap((task) => task.changes)
+
+test('every Task’s change file carries whole changes, under ids no two share', async () => {
+  assert.deepEqual(problems(await tasks()), [])
+})
+
+test('every Task of the Epic has a change file, and every file is a Task of the Epic', async () => {
+  assert.deepEqual(
+    (await tasks()).map(({ issue }) => issue).sort(),
+    [...TASK_ORDER].sort(),
+  )
+})
+
+/** The source of the sampler page at `path`, or undefined where none is. */
+function page(path) {
+  const route = path.replace(/[?#].*$/, '').replace(/^\/|\/$/g, '')
+  return [`${route || 'index'}.astro`, join(route, 'index.astro')]
+    .map((file) => join(pages, file))
+    .filter(existsSync)
+    .map((file) => readFileSync(file, 'utf8'))[0]
+}
+
+/** Whether the page holds an example `id`: written as is, or computed, as
+ *  the home's families and the tokens' grounds are, which the browser spec
+ *  that walks the sheet reaches. */
+const holds = (source, id) =>
+  source.includes(`id="${id}"`) || /\bid=\{/.test(source)
+
+test('every change’s `where` is a sampler page, its hash an example there', async () => {
+  const broken = []
+  for (const { id, where } of await changes())
+    for (const path of where) {
+      const source = page(path)
+      const hash = /#(.+)$/.exec(path)?.[1]
+      if (
+        !source ||
+        (hash && !path.startsWith('/app/') && !holds(source, hash))
+      )
+        broken.push(`${id}: ${path}`)
+    }
+  assert.deepEqual(broken, [])
+})
+
+test('every first-pass finding a change goes past is on the first sheet', async () => {
+  const ids = new Set(FINDINGS.map(({ id }) => id))
+  assert.deepEqual(
+    (await changes()).flatMap(({ id, firstPass = [] }) =>
+      firstPass
+        .filter((finding) => !ids.has(finding))
+        .map((f) => `${id}: ${f}`),
+    ),
+    [],
+  )
+})
+
+test('every screenshot is a committed WebP of at most 150 KB', async () => {
+  const broken = []
+  for (const { id, shots } of await changes())
+    for (const name of Object.values(shots ?? {})) {
+      const file = join(sheet, 'shots', name)
+      if (!name.endsWith('.webp') || !existsSync(file))
+        broken.push(`${id}: ${name}`)
+      else if (statSync(file).size > 150 * 1024)
+        broken.push(`${id}: ${name} is ${statSync(file).size} bytes`)
+    }
+  assert.deepEqual(broken, [])
 })

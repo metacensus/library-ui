@@ -10,17 +10,17 @@ export const task: Task = {
         'Dialog is a header, a body that scrolls alone, and a footer, closed by an X icon button at the header’s end.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Controls sharing a bounded region read as one group.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Keep the way out in view.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Make the one action that matters most the one that differs.',
         },
@@ -45,12 +45,12 @@ export const task: Task = {
         'Dialog takes `size` small, medium or large, and below 36rem becomes a sheet at the bottom.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'element',
+          anchor: 'controls',
           says: 'Put a control within a thumb’s reach on a phone.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Follow the conventions people already know.',
         },
@@ -99,17 +99,17 @@ export const task: Task = {
         'With `onSubmit`, a dialog is a Form: busy while the submit is pending, done held briefly, then closed.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Enter in a field submits its form.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'End a task on its confirmation.',
         },
@@ -129,17 +129,17 @@ export const task: Task = {
         'Drawer is Dialog with `side="start"` or `side="end"`, still non-modal, keeping the `mc-drawer` class.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look, and things that behave differently another.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'occams-razor',
           says: 'Remove parts until removing another would lose something the person needs.',
         },
       ],
-      where: ['/dialog/#sides', '/dialog/#side-form', '/paper-reader/'],
+      where: ['/dialog/#sides', '/dialog/#side-form', '/pdf-reader/'],
       before:
         'Drawer was its own non-modal component, rendered into the body, with a worded Close button and its own padding and keyframes.',
       after:
@@ -148,6 +148,7 @@ export const task: Task = {
         '`Drawer` and `DrawerProps` are removed: use `Dialog` with `side`',
         'its close is the header’s X, not a worded Button',
         'the sampler’s `/drawer/` page is `/dialog/#sides`',
+        '`.mc-drawer-dialog` and `.mc-drawer-overlay` are gone: the side is `.mc-drawer-start` or `.mc-drawer-end`',
       ],
       keep: 'Keep: one overlay to learn and one to maintain. A revert restores Drawer.tsx and its rules.',
       reach: 3,
@@ -158,22 +159,22 @@ export const task: Task = {
         'ConfirmDialog is a small Dialog whose confirm may return a promise: pending, done, then closed, or failed with a retry.',
       rules: [
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Place a destructive action away from the safe one.',
         },
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Say what failed and offer the way on.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Failure is what the visit is remembered by.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
@@ -186,6 +187,7 @@ export const task: Task = {
       breaks: [
         '`onCancel` is `onClose`',
         'the confirm comes first in the action row, Cancel after it',
+        '`.mc-confirm-actions` is gone: the action row is the Dialog’s footer',
       ],
       keep: 'Keep: a step that cannot be undone waits, confirms and fails like every other form. A revert restores the standalone modal.',
       reach: 3,
@@ -226,22 +228,22 @@ export const task: Task = {
         'Menu items are 44px, with an icon, a description and a shortcut; danger items gather last; the trigger draws a chevron.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'element',
+          anchor: 'controls',
           says: 'Make every target at least 44px.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show the shortcut beside the action it runs.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Place a destructive action away from the safe one.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
@@ -260,7 +262,7 @@ export const task: Task = {
         'Every panel opened inside a modal Dialog paints above it, a link’s preview among them.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
@@ -279,12 +281,12 @@ export const task: Task = {
       title: 'Tooltip and IconButton take a `shortcut`, shown after the name.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'paradox-of-the-active-user',
           says: 'Help where the question arises.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show the shortcut beside the action it runs.',
         },
@@ -307,7 +309,7 @@ export const task: Task = {
           says: 'Blur through an icon change.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Keep the way out in view.',
         },
@@ -360,12 +362,12 @@ export const task: Task = {
           says: 'Change in place what changes in place.',
         },
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Say what failed and offer the way on.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
@@ -378,6 +380,7 @@ export const task: Task = {
       breaks: [
         'Toast tone `done` is `positive`',
         'Toast tone `failed` is `problem`',
+        '`.mc-toast-done` and `.mc-toast-failed` are `.mc-toast-positive` and `.mc-toast-problem`, and `.mc-toasts-said` is gone',
       ],
       keep: 'Keep: one toast follows one job from start to end, in the tones the rest of the kit uses. A revert renames the tones back and drops `promise`.',
       reach: 4,
@@ -388,12 +391,12 @@ export const task: Task = {
         'One tone-glyph map draws every tone’s mark: StatusChip, Notice, Toast and StatusLine.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look, and things that behave differently another.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Carry the difference in shape as well as colour.',
         },
@@ -413,23 +416,23 @@ export const task: Task = {
         'Notice is a glyph, a title, a body and actions, in tones info, positive, caution and problem, dismissible.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Controls sharing a bounded region read as one group.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Carry the difference in shape as well as colour.',
         },
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'color',
           says: 'Keep one hue across every shade of a color.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'waiting-and-failing',
           says: 'Name the way on in the message that needs it.',
         },
       ],
@@ -441,6 +444,7 @@ export const task: Task = {
       breaks: [
         'Notice tone `alert` is `problem`, `success` is `positive`',
         'Notice’s default tone is `info`',
+        '`.mc-notice-success` is `.mc-notice-positive`',
       ],
       keep: 'Keep: a notice says how serious, what, and what to do, the same way every time. A revert restores the old tones.',
       reach: 4,
@@ -470,12 +474,12 @@ export const task: Task = {
         'Loading, empty, error and not-found are one box, each able to `reserve` the height of what it stands in for.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'region',
+          anchor: 'states',
           says: 'Hold the space of what is coming.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look, and things that behave differently another.',
         },
@@ -498,8 +502,8 @@ export const task: Task = {
         '`Skeleton` draws a line, block or circle placeholder, pulsing until reduced motion stills it.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'region',
+          anchor: 'states',
           says: 'Show the shape of what is coming.',
         },
       ],
@@ -517,17 +521,17 @@ export const task: Task = {
         'LoadingState draws Skeleton lines, rows or cards after 200ms, and says when the wait is long.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'flow',
+          anchor: 'doherty-threshold',
           says: 'Show nothing for a wait under about 200ms.',
         },
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Say when a wait runs long, and offer the way on.',
         },
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'zeigarnik-effect',
           says: 'Open tasks pull attention; show what remains.',
         },
@@ -549,12 +553,12 @@ export const task: Task = {
         'EmptyState requires a title, and takes a glyph, an action and a secondary action.',
       rules: [
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Give every empty state a call to action.',
         },
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'paradox-of-the-active-user',
           says: 'Help where the question arises.',
         },
@@ -573,17 +577,17 @@ export const task: Task = {
         'ErrorState is a problem Notice with an alert role, a retry that may wait, and details behind a disclosure.',
       rules: [
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Say what failed and offer the way on.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'Put advanced options one labelled step behind the common path.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Failure is what the visit is remembered by.',
         },
@@ -601,7 +605,7 @@ export const task: Task = {
       title: 'NotFound is the same view-state box, with a glyph slot.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look, and things that behave differently another.',
         },
@@ -620,12 +624,12 @@ export const task: Task = {
         'Stepper says “step n of count” under the bar, ticks each step done, and ends on “All steps done”.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'goal-gradient-effect',
           says: 'Progress shown speeds completion.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'End a task on its confirmation.',
         },
@@ -655,7 +659,7 @@ export const task: Task = {
       title: 'Meter rolls its value, and takes a `goal` marked on the track.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'goal-gradient-effect',
           says: 'Progress shown speeds completion.',
         },

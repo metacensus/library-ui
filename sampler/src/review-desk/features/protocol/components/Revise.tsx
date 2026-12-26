@@ -2,10 +2,14 @@ import {
   Button,
   Choice,
   Field,
+  Form,
+  FormActions,
   Input,
   Label,
-  StatusLine,
+  ListDiff,
+  SubmitButton,
   Textarea,
+  TextDiff,
 } from '@metacensus/library-ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSuspenseQuery } from '@tanstack/react-query'
@@ -44,14 +48,23 @@ const startingFrom = (current: Edition): Revision => ({
   fields: current.fields,
 })
 
-export default function Revise({ current }: { current: Edition }) {
+/** The current version, prefilled, beside a preview of what the revision
+ *  changes; publishing it makes the next version, and `onClose` returns to
+ *  the read view, after a publish or on Cancel. */
+export default function Revise({
+  current,
+  onClose,
+}: {
+  current: Edition
+  onClose: () => void
+}) {
   const { data: me } = useSuspenseQuery(meQuery)
   const revise = useWrite(reviseProtocol)
   const {
     register,
     control,
     handleSubmit,
-    reset,
+    watch,
     setError,
     recheck,
     formState: { errors },
@@ -59,14 +72,16 @@ export default function Revise({ current }: { current: Edition }) {
     resolver: zodResolver(Revision),
     defaultValues: startingFrom(current),
   })
+  const draft = watch()
+  const criteria = lines(draft.criteria)
+  const fieldNames = (fields: ReadField[]) => fields.map((f) => FIELDS[f])
+  const changed =
+    draft.methods.trim() !== current.methods ||
+    criteria.join('\n') !== current.criteria.join('\n') ||
+    !sameFields(draft.fields, current.fields)
 
   const submit = handleSubmit(async (revision) => {
-    const criteria = lines(revision.criteria)
-    if (
-      revision.methods === current.methods &&
-      criteria.join('\n') === current.criteria.join('\n') &&
-      sameFields(revision.fields, current.fields)
-    ) {
+    if (!changed) {
       setError('methods', {
         message: 'Change the methods, the criteria or the fields first.',
       })
@@ -79,32 +94,25 @@ export default function Revise({ current }: { current: Edition }) {
         at: new Date().toISOString(),
         note: revision.note,
         methods: revision.methods,
-        criteria,
+        criteria: lines(revision.criteria),
         fields: revision.fields,
       })
-      // eslint-disable-next-line no-restricted-syntax -- the mutation's error state shows below
+      // eslint-disable-next-line no-restricted-syntax -- the form says the failure
     } catch {
       return
     }
-    reset({ ...revision, note: '' })
+    onClose()
   })
 
-  const status = revise.isPending
-    ? (['busy', 'Publishing the version'] as const)
-    : revise.isError
-      ? (['failed', 'Not published. Your revision is still here.'] as const)
-      : revise.isSuccess
-        ? (['done', 'Version published'] as const)
-        : (['idle', `You revise as ${me.name}`] as const)
-
   return (
-    <section>
-      <h3>Revise the protocol</h3>
-      <form
-        noValidate
-        className="mc-form"
-        onSubmit={submit}
-        aria-busy={revise.isPending}
+    <section aria-labelledby="protocol-revise" className="review-desk-revise">
+      <h3 id="protocol-revise">Revise the protocol</h3>
+      <Form
+        onSubmit={(event) => void submit(event)}
+        status={
+          revise.isPending ? 'pending' : revise.isError ? 'failed' : 'idle'
+        }
+        error="Not published. Your revision is still here."
       >
         <Field error={errors.note?.message}>
           <Label>What changed</Label>
@@ -140,13 +148,48 @@ export default function Revise({ current }: { current: Edition }) {
             />
           )}
         />
-        <div className="review-desk-revise-send">
-          <Button type="submit" badges={['user-signature']}>
-            Publish version {current.version + 1}
-          </Button>
-          <StatusLine state={status[0]}>{status[1]}</StatusLine>
-        </div>
-      </form>
+        <FormActions
+          action={
+            <SubmitButton
+              badges={['user-signature']}
+              pendingLabel="Publishing the version"
+              doneLabel="Version published"
+            >
+              Publish version {current.version + 1}
+            </SubmitButton>
+          }
+          secondaryActions={
+            <Button variant="text" onClick={onClose}>
+              Cancel
+            </Button>
+          }
+        />
+      </Form>
+      <section
+        aria-labelledby="protocol-preview"
+        className="review-desk-preview"
+      >
+        <h4 id="protocol-preview">
+          What version {current.version + 1} changes
+        </h4>
+        {changed ? (
+          <>
+            <h5>Methods</h5>
+            <p>
+              <TextDiff before={current.methods} after={draft.methods.trim()} />
+            </p>
+            <h5>Inclusion criteria</h5>
+            <ListDiff before={current.criteria} after={criteria} />
+            <h5>Fields read from each paper</h5>
+            <ListDiff
+              before={fieldNames(current.fields)}
+              after={fieldNames(draft.fields)}
+            />
+          </>
+        ) : (
+          <p>Nothing has changed yet.</p>
+        )}
+      </section>
     </section>
   )
 }

@@ -10,18 +10,18 @@ export const task: Task = {
         'Button’s emphasis and intent are two props: `variant` says how loud, `danger` what kind.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look, and things that behave differently another.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Make the one action that matters most the one that differs.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Place a destructive action away from the safe one.',
         },
       ],
@@ -44,7 +44,7 @@ export const task: Task = {
         'Button draws an `icon` before its words or an `iconEnd` after them, the padding on that side 0.25rem less.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'space-and-depth',
           says: 'Pad a control about twice as much on the sides as on the top and bottom.',
         },
@@ -69,12 +69,12 @@ export const task: Task = {
           says: 'Swap elements in place; blur through an icon change.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'A form submits once.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Make success unmistakable.',
         },
@@ -94,13 +94,13 @@ export const task: Task = {
         '`softDisabled` looks and acts disabled but stays focusable, so its `aria-describedby` reason can be reached.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show options and current values instead of asking for them from memory.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Fields sit inside a form with a submit button.',
         },
       ],
@@ -139,18 +139,18 @@ export const task: Task = {
         'CreateButton is the PageHeader’s primary Button from 48rem, and docks to the corner as a round button below.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Follow the conventions people already know.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'Put the most important items at the start and end.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'element',
+          anchor: 'controls',
           says: 'Every target is 44×44 by default.',
         },
       ],
@@ -162,6 +162,7 @@ export const task: Task = {
       breaks: [
         'CreateButton renders in PageHeader’s `actions`, not last in `main`',
         '`.mc-create-button`’s foot room and the corner apply only below 48rem; its corner radius is round',
+        '`.mc-create-button-icon` is gone: the button is `.mc-create-button-action`, its words `.mc-create-button-label`',
       ],
       keep: 'Keep: on a desktop the action sits where actions are looked for and the corner is free for toasts and KeyControl. A revert restores the fixed square and moves the desk’s People and the sampler’s button back to the end of `main`.',
       reach: 3,
@@ -172,12 +173,12 @@ export const task: Task = {
         '`Form` times its Fields’ checks, sends once, and answers the submit in place.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'A field validates when it loses focus, and again on submit; a form submits once.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
@@ -197,8 +198,8 @@ export const task: Task = {
         'Field checks its control’s native constraints as focus leaves, then on each keystroke while invalid, never while first typing.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'A field already marked invalid re-checks as it is edited, so the error clears the moment it is fixed.',
         },
       ],
@@ -216,22 +217,22 @@ export const task: Task = {
         'A Field reads label, hint, control, error; its error carries AlertIcon and a bar outside its start.',
       rules: [
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Put a field’s label above it.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Carry the difference in shape as well as colour.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'Set the space within a group smaller than the space between groups.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Labels that stay visible once a field is filled.',
         },
@@ -259,12 +260,12 @@ export const task: Task = {
         'Textarea grows with its content from `rows` to 20 lines, and counts against `maxLength`.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show current values instead of asking for them from memory.',
         },
@@ -284,12 +285,12 @@ export const task: Task = {
         '`Fieldset` draws a group of Fields as one region under a legend; a nested one draws only its legend.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Draw a background around a group where spacing alone cannot separate it, and nest regions sparingly.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'Set the space within a group smaller than the space between groups.',
         },
@@ -308,17 +309,17 @@ export const task: Task = {
         '`FormActions` lays out a form’s last row: the primary first, the secondary next, the destructive one at the far end.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'Put the most important items at the start and end.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Place a destructive action away from the safe one.',
         },
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'An error that needs action stays in place, beside what it concerns, in a role="alert" notice.',
         },
@@ -339,12 +340,12 @@ export const task: Task = {
       title: '`SubmitButton` is a Form’s primary submit, its state the Form’s.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'A form submits once.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Make success unmistakable.',
         },
@@ -364,12 +365,12 @@ export const task: Task = {
         '`Disclosure` folds a form’s rarer options behind a row that counts what inside is set.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'Put advanced options one labelled step behind the common path.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show current values instead of asking for them from memory.',
         },
@@ -392,12 +393,12 @@ export const task: Task = {
         '`Choice` is the one control for picking among options shown at once, with a `look` for a list, segments, cards or pills.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'occams-razor',
           says: 'Remove parts until removing another would lose something the person needs.',
         },
@@ -421,9 +422,10 @@ export const task: Task = {
         '`ToggleGroup` is `Choice look="pills"`; its pills are checkboxes, not `aria-pressed` buttons',
         '`.mc-radio-group`, `.mc-checkbox-group`, `.mc-segmented`, `.mc-toggles` and `.mc-toggle` are `.mc-choice-group`, `.mc-choice-{look}` and `.mc-pill`',
         'the internal `input/choice` module is `input/ChoiceGroup`',
+        '`.mc-choice-cards-body`, `.mc-toggle-row` and `.mc-toggle-check` are gone: a card holds `.mc-choice-card-label` and `.mc-choice-card-description`, a pill `.mc-pill-check`',
       ],
       keep: 'Keep: a builder learns one control and its props, and every pick works without JS. A revert restores the five files, their exports and pages, and the call sites in Compare, DisplayControls, DataTable and the desk.',
-      reach: 5,
+      reach: 4,
     },
     {
       id: 'choice-selection',
@@ -431,7 +433,7 @@ export const task: Task = {
         'One selection language: a dot or the thumb for one of, a check for many of, blurring in.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look.',
         },
@@ -456,7 +458,7 @@ export const task: Task = {
         'Segments are equal columns under one thumb that slides to the checked one.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-prägnanz',
           says: 'Build each element from the simplest shapes that carry it.',
         },
@@ -488,7 +490,7 @@ export const task: Task = {
         'Every one-of look takes `onCommit`, which fires once a choice settles, never per arrow key.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
@@ -508,12 +510,12 @@ export const task: Task = {
         'A list past `visible` options shows its first seven and the checked, the rest behind "Show N more".',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'Show what is needed now, and the rest on request.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Keep only the choices the task needs.',
         },
@@ -534,12 +536,12 @@ export const task: Task = {
         'Combobox `multiple` picks many, as chips in the field, doing what the desk’s invite form did by hand.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show current values instead of asking for them from memory.',
         },
@@ -559,7 +561,7 @@ export const task: Task = {
         'Combobox says "Searching" by a spinner while `loading`, and the failure with a retry on `error`.',
       rules: [
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Every request has an error state with a retry.',
         },
@@ -578,7 +580,7 @@ export const task: Task = {
         'Each Combobox option sets the run matching the typed text at 600, ignoring case and accents.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show search suggestions instead of asking from memory.',
         },
@@ -597,7 +599,7 @@ export const task: Task = {
         'SearchInput leads with a search glyph that turns to a spinner while `pending`, and its clear button grows in.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Follow the conventions people already know.',
         },

@@ -39,7 +39,8 @@ export const settled = async (page: Page) => {
 
 /** The fake server's records, as the specs read them. */
 export type Records = {
-  people: { id: string; name: string; role: string }[]
+  me: string
+  people: { id: string; name: string; role: string; topics?: string[] }[]
   topics: {
     id: string
     title: string
@@ -47,8 +48,15 @@ export type Records = {
     stages: { stage: string }[]
   }[]
   papers: { id: string; topic: string; cite: string; file?: string }[]
-  extractions: { paper: string; by: string }[]
+  extractions: { paper: string; field: string; by: string }[]
   disagreements: { paper: string; resolved?: Record<string, unknown> }[]
+  votes: { topic: string; by: string }[]
+  threads: {
+    topic: string
+    comments: { by: string }[]
+    resolved?: Record<string, unknown>
+  }[]
+  protocols: { topic: string; version: number; fields: string[] }[]
 }
 
 /** Opens the app so the fake server writes its records, and reads them: the

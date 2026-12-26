@@ -10,27 +10,27 @@ export const task: Task = {
         'The home opens on what library-ui is and one raised panel leading to the Review desk, with both review sheets one step below.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'Make the one action that matters most the one that differs, in shape or text as well as colour.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Make a landing page’s primary call to action much larger than feels normal.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'uniform-connectedness',
           says: 'Connect the steps of a sequence.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'Put the most important items at the start and end of a list.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'occams-razor',
           says: 'Remove parts until removing another would lose something the person needs.',
         },
@@ -52,7 +52,7 @@ export const task: Task = {
         'A sticky finder filters the catalogue by name, rule or family as you type, and keeps the query in the address.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show options, recent items and current values instead of asking for them from memory.',
         },
@@ -62,13 +62,13 @@ export const task: Task = {
           says: 'Show what is used many times a day instantly: a filter.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Give every empty state a call to action.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Every anchor target clears the sticky header.',
         },
       ],
@@ -87,17 +87,17 @@ export const task: Task = {
         'Each family on the home is one surface region holding bare tiles, each rule clamped to three lines.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Draw a background around a group where spacing alone cannot separate it, and nest regions sparingly.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Keep only the elements and words the task needs.',
         },
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'space-and-depth',
           says: 'Pad a container about twice as much on the sides as on top and bottom.',
         },
@@ -146,7 +146,7 @@ export const task: Task = {
         'Every sampler page’s header links Elements, the Review desk, the deep pass and the first pass, the current one marked.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show options instead of asking for them from memory.',
         },
@@ -166,17 +166,17 @@ export const task: Task = {
         'An element page opens with its family, name and rule, then an API block: the import line, its props a line each, and its other exports.',
       rules: [
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'type',
           says: 'Set body text in the regular weight; give a heading more space above it than below.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'Set the space within a group smaller than the space between groups.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'Move complexity into the system: infer, default and compute what you can.',
         },
@@ -204,7 +204,7 @@ export const task: Task = {
         'Each example is a surface bar over a stage on the true ground, and a page-wide ground control flips every stage between page, light and dark at once.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Draw a border or background around a group where spacing alone cannot separate it.',
         },
@@ -219,8 +219,8 @@ export const task: Task = {
           says: 'Put the hover on a parent that does not move.',
         },
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Give a heading more space above it than below.',
         },
       ],
@@ -242,17 +242,17 @@ export const task: Task = {
         'An element page lists its own contents beside it, marking the example in view, and ends on links to the elements before and after it.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show options and current values instead of asking for them from memory.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'Put the rest one labelled step behind the common path.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'Put the most important items at the start and end of a list.',
         },
@@ -272,12 +272,12 @@ export const task: Task = {
         'The catalogue nav takes a find field, shows each family’s count, and marks the current page as the Rail does.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Give things that behave alike one look.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Show options instead of asking for them from memory.',
         },
@@ -297,7 +297,7 @@ export const task: Task = {
         'The sampler’s page helpers and frame styles live in one stylesheet, a layer above the library’s.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'occams-razor',
           says: 'Remove parts until removing another would lose something the person needs.',
         },

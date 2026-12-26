@@ -2,7 +2,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
 import { expectSaidInWords } from './rules/words'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 /** Compile-only: IconButton takes no `size`. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -123,8 +130,10 @@ test('a pressed icon blurs in over the rest icon, only fading under reduced moti
   await stops(page, async () => {
     await keep(false)
     await landed(page)
+    await hold(page)
     await keep(true)
     await expectFadeOnly(button)
+    await release(page)
     await landed(page)
   })
   await keep(false)

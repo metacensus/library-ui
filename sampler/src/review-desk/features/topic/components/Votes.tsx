@@ -5,13 +5,15 @@ import {
   EmptyState,
   Meter,
   Notice,
+  Odometer,
   StatusLine,
+  Swap,
 } from '@metacensus/library-ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import Screen from '../../../Screen'
-import { STAGES, type Choice } from '../../../server/model'
+import type { Choice, Stage } from '../../../server/model'
 import { vote } from '../../../server/rules'
 import { useWrite } from '../../../server/useWrite'
 import { votesQuery } from '../data/votes'
@@ -48,6 +50,16 @@ const CHOICES = [
 
 const choiceOf = (choice: Choice) => CHOICES.find((c) => c.value === choice)!
 
+/** Why voting is closed: when it opens, or how it ended. */
+function closedWords(stage: Stage, tally: Record<Choice, number>) {
+  if (stage === 'scoping' || stage === 'extracting')
+    return 'Voting opens once the papers are read and the lead opens it.'
+  const outcome = tally.for > tally.against ? 'carried' : 'did not carry'
+  return `Voting is over: the motion ${outcome}, ${tally.for} for, ${tally.against} against, ${tally.abstain} abstaining.`
+}
+
+/** The motion, the person's vote on it, how many of those who may vote have,
+ *  and the tally with each voter. */
 export default function Votes() {
   const { topic } = route.useParams()
   const { data } = useSuspenseQuery(votesQuery(topic))
@@ -57,7 +69,7 @@ export default function Votes() {
   // back, so `mine` then holds it; a failure leaves `mine` as it was.
   const [chosen, setChosen] = useState<{ topic: string; choice: Choice }>()
   if (!data) return null
-  const { motion, stage, mine, tally, voters } = data
+  const { motion, stage, mine, tally, voters, eligible } = data
   const open = stage === 'voting'
   const counted = tally.for + tally.against + tally.abstain
 
@@ -68,19 +80,21 @@ export default function Votes() {
       { onSettled: () => setChosen(undefined) },
     )
   }
+  const status = cast.isPending
+    ? 'Recording your vote…'
+    : cast.isError
+      ? `Your vote was not recorded: ${cast.error.message}`
+      : mine
+        ? `${choiceOf(mine).said}.`
+        : 'You have not voted.'
 
   return (
     <Screen id="votes">
-      <h2>Your vote</h2>
-      {!open && (
-        <Notice tone="info">
-          Voting is open while a topic is in voting; this one is{' '}
-          {STAGES[stage].label.toLowerCase()}.
-        </Notice>
-      )}
+      <h2>{motion}</h2>
+      {!open && <Notice tone="info">{closedWords(stage, tally)}</Notice>}
       <ChoiceControl
         look="cards"
-        label={`The motion: ${motion}`}
+        label="Your vote"
         options={CHOICES}
         value={(chosen?.topic === topic ? chosen.choice : mine) ?? null}
         disabled={!open}
@@ -105,14 +119,12 @@ export default function Votes() {
           </Button>
         }
       >
-        {cast.isPending
-          ? 'Recording your vote…'
-          : cast.isError
-            ? `Your vote was not recorded: ${cast.error.message}`
-            : mine
-              ? `${choiceOf(mine).said}.`
-              : 'You have not voted.'}
+        {status}
       </StatusLine>
+      <p className="review-desk-goal">
+        <Odometer value={voters.length} /> of <Odometer value={eligible} /> on
+        this topic have voted
+      </p>
 
       <h2>Tally</h2>
       {counted === 0 ? (
@@ -136,9 +148,11 @@ export default function Votes() {
           {voters.map(({ id, name, choice }) => (
             <li key={id}>
               {name}
-              <Chip family={choiceOf(choice).chip}>
-                {choiceOf(choice).label.toLowerCase()}
-              </Chip>
+              <Swap value={choice}>
+                <Chip family={choiceOf(choice).chip}>
+                  {choiceOf(choice).label.toLowerCase()}
+                </Chip>
+              </Swap>
             </li>
           ))}
         </ul>

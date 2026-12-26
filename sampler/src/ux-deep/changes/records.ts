@@ -10,12 +10,12 @@ export const task: Task = {
         'DataTable’s toolbar is one region in serial order: the search, a common-path filter, Filters, the count, Columns, ending in a hairline.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'serial-position-effect',
           says: 'Put what is used most first and what is used least last.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Controls sharing a bounded region read as one group.',
         },
@@ -28,6 +28,10 @@ export const task: Task = {
       breaks: [],
       keep: 'Keep: one place holds every control that changes which rows show. A revert takes the `filters` prop out and the toolbar’s order and hairline back.',
       reach: 4,
+      shots: {
+        before: 'data-table-toolbar-before.webp',
+        after: 'data-table-toolbar-after.webp',
+      },
     },
     {
       id: 'data-table-filters-panel',
@@ -35,17 +39,17 @@ export const task: Task = {
         'One Filters panel, grown from its button, replaces the per-column header popovers; a header press only sorts, and the filters on show as chips.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'progressive-disclosure',
           says: 'Show what most people need; put the rest one labelled step away.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Keep what is in effect visible rather than remembered.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-prägnanz',
           says: 'A header does one thing.',
         },
@@ -78,7 +82,7 @@ export const task: Task = {
           says: 'Roll a changing number like an odometer.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'cognitive-load',
           says: 'Say one thing in one place.',
         },
@@ -106,12 +110,12 @@ export const task: Task = {
           says: 'Swap elements in place, within the same box.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'One primary stands apart.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'teslers-law',
           says: 'The system takes the complexity of selecting every match.',
         },
@@ -131,17 +135,17 @@ export const task: Task = {
         'DataTable rows are 44px, or 2rem compact; the header sticks, and a table that overflows holds its first columns.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'element',
+          anchor: 'controls',
           says: 'Every target is at least 24px, and 44px by default.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'Keep the row’s name and the column names in view.',
         },
         {
-          chapter: 'visual',
+          chapter: 'element',
           anchor: 'space-and-depth',
           says: 'Pad about twice as much on the sides as on the top and bottom.',
         },
@@ -164,17 +168,17 @@ export const task: Task = {
         'DataTable has a row for every state, each with its next step: loading, refreshing, failed, failed with rows, empty and matching nothing.',
       rules: [
         {
-          chapter: 'behaviour',
+          chapter: 'region',
           anchor: 'waiting-and-failing',
           says: 'Every request has an error state with a retry.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Give every empty state a call to action.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'peak-end-rule',
           says: 'Failure is what the visit is remembered by.',
         },
@@ -214,12 +218,12 @@ export const task: Task = {
           says: 'Show what is used many times a day instantly.',
         },
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Set numbers in tables in tabular numerals, end-aligned.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Only what acts alike looks alike.',
         },
@@ -241,17 +245,17 @@ export const task: Task = {
         'Card has one action row with one primary: the destructive action alone at the start, the secondary ones, the status, the primary at the end.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'One primary stands apart.',
         },
         {
-          chapter: 'visual',
-          anchor: 'controls-and-copy',
+          chapter: 'region',
+          anchor: 'forms',
           says: 'Place a destructive action away from the safe one.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-common-region',
           says: 'Nest regions sparingly.',
         },
@@ -265,7 +269,7 @@ export const task: Task = {
         '`actions` is removed: use `action`, `secondaryActions`, `actionStatus` or `destructiveAction`',
       ],
       keep: 'Keep: the same names as the form and page actions, and the primary always where the eye ends. A revert brings `actions` back and the call sites with it.',
-      reach: 5,
+      reach: 4,
     },
     {
       id: 'card-head',
@@ -273,12 +277,12 @@ export const task: Task = {
         'A Card’s title takes the subheading role; the status sits at the head’s end on its baseline, and the meta and tags follow a meta line apart.',
       rules: [
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Space stacked text by the line height of the smaller text; align mixed sizes on a shared baseline.',
         },
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'What belongs together sits together.',
         },
@@ -290,7 +294,7 @@ export const task: Task = {
         'The title is `.mc-type-subheading` (1.25rem, 600, 1.2): the Design’s title role, 2rem bold, over-weighted every card on pages that stack them, such as a CommentThread’s, a Compare’s and the PDF audit’s, so the subheading was chosen instead. The status sits at the head’s inline end on the title’s baseline, under it below 24rem of card; meta and tags each follow a meta line (`0.875rem × 1.5`) apart. The box pads `--mc-space-lg --mc-space-2xl` at `--mc-radius-lg`.',
       breaks: ['A Card’s title is larger'],
       keep: 'Keep: the card reads title first. A revert takes `.mc-type-subheading` off and the head’s gaps back.',
-      reach: 5,
+      reach: 4,
     },
     {
       id: 'card-link-lift',
@@ -303,7 +307,7 @@ export const task: Task = {
           says: 'Put the hover on a parent that does not move; scope hover to fine pointers.',
         },
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'A link should not look like a plain card.',
         },
@@ -343,7 +347,7 @@ export const task: Task = {
         'A Chip is a borderless pill, so a tag never reads as a StatusChip’s state.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'Things that look alike are read as alike.',
         },
@@ -363,13 +367,13 @@ export const task: Task = {
         'Prose tables read as DataTable’s; its images reserve their box, and its spacing reads the space scale.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'A table reads one way everywhere.',
         },
         {
-          chapter: 'behaviour',
-          anchor: 'loading',
+          chapter: 'screen',
+          anchor: 'rules',
           says: 'Every image reserves its box before it loads.',
         },
       ],
@@ -391,12 +395,12 @@ export const task: Task = {
         'Tree rows are 44px, or 2rem compact, each chevron’s toggle area the row’s height; the current node and the selected one look unlike.',
       rules: [
         {
-          chapter: 'behaviour',
-          anchor: 'input',
+          chapter: 'element',
+          anchor: 'controls',
           says: 'A small icon keeps its drawn size and grows its hit area.',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'von-restorff-effect',
           says: 'The node that differs looks different.',
         },
@@ -421,13 +425,13 @@ export const task: Task = {
         'DescriptionList sets a label a line above its value, nearer than the next pair, and gains a rows layout for inspectors.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'region',
           anchor: 'law-of-proximity',
           says: 'A label binds to its own value.',
         },
         {
-          chapter: 'visual',
-          anchor: 'type',
+          chapter: 'region',
+          anchor: 'text-and-tables',
           says: 'Space stacked text by the line height of the smaller text.',
         },
       ],
@@ -446,12 +450,12 @@ export const task: Task = {
         'Checklist shows what remains under its progress, and each step not done links to where it is done.',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'zeigarnik-effect',
           says: 'Open tasks pull attention; show what remains.',
         },
         {
-          chapter: 'laws',
+          chapter: 'flow',
           anchor: 'goal-gradient-effect',
           says: 'Progress shown speeds completion.',
         },
@@ -461,7 +465,7 @@ export const task: Task = {
           says: 'Progress shown is real and current.',
         },
         {
-          chapter: 'laws',
+          chapter: 'journey',
           anchor: 'paradox-of-the-active-user',
           says: 'Help where the question arises.',
         },
@@ -496,7 +500,10 @@ export const task: Task = {
       before: 'The floating copy appeared and vanished in one frame.',
       after:
         'It opens from `clip-path: inset(0 0 calc(100% - 12rem) 0)` over `--mc-duration-enter`, takes `.mc-lift[data-lifted]` at 1.02 from its top centre with `--mc-shadow-lift`, and leaves through `data-exiting` over `--mc-duration-exit` before it unmounts.',
-      breaks: ['The floating copy casts `--mc-shadow-lift`'],
+      breaks: [
+        'The floating copy casts `--mc-shadow-lift`',
+        '`.mc-contributor-floating` is gone: the floating copy is `.mc-contributor-panel`',
+      ],
       keep: 'Keep: the card visibly comes from where it rests. A revert drops the copy’s state and its two keyframes.',
       reach: 2,
     },

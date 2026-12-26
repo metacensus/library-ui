@@ -2601,6 +2601,19 @@ test('a KeyControl renders its pill, named by its state, with no script and its 
   assert.ok(text(unset).includes('No key here'))
 })
 
+test('a Button is aria-busy while pending or when its caller says so, and not otherwise', () => {
+  const busy = (props) =>
+    /<button[^>]* aria-busy="true"/.test(
+      renderToStaticMarkup(h(ui.Button, props, 'Save')),
+    )
+  assert.ok(busy({ 'aria-busy': true }))
+  assert.ok(
+    busy({ state: 'pending', pendingLabel: 'Saving', doneLabel: 'Saved' }),
+  )
+  assert.ok(!busy({}))
+  assert.ok(!busy({ 'aria-busy': false }))
+})
+
 test('an IconButton renders a button, or with href a link, named by its label, its icon hidden and its tooltip closed', () => {
   const render = (props) =>
     renderToString(

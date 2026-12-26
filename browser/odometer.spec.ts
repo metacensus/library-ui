@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Odometer } from '@metacensus/library-ui'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 
 /** Renders an Odometer at `value`, and with `hold` holds every animation
  *  where it starts. */
@@ -137,8 +137,10 @@ test('a percentage rolls its digits and keeps its sign', async ({ page }) => {
 test('under both stops the digits only fade', async ({ page }) => {
   await stops(page, async () => {
     await show(page, 999)
+    const undo = await slow(page, ':root')
     await show(page, 1000, true)
     await expectFadeOnly(odometer(page))
+    await undo()
     await play(page)
   })
 })

@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { faded } from './rules/fade'
+import { labelledByGuard } from './rules/labelled-by'
+import { expectFadeOnly, STOPS } from './rules/motion'
 import {
   answering,
   baseURL,
@@ -35,6 +37,21 @@ const inStage =
     stageOf(db, paper.topic) === stage &&
     Boolean(paper.file) &&
     hasOpen(db, paper.id)
+
+/** What `locator` says, as a screen reader reads it: its hidden copies
+ *  left out, so an Odometer is read once. */
+const said = (locator: Locator) =>
+  locator.evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove())
+    return copy.textContent!.replace(/\s+/g, ' ').trim()
+  })
+
+/** A field's option in the extract form. */
+const field = (form: Locator, name: string) =>
+  form
+    .getByRole('group', { name: 'Field' })
+    .getByRole('radio', { name, exact: true })
 
 const finder = (page: Page) =>
   page.getByRole('searchbox', { name: 'Find in this paper' })
@@ -159,19 +176,24 @@ test.describe('the paper screen', () => {
       .getByRole('radiogroup', { name: 'Participants' })
       .getByRole('radio', { name: 'Keep the first' })
       .click()
-    await expect(open).toContainText('No disagreement holds this topic’s')
-    await expect(open).toContainText(
-      'Every disagreement on this paper is settled.',
+    // It settles in place, and was the topic's last.
+    await expect(open).toContainText(/Participants: settled on [\d,]+, by you/)
+    const freed = open.getByRole('note').filter({
+      hasText: 'Nothing holds this topic’s publishing now',
+    })
+    await expect(freed.getByRole('link')).toHaveAttribute(
+      'href',
+      /#\/topics\/t-\d+$/,
     )
     await expect(
       section(page, 'Values read').getByText('Settled on'),
     ).toBeVisible()
-
-    await page.reload()
-    await expect(
-      section(page, 'Disagreements').getByText('No disagreement holds'),
-    ).toBeVisible()
     await expectAccessible(page)
+
+    // With nothing open, the section is not drawn.
+    await page.reload()
+    await expect(section(page, 'Values read')).toBeVisible()
+    await expect(section(page, 'Disagreements')).toHaveCount(0)
   })
 
   test('a value read while a topic is extracting is recorded, and one that differs opens a disagreement', async ({
@@ -186,11 +208,11 @@ test.describe('the paper screen', () => {
       )?.[1] ?? 0,
     )
 
-    await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
+    await field(form, 'Odds ratio').check()
     await form.getByLabel('Value').fill('9.99')
     await form.getByLabel('Page (optional)').fill('2')
     await form.getByRole('button', { name: 'Record value' }).click()
-    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByRole('button', { name: 'Recorded' })).toBeVisible()
     await expect(form.getByLabel('Value')).toHaveValue('')
 
     const odds = section(page, 'Values read').getByRole('group', {
@@ -226,7 +248,7 @@ test.describe('the paper screen', () => {
   }) => {
     await page.goto(await paperWhere(page, inStage('extracting')))
     const form = section(page, 'Extract a value')
-    await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
+    await field(form, 'Odds ratio').check()
     await form.getByLabel('Value').fill('8.88')
     await settled(page)
     await failNext(page)
@@ -236,7 +258,7 @@ test.describe('the paper screen', () => {
       .filter({ hasText: 'The value was not recorded' })
     await expect(alert).toBeVisible()
     await alert.getByRole('button', { name: 'Try again' }).click()
-    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByRole('button', { name: 'Recorded' })).toBeVisible()
     await expect(form.getByLabel('Value')).toHaveValue('')
     await expect(
       section(page, 'Values read').getByRole('group', { name: 'Odds ratio' }),
@@ -276,17 +298,20 @@ test.describe('the paper screen', () => {
     await expect(form).toContainText(`Cites “${words}”`)
     await expect(form.getByLabel('Page (optional)')).toHaveValue(at)
 
-    await form.getByLabel('Field').selectOption({ label: 'Odds ratio' })
+    await field(form, 'Odds ratio').check()
     await form.getByLabel('Value').fill('7.77')
     await form.getByRole('button', { name: 'Record value' }).click()
-    await expect(form.getByText('Recorded', { exact: true })).toBeVisible()
+    await expect(form.getByRole('button', { name: 'Recorded' })).toBeVisible()
     await expect(form.getByLabel('Page (optional)')).toHaveValue('')
     await expect(form).not.toContainText('Cites')
 
-    await section(page, 'Values read')
+    const read = section(page, 'Values read')
       .getByRole('group', { name: 'Odds ratio' })
       .getByRole('button', { name: '7.77' })
-      .click()
+    // Read again from the records, past the race a place opened as it is
+    // recorded runs: it can land lowered to its page and stay there.
+    await page.reload()
+    await read.click()
     const excerpt = page.getByRole('figure')
     await expect(excerpt).toContainText(words)
     await expect(excerpt).toContainText('Exact')
@@ -490,7 +515,7 @@ test.describe('resolving a disagreement while the server is slow', () => {
     await keep.getByRole('radio', { name: 'Keep the first' }).click()
     await keep.getByRole('radio', { name: 'Keep the second' }).click()
     await expect(
-      section(page, 'Disagreements').getByText('No disagreement holds'),
+      section(page, 'Disagreements').getByText('Nothing holds this topic’s'),
     ).toBeVisible()
     await expect(page.getByText('The choice was not saved')).toHaveCount(0)
 
@@ -502,4 +527,175 @@ test.describe('resolving a disagreement while the server is slow', () => {
       'value',
     ])
   })
+})
+
+test.describe('extracting a paper end to end', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  test('the default field is the next the person has not read, each said read or not, and a record moves on to the next', async ({
+    page,
+  }) => {
+    const db = await records(page)
+    const address = await paperWhere(page, inStage('extracting'))
+    const paperId = address.split('/').pop()!
+    const topic = db.papers.find((p) => p.id === paperId)!.topic
+    const fields = db.protocols
+      .filter((p) => p.topic === topic)
+      .reduce((a, b) => (a.version > b.version ? a : b)).fields
+    await page.goto(address)
+    const form = section(page, 'Extract a value')
+    const options = form
+      .getByRole('group', { name: 'Field' })
+      .getByRole('radio')
+    await expect(options).toHaveCount(fields.length)
+    // Ada has read nothing here; another reader has read the first.
+    await expect(options.first()).toBeChecked()
+    await expect(options.first()).toHaveAccessibleDescription(
+      /read by .+, not you/,
+    )
+    const progress = () =>
+      said(screen(page, 'paper').locator('.paper-progress'))
+    await expect
+      .poll(progress)
+      .toMatch(new RegExp(`^You’ve read 0 of ${fields.length} fields`))
+
+    await form.getByLabel('Value').fill('1')
+    await form.getByRole('button', { name: 'Record value' }).click()
+    await expect(options.nth(1)).toBeChecked()
+    await expect(options.first()).toHaveAccessibleDescription('read by you')
+    await expect(form.getByLabel('Value')).toBeFocused()
+    await expect
+      .poll(progress)
+      .toMatch(new RegExp(`^You’ve read 1 of ${fields.length} fields`))
+  })
+
+  test('after the person’s last field the form gives way to the next paper', async ({
+    page,
+  }) => {
+    const db = await records(page)
+    const address = await paperWhere(page, inStage('extracting'))
+    const paperId = address.split('/').pop()!
+    const topic = db.papers.find((p) => p.id === paperId)!.topic
+    await page.goto(address)
+    const form = section(page, 'Extract a value')
+    const options = form
+      .getByRole('group', { name: 'Field' })
+      .getByRole('radio')
+    await expect(options.first()).toBeVisible()
+    const n = await options.count()
+    for (let i = 0; i < n; i++) {
+      await form.getByLabel('Value').fill(String(i + 1))
+      await form.getByRole('button', { name: 'Record value' }).click()
+      if (i < n - 1) await expect(options.nth(i + 1)).toBeChecked()
+    }
+    await expect(form).toContainText('You’ve read every field on this paper.')
+    const onward = form.getByRole('link', { name: /^Next paper: / })
+    await expect(onward).toHaveAttribute(
+      'href',
+      new RegExp(`#/topics/${topic}/papers/pa-\\d+$`),
+    )
+    await expectAccessible(page)
+    await onward.click()
+    await expect(page).not.toHaveURL(new RegExp(`${paperId}$`))
+    await expect(section(page, 'Extract a value')).toContainText('Record value')
+  })
+
+  test('the next paper starts afresh, with nothing settled on the last one carried over', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const disagreements = section(page, 'Disagreements')
+    await disagreements
+      .getByRole('radiogroup')
+      .first()
+      .getByRole('radio', { name: 'Keep the first' })
+      .click()
+    await expect(disagreements.locator('.paper-settled')).toBeVisible()
+
+    const form = section(page, 'Extract a value')
+    const options = form
+      .getByRole('group', { name: 'Field' })
+      .getByRole('radio')
+    await expect(options.first()).toBeVisible()
+    const n = await options.count()
+    for (let i = 0; i < n; i++) {
+      await form.getByLabel('Value').fill(String(i + 1))
+      await form.getByRole('button', { name: 'Record value' }).click()
+      if (i < n - 1) await expect(options.nth(i + 1)).toBeChecked()
+    }
+    const address = page.url()
+    await form.getByRole('link', { name: /^Next paper: / }).click()
+    await expect(page).not.toHaveURL(address)
+    await expect(section(page, 'Extract a value')).toContainText('Record value')
+    await expect(page.locator('.paper-settled')).toHaveCount(0)
+  })
+
+  test('citing the selection fills an empty value with its words', async ({
+    page,
+  }) => {
+    await page.goto(await paperWhere(page, inStage('extracting')))
+    const form = section(page, 'Extract a value')
+    const words = await page.waitForFunction(() => {
+      const node = document.querySelector('.mc-pdf-text > span')?.firstChild
+      if (!node?.textContent?.trim()) return false
+      getSelection()!.setBaseAndExtent(node, 0, node, node.textContent.length)
+      return node.textContent.trim()
+    })
+    await form.getByRole('button', { name: 'Cite the selection' }).click()
+    await expect(form.getByLabel('Value')).toHaveValue(
+      (await words.jsonValue()) as string,
+    )
+  })
+})
+
+test.describe('settling a disagreement in place', () => {
+  test.beforeEach(({ page }) => answering(page, { latency: 0, failures: 0 }))
+
+  const keepFirst = (page: Page) =>
+    section(page, 'Disagreements')
+      .getByRole('radiogroup', { name: 'Participants' })
+      .getByRole('radio', { name: 'Keep the first' })
+      .click()
+
+  test('the kept value flies to its settled line, lifted', async ({ page }) => {
+    await page.goto(await paperWhere(page, inStage('signed-off')))
+    await settled(page)
+    // Slowed, so the flight is read in the air.
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--mc-pace', '20'),
+    )
+    await keepFirst(page)
+    const value = section(page, 'Disagreements').locator('.paper-settled-value')
+    await expect(value).toHaveAttribute('data-lifted', '')
+    const moving = await value.evaluate((el) =>
+      el
+        .getAnimations()
+        .some((a) =>
+          (a.effect as KeyframeEffect)
+            .getKeyframes()
+            .some((k) => 'translate' in k || 'transform' in k),
+        ),
+    )
+    expect(moving).toBe(true)
+  })
+
+  for (const stop of STOPS)
+    test(`under ${stop} the kept value only fades in`, async ({ page }) => {
+      await page.goto(await paperWhere(page, inStage('signed-off')))
+      await settled(page)
+      await labelledByGuard(page)
+      await page.emulateMedia({
+        reducedMotion: stop === 'reduce' ? 'reduce' : 'no-preference',
+      })
+      await page.evaluate((still) => {
+        document.documentElement.classList.toggle('still', still)
+        document.documentElement.style.setProperty('--mc-pace', '20')
+      }, stop === 'still')
+      await keepFirst(page)
+      const value = section(page, 'Disagreements').locator(
+        '.paper-settled-value',
+      )
+      await expect(value).toBeVisible()
+      await expectFadeOnly(value)
+    })
 })

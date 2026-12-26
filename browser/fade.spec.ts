@@ -23,9 +23,13 @@ test.describe('faded', () => {
   }) => {
     await animate(page, 'shown', 300)
     await faded(page)
+    // WebKit can list one just finished for a frame.
     expect(
       await page.evaluate(() =>
-        document.getAnimations().map((a) => a.playState),
+        document
+          .getAnimations()
+          .map((a) => a.playState)
+          .filter((state) => state !== 'finished'),
       ),
     ).toEqual([])
   })

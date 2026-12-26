@@ -10,12 +10,12 @@ export const task: Task = {
         'The deep pass is reviewed on one sheet, which each Task feeds through its own change file',
       rules: [
         {
-          chapter: 'laws',
+          chapter: 'element',
           anchor: 'law-of-similarity',
           says: 'give things that behave alike one look',
         },
         {
-          chapter: 'laws',
+          chapter: 'screen',
           anchor: 'recognition-over-recall',
           says: 'show options and current values instead of asking for them from memory',
         },

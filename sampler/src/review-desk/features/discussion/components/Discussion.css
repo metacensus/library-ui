@@ -23,3 +23,11 @@
   align-items: center;
   gap: 1rem;
 }
+
+.review-desk-discussion {
+  display: grid;
+  gap: var(--mc-space-lg);
+}
+.review-desk-discussion > section > h2 {
+  margin-block-start: 0;
+}

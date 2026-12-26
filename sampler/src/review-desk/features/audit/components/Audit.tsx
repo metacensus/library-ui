@@ -24,7 +24,10 @@ export default function Audit() {
   return (
     <Screen id="audit">
       <PageHeader
-        breadcrumb={trail(data.topic.title)}
+        breadcrumb={[
+          ...trail(data.topic.title),
+          { ...report, label: 'Report' },
+        ]}
         title="Audit"
         description={`The claims of the report on ${data.topic.title}, each against where it was read.`}
         secondaryActions={
