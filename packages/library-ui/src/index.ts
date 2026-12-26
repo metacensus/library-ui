@@ -52,6 +52,14 @@ export {
   type RunFrameEntity,
   type RunFrameReading,
 } from './records/run/frames.js'
+export {
+  modelTable,
+  type ModelTableArm,
+  type ModelTableCounts,
+  type ModelTableRow,
+  type ModelTableStudy,
+  type ModelTableStudyRow,
+} from './records/run/modelTable.js'
 export { RUN_WORDS } from './records/run/words.js'
 export {
   delegatorOf,

@@ -121,6 +121,12 @@ export function Faceted() {
         selectable
         onSelectedChange={setPicked}
         onOpen={setOpened}
+        actions={(shown) => (
+          <span className="note">
+            Shown: {shown.length}
+            {shown[0] ? `, first ${shown[0].name}` : ''}
+          </span>
+        )}
       />
       <p className="note">
         facets:{' '}

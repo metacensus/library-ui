@@ -78,8 +78,11 @@ export type DataTableColumn<R> = {
   /** Its header, its item in the column menu, and its fieldset's legend in
    *  the Filters panel. */
   header: string
-  /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
+  /** What it filters and shows by default, and sorts by unless `sortValue` is
+   *  set; `row[key]` unless set. */
   value?: (row: R) => Value
+  /** What it sorts by, where that differs from `value`; `value` still filters and shows. */
+  sortValue?: (row: R) => Value
   /** What its cell shows, where that differs from `value`. */
   render?: (row: R, table: DataTableView) => ReactNode
   /** A press on its header sorts it. */
@@ -181,6 +184,11 @@ export type DataTableProps<R> = {
   onPageChange?: (page: number) => void
   /** Every row's count on the server; `rows` is then the current page, shown as given. */
   total?: number
+  /** Drawn at the toolbar's end, before Columns, given the rows the search,
+   *  text filters and facets pass, in their sorted order across every page;
+   *  with `total`, `rows` as given. Not drawn while rows are selected, when
+   *  the selection bar replaces the toolbar. */
+  actions?: (shown: readonly R[]) => ReactNode
   /** With no rows, placeholder rows; with rows, they stay, dimmed, under a
    *  running bar. */
   loading?: boolean
