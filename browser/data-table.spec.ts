@@ -52,6 +52,7 @@ type Also =
   | 'ranked'
   | 'compact'
   | 'moving'
+  | 'filtersSlot'
   | 'fitted'
   | 'fittedDetail'
 
@@ -126,6 +127,9 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
             calls.push(['open', r.id])
             void render({ current: r.id })
           },
+        },
+        filtersSlot: {
+          filters: h(ui.Button, { variant: 'secondary' }, 'Extra filter'),
         },
         // CC0 ranks before CC BY, against their text order.
         ranked: {
@@ -2666,4 +2670,60 @@ test('current is in the server HTML as data-current, and hydration adds aria-cur
   await expect(currentRows(page)).toHaveCount(0)
   await mount(page, { current: 3 })
   await expect(currentRows(page)).toHaveCount(1)
+const nestedToolbar = (page: Page) =>
+  page.locator('.mc-data-table[data-nested] .mc-data-table-toolbar')
+
+test('a nested table keeps its search while one is held, though three rows fit a page', async ({
+  page,
+}) => {
+  await mount(page, {
+    nested: true,
+    rows: rows.slice(0, 3),
+    defaultFilter: 'Wave',
+  })
+  await expect(filter(page)).toBeVisible()
+})
+
+test('a nested table with a hidden column and one page of rows shows Columns and no search', async ({
+  page,
+}) => {
+  await mount(page, { nested: true, rows: rows.slice(0, 3) })
+  await expect(columnsTrigger(page)).toBeVisible()
+  await expect(filter(page)).toHaveCount(0)
+})
+
+test('a nested table keeps its toolbar for actions, for filters, and for a filtering column', async ({
+  page,
+}) => {
+  const three = {
+    nested: true,
+    rows: rows.slice(0, 3),
+    columns: columns.map((c) => ({ ...c, hidden: false })),
+  }
+  await mount(page, three)
+  await expect(nestedToolbar(page)).toHaveCount(0)
+  await mount(page, three, ['actions'])
+  await expect(nestedToolbar(page)).toHaveCount(1)
+  await expect(actionsButton(page, 'Shown: 3, first Wave 1')).toBeVisible()
+  await mount(page, three, ['filtersSlot'])
+  await expect(nestedToolbar(page)).toContainText('Extra filter')
+  await mount(page, {
+    ...three,
+    columns: facetColumns.map((c) => ({ ...c, hidden: false })),
+  })
+  await expect(filtersButton(page)).toBeVisible()
+})
+
+test('a nested table has a tighter gap than a default one', async ({
+  page,
+}) => {
+  const gap = () =>
+    page
+      .locator('.mc-data-table')
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).rowGap))
+  await mount(page, {})
+  const wide = await gap()
+  await mount(page, { nested: true })
+  expect(await gap()).toBeLessThan(wide)
 })
