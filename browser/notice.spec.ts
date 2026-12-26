@@ -55,6 +55,10 @@ test('a dismissed Notice leaves by a fade alone, under each stop too, and by a k
     await show()
     await hold(page)
     await dismiss.click()
+    // The press's own spring back is no part of the exit.
+    await dismiss.evaluate((el) =>
+      el.getAnimations().forEach((animation) => animation.finish()),
+    )
     await expectFadeOnly(notice)
     await release(page)
     await expect

@@ -3,7 +3,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { PageHeader } from '@metacensus/library-ui'
 import { baselines } from './rules/baseline'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion'
 
 // @ts-expect-error: the action row replaced `actions`.
 h(PageHeader, { title: 'A page', actions: null })
@@ -283,9 +289,11 @@ test.describe('sticky', () => {
     await stops(page, async () => {
       await page.evaluate(() => scrollTo(0, 0))
       await expect(copy(page)).toHaveCount(0)
+      const undo = await slow(page, ':root')
       await page.evaluate(() => scrollTo(0, 600))
       await expect(copy(page)).toBeAttached()
       await expectFadeOnly(copy(page))
+      await undo()
     })
     await page.evaluate(() => scrollTo(0, 0))
     await expect(copy(page)).toHaveCount(0)

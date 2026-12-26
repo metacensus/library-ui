@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 type Mount = {
   /** Mounts it outside a Field, named by `aria-label`. */
@@ -407,11 +414,15 @@ test.describe('multiple', () => {
     await mount(page, { props: { multiple: true } })
     const chip = page.locator('.mc-combobox-chip').first()
     await stops(page, async () => {
+      await hold(page)
       await pick(page, 'd', 'Dosing')
       await expectFadeOnly(chip)
+      await release(page)
       await landed(page)
+      await hold(page)
       await page.getByRole('button', { name: 'Remove Dosing' }).click()
       await expectFadeOnly(page.locator('.mc-combobox-chip[data-exiting]'))
+      await release(page)
       await landed(page)
     })
     await page.evaluate(() => new Function(window.harness.ui.displayScript)())

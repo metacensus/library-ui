@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
 import { expectFloats } from './rules/floats'
-import { expectFadeOnly, landed, stops } from './rules/motion'
+import { expectFadeOnly, landed, slow, stops } from './rules/motion'
 
 type Toasts = ReturnType<Window['harness']['ui']['useToast']>
 type Input = Parameters<Toasts['show']>[0]
@@ -476,6 +476,7 @@ test('a toast rises in from the edge; reduced motion leaves fades, and it leaves
   await page.goto('/')
   await mount(page)
   await stops(page, async () => {
+    const undo = await slow(page, ':root')
     const id = await page.evaluate(() =>
       window.toast.show({
         title: 'Saved',
@@ -483,6 +484,7 @@ test('a toast rises in from the edge; reduced motion leaves fades, and it leaves
       }),
     )
     await expectFadeOnly(page.locator(`[data-toast="${id}"]`))
+    await undo()
     await page.evaluate((id) => window.toast.dismiss(id), id)
     await expect(page.locator('.mc-toast')).toHaveCount(0)
   })
