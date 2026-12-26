@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { baselines } from './rules/baseline'
 import { expectLeading } from './rules/leading'
-import { expectFadeOnly, expectInstant, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 import { expectWidePadding } from './rules/pad'
 import { site } from './origins'
 
@@ -453,8 +453,10 @@ test('opened, a collapsible card’s content rises in; reduced motion leaves a f
   await stops(page, async () => {
     await page.locator('summary').click()
     await expect(content).toBeHidden()
+    const undo = await slow(page, '.mc-card-content')
     await page.locator('summary').click()
     await expectFadeOnly(content)
+    await undo()
   })
   await page.locator('summary').click()
   await page.evaluate(() => new Function(window.harness.ui.displayScript)())

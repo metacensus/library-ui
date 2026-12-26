@@ -170,6 +170,16 @@ export const whole = (locator: Locator) =>
     )
     .toBe('1 none 0')
 
+/** Draws each entrance and exit in `selector` out over 10s, until the undo it
+ *  resolves to runs, so a runner slow enough to raise an animation's start
+ *  with its end, past where `hold` can catch it, still reads it running. */
+export const slow = async (page: Page, selector: string) => {
+  const tag = await page.addStyleTag({
+    content: `${selector} { --mc-duration-enter: 10s !important; --mc-duration-exit: 10s !important }`,
+  })
+  return () => tag.evaluate((el) => (el as Element).remove())
+}
+
 /** Holds every animation and transition on the page at its start, as it
  *  starts, until `release`, so a slow page cannot end one before it is read. */
 export const hold = (page: Page) =>
