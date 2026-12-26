@@ -33,7 +33,8 @@ const mount = (page: Page, within?: 'dialog' | 'drawer') =>
         }),
         '.',
       )
-      const layer = within === 'dialog' ? ui.Dialog : ui.Drawer
+      const layer = ui.Dialog
+      const side = within === 'dialog' ? undefined : 'end'
       return mount(
         h(
           'main',
@@ -44,6 +45,7 @@ const mount = (page: Page, within?: 'dialog' | 'drawer') =>
             ? h(
                 layer,
                 {
+                  side,
                   open: true,
                   title: 'Layer',
                   onClose: () => window.calls.push(['close']),

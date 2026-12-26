@@ -1,47 +1,42 @@
-import { Button, EmptyState, Tree } from '@metacensus/library-ui'
+import { Button, EmptyState } from '@metacensus/library-ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi, useRouter } from '@tanstack/react-router'
-import type { MouseEvent } from 'react'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import { useRouted } from '../../../link'
 import Screen from '../../../Screen'
 import { effectsOf } from '../data/effects'
-import { readingsQuery } from '../data/readings'
-import { readsQuery } from '../data/reads'
+import { readingsQuery, type PaperReadings } from '../data/readings'
 import ForestPlot from './ForestPlot'
+import './Topic.css'
 
 const route = getRouteApi('/topics/$topic')
 
-/** A paper's address under the topic, routed on a plain click. The Tree asks
- *  for each link from an accessor, where no hook runs, so the router builds
- *  them. */
-function usePaperLink(topic: string) {
-  const router = useRouter()
-  return (paper: string) => {
-    const to = {
-      to: '/topics/$topic/papers/$paper',
-      params: { topic, paper },
-    } as const
-    return {
-      href: router.history.createHref(router.buildLocation(to).publicHref),
-      linkProps: {
-        onClick: (e: MouseEvent<HTMLAnchorElement>) => {
-          const plain = !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
-          if (e.defaultPrevented || e.button !== 0 || !plain) return
-          e.preventDefault()
-          void router.navigate(to)
-        },
-      },
-    }
-  }
+/** What a paper left off the plot needs, as the step that gives it: the
+ *  value in dispute settled, or the one not read extracted. */
+function stepFor({ readings }: PaperReadings) {
+  const ratio = readings['odds-ratio']
+  const interval = [readings['ci-low'], readings['ci-high']]
+  if (ratio?.value === null) return 'Settle the odds ratio'
+  if (interval.some((r) => r?.value === null)) return 'Settle the interval'
+  if (!ratio) return 'Extract the odds ratio'
+  if (interval.some((r) => !r)) return 'Extract the interval'
+  return 'Check the odds ratio and interval'
 }
 
+/** The forest plot, then each paper left off it with the step that puts it
+ *  on. */
 export default function Evidence() {
   const { topic } = route.useParams()
   const { data } = useSuspenseQuery(readingsQuery(topic))
-  const { data: reads } = useSuspenseQuery(readsQuery(topic))
-  const toPaper = usePaperLink(topic)
-  if (!data || !reads) return null
+  const routed = useRouted()
+  if (!data) return null
   const { effects, left } = effectsOf(data)
-  const first = left[0] && { ...left[0].paper, ...toPaper(left[0].paper.id) }
+  const first = left[0] && {
+    ...left[0].paper,
+    ...routed({
+      to: '/topics/$topic/papers/$paper',
+      params: { topic, paper: left[0].paper.id },
+    }),
+  }
 
   return (
     <Screen id="evidence">
@@ -65,26 +60,19 @@ export default function Evidence() {
       {left.length > 0 && (
         <>
           <h2>Not plotted</h2>
-          <ul>
-            {left.map(({ paper, reason }) => (
+          <ul className="review-desk-plain review-desk-unplotted">
+            {left.map(({ paper }) => (
               <li key={paper.id}>
-                {paper.cite}: {reason}
+                <span>{paper.cite}</span>
+                <Link
+                  to="/topics/$topic/papers/$paper"
+                  params={{ topic, paper: paper.id }}
+                >
+                  {stepFor(data.find((r) => r.paper.id === paper.id)!)}
+                </Link>
               </li>
             ))}
           </ul>
-        </>
-      )}
-      {reads.length > 0 && (
-        <>
-          <h2>What each paper has read</h2>
-          <Tree
-            label="What each paper has read"
-            nodes={reads}
-            nodeKey={(n) => n.key}
-            nodeLabel={(n) => n.label}
-            nodeChildren={(n) => n.children}
-            nodeLink={(n) => (n.children ? undefined : toPaper(n.paper))}
-          />
         </>
       )}
     </Screen>

@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 type Mount = {
   /** Mounts it outside a Field, named by `aria-label`. */
@@ -255,10 +262,13 @@ test('in a Dialog, the list opens at the input: under it, its start edge on the 
   page,
 }) => {
   await mount(page, { dialog: true })
+  // The dialog grows in; measure once it and the list have landed.
+  await landed(page)
   await box(page).focus()
   await page.keyboard.press('ArrowDown')
   const panel = page.locator('dialog .mc-popover')
   await expect(panel).toBeVisible()
+  await landed(page)
   const [input, float] = await Promise.all([
     box(page).boundingBox(),
     panel.boundingBox(),
@@ -404,11 +414,15 @@ test.describe('multiple', () => {
     await mount(page, { props: { multiple: true } })
     const chip = page.locator('.mc-combobox-chip').first()
     await stops(page, async () => {
+      await hold(page)
       await pick(page, 'd', 'Dosing')
       await expectFadeOnly(chip)
+      await release(page)
       await landed(page)
+      await hold(page)
       await page.getByRole('button', { name: 'Remove Dosing' }).click()
       await expectFadeOnly(page.locator('.mc-combobox-chip[data-exiting]'))
+      await release(page)
       await landed(page)
     })
     await page.evaluate(() => new Function(window.harness.ui.displayScript)())

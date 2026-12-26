@@ -4,7 +4,14 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ChartFrame } from '@metacensus/library-ui'
 import { sampler } from './origins'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion.js'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion.js'
 import { expectRingInside } from './rules/ring'
 import { expectSaidInWords } from './rules/words.js'
 
@@ -270,9 +277,11 @@ test('the callout glides between marks under the pointer, fades in from 0.95 the
   await stops(page, async () => {
     await page.mouse.move(0, 0)
     await expect(callout(page)).toHaveCount(0)
+    await hold(page)
     await mark(page, 1).hover()
     // The callout's own translate places it; only its box moves in.
     await expectFadeOnly(callout(page).locator('.mc-chart-callout-box'))
+    await release(page)
     await landed(page)
     await mark(page, 2).hover()
     await expect(callout(page)).toHaveText(MARKS[2]!)

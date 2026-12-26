@@ -556,7 +556,7 @@ export function Fieldset({
 
 type SubmitButtonProps = Omit<
   Extract<ButtonProps, { href?: undefined }>,
-  'type' | 'variant' | 'danger' | 'state' | 'pendingLabel' | 'doneLabel'
+  'type' | 'variant' | 'state' | 'pendingLabel' | 'doneLabel'
 > & {
   /** Its words while the Form is pending, "Sending invite". */
   pendingLabel: string

@@ -10,7 +10,13 @@ import {
   expectNullAndUndefinedValue,
   type ChoiceHarness,
 } from './rules/choice'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion'
 import { settled } from './rules/press'
 import {
   expectSteadyText,
@@ -1606,8 +1612,10 @@ test.describe('pills', () => {
     await stops(page, async () => {
       // Stopping motion moves the rest pose, so that lands first.
       await landed(page)
+      const undo = await slow(page, '.mc-pill')
       await page.getByText('Late').click()
       await expectFadeOnly(check)
+      await undo()
       await page.getByText('Late').click()
     })
     await page.evaluate(() => new Function(window.harness.ui.displayScript)())

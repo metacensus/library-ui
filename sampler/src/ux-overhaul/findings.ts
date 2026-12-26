@@ -38,23 +38,26 @@ export type Group = keyof typeof GROUPS
 export const groupOf = ({ id }: Pick<Finding, 'id'>) =>
   id.split('-')[0] as Group
 
-/** The skill's chapters, each a file under its `references/`. */
+/** The skill's chapters, each a file under its `references/`: its five
+ *  tiers, widest first, then motion and persuasion. */
 export const CHAPTERS = {
-  laws: 'Laws of UX',
-  visual: 'Visual craft',
-  persuasion: 'Persuasion',
-  behaviour: 'Interaction behaviour',
+  journey: 'Journey',
+  flow: 'Flow',
+  screen: 'Screen',
+  region: 'Region',
+  element: 'Element',
   motion: 'Motion',
+  persuasion: 'Persuasion',
 } as const
 
 type Chapter = keyof typeof CHAPTERS
 
-const SKILL =
-  'https://github.com/metacensus/skills/blob/ux-skill/skills/ux/references'
+/** The ux skill, as metacensus/skills' main holds it. */
+export const SKILL = 'https://github.com/metacensus/skills/blob/main/skills/ux'
 
 /** Where a rule is written: its chapter's file, at the heading over it. */
 export const ruleHref = ({ chapter, anchor }: Rule) =>
-  `${SKILL}/${chapter}.md#${anchor}`
+  `${SKILL}/references/${chapter}.md#${anchor}`
 
 export const prHref = (pr: number) =>
   `https://github.com/metacensus/library-ui/pull/${pr}`
@@ -117,7 +120,7 @@ export const FINDINGS: Finding[] = [
       '--mc-signal',
     ],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'color',
       says: 'Lower the saturation of brand colors in dark mode, and set lightness so contrast still passes.',
     },
@@ -158,8 +161,8 @@ export const FINDINGS: Finding[] = [
       'Float',
     ],
     rule: {
-      chapter: 'behaviour',
-      anchor: 'input',
+      chapter: 'element',
+      anchor: 'controls',
       says: 'Every target is at least 24×24 CSS px, and 44×44 by default.',
     },
     see: [
@@ -193,7 +196,7 @@ export const FINDINGS: Finding[] = [
       'No type scale or leading: body text inherited the page’s line height',
     where: ['tokens.css', 'theme.css', 'styles.css', 'the Review desk'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'type',
       says: 'Line height about 1.1–1.2 for a headline and about 1.5 for body.',
     },
@@ -236,7 +239,7 @@ export const FINDINGS: Finding[] = [
     title: 'Notice told its tones apart by colour alone',
     where: ['Notice', 'ErrorState'],
     rule: {
-      chapter: 'laws',
+      chapter: 'screen',
       anchor: 'von-restorff-effect',
       says: 'Carry the difference in shape or text as well as colour.',
     },
@@ -262,7 +265,7 @@ export const FINDINGS: Finding[] = [
     title: 'EntityRef and Backlinks drew links in the browser’s blue',
     where: ['EntityRef', 'Backlinks', 'DataTable'],
     rule: {
-      chapter: 'laws',
+      chapter: 'element',
       anchor: 'law-of-similarity',
       says: 'Give things that behave alike one look.',
     },
@@ -284,7 +287,7 @@ export const FINDINGS: Finding[] = [
     title: 'Containers padded evenly on every side',
     where: ['Card', 'Tabs', 'Dialog', 'Drawer', 'Popover', 'Notice'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'space-and-depth',
       says: 'Pad a control or container about twice as much on the sides as on the top and bottom.',
     },
@@ -293,7 +296,7 @@ export const FINDINGS: Finding[] = [
       '/card#collapsible',
       '/tabs#panels',
       '/dialog#cases',
-      '/drawer#sides',
+      '/dialog#sides',
       '/popover#about',
     ],
     impact: 'medium',
@@ -316,8 +319,8 @@ export const FINDINGS: Finding[] = [
     title: 'DataTable’s filter had no visible label',
     where: ['DataTable'],
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'region',
+      anchor: 'forms',
       says: 'Put a field’s label above it.',
     },
     see: ['/data-table#static', '/app/#/topics'],
@@ -339,7 +342,7 @@ export const FINDINGS: Finding[] = [
     title: 'EmptyState and NotFound centred their paragraphs',
     where: ['EmptyState', 'NotFound'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'type',
       says: 'Left-align any paragraph longer than two lines.',
     },
@@ -404,8 +407,8 @@ export const FINDINGS: Finding[] = [
     title: 'Each row of a Timeline or CommentThread bolded its actor',
     where: ['Timeline', 'CommentThread', 'Attribution'],
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Bold one or two things per view.',
     },
     see: [
@@ -428,8 +431,8 @@ export const FINDINGS: Finding[] = [
     title: 'ChoiceCards bolded every card’s label',
     where: ['ChoiceCards'],
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Bold one or two things per view.',
     },
     see: ['/choice#cards', '/app/#/topics/t-1/votes'],
@@ -471,7 +474,7 @@ export const FINDINGS: Finding[] = [
     title: 'Inputs padded 1.5× on the sides',
     where: ['Input', 'Select', 'Textarea', 'Combobox', 'SearchInput'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'space-and-depth',
       says: 'Pad a control about twice as much on the sides as on the top and bottom.',
     },
@@ -492,7 +495,7 @@ export const FINDINGS: Finding[] = [
     title: 'A title and its status chip aligned on their centres',
     where: ['PageHeader', 'Card', 'StatusChip'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'type',
       says: 'Align text of mixed sizes on a shared baseline, never on their centers.',
     },
@@ -513,7 +516,7 @@ export const FINDINGS: Finding[] = [
     title: 'Headings were set looser than a headline’s 1.1–1.2',
     where: ['Prose', 'Card', 'Compare'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'type',
       says: 'Set headlines tighter than body text.',
     },
@@ -532,7 +535,7 @@ export const FINDINGS: Finding[] = [
     title: 'The red pair spanned two hues',
     where: ['--mc-tint-red-fill', '--mc-alert-fill'],
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'color',
       says: 'Keep one hue across every shade of a color.',
     },
@@ -603,7 +606,7 @@ export const FINDINGS: Finding[] = [
       anchor: 'timing-and-easing',
       says: 'Ease out for enter and exit.',
     },
-    see: ['/drawer#sides'],
+    see: ['/dialog#sides'],
     impact: 'low',
     outcome: { disposition: 'changed' },
     pr: [655],
@@ -612,14 +615,14 @@ export const FINDINGS: Finding[] = [
     after:
       'Its own keyframes, `mc-drawer-out` and `mc-fade-out`, forward **at `--mc-duration-exit` on `--mc-ease-out`**; under reduced motion the panel fades out through `mc-vanish`.',
     keep: 'The Drawer is quick from its first frame out.',
-    revert: { commits: ['985724a'], conflicts: ['browser/drawer.spec.ts'] },
+    revert: { commits: ['985724a'], conflicts: ['browser/dialog.spec.ts'] },
   },
   {
     id: 'F-05',
     title: 'Toast stayed 6 seconds whatever it said',
     where: ['ToastProvider'],
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'A toast stays about 1 second per 3 words, never under 4 seconds.',
     },
@@ -646,7 +649,7 @@ export const FINDINGS: Finding[] = [
       anchor: 'timing-and-easing',
       says: 'Tune custom curves and keep them as tokens.',
     },
-    see: ['/tokens-css#motion', '/drawer#sides', '/card#collapsible'],
+    see: ['/tokens-css#motion', '/dialog#sides', '/card#collapsible'],
     impact: 'low',
     outcome: { disposition: 'changed' },
     pr: [653],
@@ -660,7 +663,7 @@ export const FINDINGS: Finding[] = [
     revert: {
       commits: ['985724a', 'db02b7e', '3b31143', '420b763', '33f2392'],
       conflicts: [
-        'browser/drawer.spec.ts',
+        'browser/dialog.spec.ts',
         'packages/library-ui/README.md',
         'packages/library-ui/src/css/styles.css',
         'sampler/src/pages/tokens-css.astro',
@@ -688,7 +691,7 @@ export const FINDINGS: Finding[] = [
     },
     see: [
       '/reveal#scrolled',
-      '/drawer#sides',
+      '/dialog#sides',
       '/display-choices#DisplayChoices',
     ],
     impact: 'low',
@@ -704,7 +707,7 @@ export const FINDINGS: Finding[] = [
     revert: {
       commits: ['985724a', 'db02b7e', '420b763', '81181d2'],
       conflicts: [
-        'browser/drawer.spec.ts',
+        'browser/dialog.spec.ts',
         'browser/states.spec.ts',
         'packages/library-ui/README.md',
         'packages/library-ui/src/css/styles.css',
@@ -716,8 +719,8 @@ export const FINDINGS: Finding[] = [
     title: 'The section bar hid the heading an anchor scrolled to',
     where: ['.mc-section-bar', 'Header'],
     rule: {
-      chapter: 'behaviour',
-      anchor: 'loading',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Every anchor target clears the sticky header.',
     },
     see: ['/site-header#astro'],
@@ -736,8 +739,8 @@ export const FINDINGS: Finding[] = [
     title: 'DataTable set numbers left-aligned in proportional digits',
     where: ['DataTable', 'DataTableColumn'],
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'region',
+      anchor: 'text-and-tables',
       says: 'Set numbers in tables with tabular numerals and right-align them.',
     },
     see: ['/data-table#static', '/app/#/topics'],
@@ -763,7 +766,7 @@ export const FINDINGS: Finding[] = [
     title: 'The form kit left the space between fields to each form',
     where: ['Field', 'the form kit'],
     rule: {
-      chapter: 'laws',
+      chapter: 'region',
       anchor: 'law-of-proximity',
       says: 'Set the space within a group smaller than the space between groups.',
     },
@@ -786,8 +789,8 @@ export const FINDINGS: Finding[] = [
     title: 'No size for a landing page’s call to action',
     where: ['Button'],
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Make a landing page’s primary call to action much larger than feels normal.',
     },
     see: ['/button#large'],
@@ -808,7 +811,7 @@ export const FINDINGS: Finding[] = [
     title: 'Toast’s failed tone read as the place for an error',
     where: ['ToastProvider', 'useToast'],
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'An error that needs action is never a toast.',
     },
@@ -828,8 +831,8 @@ export const FINDINGS: Finding[] = [
     title: 'EmptyState’s action read as optional',
     where: ['EmptyState'],
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Give every empty state a call to action.',
     },
     see: ['/empty-state#action', '/empty-state#plain'],
@@ -848,7 +851,7 @@ export const FINDINGS: Finding[] = [
     title: 'The invite form stacked its fields with no space between them',
     where: ['InviteDialog', 'Revise', 'OpenThread', 'ExtractForm'],
     rule: {
-      chapter: 'laws',
+      chapter: 'region',
       anchor: 'law-of-proximity',
       says: 'A label sits closer to its own field than to the one above.',
     },
@@ -878,7 +881,7 @@ export const FINDINGS: Finding[] = [
     title: 'A reversible vote asked to be confirmed',
     where: ['Votes'],
     rule: {
-      chapter: 'laws',
+      chapter: 'flow',
       anchor: 'teslers-law',
       says: 'Move complexity into the system.',
     },
@@ -903,8 +906,8 @@ export const FINDINGS: Finding[] = [
     title: 'Screen headings had as much space below as above',
     where: ['Screen', 'Votes', 'Summary', 'Evidence'],
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'region',
+      anchor: 'text-and-tables',
       says: 'Give a heading more space above it than below, about twice.',
     },
     see: ['/app/#/topics/t-1/votes', '/app/#/topics/t-1'],
@@ -928,8 +931,8 @@ export const FINDINGS: Finding[] = [
     title: 'Generic button labels',
     where: ['Settings', 'InviteDialog', 'TopicPage'],
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'element',
+      anchor: 'controls',
       says: 'Label every button with what it does.',
     },
     see: ['/app/#/settings', '/app/#/people', '/app/#/topics/t-1'],
@@ -947,7 +950,7 @@ export const FINDINGS: Finding[] = [
     title: 'For was purple on its card and blue on its chip',
     where: ['Votes'],
     rule: {
-      chapter: 'laws',
+      chapter: 'element',
       anchor: 'law-of-similarity',
       says: 'Give things that behave alike one look.',
     },
@@ -966,8 +969,8 @@ export const FINDINGS: Finding[] = [
     title: 'Empty states with no step to take',
     where: ['Evidence', 'Votes'],
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Give every empty state a call to action.',
     },
     see: ['/app/#/topics/t-6/evidence', '/app/#/topics/t-2/votes'],
@@ -988,8 +991,8 @@ export const FINDINGS: Finding[] = [
     title: 'Fields were first checked on submit, never on leaving them',
     where: ['InviteDialog', 'ExtractForm', 'Revise', 'OpenThread'],
     rule: {
-      chapter: 'behaviour',
-      anchor: 'input',
+      chapter: 'region',
+      anchor: 'forms',
       says: 'A field validates when it loses focus, and again on submit.',
     },
     see: [
@@ -1014,7 +1017,7 @@ export const FINDINGS: Finding[] = [
     title: 'A failed extraction offered no retry',
     where: ['ExtractForm'],
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'Every request has an error state with a retry.',
     },
@@ -1034,7 +1037,7 @@ export const FINDINGS: Finding[] = [
     title: 'A vote was announced twice',
     where: ['Votes'],
     rule: {
-      chapter: 'laws',
+      chapter: 'screen',
       anchor: 'cognitive-load',
       says: 'Keep only the elements, choices and words the task needs.',
     },
@@ -1058,8 +1061,8 @@ export const FINDINGS: Finding[] = [
     title: 'Topics set its paper counts as text',
     where: ['Topics'],
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'region',
+      anchor: 'text-and-tables',
       says: 'Set numbers in tables with tabular numerals and right-align them.',
     },
     see: ['/app/#/topics'],
@@ -1477,14 +1480,6 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['T-03'],
   },
   {
-    component: 'LoadingState',
-    name: '.mc-loading-bar',
-    change: 'changed default',
-    what: 'Its pulse stops under the OS’s reduced motion without the script.',
-    pr: 653,
-    findings: ['T-03'],
-  },
-  {
     component: 'Reveal',
     name: 'Reveal',
     change: 'changed default',
@@ -1541,7 +1536,7 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['F-07'],
   },
   {
-    component: 'Drawer',
+    component: 'Dialog',
     name: '.mc-drawer',
     change: 'changed default',
     what: 'Exit at `--mc-duration-exit` on `--mc-ease-out` (was the enter reversed on `ease-in`).',
@@ -1549,7 +1544,7 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['F-06'],
   },
   {
-    component: 'Drawer',
+    component: 'Dialog',
     name: '.mc-drawer',
     change: 'changed default',
     what: 'Under reduced motion the panel fades in place through `mc-appear` (was no animation) and the scrim keeps its fade, with or without the script.',
@@ -1557,7 +1552,7 @@ export const PUBLIC_API: ApiChange[] = [
     findings: ['T-03'],
   },
   {
-    component: 'Drawer',
+    component: 'Dialog',
     name: '.mc-drawer',
     change: 'changed default',
     what: 'Padding `1rem` → `1rem 1.5rem`; body at `--mc-leading-body`.',
@@ -1786,7 +1781,7 @@ export const KNOWN_ISSUES: string[] = [
 export const MET: { rule: Rule; where: string }[] = [
   {
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'color',
       says: 'Tint grays slightly toward blue.',
     },
@@ -1795,7 +1790,7 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'color',
       says: 'On a colored background, set text in a shade of its hue.',
     },
@@ -1804,7 +1799,7 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'space-and-depth',
       says: 'Build a shadow from two or three layers.',
     },
@@ -1813,7 +1808,7 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'space-and-depth',
       says: 'Pad a control twice as much on the sides.',
     },
@@ -1822,15 +1817,15 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'region',
+      anchor: 'forms',
       says: 'Put a field’s label above it.',
     },
     where: 'Field and Label, SearchInput’s `label`, the group legends.',
   },
   {
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'type',
       says: 'Labels, buttons and headings in sentence case; body text regular.',
     },
@@ -1838,8 +1833,8 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'region',
+      anchor: 'text-and-tables',
       says: 'Give a heading more space above than below; body leading about 1.5.',
     },
     where:
@@ -1847,16 +1842,16 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
-      anchor: 'type',
+      chapter: 'region',
+      anchor: 'text-and-tables',
       says: 'Tabular numerals for numbers that compare.',
     },
     where: 'Meter values, chart axes, Stepper marks, DataTable facet counts.',
   },
   {
     rule: {
-      chapter: 'visual',
-      anchor: 'controls-and-copy',
+      chapter: 'region',
+      anchor: 'forms',
       says: 'Place a destructive action behind its own step.',
     },
     where:
@@ -1864,16 +1859,16 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'behaviour',
-      anchor: 'loading',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'The theme is set before first paint.',
     },
     where: '`displayScript`, inlined in the head.',
   },
   {
     rule: {
-      chapter: 'behaviour',
-      anchor: 'loading',
+      chapter: 'screen',
+      anchor: 'rules',
       says: 'Every image reserves its box.',
     },
     where:
@@ -1881,15 +1876,15 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'behaviour',
-      anchor: 'input',
+      chapter: 'region',
+      anchor: 'forms',
       says: 'Fields sit in a form with a submit button; a form submits once.',
     },
     where: 'Every Review desk form; ExtractForm guards a second send.',
   },
   {
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'A toast’s timer pauses while hovered or focused.',
     },
@@ -1897,7 +1892,7 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'An error that needs action stays in place, in a role="alert" notice.',
     },
@@ -1914,7 +1909,7 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'laws',
+      chapter: 'region',
       anchor: 'uniform-connectedness',
       says: 'Connect the steps of a sequence.',
     },
@@ -1922,7 +1917,7 @@ export const MET: { rule: Rule; where: string }[] = [
   },
   {
     rule: {
-      chapter: 'laws',
+      chapter: 'flow',
       anchor: 'goal-gradient-effect',
       says: 'Show progress through steps, counting steps done.',
     },
@@ -1952,7 +1947,7 @@ export const NOT_APPLIED: { rule: Rule; where: string; reason: string }[] = [
   },
   {
     rule: {
-      chapter: 'visual',
+      chapter: 'element',
       anchor: 'space-and-depth',
       says: 'Build a shadow from two or three layers.',
     },
@@ -1962,7 +1957,7 @@ export const NOT_APPLIED: { rule: Rule; where: string; reason: string }[] = [
   },
   {
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'The timeout ends the spinner.',
     },
@@ -1972,7 +1967,7 @@ export const NOT_APPLIED: { rule: Rule; where: string; reason: string }[] = [
   },
   {
     rule: {
-      chapter: 'behaviour',
+      chapter: 'region',
       anchor: 'waiting-and-failing',
       says: 'Every request has an error state with a retry.',
     },

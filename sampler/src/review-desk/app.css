@@ -27,3 +27,22 @@
 .review-desk-screen h3:not([class]) {
   font-size: var(--mc-text-lg);
 }
+
+/* Who the desk acts as, and the way back to the sampler, at the header's end. */
+.review-desk-me {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-space-sm);
+  color: var(--mc-ink-secondary);
+}
+/* On a narrow screen the mark alone shows who, and its words are read. */
+@media (width < 48rem) {
+  .review-desk-me-words {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

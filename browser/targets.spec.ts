@@ -4,7 +4,7 @@ import { landed } from './rules/motion'
 /** Every default-size control is a target at least 44px tall, the size a
  *  thumb reliably hits; Button's, IconButton's, SearchInput's and
  *  KeyControl's own specs hold theirs. */
-test('the form kit, a segment, a toggle pill and a Combobox option are each at least 44px tall', async ({
+test('the form kit, a segment, a toggle pill, a Combobox option and a menu item are each at least 44px tall', async ({
   page,
   browserName,
 }) => {
@@ -36,6 +36,13 @@ test('the form kit, a segment, a toggle pill and a Combobox option are each at l
           itemKey: (t) => t.id,
           itemLabel: (t) => t.id,
         }),
+        h(ui.Menu, {
+          trigger: 'Actions',
+          items: [
+            { id: 'rename', label: 'Rename' },
+            { id: 'delete', label: 'Delete', danger: true },
+          ],
+        }),
       ),
     )
   })
@@ -57,5 +64,11 @@ test('the form kit, a segment, a toggle pill and a Combobox option are each at l
   await expect(page.getByRole('option')).toHaveCount(2)
   await landed(page)
   for (const height of await heights('.mc-combobox-option'))
+    expect(height).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await expect(page.getByRole('menuitem')).toHaveCount(2)
+  await landed(page)
+  for (const height of await heights('.mc-menu-item'))
     expect(height).toBeGreaterThanOrEqual(44)
 })

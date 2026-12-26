@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectSaidInWords } from './rules/words'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
-import { expectFadeOnly, stops } from './rules/motion'
+import { expectFadeOnly, slow, stops } from './rules/motion'
 
 const steps = [
   { label: 'Draft the codebook', done: true },
@@ -202,8 +202,10 @@ test('a toggled check blurs in, fades only under reduced motion, and lands at on
   await stops(page, async () => {
     await draft.click()
     await expect(draft).not.toBeChecked()
+    const undo = await slow(page, ':root')
     await draft.click()
     await expectFadeOnly(draft)
+    await undo()
   })
   await page.evaluate(() => new Function(window.harness.ui.displayScript)())
   await draft.focus()

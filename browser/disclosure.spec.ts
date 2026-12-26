@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion'
 
 /** Mounts a closed Disclosure over one field, in a form with a reset. */
 const mount = (page: Page) =>
@@ -52,9 +58,11 @@ test('opening turns the chevron and its content rises; under reduced motion the 
   await summary(page).click()
   await landed(page)
   await stops(page, async () => {
+    const undo = await slow(page, ':root')
     await summary(page).click()
     await expect(body(page)).toHaveClass(/mc-rise/)
     await expectFadeOnly(body(page))
+    await undo()
     expect(await turn(page)).toBe(0)
     expect(await rotate(page)).toBe('90deg')
     await landed(page)

@@ -42,7 +42,7 @@ export async function expectFadeOnly(locator: Locator) {
   })
   const { running, moved } = await locator.evaluateAll((elements) => {
     const rest: Record<string, string[]> = {
-      translate: ['none', '0px', '0px 0px', '0px 0%'],
+      translate: ['none', '0px', '0%', '0px 0px', '0px 0%'],
       scale: ['none', '1', '1 1'],
       transform: ['none', 'matrix(1, 0, 0, 1, 0, 0)'],
       filter: ['none', 'blur(0px)'],
@@ -169,3 +169,48 @@ export const whole = (locator: Locator) =>
       }),
     )
     .toBe('1 none 0')
+
+/** Draws each entrance and exit in `selector` out over 10s, until the undo it
+ *  resolves to runs, so a runner slow enough to raise an animation's start
+ *  with its end, past where `hold` can catch it, still reads it running. The
+ *  undo also ends each drawn-out transition, which keeps the duration it
+ *  started with; an animation takes its own back. It reads the duration
+ *  tokens, so a literal duration is not drawn out. */
+export const slow = async (page: Page, selector: string) => {
+  const tag = await page.addStyleTag({
+    content: `${selector} { --mc-duration-enter: 10s !important; --mc-duration-exit: 10s !important }`,
+  })
+  return () =>
+    tag.evaluate((el) => {
+      ;(el as Element).remove()
+      for (const animation of document.getAnimations())
+        if (
+          animation instanceof CSSTransition &&
+          Number(animation.effect?.getTiming().duration) >= 10_000
+        )
+          animation.finish()
+    })
+}
+
+/** Holds every animation and transition on the page at its start, as it
+ *  starts, until `release`, so a slow page cannot end one before it is read. */
+export const hold = (page: Page) =>
+  page.evaluate(() => {
+    const pause = (event: Event) => {
+      for (const animation of (event.target as Element).getAnimations())
+        animation.pause()
+    }
+    ;(window as { mcHold?: typeof pause }).mcHold = pause
+    for (const type of ['animationstart', 'transitionrun'])
+      document.addEventListener(type, pause, true)
+  })
+
+/** Ends `hold`, and lets every animation it held run on. */
+export const release = (page: Page) =>
+  page.evaluate(() => {
+    const pause = (window as { mcHold?: (event: Event) => void }).mcHold
+    if (pause)
+      for (const type of ['animationstart', 'transitionrun'])
+        document.removeEventListener(type, pause, true)
+    for (const animation of document.getAnimations()) animation.play()
+  })

@@ -9,7 +9,14 @@ import {
 } from '@metacensus/library-ui'
 import { useState, type ReactNode } from 'react'
 import { Marked, RuleLink } from '../ux-overhaul/Sheet'
-import { CHANGES, TASKS, issueHref, type Entry } from './changes'
+import {
+  CHANGES,
+  KNOWN_ISSUES,
+  TASKS,
+  issueHref,
+  shotOf,
+  type Entry,
+} from './changes'
 
 /** A DescriptionList's items, without the rows that have no value. */
 const rows = (items: [string, ReactNode][]) =>
@@ -39,22 +46,25 @@ function Side({
   text: string
   shot?: string
 }) {
+  const image = shot && shotOf(shot)
   return (
-    <section className="ux-side" aria-label={name}>
+    <div className="ux-side">
       <h4>{name}</h4>
       <p>
         <Marked text={text} />
       </p>
-      {shot && (
-        <a className="ux-shot" href={`/ux-deep/${shot}`}>
+      {image && (
+        <a className="ux-shot" href={image.src}>
           <img
-            src={`/ux-deep/${shot}`}
+            src={image.src}
+            width={image.width}
+            height={image.height}
             alt={`${name}, as captured`}
             loading="lazy"
           />
         </a>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -145,7 +155,7 @@ const ALL = 'all'
 const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
 /** The sheet: a filter by Task and a breaks-only toggle, every change in the
- *  sheet's order, then every API break by Task. */
+ *  sheet's order, every API break by Task, then the known issues. */
 export default function Sheet() {
   const [issue, setIssue] = useState(ALL)
   const [breaksOnly, setBreaksOnly] = useState(false)
@@ -200,6 +210,9 @@ export default function Sheet() {
             )}
             )
           </li>
+          <li>
+            <a href="#known-issues">Known issues</a> ({KNOWN_ISSUES.length})
+          </li>
         </ul>
       </nav>
       <section aria-labelledby="changes">
@@ -245,6 +258,16 @@ export default function Sheet() {
               : 'No change of this Task breaks the public API.'}
           </p>
         )}
+      </section>
+      <section aria-labelledby="known-issues">
+        <h2 id="known-issues">Known issues</h2>
+        <ul className="ux-list">
+          {KNOWN_ISSUES.map((issue) => (
+            <li key={issue}>
+              <Marked text={issue} />
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   )
