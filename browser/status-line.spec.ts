@@ -105,6 +105,8 @@ test('each state draws its glyph, and under reduced motion the busy glyph holds 
   const halfway = () =>
     glyph.evaluate((el) => {
       const [turn] = el.getAnimations()
+      // Held there, so a slow runner's clock cannot turn it on before the read.
+      turn!.pause()
       turn!.currentTime = Number(turn!.effect!.getComputedTiming().duration) / 2
       return getComputedStyle(el).rotate
     })

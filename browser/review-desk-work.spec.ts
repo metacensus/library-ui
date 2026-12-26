@@ -158,9 +158,14 @@ test.describe('when the server answers at once', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    // Held as `hold` holds, from the new document's start, since the visit
-    // replaces the page a `hold` would sit in.
+    // Held as `hold` holds, and drawn out as `slow` draws out, from the new
+    // document's start, since the visit replaces the page they would sit in.
     await page.addInitScript(() => {
+      const drawn = new CSSStyleSheet()
+      drawn.replaceSync(
+        ':root { --mc-duration-enter: 10s !important; --mc-duration-exit: 10s !important }',
+      )
+      document.adoptedStyleSheets = [drawn]
       for (const type of ['animationstart', 'transitionrun'])
         document.addEventListener(
           type,

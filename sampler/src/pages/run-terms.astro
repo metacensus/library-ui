@@ -1,11 +1,11 @@
 ---
-import { RUN_WORDS, runFieldName, runTerms } from '@metacensus/library-ui'
+import { RUN_WORDS, modelTable, runFieldNames, runTerms } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
-export const shows = ['runTerms', 'runFieldName', 'RUN_WORDS']
+export const shows = ['runTerms', 'runFieldNames', 'RUN_WORDS', 'modelTable']
 export const rule =
-  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldName is a field's name without its entity's prefix."
+  "runTerms reads a run's terms in a member's words, so a page never shows an id or an engine word: an entry id as its label, a Value as text, and the engine's fixed words from RUN_WORDS; runFieldNames is an entity's fields' names without its entity's prefix where they stay distinct; modelTable is the table an analysis runs on, one row per study with each arm's events and total, a missing one never zero."
 
 const vocabularies = [
   {
@@ -25,6 +25,21 @@ const blank = {
   flag: false,
   missing: '',
 }
+const count = (n: string) => ({ ...blank, kind: 'Number' as const, number: n })
+const arms = new Map([
+  ['a1', { id: 'a1', cells: [{ field: 'hits', values: [count('3')] }, { field: 'all', values: [count('40')] }] }],
+  ['a2', { id: 'a2', cells: [{ field: 'hits', values: [count('0')] }, { field: 'all', values: [count('38')] }] }],
+  ['b1', { id: 'b1', cells: [{ field: 'hits', values: [] }, { field: 'all', values: [count('60')] }] }],
+])
+const table = modelTable({
+  studies: [
+    { paperId: 'Paper 1', exposedRowId: 'a1', comparatorRowId: 'a2' },
+    { paperId: 'Paper 2', exposedRowId: 'b1', comparatorRowId: 'b2' },
+  ],
+  rows: arms,
+  counts: { events: 'hits', total: 'all' },
+  terms,
+})
 const values = [
   { name: 'Text', value: { ...blank, kind: 'Text' as const, text: 'Plain words' } },
   { name: 'Number', value: { ...blank, kind: 'Number' as const, number: '12.5' } },
@@ -70,7 +85,7 @@ const families = Object.entries(RUN_WORDS)
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldName(entityName, fieldName); RUN_WORDS"
+  props="runTerms({ vocabularies, engineVersion, report }): entry(vocabulary, id), value(value, { term }), mode(field), reviewKind(kind), retiredReason(reason), tier(tier); runFieldNames(entityName, fieldNames); RUN_WORDS; modelTable({ studies, rows, counts, terms })"
 >
   <Fragment slot="variants">
     <Example id="entries" title="An entry id: live, retired and folded, unknown, pending">
@@ -85,9 +100,23 @@ const families = Object.entries(RUN_WORDS)
         <li>A conflict's tier: {terms.tier('some_tier')}</li>
       </ul>
     </Example>
-    <Example id="fields" title="A field's name, with and without its entity's prefix">
+    <Example id="model-table" title="The table an analysis runs on: a study per row, a missing count shown as missing">
+      <table>
+        <thead><tr><th>Paper</th><th>Exposed</th><th>Comparator</th></tr></thead>
+        <tbody>
+          {table.map((t) => (
+            <tr>
+              <td>{t.paperId}</td>
+              <td>{t.exposed.events ?? 'Missing'} of {t.exposed.total ?? 'Missing'}</td>
+              <td>{t.comparator.events ?? 'Missing'} of {t.comparator.total ?? 'Missing'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Example>
+    <Example id="fields" title="An entity's fields' names, with and without its entity's prefix">
       <p>
-        {runFieldName('colour', 'colour.shade_name')}, {runFieldName('colour', 'shade_name')}, {runFieldName('colour', 'other.shade')}.
+        {runFieldNames('colour', ['colour.shade_name', 'hue_angle', 'other.shade']).join(', ')}.
       </p>
     </Example>
   </Fragment>

@@ -223,7 +223,6 @@ const STATIC = {
     props: { title: 'Wave 3', level: 3, children: 'Detail' },
     text: ['Wave 3', 'Detail'],
   },
-  Chip: { props: { children: 'Draft' }, text: ['Draft'] },
   Prose: { props: { children: 'A body' }, text: ['A body'] },
   StatusChip: {
     props: { tone: 'caution', children: 'Look again' },
@@ -1037,10 +1036,10 @@ test('a PersonMark names itself, draws first-and-last initials and lays a photo 
   assert.doesNotMatch(mark(), /mc-person-mark-photo/)
 })
 
-test('an organization seal is a foil seal with a check cut through it, named in a ProtectionMark and a Button', () => {
+test('an organization seal is a tied scroll with a hanging rosette, named in a ProtectionMark and a Button', () => {
   const seal = renderToString(h(ui.SealIcon))
-  assert.match(seal, /fill-rule="evenodd"/)
-  const glyph = (html) => html.split('mc-seal-glyph').length - 1
+  assert.match(seal, /class="mc-seal-glyph"/)
+  const glyph = (html) => html.split('class="mc-seal-glyph"').length - 1
   const mark = renderToString(
     h(ui.ProtectionMark, { protections: ['org-seal'] }),
   )

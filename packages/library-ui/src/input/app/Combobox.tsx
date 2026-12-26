@@ -1,6 +1,8 @@
 import {
   useContext,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -15,6 +17,7 @@ import {
   ListBoxSection,
   Popover,
 } from 'react-aria-components/ComboBox'
+import { OverlayTriggerStateContext } from 'react-aria-components/Dialog'
 import { Header } from 'react-aria-components/ListBox'
 import { AlertIcon } from '../../glyphs/icons/AlertIcon.js'
 import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
@@ -34,6 +37,45 @@ function OpenList() {
   const state = useContext(ComboBoxStateContext)
   useOverlay('field', Boolean(state?.isOpen), { close: () => state?.revert() })
   return null
+}
+
+/** How long after the list opens a scroll event does not close it. */
+const SETTLING = 100
+
+/** Holds the list open through the scroll that comes with it opening. React
+ *  Aria closes a list as any scroll event reaches it, but an input that takes
+ *  focus scrolls into view first, and its scroll event is delivered after the
+ *  list has opened from that focus, so the list opened and closed again as
+ *  the browser's own scroll arrived. A scroll after the list has settled
+ *  closes it. React Aria offers no switch for close-on-scroll, so `close` of
+ *  the state it reads is held for `SETTLING` ms when a scroll event calls it. */
+function Settling({ children }: { children: ReactNode }) {
+  const state = useContext(OverlayTriggerStateContext)
+  const opened = useRef(0)
+  const open = Boolean(state?.isOpen)
+  useLayoutEffect(() => {
+    if (open) opened.current = performance.now()
+  }, [open])
+  const held = useMemo(
+    () =>
+      state && {
+        ...state,
+        close: () => {
+          if (
+            window.event?.type === 'scroll' &&
+            performance.now() - opened.current < SETTLING
+          )
+            return
+          state.close()
+        },
+      },
+    [state],
+  )
+  return (
+    <OverlayTriggerStateContext value={held ?? null}>
+      {children}
+    </OverlayTriggerStateContext>
+  )
 }
 
 export type ComboboxSection<T> = { title: string; items: readonly T[] }
@@ -293,24 +335,26 @@ export function Combobox<T, K extends string = string>({
             remove(keys.at(-1)!)
         }}
       />
-      <Popover
-        ref={raise}
-        {...panel({ className: 'mc-combobox-panel' })}
-        UNSTABLE_portalContainer={portal}
-      >
-        <ListBox className="mc-combobox-list" renderEmptyState={empty}>
-          {sections
-            ? sections.map((section) => (
-                <ListBoxSection key={section.title} id={section.title}>
-                  <Header className="mc-combobox-header">
-                    {section.title}
-                  </Header>
-                  {pickable(section.items).map(option)}
-                </ListBoxSection>
-              ))
-            : pickable(items).map(option)}
-        </ListBox>
-      </Popover>
+      <Settling>
+        <Popover
+          ref={raise}
+          {...panel({ className: 'mc-combobox-panel' })}
+          UNSTABLE_portalContainer={portal}
+        >
+          <ListBox className="mc-combobox-list" renderEmptyState={empty}>
+            {sections
+              ? sections.map((section) => (
+                  <ListBoxSection key={section.title} id={section.title}>
+                    <Header className="mc-combobox-header">
+                      {section.title}
+                    </Header>
+                    {pickable(section.items).map(option)}
+                  </ListBoxSection>
+                ))
+              : pickable(items).map(option)}
+          </ListBox>
+        </Popover>
+      </Settling>
       {layer}
       <OpenList />
     </ComboBox>

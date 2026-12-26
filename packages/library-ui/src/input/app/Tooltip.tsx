@@ -2,6 +2,7 @@ import {
   cloneElement,
   type HTMLAttributes,
   type ReactElement,
+  type ReactNode,
   type Ref,
 } from 'react'
 import {
@@ -30,6 +31,21 @@ type TooltipProps = {
  *  words shown are hidden from assistive technology. Inside a modal dialog it
  *  paints above it. */
 export function Tooltip({ label, shortcut, children }: TooltipProps) {
+  return (
+    <Tip shown={label} label={label} shortcut={shortcut}>
+      {children}
+    </Tip>
+  )
+}
+
+/** `Tooltip` showing `shown`, for a child named by `label` or, without it,
+ *  by its own `aria-labelledby` over the same words. */
+export function Tip({
+  shown,
+  label,
+  shortcut,
+  children,
+}: Omit<TooltipProps, 'label'> & { shown: ReactNode; label?: string }) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('tooltip')
@@ -42,7 +58,7 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
       <Focusable>
         {
           cloneElement(child, {
-            'aria-label': label,
+            ...(label && { 'aria-label': label }),
             'aria-describedby': '',
             ...(shortcut && { 'aria-keyshortcuts': shortcut }),
             ref: (el: Element | null) => {
@@ -63,7 +79,7 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
         offset={OFFSET}
         render={(props) => <div {...props} aria-hidden="true" />}
       >
-        {label}
+        {shown}
         {shortcut && <kbd className="mc-tooltip-shortcut">{shortcut}</kbd>}
       </AriaTooltip>
     </TooltipTrigger>
