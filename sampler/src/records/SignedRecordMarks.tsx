@@ -31,8 +31,17 @@ const RECORDS: {
   },
   {
     id: 'sealed',
-    words: 'Sealed',
-    record: { seal: { institutionalSignature: key } },
+    words: 'Sealed over a run',
+    record: {
+      seal: { institutionalSignature: key, content: { entries: [{}, {}] } },
+    },
+  },
+  {
+    id: 'uploaded',
+    words: 'Sealed over an uploaded file',
+    record: {
+      seal: { institutionalSignature: key, content: { entries: [{}] } },
+    },
   },
   {
     id: 'fails',

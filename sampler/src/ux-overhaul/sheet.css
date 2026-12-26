@@ -1,0 +1,51 @@
+/* The review sheets' styles, which /ux-overhaul/ and /ux-deep/ share. */
+
+.ux-sheet {
+  max-width: 60rem;
+  margin-inline: auto;
+  overflow-wrap: break-word;
+}
+.ux-lede,
+.ux-sheet .ux-holds {
+  max-width: 40rem;
+  color: var(--mc-ink-secondary);
+  line-height: var(--mc-leading-body);
+}
+.ux-sheet h2 {
+  margin-block: 2.5rem 0.5rem;
+}
+.ux-sheet :is(.ux-cards, .ux-toc) {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.ux-sheet .ux-toc {
+  gap: 0.25rem;
+}
+.ux-sheet .ux-cards > li {
+  scroll-margin-top: 1rem;
+}
+.ux-sheet .ux-stack {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1rem;
+  line-height: var(--mc-leading-body);
+}
+.ux-sheet .ux-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.ux-sheet code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+.ux-sheet a {
+  color: var(--mc-ink-accent);
+}
+.ux-sheet .ux-list {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+  line-height: var(--mc-leading-body);
+}

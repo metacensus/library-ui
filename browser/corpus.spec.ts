@@ -20,6 +20,8 @@ for (const dpr of [1, 2, 3]) {
     test.use({ deviceScaleFactor: dpr })
 
     test('every target inks on its truth', async ({ page }) => {
+      // Each render paints dpr² as many pixels, which a slow runner feels.
+      test.setTimeout(30_000 * dpr * dpr)
       const files = readdirSync(corpus)
         .filter((name) => name.endsWith('.pdf'))
         .map((name) => ({

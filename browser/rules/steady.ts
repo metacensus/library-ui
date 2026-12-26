@@ -12,7 +12,7 @@ const settled = (locator: Locator) =>
     }
   })
 
-/** Draws the page in Inter and resolves once the faces for 400, 500 and 700
+/** Draws the page in Inter and resolves once the faces for 400, 500, 600 and 700
  *  have loaded. The harness loads no web font, so a spec that measures a bold label
  *  would otherwise measure the system font, and a system font with no bold face
  *  draws bold from the regular one, which keeps the regular widths. Call it
@@ -21,7 +21,7 @@ export async function withRealBold(page: Page) {
   await page.addStyleTag({ url: '/steady.css' })
   await page.evaluate(() =>
     Promise.all(
-      [400, 500, 700].map((weight) =>
+      [400, 500, 600, 700].map((weight) =>
         document.fonts.load(`${weight} 1em Inter`),
       ),
     ),

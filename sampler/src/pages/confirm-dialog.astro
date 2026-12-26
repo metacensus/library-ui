@@ -1,7 +1,7 @@
 ---
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import { Refused, Step } from '../tools/ConfirmDialogs.tsx'
+import { Async, Refused, Step } from '../tools/ConfirmDialogs.tsx'
 
 export const shows = ['ConfirmDialog']
 export const rule =
@@ -11,7 +11,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="open, title, children, confirmLabel, cancelLabel, danger, onConfirm, onCancel, className"
+  props="open, title, children, confirmLabel, pendingLabel, doneLabel, retryLabel, cancelLabel, danger, onConfirm (may return a promise), onClose, className"
 >
   <Fragment slot="variants">
     <Example id="step" title="A step beside a Stepper, its result in a StatusLine">
@@ -22,6 +22,9 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="async" title="A step that runs: pending, done then closed, and a failure kept with its retry">
+      <Async client:load />
+    </Example>
     <Example id="refused" title="A step that cannot go ahead, with one button">
       <Refused client:load />
     </Example>
