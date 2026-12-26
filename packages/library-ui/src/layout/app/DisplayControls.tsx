@@ -1,33 +1,71 @@
+import { useSyncExternalStore } from 'react'
 import { cn } from '../../ground/cn.js'
 import { useStill, useTheme, type Theme } from '../../ground/app/display.js'
 import { SlidersIcon } from '../../glyphs/icons/SlidersIcon.js'
-import { Checkbox } from '../../input/form.js'
-import { RadioGroup } from '../../input/RadioGroup.js'
+import { Choice } from '../../input/Choice.js'
 import { Float } from '../../containers/app/Float.js'
 
-const THEME_OPTIONS: { value: Theme; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
+const DARK = '(prefers-color-scheme: dark)'
+
+/** What the OS's scheme is now, which `system` follows; light on the server. */
+function useOsDark() {
+  return useSyncExternalStore(
+    (listener) => {
+      const query = matchMedia(DARK)
+      query.addEventListener('change', listener)
+      return () => query.removeEventListener('change', listener)
+    },
+    () => matchMedia(DARK).matches,
+    () => false,
+  )
+}
+
+type DocumentWithTransitions = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> }
+}
+
+/** Sets `theme`, crossfading the whole page where a pointer chose it and the
+ *  browser runs view transitions; after a key it changes at once. */
+function crossfade(setTheme: (theme: Theme) => void, theme: Theme) {
+  const root = document.documentElement
+  const doc = document as DocumentWithTransitions
+  if (root.dataset.mcInput !== 'pointer' || !doc.startViewTransition)
+    return setTheme(theme)
+  root.classList.add('mc-theme-fading')
+  doc
+    .startViewTransition(() => setTheme(theme))
+    .finished.finally(() => root.classList.remove('mc-theme-fading'))
+}
 
 /** `DisplayControls`' choices in flow, for an app that places them; may be
- *  mounted beside it. */
+ *  mounted beside it. Theme is System, Light or Dark, System naming the
+ *  scheme it follows now; Motion is Full or Reduced, as the OS names it. */
 export function DisplayChoices({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()
   const { still, setStill } = useStill()
+  const dark = useOsDark()
   return (
     <div className={cn('mc-display-choices', className)}>
-      <RadioGroup
+      <Choice
+        look="segments"
         label="Theme"
-        options={THEME_OPTIONS}
+        options={[
+          { value: 'system', label: `System (${dark ? 'dark' : 'light'})` },
+          { value: 'light', label: 'Light' },
+          { value: 'dark', label: 'Dark' },
+        ]}
         value={theme}
-        onChange={setTheme}
+        onChange={(to) => crossfade(setTheme, to)}
       />
-      <Checkbox
-        label="Stop animations"
-        checked={still}
-        onChange={(e) => setStill(e.target.checked)}
+      <Choice
+        look="segments"
+        label="Motion"
+        options={[
+          { value: 'full', label: 'Full' },
+          { value: 'reduced', label: 'Reduced' },
+        ]}
+        value={still ? 'reduced' : 'full'}
+        onChange={(to) => setStill(to === 'reduced')}
       />
     </div>
   )

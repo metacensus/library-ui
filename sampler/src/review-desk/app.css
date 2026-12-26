@@ -9,3 +9,40 @@
   font-weight: 600;
   color: var(--mc-ink);
 }
+
+/* A screen's heading binds to the section it opens: the grid's gap below it,
+   twice that above. */
+.review-desk-screen > h2 {
+  margin: 1rem 0 0;
+}
+
+/* The app's own headings, which carry no class of the library's, on its
+   type scale and its heading leading. */
+.review-desk-screen :is(h2, h3):not([class]) {
+  line-height: var(--mc-leading-heading);
+}
+.review-desk-screen h2:not([class]) {
+  font-size: var(--mc-text-xl);
+}
+.review-desk-screen h3:not([class]) {
+  font-size: var(--mc-text-lg);
+}
+
+/* Who the desk acts as, and the way back to the sampler, at the header's end. */
+.review-desk-me {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-space-sm);
+  color: var(--mc-ink-secondary);
+}
+/* On a narrow screen the mark alone shows who, and its words are read. */
+@media (width < 48rem) {
+  .review-desk-me-words {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

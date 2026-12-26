@@ -8,7 +8,7 @@ import {
 import type { z } from 'zod'
 import type { Context, Feature } from './feature'
 import { auditRoute } from './features/audit/route'
-import { historyRoute } from './features/history/route'
+import { discussionRoute } from './features/discussion/route'
 import { paperRoute } from './features/paper/route'
 import { peopleRoute } from './features/people/route'
 import { protocolRoute } from './features/protocol/route'
@@ -16,15 +16,18 @@ import { reportRoute } from './features/report/route'
 import { settingsRoute } from './features/settings/route'
 import {
   evidenceRoute,
-  summaryRoute,
+  overviewRoute,
+  papersRoute,
   topicRoute,
   votesRoute,
 } from './features/topic/route'
 import { topicsRoute } from './features/topics/route'
+import { workRoute } from './features/work/route'
 import Failed from './Failed'
 import Missing from './Missing'
 import Pending from './Pending'
 import { queryClient } from './queries'
+import { markNavigated } from './Screen'
 import Shell from './Shell'
 
 // Every route, on hash history: the sampler serves /app/ as one static page.
@@ -54,9 +57,10 @@ const home = createRoute({
   ...parent,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/topics' })
+    throw redirect({ to: '/work' })
   },
 })
+const work = createRoute({ ...parent, path: '/work', ...wired(workRoute) })
 const topics = createRoute({
   ...parent,
   path: '/topics',
@@ -68,7 +72,8 @@ const topic = createRoute({
   ...wired(topicRoute),
 })
 const tab = { getParentRoute: () => topic }
-const summary = createRoute({ ...tab, path: '/', ...wired(summaryRoute) })
+const overview = createRoute({ ...tab, path: '/', ...wired(overviewRoute) })
+const papers = createRoute({ ...tab, path: 'papers', ...wired(papersRoute) })
 const evidence = createRoute({
   ...tab,
   path: 'evidence',
@@ -80,11 +85,27 @@ const protocol = createRoute({
   path: 'protocol',
   ...wired(protocolRoute),
 })
-const history = createRoute({ ...tab, path: 'history', ...wired(historyRoute) })
+const discussion = createRoute({
+  ...tab,
+  path: 'discussion',
+  ...wired(discussionRoute),
+})
+// `history` sends to Discussion, its `?thread=` kept, so its links work.
+const history = createRoute({
+  ...tab,
+  path: 'history',
+  validateSearch: discussionRoute.search.parse,
+  beforeLoad: ({ params, search }) => {
+    throw redirect({ to: '/topics/$topic/discussion', params, search })
+  },
+})
 const paper = createRoute({
   ...parent,
   path: '/topics/$topic/papers/$paper',
   ...wired(paperRoute),
+  // Each paper starts its screen afresh: what was settled or selected on one
+  // is not carried to the next.
+  remountDeps: ({ params }) => params.paper,
 })
 const report = createRoute({
   ...parent,
@@ -109,8 +130,17 @@ const settings = createRoute({
 
 const routeTree = root.addChildren([
   home,
+  work,
   topics,
-  topic.addChildren([summary, evidence, votes, protocol, history]),
+  topic.addChildren([
+    overview,
+    protocol,
+    papers,
+    evidence,
+    votes,
+    discussion,
+    history,
+  ]),
   paper,
   report,
   audit,
@@ -126,6 +156,11 @@ export const router = createRouter({
   defaultErrorComponent: Failed,
   defaultPendingComponent: Pending,
   defaultPendingMs: 500,
+})
+
+// A screen arriving after the first takes focus to its heading.
+router.subscribe('onBeforeNavigate', ({ fromLocation }) => {
+  if (fromLocation) markNavigated()
 })
 
 declare module '@tanstack/react-router' {

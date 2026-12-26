@@ -1,0 +1,25 @@
+---
+import Example from '../components/Example.astro'
+import { Counted, FoldedInvalid, Open } from '../forms/Pattern.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Disclosure']
+export const rule =
+  'Disclosure folds a form’s less used options behind a labelled row that counts what inside is set; a record that folds is a collapsible Card, and a panel over the page is a Popover.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="label; set, setLabel ((count) => `${count} set`); defaultOpen; className; children">
+  <Fragment slot="variants">
+    <Example id="counted" title="Closed, saying how many inside are set">
+      <Counted client:load />
+    </Example>
+    <Example id="open" title="Open, with no JavaScript">
+      <Open />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="invalid" title="In a Form, opening for an invalid field on submit">
+      <FoldedInvalid client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

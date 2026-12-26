@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
+import { faded } from './rules/fade'
 import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { LoadingState } from '@metacensus/library-ui'
+import { expectFadeOnly, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 import type { RefObject } from 'react'
 
@@ -34,7 +36,9 @@ test.beforeEach(async ({ page, javaScriptEnabled }) => {
         }),
         h(ui.ErrorState, {
           title: 'The papers did not load',
-          onRetry: () => window.calls.push(['retry']),
+          onRetry: () => {
+            window.calls.push(['retry'])
+          },
           children: 'The server did not answer.',
         }),
       ),
@@ -47,8 +51,11 @@ test(
   'axe reports no violations in light or dark',
   { tag: '@chromium-only' },
   async ({ page }) => {
+    // The loading state fades in once its delay has passed.
+    await expect(page.getByText('Loading papers').first()).toBeVisible()
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
+      await faded(page)
       expect(
         (await new AxeBuilder({ page }).analyze()).violations,
         scheme,
@@ -136,15 +143,111 @@ test('Tab reaches the empty state’s action, then the retry, and Enter calls on
   expect(await page.evaluate(() => window.calls)).toEqual([['retry']])
 })
 
-test('the bars pulse until .still stops them', async ({ page }) => {
-  const animation = () =>
-    page
-      .locator('.mc-loading-bar')
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName)
-  expect(await animation()).not.toBe('none')
-  await page.evaluate(() => document.documentElement.classList.add('still'))
-  expect(await animation()).toBe('none')
+test('the empty state’s words and action start at its start edge', async ({
+  page,
+}) => {
+  const empty = page.locator('.mc-empty')
+  expect(await empty.evaluate((el) => getComputedStyle(el).textAlign)).toBe(
+    'start',
+  )
+  const start = async (selector: string) =>
+    (await empty.locator(selector).boundingBox())!.x
+  expect(await start('.mc-view-state-actions a')).toBe(
+    await start('.mc-view-state-title'),
+  )
+})
+
+test('a Skeleton pulses, and holds still under reduced motion', async ({
+  page,
+}) => {
+  const skeleton = page.locator('.mc-skeleton').first()
+  const range = () =>
+    skeleton.evaluate(async (el) => {
+      const [pulse] = el.getAnimations()
+      const seen = new Set<string>()
+      for (const at of [0, 0.25, 0.5, 0.75]) {
+        pulse!.currentTime =
+          Number(pulse!.effect!.getComputedTiming().duration) * at
+        seen.add(getComputedStyle(el).opacity)
+      }
+      return seen.size
+    })
+  expect(await range()).toBeGreaterThan(1)
+  await stops(page, async () => {
+    expect(await range()).toBe(1)
+    await expectFadeOnly(skeleton)
+  })
+})
+
+/** Mounts one view moving between loading, empty and error on a button, each
+ *  holding `reserve`, and a LoadingState that turns slow after 500ms. */
+async function views(page: Page) {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const reserve = '15rem'
+    const render = (at: number) =>
+      mount(
+        h(
+          'main',
+          null,
+          h(
+            'button',
+            { id: 'next', onClick: () => void render(at + 1) },
+            'Next',
+          ),
+          h(
+            'div',
+            { id: 'view' },
+            at === 0 && h(ui.LoadingState, { reserve, shape: 'rows' }),
+            at === 1 && h(ui.EmptyState, { reserve, title: 'None yet' }),
+            at === 2 && h(ui.ErrorState, { reserve, children: 'Down' }),
+          ),
+          h(ui.LoadingState, {
+            id: 'slow',
+            label: 'Loading papers',
+            slowAfter: 500,
+            onRetry() {},
+          }),
+        ),
+      )
+    return render(0)
+  })
+}
+
+test('reserve holds the block size from loading to empty to error', async ({
+  page,
+}) => {
+  await views(page)
+  const height = () =>
+    page.locator('#view').evaluate((el) => el.getBoundingClientRect().height)
+  const heights = []
+  for (let i = 0; i < 3; i++) {
+    heights.push(await height())
+    await page.locator('#next').click()
+  }
+  expect(heights).toEqual([240, 240, 240])
+})
+
+test('loading fades in only once 200ms have passed', async ({ page }) => {
+  await views(page)
+  const timing = await page.locator('#view .mc-loading').evaluate((el) => {
+    const [fade] = el
+      .getAnimations()
+      .filter((a) => (a as CSSAnimation).animationName === 'mc-appear')
+    return fade!.effect!.getComputedTiming().delay
+  })
+  expect(timing).toBe(200)
+})
+
+test('past slowAfter the label says the wait is long, with a retry', async ({
+  page,
+}) => {
+  await views(page)
+  const slow = page.locator('#slow')
+  await expect(slow.getByRole('status')).toHaveText(
+    'Still loading. This is taking longer than usual.',
+  )
+  await expect(slow.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
 test('the loading state says it is loading in words, not by a spinner alone', async ({
