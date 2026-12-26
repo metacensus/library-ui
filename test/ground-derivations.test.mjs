@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   counted,
-  fieldDisplayName,
+  fieldDisplayNames,
   latestRecorded,
   latestSealed,
   longDate,
@@ -75,16 +75,57 @@ test('latestSealed is the newest recorded of the sealed records, else null', () 
   assert.equal(latestSealed([tie, mid]), tie)
 })
 
-test("fieldDisplayName drops its own table's leading name where something remains", () => {
-  assert.equal(fieldDisplayName('sample', 'sample.weight'), 'weight')
-  assert.equal(fieldDisplayName('sample', 'sample.a.b'), 'a.b')
-  assert.equal(fieldDisplayName('sample', 'sample.sample.x'), 'sample.x')
+test("fieldDisplayNames drops its own table's leading name where something remains", () => {
+  assert.deepEqual(
+    fieldDisplayNames('sample', [
+      'sample.weight',
+      'sample.a.b',
+      'sample.sample.x',
+      'height',
+    ]),
+    ['weight', 'a.b', 'sample.x', 'height'],
+  )
 })
 
-test('fieldDisplayName returns a name unchanged when nothing would remain or another table leads it', () => {
-  assert.equal(fieldDisplayName('sample', 'sample.'), 'sample.')
-  assert.equal(fieldDisplayName('sample', 'sample'), 'sample')
-  assert.equal(fieldDisplayName('sample', 'other.weight'), 'other.weight')
-  assert.equal(fieldDisplayName('sample', 'samples.weight'), 'samples.weight')
-  assert.equal(fieldDisplayName('sample', 'weight'), 'weight')
+test('fieldDisplayNames leaves a name unchanged when nothing would remain or another table leads it', () => {
+  assert.deepEqual(
+    fieldDisplayNames('sample', [
+      'sample.',
+      'sample',
+      'other.weight',
+      'samples.weight',
+      'weight',
+    ]),
+    ['sample.', 'sample', 'other.weight', 'samples.weight', 'weight'],
+  )
+})
+
+test('fieldDisplayNames keeps whole names where two fields of a table would read alike', () => {
+  assert.deepEqual(
+    fieldDisplayNames('sample', ['sample.weight', 'weight', 'sample.height']),
+    ['sample.weight', 'weight', 'height'],
+  )
+  assert.deepEqual(fieldDisplayNames('sample', ['sample.a.b', 'a.b']), [
+    'sample.a.b',
+    'a.b',
+  ])
+})
+
+test("fieldDisplayNames keeps a whole name where its stripped name is another field's whole name", () => {
+  assert.deepEqual(
+    fieldDisplayNames('sample', ['sample.sample.x', 'sample.x']),
+    ['sample.sample.x', 'x'],
+  )
+})
+
+test('fieldDisplayNames derives each table on its own where two tables share a name', () => {
+  assert.deepEqual(
+    fieldDisplayNames('sample', ['sample.weight', 'arm.weight']),
+    ['weight', 'arm.weight'],
+  )
+  assert.deepEqual(fieldDisplayNames('arm', ['arm.weight', 'sample.weight']), [
+    'weight',
+    'sample.weight',
+  ])
+  assert.deepEqual(fieldDisplayNames('arm', ['weight']), ['weight'])
 })

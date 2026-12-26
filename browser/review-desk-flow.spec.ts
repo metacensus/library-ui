@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFadeOnly, hold, release } from './rules/motion'
+import { expectFadeOnly, hold, release, slow } from './rules/motion'
 import { answering, baseURL, records, screen, settled } from './review-desk'
 
 test.use({ baseURL })
@@ -132,6 +132,7 @@ test('a topic is walked from scoping to published as the person signed in, endin
   const bar = page.locator('.review-desk-publish-bar')
   await bar.getByRole('button', { name: 'Publish the report' }).click()
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  const undo = await slow(page, ':root')
   await hold(page)
   await page
     .getByRole('alertdialog')
@@ -142,6 +143,7 @@ test('a topic is walked from scoping to published as the person signed in, endin
   })
   await expect(panel).toBeVisible()
   await expectFadeOnly(panel)
+  await undo()
   await release(page)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(panel).toBeFocused()
