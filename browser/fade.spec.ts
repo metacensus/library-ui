@@ -41,6 +41,32 @@ test.describe('faded', () => {
     await faded(page)
   })
 
+  test('names an animation that is pending and not running', async ({
+    page,
+  }) => {
+    // A pause stays pending until the next frame, so it reads `paused` and
+    // pending only in the task that makes it. Each read of `faded` is run in
+    // such a task: a fresh paused animation, then the page's own read, then
+    // its cancel. Only the pending branch of `faded` can see it.
+    const inTask = {
+      evaluate: (read: () => string[]) =>
+        page.evaluate((source) => {
+          const a = document
+            .getElementById('shown')!
+            .animate(
+              { opacity: [0, 1] },
+              { duration: 60_000, id: 'shown-fade' },
+            )
+          a.pause()
+          const state = [a.playState, a.pending]
+          const seen = (0, eval)(`(${source})`)() as string[]
+          a.cancel()
+          return state.join() === 'paused,true' ? seen : ['not pending-only']
+        }, read.toString()),
+    } as unknown as Page
+    await expect(faded(inTask)).rejects.toThrow('shown-fade on <p>, pending')
+  })
+
   test('fails within its bound, naming the animation left', async ({
     page,
   }) => {
