@@ -29,14 +29,14 @@ export { cn } from './ground/cn.js'
 export { counted, plural } from './ground/count.js'
 export { longDate, shortDate } from './ground/dates.js'
 export { latestRecorded, latestSealed } from './ground/latest.js'
-export { fieldDisplayName } from './ground/fieldName.js'
+export { fieldDisplayNames } from './ground/fieldName.js'
 export { type LinkProps } from './ground/link.js'
 export { ConfirmDialog } from './containers/app/ConfirmDialog.js'
 export { Dialog, type DialogLevel } from './containers/app/Dialog.js'
 export { DescriptionList } from './records/DescriptionList.js'
 export { EstimateHeadline } from './records/EstimateHeadline.js'
 export {
-  runFieldName,
+  runFieldNames,
   runTerms,
   type EntryReading,
   type RunField,
