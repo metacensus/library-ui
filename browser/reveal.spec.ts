@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Reveal } from '@metacensus/library-ui'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 
 /** A link at the top, then the reveals, `below` the fold or in view. */
 const mount = async (page: Page, below = true, still?: 'stored') => {
@@ -21,7 +22,7 @@ const mount = async (page: Page, below = true, still?: 'stored') => {
           h('a', { href: '#top' }, 'Top'),
           below && h('div', { style: { height: '200vh' } }),
           h(ui.Reveal, null, h('a', { href: '#first' }, 'First')),
-          h(ui.Reveal, { as: 'section', delay: 300 }, 'Second'),
+          h(ui.Reveal, { as: 'section' }, 'Second'),
         ),
       )
     },
@@ -36,12 +37,32 @@ const look = (reveal: Locator) =>
     const style = getComputedStyle(el)
     return {
       opacity: style.opacity,
-      transform: style.transform,
+      translate: style.translate,
       animations: el.getAnimations().length,
     }
   })
 
-const shown = { opacity: '1', transform: 'none', animations: 0 }
+const shown = { opacity: '1', translate: 'none', animations: 0 }
+/** Armed under a stop: hidden, and not lowered. */
+const stopped = { ...shown, translate: '0px' }
+
+/** Once `reveal` is armed, scrolls it into view and holds its transition
+ *  where it starts. */
+const arrive = async (reveal: Locator) => {
+  await expect(reveal).toHaveClass(/mc-reveal-armed/)
+  await reveal.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        new MutationObserver((_, observer) => {
+          if (!el.classList.contains('mc-reveal-in')) return
+          observer.disconnect()
+          el.getAnimations().forEach((a) => a.pause())
+          resolve()
+        }).observe(el, { attributes: true })
+        el.scrollIntoView()
+      }),
+  )
+}
 
 /** Resolves once every observer made so far has reported on `reveal`, and
  *  what they set has rendered. */
@@ -84,7 +105,7 @@ test('a Reveal in view at mount stays shown and never animates', async ({
   expect(await look(first(page))).toEqual(shown)
 })
 
-test('below the fold it is hidden until scrolled to, then fades in once, after its delay', async ({
+test('below the fold it is hidden until scrolled to, then fades in and rises once', async ({
   page,
 }) => {
   await mount(page)
@@ -96,8 +117,15 @@ test('below the fold it is hidden until scrolled to, then fades in once, after i
   await expect(first(page)).toHaveClass(/mc-reveal-in/)
   expect((await look(first(page))).animations).toBeGreaterThan(0)
   expect(
-    await second.evaluate((el) => getComputedStyle(el).transitionDelay),
-  ).toMatch(/^0\.3s/)
+    await second.evaluate((el) => {
+      const { transitionDuration, transitionTimingFunction } =
+        getComputedStyle(el)
+      return [transitionDuration, transitionTimingFunction]
+    }),
+  ).toEqual([
+    '0.2s, 0.2s',
+    'cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)',
+  ])
   await expect.poll(() => look(first(page))).toEqual(shown)
   await expect.poll(() => look(second)).toEqual(shown)
 
@@ -181,23 +209,56 @@ for (const [name, still, reducedMotion] of [
   ['stored', 'stored', 'no-preference'],
   ['the OS', undefined, 'reduce'],
 ] as const)
-  test(`stopped by ${name}, content below the fold shows with no animation`, async ({
+  test(`stopped by ${name}, content below the fold fades in without lifting`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion })
     await mount(page, true, still)
-    await reported(first(page))
-    expect(await look(first(page))).toEqual(shown)
-    await first(page).scrollIntoViewIfNeeded()
-    await reported(first(page))
-    expect(await look(first(page))).toEqual(shown)
+    await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+    expect(await look(first(page))).toEqual({ ...stopped, opacity: '0' })
+    await arrive(first(page))
+    await expectFadeOnly(first(page))
+    await expect.poll(() => look(first(page))).toEqual(shown)
   })
 
-test('stopping animations shows armed content at once', async ({ page }) => {
+test('under both stops, armed content arrives by a fade alone', async ({
+  page,
+}) => {
+  await stops(page, async (stop) => {
+    // A mount loads the page again, dropping the class.
+    await mount(page)
+    if (stop === 'still')
+      await page.evaluate(() => document.documentElement.classList.add('still'))
+    const undo = await slow(page, ':root')
+    await arrive(first(page))
+    await expectFadeOnly(first(page))
+    await undo()
+  })
+})
+
+test('after a key press, armed content arrives at once', async ({ page }) => {
+  await mount(page)
+  await page.keyboard.press('a')
+  await arrive(first(page))
+  await expectInstant(first(page))
+})
+
+test('run against the OS, it lifts as it fades in', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('mc-motion', 'full'))
+  await mount(page)
+  await expect(first(page)).toHaveClass(/mc-reveal-armed/)
+  expect((await look(first(page))).translate).toBe('0px 16px')
+})
+
+test('stopping animations drops the lift of armed content', async ({
+  page,
+}) => {
   await mount(page)
   await expect(first(page)).toHaveClass(/mc-reveal-armed/)
   await page.evaluate(() => document.documentElement.classList.add('still'))
-  expect(await look(first(page))).toEqual(shown)
+  expect(await look(first(page))).toEqual({ ...stopped, opacity: '0' })
 })
 
 test('Tab to a link in an armed Reveal lands on it in view and opaque', async ({
@@ -232,25 +293,3 @@ test(
     }
   },
 )
-
-test('under style-src self, the delay reaches the element through the CSSOM', async ({
-  page,
-}) => {
-  await page.route('/', async (route) => {
-    const response = await route.fetch()
-    await route.fulfill({
-      response,
-      headers: {
-        ...response.headers(),
-        'content-security-policy': "default-src 'self'; style-src 'self'",
-      },
-    })
-  })
-  await mount(page)
-  const second = page.locator('.mc-reveal').nth(1)
-  expect(
-    await second.evaluate((el) =>
-      getComputedStyle(el).getPropertyValue('--mc-reveal-delay'),
-    ),
-  ).toBe('300ms')
-})

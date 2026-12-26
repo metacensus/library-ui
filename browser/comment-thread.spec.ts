@@ -9,6 +9,8 @@ import {
   type ThreadComment,
 } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
+import { labelledByGuard } from './rules/labelled-by'
+import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 /** Compile-only: a tool neither comments nor resolves. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -131,8 +133,19 @@ const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
 const line = (page: Page) => page.locator('.mc-status-line')
 
+/** Stretches the kit's enter and exit, so a check made under load still finds
+ *  the animation running. */
+const slow = (page: Page) =>
+  page.evaluate(() => {
+    for (const name of ['--mc-duration-enter', '--mc-duration-exit'])
+      document.documentElement.style.setProperty(name, '5s')
+  })
+/** The chip shown: a leaving copy follows it while it swaps. */
+const chip = (page: Page) => page.locator('.mc-status-chip').first()
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await labelledByGuard(page)
 })
 
 test('open, it says Open and has a labelled reply box; with no callbacks it has no form and no button', async ({
@@ -140,7 +153,7 @@ test('open, it says Open and has a labelled reply box; with no callbacks it has 
 }) => {
   await mount(page)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('The dose')
-  await expect(page.locator('.mc-status-chip')).toHaveText('Open')
+  await expect(chip(page)).toHaveText('Open')
   await expect(box(page)).toBeVisible()
   await expect(line(page)).toHaveText('You reply as A. Example')
   await page.evaluate(
@@ -152,8 +165,13 @@ test('open, it says Open and has a labelled reply box; with no callbacks it has 
     },
     { comments },
   )
-  await expect(page.getByText('Page 4 says 46%.')).toBeVisible()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeVisible()
   await expect(page.locator('form, button, textarea')).toHaveCount(0)
+  await expect(page.locator('summary')).toContainText(
+    '2 comments · last by B. Sample, 2 Dec 2026, 09:05 UTC',
+  )
 })
 
 test('an empty reply sends nothing and says so in the field', async ({
@@ -218,16 +236,17 @@ test('with text in the box Resolve reads Reply and resolve, and replies before i
   await expect.poll(() => calls(page)).toEqual([['reply', text], ['resolve']])
   await settle(page, 'resolve', 'resolve')
   await expect(page.locator('summary')).toBeFocused()
-  await expect(page.locator('.mc-status-chip')).toHaveText('Resolved')
+  await expect(chip(page)).toHaveText('Resolved')
   await expect(page.locator('summary')).toContainText(
-    'Resolved by B. Sample, 2 Dec 2026, 14:05 UTC',
+    '2 comments · resolved by B. Sample, 2 Dec 2026, 14:05 UTC',
   )
+  await expect(page.locator('.mc-card-folded')).toHaveText('Page 4 says 46%.')
   await expect(button(page, 'Reopen')).toBeHidden()
   await page.locator('summary').click()
   await button(page, 'Reopen').click()
   await settle(page, 'resolve', 'reopen')
   await expect(box(page)).toBeFocused()
-  await expect(page.locator('.mc-status-chip')).toHaveText('Open')
+  await expect(chip(page)).toHaveText('Open')
 })
 
 test('while a resolve or reopen is pending a second press does nothing; a rejected one says so, keeps focus, and Try again resolves', async ({
@@ -257,7 +276,7 @@ test('while a resolve or reopen is pending a second press does nothing; a reject
   const focused = () => page.evaluate(() => document.activeElement?.outerHTML)
   const before = await focused()
   await settle(page, 'reject', 'reopen')
-  await expect(page.locator('.mc-status-chip')).toHaveText('Resolved')
+  await expect(chip(page)).toHaveText('Resolved')
   expect(await focused()).toBe(before)
   await button(page, 'Reopen').click()
   expect(await calls(page)).toEqual([
@@ -283,6 +302,17 @@ test('after Reply and resolve fails to resolve, the line says it is not resolved
   await expect(line(page)).not.toContainText('Reply sent')
   await expect(box(page)).toHaveValue('')
   await expect(box(page)).not.toBeFocused()
+})
+
+test('each author is set medium, not bold: bold is kept for one or two things per view', async ({
+  page,
+}) => {
+  await mount(page)
+  const weights = await page
+    .locator('.mc-actor-name')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight))
+  expect(weights.length).toBeGreaterThan(1)
+  expect(new Set(weights)).toEqual(new Set(['500']))
 })
 
 test('every word is a Label prop', async ({ page }) => {
@@ -333,9 +363,13 @@ test('resolved, with no script, it opens by click or keyboard to its comments an
   )
   const summary = page.locator('summary')
   await expect(summary).toContainText('Resolved')
-  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeHidden()
   await summary.click()
-  await expect(page.getByText('Page 4 says 46%.')).toBeVisible()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeVisible()
   await expect(button(page, 'Reopen')).toBeVisible()
   await summary.click()
   await expect(button(page, 'Reopen')).toBeHidden()
@@ -365,7 +399,9 @@ test('resolved with defaultOpen it is unfolded at first; without it, folded', as
       { comments, resolved, defaultOpen },
     )
   await render(true)
-  await expect(page.getByText('Page 4 says 46%.')).toBeVisible()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeVisible()
   await expect(button(page, 'Reopen')).toBeVisible()
   await axe(page, 'open by default')
   await page.setViewportSize({ width: 375, height: 812 })
@@ -375,14 +411,20 @@ test('resolved with defaultOpen it is unfolded at first; without it, folded', as
   }))
   expect(scroll).toBeLessThanOrEqual(client)
   await page.locator('summary').click()
-  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeHidden()
   await render(true)
-  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeHidden()
   await render()
-  await expect(page.getByText('Page 4 says 46%.')).toBeHidden()
+  await expect(
+    page.locator('.mc-history').getByText('Page 4 says 46%.'),
+  ).toBeHidden()
 })
 
-test('a link to its id outlines it at 3:1 on the ground, with no transition under still', async ({
+test('a link to its id outlines it at 3:1 on the ground, with no transition under reduced motion', async ({
   page,
 }) => {
   await mount(page)
@@ -402,9 +444,12 @@ test('a link to its id outlines it at 3:1 on the ground, with no transition unde
   await expect(thread).not.toHaveCSS('transition-duration', '0s')
   await page.evaluate(() => document.documentElement.classList.add('still'))
   await expect(thread).toHaveCSS('transition-duration', '0s')
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(thread).toHaveCSS('transition-duration', '0s')
 })
 
-test('by keyboard alone Tab reaches the reply box, Reply and Resolve, in that order', async ({
+test('by keyboard alone Tab reaches the reply box, Resolve and Reply, in that order, all in one row', async ({
   page,
   browserName,
 }) => {
@@ -412,18 +457,91 @@ test('by keyboard alone Tab reaches the reply box, Reply and Resolve, in that or
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await mount(page)
   await page.getByRole('link', { name: 'Go to the thread' }).focus()
+  await page.locator('summary').focus()
   for (const target of [
     box(page),
-    button(page, 'Reply'),
     button(page, 'Resolve'),
+    button(page, 'Reply'),
   ]) {
     await page.keyboard.press(tab)
     await expect(target).toBeFocused()
   }
+  const row = page.locator('.mc-card-actions')
+  expect(
+    await row.evaluate((el) =>
+      [...el.children].map((child) => child.className.split(' ').at(-1)),
+    ),
+  ).toEqual(['mc-button-secondary', 'mc-status-line-idle', 'mc-button-primary'])
+  await expect(button(page, 'Reply')).toHaveAttribute('type', 'submit')
+})
+
+test('while a reply sends it waits dimmed at the list’s end, and the sent one rises in', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).fill(text)
+  await button(page, 'Reply').click()
+  const waiting = page.locator('.mc-history-pending')
+  await expect(waiting).toContainText(`A. Example Sending${text}`)
+  await expect(waiting.locator('.mc-history-detail')).toHaveCSS(
+    'opacity',
+    '0.6',
+  )
+  expect(
+    await page
+      .locator('.mc-history > li')
+      .last()
+      .evaluate((el) => el.classList.contains('mc-history-pending')),
+  ).toBe(true)
+  await settle(page, 'reject')
+  await expect(waiting).toHaveCount(0)
+  await expect(box(page)).toHaveValue(text)
+})
+
+test('with text, Resolve’s words cross-fade to Reply and resolve in a box as wide as both; resolving blurs the chip through, a fade under reduced motion and at once after a key', async ({
+  page,
+}) => {
+  await mount(page)
+  await slow(page)
+  const resolve = button(page, 'Resolve')
+  const wide = await resolve.evaluate((el) => el.getBoundingClientRect().width)
+  await box(page).fill(text)
+  const both = button(page, 'Reply and resolve')
+  expect(await both.evaluate((el) => el.getBoundingClientRect().width)).toBe(
+    wide,
+  )
+  await stops(page, async () => {
+    await box(page).fill(text + ' ')
+    await box(page).fill('')
+    await expectFadeOnly(resolve.locator('.mc-swap'))
+    await box(page).fill(text)
+  })
+  await box(page).fill('')
+  await button(page, 'Resolve').click()
+  await settle(page, 'resolve', 'resolve')
+  await expect(chip(page)).toHaveText('Resolved')
+  const status = page.locator('.mc-card-status .mc-swap')
+  await expect(status).toHaveClass(/mc-swap-blur/)
+  await page.locator('summary').click()
+  await stops(page, async () => {
+    await button(page, 'Reopen').click()
+    await settle(page, 'resolve', 'reopen')
+    await expectFadeOnly(status)
+    await button(page, 'Resolve').click()
+    await settle(page, 'resolve', 'resolve')
+    await page.locator('summary').click()
+  })
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  await button(page, 'Reopen').click()
+  await settle(page, 'resolve', 'reopen')
+  await expectInstant(status)
+  await page.evaluate(() => delete document.documentElement.dataset.mcInput)
 })
 
 const axe = async (page: Page, state: string) => {
   if (!runsAxe(page)) return
+  // A fold just opened is read once its content has risen in.
+  await landed(page)
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
     const { violations } = await new AxeBuilder({ page })

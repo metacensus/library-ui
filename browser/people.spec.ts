@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { expectGrows } from './rules/preview'
 import { faded } from './rules/fade'
+import { landed } from './rules/motion'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -130,18 +132,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       },
     )
 
-    test(`the panel ${reducedMotion === 'reduce' ? 'does not fade' : 'fades in over 120ms'}`, async ({
+    test(`the panel ${reducedMotion === 'reduce' ? 'only fades in' : 'grows in from the card'}`, async ({
       page,
     }) => {
       await point(page)
-      const open = page.locator(panel)
-      await expect(open).toBeVisible()
-      const [property, duration] = await open.evaluate((el) => {
-        const s = getComputedStyle(el)
-        return [s.transitionProperty, s.transitionDuration]
-      })
-      if (reducedMotion === 'reduce') expect(duration).toBe('0s')
-      else expect([property, duration]).toEqual(['opacity', '0.12s'])
+      await expectGrows(page.locator(panel), reducedMotion !== 'reduce')
     })
   })
 
@@ -223,7 +218,10 @@ test('the panel is the card width and covers no card in another column', async (
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
   const open = page.locator(panel)
   await expect(open).toBeVisible()
-  await faded(page)
+  await landed(page)
+  await expect
+    .poll(async () => Math.abs((await open.boundingBox())!.width - first.width))
+    .toBeLessThanOrEqual(1)
   const box = (await open.boundingBox())!
   expect(Math.abs(box.width - first.width)).toBeLessThanOrEqual(1)
   expect(box.x + box.width).toBeLessThanOrEqual(first.x + first.width + 1)

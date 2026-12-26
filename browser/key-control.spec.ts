@@ -2,7 +2,16 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
 import { expectFloats } from './rules/floats'
-import { expectSurface, settled } from './rules/preview'
+import {
+  expectFadeOnly,
+  expectInstant,
+  expectOrigin,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
+import { expectSurface } from './rules/preview'
 
 /** Mounts a KeyControl, `props` over its own, between a link and two Buttons,
  *  one that signs and one that does not; in a Dialog or a Drawer when `within`
@@ -37,8 +46,9 @@ const mount = (page: Page, props: object = {}, within?: 'dialog' | 'drawer') =>
           h(ui.Button, { variant: 'secondary' }, 'Cancel'),
           within
             ? h(
-                within === 'dialog' ? ui.Dialog : ui.Drawer,
+                ui.Dialog,
                 {
+                  side: within === 'dialog' ? undefined : 'end',
                   open: true,
                   title: 'Layer',
                   onClose: () => window.calls.push(['close']),
@@ -125,6 +135,35 @@ test('keyboard focus opens it, Tab reaches the link, Escape closes it back on th
   await expect(panel(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
+})
+
+test('its panel grows from the pill, by a fade alone under each stop, and opened by a key lands at once', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await hold(page)
+  await trigger(page).hover()
+  await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
+  await expectOrigin(panel(page))
+  await release(page)
+  await page.mouse.move(1, 1)
+  await expect(panel(page)).toBeHidden()
+  await stops(page, async () => {
+    await hold(page)
+    await trigger(page).hover()
+    await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
+    await expectFadeOnly(panel(page))
+    await release(page)
+    await page.mouse.move(1, 1)
+    await expect(panel(page)).toBeHidden()
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await page.getByRole('button', { name: 'Cancel' }).focus()
+  await page.keyboard.press(tab(browserName))
+  await expect(panel(page)).toBeVisible()
+  await expectInstant(panel(page))
 })
 
 for (const [state, words] of [
@@ -277,9 +316,11 @@ for (const dir of ['ltr', 'rtl'] as const)
     expect(dir === 'ltr' ? at.right : at.left).toBeCloseTo(16, 1)
   })
 
-test('it sits above a CreateButton, and the toasts rise above it', async ({
+test('it sits above a docked CreateButton, and the toasts rise above it', async ({
   page,
 }) => {
+  // A CreateButton docks to the corner below 48rem.
+  await page.setViewportSize({ width: 375, height: 812 })
   await mount(page)
   const bottom = () =>
     page.evaluate(() => {
@@ -311,7 +352,13 @@ test('it sits above a CreateButton, and the toasts rise above it', async ({
         'main',
         null,
         h(ui.KeyControl, { state: 'ready' }),
-        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+        h(ui.PageHeader, {
+          title: 'Topics',
+          action: h(ui.CreateButton, {
+            label: 'New topic',
+            onPress: () => {},
+          }),
+        }),
       ),
     )
   })
@@ -361,9 +408,10 @@ test("it sits above CiteThisPage's button, and hides while its panel is open", a
   await expect(trigger(page)).toBeVisible()
 })
 
-test('with a CreateButton and CiteThisPage on one page, it sits above both', async ({
+test('with a docked CreateButton and CiteThisPage on one page, it sits above both', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
   await page.evaluate((cite) => {
     const { ui, h, mount } = window.harness
     return mount(
@@ -372,7 +420,13 @@ test('with a CreateButton and CiteThisPage on one page, it sits above both', asy
         null,
         h(ui.KeyControl, { state: 'ready' }),
         h(ui.CiteThisPage, cite),
-        h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
+        h(ui.PageHeader, {
+          title: 'Topics',
+          action: h(ui.CreateButton, {
+            label: 'New topic',
+            onPress: () => {},
+          }),
+        }),
       ),
     )
   }, cite)
@@ -394,8 +448,7 @@ test('on a phone it is the key alone, still named, and the page does not scroll 
   await mount(page)
   await expect(trigger(page)).toHaveAccessibleName('Key set up')
   const box = (await trigger(page).boundingBox())!
-  expect(box.width).toBeLessThanOrEqual(36)
-  expect(box.height).toBeGreaterThanOrEqual(24)
+  expect([box.width, box.height]).toEqual([44, 44])
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -419,7 +472,7 @@ test(
         ).toEqual([])
         await trigger(page).hover()
         await expect(panel(page)).toBeVisible()
-        await settled(page)
+        await landed(page)
         expect(
           (await new AxeBuilder({ page }).analyze()).violations,
           `${state} ${scheme} open`,

@@ -4,6 +4,14 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ChartFrame } from '@metacensus/library-ui'
 import { sampler } from './origins'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion.js'
 import { expectRingInside } from './rules/ring'
 import { expectSaidInWords } from './rules/words.js'
 
@@ -81,7 +89,20 @@ const chart = (page: Page) =>
   page.getByRole('group', { name: 'Rate by region' })
 const mark = (page: Page, i: number) =>
   page.getByRole('img', { name: MARKS[i], exact: true })
-const readout = (page: Page) => page.locator('.mc-chart-readout')
+const callout = (page: Page) => page.locator('.mc-chart-callout')
+const hint = (page: Page) => page.locator('.mc-chart-hint')
+
+/** Mounts the chart afresh below the fold, so it arms. */
+const armed = async (page: Page) => {
+  if (page.url() === 'about:blank') await page.goto('/')
+  await page.evaluate(() => {
+    const { h, mount } = window.harness
+    document.getElementById('root')!.style.paddingTop = '150vh'
+    scrollTo(0, 0)
+    return mount(h('p', null, 'Nothing yet'))
+  })
+  await mountChart(page)
+}
 
 for (const viewport of [320, 768, 1280]) {
   test(`at ${viewport}px the chart measures its box, and follows a resize`, async ({
@@ -132,7 +153,7 @@ test('the chart is one tab stop whose arrows, Home and End move between marks, a
   ] as const) {
     await page.keyboard.press(key)
     await expect(mark(page, i), key).toBeFocused()
-    await expect(readout(page)).toHaveText(MARKS[i]!)
+    await expect(callout(page)).toHaveText(MARKS[i]!)
   }
   await page.keyboard.press('Tab')
   await expect(page.locator('summary')).toBeFocused()
@@ -160,18 +181,160 @@ test('the focus ring draws on the focused mark’s hit area alone', async ({
   expect(strokes).toEqual(['none', ring, 'none', 'none'])
 })
 
-test('each mark is said in its words, and the readout shows the hovered one’s', async ({
+test('each mark is said in its words, and a callout hidden from assistive tech shows the hovered one’s at the top centre of its hit area', async ({
   page,
 }) => {
   await mountChart(page)
   await expect(chart(page)).toHaveAccessibleDescription(
     'Arrow keys move between marks',
   )
-  await expect(readout(page)).toHaveText('Arrow keys move between marks')
+  await expect(callout(page)).toHaveCount(0)
   for (const [i, words] of MARKS.entries())
     await expectSaidInWords(mark(page, i), words)
-  await mark(page, 2).hover()
-  await expect(readout(page)).toHaveText(MARKS[2]!)
+  for (const i of [2, 0]) {
+    await mark(page, i).hover()
+    await expect(callout(page)).toHaveText(MARKS[i]!)
+    await expect(callout(page)).toHaveAttribute('aria-hidden', 'true')
+    await landed(page)
+    const [box, hit] = await Promise.all([
+      callout(page).locator('.mc-chart-callout-box').boundingBox(),
+      page.locator('.mc-chart-hit').nth(i).boundingBox(),
+    ])
+    expect(box!.x + box!.width / 2).toBeCloseTo(hit!.x + hit!.width / 2, 0)
+    expect(hit!.y - (box!.y + box!.height)).toBeGreaterThanOrEqual(0)
+    expect(hit!.y - (box!.y + box!.height)).toBeLessThanOrEqual(8)
+  }
+  await page.mouse.move(0, 0)
+  await expect(callout(page)).toHaveCount(0)
+})
+
+test('while a mark is active the others dim to 0.4, and all show whole once none is', async ({
+  page,
+}) => {
+  await mountChart(page)
+  const opacities = () =>
+    page
+      .locator('.mc-chart-mark')
+      .evaluateAll((marks) => marks.map((m) => getComputedStyle(m).opacity))
+  await mark(page, 1).hover()
+  await expect.poll(opacities).toEqual(['0.4', '1', '0.4', '0.4'])
+  await page.mouse.move(0, 0)
+  await expect.poll(opacities).toEqual(['1', '1', '1', '1'])
+})
+
+test('the hint shows under the chart only while a mark has keyboard focus', async ({
+  page,
+}) => {
+  await mountChart(page)
+  await expect(hint(page)).toBeHidden()
+  await mark(page, 0).hover()
+  await expect(hint(page)).toBeHidden()
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(hint(page)).toHaveText('Arrow keys move between marks')
+  await expect(hint(page)).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(hint(page)).toBeHidden()
+})
+
+test('the callout glides between marks under the pointer, fades in from 0.95 the first time, a fade under reduced motion, and lands at once after a key', async ({
+  page,
+}) => {
+  await mountChart(page)
+  await mark(page, 0).hover()
+  // It grows from its bottom centre, the side toward the mark.
+  expect(
+    await callout(page)
+      .locator('.mc-chart-callout-box')
+      .evaluate((el: HTMLElement) => {
+        const [x, y] = getComputedStyle(el)
+          .transformOrigin.split(' ')
+          .map(parseFloat)
+        const share = (px: number, of: number) =>
+          Math.round((px / of) * 10) / 10
+        return [share(x!, el.offsetWidth), share(y!, el.offsetHeight)]
+      }),
+  ).toEqual([0.5, 1])
+  await landed(page)
+  // Long enough to read while it glides.
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty('--mc-duration-move', '5s'),
+  )
+  await mark(page, 3).hover()
+  await expect
+    .poll(() =>
+      callout(page).evaluate((el) =>
+        el
+          .getAnimations()
+          .map((a) => (a as CSSTransition).transitionProperty)
+          .join(),
+      ),
+    )
+    .toBe('translate')
+  await page.evaluate(() =>
+    document.documentElement.style.removeProperty('--mc-duration-move'),
+  )
+  await stops(page, async () => {
+    await page.mouse.move(0, 0)
+    await expect(callout(page)).toHaveCount(0)
+    await hold(page)
+    await mark(page, 1).hover()
+    // The callout's own translate places it; only its box moves in.
+    await expectFadeOnly(callout(page).locator('.mc-chart-callout-box'))
+    await release(page)
+    await landed(page)
+    await mark(page, 2).hover()
+    await expect(callout(page)).toHaveText(MARKS[2]!)
+    expect(
+      await callout(page).evaluate((el) => el.getAnimations().length),
+    ).toBe(0)
+  })
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('ArrowRight')
+  await expectInstant(callout(page))
+  await expectInstant(page.locator('.mc-chart-mark'))
+  await page.evaluate(() => delete document.documentElement.dataset.mcInput)
+})
+
+test('below the fold its marks wait, and scrolled to they come in one after another within 300ms, then a redraw shows them at once', async ({
+  page,
+}) => {
+  await armed(page)
+  const frame = page.locator('.mc-chart-frame')
+  const marks = page.locator('.mc-chart-mark')
+  await expect(frame).toHaveAttribute('data-arrival', 'armed')
+  await expect(marks.first()).toHaveCSS('opacity', '0')
+  await frame.scrollIntoViewIfNeeded()
+  await expect(frame).toHaveAttribute('data-arrival', 'in')
+  // A step of the kit's 30ms, under 300ms over 4 marks.
+  expect(
+    await marks.evaluateAll((els) =>
+      els.map((el) => parseFloat(getComputedStyle(el).animationDelay)),
+    ),
+  ).toEqual([0, 0.03, 0.06, 0.09])
+  await expect(frame).toHaveAttribute('data-settled', '')
+  await page.locator('#box').evaluate((box) => (box.style.width = '300px'))
+  expect(
+    await frame.evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0)
+  await stops(page, async () => {
+    await armed(page)
+    // Long enough to read while they run.
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--mc-duration-enter', '5s'),
+    )
+    await page.locator('.mc-chart-frame').scrollIntoViewIfNeeded()
+    await expectFadeOnly(page.locator('.mc-chart-mark'))
+    await page.evaluate(() =>
+      document.documentElement.style.removeProperty('--mc-duration-enter'),
+    )
+  })
+  await page.evaluate(
+    () => (document.getElementById('root')!.style.paddingTop = ''),
+  )
 })
 
 test('after the marks shrink below the hovered one, Tab enters on the last mark', async ({
@@ -180,19 +343,17 @@ test('after the marks shrink below the hovered one, Tab enters on the last mark'
   await mountChart(page)
   await mark(page, 3).hover()
   await mountChart(page, MARKS.slice(0, 2))
-  await expect(readout(page)).toHaveText(MARKS[1]!)
+  await expect(callout(page)).toHaveText(MARKS[1]!)
   await page.getByRole('button', { name: 'Before' }).focus()
   await page.keyboard.press('Tab')
   await expect(mark(page, 1)).toBeFocused()
 })
 
-test('after the marks shrink to none, the readout shows the hint', async ({
-  page,
-}) => {
+test('after the marks shrink to none, the callout goes', async ({ page }) => {
   await mountChart(page)
   await mark(page, 3).hover()
   await mountChart(page, [])
-  await expect(readout(page)).toHaveText('Arrow keys move between marks')
+  await expect(callout(page)).toHaveCount(0)
 })
 
 test('an arrow with Alt, Ctrl or Meta is left to the browser', async ({
@@ -246,14 +407,14 @@ test('a hidden box keeps the chart at its last width', async ({ page }) => {
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
 
-  test('the readout shows the tapped mark’s words', async ({
+  test('the callout shows the tapped mark’s words', async ({
     page,
     browserName,
   }) => {
     test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
     await mountChart(page)
     await mark(page, 3).tap()
-    await expect(readout(page)).toHaveText(MARKS[3]!)
+    await expect(callout(page)).toHaveText(MARKS[3]!)
   })
 })
 
@@ -280,11 +441,25 @@ test('print shows the table', async ({ page }) => {
   await expect(page.getByRole('cell', { name: MARKS[0] })).toBeVisible()
 })
 
+test('the table’s summary is a text button whose chevron turns as it opens', async ({
+  page,
+}) => {
+  await mountChart(page)
+  const summary = page.locator('.mc-chart-table > summary')
+  await expect(summary).toHaveClass(/mc-button mc-button-text/)
+  const chevron = summary.locator('.mc-chart-table-chevron')
+  await expect(chevron).toHaveCSS('rotate', 'none')
+  await summary.click()
+  await expect(chevron).toHaveCSS('rotate', '90deg')
+})
+
 test(
-  'axe finds nothing in light or dark, the table closed or open',
+  'axe finds nothing in light or dark, the table closed or open, a mark active',
   { tag: '@chromium-only' },
   async ({ page }) => {
     await mountChart(page)
+    await mark(page, 1).hover()
+    await landed(page)
     for (const open of [false, true]) {
       if (open) await page.locator('summary').click()
       for (const scheme of ['light', 'dark'] as const) {

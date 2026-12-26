@@ -6,13 +6,19 @@ const TONES = [
     title: 'Export started',
     body: 'Your file is being written.',
   },
-  { tone: 'done', title: 'Export ready', body: 'responses.csv is written.' },
   {
-    tone: 'failed',
-    title: 'Export failed',
-    body: 'The server did not answer. The export page says what to try.',
+    tone: 'positive',
+    title: 'Export ready',
+    body: 'responses.csv is written.',
+  },
+  {
+    tone: 'problem',
+    title: 'Draft not synced',
+    body: 'It is saved here, and syncs once you are back online.',
   },
 ] as const
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function Raise() {
   const toast = useToast()
@@ -29,11 +35,17 @@ function Raise() {
       ))}
       <Button
         variant="secondary"
+        onClick={() => TONES.forEach((input) => toast.show(input))}
+      >
+        Show three at once
+      </Button>
+      <Button
+        variant="secondary"
         onClick={() =>
           toast.show({
             title: 'Survey archived',
             body: 'It left the list.',
-            tone: 'done',
+            tone: 'positive',
             action: { label: 'Undo', onAction: () => {} },
           })
         }
@@ -45,19 +57,38 @@ function Raise() {
         onClick={() => {
           const id = toast.show({ id: 'export', title: 'Export started' })
           setTimeout(
-            () => toast.show({ id, title: 'Export ready', tone: 'done' }),
+            () => toast.show({ id, title: 'Export ready', tone: 'positive' }),
             2000,
           )
         }}
       >
         Show, then replace
       </Button>
+      <Button
+        variant="secondary"
+        onClick={() =>
+          void toast
+            .promise(wait(2000), {
+              busy: 'Exporting responses',
+              done: {
+                title: 'Export ready',
+                body: 'responses.csv is written.',
+              },
+              failed: 'The export failed',
+            })
+            // eslint-disable-next-line no-restricted-syntax -- the toast shows the failure
+            .catch(() => {})
+        }
+      >
+        Show a step under way
+      </Button>
     </div>
   )
 }
 
-/** Buttons raising a toast of each tone, one with an action, and one that a
- *  second `show` with its id replaces in place. */
+/** Buttons raising a toast of each tone, three at once, one with an action,
+ *  one that a second `show` with its id replaces in place, and a step whose
+ *  busy toast ends in its outcome. */
 export default function Toasts() {
   return (
     <ToastProvider>

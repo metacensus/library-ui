@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
+import { expectInstant, expectOrigin, landed, whole } from './rules/motion'
 
 const actions = {
   trigger: 'Actions',
@@ -27,19 +28,24 @@ type Mount = {
   /** Draws the trigger as an icon, named `Actions` by `label`. */
   icon?: boolean
   selected?: string[]
+  /** The checked id of a single-choice menu. */
+  chosen?: string
   align?: 'start' | 'end'
   place?: Record<string, string>
 }
 
 /** Mounts the Actions menu between two links, in a box styled `place`, its
- *  calls logged to `window.calls`. Given `selected`, it is controlled, and
- *  each change renders it again with the new set. */
-const mount = (page: Page, { icon, selected, align, place }: Mount = {}) =>
+ *  calls logged to `window.calls`. Given `selected` or `chosen`, it is
+ *  controlled, and each change renders it again with the new set or id. */
+const mount = (
+  page: Page,
+  { icon, selected, chosen, align, place }: Mount = {},
+) =>
   page.evaluate(
-    ({ actions, icon, selected, align, place }) => {
+    ({ actions, icon, selected, chosen, align, place }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
-      const render = (selected?: string[]) =>
+      const render = (selected?: string[], chosen?: string) =>
         mount(
           h(
             'main',
@@ -53,23 +59,35 @@ const mount = (page: Page, { icon, selected, align, place }: Mount = {}) =>
                 ...actions,
                 ...(icon && { trigger: h(ui.SlidersIcon), label: 'Actions' }),
                 align,
-                ...(selected
+                ...(chosen
                   ? {
-                      selected,
-                      onSelectionChange: (ids: string[]) => {
-                        calls.push(['select', ids])
-                        void render(ids)
+                      selectionMode: 'single',
+                      selected: chosen,
+                      onSelectionChange: (id: string) => {
+                        calls.push(['choose', id])
+                        void render(undefined, id)
                       },
+                      onAction: (id: string) => calls.push(['action', id]),
                     }
-                  : { onAction: (id: string) => calls.push(['action', id]) }),
+                  : selected
+                    ? {
+                        selected,
+                        onSelectionChange: (ids: string[]) => {
+                          calls.push(['select', ids])
+                          void render(ids)
+                        },
+                      }
+                    : {
+                        onAction: (id: string) => calls.push(['action', id]),
+                      }),
               }),
             ),
             h('a', { href: '#' }, 'After'),
           ),
         )
-      return render(selected)
+      return render(selected, chosen)
     },
-    { actions, icon, selected, align, place },
+    { actions, icon, selected, chosen, align, place },
   )
 
 const unhydrated = (page: Page) =>
@@ -87,6 +105,7 @@ const item = (page: Page, name: string) =>
   page
     .getByRole('menuitem', { name })
     .or(page.getByRole('menuitemcheckbox', { name }))
+    .or(page.getByRole('menuitemradio', { name }))
 const calls = (page: Page) => page.evaluate(() => window.calls)
 const tooltip = (page: Page) => page.locator('.mc-tooltip')
 
@@ -203,6 +222,53 @@ test('with `selected`, items announce their state, a toggle reports the new set,
   ])
 })
 
+test('with `selectionMode="single"`, items are radio choices with one checked, a click or Enter reports the new id and closes, and choosing the checked one calls `onAction` alone', async ({
+  page,
+}) => {
+  await mount(page, { chosen: 'rename' })
+  await trigger(page).click()
+  await expect(page.getByRole('menuitemradio')).toHaveCount(5)
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCount(
+    1,
+  )
+  await expect(item(page, 'Rename')).toHaveAttribute('aria-checked', 'true')
+  await expect(item(page, 'Duplicate')).toHaveAttribute('aria-checked', 'false')
+  await item(page, 'Duplicate').click()
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(item(page, 'Duplicate')).toHaveAttribute('aria-checked', 'true')
+  await expect(item(page, 'Rename')).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCount(
+    1,
+  )
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await trigger(page).click()
+  await expect(item(page, 'Email')).toHaveAttribute('aria-checked', 'true')
+  await item(page, 'Email').click()
+  await expect(menu(page)).toBeHidden()
+  await trigger(page).click()
+  await expect(item(page, 'Email')).toHaveAttribute('aria-checked', 'true')
+  const log = await calls(page)
+  // React Aria reports the selection and the action in an order of its own.
+  expect(log).toHaveLength(5)
+  for (const [i, id] of [
+    [0, 'duplicate'],
+    [2, 'email'],
+  ] as const)
+    expect(log.slice(i, i + 2)).toEqual(
+      expect.arrayContaining([
+        ['action', id],
+        ['choose', id],
+      ]),
+    )
+  expect(log[4]).toEqual(['action', 'email'])
+})
+
 test('a section is a group named by its title', async ({ page }) => {
   await mount(page)
   await trigger(page).click()
@@ -232,9 +298,12 @@ test('the panel lines up at `align="end"` at 640px wide, keeps 12px from the edg
 }) => {
   await page.setViewportSize({ width: 320, height: 480 })
   const open = async (props: Mount) => {
+    // The panel before shrinks out first.
+    await landed(page)
     await mount(page, props)
     await trigger(page).click()
     await expect(menu(page)).toBeVisible()
+    await whole(page.locator('.mc-popover'))
     return {
       panel: (await page.locator('.mc-popover').boundingBox())!,
       opener: (await trigger(page).boundingBox())!,
@@ -301,13 +370,20 @@ const schemes = async (
   }
 }
 
-for (const selected of [undefined, ['rename']])
-  test(`axe passes closed and open${selected ? ' with `selected`' : ''}, in light and dark, with the ring on the trigger and the focused item`, async ({
+for (const [form, props] of [
+  ['', {}],
+  [' with `selected`', { selected: ['rename'] }],
+  [' with `selectionMode="single"`', { chosen: 'rename' }],
+] as [string, Mount][])
+  test(`axe passes closed and open${form}, in light and dark, with the ring on the trigger and the focused item`, async ({
     page,
   }) => {
-    await mount(page, { selected })
+    await mount(page, props)
     await schemes(page, async (scheme) => {
       await page.keyboard.press('Escape')
+      // Closed before the trigger takes focus, or the closing menu returns
+      // focus over it.
+      await expect(menu(page)).toHaveCount(0)
       await trigger(page).focus()
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       if (runsAxe(page))
@@ -316,8 +392,7 @@ for (const selected of [undefined, ['rename']])
         )
       await page.keyboard.press('ArrowDown')
       await expect(item(page, 'Rename')).toBeFocused()
-      // axe reads the colour of a panel mid-fade as low contrast.
-      await page.waitForFunction(() => document.getAnimations().length === 0)
+      await landed(page)
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       // The open panel hides the page, and its main with it.
       if (runsAxe(page))
@@ -356,6 +431,17 @@ test('a selected item says it is checked in words, and one that is not does not'
   page,
 }) => {
   await mount(page, { selected: ['rename'] })
+  await trigger(page).click()
+  await expectSaidInWords(item(page, 'Rename'), ['Rename', 'checked'])
+  await expect(
+    expectSaidInWords(item(page, 'Duplicate'), 'checked'),
+  ).rejects.toThrow(/said in words/)
+})
+
+test('a single choice says it is checked in words, and one that is not does not', async ({
+  page,
+}) => {
+  await mount(page, { chosen: 'rename' })
   await trigger(page).click()
   await expectSaidInWords(item(page, 'Rename'), ['Rename', 'checked'])
   await expect(
@@ -411,23 +497,95 @@ test(
   },
 )
 
-test('its panel is 320 to 480px wide and fades in over 120ms, and not under reduced motion', async ({
-  page,
-}) => {
+test('its panel is 320 to 480px wide', async ({ page }) => {
   await mount(page)
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
   await expect(menu(page)).toBeVisible()
+  await landed(page)
   expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(319.5)
   expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(480.5)
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0.12s')
-  await page.keyboard.press('Escape')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+})
+
+test('an item draws its icon, its description under its label, and its shortcut at the end; danger items gather in a last section', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.Menu, {
+        trigger: 'Actions',
+        items: [
+          { id: 'delete', label: 'Delete', danger: true },
+          {
+            id: 'rename',
+            label: 'Rename',
+            icon: h(ui.PlusIcon),
+            description: 'Everyone sees it.',
+            shortcut: 'R',
+          },
+          {
+            title: 'Share',
+            items: [
+              { id: 'link', label: 'Copy link' },
+              { id: 'revoke', label: 'Revoke link', danger: true },
+            ],
+          },
+        ],
+      }),
+    )
+  })
   await trigger(page).click()
+  const rename = item(page, 'Rename')
+  // React Aria describes an item by its description, then its shortcut.
+  await expect(rename).toHaveAccessibleDescription('Everyone sees it. R')
+  await expect(rename.locator('kbd')).toHaveText('R')
+  await expect(rename.locator('svg')).toHaveCount(1)
+  await expect(menu(page).getByRole('menuitem')).toHaveText([
+    /Rename/,
+    'Copy link',
+    'Delete',
+    'Revoke link',
+  ])
+  const last = menu(page).locator('section').last()
+  await expect(last.getByRole('menuitem')).toHaveText(['Delete', 'Revoke link'])
+  await expect(last).toHaveCSS('border-top-style', 'solid')
+  const garnet = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--mc-tint-red-ink)'
+    document.body.append(probe)
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    return colour
+  })
+  await expect(item(page, 'Delete')).toHaveCSS('color', garnet)
+})
+
+test('the trigger’s chevron points down, and up while the menu is open', async ({
+  page,
+}) => {
+  await mount(page)
+  const chevron = trigger(page).locator('.mc-menu-chevron')
+  await expect(chevron).toHaveCSS('rotate', '90deg')
+  await trigger(page).click()
+  await landed(page)
+  await expect(chevron).toHaveCSS('rotate', '270deg')
+})
+
+test('the panel grows from the trigger, and a menu opened from the keyboard lands at once', async ({
+  page,
+}) => {
+  // grow.spec holds the fade every panel keeps under reduced motion.
+  await mount(page)
+  await trigger(page).click()
+  const panel = page.locator('.mc-popover')
+  await expectOrigin(panel)
+  await landed(page)
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toBeHidden()
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
   await expect(menu(page)).toBeVisible()
-  expect(
-    await panel.evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0s')
+  await expectInstant(panel)
 })

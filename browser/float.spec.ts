@@ -1,10 +1,17 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFloats } from './rules/floats'
+import { expectFadeOnly, hold, release, stops } from './rules/motion'
+import { expectGrows } from './rules/preview'
 
 const floats = [
   { name: 'Display', surface: '.mc-display', first: 'radio', side: 'left' },
-  { name: 'Cite this page', surface: '.mc-cite', first: 'link', side: 'right' },
+  {
+    name: 'Cite this page',
+    surface: '.mc-cite',
+    first: 'button',
+    side: 'right',
+  },
 ] as const
 
 test.beforeEach(async ({ page }) => {
@@ -31,6 +38,39 @@ test.beforeEach(async ({ page }) => {
         h('a', { href: '#' }, 'Elsewhere'),
       ),
     )
+  })
+})
+
+test('opening swaps its button’s icon to a close by a blur, a fade alone under each stop', async ({
+  page,
+}) => {
+  const button = page.getByRole('button', { name: 'Display' })
+  const icon = button.locator('.mc-swap')
+  const panel = page.locator('.mc-popover')
+  const open = async () => {
+    await hold(page)
+    await button.click()
+    await expect(panel).toBeVisible()
+  }
+  const shut = async () => {
+    await release(page)
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+  }
+  await open()
+  const blurred = await icon.evaluate((el) =>
+    el.getAnimations({ subtree: true }).some((animation) => {
+      animation.currentTime = 0
+      const target = (animation.effect as KeyframeEffect).target!
+      return getComputedStyle(target).filter.startsWith('blur')
+    }),
+  )
+  expect(blurred).toBe(true)
+  await shut()
+  await stops(page, async () => {
+    await open()
+    await expectFadeOnly(icon)
+    await shut()
   })
 })
 
@@ -137,7 +177,7 @@ for (const { name, surface, first, side } of floats)
     })
 
     for (const mode of ['full', 'reduced', 'still'] as const)
-      test(`the panel fades in, except under reduced motion or still (${mode})`, async ({
+      test(`the panel grows in, and only fades under reduced motion or still (${mode})`, async ({
         page,
       }) => {
         if (mode === 'reduced')
@@ -148,10 +188,7 @@ for (const { name, surface, first, side } of floats)
           )
         await button(page).click()
         await expect(panel(page)).toBeVisible()
-        const duration = await popover(page).evaluate(
-          (el) => getComputedStyle(el).transitionDuration,
-        )
-        expect(duration).toBe(mode === 'full' ? '0.12s' : '0s')
+        await expectGrows(popover(page), mode === 'full')
       })
 
     test(
