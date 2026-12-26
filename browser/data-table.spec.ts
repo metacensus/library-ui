@@ -2670,6 +2670,8 @@ test('current is in the server HTML as data-current, and hydration adds aria-cur
   await expect(currentRows(page)).toHaveCount(0)
   await mount(page, { current: 3 })
   await expect(currentRows(page)).toHaveCount(1)
+})
+
 const nestedToolbar = (page: Page) =>
   page.locator('.mc-data-table[data-nested] .mc-data-table-toolbar')
 
