@@ -121,6 +121,12 @@ export function Faceted() {
         selectable
         onSelectedChange={setPicked}
         onOpen={setOpened}
+        actions={(shown) => (
+          <span className="note">
+            Shown: {shown.length}
+            {shown[0] ? `, first ${shown[0].name}` : ''}
+          </span>
+        )}
       />
       <p className="note">
         facets:{' '}
@@ -144,6 +150,7 @@ export function Expanding() {
     <div>
       <DataTable
         label="Surveys, with detail"
+        current={opened?.id}
         {...table}
         columns={[
           ...COLUMNS,
@@ -167,10 +174,25 @@ export function Expanding() {
         onOpen={setOpened}
         detail={(s) =>
           s.year % 2 ? (
-            <p>
-              {s.name}: {s.responses.toLocaleString('en')} responses in{' '}
-              {s.country}, {s.year}, licensed {s.licence}.
-            </p>
+            <div>
+              <p>
+                {s.name}: {s.responses.toLocaleString('en')} responses in{' '}
+                {s.country}, {s.year}, licensed {s.licence}.
+              </p>
+              <DataTable
+                label={`Sites of ${s.name}`}
+                nested
+                rowKey={(site) => site.place}
+                rows={['Dune', 'Fen', 'Ridge'].map((place, i) => ({
+                  place,
+                  plots: i + 2,
+                }))}
+                columns={[
+                  { key: 'place', header: 'Place' },
+                  { key: 'plots', header: 'Plots' },
+                ]}
+              />
+            </div>
           ) : null
         }
       />

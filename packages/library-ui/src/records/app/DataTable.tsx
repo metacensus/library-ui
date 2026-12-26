@@ -78,8 +78,11 @@ export type DataTableColumn<R> = {
   /** Its header, its item in the column menu, and its fieldset's legend in
    *  the Filters panel. */
   header: string
-  /** What it sorts and filters by, and shows by default; `row[key]` unless set. */
+  /** What it filters and shows by default, and sorts by unless `sortValue` is
+   *  set; `row[key]` unless set. */
   value?: (row: R) => Value
+  /** What it sorts by, where that differs from `value`; `value` still filters and shows. */
+  sortValue?: (row: R) => Value
   /** What its cell shows, where that differs from `value`. */
   render?: (row: R, table: DataTableView) => ReactNode
   /** A press on its header sorts it. */
@@ -181,6 +184,11 @@ export type DataTableProps<R> = {
   onPageChange?: (page: number) => void
   /** Every row's count on the server; `rows` is then the current page, shown as given. */
   total?: number
+  /** Drawn at the toolbar's end, before Columns, given the rows the search,
+   *  text filters and facets pass, in their sorted order across every page;
+   *  with `total`, `rows` as given. Not drawn while rows are selected, when
+   *  the selection bar replaces the toolbar. */
+  actions?: (shown: readonly R[]) => ReactNode
   /** With no rows, placeholder rows; with rows, they stay, dimmed, under a
    *  running bar. */
   loading?: boolean
@@ -195,6 +203,14 @@ export type DataTableProps<R> = {
   /** `compact` rows are about 2rem tall, for a dense view; `comfortable`
    *  rows 44px. */
   density?: 'comfortable' | 'compact'
+  /** For a table in another's detail: compact rows, a tighter gap, and chrome
+   *  only where it has work to do. The search shows above one page of rows or
+   *  while held, and Columns where a column is `hidden`; the toolbar goes
+   *  when it holds neither, nor `actions`, `filters` or a filtering column. */
+  nested?: boolean
+  /** The key of the row a reader is returning to, drawn and announced as
+   *  current; given at all, every row reserves its bar, so none shifts. */
+  current?: Value
   className?: string
 }
 
@@ -293,6 +309,29 @@ export function DataTable<R>(props: DataTableProps<R>) {
     observer.observe(box)
     return () => observer.disconnect()
   }, [thresholdKey])
+  // React Aria's Row drops `aria-current`, so the row carries `data-current`
+  // and this sets the attribute on it, and on no other of this table's rows.
+  // It commits rows after this component renders, so the body is watched too.
+  useLayoutEffect(() => {
+    const box = root.current!
+    const mark = () => {
+      for (const tr of box.querySelectorAll('tr')) {
+        if (tr.closest('.mc-data-table') !== box) continue
+        if (tr.hasAttribute('data-current'))
+          tr.setAttribute('aria-current', 'true')
+        else tr.removeAttribute('aria-current')
+      }
+    }
+    mark()
+    const observer = new MutationObserver(mark)
+    observer.observe(box, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-current'],
+    })
+    return () => observer.disconnect()
+  }, [])
   const narrow = width !== undefined && width < NARROW
   const t = useTableState(props, width)
   const table: DataTableView = { shown: new Set(t.shown.map((c) => c.key)) }
@@ -446,12 +485,14 @@ export function DataTable<R>(props: DataTableProps<R>) {
       ref={root}
       className={cn(
         'mc-data-table',
-        density === 'compact' && 'mc-data-table-compact',
+        (density === 'compact' || props.nested) && 'mc-data-table-compact',
         className,
       )}
       aria-busy={loading || undefined}
       data-openable={onOpen ? '' : undefined}
       data-narrow={narrow ? '' : undefined}
+      data-nested={props.nested ? '' : undefined}
+      data-current-bar={'current' in props ? '' : undefined}
     >
       <Bar t={t} props={props} ready={!first} onUnpicked={focusSearch} />
       <Active t={t} onCleared={focusSearch} />
@@ -567,7 +608,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
               const band = details.get(key) ?? null
               const opened = band !== null && t.expanded.includes(key)
               const line = (
-                <Row key={rowId(key)} id={rowId(key)}>
+                <Row
+                  key={rowId(key)}
+                  id={rowId(key)}
+                  data-current={props.current === key ? '' : undefined}
+                >
                   {detail && (
                     <Cell className="mc-data-table-expand">
                       {band !== null && (
