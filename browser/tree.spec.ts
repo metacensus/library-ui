@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 
 type Fruit = { id: string; name: string; kids?: Fruit[] }
 
@@ -115,9 +116,10 @@ test('the tree is named, and each item says its level, set size and position, an
   await expect(page.locator('[role=tree] svg[aria-hidden="true"]')).toHaveCount(
     3,
   )
-  expect(
-    (await new AxeBuilder({ page }).include('main').analyze()).violations,
-  ).toEqual([])
+  if (runsAxe(page))
+    expect(
+      (await new AxeBuilder({ page }).include('main').analyze()).violations,
+    ).toEqual([])
 })
 
 test('a group keeps its id when a branch above it opens', async ({ page }) => {
@@ -190,9 +192,10 @@ test('↓ and ↑ move through the visible nodes, → opens a branch then enters
     ]),
   ).toEqual(['Apple', 'Apple', 'Avocado', 'Avocado', 'Ash', 'Ash'])
   // Opened and moved through by keyboard, it still passes axe.
-  expect(
-    (await new AxeBuilder({ page }).include('main').analyze()).violations,
-  ).toEqual([])
+  if (runsAxe(page))
+    expect(
+      (await new AxeBuilder({ page }).include('main').analyze()).violations,
+    ).toEqual([])
   expect(
     await walk(page, ['End', 'Home', 'ArrowDown', 'ArrowDown', 'ArrowDown']),
   ).toEqual(['Ćelery', 'Alpha', 'Apple', 'Avocado', 'Ash'])
@@ -332,9 +335,10 @@ test('the current node says aria-current="page", and only it', async ({
   await mount(page, { current: 'a1', defaultExpanded: ['a'] }, { links: true })
   await expect(page.locator('[aria-current]')).toHaveCount(1)
   await expect(item(page, 'Apple')).toHaveAttribute('aria-current', 'page')
-  expect(
-    (await new AxeBuilder({ page }).include('main').analyze()).violations,
-  ).toEqual([])
+  if (runsAxe(page))
+    expect(
+      (await new AxeBuilder({ page }).include('main').analyze()).violations,
+    ).toEqual([])
 })
 
 test('a link node is the anchor: Enter follows it, and its chevron opens it without following', async ({
@@ -384,4 +388,70 @@ test('renderNode draws the row, told its state, and the label stays its name', a
 test('an empty tree renders nothing', async ({ page }) => {
   await mount(page, { nodes: [] })
   await expect(page.getByRole('tree')).toHaveCount(0)
+})
+
+test('a row is at least 44px tall by default and 2rem compact, and a chevron’s toggle area is the row’s height and 2.75rem wide', async ({
+  page,
+}) => {
+  const rows = () =>
+    page
+      .getByRole('treeitem')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
+  await mount(page)
+  for (const h of await rows()) expect(h).toBeGreaterThanOrEqual(44)
+  const area = await item(page, 'Alpha')
+    .locator('.mc-tree-chevron')
+    .evaluate((el) => {
+      const after = getComputedStyle(el, '::after')
+      return [parseFloat(after.width), parseFloat(after.height)]
+    })
+  expect(area).toEqual([44, 44])
+  await mount(page, { density: 'compact' })
+  for (const h of await rows()) expect(h).toBeCloseTo(32, 0)
+})
+
+test('the current node and the selected one look unlike each other: a bar, its ink and weight, against a fill', async ({
+  page,
+}) => {
+  await mount(page, { current: 'c', selected: 'd' }, { select: true })
+  const look = (name: string) =>
+    item(page, name).evaluate((el) => {
+      const s = getComputedStyle(el)
+      return {
+        bar: s.borderInlineStartColor,
+        weight: s.fontWeight,
+        fill: s.backgroundColor,
+        ink: s.color,
+      }
+    })
+  const [current, selected] = [await look('Cherry'), await look('Ćelery')]
+  expect(current.weight).toBe('600')
+  expect(selected.weight).not.toBe('600')
+  expect(current.bar).not.toBe('rgba(0, 0, 0, 0)')
+  expect(selected.fill).not.toBe('rgba(0, 0, 0, 0)')
+  expect(current.fill).toBe('rgba(0, 0, 0, 0)')
+  expect(current.ink).not.toBe(selected.ink)
+})
+
+test('the chevron turns over the move duration, at once under reduced motion or after a key, and a group shows at once', async ({
+  page,
+}) => {
+  await mount(page)
+  const chevron = item(page, 'Alpha').locator('.mc-tree-chevron .mc-icon')
+  const duration = () =>
+    chevron.evaluate((el) => getComputedStyle(el).transitionDuration)
+  expect(await duration()).toBe('0.25s')
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  expect(await duration()).toBe('0s')
+  await page.evaluate(() => document.documentElement.classList.remove('still'))
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await item(page, 'Alpha').focus()
+  await page.keyboard.press('ArrowRight')
+  expect(await duration()).toBe('0s')
+  expect(
+    await page
+      .getByRole('group')
+      .first()
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0)
 })

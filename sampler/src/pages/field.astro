@@ -1,33 +1,46 @@
 ---
 import Example from '../components/Example.astro'
 import {
+  Checked,
   DescribedField,
   DescribedInvalid,
   ErrorAlone,
+  Form,
   Invalid,
+  Optional,
   Plain,
 } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Field', 'Label', 'FieldError']
 export const rule =
-  'Field pairs one control with its label and its error, so each finds the other; a bare Input, Textarea or Select beside no label is not a form.'
+  'Field pairs one control with its label, its hint and its error, and checks the control as focus leaves it; a bare Input, Textarea or Select beside no label is not a form, and a choice among options is a Choice.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="Field: error, description; Label and Input find each other">
+<CataloguePage shows={shows} rule={rule} props="Field: error, description, optional, messages; Label and Input find each other; inside a Form, Fields a gap between apart">
   <Fragment slot="variants">
     <Example id="plain" title="Field, Label, Input">
       <Plain />
     </Example>
-    <Example id="described" title="With a description">
+    <Example id="described" title="With a hint">
       <DescribedField />
+    </Example>
+    <Example id="optional" title="Optional: said after the label, never in it">
+      <Optional />
+    </Example>
+    <Example id="form" title="A whole Form: Fields a gap between apart, each label a gap within over its control, the actions last">
+      <Form client:load />
     </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="invalid" title="With an error">
+    <Example id="checked" title="Checked as focus leaves, cleared on the keystroke that fixes it">
+      <Checked client:load />
+      <p class="note">Type nothing and leave, or type a word that is not an address: it says why once you leave, never while you type.</p>
+    </Example>
+    <Example id="invalid" title="With an error: the icon, the words and a bar outside its start">
       <Invalid />
     </Example>
-    <Example id="described-invalid" title="With a description and an error">
+    <Example id="described-invalid" title="With a hint and an error: the hint stays">
       <DescribedInvalid />
     </Example>
     <Example id="field-error" title="FieldError alone">

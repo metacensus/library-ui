@@ -18,7 +18,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: metacensus/skills/.github/workflows/verify-main-ci.yml@c4fd17e7222b3aee7d1f7d5c7b5dbfed7558952c # main
+    uses: metacensus/skills/.github/workflows/verify-main-ci.yml@4536c44251b39327db6294ff47aa78a4c4c1a846 # main
     with:
       workflow: ci.yml
 
@@ -42,10 +42,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
+      - run: npm install -g corepack@0.36.0 && corepack enable
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
           registry-url: 'https://registry.npmjs.org'
 
       - name: Re-validate the tag as semver
@@ -55,30 +58,37 @@ jobs:
 
       - name: Install
         # --ignore-scripts: this job holds id-token: write.
-        run: npm ci --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Set both versions, and the adapters' peer on the core, from the tag
         run: |
           v=${GITHUB_REF_NAME#v}
-          npm pkg set version="$v" --workspaces
-          npm pkg set "peerDependencies.@metacensus/library-ui=$v" -w @metacensus/library-ui-astro
+          for dir in packages/library-ui packages/library-ui-astro; do
+            npm pkg set version="$v" --prefix "$dir"
+          done
+          npm pkg set "peerDependencies.@metacensus/library-ui=$v" --prefix packages/library-ui-astro
 
-      - run: npm run build
+      - run: pnpm -s build
 
       - name: Publish
-        # Trusted publishing needs npm >= 11.5.1. A package already at this
-        # version is skipped, so a re-run after a partial failure finishes the pair.
+        # pnpm packs each package, its workspace: ranges written out, and npm
+        # publishes the tarball: trusted publishing needs npm >= 11.5.1. A package
+        # already at this version is skipped, so a re-run after a partial failure
+        # finishes the pair.
         run: |
           npm --version
           v=${GITHUB_REF_NAME#v}
-          for w in @metacensus/library-ui @metacensus/library-ui-astro; do
+          for dir in packages/library-ui packages/library-ui-astro; do
+            w=$(node -p "require('./$dir/package.json').name")
             if npm view "$w@$v" version >/dev/null 2>&1; then echo "$w@$v is published"; continue; fi
-            npm publish --provenance --access public -w "$w"
+            tarball=$(cd "$dir" && pnpm pack --json --pack-destination "$RUNNER_TEMP" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).filename")
+            npm publish "$tarball" --provenance --access public
           done
 
   github-release:
     name: GitHub release
     needs: publish-npm
+    if: ${{ !cancelled() && needs.publish-npm.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

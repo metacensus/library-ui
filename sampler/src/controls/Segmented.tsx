@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SegmentedControl } from '@metacensus/library-ui'
+import { Choice } from '@metacensus/library-ui'
 
 type Span = 'day' | 'week' | 'month'
 
@@ -13,7 +13,8 @@ export function Tracked() {
   const [value, setValue] = useState<Span>('month')
   return (
     <div>
-      <SegmentedControl
+      <Choice
+        look="segments"
         label="Tracked"
         options={SPAN}
         value={value}
@@ -24,11 +25,9 @@ export function Tracked() {
   )
 }
 
+/** Four stages, each with how many topics stand in it. */
 export const STAGES = [
-  { value: 'scoping', label: 'Scoping' },
-  { value: 'extracting', label: 'Extracting' },
-  { value: 'voting', label: 'Voting' },
-  { value: 'sign-off', label: 'Sign-off' },
-  { value: 'published', label: 'Published' },
-  { value: 'archived', label: 'Archived' },
+  { value: 'open', label: 'Open', count: 5 },
+  { value: 'signed', label: 'Signed', count: 12 },
+  { value: 'done', label: 'Done', count: 40 },
 ]

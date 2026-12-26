@@ -1,6 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { CompareField } from '@metacensus/library-ui'
+import { labelledByGuard } from './rules/labelled-by'
+import { expectLeading } from './rules/leading'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 
 const NOTE =
   'Severe toxicity was 46% in carriers against 22% in non-carriers. Table 1 gives the counts.'
@@ -81,7 +91,7 @@ const mount = (page: Page, props: object = {}, width = '48rem') =>
   )
 
 const field = (page: Page, label: string) =>
-  page.getByRole('group', { name: label, exact: true })
+  page.getByRole('radiogroup', { name: label, exact: true })
 const box = async (page: Page, label: string, selector: string) =>
   Promise.all(
     (await field(page, label).locator(selector).all()).map(
@@ -94,6 +104,7 @@ const calls = (page: Page) => page.evaluate(() => window.calls)
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
+  await labelledByGuard(page)
 })
 
 test('from 40rem of its width each differing field shows its versions in a row under their names, a little-changed text inline and a value unmarked', async ({
@@ -134,6 +145,11 @@ test('from 40rem of its width each differing field shows its versions in a row u
   await expect(field(page, 'Note').locator('.mc-compare-version')).toHaveCount(
     0,
   )
+})
+
+test('each field’s label is set at the heading leading', async ({ page }) => {
+  await mount(page)
+  await expectLeading(page.locator('.mc-compare-label'), 'heading')
 })
 
 test('below 40rem each field stacks, each version under its name, and at 375px nothing scrolls sideways', async ({
@@ -183,7 +199,7 @@ test('the matching fields fold into one Card titled by their count, and with not
   await expect(status(page)).toHaveText('Nothing differs')
 })
 
-test('Tab reaches each field’s choice in order, arrows choose, and its chip and the count follow', async ({
+test('each differing field is one radio group, one Tab stop whose arrows keep a version at once, its bar and check following', async ({
   page,
   browserName,
 }) => {
@@ -192,36 +208,108 @@ test('Tab reaches each field’s choice in order, arrows choose, and its chip an
     await expect(
       page.getByRole('heading', { level: 2, name: label, exact: true }),
     ).toBeVisible()
-    await expect(field(page, label).locator('.mc-status-chip')).toHaveText(
+    await expect(field(page, label).getByRole('radio')).toHaveCount(2)
+    await expect(field(page, label).locator('.mc-compare-said')).toHaveText(
       'Differs',
     )
+    await expect(field(page, label)).toHaveCSS(
+      'border-inline-start-width',
+      '3px',
+    )
   }
+  await expect(page.locator('.mc-status-chip')).toHaveCount(0)
   await expect(status(page)).toHaveText('0 of 4 differences resolved')
   await page.getByRole('button', { name: 'Take all B’s' }).focus()
   // WebKit tabs to controls only with Alt.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   for (const label of DIFFERING) {
     await page.keyboard.press(tab)
-    const keep = page.getByRole('group', { name: `Keep for ${label}` })
-    await expect(keep.getByRole('radio', { name: 'A’s' })).toBeFocused()
-    await expect(keep.getByRole('radio', { checked: true })).toHaveCount(0)
+    await expect(
+      field(page, label).getByRole('radio', { name: 'A’s' }),
+    ).toBeFocused()
+    await expect(
+      field(page, label).getByRole('radio', { checked: true }),
+    ).toHaveCount(0)
   }
-  await page
-    .getByRole('group', { name: 'Keep for Verdict' })
-    .getByRole('radio', { name: 'A’s' })
-    .focus()
+  await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).focus()
   await page.keyboard.press('ArrowRight')
   expect(await calls(page)).toEqual([[{ verdict: 'b' }]])
-  const chip = field(page, 'Verdict').locator('.mc-status-chip')
-  await expect(chip).toHaveText('Resolved')
-  await expect(chip).toHaveClass(/mc-status-chip-positive/)
+  const verdict = field(page, 'Verdict')
+  await expect(verdict.getByRole('radio', { name: 'B’s' })).toBeChecked()
+  await expect(verdict).toHaveAttribute('data-kept', 'b')
+  await expect(verdict.locator('.mc-compare-said')).toHaveText('Resolved')
+  await expect(verdict.locator('.mc-compare-resolved')).toBeVisible()
+  const kept = verdict.locator('[data-compare-kept]')
+  await expect(kept).toHaveText('Reviewer BQualifies')
+  await expect(kept.locator('.mc-compare-check svg')).toBeVisible()
+  const [keptInk, otherInk, secondary] = await verdict.evaluate((el) => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--mc-ink-secondary)'
+    el.append(probe)
+    const said = [
+      getComputedStyle(el.querySelector('[data-compare-kept]')!).color,
+      getComputedStyle(
+        el.querySelector('.mc-compare-version:not([data-compare-kept])')!,
+      ).color,
+      getComputedStyle(probe).color,
+    ]
+    probe.remove()
+    return said
+  })
+  expect(otherInk).toBe(secondary)
+  expect(keptInk).not.toBe(secondary)
   await expect(status(page)).toHaveText('1 of 4 differences resolved')
+  await expect(
+    page.locator('.mc-compare-count .mc-visually-hidden'),
+  ).toHaveText('1')
 })
 
-test('keepAll keeps one version of every differing field, and shows only for two or more', async ({
+test('pressing a version keeps it, and a little-changed text keeps its inline line over a radio pill per version', async ({
   page,
 }) => {
   await mount(page)
+  await field(page, 'Aim').locator('.mc-compare-version').nth(1).click()
+  expect(await calls(page)).toEqual([[{ aim: 'b' }]])
+  await field(page, 'Note').locator('.mc-pill').first().click()
+  expect((await calls(page)).at(-1)).toEqual([{ aim: 'b', note: 'a' }])
+  await expect(
+    field(page, 'Note').getByRole('radio', { name: 'A’s' }),
+  ).toBeChecked()
+  await expect(field(page, 'Note').locator('.mc-pill')).toHaveCount(2)
+})
+
+test('the progress row sticks to the top, counts what is resolved, and Next unresolved goes to the next field left', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 400 })
+  await mount(page)
+  const row = page.locator('.mc-compare-progress')
+  await expect(row).toHaveCSS('position', 'sticky')
+  await expect(
+    row.getByRole('meter', { name: 'Differences resolved' }),
+  ).toHaveAttribute('aria-valuenow', '0')
+  await expect(row.locator('.mc-compare-count')).toContainText(
+    'of 4 differences resolved',
+  )
+  await page.mouse.wheel(0, 600)
+  await expect
+    .poll(() => row.evaluate((el) => el.getBoundingClientRect().top))
+    .toBe(0)
+  await field(page, 'Verdict').getByRole('radio', { name: 'B’s' }).check()
+  const next = row.getByRole('button', { name: 'Next unresolved' })
+  await field(page, 'Verdict').getByRole('radio', { name: 'B’s' }).focus()
+  await next.click()
+  await expect(field(page, 'Note').getByRole('radio').first()).toBeFocused()
+  await next.click()
+  await expect(field(page, 'Aim').getByRole('radio').first()).toBeFocused()
+  await expect(row.getByRole('meter')).toHaveAttribute('aria-valuenow', '1')
+})
+
+test('keepAll keeps one version of every differing field, and shows only for two or more; all resolved, the Meter turns positive and the line done', async ({
+  page,
+}) => {
+  await mount(page)
+  await expect(page.locator('.mc-meter')).toHaveClass(/mc-meter-progress/)
   await page.getByRole('button', { name: 'Keep all A’s' }).click()
   expect(await calls(page)).toEqual([
     [{ verdict: 'a', note: 'a', aim: 'a', passages: 'a' }],
@@ -230,24 +318,63 @@ test('keepAll keeps one version of every differing field, and shows only for two
   await expect(page.locator('.mc-status-line')).toHaveClass(
     /mc-status-line-done/,
   )
+  await expect(page.locator('.mc-status-line')).toHaveAttribute(
+    'data-reached',
+    '',
+  )
+  await expect(page.locator('.mc-meter')).toHaveClass(/mc-meter-positive/)
+  await expect(
+    page.getByRole('button', { name: 'Next unresolved' }),
+  ).toHaveCount(0)
   await mount(page, { fields: FIELDS.slice(0, 2) })
   await expect(
     page.getByRole('button', { name: /^(Keep|Take) all/ }),
   ).toHaveCount(0)
 })
 
-for (const width of ['48rem', '30rem'])
-  test(`axe finds nothing ${width} wide, the fold open, in light or dark`, async ({
-    page,
-  }) => {
-    await mount(page, { value: { verdict: 'b' } }, width)
-    await page.locator('summary').click()
-    await expect(page.locator('details')).toHaveAttribute('open')
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(violations, scheme).toEqual([])
-    }
+test('the kept check and the closing check blur in, a fade under reduced motion and at once after a key', async ({
+  page,
+}) => {
+  const fresh = async () => {
+    await mount(page, { key: Math.random() })
+    await mount(page)
+  }
+  await stops(page, async () => {
+    await fresh()
+    await hold(page)
+    await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
+    await expectFadeOnly(
+      field(page, 'Verdict').locator('[data-compare-kept] .mc-compare-check'),
+    )
+    await page.getByRole('button', { name: 'Keep all A’s' }).click()
+    await expectFadeOnly(page.locator('.mc-compare > .mc-status-line'))
+    await release(page)
   })
+  await fresh()
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
+  await expectInstant(field(page, 'Verdict').locator('.mc-compare-version'))
+  await page.getByRole('button', { name: 'Keep all A’s' }).click()
+  await expectInstant(page.locator('.mc-compare > .mc-status-line'))
+  await page.evaluate(() => delete document.documentElement.dataset.mcInput)
+})
+
+for (const width of ['48rem', '30rem'])
+  test(
+    `axe finds nothing ${width} wide, the fold open, in light or dark`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await mount(page, { value: { verdict: 'b' } }, width)
+      await page.locator('summary').click()
+      await expect(page.locator('details')).toHaveAttribute('open')
+      // Read once the fold's content has risen in.
+      await landed(page)
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+        expect(violations, scheme).toEqual([])
+      }
+    },
+  )

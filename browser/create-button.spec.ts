@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { contrast, drawn } from './rules/contrast'
+import { expectFadeOnly, landed, stops } from './rules/motion'
 
 type Opts = {
   rows?: number
@@ -9,9 +11,9 @@ type Opts = {
   href?: boolean
 }
 
-/** Mounts a page of rows longer than the viewport, a CreateButton last in its
- *  main, and a Dialog and a Drawer, each opened as its parent would: by
- *  mounting again with it open. */
+/** Mounts a page of rows longer than the viewport, a CreateButton in its
+ *  PageHeader's action, and a centred and an edge Dialog, each opened as its parent
+ *  would: by mounting again with it open. */
 async function mount(page: Page, opts: Opts = {}) {
   await page.evaluate(({ rows = 60, footer, display, href }) => {
     const { ui, h, mount } = window.harness
@@ -30,7 +32,30 @@ async function mount(page: Page, opts: Opts = {}) {
           h(
             'main',
             null,
-            h('h1', null, 'People'),
+            h(ui.PageHeader, {
+              title: 'People',
+              action: href
+                ? h(ui.CreateButton, {
+                    label: 'New person',
+                    href: '/new',
+                    className: 'mine',
+                    linkProps: {
+                      'aria-describedby': 'x',
+                      className: 'theirs',
+                      onClick: (e: { preventDefault(): void }) => {
+                        e.preventDefault()
+                        window.calls.push(['link'])
+                      },
+                    } as never,
+                  })
+                : h(ui.CreateButton, {
+                    label: 'New person',
+                    onPress: () => {
+                      window.calls.push(['press'])
+                      void render('dialog')
+                    },
+                  }),
+            }),
             h(ui.Button, { variant: 'secondary' }, 'Plain'),
             h(ui.Menu, {
               trigger: 'Open menu',
@@ -56,27 +81,6 @@ async function mount(page: Page, opts: Opts = {}) {
                 h('li', { key: i, className: 'row-item' }, `Row ${i + 1}`),
               ),
             ),
-            href
-              ? h(ui.CreateButton, {
-                  label: 'New person',
-                  href: '/new',
-                  className: 'mine',
-                  linkProps: {
-                    'aria-describedby': 'x',
-                    className: 'theirs',
-                    onClick: (e: { preventDefault(): void }) => {
-                      e.preventDefault()
-                      window.calls.push(['link'])
-                    },
-                  } as never,
-                })
-              : h(ui.CreateButton, {
-                  label: 'New person',
-                  onPress: () => {
-                    window.calls.push(['press'])
-                    void render('dialog')
-                  },
-                }),
             h(
               ui.Dialog,
               {
@@ -87,8 +91,9 @@ async function mount(page: Page, opts: Opts = {}) {
               h('p', null, 'Body'),
             ),
             h(
-              ui.Drawer,
+              ui.Dialog,
               {
+                side: 'end',
                 title: 'Drawer',
                 open: open === 'drawer',
                 onClose: () => void render(null),
@@ -110,38 +115,79 @@ const named = (page: Page) => page.getByRole('button', { name: 'New person' })
 const toEnd = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
 
+// Below 48rem of viewport it docks to the corner; a desktop test sets its own.
+test.use({ viewport: { width: 375, height: 700 } })
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+})
+
+test('from 48rem it is a primary Button in the PageHeader, its plus before its words', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await mount(page)
+  await expect(named(page)).toHaveClass(/mc-button-primary/)
+  await expect(control(page)).toHaveCSS('position', 'static')
+  const header = (await page.locator('.mc-page-header').boundingBox())!
+  const box = (await named(page).boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height)
+  const label = (await page.locator('.mc-create-button-label').boundingBox())!
+  const icon = (await named(page).locator('svg').boundingBox())!
+  expect(label.width).toBeGreaterThan(20)
+  expect(icon.x + icon.width).toBeLessThanOrEqual(label.x)
+})
+
+test('below 48rem it grows in from the corner, only fading under reduced motion', async ({
+  page,
+}) => {
+  await mount(page)
+  expect(
+    await control(page).evaluate((el) => getComputedStyle(el).transformOrigin),
+  ).toBe('56px 56px')
+  await stops(page, async () => {
+    // Mounted again, it enters again.
+    await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>(
+        '.mc-create-button-action',
+      )!
+      el.style.animation = 'none'
+      void el.offsetWidth
+      el.style.animation = ''
+    })
+    await expectFadeOnly(control(page))
+  })
 })
 
 for (const scheme of ['light', 'dark'] as const)
   test.describe(scheme, () => {
     test.beforeEach(({ page }) => page.emulateMedia({ colorScheme: scheme }))
 
-    test('it floats 16px from the viewport corner, 56px tall with a 16px radius no Button has', async ({
+    test('it floats 16px from the viewport corner, a 56px round button raised off the page', async ({
       page,
     }) => {
-      await page.setViewportSize({ width: 1280, height: 720 })
       await mount(page)
+      await landed(page)
       for (const y of [0, 800]) {
         await page.evaluate((y) => window.scrollTo(0, y), y)
         const got = await control(page).evaluate((el) => {
           const box = el.getBoundingClientRect()
           const cs = getComputedStyle(el)
-          const plain = getComputedStyle(document.querySelector('.mc-button')!)
+          const shadow = cs.boxShadow
           return {
             end: document.documentElement.clientWidth - box.right,
             bottom: window.innerHeight - box.bottom,
             height: box.height,
-            radius: cs.borderTopLeftRadius,
-            plain: plain.borderTopLeftRadius,
+            width: box.width,
+            radius: parseFloat(cs.borderTopLeftRadius),
+            shadow,
           }
         })
         expect(got.end).toBeCloseTo(16, 1)
         expect(got.bottom).toBeCloseTo(16, 1)
-        expect(got.height).toBe(56)
-        expect(got.radius).toBe('16px')
-        expect(got.plain).not.toBe(got.radius)
+        expect([got.width, got.height]).toEqual([56, 56])
+        expect(got.radius).toBeGreaterThanOrEqual(28)
+        expect(got.shadow).not.toBe('none')
       }
     })
 
@@ -172,8 +218,10 @@ for (const scheme of ['light', 'dark'] as const)
         'var(--mc-ink-accent)',
       ])
       expect(focused).toEqual(accent)
-      const results = await new AxeBuilder({ page }).analyze()
-      expect(results.violations).toEqual([])
+      if (runsAxe(page)) {
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      }
     })
   })
 
@@ -205,8 +253,8 @@ test.describe('its name', () => {
   test('at 375px it is the icon alone, 56 by 56, named and inside the viewport; at 1280px the label shows', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 375, height: 700 })
     await mount(page)
+    await landed(page)
     const box = (await named(page).boundingBox())!
     expect([box.width, box.height]).toEqual([56, 56])
     expect(box.x + box.width).toBeLessThanOrEqual(375)
@@ -274,7 +322,9 @@ test.describe('it hides behind overlays', () => {
     await expect(named(page)).toBeFocused()
   })
 
-  test('a Drawer hides it, and closing shows it again', async ({ page }) => {
+  test('an edge Dialog hides it, and closing shows it again', async ({
+    page,
+  }) => {
     await mount(page)
     await page.locator('#drawer-opener').click()
     await expect(page.getByRole('dialog', { name: 'Drawer' })).toBeVisible()

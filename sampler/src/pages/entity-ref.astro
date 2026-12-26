@@ -19,7 +19,7 @@ export const rule =
   <Fragment slot="variants">
     <Example id="paper" title="A paper">
       <p>
-        The dosing rule comes from
+        The dosing rule comes from{' '}
         <EntityRef
           client:visible
           href="#paper"
@@ -31,7 +31,7 @@ export const rule =
     </Example>
     <Example id="task" title="A task with a status">
       <p>
-        Its counts wait on
+        Its counts wait on{' '}
         <EntityRef
           client:visible
           href="#task"
@@ -44,7 +44,7 @@ export const rule =
     </Example>
     <Example id="person" title="A person">
       <p>
-        Ask
+        Ask{' '}
         <EntityRef
           client:visible
           href="#person"
@@ -58,13 +58,13 @@ export const rule =
   <Fragment slot="states">
     <Example id="plain" title="With no facts and no status">
       <p>
-        A plain link, with no preview:
+        A plain link, with no preview:{' '}
         <EntityRef client:visible href="#plain" kind="Paper" children="Dosing by genotype" />.
       </p>
     </Example>
     <Example id="no-js" title="Before hydration">
       <p>
-        With no directive it is a link named
+        With no directive it is a link named{' '}
         <EntityRef
           href="#no-js"
           kind="Paper"

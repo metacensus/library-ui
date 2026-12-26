@@ -45,10 +45,18 @@ const port = Number(process.env.HARNESS_PORT)
 
 const ci = Boolean(process.env.CI)
 
+// Firefox and WebKit skip the sampler's sweep and the tests tagged @chromium-only.
+const chromiumOnly = {
+  testIgnore: 'sampler.spec.ts',
+  grepInvert: /@chromium-only/,
+}
+
 export default defineConfig({
   // Tests, not files, are what workers and shards take.
   fullyParallel: true,
   retries: ci ? 1 : 0,
+  // The CI runner has 4 vCPUs.
+  workers: ci ? 3 : undefined,
   reporter: ci ? [['dot'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
@@ -56,8 +64,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
-    { name: 'webkit', use: devices['Desktop Safari'] },
+    { name: 'firefox', use: devices['Desktop Firefox'], ...chromiumOnly },
+    { name: 'webkit', use: devices['Desktop Safari'], ...chromiumOnly },
   ],
   webServer: [
     {
@@ -67,7 +75,7 @@ export default defineConfig({
     },
     {
       // The port after that serves the built sampler, never its dev server; `--ignore-lock` keeps `astro preview` in the foreground, which backgrounds itself when it detects an agent.
-      command: `npm run -s sampler:assets --prefix .. && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
+      command: `pnpm -s --dir .. sampler:assets && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
       timeout: 180_000,
       port: port + 2,
     },

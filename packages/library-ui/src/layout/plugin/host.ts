@@ -1,6 +1,9 @@
 import {
   createRootRouteWithContext,
+  type AnyContext,
   type AnyRoute,
+  type Register,
+  type RootRoute,
 } from '@tanstack/react-router'
 
 /** What a host hands a plugin: its clients, `C`, and who is using it. The plugin
@@ -26,5 +29,25 @@ export interface Plugin {
 
 /** The root route a plugin builds its TanStack Router tree on. Its context
  *  holds the `host` that `mountPlugin` was given. */
-export const createPluginRoot = <C>() =>
+export const createPluginRoot = <C>(): PluginRoot<C> =>
   createRootRouteWithContext<PluginContext<C>>()()
+
+/** The root route `createPluginRoot` returns: what `createRootRouteWithContext`
+ *  infers when called with no options, named through `@tanstack/react-router`
+ *  so the package's declarations need no other TanStack package. */
+type PluginRoot<C> = RootRoute<
+  Register,
+  undefined,
+  PluginContext<C>,
+  AnyContext,
+  AnyContext,
+  // TanStack's own default for loader deps, kept so the type is the inferred one.
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  {},
+  undefined,
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  undefined
+>

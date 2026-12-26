@@ -38,6 +38,16 @@ const mount = (page: Page) =>
           ),
           h(
             'li',
+            { id: 'uploaded', style: { display: 'flex', gap: '12px' } },
+            h(
+              'span',
+              { style: { inlineSize: '96px' } },
+              h(ui.ProtectionMark, { protections: ['org-seal'], upload: true }),
+            ),
+            'Record uploaded',
+          ),
+          h(
+            'li',
             { id: 'none', style: { display: 'flex', gap: '12px' } },
             h(
               'span',
@@ -166,12 +176,16 @@ test('the lock and each badge read at 4.5 to 1 on their ground, in light and dar
   }
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
 
 test('under forced colours each badge keeps a visible edge and the glyphs a visible colour', async ({
   page,

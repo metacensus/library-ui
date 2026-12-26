@@ -9,7 +9,12 @@ export const STEPS = [
       'Field the survey in every region, a long step that wraps beside its mark and never runs under it',
     done: false,
   },
-  { label: 'Weight the responses', done: false },
+  {
+    label: 'Weight the responses',
+    done: false,
+    href: '#weights',
+    detail: 'Needs the census totals for every region.',
+  },
   { label: 'Publish the release notes', done: false },
 ]
 

@@ -152,6 +152,40 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, S
   await expect(preview(page)).toBeHidden()
 })
 
+test('Escape on its trigger closes it while open, and reaches an ancestor unprevented while closed', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  // An ancestor that closes on an unhandled Escape, as a drawer does.
+  await page.evaluate(() =>
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') window.calls.push(['escape', e.defaultPrevented])
+    }),
+  )
+  // Clicked, and so never opened.
+  await page.mouse.move(1, 1)
+  await trigger(page).click()
+  await page.mouse.move(1, 1)
+  await expect(trigger(page)).toBeFocused()
+  await expect(preview(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  // Opened from the keyboard: its Escape closes it and goes no further, and
+  // the next one, with it closed, passes on.
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(preview(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(preview(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['press'],
+    ['escape', false],
+    ['escape', false],
+  ])
+})
+
 test('a button with a description of its own keeps it, and the details follow it while the preview is open', async ({
   page,
 }) => {
@@ -176,26 +210,28 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(preview(page), scheme)
   })
 
-test('axe passes with the preview open, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await page.mouse.move(1, 1)
-  await trigger(page).hover()
-  await expect(preview(page)).toBeVisible()
-  await settled(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    const { violations } = await new AxeBuilder({ page })
-      .disableRules(['aria-dialog-name'])
-      .analyze()
-    expect(violations, scheme).toEqual([])
-  }
-})
+test(
+  'axe passes with the preview open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expect(preview(page)).toBeVisible()
+    await settled(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      const { violations } = await new AxeBuilder({ page })
+        .disableRules(['aria-dialog-name'])
+        .analyze()
+      expect(violations, scheme).toEqual([])
+    }
+  },
+)
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test(`its panel is on the Popover surface with ${reducedMotion} motion`, async ({

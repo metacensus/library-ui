@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { contrast, drawn } from './rules/contrast'
+import { expectLeading } from './rules/leading'
 
 const wide = 'Findings by site'
 const long = 'A sentence that runs on so a line has to wrap. '.repeat(12)
@@ -89,6 +90,13 @@ test('a Prose is the element asked for and carries its size as a class', async (
     await mount(page, { size: value })
     expect(await size()).toBe(px)
   }
+})
+
+test('its headings are set tighter than its body, at the heading leading', async ({
+  page,
+}) => {
+  await mount(page)
+  await expectLeading(prose(page).locator('h2, h3, h4'), 'heading')
 })
 
 test('at 1280 px no text block runs past 68ch', async ({ page }) => {
@@ -222,10 +230,68 @@ test('a Button link and a Checklist inside a Prose look as they do outside one',
   }
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
+
+test('its table reads as DataTable’s: row hairlines and no vertical rules, the header in secondary ink at 600, the cells in tabular numerals', async ({
+  page,
+}) => {
   await mount(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  const th = prose(page).locator('th').first()
+  const td = prose(page).locator('td').first()
+  for (const cell of [th, td]) {
+    await expect(cell).toHaveCSS('border-left-style', 'none')
+    await expect(cell).toHaveCSS('border-right-style', 'none')
+    await expect(cell).toHaveCSS('border-bottom-style', 'solid')
   }
+  await expect(th).toHaveCSS('font-weight', '600')
+  await expect(th).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const secondary = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--mc-ink-secondary)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(th).toHaveCSS('color', secondary)
+  await expect(td).toHaveCSS('font-variant-numeric', 'tabular-nums')
+})
+
+test('an image reserves its box from its width and height, and narrows to its column keeping its ratio', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'div',
+        { style: { width: '200px' } },
+        h(
+          ui.Prose,
+          null,
+          h('img', {
+            alt: 'A chart',
+            width: 800,
+            height: 400,
+            src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"/>')}`,
+          }),
+        ),
+      ),
+    )
+  })
+  await expect(page.locator('img')).toHaveJSProperty('complete', true)
+  const { width, height } = (await page.locator('img').boundingBox())!
+  expect(width).toBe(200)
+  expect(height).toBe(100)
 })
