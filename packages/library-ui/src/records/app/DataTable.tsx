@@ -208,6 +208,9 @@ export type DataTableProps<R> = {
    *  while held, and Columns where a column is `hidden`; the toolbar goes
    *  when it holds neither, nor `actions`, `filters` or a filtering column. */
   nested?: boolean
+  /** The key of the row a reader is returning to, drawn and announced as
+   *  current; given at all, every row reserves its bar, so none shifts. */
+  current?: Value
   className?: string
 }
 
@@ -306,6 +309,29 @@ export function DataTable<R>(props: DataTableProps<R>) {
     observer.observe(box)
     return () => observer.disconnect()
   }, [thresholdKey])
+  // React Aria's Row drops `aria-current`, so the row carries `data-current`
+  // and this sets the attribute on it, and on no other of this table's rows.
+  // It commits rows after this component renders, so the body is watched too.
+  useLayoutEffect(() => {
+    const box = root.current!
+    const mark = () => {
+      for (const tr of box.querySelectorAll('tr')) {
+        if (tr.closest('.mc-data-table') !== box) continue
+        if (tr.hasAttribute('data-current'))
+          tr.setAttribute('aria-current', 'true')
+        else tr.removeAttribute('aria-current')
+      }
+    }
+    mark()
+    const observer = new MutationObserver(mark)
+    observer.observe(box, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-current'],
+    })
+    return () => observer.disconnect()
+  }, [])
   const narrow = width !== undefined && width < NARROW
   const t = useTableState(props, width)
   const table: DataTableView = { shown: new Set(t.shown.map((c) => c.key)) }
@@ -466,6 +492,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
       data-openable={onOpen ? '' : undefined}
       data-narrow={narrow ? '' : undefined}
       data-nested={props.nested ? '' : undefined}
+      data-current-bar={'current' in props ? '' : undefined}
     >
       <Bar t={t} props={props} ready={!first} onUnpicked={focusSearch} />
       <Active t={t} onCleared={focusSearch} />
@@ -581,7 +608,11 @@ export function DataTable<R>(props: DataTableProps<R>) {
               const band = details.get(key) ?? null
               const opened = band !== null && t.expanded.includes(key)
               const line = (
-                <Row key={rowId(key)} id={rowId(key)}>
+                <Row
+                  key={rowId(key)}
+                  id={rowId(key)}
+                  data-current={props.current === key ? '' : undefined}
+                >
                   {detail && (
                     <Cell className="mc-data-table-expand">
                       {band !== null && (
