@@ -267,3 +267,43 @@ test('a tooltip the pointer shows while the trigger holds a focus that showed no
   await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
   await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
 })
+
+test('a tooltip a script focus shows after a key typed in a text input is marked and lets the pointer through', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML('beforeend', '<input id="field" />'),
+  )
+  await page.locator('#field').click()
+  await page.keyboard.type('a')
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
+})
+
+test('a tooltip a script focus shows after a click a script sent, as assistive technology sends one, is marked', async ({
+  page,
+}) => {
+  await mount(page)
+  // `click()` carries no pointer, the way a screen reader's activation does;
+  // Playwright has no other way to send one.
+  await trigger(page).evaluate((el) => (el as HTMLElement).click())
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
+})
+
+test('a tooltip the pointer shows stays unmarked when a focus lands on the trigger after it', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
+})
