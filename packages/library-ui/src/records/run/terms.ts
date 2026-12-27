@@ -29,7 +29,8 @@ export type RunValue = {
 /** A frame's field as mode reads it; the contract's RunFrame.Field assigns to it. */
 export type RunField = { name: string; mode: string; computed?: object }
 
-export type RunWordFamily = 'mode' | 'reviewKind' | 'retiredReason'
+export type RunWordFamily =
+  'mode' | 'reviewKind' | 'retiredReason' | 'certainty'
 
 /** A term with no member's words: an entry id the vocabularies do not
  *  resolve, or a fixed word its family lacks. */
@@ -59,6 +60,9 @@ export type RunTerms = {
   mode(field: RunField): string
   reviewKind(kind: string): string
   retiredReason(reason: string): string
+  /** A value's certainty: its `Value.kind` where it is `Missing`, or its
+   *  `Confidence.grade`, empty where it has none. */
+  certainty(word: string): string
   tier(tier: string): string
 }
 
@@ -221,6 +225,7 @@ export function runTerms(input: {
           : fixed('mode', field.mode),
     reviewKind: (kind) => fixed('reviewKind', kind),
     retiredReason: (reason) => fixed('retiredReason', reason),
+    certainty: (word) => fixed('certainty', word),
     tier: spaced,
   }
 }

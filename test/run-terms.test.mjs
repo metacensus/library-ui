@@ -209,6 +209,7 @@ test('every fixed word reads as the table says; an unlisted one reads unknown an
     mode: (w) => terms.mode({ name: 'f', mode: w }),
     reviewKind: terms.reviewKind,
     retiredReason: terms.retiredReason,
+    certainty: terms.certainty,
   }
   for (const [family, { writtenFor, words }] of Object.entries(RUN_WORDS)) {
     assert.notEqual(writtenFor, '', family)
@@ -218,11 +219,13 @@ test('every fixed word reads as the table says; an unlisted one reads unknown an
   }
   assert.deepEqual(
     gaps.map((g) => g.family),
-    ['mode', 'reviewKind', 'retiredReason'],
+    ['mode', 'reviewKind', 'retiredReason', 'certainty'],
   )
   assert.ok(
     gaps.every((g) => g.word === 'nonesuch' && g.engineVersion === 'v1'),
   )
+  assert.equal(RUN_WORDS.certainty.words.Missing, 'Abstained')
+  assert.equal(terms.certainty(''), 'Not recorded')
   assert.equal(terms.mode({ name: 'f', mode: '' }), '')
   assert.equal(
     terms.mode({ name: 'f', mode: 'nonesuch', computed: {} }),
