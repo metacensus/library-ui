@@ -230,12 +230,23 @@ function plain(name: string): string {
 }
 
 /** An entity's fields' names for a member, in their order: as
- *  `fieldDisplayNames` gives them, underscores as spaces. */
+ *  `fieldDisplayNames` gives them, underscores as spaces. A name that is shared
+ *  is spelled whole, as its field is, and a name still shared after that is
+ *  its raw field name, underscores kept. Raw names are distinct within an
+ *  entity, so no two of its fields share a name here. */
 export function runFieldNames(
   entityName: string,
   fieldNames: readonly string[],
 ): string[] {
-  return fieldDisplayNames(entityName, fieldNames).map(plain)
+  const shown = fieldDisplayNames(entityName, fieldNames).map(plain)
+  const whole = shown.map((name, i) =>
+    isShared(shown, i) ? plain(fieldNames[i]!) : name,
+  )
+  return whole.map((name, i) => (isShared(whole, i) ? fieldNames[i]! : name))
+}
+
+function isShared(names: readonly string[], i: number): boolean {
+  return names.some((other, j) => j !== i && other === names[i])
 }
 
 export function runEntityName(entityName: string): string {

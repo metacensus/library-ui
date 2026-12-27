@@ -162,6 +162,41 @@ test('field names drop their own entity prefix where they stay distinct and read
   )
 })
 
+test('runFieldNames gives no two fields of a table the same name, even where a space made them alike', () => {
+  assert.deepEqual(runFieldNames('sample', ['sample.batch no', 'batch_no']), [
+    'sample.batch no',
+    'batch no',
+  ])
+})
+
+test('runFieldNames returns distinct names where spacing and trimming would alike them', () => {
+  const cases = [
+    { table: 'sample', fields: ['a_b', 'a b'], names: ['a_b', 'a b'] },
+    {
+      table: 'sample',
+      fields: ['sample.x', 'sample.x_'],
+      names: ['sample.x', 'sample.x_'],
+    },
+    {
+      table: 's',
+      fields: ['s.a b', 'a_b', 's.a_b'],
+      names: ['s.a b', 'a b', 's.a_b'],
+    },
+  ]
+  for (const { table, fields, names } of cases) {
+    const got = runFieldNames(table, fields)
+    assert.deepEqual(got, names, fields.join(', '))
+    assert.equal(new Set(got).size, got.length, fields.join(', '))
+  }
+})
+
+test('runFieldNames strips a table name as fieldDisplayNames does where no returned names collide', () => {
+  assert.deepEqual(runFieldNames('sample', ['sample.batch_no', 'sample.id']), [
+    'batch no',
+    'id',
+  ])
+})
+
 test('an entity name reads underscores as spaces and is trimmed', () => {
   assert.equal(runEntityName('colour_batch'), 'colour batch')
   assert.deepEqual(runFieldNames('colour', ['colour._shade_']), ['shade'])
