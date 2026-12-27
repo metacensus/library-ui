@@ -11,7 +11,6 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { useFocusVisible } from 'react-aria'
 import {
   Focusable,
   Tooltip as AriaTooltip,
@@ -66,39 +65,43 @@ export function Tip({
   useInsertionEffect(() => {
     open.current = overlay.isOpen
   })
-  const trigger = useRef<Element | null>(null)
-  // React Aria's own modality decides whether focus shows a tooltip, so it
-  // decides the mark too.
-  const { isFocusVisible } = useFocusVisible()
-  const visible = useRef(false)
-  useInsertionEffect(() => {
-    visible.current = isFocusVisible
-  })
-  const byFocus = useCallback(
-    () => visible.current && document.activeElement === trigger.current,
-    [],
+  // Why the tooltip opened. React Aria opens it from the trigger's `onFocus`
+  // within that event, and from its hover timer outside any event, so an open
+  // that lands from the event's capture phase to the end of its bubble phase
+  // came from focus.
+  const focusing = useRef(false)
+  const byFocus = useRef(false)
+  const onOpenChange = useCallback(
+    (next: boolean) => {
+      if (next) byFocus.current = focusing.current
+      overlay.onOpenChange(next)
+    },
+    [overlay.onOpenChange],
   )
   const [epoch, setEpoch] = useState(0)
-  // Set while the trigger shows its focus ring, read again as a tooltip mounts
-  // and cleared as it leaves the page: React Aria decides on its own whether
-  // focus shows a tooltip, so a tooltip shown by the pointer is never marked by
-  // a focus that showed none. A press that blurs the trigger must not hand its
-  // click to the tooltip still exiting.
+  // Set while a tooltip that focus opened is on the page: it lets the pointer
+  // through to the control under it. A tooltip the pointer opened takes
+  // pointer events, whatever holds focus. A press that blurs the trigger must
+  // not hand its click to the tooltip still exiting.
   const [focused, setFocused] = useState(false)
   const mounted = useCallback(
     (el: HTMLElement | null) => {
       raise(el)
-      setFocused(!!el && byFocus())
+      setFocused(!!el && byFocus.current)
       if (el && !open.current) setEpoch((n) => n + 1)
     },
-    [raise, byFocus],
+    [raise],
   )
   const child = children as ReactElement<
     HTMLAttributes<Element> & { ref?: Ref<Element> },
     string
   >
   return (
-    <TooltipTrigger delay={400} {...overlay}>
+    <TooltipTrigger
+      delay={400}
+      isOpen={overlay.isOpen}
+      onOpenChange={onOpenChange}
+    >
       <Focusable>
         {
           cloneElement(child, {
@@ -108,8 +111,15 @@ export function Tip({
             // A `Pressable` child wraps the keydown handler `Focusable` hands
             // it and stops the event unless told to continue; a key the
             // control does not press with reaches its ancestors.
+            onFocusCapture: (e: FocusEvent<Element>) => {
+              focusing.current = true
+              child.props.onFocusCapture?.(e)
+            },
+            // React's capture and bubble listeners are separate native ones,
+            // and a real key lets a microtask run between them, so the flag
+            // clears from the bubble phase, after React Aria's own `onFocus`.
             onFocus: (e: FocusEvent<Element>) => {
-              if (byFocus()) setFocused(true)
+              queueMicrotask(() => (focusing.current = false))
               child.props.onFocus?.(e)
             },
             onKeyDown: (e: KeyboardEvent<Element>) => {
@@ -120,7 +130,6 @@ export function Tip({
             },
             ref: (el: Element | null) => {
               locate(el)
-              trigger.current = el
               const own = child.props.ref
               if (typeof own === 'function') own(el)
               else if (own) own.current = el
