@@ -29,7 +29,8 @@ export type RunValue = {
 /** A frame's field as mode reads it; the contract's RunFrame.Field assigns to it. */
 export type RunField = { name: string; mode: string; computed?: object }
 
-export type RunWordFamily = 'mode' | 'reviewKind' | 'retiredReason' | 'certainty'
+export type RunWordFamily =
+  'mode' | 'reviewKind' | 'retiredReason' | 'certainty'
 
 /** A term with no member's words: an entry id the vocabularies do not
  *  resolve, or a fixed word its family lacks. */
