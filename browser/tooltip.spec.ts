@@ -160,3 +160,31 @@ test('it is at most 240px wide', async ({ page }) => {
   await trigger(page).focus()
   await expect(tooltip(page)).toHaveCSS('max-width', '240px')
 })
+
+test('every tooltip leaves the page once its exit ends, after focus moves across several and a press lands on the first', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const tip = (label: string) =>
+      h(ui.Tooltip, {
+        key: label,
+        label,
+        children: h('a', { href: `#${label}` }, h(ui.SlidersIcon)),
+      })
+    return mount(
+      h('main', null, ...['One', 'Two', 'Three', 'Four', 'Five'].map(tip)),
+    )
+  })
+  await page.locator('a[href="#One"]').focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press(tab)
+  for (let i = 0; i < 4; i++) await page.keyboard.press(`Shift+${tab}`)
+  for (let i = 0; i < 4; i++) await page.keyboard.press(tab)
+  await page.waitForTimeout(1500)
+  // The pointer lands on the first of them as focus leaves the last.
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await page.mouse.move(300, 300)
+  await expect(tooltip(page)).toHaveCount(0, { timeout: 3000 })
+})
