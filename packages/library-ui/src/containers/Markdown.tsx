@@ -39,7 +39,10 @@ const decode = (text: string) =>
     /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi,
     (whole, dec, hex, name) => {
       const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : undefined
-      if (code === undefined) return NAMED[name as string] ?? whole
+      if (code === undefined)
+        return Object.hasOwn(NAMED, name as string)
+          ? NAMED[name as string]!
+          : whole
       return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
         ? String.fromCodePoint(code)
         : whole
@@ -76,7 +79,9 @@ function inline(tokens: Token[] | undefined): ReactNode[] {
       case 'br':
         return <br key={key} />
       case 'image':
-        return <Fragment key={key}>{(token as Tokens.Image).text}</Fragment>
+        return (
+          <Fragment key={key}>{decode((token as Tokens.Image).text)}</Fragment>
+        )
       case 'link': {
         const { href: written, tokens: label } = token as Tokens.Link
         const href = safeHref(written)

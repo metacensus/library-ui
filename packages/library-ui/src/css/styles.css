@@ -4251,6 +4251,7 @@
   }
   .mc-prose-compact :where(h1, h2) {
     font-size: 1.25em;
+    font-weight: 600;
   }
   :where(.mc-prose) :where(p, ul, ol, pre, figure, table) {
     margin-block: 0 var(--mc-space-lg);
