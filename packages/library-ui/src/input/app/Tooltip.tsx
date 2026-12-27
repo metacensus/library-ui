@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import { useFocusVisible } from 'react-aria'
 import {
   Focusable,
   Tooltip as AriaTooltip,
@@ -66,6 +67,17 @@ export function Tip({
     open.current = overlay.isOpen
   })
   const trigger = useRef<Element | null>(null)
+  // React Aria's own modality decides whether focus shows a tooltip, so it
+  // decides the mark too.
+  const { isFocusVisible } = useFocusVisible()
+  const visible = useRef(false)
+  useInsertionEffect(() => {
+    visible.current = isFocusVisible
+  })
+  const byFocus = useCallback(
+    () => visible.current && document.activeElement === trigger.current,
+    [],
+  )
   const [epoch, setEpoch] = useState(0)
   // Set while the trigger shows its focus ring, read again as a tooltip mounts
   // and cleared as it leaves the page: React Aria decides on its own whether
@@ -76,10 +88,10 @@ export function Tip({
   const mounted = useCallback(
     (el: HTMLElement | null) => {
       raise(el)
-      setFocused(!!el && !!trigger.current?.matches(':focus-visible'))
+      setFocused(!!el && byFocus())
       if (el && !open.current) setEpoch((n) => n + 1)
     },
-    [raise],
+    [raise, byFocus],
   )
   const child = children as ReactElement<
     HTMLAttributes<Element> & { ref?: Ref<Element> },
@@ -97,7 +109,7 @@ export function Tip({
             // it and stops the event unless told to continue; a key the
             // control does not press with reaches its ancestors.
             onFocus: (e: FocusEvent<Element>) => {
-              if (e.target.matches(':focus-visible')) setFocused(true)
+              if (byFocus()) setFocused(true)
               child.props.onFocus?.(e)
             },
             onKeyDown: (e: KeyboardEvent<Element>) => {

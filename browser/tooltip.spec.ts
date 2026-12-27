@@ -238,10 +238,32 @@ test('a tooltip the pointer shows takes pointer events after a focus that showed
   await page.mouse.click(300, 300)
   await trigger(page).evaluate((el) => (el as HTMLElement).focus())
   await expect(tooltip(page)).toHaveCount(0)
+  // Without the browser's match, the old mark is never set and this proves nothing.
+  expect(
+    await trigger(page).evaluate((el) => el.matches(':focus-visible')),
+  ).toBe(true)
   await page.evaluate(() => (document.activeElement as HTMLElement).blur())
   await page.mouse.move(1, 1)
   await trigger(page).hover()
   await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
+})
+
+test('a tooltip the pointer shows while the trigger holds a focus that showed none takes pointer events', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.click(300, 300)
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toHaveCount(0)
+  expect(
+    await trigger(page).evaluate((el) => el.matches(':focus-visible')),
+  ).toBe(true)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(trigger(page)).toBeFocused()
   await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
   await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
 })
