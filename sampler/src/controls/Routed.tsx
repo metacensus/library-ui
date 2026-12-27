@@ -7,6 +7,7 @@ import {
   ResearchGlyph,
   ToolIcon,
   Header,
+  HoverRail,
   Nav,
   NotFound,
   PageHeader,
@@ -155,6 +156,27 @@ export function CollapsibleRail() {
       sections={ICONED.map(({ label, Glyph }) =>
         section(label, <Glyph />, label === 'Funding' ? 2 : undefined),
       )}
+      footerSections={[section('Settings', <ToolIcon />)]}
+    />
+  )
+}
+
+/** A HoverRail, its icons drawn here since an island's props are data. */
+export function RoutedHoverRail() {
+  const { at, linkProps } = useRouter()
+  const section = (label: string, icon: ReactNode) => {
+    const href = `?to=${label.toLowerCase()}`
+    return {
+      href,
+      label,
+      icon,
+      current: (at ?? '?to=code') === href,
+      linkProps: linkProps(href),
+    }
+  }
+  return (
+    <HoverRail
+      sections={ICONED.map(({ label, Glyph }) => section(label, <Glyph />))}
       footerSections={[section('Settings', <ToolIcon />)]}
     />
   )

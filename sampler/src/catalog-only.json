@@ -137,5 +137,6 @@
   "visibleText": "Not composed yet: the desk's pages read no factory Operants.",
   "waitsForPerson": "Not composed yet: the desk's pages read no factory Operants.",
   "Tree": "A tree of nested records; the desk's papers are one level, listed in the Papers tab's table, read by field on each paper's screen.",
-  "FieldError": "A Field draws its own error and FormActions the form's; the desk's forms say every error through them."
+  "FieldError": "A Field draws its own error and FormActions the form's; the desk's forms say every error through them.",
+  "HoverRail": "Review desk's rail keeps its labels in view, a Rail; a desk has one rail."
 }
