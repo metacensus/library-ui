@@ -54,7 +54,7 @@ test('every element draws in compact Prose, with a hairline-ruled table and a fi
       )
   expect(await style(':scope', ['font-size', 'line-height'])).toEqual({
     'font-size': '14px',
-    'line-height': '22.4px',
+    'line-height': '21px',
   })
   for (const selector of ['strong', 'em', 'ul ul', 'table', 'pre code'])
     await expect(md.locator(selector).first()).toBeVisible()
