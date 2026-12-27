@@ -1894,7 +1894,9 @@
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
   }
-  .mc-tooltip[data-focused] {
+  /* A tooltip shown by keyboard focus lets the pointer through to what lies
+     under it. */
+  .mc-tooltip[data-shown-by-focus] {
     pointer-events: none;
   }
   .mc-tooltip-shortcut {

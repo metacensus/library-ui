@@ -182,9 +182,9 @@ test('every tooltip leaves the page once its exit ends, after focus moves across
   for (let i = 0; i < 4; i++) await page.keyboard.press(tab)
   for (let i = 0; i < 4; i++) await page.keyboard.press(`Shift+${tab}`)
   for (let i = 0; i < 4; i++) await page.keyboard.press(tab)
-  await page.waitForTimeout(1500)
+  await expect(tooltip(page)).toHaveCount(1)
   // The pointer lands on the first of them as focus leaves the last.
-  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await page.locator('a[href="#One"]').click()
   await page.mouse.move(300, 300)
   await expect(tooltip(page)).toHaveCount(0, { timeout: 3000 })
 })
@@ -227,4 +227,43 @@ test('a click on what lies under a tooltip shown by focus reaches it', async ({
   expect(box.y).toBeLessThan(remove.y + remove.height)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   expect(await page.evaluate(() => window.calls)).toEqual([['remove']])
+})
+
+test('a tooltip the pointer shows takes pointer events after a focus that showed none', async ({
+  page,
+}) => {
+  await mount(page)
+  // A press on the page makes React Aria's modality the pointer's, so a script's
+  // focus shows no tooltip while the browser may still match :focus-visible.
+  await page.mouse.click(300, 300)
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toHaveCount(0)
+  // Without the browser's match, the old mark is never set and this proves nothing.
+  expect(
+    await trigger(page).evaluate((el) => el.matches(':focus-visible')),
+  ).toBe(true)
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
+})
+
+test('a tooltip the pointer shows while the trigger holds a focus that showed none takes pointer events', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.click(300, 300)
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toHaveCount(0)
+  expect(
+    await trigger(page).evaluate((el) => el.matches(':focus-visible')),
+  ).toBe(true)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(trigger(page)).toBeFocused()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
 })

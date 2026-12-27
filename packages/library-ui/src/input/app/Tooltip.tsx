@@ -1,6 +1,7 @@
 import {
   cloneElement,
   useCallback,
+  useInsertionEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -10,6 +11,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import { useFocusVisible } from 'react-aria'
 import {
   Focusable,
   Tooltip as AriaTooltip,
@@ -58,19 +60,38 @@ export function Tip({
   // another opened, and shows that tooltip again, hidden, when a later close
   // no longer skips it, with nothing left to end it. A tooltip that mounts
   // while closed is that one, and a new `key` drops it.
+  // The flag follows the committed state: an insertion effect runs before the
+  // commit's refs attach, and a render React throws away never reaches it.
   const open = useRef(false)
-  open.current = overlay.isOpen
+  useInsertionEffect(() => {
+    open.current = overlay.isOpen
+  })
+  const trigger = useRef<Element | null>(null)
+  // React Aria's own modality decides whether focus shows a tooltip, so it
+  // decides the mark too.
+  const { isFocusVisible } = useFocusVisible()
+  const visible = useRef(false)
+  useInsertionEffect(() => {
+    visible.current = isFocusVisible
+  })
+  const byFocus = useCallback(
+    () => visible.current && document.activeElement === trigger.current,
+    [],
+  )
   const [epoch, setEpoch] = useState(0)
-  // Set by keyboard focus until the tooltip leaves the page: a press that
-  // blurs the trigger must not hand its click to the tooltip still exiting.
+  // Set while the trigger shows its focus ring, read again as a tooltip mounts
+  // and cleared as it leaves the page: React Aria decides on its own whether
+  // focus shows a tooltip, so a tooltip shown by the pointer is never marked by
+  // a focus that showed none. A press that blurs the trigger must not hand its
+  // click to the tooltip still exiting.
   const [focused, setFocused] = useState(false)
   const mounted = useCallback(
     (el: HTMLElement | null) => {
       raise(el)
-      if (!el) setFocused(false)
+      setFocused(!!el && byFocus())
       if (el && !open.current) setEpoch((n) => n + 1)
     },
-    [raise],
+    [raise, byFocus],
   )
   const child = children as ReactElement<
     HTMLAttributes<Element> & { ref?: Ref<Element> },
@@ -88,7 +109,7 @@ export function Tip({
             // it and stops the event unless told to continue; a key the
             // control does not press with reaches its ancestors.
             onFocus: (e: FocusEvent<Element>) => {
-              if (e.target.matches(':focus-visible')) setFocused(true)
+              if (byFocus()) setFocused(true)
               child.props.onFocus?.(e)
             },
             onKeyDown: (e: KeyboardEvent<Element>) => {
@@ -99,6 +120,7 @@ export function Tip({
             },
             ref: (el: Element | null) => {
               locate(el)
+              trigger.current = el
               const own = child.props.ref
               if (typeof own === 'function') own(el)
               else if (own) own.current = el
@@ -118,7 +140,7 @@ export function Tip({
           <div
             {...props}
             aria-hidden="true"
-            data-focused={focused || undefined}
+            data-shown-by-focus={focused || undefined}
           />
         )}
       >
