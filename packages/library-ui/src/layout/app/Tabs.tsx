@@ -52,6 +52,9 @@ type TabsProps<V extends string> = { label: string; className?: string } & (
       checked?: never
       onCheckedChange?: never
       checkLabel?: never
+      start?: never
+      end?: never
+      fill?: never
     }
   | ({
       panels: readonly Panel<V>[]
@@ -60,6 +63,14 @@ type TabsProps<V extends string> = { label: string; className?: string } & (
       value?: NoInfer<V>
       defaultValue?: NoInfer<V>
       onChange?: (value: NoInfer<V>) => void
+      /** Drawn in the bar's row before the tablist and outside it, at its
+       *  content's width; it holds its place while the tabs overflow. */
+      start?: ReactNode
+      /** As `start`, after the tablist. */
+      end?: ReactNode
+      /** Fills its container's height, which must be definite: the bar keeps
+       *  its own and the chosen panel takes the rest, scrolling itself. */
+      fill?: boolean
     } & (
       | {
           /** The views whose checkbox is checked. Given with
@@ -120,6 +131,10 @@ function TabBody({
   )
 }
 
+/** Whether `node` draws anything: `cond && <X />` may give `false`. */
+const drawn = (node: ReactNode) =>
+  node != null && typeof node !== 'boolean' && node !== ''
+
 type Typed = KeyboardEvent<Element> & { continuePropagation: () => void }
 
 /** A tab that previews `preview`. Its panel renders in the tab's children,
@@ -177,7 +192,9 @@ function PreviewTab({
  *  panel stays mounted, so what is typed in one survives a switch. Once
  *  hydrated, the tabs that do not fit go into a trailing More menu, the
  *  current one always shown; before, the bar scrolls, its edges fading. A
- *  tab's `count` follows its label, heard as its `countLabel`. */
+ *  tab's `count` follows its label, heard as its `countLabel`. In panel mode
+ *  the root holds the bar's row, then the panels; the row holds `start`, the
+ *  bar and `end`. */
 export function Tabs<V extends string>({
   label,
   className,
@@ -190,6 +207,9 @@ export function Tabs<V extends string>({
   checked,
   onCheckedChange,
   checkLabel = (name) => `Compare ${name}`,
+  start,
+  end,
+  fill,
 }: TabsProps<V>) {
   usePressableStyle()
   // Link mode's bar is TabLinks', which measures its own marker and overflow.
@@ -258,93 +278,98 @@ export function Tabs<V extends string>({
   return (
     <AriaTabs
       className={cn('mc-tabs', className)}
+      data-fill={fill || undefined}
       selectedKey={chosen}
       onSelectionChange={(key) => choose(key as V)}
     >
-      <div ref={bar} className="mc-tab-bar">
-        <TabList ref={list} aria-label={label} className="mc-tab-list">
-          {panels.map((p, i) => {
-            if (shown && !shown.has(i)) return null
-            const note = `${ids}-${i}-note`
-            const line = `${ids}-${i}-detail`
-            const track = (set: typeof setHovered) => (on: boolean) =>
-              set((was) => (on ? p.value : was === p.value ? null : was))
-            const props = {
-              id: p.value,
-              className: 'mc-tab',
-              'data-tab-index': i,
-              'data-checkable': check && true,
-              onHoverChange: track(setHovered),
-              onFocusChange: track(setFocused),
-            }
-            const describedBy =
-              [p.detail && line, p.progress !== undefined && note]
-                .filter(Boolean)
-                .join(' ') || undefined
-            const body = (
-              <TabBody panel={p} detailId={line} describedBy={note} />
-            )
-            return p.preview ? (
-              <PreviewTab
-                key={p.value}
-                {...props}
-                preview={p.preview}
-                slot={slot}
-                describedBy={describedBy}
-              >
-                {body}
-              </PreviewTab>
-            ) : (
-              <Tab key={p.value} {...props} aria-describedby={describedBy}>
-                {body}
-              </Tab>
-            )
-          })}
-        </TabList>
-        <TabMore
-          more={more}
-          items={panels
-            .filter((_, i) => shown && !shown.has(i))
-            .map((p) => ({ id: p.value, label: moreLabel(p) }))}
-          onAction={(key) => choose(key as V)}
-        />
-        <span className="mc-tab-indicator" aria-hidden="true" />
-        {panels.some((p) => p.preview) && <span ref={setSlot} />}
-        {check && (
-          <div className="mc-tab-checks">
+      <div className="mc-tab-row">
+        {drawn(start) && <div className="mc-tab-start">{start}</div>}
+        <div ref={bar} className="mc-tab-bar">
+          <TabList ref={list} aria-label={label} className="mc-tab-list">
             {panels.map((p, i) => {
-              const on = check.checked.includes(p.value)
-              if (!spots[i] && shown && !shown.has(i)) return null
-              return (
-                <span
+              if (shown && !shown.has(i)) return null
+              const note = `${ids}-${i}-note`
+              const line = `${ids}-${i}-detail`
+              const track = (set: typeof setHovered) => (on: boolean) =>
+                set((was) => (on ? p.value : was === p.value ? null : was))
+              const props = {
+                id: p.value,
+                className: 'mc-tab',
+                'data-tab-index': i,
+                'data-checkable': check && true,
+                onHoverChange: track(setHovered),
+                onFocusChange: track(setFocused),
+              }
+              const describedBy =
+                [p.detail && line, p.progress !== undefined && note]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              const body = (
+                <TabBody panel={p} detailId={line} describedBy={note} />
+              )
+              return p.preview ? (
+                <PreviewTab
                   key={p.value}
-                  className="mc-tab-check"
-                  data-shown={
-                    on ||
-                    hovered === p.value ||
-                    focused === p.value ||
-                    undefined
-                  }
-                  style={spots[i]}
+                  {...props}
+                  preview={p.preview}
+                  slot={slot}
+                  describedBy={describedBy}
                 >
-                  <input
-                    type="checkbox"
-                    className="mc-choice-input"
-                    aria-label={checkLabel(p.label)}
-                    checked={on}
-                    onChange={() =>
-                      check.onCheckedChange(
-                        on
-                          ? check.checked.filter((v) => v !== p.value)
-                          : [...check.checked, p.value],
-                      )
-                    }
-                  />
-                </span>
+                  {body}
+                </PreviewTab>
+              ) : (
+                <Tab key={p.value} {...props} aria-describedby={describedBy}>
+                  {body}
+                </Tab>
               )
             })}
-          </div>
-        )}
+          </TabList>
+          <TabMore
+            more={more}
+            items={panels
+              .filter((_, i) => shown && !shown.has(i))
+              .map((p) => ({ id: p.value, label: moreLabel(p) }))}
+            onAction={(key) => choose(key as V)}
+          />
+          <span className="mc-tab-indicator" aria-hidden="true" />
+          {panels.some((p) => p.preview) && <span ref={setSlot} />}
+          {check && (
+            <div className="mc-tab-checks">
+              {panels.map((p, i) => {
+                const on = check.checked.includes(p.value)
+                if (!spots[i] && shown && !shown.has(i)) return null
+                return (
+                  <span
+                    key={p.value}
+                    className="mc-tab-check"
+                    data-shown={
+                      on ||
+                      hovered === p.value ||
+                      focused === p.value ||
+                      undefined
+                    }
+                    style={spots[i]}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mc-choice-input"
+                      aria-label={checkLabel(p.label)}
+                      checked={on}
+                      onChange={() =>
+                        check.onCheckedChange(
+                          on
+                            ? check.checked.filter((v) => v !== p.value)
+                            : [...check.checked, p.value],
+                        )
+                      }
+                    />
+                  </span>
+                )
+              })}
+            </div>
+          )}
+        </div>
+        {drawn(end) && <div className="mc-tab-end">{end}</div>}
       </div>
       {panels.map((p) => (
         <TabPanel

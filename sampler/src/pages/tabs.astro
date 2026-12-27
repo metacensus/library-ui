@@ -1,7 +1,7 @@
 ---
 import { Tabs } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
-import { ComparedTabs, RoutedTabs } from '../controls/Routed.tsx'
+import { ComparedTabs, FilledTabs, RoutedTabs } from '../controls/Routed.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Tabs']
@@ -68,7 +68,7 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="label, className; links (href, label, current?, count?, countLabel?, linkProps) with variant (primary or secondary), or panels (value, label, panel, count?, countLabel?, detail?, progress?, preview?) with defaultValue, or value and onChange, and checked with onCheckedChange and checkLabel"
+  props="label, className; links (href, label, current?, count?, countLabel?, linkProps) with variant (primary or secondary), or panels (value, label, panel, count?, countLabel?, detail?, progress?, preview?) with defaultValue, or value and onChange, checked with onCheckedChange and checkLabel, start, end and fill"
 >
   <Fragment slot="variants">
     <Example id="links" title="Link mode: an unframed bar of links, the page below changing">
@@ -99,6 +99,14 @@ const many = Array.from({ length: 9 }, (_, i) => ({
         Tab reaches it after the tablist, and checking it never chooses its tab.
       </p>
     </Example>
+    <Example id="filled" title="Panel mode with a heading and a button on the tabs' line, filling a fixed height">
+      <FilledTabs client:load />
+      <p class="note">
+        start and end sit outside the tablist, before and after it, and hold
+        their place; with fill the chosen panel takes the rest of the box and
+        scrolls itself.
+      </p>
+    </Example>
     <Example id="router" title="Link mode with a router">
       <RoutedTabs client:load />
     </Example>
@@ -126,5 +134,12 @@ const many = Array.from({ length: 9 }, (_, i) => ({
 <style>
   .narrow {
     max-width: 20rem;
+  }
+  :global(.drawer) {
+    block-size: 16rem;
+  }
+  :global(.drawer-title) {
+    margin: 0;
+    font-size: 1rem;
   }
 </style>
