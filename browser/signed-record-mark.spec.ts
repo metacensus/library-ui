@@ -16,7 +16,12 @@ const mount = (page: Page, ids: string[]) =>
       signed: { userSignature: key },
       countersigned: { userSignature: key, institutionalSignature: key },
       removed: { userSignature: key, removal: {} },
-      sealed: { seal: { institutionalSignature: key } },
+      sealed: {
+        seal: { institutionalSignature: key, content: { entries: [{}, {}] } },
+      },
+      uploaded: {
+        seal: { institutionalSignature: key, content: { entries: [{}] } },
+      },
       fails: { userSignature: { keyId: 'bad' } },
       throws: { userSignature: { keyId: 'throws' } },
       waits: { userSignature: { keyId: 'slow' } },
@@ -74,6 +79,7 @@ const all = [
   'countersigned',
   'removed',
   'sealed',
+  'uploaded',
   'fails',
   'throws',
   'waits',
@@ -96,6 +102,10 @@ test('a record draws what the verifier returns, in each form', async ({
     'aria-label',
     'Protected: sealed by the organization when the run finished',
   )
+  await expect(mark(page, 'uploaded')).toHaveAttribute(
+    'aria-label',
+    'Protected: sealed by the organization when uploaded',
+  )
 })
 
 test('nothing draws for an unsigned or removed record, a check that fails, throws or never answers, or no provider', async ({
@@ -116,7 +126,7 @@ test('only a record that claims a signature is checked, as the type its signer s
   await mount(page, all)
   await expect(mark(page, 'sealed')).toHaveCount(1)
   const calls = await page.evaluate(() => window.calls)
-  expect(calls).toHaveLength(6)
+  expect(calls).toHaveLength(7)
   expect(calls.every(([, readAs]) => readAs === 'x.Record')).toBe(true)
   expect(calls.map(([fields]) => fields)).not.toContain('content')
 })

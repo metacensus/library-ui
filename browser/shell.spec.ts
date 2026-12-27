@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Button, Rail, SectionShell } from '@metacensus/library-ui'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
+import { landed } from './rules/motion'
 
 const numbered = (count: number, label: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -60,7 +61,7 @@ test('at 1280 px the rail sits left of main with every section shown, and sticks
   expect((await box(page, '.mc-rail-panel')).y).toBe(0)
 })
 
-test('at 375 px the rail folds above main under Sections, which shows its links and footer in flow', async ({
+test('at 375 px the rail folds above main under a toggle naming the current section, which shows its links and footer in flow', async ({
   page,
 }) => {
   await serve(page, { links: 12 })
@@ -69,7 +70,7 @@ test('at 375 px the rail folds above main under Sections, which shows its links 
   const rail = await box(page, '.mc-rail')
   expect(rail.y + rail.height).toBeLessThanOrEqual(before.y)
   await expect(page.locator('.mc-rail-links')).toBeHidden()
-  await page.getByText('Sections', { exact: true }).click()
+  await page.locator('.mc-nav-menu').click()
   await expect(page.locator('.mc-rail-links')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Theme' })).toBeVisible()
   expect((await box(page, 'main')).y).toBeGreaterThan(before.y)
@@ -83,10 +84,10 @@ test('at 375 px the rail folds above main under Sections, which shows its links 
 test.describe('with JS disabled', () => {
   test.use({ javaScriptEnabled: false })
 
-  test('at 375 px Sections shows the links', async ({ page }) => {
+  test('at 375 px the toggle shows the links', async ({ page }) => {
     await open(page, { width: 375, height: 800 })
     await expect(page.locator('.mc-rail-links')).toBeHidden()
-    await page.getByText('Sections', { exact: true }).click()
+    await page.locator('.mc-nav-menu').click()
     await expect(page.locator('.mc-rail-links')).toBeVisible()
   })
 })
@@ -103,7 +104,7 @@ test('Space opens and closes the panel, Enter follows a section, and both show a
   page,
 }) => {
   await open(page, { width: 375, height: 800 })
-  const toggle = page.getByRole('checkbox', { name: 'Sections' })
+  const toggle = page.getByRole('checkbox', { name: 'Sections: Section 2' })
   const links = page.locator('.mc-rail-links')
   await toggle.focus()
   expect(await ring(page, '.mc-nav-menu')).toEqual(['solid', '2px'])
@@ -126,7 +127,7 @@ test('Tab runs the toggle, the sections, the footer, the section links, then the
   test.skip(browserName === 'webkit', 'Safari skips links on Tab')
   await serve(page, { sections: 2, links: 2 })
   await open(page, { width: 375, height: 800 })
-  const toggle = page.getByRole('checkbox', { name: 'Sections' })
+  const toggle = page.getByRole('checkbox', { name: 'Sections: Section 2' })
   await toggle.focus()
   await page.keyboard.press('Space')
   const order = []
@@ -163,7 +164,8 @@ test(
       ).toEqual([])
     }
     await page.setViewportSize({ width: 375, height: 800 })
-    await page.getByText('Sections', { exact: true }).click()
+    await page.locator('.mc-nav-menu').click()
+    await landed(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   },
 )

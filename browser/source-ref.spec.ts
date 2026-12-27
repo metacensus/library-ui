@@ -84,8 +84,9 @@ const mount = (
           h('a', { href: '#before' }, 'Before'),
           within
             ? h(
-                within === 'dialog' ? ui.Dialog : ui.Drawer,
+                ui.Dialog,
                 {
+                  side: within === 'dialog' ? undefined : 'end',
                   open: true,
                   title: 'Layer',
                   onClose: () => window.calls.push(['close']),

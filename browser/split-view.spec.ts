@@ -8,9 +8,14 @@ import { expectRingInside } from './rules/ring'
 
 /** Mounts a SplitView `width` wide and 20rem tall, under `storageKey`, at a
  *  default share of 0.45, each pane holding more lines than it shows. */
-const mount = (page: Page, storageKey = 'split', width = '50rem') =>
+const mount = (
+  page: Page,
+  storageKey = 'split',
+  width = '50rem',
+  props: { narrow?: 'tabs' | 'stack'; alone?: boolean } = {},
+) =>
   page.evaluate(
-    ({ storageKey, width }) => {
+    ({ storageKey, width, props: { alone, ...props } }) => {
       const { ui, h, mount } = window.harness
       const lines = (name: string) =>
         Array.from({ length: 40 }, (_, i) =>
@@ -26,17 +31,18 @@ const mount = (page: Page, storageKey = 'split', width = '50rem') =>
             { id: 'parent', style: { width, height: '20rem' } },
             h(ui.SplitView, {
               start: lines('Task'),
-              end: lines('Paper'),
+              end: alone ? null : lines('Paper'),
               startLabel: 'The task',
               endLabel: 'The paper',
               storageKey,
               defaultShare: 0.45,
+              ...props,
             }),
           ),
         ),
       )
     },
-    { storageKey, width },
+    { storageKey, width, props },
   )
 
 const divider = (page: Page) =>
@@ -248,10 +254,10 @@ for (const [blocked, block] of [
   })
 }
 
-test('below 40rem the panes stack in DOM order with no divider, and widened the share returns', async ({
+test('with narrow="stack", below 40rem the panes stack in DOM order with no divider, and widened the share returns', async ({
   page,
 }) => {
-  await mount(page)
+  await mount(page, 'split', '50rem', { narrow: 'stack' })
   await divider(page).focus()
   await page.keyboard.press('Home')
   await resize(page, '39rem')
@@ -266,11 +272,115 @@ test('below 40rem the panes stack in DOM order with no divider, and widened the 
   await expect(divider(page)).toHaveAttribute('aria-valuenow', '30')
 })
 
+test('below 40rem the panes are Tabs named by their labels, the choice kept, and widened the split returns', async ({
+  page,
+}) => {
+  await mount(page, 'split', '39rem')
+  const tabs = page.getByRole('tablist', { name: 'The task and The paper' })
+  await expect(tabs.getByRole('tab')).toHaveText(['The task', 'The paper'])
+  await expect(divider(page)).toHaveCount(0)
+  await page.getByRole('tab', { name: 'The paper' }).click()
+  await expect(page.getByRole('tabpanel', { name: 'The paper' })).toContainText(
+    'Paper, line 1',
+  )
+  expect(await page.evaluate(() => localStorage.getItem('split-narrow'))).toBe(
+    'end',
+  )
+  await mount(page, 'split', '39rem')
+  await expect(page.getByRole('tab', { name: 'The paper' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await resize(page, '50rem')
+  await expect(divider(page)).toBeVisible()
+})
+
+test('crossing 40rem keeps each pane in place, so nothing in it remounts', async ({
+  page,
+}) => {
+  const same = (name: string, role: 'region' | 'tabpanel') =>
+    page
+      .getByRole(role, { name })
+      .evaluate(
+        (pane) => pane === (window as unknown as { pane: Element }).pane,
+      )
+  await mount(page, 'split', '50rem')
+  await region(page, 'The paper').evaluate((pane) => {
+    ;(window as unknown as { pane: Element }).pane = pane
+  })
+  await resize(page, '39rem')
+  await page.getByRole('tab', { name: 'The paper' }).click()
+  expect(await same('The paper', 'tabpanel')).toBe(true)
+  await resize(page, '50rem')
+  await expect(divider(page)).toBeVisible()
+  expect(await same('The paper', 'region')).toBe(true)
+})
+
+test('with end null the start pane fills it alone, with no divider', async ({
+  page,
+}) => {
+  await mount(page, 'split', '50rem', { alone: true })
+  await expect(divider(page)).toHaveCount(0)
+  const start = (await region(page, 'The task').boundingBox())!
+  const parent = (await page.locator('#parent').boundingBox())!
+  expect(start.width).toBeCloseTo(parent.width, 0)
+})
+
+test('the divider is a 44px target round a 0.75rem track, its grip 4×24 at the centre', async ({
+  page,
+}) => {
+  await mount(page)
+  const box = (await divider(page).boundingBox())!
+  expect(box.width).toBeCloseTo(12, 0)
+  const y = box.y + box.height / 2
+  const centre = box.x + box.width / 2
+  for (const x of [centre - 21, centre + 21])
+    expect(
+      await page.evaluate(
+        ([x, y]) =>
+          document.elementFromPoint(x!, y!)?.getAttribute('role') ?? null,
+        [x, y],
+      ),
+    ).toBe('separator')
+  const grip = (await divider(page).locator('.mc-split-grip').boundingBox())!
+  expect([Math.round(grip.width), Math.round(grip.height)]).toEqual([4, 24])
+  expect(grip.y + grip.height / 2).toBeCloseTo(y, 0)
+})
+
+test('a drag lifts the grip and holds the page’s cursor, and releasing settles it', async ({
+  page,
+}) => {
+  await mount(page)
+  const box = (await divider(page).boundingBox())!
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 60, y)
+  await expect(divider(page).locator('.mc-split-grip')).toHaveAttribute(
+    'data-lifted',
+  )
+  await expect(page.locator('html')).toHaveClass(/mc-split-dragging/)
+  await page.mouse.up()
+  await expect(divider(page).locator('.mc-split-grip')).not.toHaveAttribute(
+    'data-lifted',
+  )
+  await expect(page.locator('html')).not.toHaveClass(/mc-split-dragging/)
+})
+
+test('a double-click returns the share to the default', async ({ page }) => {
+  await mount(page)
+  await divider(page).focus()
+  await page.keyboard.press('End')
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '75')
+  await divider(page).dblclick()
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '45')
+})
+
 for (const width of ['50rem', '30rem']) {
   test(`at ${width}, each pane is a named region that scrolls on its own, by keyboard too, and axe passes in light and dark`, async ({
     page,
   }) => {
-    await mount(page, 'split', width)
+    await mount(page, 'split', width, { narrow: 'stack' })
     for (const name of ['The task', 'The paper']) {
       const pane = region(page, name)
       await pane.focus()

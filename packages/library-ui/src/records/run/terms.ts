@@ -1,4 +1,4 @@
-import { fieldDisplayName } from '../../ground/fieldName.js'
+import { fieldDisplayNames } from '../../ground/fieldName.js'
 import { RUN_WORDS } from './words.js'
 
 /** A vocabulary as runTerms reads it; the contract's Vocabulary assigns to it. */
@@ -59,6 +59,7 @@ export type RunTerms = {
   mode(field: RunField): string
   reviewKind(kind: string): string
   retiredReason(reason: string): string
+  tier(tier: string): string
 }
 
 const UNKNOWN_TERM = 'Unknown term'
@@ -168,11 +169,22 @@ export function runTerms(input: {
   const bound = (b?: { asPrinted: string; value: string }): string =>
     b ? b.asPrinted || b.value : ''
 
-  const missing = (reason: string): string => {
-    const spaced = reason.replaceAll('_', ' ').trim()
-    return spaced === ''
-      ? NOT_GIVEN
-      : spaced.charAt(0).toUpperCase() + spaced.slice(1)
+  const plain = (word: string): string => word.replaceAll('_', ' ').trim()
+
+  const spaced = (word: string): string => {
+    const w = plain(word)
+    return w.charAt(0).toUpperCase() + w.slice(1)
+  }
+
+  const missing = (reason: string): string => spaced(reason) || NOT_GIVEN
+
+  const quantityText = (q: NonNullable<RunValue['quantity']>): string => {
+    const lo = bound(q.lower)
+    const hi = bound(q.upper)
+    if (lo && hi) return `${lo}–${hi}`
+    if (lo) return `≥ ${lo}`
+    if (hi) return `≤ ${hi}`
+    return q.value
   }
 
   const value: RunTerms['value'] = (v, options) => {
@@ -189,12 +201,9 @@ export function runTerms(input: {
         const q = v.quantity
         if (!q) return ''
         if (q.asPrinted !== '') return q.asPrinted
-        const lo = bound(q.lower)
-        const hi = bound(q.upper)
-        if (lo && hi) return `${lo}–${hi}`
-        if (lo) return `≥ ${lo}`
-        if (hi) return `≤ ${hi}`
-        return q.value
+        const scale = plain(q.scale)
+        const read = quantityText(q)
+        return read !== '' && scale !== '' ? `${read} (${scale})` : read
       }
       case 'Missing':
         return missing(v.missing)
@@ -214,11 +223,17 @@ export function runTerms(input: {
           : fixed('mode', field.mode),
     reviewKind: (kind) => fixed('reviewKind', kind),
     retiredReason: (reason) => fixed('retiredReason', reason),
+    tier: spaced,
   }
 }
 
-/** A field's name for a member: without its own entity's prefix, underscores
- *  as spaces. */
-export function runFieldName(entityName: string, fieldName: string): string {
-  return fieldDisplayName(entityName, fieldName).replaceAll('_', ' ')
+/** An entity's fields' names for a member, in their order: as
+ *  `fieldDisplayNames` gives them, underscores as spaces. */
+export function runFieldNames(
+  entityName: string,
+  fieldNames: readonly string[],
+): string[] {
+  return fieldDisplayNames(entityName, fieldNames).map((name) =>
+    name.replaceAll('_', ' '),
+  )
 }

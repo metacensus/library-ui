@@ -95,6 +95,7 @@ export default tseslint.config(
       'node_modules',
       'browser/site/dist',
       'browser/site/.astro',
+      'browser/site/policy/.astro',
       'sampler/dist',
       'sampler/public',
       'sampler/.astro',

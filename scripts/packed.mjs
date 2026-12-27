@@ -23,6 +23,9 @@ const TOOLCHAIN = [
   '@astrojs/react',
   '@astrojs/check',
   'typescript',
+  '@typescript/native',
+  'vite',
+  '@types/node',
   'react',
   'react-dom',
   '@types/react',
@@ -48,32 +51,38 @@ const run = (command, args, cwd) =>
 
 const tmp = mkdtempSync(join(tmpdir(), 'library-ui-packed-'))
 try {
-  const tarballs = JSON.parse(
-    output('npm', [
-      'pack',
-      '--workspaces',
-      '--json',
-      '--pack-destination',
-      tmp,
-    ]),
+  const tarballs = ['packages/library-ui', 'packages/library-ui-astro'].map(
+    (dir) =>
+      JSON.parse(
+        execFileSync('pnpm', ['pack', '--json', '--pack-destination', tmp], {
+          cwd: join(root, dir),
+          encoding: 'utf8',
+        }),
+      ),
   )
-  const locked = read('package-lock.json').packages
+  // The installed version of each, an alias as its own alias.
+  const installed = (name) => {
+    const { name: real, version } = read(`node_modules/${name}/package.json`)
+    return real === name ? version : `npm:${real}@${version}`
+  }
   writeFileSync(
     join(tmp, 'package.json'),
     JSON.stringify({
       private: true,
       type: 'module',
       dependencies: Object.fromEntries([
-        ...tarballs.map(({ name, filename }) => [name, `file:./${filename}`]),
-        ...TOOLCHAIN.map((name) => [
-          name,
-          locked[`node_modules/${name}`].version,
-        ]),
+        ...tarballs.map(({ name, filename }) => [name, `file:${filename}`]),
+        ...TOOLCHAIN.map((name) => [name, installed(name)]),
       ]),
     }),
   )
-  cpSync(join(root, '.npmrc'), join(tmp, '.npmrc'))
-  run('npm', ['install', '--no-audit', '--no-fund'], tmp)
+  // The repository's settings, without its workspace's packages.
+  const settings = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')
+  writeFileSync(
+    join(tmp, 'pnpm-workspace.yaml'),
+    settings.replace(/^packages:\n(?: +- .*\n)+/m, ''),
+  )
+  run('pnpm', ['install'], tmp)
 
   // The repository's options, without the paths that point at the source,
   // and with the .tsx imports an Astro site's own options allow.

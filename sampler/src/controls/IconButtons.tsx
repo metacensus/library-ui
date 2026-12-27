@@ -3,6 +3,7 @@ import {
   CheckIcon,
   CloseIcon,
   IconButton,
+  PlusIcon,
   QuoteIcon,
   SlidersIcon,
   Tooltip,
@@ -27,6 +28,21 @@ export function Check() {
       label="Mark as checked"
       pressed={checked}
       onClick={() => setChecked(!checked)}
+    />
+  )
+}
+
+/** A toggle whose icon changes as it is pressed, blurring from one to the
+ *  other; its name stays. */
+export function Kept() {
+  const [kept, setKept] = useState(false)
+  return (
+    <IconButton
+      icon={<PlusIcon />}
+      pressedIcon={<CheckIcon />}
+      label="Keep in the reading list"
+      pressed={kept}
+      onClick={() => setKept(!kept)}
     />
   )
 }

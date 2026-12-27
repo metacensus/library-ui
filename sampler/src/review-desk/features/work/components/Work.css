@@ -1,0 +1,47 @@
+.work-count {
+  margin: 0;
+}
+
+/* The stages' counts in a row, each a link to its topics. */
+.work-stages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-stages-title {
+  margin: 0 0 var(--mc-space-xs);
+  color: var(--mc-ink-secondary);
+}
+.work-stage {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--mc-space-sm);
+  min-block-size: 2.75rem;
+  box-sizing: border-box;
+  padding: var(--mc-space-sm) var(--mc-space-md);
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius-sm);
+  color: var(--mc-ink);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .work-stage:hover {
+    border-color: var(--mc-line-accent);
+    color: var(--mc-ink-accent);
+  }
+}
+.work-stage-count {
+  font-weight: 600;
+}
+
+.work-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--mc-gap-between);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

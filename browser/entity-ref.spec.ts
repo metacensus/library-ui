@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { EntityRef } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 import { expectSurface, settled } from './rules/preview'
 
@@ -31,7 +33,8 @@ const mount = (page: Page, within?: 'dialog' | 'drawer') =>
         }),
         '.',
       )
-      const layer = within === 'dialog' ? ui.Dialog : ui.Drawer
+      const layer = ui.Dialog
+      const side = within === 'dialog' ? undefined : 'end'
       return mount(
         h(
           'main',
@@ -42,6 +45,7 @@ const mount = (page: Page, within?: 'dialog' | 'drawer') =>
             ? h(
                 layer,
                 {
+                  side,
                   open: true,
                   title: 'Layer',
                   onClose: () => window.calls.push(['close']),
@@ -210,6 +214,15 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(preview(page), scheme)
   })
 
+for (const scheme of ['light', 'dark'] as const)
+  test(`its link is drawn as Prose draws one, in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await expectProseLink(link(page))
+  })
+
 test(
   'axe passes with the preview open, in light and dark',
   { tag: '@chromium-only' },
@@ -248,7 +261,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       }) => {
         await mount(page, within)
         await page.mouse.move(1, 1)
-        await link(page).hover()
+        // Moved to by its box: an actionability check reads the paragraph
+        // around a link in a modal as covering it, though a pointer reaches it.
+        await landed(page)
+        const box = (await link(page).boundingBox())!
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await expect(preview(page)).toBeVisible()
         await page.keyboard.press('Escape')
         await expect(preview(page)).toBeHidden()

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import console from 'node:console'
 import { test } from 'node:test'
-import { RUN_WORDS, runFieldName, runTerms } from '@metacensus/library-ui'
+import { RUN_WORDS, runFieldNames, runTerms } from '@metacensus/library-ui'
 
 const colour = {
   name: 'colour',
@@ -45,7 +45,7 @@ const term = (id, printed = '') =>
 const quantity = (q) =>
   val({
     kind: 'Quantity',
-    quantity: { asPrinted: '', scale: 'pct', value: '', ...q },
+    quantity: { asPrinted: '', scale: '', value: '', ...q },
   })
 
 test('a retired id reads as the live entry it became', () => {
@@ -132,7 +132,7 @@ test('each kind of Value reads as text, never as an id', () => {
   assert.equal(terms.value(blank), '')
 })
 
-test('a quantity reads as printed, by its bounds, or by value, and never shows its scale', () => {
+test('a quantity reads as printed, by its bounds, or by value', () => {
   const { terms } = reader()
   assert.equal(
     terms.value(quantity({ asPrinted: '33.3%', value: '0.333' })),
@@ -144,13 +144,17 @@ test('a quantity reads as printed, by its bounds, or by value, and never shows i
   assert.equal(terms.value(quantity({ lower })), '≥ 1.2')
   assert.equal(terms.value(quantity({ upper })), '≤ 3.4%')
   assert.equal(terms.value(quantity({ value: '7' })), '7')
-  assert.ok(!terms.value(quantity({ value: '7' })).includes('pct'))
 })
 
-test('a field name drops its own entity prefix and reads underscores as spaces', () => {
-  assert.equal(runFieldName('colour', 'colour.shade_name'), 'shade name')
-  assert.equal(runFieldName('colour', 'shade_name'), 'shade name')
-  assert.equal(runFieldName('colour', 'other.shade'), 'other.shade')
+test('field names drop their own entity prefix where they stay distinct and read underscores as spaces', () => {
+  assert.deepEqual(
+    runFieldNames('colour', ['colour.shade_name', 'hue_angle', 'other.shade']),
+    ['shade name', 'hue angle', 'other.shade'],
+  )
+  assert.deepEqual(
+    runFieldNames('colour', ['colour.shade_name', 'shade_name']),
+    ['colour.shade name', 'shade name'],
+  )
 })
 
 test('every fixed word reads as the table says; an unlisted one reads unknown and is reported', () => {
@@ -204,4 +208,41 @@ test('the default reporter is console.warn, once per family, vocabulary and word
     console.warn = original
   }
   assert.equal(warns.length, 2)
+})
+
+test('a conflict tier reads spaced and capitalised', () => {
+  const { terms } = reader()
+  assert.equal(terms.tier('some_tier'), 'Some tier')
+  assert.equal(terms.tier(''), '')
+})
+
+test('a quantity adds its scale only where the paper gave no spelling', () => {
+  const { terms } = reader()
+  assert.equal(
+    terms.value(quantity({ asPrinted: '5 mg', scale: 'some_scale' })),
+    '5 mg',
+  )
+  assert.equal(
+    terms.value(
+      quantity({
+        scale: 'some_scale',
+        lower: { asPrinted: '1.2', value: '1.2' },
+        upper: { asPrinted: '3.4', value: '3.4' },
+      }),
+    ),
+    '1.2–3.4 (some scale)',
+  )
+  assert.equal(
+    terms.value(quantity({ scale: 'some_scale', value: '7' })),
+    '7 (some scale)',
+  )
+  assert.equal(
+    terms.value(
+      quantity({
+        scale: 'some_scale',
+        lower: { asPrinted: '', value: '1.2' },
+      }),
+    ),
+    '≥ 1.2 (some scale)',
+  )
 })

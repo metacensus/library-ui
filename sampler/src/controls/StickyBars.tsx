@@ -1,10 +1,17 @@
-import { Button, Field, Input, Label, StickyBar } from '@metacensus/library-ui'
+import {
+  Button,
+  Field,
+  Input,
+  Label,
+  StatusLine,
+  StickyBar,
+} from '@metacensus/library-ui'
 
 const STEPS = ['Details', 'Evidence', 'Review', 'Approval', 'Notes', 'Done']
 const FIELDS = Array.from({ length: 24 }, (_, i) => `Field ${i + 1}`)
 
-/** Both bars around a long run of Fields, so the layout's floats rise above
- *  the bottom one. */
+/** Both bars around a form taller than the viewport: its steps at the top,
+ *  its action row at the bottom, which the layout's floats rise above. */
 export default function StickyBars() {
   return (
     <div>
@@ -25,11 +32,24 @@ export default function StickyBars() {
           </Field>
         ))}
       </form>
-      <StickyBar side="bottom">
-        <Button variant="secondary">Back</Button>
-        <Button variant="secondary">Save draft</Button>
-        <Button>Next</Button>
-      </StickyBar>
+      <StickyBar
+        side="bottom"
+        destructiveAction={
+          <Button variant="secondary" danger>
+            Discard
+          </Button>
+        }
+        secondaryActions={
+          <>
+            <Button variant="text">Back</Button>
+            <Button variant="secondary">Save draft</Button>
+          </>
+        }
+        actionStatus={
+          <StatusLine state="done">Saved 2 minutes ago.</StatusLine>
+        }
+        action={<Button>Next</Button>}
+      />
     </div>
   )
 }

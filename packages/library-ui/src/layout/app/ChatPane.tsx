@@ -76,6 +76,7 @@ export function ChatPane({
   const root = useRef<HTMLElement>(null)
   const following = useRef(true)
   const offset = useRef(0)
+  const height = useRef(0)
   const was = useRef(isFolded)
   const own = useRef(false)
   const bodyId = useId()
@@ -106,23 +107,31 @@ export function ChatPane({
     const follow = () => {
       if (following.current) el.scrollTop = el.scrollHeight
     }
+    // The foot in view is the reader at the newest entry, whatever moved it.
+    const atFoot = () =>
+      el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
     el.scrollTop = following.current ? el.scrollHeight : offset.current
+    height.current = el.scrollHeight
     setUnread(false)
-    const observer = new MutationObserver((records) => {
+    const observer = new MutationObserver(() => {
       follow()
-      // An entry that arrives out of the reader's sight is said by the pill.
-      if (
-        !following.current &&
-        records.some((r) => r.target === el && r.addedNodes.length > 0)
-      )
-        setUnread(true)
+      const grew = el.scrollHeight > height.current
+      height.current = el.scrollHeight
+      // Growth out of the reader's sight, wherever in the thread it came
+      // from, is said by the pill.
+      if (grew && !following.current) setUnread(true)
     })
     observer.observe(el, {
       childList: true,
       subtree: true,
       characterData: true,
+      attributes: true,
     })
-    const resize = new ResizeObserver(follow)
+    const resize = new ResizeObserver(() => {
+      follow()
+      height.current = el.scrollHeight
+      if (atFoot()) setUnread(false)
+    })
     resize.observe(el)
     return () => {
       observer.disconnect()
@@ -268,7 +277,14 @@ export function ChatPane({
               onChange={(e) => edit(e.target.value)}
               onKeyDown={onKeyDown}
             />
-            <Button onClick={send}>Send</Button>
+            <Button
+              onClick={() => {
+                send()
+                composer.current?.focus()
+              }}
+            >
+              Send
+            </Button>
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { PdfMark } from '@metacensus/library-ui/pdf'
+import { landed } from './rules/motion'
 import { contrast, drawn as drawnColours } from './rules/contrast.js'
 import { annotation, corpus, quadsOff, sha256, targets } from './targets.js'
 
@@ -446,6 +447,8 @@ test('at 375px the reader with its find does not scroll sideways, and axe finds 
   await page.setViewportSize({ width: 375, height: 812 })
   await show(page, edition, { width: 375 })
   await find(page, 'held', '1 of 2')
+  // The search's clear button grows in, so axe reads it once it has.
+  await landed(page)
   const { scroll, client } = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
     client: document.documentElement.clientWidth,

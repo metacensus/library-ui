@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { ReactNode } from 'react'
 import { expectAccessible, runsAxe } from './review-desk'
 import { faded } from './rules/fade'
+import { landed } from './rules/motion'
 
 /** A Dialog over a page, open, its `onClose` logged and closing it, holding
  *  `inside`'s content; `after` sits beside it. */
@@ -187,8 +188,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
             null,
             h('h1', null, 'Page'),
             h(
-              ui.Drawer,
+              ui.Dialog,
               {
+                side: 'end',
                 open: true,
                 title: 'Person',
                 onClose: () => window.calls.push(['close']),
@@ -215,7 +217,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         const { ui, h, mount } = window.harness
         window.calls = []
         const drawer = (title: string, open: boolean) =>
-          h(ui.Drawer, {
+          h(ui.Dialog, {
+            side: 'end',
             key: title,
             open,
             title,
@@ -256,7 +259,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     const nest = (
       page: Page,
       inner:
-        'popover' | 'opener' | 'menu' | 'combobox' | 'card' | 'ref' | 'value',
+        | 'popover'
+        | 'opener'
+        | 'menu'
+        | 'choice'
+        | 'combobox'
+        | 'card'
+        | 'ref'
+        | 'value',
     ) =>
       page.evaluate((inner) => {
         const { ui, h, mount } = window.harness
@@ -276,12 +286,25 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
             items: [{ id: 'a', label: 'Archive' }],
             onAction: (id: string) => window.calls.push(['action', id]),
           }),
+          choice: h(ui.Menu, {
+            trigger: 'Order',
+            items: [
+              { id: 'a', label: 'Newest' },
+              { id: 'b', label: 'Oldest' },
+            ],
+            selectionMode: 'single',
+            selected: 'a',
+            onSelectionChange: (id: string) =>
+              window.calls.push(['choose', id]),
+            onAction: (id: string) => window.calls.push(['action', id]),
+          }),
           combobox: h(ui.Combobox<{ id: string }>, {
             'aria-label': 'Topic',
             items: [{ id: 'Dosing' }, { id: 'Warfarin' }],
             itemKey: (t) => t.id,
             itemLabel: (t) => t.id,
-            onChange: (key) => window.calls.push(['change', key]),
+            onChange: (key: string | null) =>
+              window.calls.push(['change', key]),
           }),
           ref: h(ui.EntityRef, {
             href: '#task',
@@ -368,6 +391,35 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(panel(page)).toBeVisible()
     })
 
+    test('a single-choice Menu in a Popover opens its choices in focus mode, and a choice closes it, the checked one calling `onAction` alone', async ({
+      page,
+    }) => {
+      await nest(page, 'choice')
+      await outer(page).click()
+      const focus = page.getByRole('dialog', { name: 'Order' })
+      await page.getByRole('button', { name: 'Order' }).click()
+      await expect(focus).toBeVisible()
+      await page.getByRole('menuitemradio', { name: 'Oldest' }).click()
+      await expect(focus).toBeHidden()
+      await expect(panel(page)).toBeVisible()
+      await page.getByRole('button', { name: 'Order' }).click()
+      await expect(
+        page.getByRole('menuitemradio', { name: 'Newest' }),
+      ).toHaveAttribute('aria-checked', 'true')
+      await page.getByRole('menuitemradio', { name: 'Newest' }).click()
+      await expect(focus).toBeHidden()
+      await expect(panel(page)).toBeVisible()
+      const calls = await page.evaluate(() => window.calls)
+      expect(calls).toHaveLength(3)
+      expect(calls.slice(0, 2)).toEqual(
+        expect.arrayContaining([
+          ['action', 'b'],
+          ['choose', 'b'],
+        ]),
+      )
+      expect(calls[2]).toEqual(['action', 'a'])
+    })
+
     test('a Combobox in a Popover opens its list, and Escape closes only the list', async ({
       page,
     }) => {
@@ -407,7 +459,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(panel(page)).toBeHidden()
     })
 
-    test('a DataTable header panel is a popover on the surface, closed alone by Escape', async ({
+    test('a DataTable Filters panel is a popover on the surface, closed alone by Escape', async ({
       page,
     }) => {
       await page.evaluate(() => {
@@ -433,14 +485,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           ),
         )
       })
-      const head = page.getByRole('button', { name: 'Country' })
+      const head = page.getByRole('button', { name: /^Filters/ })
       await head.click()
-      const panel = page.getByRole('dialog', { name: 'Country' })
+      const panel = page.getByRole('dialog', { name: /^Filters/ })
       await expect(panel).toBeVisible()
       await faded(page)
-      const width = await page
-        .locator('.mc-data-table-panel')
-        .evaluate((e) => e.getBoundingClientRect().width)
+      const width = await panel.evaluate(
+        (e) => e.closest('.mc-popover')!.getBoundingClientRect().width,
+      )
       expect(width).toBeGreaterThanOrEqual(320)
       expect(width).toBeLessThanOrEqual(480)
       await page.keyboard.press('Escape')
@@ -454,7 +506,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await nest(page, 'ref')
       await outer(page).click()
       await page.mouse.move(1, 1)
-      await page.locator('a[href="#task"]').hover()
+      // Moved to by its box once the panel has grown in: an actionability
+      // check reads the panel's content as covering the link.
+      await landed(page)
+      const box = (await page.locator('a[href="#task"]').boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       const open = page.locator('.mc-popover-surface')
       await expect(open).toHaveCount(2)
       await expect(page.locator('.mc-entity-ref-preview')).toBeVisible()
@@ -478,7 +534,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(open).toHaveCount(0)
     })
 
-    test('a DataTable header panel in a Popover is above it in the stack: Escape closes the panel alone', async ({
+    test('a DataTable Filters panel in a Popover is above it in the stack: Escape closes the panel alone', async ({
       page,
     }) => {
       await page.evaluate(() => {
@@ -502,11 +558,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         )
       })
       await page.getByRole('button', { name: 'Outer' }).click()
-      const head = page.getByRole('button', { name: 'Country' })
+      const head = page.getByRole('button', { name: /^Filters/ })
       await head.click()
-      await expect(page.getByRole('dialog', { name: 'Country' })).toBeVisible()
+      await expect(page.getByRole('dialog', { name: /^Filters/ })).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog', { name: 'Country' })).toBeHidden()
+      await expect(page.getByRole('dialog', { name: /^Filters/ })).toBeHidden()
       await expect(page.getByRole('dialog', { name: 'Outer' })).toBeVisible()
     })
   })
@@ -529,7 +585,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
               confirmLabel: 'Delete record',
               danger: true,
               children: 'It cannot be restored.',
-              onCancel: () => {
+              onClose: () => {
                 window.calls.push(['keep'])
                 void render(true, false)
               },
@@ -594,13 +650,13 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           (await page.getByRole('alertdialog').boundingBox())!.width,
         ).toBeLessThanOrEqual(480)
         await expect(
-          page.getByRole('alertdialog').getByRole('button').first(),
+          page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }),
         ).toBeFocused()
         expect(await closes(page)).toBe(0)
         await expectAccessible(page)
       })
 
-      test('Keep returns to the form with focus on Delete', async ({
+      test('Cancel returns to the form with focus on Delete', async ({
         page,
       }) => {
         await page.getByRole('button', { name: 'Cancel' }).click()
@@ -663,7 +719,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 children: 'One.',
                 confirmLabel: 'Go',
                 onConfirm() {},
-                onCancel: () => {
+                onClose: () => {
                   window.calls.push(['first'])
                   void render(false, b)
                 },
@@ -674,7 +730,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 children: 'Two.',
                 confirmLabel: 'Go',
                 onConfirm() {},
-                onCancel() {},
+                onClose() {},
               }),
             ),
           )
@@ -719,7 +775,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                 children: 'One.',
                 confirmLabel: 'Go',
                 onConfirm() {},
-                onCancel: () => {
+                onClose: () => {
                   window.calls.push(['first'])
                   void render(false, over)
                 },
@@ -1051,10 +1107,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await mountIn(page, 'popover')
       await openMore(page)
       await page.getByRole('button', { name: 'Close' }).click()
+      // Off the X, whose tooltip would otherwise open under the pointer once
+      // the Dialog is back, and take the Escape.
+      await page.mouse.move(0, 0)
       await expect(page.locator('dialog[open]')).toHaveCount(0)
       await expect(page.locator('[inert]')).toHaveCount(0)
       await expect(page.locator('#page')).toBeEnabled()
       await reopen(page)
+      await expect(page.getByRole('heading', { name: 'Layer' })).toBeFocused()
       await expect(popover(page)).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(page.locator('dialog[open]')).toHaveCount(0)
@@ -1134,7 +1194,8 @@ test('Escape in a popover returns focus to its trigger, and with its opener gone
                 'Details',
               ),
           }),
-          h(ui.Drawer, {
+          h(ui.Dialog, {
+            side: 'end',
             open,
             title: 'Person',
             onClose: () => void render(false),

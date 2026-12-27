@@ -20,18 +20,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--mc-text-sm);
 }
 
-.review-desk-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 0.5rem;
+/* An invited person's card, once, ringed in the accent fading out. */
+.review-desk-invited .mc-contributor {
+  animation: review-desk-invited calc(1200ms * var(--mc-pace))
+    var(--mc-ease-out);
 }
 
-.review-desk-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 1rem;
+@keyframes review-desk-invited {
+  from {
+    box-shadow: 0 0 0 3px var(--mc-ink-accent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
 }

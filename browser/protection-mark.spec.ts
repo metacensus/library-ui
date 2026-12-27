@@ -38,6 +38,16 @@ const mount = (page: Page) =>
           ),
           h(
             'li',
+            { id: 'uploaded', style: { display: 'flex', gap: '12px' } },
+            h(
+              'span',
+              { style: { inlineSize: '96px' } },
+              h(ui.ProtectionMark, { protections: ['org-seal'], upload: true }),
+            ),
+            'Record uploaded',
+          ),
+          h(
+            'li',
             { id: 'none', style: { display: 'flex', gap: '12px' } },
             h(
               'span',

@@ -190,7 +190,7 @@ test('each mark is said in its words, the empty row, the pooled estimate and its
   await expectSaidInWords(mark(fb, 'b: left out'), 'left out')
   await expect(mark(fb, /^Pooled:/)).toHaveCount(0)
   await mark(fa, /^Alpha:/).hover()
-  await expect(fa.locator('.mc-chart-readout')).toContainText('Alpha: RR 0.60')
+  await expect(fa.locator('.mc-chart-callout')).toContainText('Alpha: RR 0.60')
 })
 
 test('the arrow keys move down the rows in order, through the empty row, and End reaches the pooled estimate', async ({

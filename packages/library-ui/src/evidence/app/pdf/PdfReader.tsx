@@ -766,7 +766,7 @@ function uncover(box: Element, id: string) {
         : bottom > high
           ? Math.min(bottom - high, top - low)
           : 0
-    // Whole px, as a scroll may land on one.
+    // A scroll may land on a fraction, so the want is rounded outward.
     const whole = want > 0 ? Math.ceil(want) : Math.floor(want)
     const by = Math.max(
       -at.scrollTop,
@@ -787,28 +787,40 @@ const ringOf = (box: Element, id: string) =>
 /** Uncovers mark `id`, then again each time it comes to rest, until it
  *  rests where it shows or `settling` ms pass: a host's own scroll, or a
  *  layout still moving, can carry it out of the window after it was shown.
- *  A person's wheel, touch, press or key leaves the window to them. Returns
- *  what ends the watch. */
+ *  Rest is `resting` still frames over at least `lasting` ms, so a throttled
+ *  page's late layout is not taken for it. A person's wheel, touch, press or
+ *  key leaves the window to them. Returns what ends the watch. */
 function settle(box: Element, id: string) {
   uncover(box, id)
   // A host's smooth scroll may first move a frame after it is asked for.
   const resting = 5
+  const lasting = 100
   const settling = 2000
   const until = performance.now() + settling
   const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown']
   let last: number | undefined
   let still = 0
+  let since = performance.now()
   let frame = 0
   const end = () => {
     cancelAnimationFrame(frame)
     for (const type of inputs) removeEventListener(type, end, true)
   }
   const look = () => {
+    const now = performance.now()
     const at = ringOf(box, id)?.getBoundingClientRect().top
-    if (at === undefined || performance.now() > until) return end()
-    still = at === last ? still + 1 : 0
+    if (at === undefined || now > until) return end()
+    if (at === last) still++
+    else {
+      still = 0
+      since = now
+    }
     last = at
-    if (still === resting && !uncover(box, id)) return end()
+    if (still >= resting && now - since >= lasting) {
+      if (!uncover(box, id)) return end()
+      still = 0
+      since = now
+    }
     frame = requestAnimationFrame(look)
   }
   for (const type of inputs) addEventListener(type, end, true)

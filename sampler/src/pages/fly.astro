@@ -1,0 +1,83 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { Drag, Move } from '../motion/Flights.tsx'
+
+export const shows = ['fly']
+export const rule =
+  'fly carries an element from where it was to where the DOM now holds it, on an arc, lifted while it travels, when a reader moves one thing to another place; a list that reorders itself, by a sort or a filter, updates in place without it.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="fly(element, from, { lift })">
+  <Fragment slot="variants">
+    <Example id="move" title="A card moving between two lists">
+      <p class="note">
+        Move sends a paper to the other list: x eases in and out and y eases out over <code>--mc-duration-move</code>, so it travels on an arc, lifted.
+      </p>
+      <Move client:idle />
+    </Example>
+    <Example id="drag" title="A pointer drag that lifts">
+      <p class="note">
+        Drag a paper: it is lifted while in the air, and flies to the list it is dropped over.
+      </p>
+      <Drag client:idle />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="reduced-motion" title="Reduced motion">
+      <p class="note">With <code>--mc-move</code> at 0 the card fades in where it lands.</p>
+      <div class="still">
+        <Move client:idle />
+      </div>
+    </Example>
+    <Example id="keyboard" title="Keyboard">
+      <p class="note">After a key press it lands at once: Tab to a Move button, then Enter.</p>
+      <Move client:idle />
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .still {
+    --mc-move: 0;
+  }
+  .shelves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    max-inline-size: 32rem;
+  }
+  .shelves section {
+    padding: 0.5rem 0.75rem 0.75rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .shelves h4 {
+    margin: 0 0 0.5rem;
+  }
+  .shelves ul {
+    display: grid;
+    gap: 0.5rem;
+    min-block-size: 8rem;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .shelf-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+    background: var(--mc-card);
+  }
+  .draggable {
+    min-block-size: 2.75rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+</style>

@@ -5,6 +5,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
 import { expectFoldCloses } from './rules/fold.js'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 
@@ -84,6 +91,7 @@ test(
       await page.goto('/')
       await page.locator('.mc-nav-menu').click()
       await expect(header(page).locator('.mc-nav-links')).toBeVisible()
+      await landed(page)
       expect(
         (await new AxeBuilder({ page }).analyze()).violations,
         colorScheme,
@@ -115,19 +123,37 @@ test('moving the current link changes no element width', async ({ page }) => {
   await expect(labels.nth(2)).toHaveCSS('font-weight', '500')
 })
 
-test('under 48rem a current link in the open Menu is not bold', async ({
+test('the current link is marked in shape as well as colour: a bar under it in the row, at its start in the open Menu, and bold in both', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 375, height: 800 })
+  const mark = () =>
+    page.evaluate(() =>
+      document.querySelectorAll('.mc-nav-links a').forEach((a, i) => {
+        if (i === 1) a.setAttribute('aria-current', 'page')
+        else a.removeAttribute('aria-current')
+      }),
+    )
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
-  await page.evaluate(() =>
-    document
-      .querySelector('.mc-nav-links a')!
-      .setAttribute('aria-current', 'page'),
+  await mark()
+  const current = header(page).locator('.mc-nav-links a[aria-current="page"]')
+  await expect(current).toHaveCSS('border-bottom-width', '2px')
+  await expect(current).not.toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)')
+  await expect(header(page).locator('.mc-nav-links a').first()).toHaveCSS(
+    'border-bottom-color',
+    'rgba(0, 0, 0, 0)',
   )
-  await expect(
-    header(page).locator('.mc-nav-links .mc-steady').first(),
-  ).toHaveCSS('font-weight', '500')
+  await page.setViewportSize({ width: 375, height: 800 })
+  await header(page).locator('.mc-nav-menu').click()
+  await expect(current).toHaveCSS('box-shadow', /inset/)
+  await expect(current.locator('.mc-steady')).toHaveCSS('font-weight', '700')
+  // A row is measured once the fold has grown in, unscaled.
+  await landed(page)
+  const row = (await header(page)
+    .locator('.mc-nav-links a')
+    .first()
+    .boundingBox())!
+  expect(Math.round(row.height)).toBeGreaterThanOrEqual(44)
 })
 
 test('the current link Nav marks says it is the current page in words', async ({
@@ -186,10 +212,83 @@ test.describe('with a router, on the harness', () => {
     await expectFoldCloses(
       page,
       page.getByRole('navigation', { name: 'Main' }),
-      'Menu',
       page.locator('.mc-nav-links'),
       ['Why', 'Research'],
       ['Why', 'Research'],
     )
+  })
+})
+
+test.describe('hydrated, on the harness', () => {
+  test.use({ baseURL: harness })
+
+  const mountNav = async (page: Page) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      new Function(ui.displayScript)()
+      return mount(
+        h(
+          'header',
+          { className: 'mc-header' },
+          h(ui.Nav, {
+            links: ['Why', 'Research'].map((label) => ({
+              href: `#${label.toLowerCase()}`,
+              label,
+            })),
+          }),
+        ),
+      )
+    })
+  }
+
+  test('the toggle reads Close while open, and Escape closes the fold and returns focus to it', async ({
+    page,
+  }) => {
+    await mountNav(page)
+    const toggle = page.getByRole('checkbox', { name: 'Menu' })
+    await page.locator('.mc-nav-menu').click()
+    await expect(page.getByRole('checkbox', { name: 'Close' })).toBeChecked()
+    await page.getByRole('link', { name: 'Why' }).focus()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.mc-nav-links')).toBeHidden()
+    await expect(toggle).toBeFocused()
+    await expect(toggle).not.toBeChecked()
+  })
+
+  test('after a followed link closes the fold, the toggle reads Menu', async ({
+    page,
+  }) => {
+    await mountNav(page)
+    await page.locator('.mc-nav-menu').click()
+    await expect(page.getByRole('checkbox', { name: 'Close' })).toBeChecked()
+    await page.getByRole('link', { name: 'Why' }).click()
+    await expect(page.locator('.mc-nav-links')).toBeHidden()
+    await expect(page.getByRole('checkbox', { name: 'Menu' })).not.toBeChecked()
+  })
+
+  test('the fold grows in from the toggle’s side, only fading under reduced motion, and lands at once after a key', async ({
+    page,
+  }) => {
+    await mountNav(page)
+    const fold = page.locator('.mc-nav-links')
+    // Closed, the fold has no box, so the origin reads as declared.
+    await expect(fold).toHaveCSS(
+      'transform-origin',
+      /^(100%|\d+(\.\d+)?px) 0px$/,
+    )
+    await stops(page, async () => {
+      const undo = await slow(page, ':root')
+      await page.locator('.mc-nav-menu').click()
+      await expectFadeOnly(fold)
+      await undo()
+      await page.locator('.mc-nav-menu').click()
+      await expect(fold).toBeHidden()
+    })
+    await page.getByRole('checkbox', { name: 'Menu' }).focus()
+    await page.keyboard.press('Space')
+    await expect(fold).toBeVisible()
+    await expectInstant(fold)
   })
 })

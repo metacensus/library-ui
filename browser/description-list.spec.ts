@@ -78,3 +78,91 @@ test(
     }
   },
 )
+
+test('an empty value is seen as a dash and heard as Not given, or the label given', async ({
+  page,
+}) => {
+  await mount(page)
+  const empty = page.locator('.mc-dl dd.mc-dl-empty')
+  await expect(empty.locator('[aria-hidden="true"]')).toHaveText('—')
+  await expect(empty.locator('.mc-visually-hidden')).toHaveText('Not given')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.DescriptionList, {
+        items: [{ label: 'Funding', value: '' }],
+        emptyLabel: 'None yet',
+      }),
+    )
+  })
+  await expect(empty.locator('.mc-visually-hidden')).toHaveText('None yet')
+})
+
+test('a label sits a label’s line above its value, nearer than the next pair', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await mount(page)
+  const [label, value, next] = await page
+    .locator('.mc-dl > div')
+    .first()
+    .evaluate((group) => {
+      const [dt, dd] = [...group.children].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      return [dt!, dd!, group.nextElementSibling!.getBoundingClientRect()].map(
+        (r) => ({ top: r.top, bottom: r.bottom }),
+      )
+    })
+  const line = await page
+    .locator('.mc-dl dt')
+    .first()
+    .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))
+  expect(value!.top - label!.bottom).toBeCloseTo(line, 0)
+  expect(next!.top - value!.bottom).toBeGreaterThan(line)
+})
+
+test('rows set each label beside its value with a hairline between pairs, and stack under 24rem of their own width', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const rows = (width: string) =>
+    page.evaluate((width) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'div',
+          { style: { width } },
+          h(ui.DescriptionList, {
+            layout: 'rows',
+            items: [
+              { label: 'Title', value: 'Wave 3' },
+              { label: 'Steward', value: 'Ada' },
+            ],
+          }),
+        ),
+      )
+    }, width)
+  const boxes = () =>
+    page
+      .locator('.mc-dl-rows > div')
+      .first()
+      .evaluate((group) =>
+        [...group.children].map((el) => {
+          const r = el.getBoundingClientRect()
+          return { x: r.x, y: r.y }
+        }),
+      )
+  await rows('40rem')
+  const [dt, dd] = await boxes()
+  expect(dd!.x).toBeGreaterThan(dt!.x)
+  expect(Math.abs(dd!.y - dt!.y)).toBeLessThan(4)
+  await expect(page.locator('.mc-dl-rows > div').first()).toHaveCSS(
+    'border-bottom-style',
+    'solid',
+  )
+  await rows('20rem')
+  const [top, under] = await boxes()
+  expect(under!.y).toBeGreaterThan(top!.y)
+  expect(under!.x).toBe(top!.x)
+})

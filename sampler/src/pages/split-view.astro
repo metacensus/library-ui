@@ -11,7 +11,7 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="start, end, startLabel, endLabel, storageKey, defaultShare (0.5, clamped to 0.3..0.75), className"
+  props="start, end, startLabel, endLabel, storageKey, defaultShare (0.5, clamped to 0.3..0.75), narrow ('tabs' or 'stack'), className"
 >
   <Fragment slot="variants">
     <Example id="side-by-side" title="Side by side">
@@ -24,8 +24,9 @@ export const rule =
         />
       </div>
       <p class="note">
-        Drag the divider, press it, or focus it and use the arrows (Shift for
-        10%), Home, End and Enter; a reload keeps the share.
+        Drag the divider by its grip, press it, double-click it to reset, or
+        focus it and use the arrows (Shift for 10%), Home, End and Enter; a
+        reload keeps the share.
       </p>
     </Example>
     <Example id="no-end-label" title="No endLabel: an end of named panes">
@@ -54,10 +55,21 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="stacked" title="Stacked, under 40rem of its own width">
+    <Example id="tabbed" title="Under 40rem of its own width: one pane at a time, under Tabs">
       <div class="frame narrow">
         <SplitViews
           client:visible
+          startLabel="The narrow task"
+          endLabel="The narrow paper"
+          storageKey="sampler-split-view-tabbed"
+        />
+      </div>
+    </Example>
+    <Example id="stacked" title='Stacked, under 40rem with narrow="stack"'>
+      <div class="frame narrow">
+        <SplitViews
+          client:visible
+          narrow="stack"
           startLabel="The stacked task"
           endLabel="The stacked paper"
           storageKey="sampler-split-view-stacked"

@@ -23,11 +23,15 @@ export const pageName = (page: number, printed?: string) =>
     : `Page ${page}`
 
 export const Failed = ({ onRetry }: { onRetry: () => void }) => (
-  <Notice title="This PDF could not be shown.">
-    <Button variant="secondary" onClick={onRetry}>
-      Retry
-    </Button>
-  </Notice>
+  <Notice
+    tone="problem"
+    title="This PDF could not be shown."
+    action={
+      <Button variant="secondary" size="compact" onClick={onRetry}>
+        Retry
+      </Button>
+    }
+  />
 )
 
 /** The error that ended the latest attempt to load, and the retry that starts the next. */

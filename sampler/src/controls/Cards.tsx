@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Button, ChoiceCards, StatusLine } from '@metacensus/library-ui'
+import { Button, Choice, StatusLine } from '@metacensus/library-ui'
 
 export const VERDICTS = [
   {
@@ -85,7 +85,8 @@ export function Committing() {
   }
   return (
     <div style={{ display: 'grid', gap: '0.75rem' }}>
-      <ChoiceCards
+      <Choice
+        look="cards"
         label="What does this passage do for the claim?"
         name="verdict"
         options={VERDICTS}
@@ -113,7 +114,8 @@ export function Committing() {
 export function InForm() {
   return (
     <form onSubmit={(e) => e.preventDefault()}>
-      <ChoiceCards
+      <Choice
+        look="cards"
         label="Verdict"
         name="verdict"
         options={VERDICTS.map((v) =>
