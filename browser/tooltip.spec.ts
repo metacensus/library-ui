@@ -307,3 +307,15 @@ test('a tooltip the pointer shows stays unmarked when a focus lands on the trigg
   await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
   await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
 })
+
+test('a tooltip a real Tab shows is marked and lets the pointer through', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.locator('a[href="#before"]').focus()
+  await page.keyboard.press('Tab')
+  await expect(trigger(page)).toBeFocused()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
+})

@@ -67,7 +67,8 @@ export function Tip({
   })
   // Why the tooltip opened. React Aria opens it from the trigger's `onFocus`
   // within that event, and from its hover timer outside any event, so an open
-  // that lands while a focus event is being handled came from focus.
+  // that lands from the event's capture phase to the end of its bubble phase
+  // came from focus.
   const focusing = useRef(false)
   const byFocus = useRef(false)
   const onOpenChange = useCallback(
@@ -112,8 +113,14 @@ export function Tip({
             // control does not press with reaches its ancestors.
             onFocusCapture: (e: FocusEvent<Element>) => {
               focusing.current = true
-              queueMicrotask(() => (focusing.current = false))
               child.props.onFocusCapture?.(e)
+            },
+            // React's capture and bubble listeners are separate native ones,
+            // and a real key lets a microtask run between them, so the flag
+            // clears from the bubble phase, after React Aria's own `onFocus`.
+            onFocus: (e: FocusEvent<Element>) => {
+              queueMicrotask(() => (focusing.current = false))
+              child.props.onFocus?.(e)
             },
             onKeyDown: (e: KeyboardEvent<Element>) => {
               ;(
