@@ -557,6 +557,16 @@ test('an opener keeps its own `tabIndex` and lets arrow keys through', async ({
   expect(await page.evaluate(() => window.calls)).toContainEqual(['ArrowRight'])
 })
 
+test('given `openerLabel`, an opener lets keys it does not handle reach an ancestor', async ({
+  page,
+}) => {
+  await mountOpener(page, 'Sort and filter Year')
+  await opener(page).focus()
+  await expect(tooltip(page)).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  expect(await page.evaluate(() => window.calls)).toContainEqual(['ArrowDown'])
+})
+
 test('given `openerLabel`, an opener is named by it and shows it as a Tooltip on focus and hover, on one Tab stop with its own props', async ({
   page,
   browserName,

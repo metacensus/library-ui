@@ -188,3 +188,43 @@ test('every tooltip leaves the page once its exit ends, after focus moves across
   await page.mouse.move(300, 300)
   await expect(tooltip(page)).toHaveCount(0, { timeout: 3000 })
 })
+
+test('a click on what lies under a tooltip shown by focus reaches it', async ({
+  page,
+}) => {
+  await page.evaluate((label) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    return mount(
+      h(
+        'main',
+        { style: { position: 'relative', paddingBlockStart: '200px' } },
+        h('button', {
+          'aria-label': 'Remove',
+          style: {
+            position: 'absolute',
+            insetBlockStart: '100px',
+            insetInlineStart: '0',
+            inlineSize: '300px',
+            blockSize: '100px',
+          },
+          onClick: () => window.calls.push(['remove']),
+        }),
+        h(ui.Tooltip, {
+          label,
+          children: h('a', { href: '#settings' }, h(ui.SlidersIcon)),
+        }),
+      ),
+    )
+  }, label)
+  await trigger(page).focus()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+  const box = (await tooltip(page).boundingBox())!
+  const remove = (await page
+    .getByRole('button', { name: 'Remove' })
+    .boundingBox())!
+  expect(box.y).toBeLessThan(remove.y + remove.height)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  expect(await page.evaluate(() => window.calls)).toEqual([['remove']])
+})
