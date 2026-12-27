@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict'
 import console from 'node:console'
 import { test } from 'node:test'
-import { RUN_WORDS, runFieldNames, runTerms } from '@metacensus/library-ui'
+import {
+  RUN_WORDS,
+  runEntityName,
+  runFieldNames,
+  runTerms,
+} from '@metacensus/library-ui'
 
 const colour = {
   name: 'colour',
@@ -155,6 +160,12 @@ test('field names drop their own entity prefix where they stay distinct and read
     runFieldNames('colour', ['colour.shade_name', 'shade_name']),
     ['colour.shade name', 'shade name'],
   )
+})
+
+test('an entity name reads underscores as spaces and is trimmed', () => {
+  assert.equal(runEntityName('colour_batch'), 'colour batch')
+  assert.deepEqual(runFieldNames('colour', ['colour._shade_']), ['shade'])
+  assert.equal(runEntityName('_colour_batch_'), 'colour batch')
 })
 
 test('every fixed word reads as the table says; an unlisted one reads unknown and is reported', () => {

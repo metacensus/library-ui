@@ -169,8 +169,6 @@ export function runTerms(input: {
   const bound = (b?: { asPrinted: string; value: string }): string =>
     b ? b.asPrinted || b.value : ''
 
-  const plain = (word: string): string => word.replaceAll('_', ' ').trim()
-
   const spaced = (word: string): string => {
     const w = plain(word)
     return w.charAt(0).toUpperCase() + w.slice(1)
@@ -227,13 +225,19 @@ export function runTerms(input: {
   }
 }
 
+function plain(name: string): string {
+  return name.replaceAll('_', ' ').trim()
+}
+
 /** An entity's fields' names for a member, in their order: as
  *  `fieldDisplayNames` gives them, underscores as spaces. */
 export function runFieldNames(
   entityName: string,
   fieldNames: readonly string[],
 ): string[] {
-  return fieldDisplayNames(entityName, fieldNames).map((name) =>
-    name.replaceAll('_', ' '),
-  )
+  return fieldDisplayNames(entityName, fieldNames).map(plain)
+}
+
+export function runEntityName(entityName: string): string {
+  return plain(entityName)
 }
