@@ -2544,6 +2544,7 @@ test('a nested table of three rows has no search, Columns or pager, and is one t
   await openCompact(page)
   const inner = sites(page, 'Wave 2')
   const band = page.locator('.mc-data-table[data-nested]')
+  await expect(page.locator('.mc-data-table')).toHaveCount(2)
   await expect(band).toHaveCount(1)
   await expect(band.getByRole('searchbox')).toHaveCount(0)
   await expect(band.getByRole('button', { name: 'Columns' })).toHaveCount(0)
@@ -2554,12 +2555,15 @@ test('a nested table of three rows has no search, Columns or pager, and is one t
   await expect(inner.locator(':focus')).toHaveCount(1)
   await page.keyboard.press(tab)
   await expect(inner.locator(':focus')).toHaveCount(0)
+  // The next stop is the outer table's next row action.
+  await expect(page.getByRole('button', { name: 'Act Wave 3' })).toBeFocused()
 })
 
 test('a nested table over a page shows its search and pager, and one with a hidden column its Columns menu', async ({
   page,
 }) => {
   await mount(page, { nested: true, columns: facetColumns })
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
   const root = page.locator('.mc-data-table[data-nested]')
   await expect(root.getByRole('searchbox')).toBeVisible()
   await expect(root.getByRole('button', { name: 'Columns' })).toBeVisible()
@@ -2569,6 +2573,7 @@ test('a nested table over a page shows its search and pager, and one with a hidd
     rows: rows.slice(0, 3),
     columns: columns.map((c) => ({ ...c, hidden: false })),
   })
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
   await expect(root.getByRole('button', { name: 'Columns' })).toHaveCount(0)
   await expect(root.getByRole('searchbox')).toHaveCount(0)
   await expect(root.locator('.mc-pager')).toHaveCount(0)
@@ -2728,4 +2733,37 @@ test('a nested table has a tighter gap than a default one', async ({
   const wide = await gap()
   await mount(page, { nested: true })
   expect(await gap()).toBeLessThan(wide)
+})
+
+test('actions sits after the filter and before the Columns trigger', async ({
+  page,
+}) => {
+  await mount(page, {}, ['actions'])
+  const lefts = await Promise.all(
+    [filter(page), actionsButton(page, /^Shown/), columnsTrigger(page)].map(
+      (l) => l.evaluate((el) => el.getBoundingClientRect().left),
+    ),
+  )
+  expect(lefts[0]).toBeLessThan(lefts[1]!)
+  expect(lefts[1]).toBeLessThan(lefts[2]!)
+})
+
+test('actions is not drawn while rows are selected, and returns with the toolbar', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['actions'])
+  await expect(actionsButton(page, /^Shown/)).toBeVisible()
+  await box(page, 'Wave 1').click()
+  await expect(actionsButton(page, /^Shown/)).toHaveCount(0)
+  await box(page, 'Wave 1').click()
+  await expect(actionsButton(page, /^Shown/)).toBeVisible()
+})
+
+test('a nested table shows its search once its rows pass the smallest page size', async ({
+  page,
+}) => {
+  await mount(page, { nested: true, rows: rows.slice(0, 5), pageSizes: [2, 5] })
+  await expect(filter(page)).toBeVisible()
+  await mount(page, { nested: true, rows: rows.slice(0, 2), pageSizes: [2, 5] })
+  await expect(filter(page)).toHaveCount(0)
 })
