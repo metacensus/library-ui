@@ -4240,6 +4240,19 @@
     font-size: 1em;
     font-weight: 700;
   }
+  /* Compact prose is a chat message: every heading level steps down to two
+     sizes of its own scale, the h3 step and the h4 step. */
+  .mc-prose-compact :where(h1, h2, h3, h4, h5, h6) {
+    margin-block: var(--mc-space-heading-above) var(--mc-space-heading-below);
+    color: var(--mc-ink);
+    font-size: 1em;
+    font-weight: 700;
+    line-height: var(--mc-leading-heading);
+  }
+  .mc-prose-compact :where(h1, h2) {
+    font-size: 1.25em;
+    font-weight: 600;
+  }
   :where(.mc-prose) :where(p, ul, ol, pre, figure, table) {
     margin-block: 0 var(--mc-space-lg);
   }

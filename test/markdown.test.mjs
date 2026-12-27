@@ -69,6 +69,44 @@ test('raw HTML shows as text and never as an element', () => {
   assert.match(draw('<script>alert(1)</script>'), /&lt;script&gt;/)
 })
 
+test('an entity in the source shows as its character', () => {
+  assert.match(draw('A &amp; B &lt; C'), /<p>A &amp; B &lt; C<\/p>/)
+  assert.doesNotMatch(draw('A &amp; B &lt; C'), /&amp;amp;|&amp;lt;/)
+  assert.match(draw('&#65; &#x42; &copy; &bogus;'), /A B \u00a9 &amp;bogus;/)
+})
+
+test('an entity for a tag shows as text, not an element', () => {
+  const html = draw('&lt;script&gt;alert(1)&lt;/script&gt;')
+  assert.doesNotMatch(html, /<script/)
+  assert.match(html, /&lt;script&gt;/)
+})
+
+test('an unknown or inherited name stays literal', () => {
+  assert.match(
+    draw('&constructor; &toString;'),
+    /&amp;constructor; &amp;toString;/,
+  )
+})
+
+test('an entity decodes in an image alt, a link label, a table cell and a list item', () => {
+  assert.match(draw('![A &amp; B](https://example.com/a.png)'), /A &amp; B/)
+  assert.doesNotMatch(
+    draw('![A &amp; B](https://example.com/a.png)'),
+    /&amp;amp;/,
+  )
+  const html = draw(
+    '[Arm &amp; A](https://example.com)\n\n- Fruit &lt; Cake\n\n| H |\n| -- |\n| a &amp; b |',
+  )
+  assert.doesNotMatch(html, /&amp;amp;|&amp;lt;/)
+  assert.match(html, />Arm &amp; A<\/a>/)
+  assert.match(html, /<li>Fruit &lt; Cake<\/li>/)
+  assert.match(html, /<td[^>]*>a &amp; b<\/td>/)
+})
+
+test('inline code keeps an entity as written', () => {
+  assert.match(draw('`a &amp; b`'), /<code>a &amp;amp; b<\/code>/)
+})
+
 test('an image shows its alt text', () => {
   const html = draw('![Group 1 chart](https://example.com/a.png)')
   assert.doesNotMatch(html, /<img/)
