@@ -63,6 +63,10 @@ export {
   type ModelTableStudy,
   type ModelTableStudyRow,
 } from './records/run/modelTable.js'
+export {
+  stepParamsChanged,
+  type StepParamsStep,
+} from './records/run/stepParams.js'
 export { RUN_WORDS } from './records/run/words.js'
 export {
   delegatorOf,
