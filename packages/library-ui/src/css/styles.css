@@ -1879,7 +1879,9 @@
 
   /* Tooltip: a name portalled to the end of the body, at the topmost layer,
      over its trigger or under it where there is no room; a shortcut follows
-     the name. */
+     the name. Shown by focus it takes no pointer events, so a click meant
+     for what lies under it lands there; shown by the pointer it takes them,
+     and holds while the pointer rests on it. */
   .mc-tooltip {
     z-index: var(--mc-layer-tooltip);
     max-inline-size: 240px;
@@ -1891,6 +1893,9 @@
     box-shadow: var(--mc-shadow-float);
     font-size: var(--mc-text-sm);
     line-height: var(--mc-leading-body);
+  }
+  .mc-tooltip[data-focused] {
+    pointer-events: none;
   }
   .mc-tooltip-shortcut {
     margin-inline-start: var(--mc-space-sm);

@@ -296,6 +296,8 @@ test('the close control is named by closeLabel, and its tooltip paints above the
   await landed(page)
   expect(
     await tip.evaluate((el) => {
+      // A focus-shown tooltip takes no pointer events; hit-test it as if it did.
+      el.style.pointerEvents = 'auto'
       const box = el.getBoundingClientRect()
       return el.contains(
         document.elementFromPoint(

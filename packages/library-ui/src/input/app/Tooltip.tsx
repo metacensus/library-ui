@@ -3,7 +3,9 @@ import {
   useCallback,
   useRef,
   useState,
+  type FocusEvent,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -59,9 +61,13 @@ export function Tip({
   const open = useRef(false)
   open.current = overlay.isOpen
   const [epoch, setEpoch] = useState(0)
+  // Set by keyboard focus until the tooltip leaves the page: a press that
+  // blurs the trigger must not hand its click to the tooltip still exiting.
+  const [focused, setFocused] = useState(false)
   const mounted = useCallback(
     (el: HTMLElement | null) => {
       raise(el)
+      if (!el) setFocused(false)
       if (el && !open.current) setEpoch((n) => n + 1)
     },
     [raise],
@@ -78,6 +84,19 @@ export function Tip({
             ...(label && { 'aria-label': label }),
             'aria-describedby': '',
             ...(shortcut && { 'aria-keyshortcuts': shortcut }),
+            // A `Pressable` child wraps the keydown handler `Focusable` hands
+            // it and stops the event unless told to continue; a key the
+            // control does not press with reaches its ancestors.
+            onFocus: (e: FocusEvent<Element>) => {
+              if (e.target.matches(':focus-visible')) setFocused(true)
+              child.props.onFocus?.(e)
+            },
+            onKeyDown: (e: KeyboardEvent<Element>) => {
+              ;(
+                e as { continuePropagation?: () => void }
+              ).continuePropagation?.()
+              child.props.onKeyDown?.(e)
+            },
             ref: (el: Element | null) => {
               locate(el)
               const own = child.props.ref
@@ -95,7 +114,13 @@ export function Tip({
         style={{ zIndex: undefined }}
         UNSTABLE_portalContainer={portal}
         offset={OFFSET}
-        render={(props) => <div {...props} aria-hidden="true" />}
+        render={(props) => (
+          <div
+            {...props}
+            aria-hidden="true"
+            data-focused={focused || undefined}
+          />
+        )}
       >
         {shown}
         {shortcut && <kbd className="mc-tooltip-shortcut">{shortcut}</kbd>}
