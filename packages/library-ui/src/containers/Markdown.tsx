@@ -19,6 +19,33 @@ const safeHref = (href: string) => {
   return SAFE.test(stripped) ? stripped : undefined
 }
 
+const NAMED: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  copy: '\u00a9',
+  reg: '\u00ae',
+  hellip: '\u2026',
+  ndash: '\u2013',
+  mdash: '\u2014',
+}
+
+/** An entity in the source shows as the character it names; an unknown one stays as written. */
+const decode = (text: string) =>
+  text.replace(
+    /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi,
+    (whole, dec, hex, name) => {
+      const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : undefined
+      if (code === undefined) return NAMED[name as string] ?? whole
+      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+        ? String.fromCodePoint(code)
+        : whole
+    },
+  )
+
 /** A token this file does not draw degrades to its source text. */
 const raw = (token: Token, key: number): ReactNode => (
   <Fragment key={key}>{token.raw}</Fragment>
@@ -30,7 +57,11 @@ function inline(tokens: Token[] | undefined): ReactNode[] {
       case 'text':
       case 'escape': {
         const { tokens: nested, text } = token as Tokens.Text
-        return <Fragment key={key}>{nested ? inline(nested) : text}</Fragment>
+        return (
+          <Fragment key={key}>
+            {nested ? inline(nested) : decode(text)}
+          </Fragment>
+        )
       }
       case 'strong':
         return (
@@ -81,7 +112,11 @@ function block(tokens: Token[] | undefined): ReactNode[] {
       case 'text': {
         // A tight list item holds its text with no paragraph around it.
         const { tokens: nested, text } = token as Tokens.Text
-        return [<Fragment key={key}>{nested ? inline(nested) : text}</Fragment>]
+        return [
+          <Fragment key={key}>
+            {nested ? inline(nested) : decode(text)}
+          </Fragment>,
+        ]
       }
       case 'heading': {
         const { depth, tokens: content } = token as Tokens.Heading

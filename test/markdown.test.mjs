@@ -69,6 +69,18 @@ test('raw HTML shows as text and never as an element', () => {
   assert.match(draw('<script>alert(1)</script>'), /&lt;script&gt;/)
 })
 
+test('an entity in the source shows as its character', () => {
+  assert.match(draw('A &amp; B &lt; C'), /<p>A &amp; B &lt; C<\/p>/)
+  assert.doesNotMatch(draw('A &amp; B &lt; C'), /&amp;amp;|&amp;lt;/)
+  assert.match(draw('&#65; &#x42; &copy; &bogus;'), /A B \u00a9 &amp;bogus;/)
+})
+
+test('an entity for a tag shows as text, not an element', () => {
+  const html = draw('&lt;script&gt;alert(1)&lt;/script&gt;')
+  assert.doesNotMatch(html, /<script/)
+  assert.match(html, /&lt;script&gt;/)
+})
+
 test('an image shows its alt text', () => {
   const html = draw('![Group 1 chart](https://example.com/a.png)')
   assert.doesNotMatch(html, /<img/)

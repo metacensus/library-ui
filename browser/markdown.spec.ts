@@ -89,6 +89,28 @@ test('every element draws in compact Prose, with a hairline-ruled table and a fi
   ).toBe(fill)
 })
 
+test('an entity draws as its character and a raw tag stays text', async ({
+  page,
+}) => {
+  await mount(page, 'A &amp; B &lt; C <b>Arm A</b>')
+  const md = page.locator('.mc-markdown')
+  await expect(md).toContainText('A & B < C <b>Arm A</b>')
+  expect(await md.locator('b').count()).toBe(0)
+})
+
+test('headings in compact prose stay at its scale', async ({ page }) => {
+  await mount(page, '# One\n\n## Two\n\n### Three\n\n###### Six\n\nBody')
+  const sizes = await page
+    .locator('.mc-markdown')
+    .evaluate((el) =>
+      ['h1', 'h2', 'h3', 'h6', 'p'].map(
+        (tag) => getComputedStyle(el.querySelector(tag)!).fontSize,
+      ),
+    )
+  // 14px prose: the h3 step is 1.25em, the h4 step is 1em.
+  expect(sizes).toEqual(['17.5px', '17.5px', '14px', '14px', '14px'])
+})
+
 test('raw HTML and an unsafe link never reach the DOM as live elements', async ({
   page,
 }) => {
