@@ -843,11 +843,12 @@ test.describe('onSelect', () => {
     // Waiting past the 250ms a selection settles in is the one way to show
     // nothing was given: the next selection would cancel the strip's.
     await expect(async () => {
-      expect(
-        await page.evaluate(() => window.selections),
-        'window.selections gained an entry',
-      ).not.toEqual([])
+      expect(await page.evaluate(() => window.selections)).not.toEqual([])
     }).not.toPass({ intervals: [50], timeout: 400 })
+    expect(
+      await page.evaluate(() => window.selections),
+      'a selection in the strip gave an entry to window.selections',
+    ).toEqual([])
     await select(page, one.targets[0]!.text)
     const [anchor] = await selected(page, 1)
     expect(anchor!.target.source.sha256).toBe(one.sha256)
@@ -1024,11 +1025,18 @@ test.describe('a paper reaching past the window', () => {
         document.querySelector('.mc-pdf-scroll')!.scrollTop,
       ])
     let last: number[] = []
+    let failed: unknown
     try {
       await expect
         .poll(
           async () => {
-            const now = await at()
+            const now = await at().then(
+              (read) => ((failed = undefined), read),
+              (error: unknown) => {
+                failed = error
+                throw error
+              },
+            )
             const rest = now.every((n, i) => n === last[i])
             last = now
             return rest
@@ -1037,9 +1045,7 @@ test.describe('a paper reaching past the window', () => {
         )
         .toBe(true)
     } catch (error) {
-      if (!(error instanceof Error) || !/timeout/i.test(error.message)) {
-        throw error
-      }
+      if (failed) throw failed
       throw new Error(
         `the window and the paper kept moving; last [scrollX, scrollY, paper scrollTop] ${JSON.stringify(last)}`,
         { cause: error },
@@ -1188,11 +1194,18 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
         .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
     let last: Pick<DOMRect, 'top' | 'left'> | undefined
     let ring!: DOMRect
+    let failed: unknown
     try {
       await expect
         .poll(
           async () => {
-            ring = await at()
+            ring = await at().then(
+              (read) => ((failed = undefined), read),
+              (error: unknown) => {
+                failed = error
+                throw error
+              },
+            )
             const rest = ring.top === last?.top && ring.left === last?.left
             last = ring
             return rest
@@ -1201,9 +1214,7 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
         )
         .toBe(true)
     } catch (error) {
-      if (!(error instanceof Error) || !/timeout/i.test(error.message)) {
-        throw error
-      }
+      if (failed) throw failed
       throw new Error(
         `mark ${id}'s ring kept moving; last top ${last?.top}, left ${last?.left}`,
         { cause: error },
