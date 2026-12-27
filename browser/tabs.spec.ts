@@ -717,6 +717,60 @@ test.describe('beside its tabs, and filling its container', () => {
     expect(after.end).toEqual(before.end)
   })
 
+  test('at 375px a bar with a long start and end scrolls between them while they hold their place', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await mount(page, { panels: views(9), ...chrome })
+    const place = () =>
+      page.evaluate(() => {
+        const at = (s: string) =>
+          document.querySelector(s)!.getBoundingClientRect()
+        const bar = document.querySelector('.mc-tab-bar')!
+        const start = at('.mc-tab-start')
+        const box = at('.mc-tab-bar')
+        const end = at('.mc-tab-end')
+        const startContent = document
+          .querySelector('.mc-tab-start')!
+          .lastElementChild!.getBoundingClientRect()
+        const endContent = document
+          .querySelector('.mc-tab-end')!
+          .firstElementChild!.getBoundingClientRect()
+        return {
+          start: [start.left, start.right],
+          end: [end.left, end.right],
+          // Room each holds beyond its content: none, as neither grows.
+          room: [start.right - startContent.right, endContent.left - end.left],
+          between: start.right <= box.left + 0.5 && box.right <= end.left + 0.5,
+          scrolls: bar.scrollWidth > bar.clientWidth,
+          page:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
+        }
+      })
+    await expect.poll(async () => (await place()).scrolls).toBe(true)
+    const before = await place()
+    expect(before.between).toBe(true)
+    expect(before.start[0]).toBeGreaterThanOrEqual(0)
+    expect(before.start[1]).toBeLessThanOrEqual(375)
+    expect(before.end[0]).toBeGreaterThanOrEqual(0)
+    expect(before.end[1]).toBeLessThanOrEqual(375)
+    expect(before.page).toBe(false)
+    expect(before.room[0]).toBeLessThanOrEqual(1)
+    expect(before.room[1]).toBeLessThanOrEqual(1)
+    await page
+      .locator('.mc-tab-bar')
+      .getByRole('button', { name: 'More' })
+      .click()
+    await page.getByRole('menuitem', { name: 'View 9' }).click()
+    await expect(tab(page, 'View 9')).toHaveAttribute('aria-selected', 'true')
+    const after = await place()
+    expect(after.between).toBe(true)
+    expect(after.start).toEqual(before.start)
+    expect(after.end).toEqual(before.end)
+    expect(after.page).toBe(false)
+  })
+
   test('a taller start and end meet the bar’s line, and the chosen tab sits on it', async ({
     page,
   }) => {
