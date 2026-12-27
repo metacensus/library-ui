@@ -1,5 +1,8 @@
 import {
   cloneElement,
+  useCallback,
+  useRef,
+  useState,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -49,6 +52,20 @@ export function Tip({
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('tooltip')
+  // React Aria waits for an exit it skipped, a tooltip closed instantly as
+  // another opened, and shows that tooltip again, hidden, when a later close
+  // no longer skips it, with nothing left to end it. A tooltip that mounts
+  // while closed is that one, and a new `key` drops it.
+  const open = useRef(false)
+  open.current = overlay.isOpen
+  const [epoch, setEpoch] = useState(0)
+  const mounted = useCallback(
+    (el: HTMLElement | null) => {
+      raise(el)
+      if (el && !open.current) setEpoch((n) => n + 1)
+    },
+    [raise],
+  )
   const child = children as ReactElement<
     HTMLAttributes<Element> & { ref?: Ref<Element> },
     string
@@ -72,7 +89,8 @@ export function Tip({
       </Focusable>
       {layer}
       <AriaTooltip
-        ref={raise}
+        key={epoch}
+        ref={mounted}
         className="mc-tooltip mc-grow"
         style={{ zIndex: undefined }}
         UNSTABLE_portalContainer={portal}
