@@ -676,7 +676,9 @@ test.describe('beside its tabs, and filling its container', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 800 })
-    await mount(page, { panels: views(9), ...chrome })
+    // Short start and end, so the bar keeps room for a tab and More in every
+    // engine's type; a bar narrower than one tab and More scrolls itself.
+    await mount(page, { panels: views(9), start: 'Ask', end: 'Go' })
     const more = page.locator('.mc-tab-bar').getByRole('button', {
       name: 'More',
     })
