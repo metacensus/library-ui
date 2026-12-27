@@ -162,6 +162,20 @@ test('field names drop their own entity prefix where they stay distinct and read
   )
 })
 
+test('runFieldNames gives no two fields of a table the same name, even where a space made them alike', () => {
+  assert.deepEqual(runFieldNames('sample', ['sample.batch no', 'batch_no']), [
+    'sample.batch no',
+    'batch no',
+  ])
+})
+
+test('runFieldNames strips a table name as fieldDisplayNames does where no returned names collide', () => {
+  assert.deepEqual(runFieldNames('sample', ['sample.batch_no', 'sample.id']), [
+    'batch no',
+    'id',
+  ])
+})
+
 test('an entity name reads underscores as spaces and is trimmed', () => {
   assert.equal(runEntityName('colour_batch'), 'colour batch')
   assert.deepEqual(runFieldNames('colour', ['colour._shade_']), ['shade'])

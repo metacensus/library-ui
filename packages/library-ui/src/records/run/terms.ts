@@ -230,12 +230,19 @@ function plain(name: string): string {
 }
 
 /** An entity's fields' names for a member, in their order: as
- *  `fieldDisplayNames` gives them, underscores as spaces. */
+ *  `fieldDisplayNames` gives them, underscores as spaces. A name that reads
+ *  the same as another field's returned name is spelled whole, as its field
+ *  is, so no two fields of the entity share a name here. */
 export function runFieldNames(
   entityName: string,
   fieldNames: readonly string[],
 ): string[] {
-  return fieldDisplayNames(entityName, fieldNames).map(plain)
+  const shown = fieldDisplayNames(entityName, fieldNames).map(plain)
+  return shown.map((name, i) =>
+    shown.some((other, j) => j !== i && other === name)
+      ? plain(fieldNames[i]!)
+      : name,
+  )
 }
 
 export function runEntityName(entityName: string): string {
