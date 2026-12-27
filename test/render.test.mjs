@@ -223,6 +223,7 @@ const STATIC = {
     props: { title: 'Wave 3', level: 3, children: 'Detail' },
     text: ['Wave 3', 'Detail'],
   },
+  Markdown: { props: { children: 'A **body**' }, text: ['A ', 'body'] },
   Prose: { props: { children: 'A body' }, text: ['A body'] },
   StatusChip: {
     props: { tone: 'caution', children: 'Look again' },
