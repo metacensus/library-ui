@@ -100,6 +100,13 @@ const APP_CHROME = {
     props: { sections: [{ href: '/s', label: 'Section' }], footer: 'Help' },
     text: ['Section', 'Help'],
   },
+  HoverRail: {
+    props: {
+      sections: [{ href: '/s', label: 'Section', icon: 'Icon' }],
+      footer: 'Help',
+    },
+    text: ['Section', 'Help'],
+  },
   SectionShell: {
     props: {
       rail: 'Rail',

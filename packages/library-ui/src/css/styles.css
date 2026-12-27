@@ -884,6 +884,61 @@
       display: none;
     }
   }
+  /* HoverRail, where a fine pointer can hover: the shell's column holds the
+     icons, and the panel opens past it, over the section, while hovered or
+     holding keyboard focus. The panel's children keep the open width
+     throughout, so nothing in it reflows as its edge moves; that edge's
+     motion lasts the move duration times move, landing at once under reduced
+     motion, while the labels and footer fade. */
+  @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+    /* An Astro island wraps the rail in SectionShell.astro. */
+    .mc-shell:has(> .mc-rail-hover, > astro-island > .mc-rail-hover) {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+    .mc-rail-hover {
+      --mc-rail-open: 15rem;
+      z-index: var(--mc-layer-drawer);
+      border-inline-end: 0;
+    }
+    .mc-rail-hover > .mc-rail-panel {
+      block-size: 100dvh;
+      inline-size: 3.5rem;
+      overflow-x: hidden;
+      border-inline-end: 1px solid var(--mc-hairline);
+      background: var(--mc-ground);
+      transition:
+        inline-size
+          calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+          var(--mc-ease-out),
+        box-shadow calc(var(--mc-duration-exit) * var(--mc-pace))
+          var(--mc-ease-out);
+    }
+    .mc-rail-hover > .mc-rail-panel > * {
+      box-sizing: border-box;
+      inline-size: calc(var(--mc-rail-open) - 1px);
+    }
+    .mc-rail-hover .mc-rail-links a {
+      padding-inline-start: calc(var(--mc-space-md) - 3px);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .mc-rail-hover .mc-rail-label,
+    .mc-rail-hover .mc-nav-count,
+    .mc-rail-hover .mc-rail-footer {
+      opacity: 0;
+      transition: opacity calc(var(--mc-duration-exit) * var(--mc-pace))
+        var(--mc-ease-out);
+    }
+    .mc-rail-hover:is(:hover, :has(:focus-visible)) > .mc-rail-panel {
+      inline-size: var(--mc-rail-open);
+      box-shadow: var(--mc-shadow-float);
+    }
+    .mc-rail-hover:is(:hover, :has(:focus-visible))
+      :is(.mc-rail-label, .mc-nav-count, .mc-rail-footer) {
+      opacity: 1;
+      transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    }
+  }
 
   /* Tabs. Every bar marks its current or chosen tab as each tier of
      navigation does: the accent ink, 700 weight, and a bar under it, 3px in
