@@ -17,11 +17,11 @@ test('a Drawer is read accessible the moment it shows, its fade waited out', asy
   const paper = db.papers.find((p) => p.file)!
   await page.goto(`/app/#/topics/${paper.topic}/papers/${paper.id}`)
   await expect(screen(page, 'paper')).toBeVisible()
-  await page
+  const values = page
     .getByRole('region', { name: 'Values read', exact: true })
     .getByRole('button')
-    .first()
-    .click()
+  await expect(values, 'the paper has a value to open').not.toHaveCount(0)
+  await values.first().click()
   await expect(page.getByRole('dialog', { name: 'The paper' })).toBeVisible()
   await expectAccessible(page)
 })

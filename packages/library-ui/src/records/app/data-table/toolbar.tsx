@@ -45,15 +45,32 @@ export function Bar<R>({
   const countLabel = props.countLabel ?? counter(t.locale)
   const total = t.served ? t.count : props.rows.length
   const picked = t.selected.length
+  const withSearch =
+    !props.nested ||
+    total > Math.min(t.pageSize, ...t.pageSizes) ||
+    Boolean(t.filter)
+  const withColumns = !props.nested || columns.some((c) => c.hidden)
+  if (
+    props.nested &&
+    !picked &&
+    !withSearch &&
+    !withColumns &&
+    !props.actions &&
+    !filters &&
+    !t.listed.some((c) => c.facet || c.textFilter)
+  )
+    return null
   const toolbar = (
     <div className="mc-data-table-toolbar">
-      <div className="mc-data-table-search">
-        <SearchInput
-          label={filterLabel || 'Filter rows'}
-          value={t.filter}
-          onChange={t.filterTo}
-        />
-      </div>
+      {withSearch && (
+        <div className="mc-data-table-search">
+          <SearchInput
+            label={filterLabel || 'Filter rows'}
+            value={t.filter}
+            onChange={t.filterTo}
+          />
+        </div>
+      )}
       {filters}
       <Filters t={t} />
       {ready ? (
@@ -61,17 +78,20 @@ export function Bar<R>({
       ) : (
         <p role="status" className="mc-data-table-total" />
       )}
-      <Menu
-        trigger="Columns"
-        align="end"
-        items={columns.map((c) => ({
-          id: c.key,
-          label: c.header,
-          disabled: t.shown.length === 1 && t.shown[0]!.key === c.key,
-        }))}
-        selected={t.shown.map((c) => c.key)}
-        onSelectionChange={t.show}
-      />
+      {props.actions?.(t.sorted)}
+      {withColumns && (
+        <Menu
+          trigger="Columns"
+          align="end"
+          items={columns.map((c) => ({
+            id: c.key,
+            label: c.header,
+            disabled: t.shown.length === 1 && t.shown[0]!.key === c.key,
+          }))}
+          selected={t.shown.map((c) => c.key)}
+          onSelectionChange={t.show}
+        />
+      )}
     </div>
   )
   return (

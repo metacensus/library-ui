@@ -88,9 +88,9 @@ const unhydrated = (page: Page) =>
 
 /** Mounts a Popover opened from a bare button outside the Tab order, as a
  *  grid's cell holds one, in a `div` that records each key it hears, between
- *  two links. */
-const mountOpener = (page: Page) =>
-  page.evaluate(() => {
+ *  two links. Given `openerLabel`, the button shows an icon alone. */
+const mountOpener = (page: Page, openerLabel?: string) =>
+  page.evaluate((openerLabel) => {
     const { ui, h, mount } = window.harness
     window.calls = []
     return mount(
@@ -103,23 +103,30 @@ const mountOpener = (page: Page) =>
           'div',
           { onKeyDown: (e: KeyboardEvent) => window.calls.push([e.key]) },
           h(ui.Popover, {
-            opener: h(
-              'button',
-              {
-                tabIndex: -1,
-                'aria-label': 'Sort and filter Year',
-                style: { all: 'unset' },
-              },
-              'Year',
-            ),
+            opener: openerLabel
+              ? h(
+                  'button',
+                  { tabIndex: -1, 'data-own': 'kept' },
+                  h(ui.SlidersIcon),
+                )
+              : h(
+                  'button',
+                  {
+                    tabIndex: -1,
+                    'aria-label': 'Sort and filter Year',
+                    style: { all: 'unset' },
+                  },
+                  'Year',
+                ),
             label: 'Year',
+            openerLabel,
             children: h('a', { href: '#a' }, 'Method'),
           }),
         ),
         h('a', { href: '#' }, 'After'),
       ),
     )
-  })
+  }, openerLabel)
 
 const unhydratedOpener = (page: Page) =>
   page.evaluate(
@@ -549,6 +556,93 @@ test('an opener keeps its own `tabIndex` and lets arrow keys through', async ({
   await page.keyboard.press('ArrowRight')
   expect(await page.evaluate(() => window.calls)).toContainEqual(['ArrowRight'])
 })
+
+test('given `openerLabel`, an opener is named by it and shows it as a Tooltip on focus and hover, on one Tab stop with its own props', async ({
+  page,
+  browserName,
+}) => {
+  await mountOpener(page, 'Sort and filter Year')
+  await expect(opener(page)).toHaveAccessibleName('Sort and filter Year')
+  await expect(opener(page)).toHaveAccessibleDescription('')
+  await expect(opener(page)).toHaveAttribute('tabindex', '-1')
+  await expect(opener(page)).toHaveAttribute('data-own', 'kept')
+  await link(page, 'Before').focus()
+  // WebKit tabs to buttons and links only with Alt.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(link(page, 'After')).toBeFocused()
+  await opener(page).focus()
+  await expect(tooltip(page)).toHaveText('Sort and filter Year')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Year' })).toBeFocused()
+  await expect(tooltip(page)).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(opener(page)).toBeFocused()
+  await opener(page).blur()
+  // React Aria counts a hover once the pointer has moved on the page.
+  await page.mouse.move(1, 1)
+  await opener(page).hover()
+  await expect(tooltip(page)).toHaveText('Sort and filter Year')
+  await page.mouse.move(1, 1)
+  await expect(tooltip(page)).toBeHidden()
+})
+
+test('given `openerLabel`, an opener inside a popover shows it on focus, on one Tab stop, and opens its focus mode over the panel', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Popover, {
+          trigger: 'Outer',
+          children: [
+            h('a', { key: 'before', href: '#' }, 'Before'),
+            h(ui.Popover, {
+              key: 'inner',
+              opener: h('button', null, h(ui.SlidersIcon)),
+              label: 'Year',
+              openerLabel: 'Sort and filter Year',
+              children: h('a', { href: '#a' }, 'Method'),
+            }),
+            h('a', { key: 'after', href: '#' }, 'After'),
+          ],
+        }),
+      ),
+    )
+  })
+  // WebKit tabs to buttons and links only with Alt.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await trigger(page).click()
+  await link(page, 'Before').focus()
+  await page.keyboard.press(tab)
+  await expect(opener(page)).toBeFocused()
+  await expect(tooltip(page)).toHaveText('Sort and filter Year')
+  await page.keyboard.press(tab)
+  await expect(link(page, 'After')).toBeFocused()
+  await opener(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Year' })).toBeVisible()
+  await expect(tooltip(page)).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Year' })).toBeHidden()
+  await expect(opener(page)).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+})
+
+test(
+  'axe passes on an opener with its tooltip shown, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mountOpener(page, 'Sort and filter Year')
+    await opener(page).focus()
+    await expect(tooltip(page)).toBeVisible()
+    await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+    await axe(page)
+  },
+)
 
 test(
   'axe passes on an opener closed and open, in light and dark',

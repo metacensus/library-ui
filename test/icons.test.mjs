@@ -17,6 +17,9 @@ const icons = files(join(src, 'glyphs/icons'), (file) =>
   file.endsWith('Icon.tsx'),
 ).map((file) => file.replace(/\.tsx$/, ''))
 
+/** The icons whose svg carries a class of its own. */
+const SPECIAL = { KeysIcon: 'mc-keys', SealIcon: 'mc-seal' }
+
 test('the library has icons, each one file named for its export', () => {
   assert.ok(icons.length > 0)
   for (const name of icons) assert.equal(typeof ui[name], 'function', name)
@@ -49,7 +52,7 @@ for (const name of icons) {
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       'aria-hidden': 'true',
-      class: name === 'KeysIcon' ? 'mc-icon mc-keys' : 'mc-icon',
+      class: SPECIAL[name] ? `mc-icon ${SPECIAL[name]}` : 'mc-icon',
     })
     assert.match(plain, /<path d="[^"]+"[^>]*><\/path>/)
     assert.doesNotMatch(
@@ -65,7 +68,7 @@ for (const name of icons) {
     assert.equal(named['aria-hidden'], undefined)
     assert.equal(
       named.class,
-      name === 'KeysIcon' ? 'mc-icon mc-keys x' : 'mc-icon x',
+      SPECIAL[name] ? `mc-icon ${SPECIAL[name]} x` : 'mc-icon x',
     )
     assert.equal(Icon.displayName, name)
 

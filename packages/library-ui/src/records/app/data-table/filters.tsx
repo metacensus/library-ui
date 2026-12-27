@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Chip } from '../../../containers/Chip.js'
+import { Chip } from '../../../containers/app/Chip.js'
 import { Popover } from '../../../containers/app/Popover.js'
 import { Button } from '../../../input/Button.js'
 import { ChoiceGroup } from '../../../input/ChoiceGroup.js'

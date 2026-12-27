@@ -1580,22 +1580,28 @@
   .mc-badge .mc-icon {
     vertical-align: baseline;
   }
-  /* The organization's keys draw past the icon's box, to the ring's cut, and
-     leave gaps in the ground where the ring and each key cut what lies under
-     them. */
-  .mc-keys {
+  /* The organization's keys and seal leave gaps in the ground where one part
+     cuts what lies under it; the keys draw past the icon's box, to the ring's
+     cut. */
+  .mc-keys,
+  .mc-seal {
     --mc-keys-ground: var(--mc-badge-ground, var(--mc-ground));
+  }
+  .mc-keys {
     overflow: visible;
   }
-  .mc-keys-gap {
+  .mc-keys-gap,
+  .mc-seal-gap {
     fill: none;
     stroke: var(--mc-keys-ground);
   }
-  .mc-keys-ground {
+  .mc-keys-ground,
+  .mc-seal-ground {
     fill: var(--mc-keys-ground);
   }
   @media (forced-colors: active) {
-    .mc-keys {
+    .mc-keys,
+    .mc-seal {
       --mc-keys-ground: Canvas;
     }
   }
@@ -5168,6 +5174,9 @@
     text-align: start;
     outline: none;
   }
+  .mc-data-table[data-nested] {
+    gap: var(--mc-space-sm);
+  }
   .mc-data-table-compact .mc-table :is(th, td) {
     padding: 0.25rem 0.5rem;
   }
@@ -5328,6 +5337,37 @@
   }
   .mc-data-table-scroll .mc-table tbody tr[data-selected] > * {
     background: var(--mc-tint-purple-fill);
+  }
+  /* The row a reader is returning to: a bar like Tree's current node, which
+     every row reserves while `current` is given, so none shifts. */
+  .mc-data-table[data-current-bar]
+    > .mc-data-table-scroll
+    > .mc-table
+    > tbody
+    > tr:not(.mc-data-table-band)
+    > :first-child {
+    border-inline-start: 3px solid transparent;
+  }
+  .mc-data-table[data-current-bar]
+    > .mc-data-table-scroll
+    > .mc-table
+    > tbody
+    > tr[data-current]
+    > :first-child {
+    border-inline-start-color: var(--mc-line-accent);
+  }
+  .mc-table tbody tr[data-current] th[role='rowheader'] {
+    font-weight: 600;
+  }
+  @media (forced-colors: active) {
+    .mc-data-table[data-current-bar]
+      > .mc-data-table-scroll
+      > .mc-table
+      > tbody
+      > tr[data-current]
+      > :first-child {
+      border-inline-start-color: Highlight;
+    }
   }
   /* A row that opens: the pointer, and its name in the accent. */
   [data-openable] > .mc-data-table-scroll tbody tr[data-hovered] {

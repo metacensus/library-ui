@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Chip } from '../../containers/Chip.js'
+import { Chip } from '../../containers/app/Chip.js'
 import type { Evidence } from '../model.js'
 import { SourceRef, type SourceRefWords } from './SourceRef.js'
 

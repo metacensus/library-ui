@@ -48,6 +48,11 @@ type Also =
   | 'open'
   | 'detail'
   | 'nested'
+  | 'actions'
+  | 'ranked'
+  | 'compact'
+  | 'moving'
+  | 'filtersSlot'
   | 'fitted'
   | 'fittedDetail'
 
@@ -106,10 +111,44 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
                 )
               : null,
         },
+        actions: {
+          actions: (shown: { id: number; name: string }[]) =>
+            h(
+              ui.Button,
+              { onClick: () => calls.push(['act', shown.length]) },
+              `Shown: ${shown.length}, first ${shown[0]?.name ?? 'none'}`,
+            ),
+        },
+        // The nested table of `nested` is compact.
+        compact: {},
+        // Opening a row makes it current, by rendering the table again.
+        moving: {
+          onOpen: (r: { id: number }) => {
+            calls.push(['open', r.id])
+            void render({ current: r.id })
+          },
+        },
+        filtersSlot: {
+          filters: h(ui.Button, { variant: 'secondary' }, 'Extra filter'),
+        },
+        // CC0 ranks before CC BY, against their text order.
+        ranked: {
+          columns: [
+            { key: 'name', header: 'Name' },
+            {
+              key: 'licence',
+              header: 'Licence',
+              sortable: true,
+              sortValue: (r: { licence: string }) =>
+                r.licence === 'CC0' ? 0 : 1,
+            },
+          ],
+        },
         nested: {
           detail: (r: { id: number; name: string }) =>
             r.id % 2
               ? h(ui.DataTable<{ id: number; name: string; place: string }>, {
+                  ...(also.includes('compact') ? { nested: true } : {}),
                   label: `Sites of ${r.name}`,
                   rows: ['Dune', 'Fen', 'Ridge'].map((place, id) => ({
                     id,
@@ -152,25 +191,28 @@ const mount = async (page: Page, props: object = {}, also: Also[] = []) => {
           ],
         },
       }
-      return mount(
-        h(
-          'main',
-          null,
-          h('h1', null, 'Data'),
-          h('a', { href: '#' }, 'Before'),
-          h(ui.DataTable<(typeof surveys.rows)[number]>, {
-            ...surveys,
-            rowKey: (r) => r.id,
-            onSortChange: log('sort'),
-            onFilterChange: log('filter'),
-            onPageSizeChange: log('size'),
-            onVisibleColumnsChange: log('columns'),
-            ...Object.assign({}, ...also.map((a) => extra[a])),
-            ...props,
-          }),
-          h('a', { href: '#' }, 'After'),
-        ),
-      )
+      const render = (more: object = {}) =>
+        mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Data'),
+            h('a', { href: '#' }, 'Before'),
+            h(ui.DataTable<(typeof surveys.rows)[number]>, {
+              ...surveys,
+              rowKey: (r) => r.id,
+              onSortChange: log('sort'),
+              onFilterChange: log('filter'),
+              onPageSizeChange: log('size'),
+              onVisibleColumnsChange: log('columns'),
+              ...Object.assign({}, ...also.map((a) => extra[a])),
+              ...props,
+              ...more,
+            }),
+            h('a', { href: '#' }, 'After'),
+          ),
+        )
+      return render()
     },
     { surveys, props, also },
   )
@@ -2417,4 +2459,311 @@ test('at 320px a hideBelow column keeps the page from scrolling sideways and axe
   await expect
     .poll(() => headerNames(page))
     .toEqual(['Name', 'Country', 'Year', 'Id'])
+})
+
+const actionsButton = (page: Page, text: string | RegExp) =>
+  page.locator('.mc-data-table-toolbar').getByRole('button', { name: text })
+
+test('actions gets every row the filter, a text filter, a facet, a sort and a page leave, in order', async ({
+  page,
+}) => {
+  await mount(page, { columns: facetColumns }, ['actions'])
+  await expect(actionsButton(page, 'Shown: 30, first Wave 1')).toBeVisible()
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(actionsButton(page, 'Shown: 30, first Wave 1')).toBeVisible()
+  // Chile is every fifth row: 6 of 30.
+  await filter(page).fill('wave 1')
+  await expect(actionsButton(page, 'Shown: 11, first Wave 1')).toBeVisible()
+  await filter(page).fill('')
+  await openFilters(page)
+  await value(page, 'Chile').click()
+  await closeFilters(page)
+  await expect(actionsButton(page, 'Shown: 6, first Wave 1')).toBeVisible()
+  await header(page, 'Name').click()
+  await header(page, 'Name').click()
+  await expect(actionsButton(page, 'Shown: 6, first Wave 26')).toBeVisible()
+})
+
+test('actions gets every row the text filter leaves', async ({ page }) => {
+  await mount(page, { columns: panelColumns }, ['actions'])
+  await openFilters(page)
+  await contains(page).fill('Wave 2')
+  await expect(actionsButton(page, 'Shown: 11, first Wave 2')).toBeVisible()
+})
+
+test('actions renders before hydration', async ({ page }) => {
+  await page.evaluate(
+    (html) => {
+      document.getElementById('root')!.innerHTML = html
+    },
+    renderToString(
+      createElement(DataTable<(typeof rows)[number]>, {
+        ...surveys,
+        rowKey: (r) => r.id,
+        actions: (shown) => createElement('b', null, `Shown: ${shown.length}`),
+      }),
+    ),
+  )
+  await expect(page.getByText('Shown: 30')).toBeVisible()
+})
+
+test('given total, actions gets exactly rows', async ({ page }) => {
+  await mount(page, { rows: rows.slice(0, 10), total: 30 }, ['actions'])
+  await expect(actionsButton(page, 'Shown: 10, first Wave 1')).toBeVisible()
+  await filter(page).fill('zzz')
+  await expect(actionsButton(page, 'Shown: 10, first Wave 1')).toBeVisible()
+})
+
+test('a column with sortValue sorts by it in both directions while the filter reads value', async ({
+  page,
+}) => {
+  await mount(page, { defaultPageSize: 50 }, ['ranked'])
+  const first = () => shownRows(page).first()
+  await header(page, 'Licence').click()
+  await expect(header(page, 'Licence')).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  )
+  await expect(first()).toHaveText('Wave 2')
+  await header(page, 'Licence').click()
+  await expect(first()).toHaveText('Wave 1')
+  await filter(page).fill('CC BY')
+  await expectStatus(page, '1–15', 15)
+})
+
+const openCompact = async (page: Page, props: object = {}) => {
+  await mount(page, props, ['detail', 'nested', 'compact'])
+  await toggle(page, 'Wave 2').click()
+  await expect(sites(page, 'Wave 2')).toBeVisible()
+}
+
+test('a nested table of three rows has no search, Columns or pager, and is one tab stop', async ({
+  page,
+  browserName,
+}) => {
+  await openCompact(page)
+  const inner = sites(page, 'Wave 2')
+  const band = page.locator('.mc-data-table[data-nested]')
+  await expect(page.locator('.mc-data-table')).toHaveCount(2)
+  await expect(band).toHaveCount(1)
+  await expect(band.getByRole('searchbox')).toHaveCount(0)
+  await expect(band.getByRole('button', { name: 'Columns' })).toHaveCount(0)
+  await expect(band.locator('.mc-pager')).toHaveCount(0)
+  await expect(band.locator('.mc-data-table-toolbar')).toHaveCount(0)
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await clickCell(inner.getByRole('rowheader', { name: 'Plot 1' }))
+  await expect(inner.locator(':focus')).toHaveCount(1)
+  await page.keyboard.press(tab)
+  await expect(inner.locator(':focus')).toHaveCount(0)
+  // The next stop is the outer table's next row action.
+  await expect(page.getByRole('button', { name: 'Act Wave 3' })).toBeFocused()
+})
+
+test('a nested table over a page shows its search and pager, and one with a hidden column its Columns menu', async ({
+  page,
+}) => {
+  await mount(page, { nested: true, columns: facetColumns })
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
+  const root = page.locator('.mc-data-table[data-nested]')
+  await expect(root.getByRole('searchbox')).toBeVisible()
+  await expect(root.getByRole('button', { name: 'Columns' })).toBeVisible()
+  await expect(root.locator('.mc-pager')).toBeVisible()
+  await mount(page, {
+    nested: true,
+    rows: rows.slice(0, 3),
+    columns: columns.map((c) => ({ ...c, hidden: false })),
+  })
+  await expect(page.locator('.mc-data-table')).toHaveCount(1)
+  await expect(root.getByRole('button', { name: 'Columns' })).toHaveCount(0)
+  await expect(root.getByRole('searchbox')).toHaveCount(0)
+  await expect(root.locator('.mc-pager')).toHaveCount(0)
+})
+
+test('a nested cell has 4px of block padding', async ({ page }) => {
+  await mount(page, { nested: true })
+  expect(
+    await page
+      .locator('.mc-table td')
+      .first()
+      .evaluate((el) => getComputedStyle(el).paddingBlockStart),
+  ).toBe('4px')
+})
+
+test('axe passes in light and dark with a nested table in an open band', async ({
+  page,
+}) => {
+  await openCompact(page)
+  await schemes(page, (scheme) => axe(page, scheme))
+})
+
+const currentRows = (page: Page) =>
+  grid(page).locator('tbody tr[aria-current="true"]')
+const bar = (row: Locator) =>
+  row.locator('> :first-child').evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { width: s.borderInlineStartWidth, color: s.borderInlineStartColor }
+  })
+
+test('current marks exactly one row, announced and drawn with the accent bar', async ({
+  page,
+}) => {
+  await mount(page, { current: 3 })
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 4')
+  const accent = await page.evaluate(() => {
+    const el = document.createElement('i')
+    el.style.color = 'var(--mc-line-accent)'
+    document.body.append(el)
+    const color = getComputedStyle(el).color
+    el.remove()
+    return color
+  })
+  expect((await bar(currentRows(page))).color).toBe(accent)
+  await mount(page, { current: 5 })
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 6')
+})
+
+test('current moves without a remount, by opening a row and by paging onto it', async ({
+  page,
+}) => {
+  await mount(page, { current: 3 }, ['moving'])
+  await expect(currentRows(page)).toContainText('Wave 4')
+  await grid(page).getByRole('rowheader', { name: 'Wave 7' }).click()
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 7')
+  await mount(page, { current: 12 })
+  await expect(currentRows(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toContainText('Wave 13')
+})
+
+test('given current off the page, no row is marked and every first cell reserves the bar', async ({
+  page,
+}) => {
+  await mount(page, { current: 25 })
+  await expect(currentRows(page)).toHaveCount(0)
+  for (const row of await grid(page).locator('tbody tr').all())
+    expect((await bar(row)).width).toBe('3px')
+  await mount(page, { current: 3 })
+  const lefts = await grid(page)
+    .locator('tbody tr > :first-child')
+    .evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().left))
+  expect(new Set(lefts).size).toBe(1)
+})
+
+test('without current, no row reserves a bar', async ({ page }) => {
+  await mount(page)
+  expect((await bar(grid(page).locator('tbody tr').first())).width).toBe('0px')
+})
+
+test('a selected current row shows both marks, and axe passes in light and dark', async ({
+  page,
+}) => {
+  await mount(page, { current: 3, selectable: true, defaultSelected: [3] })
+  await expect(currentRows(page)).toHaveCount(1)
+  await expect(currentRows(page)).toHaveAttribute('data-selected', 'true')
+  await schemes(page, (scheme) => axe(page, scheme))
+})
+
+test('current is in the server HTML as data-current, and hydration adds aria-current', async ({
+  page,
+}) => {
+  await unhydrated(page, { current: 3 })
+  await expect(grid(page).locator('tbody tr[data-current]')).toHaveCount(1)
+  await expect(currentRows(page)).toHaveCount(0)
+  await mount(page, { current: 3 })
+  await expect(currentRows(page)).toHaveCount(1)
+})
+
+const nestedToolbar = (page: Page) =>
+  page.locator('.mc-data-table[data-nested] .mc-data-table-toolbar')
+
+test('a nested table keeps its search while one is held, though three rows fit a page', async ({
+  page,
+}) => {
+  await mount(page, {
+    nested: true,
+    rows: rows.slice(0, 3),
+    defaultFilter: 'Wave',
+  })
+  await expect(filter(page)).toBeVisible()
+})
+
+test('a nested table with a hidden column and one page of rows shows Columns and no search', async ({
+  page,
+}) => {
+  await mount(page, { nested: true, rows: rows.slice(0, 3) })
+  await expect(columnsTrigger(page)).toBeVisible()
+  await expect(filter(page)).toHaveCount(0)
+})
+
+test('a nested table keeps its toolbar for actions, for filters, and for a filtering column', async ({
+  page,
+}) => {
+  const three = {
+    nested: true,
+    rows: rows.slice(0, 3),
+    columns: columns.map((c) => ({ ...c, hidden: false })),
+  }
+  await mount(page, three)
+  await expect(nestedToolbar(page)).toHaveCount(0)
+  await mount(page, three, ['actions'])
+  await expect(nestedToolbar(page)).toHaveCount(1)
+  await expect(actionsButton(page, 'Shown: 3, first Wave 1')).toBeVisible()
+  await mount(page, three, ['filtersSlot'])
+  await expect(nestedToolbar(page)).toContainText('Extra filter')
+  await mount(page, {
+    ...three,
+    columns: facetColumns.map((c) => ({ ...c, hidden: false })),
+  })
+  await expect(filtersButton(page)).toBeVisible()
+})
+
+test('a nested table has a tighter gap than a default one', async ({
+  page,
+}) => {
+  const gap = () =>
+    page
+      .locator('.mc-data-table')
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).rowGap))
+  await mount(page, {})
+  const wide = await gap()
+  await mount(page, { nested: true })
+  expect(await gap()).toBeLessThan(wide)
+})
+
+test('actions sits after the filter and before the Columns trigger', async ({
+  page,
+}) => {
+  await mount(page, {}, ['actions'])
+  const lefts = await Promise.all(
+    [filter(page), actionsButton(page, /^Shown/), columnsTrigger(page)].map(
+      (l) => l.evaluate((el) => el.getBoundingClientRect().left),
+    ),
+  )
+  expect(lefts[0]).toBeLessThan(lefts[1]!)
+  expect(lefts[1]).toBeLessThan(lefts[2]!)
+})
+
+test('actions is not drawn while rows are selected, and returns with the toolbar', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true }, ['actions'])
+  await expect(actionsButton(page, /^Shown/)).toBeVisible()
+  await box(page, 'Wave 1').click()
+  await expect(actionsButton(page, /^Shown/)).toHaveCount(0)
+  await box(page, 'Wave 1').click()
+  await expect(actionsButton(page, /^Shown/)).toBeVisible()
+})
+
+test('a nested table shows its search once its rows pass the smallest page size', async ({
+  page,
+}) => {
+  await mount(page, { nested: true, rows: rows.slice(0, 5), pageSizes: [2, 5] })
+  await expect(filter(page)).toBeVisible()
+  await mount(page, { nested: true, rows: rows.slice(0, 2), pageSizes: [2, 5] })
+  await expect(filter(page)).toHaveCount(0)
 })

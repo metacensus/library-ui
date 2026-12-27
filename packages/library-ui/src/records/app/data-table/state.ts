@@ -121,6 +121,8 @@ export function useTableState<R>(props: DataTableProps<R>, width?: number) {
   )
   const value = (c: DataTableColumn<R>, row: R): Value | undefined =>
     c.value ? c.value(row) : (row as Record<string, Value | undefined>)[c.key]
+  const sortValue = (c: DataTableColumn<R>, row: R): Value | undefined =>
+    c.sortValue ? c.sortValue(row) : value(c, row)
   const text = (c: DataTableColumn<R>, row: R) => String(value(c, row) ?? '')
   const chosen = columns.filter((c) => facets[c.key]?.length)
   const texted = columns.filter((c) => c.textFilter && !c.facet && texts[c.key])
@@ -134,10 +136,10 @@ export function useTableState<R>(props: DataTableProps<R>, width?: number) {
     (!filter || listed.some((c) => contains(text(c, row), filter)))
   const matched = served ? rows : rows.filter((row) => passes(row))
   const by = sort && columns.find((c) => c.key === sort.column)
-  const sorted =
+  const sorted: readonly R[] =
     !served && sort && by
       ? [...matched].sort((a, b) => {
-          const [x, y] = [value(by, a), value(by, b)]
+          const [x, y] = [sortValue(by, a), sortValue(by, b)]
           // Blank values sort last in either direction.
           if (blank(x) || blank(y)) return Number(blank(x)) - Number(blank(y))
           const order =

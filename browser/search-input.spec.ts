@@ -299,9 +299,15 @@ test('the search glyph blurs to a spinner while pending, and the clear button gr
     })
     await expect(glyph.locator('.mc-search-spin')).toBeAttached()
     await expectFadeOnly(glyph)
+    // Held while it is read, so a slow runner reads the entrance before it
+    // ends.
+    const hold = await page.addStyleTag({
+      content: '.mc-search-clear { animation-duration: 10s !important }',
+    })
     await box(page).pressSequentially('x')
     await expect(clear(page)).toBeVisible()
     await expectFadeOnly(clear(page))
+    await hold.evaluate((el) => (el as Element).remove())
     await landed(page)
     await mount(page, { label: 'Filter' })
     await landed(page)
