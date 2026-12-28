@@ -229,7 +229,11 @@ test('a place shows its passage cropped, its whole page where only the page is k
 }) => {
   await show(page)
   await note(page, 1).click()
-  const cropped = dialog(page, 1).locator('li').first().getByRole('img')
+  // The page's marks are images too, and draw after it.
+  const cropped = dialog(page, 1)
+    .locator('li')
+    .first()
+    .getByRole('img', { name: /^Page/ })
   await expect(cropped).toHaveAccessibleName('Page 1')
   await expect(dialog(page, 1).getByRole('img', { name: /^Page/ })).toHaveCount(
     3,

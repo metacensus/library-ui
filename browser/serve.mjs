@@ -17,10 +17,11 @@ const types = {
   '.woff2': 'font/woff2',
 }
 
-// Production React answers `/`. `/dev/` answers the same page over development
-// React, which runs effects twice under StrictMode as a consumer's development
-// build does and production React never does; `drawer.spec.ts`'s StrictMode
-// spec opens it.
+// Production React answers `/`, minified: every `goto` parses the whole bundle,
+// and minified that is a third of the work. `/dev/` answers the same page over
+// development React, which runs effects twice under StrictMode as a consumer's
+// development build does and production React never does; `dialog-edge.spec.ts`'s
+// StrictMode spec opens it.
 const bundleOf = async (outdir, nodeEnv) =>
   (
     await build({
@@ -32,6 +33,7 @@ const bundleOf = async (outdir, nodeEnv) =>
       write: false,
       define: { 'process.env.NODE_ENV': JSON.stringify(nodeEnv) },
       logLevel: 'error',
+      minify: nodeEnv === 'production',
     })
   ).outputFiles.map((file) => [file.path, file.contents])
 const indexHtml = readFileSync(join(import.meta.dirname, 'index.html'), 'utf8')
