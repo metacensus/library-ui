@@ -324,6 +324,10 @@ for (const path of [
   '/ux-deep/',
 ]) {
   test(`${path} has no axe violation in light and dark`, async ({ page }) => {
+    // The deep pass's sheet holds about 9,000 elements, and each of axe's two
+    // passes over it takes 3s on a laptop and several times that on a shared
+    // four-core runner.
+    test.slow(path === '/ux-deep/')
     await page.goto(path)
     await expectAccessible(page)
   })
