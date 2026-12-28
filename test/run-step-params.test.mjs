@@ -45,3 +45,17 @@ test('identical steps return none', () => {
   assert.deepEqual(stepParamsChanged(s(), s()), [])
   assert.deepEqual(stepParamsChanged(undefined, undefined), [])
 })
+
+test('a string value that changes is returned', () => {
+  const str = (v) => ({ kind: 'String', value: v })
+  const before = step(['a', str('apple')], ['b', str('plum')])
+  const after = step(['a', str('apple')], ['b', str('pear')])
+  assert.deepEqual(stepParamsChanged(before, after), ['b'])
+})
+
+test('a nested value that changes is returned', () => {
+  const nest = (n) => ({ kind: 'List', items: [{ kind: 'Number', number: n }] })
+  const before = step(['a', nest('1')], ['b', nest('2')])
+  const after = step(['a', nest('1')], ['b', nest('3')])
+  assert.deepEqual(stepParamsChanged(before, after), ['b'])
+})
