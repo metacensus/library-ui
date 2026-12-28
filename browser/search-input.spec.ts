@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 import { runsAxe } from './review-desk'
 
@@ -27,10 +27,6 @@ const mount = (page: Page, props: object = { label: 'Filter' }) =>
 const box = (page: Page) => page.getByRole('searchbox')
 const clear = (page: Page) => page.getByRole('button', { name: 'Clear search' })
 const calls = (page: Page) => page.evaluate(() => window.calls)
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('the input is a searchbox named by its label, or by aria-label', async ({
   page,

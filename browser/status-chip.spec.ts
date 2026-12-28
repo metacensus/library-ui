@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, fresh, test } from './shared'
 import { baselines } from './rules/baseline'
 import { runsAxe } from './review-desk'
 import { expectSaidInWords } from './rules/words'
@@ -19,7 +19,6 @@ for (const tone of tones)
     test(`a ${tone} status chip says its words and has no accessibility violations in ${scheme}`, async ({
       page,
     }) => {
-      await page.goto('/')
       await page.emulateMedia({ colorScheme: scheme })
       await page.evaluate((tone) => {
         const { ui, h, mount } = window.harness
@@ -53,7 +52,7 @@ test('under forced colours the glyph and border compute a visible colour', async
     browserName !== 'chromium',
     'forced colours are emulated in Chromium',
   )
-  await page.goto('/')
+  await fresh(page)
   await page.emulateMedia({ forcedColors: 'active' })
   await page.evaluate((tones) => {
     const { ui, h, mount } = window.harness
@@ -86,7 +85,6 @@ test('under forced colours the glyph and border compute a visible colour', async
 test('its words share the baseline of a title it sits beside, in a PageHeader and in a line of text, its glyph centred on them', async ({
   page,
 }) => {
-  await page.goto('/')
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness

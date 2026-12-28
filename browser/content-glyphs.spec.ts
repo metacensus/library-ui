@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 import { runsAxe } from './review-desk'
 import { drawn } from './rules/contrast.js'
 
@@ -10,10 +10,6 @@ const GLYPHS = [
   ['FundingGlyph', 'Funding'],
   ['PartnershipGlyph', 'Partnership'],
 ] as const
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 for (const scheme of ['light', 'dark'] as const)
   test(`each glyph is ink in the middle of its box, in ${scheme}`, async ({

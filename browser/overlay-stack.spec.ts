@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import type { ReactNode } from 'react'
 import { expectAccessible, runsAxe } from './review-desk'
 import { faded } from './rules/fade'
@@ -52,10 +52,6 @@ const mount = (page: Page, inside: 'card' | 'menu' | 'tooltip') =>
 
 const closes = (page: Page) => page.evaluate(() => window.calls.length)
 const dialog = (page: Page) => page.locator('dialog')
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {
@@ -252,7 +248,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`nested overlays with ${reducedMotion} motion`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto('/')
       await page.emulateMedia({ reducedMotion })
     })
 
@@ -573,7 +568,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
   for (const placed of ['beside', 'inside'] as const)
     test.describe(`a ConfirmDialog ${placed} a Dialog with ${reducedMotion} motion`, () => {
       test.beforeEach(async ({ page }) => {
-        await page.goto('/')
         await page.emulateMedia({ reducedMotion })
         await page.evaluate((placed) => {
           const { ui, h, mount } = window.harness
@@ -699,7 +693,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`ConfirmDialogs and Dialogs with ${reducedMotion} motion`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto('/')
       await page.emulateMedia({ reducedMotion })
     })
 
@@ -802,7 +795,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`focus mode inside a Dialog with ${reducedMotion} motion`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto('/')
       await page.emulateMedia({ reducedMotion })
     })
 

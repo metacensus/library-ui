@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectSaidInWords } from './rules/words'
 
 const lands = [
@@ -53,10 +53,6 @@ const mount = (page: Page, width = '40rem') =>
       width,
     },
   )
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('each resolution says its words, in its tone, passing expectSaidInWords', async ({
   page,

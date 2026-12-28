@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 import { landed } from './rules/motion'
 
 /** Every default-size control is a target at least 44px tall, the size a
@@ -8,7 +8,6 @@ test('the form kit, a segment, a toggle pill, a Combobox option and a menu item 
   page,
   browserName,
 }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const options = [

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import type { Evidence } from '@metacensus/library-ui'
 import { expectProseLink } from './rules/link'
 
@@ -57,10 +57,6 @@ const mount = (page: Page, props: object = {}, width = '30rem') =>
 const list = (page: Page, name = 'Cited by') => page.getByRole('list', { name })
 const rows = (page: Page) => list(page).getByRole('listitem')
 const calls = (page: Page) => page.evaluate(() => window.calls)
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('its label names the list, and each subject citing the place is a row in link order, once, named by "label: text" or its sentence', async ({
   page,

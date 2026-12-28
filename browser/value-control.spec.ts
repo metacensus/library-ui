@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { contrast, drawn } from './rules/contrast'
 import { landed } from './rules/motion'
 
@@ -46,10 +46,6 @@ const ring = (page: Page) =>
       ? []
       : [style.animationName, style.animationIterationCount]
   })
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('at rest it is named "name: value" and has no description', async ({
   page,

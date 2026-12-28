@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './shared'
 import {
   expectHeadingSpace,
   expectProximity,
@@ -32,7 +32,6 @@ const fixture = `
 </style>`
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate((html) => {
     document.getElementById('root')!.innerHTML = html
   }, fixture)

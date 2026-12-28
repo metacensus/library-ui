@@ -1,11 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 import { expectInstant, landed, stops } from './rules/motion'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     // A Field's children are a required prop, so each is keyed.

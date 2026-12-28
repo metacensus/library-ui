@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 
 /** Compile-only: a band scale's axis runs down the left alone. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -14,7 +14,7 @@ const SERIES = [1, 2, 3, 'ink'] as const
 
 /** Every mark in every series, two reference lines, two axes and a legend, in one chart. */
 const mountChart = async (page: Page) => {
-  await page.goto('/')
+  await fresh(page)
   await page.evaluate(
     ([shapes, series]) => {
       const { ui, h, mount } = window.harness
@@ -169,7 +169,6 @@ test('every text of an axis, reference line and legend is in ink or secondary in
 })
 
 test('a point is never under 8px, whatever its size', async ({ page }) => {
-  await page.goto('/')
   await page.evaluate((shapes) => {
     const { ui, h, mount } = window.harness
     return mount(
@@ -205,7 +204,6 @@ test('a point is never under 8px, whatever its size', async ({ page }) => {
 test('an interval has a cap at each closed end and an arrowhead at an open one, across and upright', async ({
   page,
 }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(
@@ -331,7 +329,6 @@ for (const width of [160, 320, 1280]) {
   test(`at a plot ${width}px wide no two axis labels overlap, and bottom ticks sit 48px apart`, async ({
     page,
   }) => {
-    await page.goto('/')
     const axes = await axisLabels(page, width)
     expect(axes).toHaveLength(9)
     for (const [i, labels] of axes.entries()) {

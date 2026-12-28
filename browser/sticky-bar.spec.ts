@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 
 const CONTROLS = 40
 const TOP = 'mc-sticky-bar-top'
@@ -156,10 +156,6 @@ const viewports = [
   { width: 375, height: 812 },
   { width: 1280, height: 800 },
 ]
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 for (const viewport of viewports)
   test.describe(`${viewport.width}px`, () => {

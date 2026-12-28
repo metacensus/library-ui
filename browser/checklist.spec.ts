@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectSaidInWords } from './rules/words'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 import { expectFadeOnly, slow, stops } from './rules/motion'
@@ -46,10 +46,6 @@ const mount = (page: Page, togglable: boolean) =>
 
 const box = (page: Page, name: string) => page.getByRole('checkbox', { name })
 const calls = (page: Page) => page.evaluate(() => window.calls)
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('read-only, a screen reader hears each item’s state, and Tab passes it by', async ({
   page,

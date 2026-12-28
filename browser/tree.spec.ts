@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 
 type Fruit = { id: string; name: string; kids?: Fruit[] }
@@ -74,10 +74,6 @@ const walk = async (page: Page, keys: string[]) => {
   }
   return names
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('the tree is named, and each item says its level, set size and position, and a branch whether it is open', async ({
   page,

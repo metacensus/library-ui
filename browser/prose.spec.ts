@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 import { contrast, drawn } from './rules/contrast'
 import { expectLeading } from './rules/leading'
 
@@ -7,7 +7,7 @@ const wide = 'Findings by site'
 const long = 'A sentence that runs on so a line has to wrap. '.repeat(12)
 
 const mount = async (page: Page, props: Record<string, unknown> = {}) => {
-  await page.goto('/')
+  await fresh(page)
   await page.evaluate(
     ({ props, wide, long }) => {
       const { ui, h, mount } = window.harness
@@ -183,7 +183,6 @@ test('every text role holds 4.5:1 on the background painted under it, in light a
 test('a Button link and a Checklist inside a Prose look as they do outside one', async ({
   page,
 }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const pair = () => [
@@ -270,7 +269,6 @@ test('its table reads as DataTable’s: row hairlines and no vertical rules, the
 test('an image reserves its box from its width and height, and narrows to its column keeping its ratio', async ({
   page,
 }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(

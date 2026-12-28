@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -108,10 +108,6 @@ const item = (page: Page, name: string) =>
     .or(page.getByRole('menuitemradio', { name }))
 const calls = (page: Page) => page.evaluate(() => window.calls)
 const tooltip = (page: Page) => page.locator('.mc-tooltip')
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('the trigger names a collapsed menu button, and each opening key lands on its item', async ({
   page,

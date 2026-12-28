@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 import type { CompareField } from '@metacensus/library-ui'
 import { labelledByGuard } from './rules/labelled-by'
 import { expectLeading } from './rules/leading'
@@ -103,7 +103,7 @@ const calls = (page: Page) => page.evaluate(() => window.calls)
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await fresh(page)
   await labelledByGuard(page)
 })
 
@@ -335,12 +335,12 @@ test('keepAll keeps one version of every differing field, and shows only for two
 test('the kept check and the closing check blur in, a fade under reduced motion and at once after a key', async ({
   page,
 }) => {
-  const fresh = async () => {
+  const remount = async () => {
     await mount(page, { key: Math.random() })
     await mount(page)
   }
   await stops(page, async () => {
-    await fresh()
+    await remount()
     await hold(page)
     await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
     await expectFadeOnly(
@@ -350,7 +350,7 @@ test('the kept check and the closing check blur in, a fade under reduced motion 
     await expectFadeOnly(page.locator('.mc-compare > .mc-status-line'))
     await release(page)
   })
-  await fresh()
+  await remount()
   await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
   await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
   await expectInstant(field(page, 'Verdict').locator('.mc-compare-version'))

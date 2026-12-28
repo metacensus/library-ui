@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import {
@@ -68,10 +68,6 @@ const mount = (page: Page, props: Props = {}, width = '40rem') =>
 
 const chain = (page: Page) =>
   page.getByRole('list', { name: 'Where this value came from' })
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test("each step says its verb, value, actor and time in words, a tool's alone says tool, and none says a symbol", async ({
   page,

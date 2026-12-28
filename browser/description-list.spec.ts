@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 
 const mount = async (page: Page, width?: string) => {
-  await page.goto('/')
+  await fresh(page)
   await page.evaluate((width) => {
     const { ui, h, mount } = window.harness
     const items = Array.from({ length: 8 }, (_, i) => ({
@@ -125,7 +125,6 @@ test('a label sits a label’s line above its value, nearer than the next pair',
 test('rows set each label beside its value with a hairline between pairs, and stack under 24rem of their own width', async ({
   page,
 }) => {
-  await page.goto('/')
   const rows = (width: string) =>
     page.evaluate((width) => {
       const { ui, h, mount } = window.harness

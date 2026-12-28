@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion.js'
 
 /** A HoverRail in a SectionShell, its sections iconed, the second current,
@@ -41,7 +41,7 @@ const label = (page: Page) => page.locator('.mc-rail-label').first()
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await fresh(page)
   await mount(page)
   await page.mouse.move(1200, 700)
 })

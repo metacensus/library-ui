@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { contrast, drawn } from './rules/contrast'
 import { expectFadeOnly, hold, landed, release, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
@@ -27,10 +27,6 @@ const mount = (page: Page, current: number) =>
 const list = (page: Page) =>
   page.getByRole('list', { name: 'Task 4’s progress' })
 const item = (page: Page, i: number) => list(page).getByRole('listitem').nth(i)
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('each step says its state in words, the current one is aria-current, and every step reads done at the count', async ({
   page,

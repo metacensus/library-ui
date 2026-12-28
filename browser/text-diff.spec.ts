@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectSaidInWords } from './rules/words'
 
 const words = { removed: 'only in A', added: 'only in B' }
@@ -30,7 +30,6 @@ const mount = (page: Page) =>
   }, words)
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

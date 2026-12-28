@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectFoldCloses } from './rules/fold.js'
 
 /** Mounts Rail; with `routed`, each section's `linkProps` routes its click to
@@ -45,10 +45,6 @@ const mount = (page: Page, count: number, routed = false, icons = false) =>
     },
     [count, routed, icons] as const,
   )
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('a plain href is followed and the current section marked', async ({
   page,

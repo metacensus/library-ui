@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import type { ButtonBadge } from '@metacensus/library-ui'
 import { contrast, drawn } from './rules/contrast'
 
@@ -75,7 +75,6 @@ const mark = (page: Page, id: string) =>
   page.locator(`#${id} .mc-protection-mark`)
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

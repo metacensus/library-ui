@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 import type { ElementType } from 'react'
 import type { PluginHost } from '@metacensus/library-ui/plugin'
 
@@ -78,10 +78,6 @@ const location = (page: import('@playwright/test').Page) =>
       (window.calls[0]![0] as { location: { pathname: string } }).location
         .pathname,
   )
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('the plugin renders under the host path and reads a host client through PluginHost', async ({
   page,
