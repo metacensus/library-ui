@@ -1,19 +1,12 @@
 import {
-  cloneElement,
   useEffect,
-  useRef,
+  useLayoutEffect,
   useState,
   type ComponentProps,
   type CSSProperties,
-  type HTMLAttributes,
-  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
-  type Ref,
 } from 'react'
-import { mergeProps } from 'react-aria/mergeProps'
-import { mergeRefs } from 'react-aria/mergeRefs'
-import { useContextMenu } from 'react-aria/useContextMenu'
 import { Button } from 'react-aria-components/Button'
 import { OverlayTriggerStateContext } from 'react-aria-components/Dialog'
 import {
@@ -38,7 +31,11 @@ import { cn } from '../../ground/cn.js'
 import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
-import { useOverlayScope, useOverlayState } from '../../ground/app/overlay.js'
+import {
+  useOverlay,
+  useOverlayScope,
+  useOverlayState,
+} from '../../ground/app/overlay.js'
 import { Dialog } from './Dialog.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
@@ -87,15 +84,16 @@ type Item<K> = {
 }
 type Section<K> = { title: string; items: Item<K>[] }
 
-/** What opens a Menu at a point in place of its trigger button: an element
- *  of the app's, whose context menu it is. */
-type ContextProps = {
-  /** One DOM element that takes a ref and spreads its props, such as a
-   *  `<div>` or an SVG `<g>`, which keeps its own handlers beside the menu's.
-   *  A right-click in it, or a long press on iOS, opens the menu where it
-   *  lands; the context-menu key or Shift+F10 opens it at the element holding
-   *  focus within it. */
-  context: ReactElement
+/** What opens a Menu at a point in place of its trigger button: the app,
+ *  which listens for the context menu, decides whether it opens, and holds
+ *  whether it is open. */
+type PointProps = {
+  /** Where the menu opens, in client pixels: it grows from the point, 6px
+   *  below it. `null` while it is closed. */
+  at: { x: number; y: number } | null
+  /** Called when Escape, a press or right-click outside, or an action closes
+   *  it; set `at` to `null`. */
+  onClose: () => void
   /** The menu's name. */
   label: string
   /** On the panel, to size it. */
@@ -103,8 +101,8 @@ type ContextProps = {
 }
 
 type MenuProps<K extends string> = (
-  | (TriggerProps & { context?: undefined })
-  | (ContextProps & { trigger?: undefined })
+  | (TriggerProps & { at?: never; onClose?: never })
+  | (PointProps & { trigger?: never; variant?: never; align?: never })
 ) & {
   items: (Item<K> | Section<K>)[]
   onAction?: (id: K) => void
@@ -250,12 +248,11 @@ const option = <K extends string>(item: Item<K>) => (
  *  `selected`, its items are checkboxes, and a toggle reports the new set;
  *  with `selectionMode="single"` too, they are radio choices, exactly one
  *  checked, and a choice reports its id. Its `danger` items gather in a last
- *  section, after a hairline. Given `context` in place of `trigger`, it is
- *  that element's context menu, opened where it is asked for. */
+ *  section, after a hairline. Given `at` in place of `trigger`, it opens at
+ *  that point, with no trigger, as a context menu does. */
 export function Menu<K extends string>(props: MenuProps<K>) {
   const scope = useOverlayScope()?.kind
-  if (props.context)
-    return <AtPoint {...props} context={props.context as ReactElement<Own>} />
+  if (props.at !== undefined) return <AtPoint {...props} at={props.at} />
   return scope === 'popover' ? (
     <FocusTrigger trigger={props}>
       {(close) => list(props, toggling(props) ? undefined : close)}
@@ -350,69 +347,55 @@ function Floating<K extends string>(props: MenuProps<K> & TriggerProps) {
   )
 }
 
-/** The context menu: React Aria's context-menu handlers on the app's element,
- *  under the contexts its `MenuTrigger` gives a menu, the state holding the
- *  point the panel opens at. Focus returns to what held it as the menu
- *  opened. */
-function AtPoint<K extends string>(
-  props: MenuProps<K> & { context: ReactElement<Own> },
-) {
+/** The menu at a point: React Aria's menu under the contexts its
+ *  `MenuTrigger` gives one, the state holding the point. It opens a render
+ *  after `at` is set, having read what holds focus, which the overlay stack
+ *  and React Aria return focus to as it closes. */
+function AtPoint<K extends string>(props: MenuProps<K> & PointProps) {
   usePressableStyle()
+  const { at, onClose } = props
   const { refs, locate, raise, portal, layer } = useLayer()
-  const opener = useRef<HTMLElement | null>(null)
-  const overlay = useOverlayState('popover', undefined, {
-    trigger: opener,
+  const [held, setHeld] = useState(false)
+  const asked = at !== null
+  useLayoutEffect(() => {
+    if (asked) {
+      const el = document.activeElement
+      locate(el instanceof HTMLElement || el instanceof SVGElement ? el : null)
+    }
+    setHeld(asked)
+  }, [asked, locate])
+  const open = asked && held
+  useOverlay('popover', open, {
+    close: onClose,
+    trigger: refs.trigger,
     panel: refs.panel,
   })
-  const state = useMenuTriggerState({ ...overlay, trigger: 'contextMenu' })
-  const open = (x: number, y: number, focus: 'first' | null) => {
-    const held = document.activeElement
-    opener.current = held instanceof HTMLElement ? held : null
-    state.setPoint({ x, y })
-    state.open(focus)
-  }
-  const { contextMenuProps } = useContextMenu({
-    onContextMenu: ({ target, x, y }) => {
-      const at = target.getBoundingClientRect()
-      open(at.x + x, at.y + y, null)
-    },
+  const trigger = useMenuTriggerState({
+    isOpen: open,
+    onOpenChange: (to) => !to && onClose(),
+    trigger: 'contextMenu',
   })
-  // The keys that ask for a context menu, which macOS's browsers leave to the
-  // page; at the middle of what holds focus, where React Aria opens one for
-  // Control+Enter.
-  const onKeyDown = (e: KeyboardEvent<Element>) => {
-    if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return
-    e.preventDefault()
-    const at = (e.target as Element).getBoundingClientRect()
-    open(at.x + at.width / 2, at.y + at.height / 2, 'first')
-  }
+  const state = { ...trigger, point: at }
   // A right-click outside closes the menu, and the browser's own opens.
   useEffect(() => {
-    if (!state.isOpen) return
+    if (!open) return
     const close = (e: MouseEvent) => {
       const right = e.button === 2 || (e.button === 0 && e.ctrlKey)
-      if (right && !refs.panel.current?.contains(e.target as Node))
-        state.close()
+      if (right && !refs.panel.current?.contains(e.target as Node)) onClose()
     }
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
-  }, [state, refs.panel])
-  const { context } = props
-  const own = context.props
+  }, [open, onClose, refs.panel])
   return (
     <>
-      {cloneElement(context, {
-        ...mergeProps(own, contextMenuProps, { onKeyDown }),
-        ref: mergeRefs(own.ref, locate),
-      })}
       {layer}
       <OverlayTriggerStateContext value={state}>
         <RootMenuTriggerStateContext value={state}>
           <MenuContext
             value={{
               'aria-label': props.label,
-              autoFocus: state.focusStrategy ?? true,
-              onClose: state.close,
+              autoFocus: 'first',
+              onClose,
             }}
           >
             <Popover
@@ -421,7 +404,8 @@ function AtPoint<K extends string>(
               triggerRef={refs.trigger}
               aria-label={props.label}
               {...panel({ ...props, surface: true })}
-              // The panel's floor stands alone: the element may span the page.
+              // The panel's minimum width ignores the opener's, which may span
+              // the page.
               style={
                 { zIndex: undefined, '--trigger-width': '0px' } as CSSProperties
               }
@@ -435,5 +419,3 @@ function AtPoint<K extends string>(
     </>
   )
 }
-
-type Own = HTMLAttributes<Element> & { ref?: Ref<Element> }
