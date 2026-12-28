@@ -168,6 +168,60 @@
   --mc-tone-neutral-fill: var(--mc-tint-grey-fill);
   --mc-tone-neutral-ink: var(--mc-tint-grey-ink);
 
+  /* Hue roles: ten categorical hues in a fixed order, each a fill, the line and
+     dot of its mark, and the ink on its fill. Blue, purple and gold hold the
+     brand's three series. */
+  /* blue */
+  --mc-hue-1-fill: light-dark(oklch(0.94 0.035 237.8), oklch(0.31 0.055 237.8));
+  --mc-hue-1-line: var(--mc-hue-1-dot);
+  --mc-hue-1-ink: light-dark(oklch(0.4 0.095 237.8), oklch(0.805 0.09 237.8));
+  --mc-hue-1-dot: var(--mc-series-1);
+  /* purple */
+  --mc-hue-2-fill: light-dark(oklch(0.94 0.035 299.8), oklch(0.31 0.055 299.8));
+  --mc-hue-2-line: var(--mc-hue-2-dot);
+  --mc-hue-2-ink: light-dark(oklch(0.4 0.12 299.8), oklch(0.805 0.09 299.8));
+  --mc-hue-2-dot: var(--mc-series-2);
+  /* gold */
+  --mc-hue-3-fill: light-dark(oklch(0.94 0.035 78.7), oklch(0.31 0.055 78.7));
+  --mc-hue-3-line: var(--mc-hue-3-dot);
+  --mc-hue-3-ink: light-dark(oklch(0.4 0.085 78.7), oklch(0.805 0.09 78.7));
+  --mc-hue-3-dot: var(--mc-series-3);
+  /* rose */
+  --mc-hue-4-fill: light-dark(oklch(0.94 0.035 17), oklch(0.31 0.055 17));
+  --mc-hue-4-line: var(--mc-hue-4-dot);
+  --mc-hue-4-ink: light-dark(oklch(0.4 0.12 17), oklch(0.805 0.09 17));
+  --mc-hue-4-dot: light-dark(oklch(0.49 0.148 17), oklch(0.69 0.198 17));
+  /* teal */
+  --mc-hue-5-fill: light-dark(oklch(0.94 0.035 180), oklch(0.31 0.055 180));
+  --mc-hue-5-line: var(--mc-hue-5-dot);
+  --mc-hue-5-ink: light-dark(oklch(0.4 0.075 180), oklch(0.805 0.09 180));
+  --mc-hue-5-dot: light-dark(oklch(0.59 0.108 180), oklch(0.69 0.118 180));
+  /* orange */
+  --mc-hue-6-fill: light-dark(oklch(0.94 0.035 50), oklch(0.31 0.055 50));
+  --mc-hue-6-line: var(--mc-hue-6-dot);
+  --mc-hue-6-ink: light-dark(oklch(0.4 0.115 50), oklch(0.805 0.09 50));
+  --mc-hue-6-dot: light-dark(oklch(0.62 0.168 50), oklch(0.69 0.118 50));
+  /* sky */
+  --mc-hue-7-fill: light-dark(oklch(0.94 0.035 225), oklch(0.31 0.055 225));
+  --mc-hue-7-line: var(--mc-hue-7-dot);
+  --mc-hue-7-ink: light-dark(oklch(0.4 0.08 225), oklch(0.805 0.09 225));
+  --mc-hue-7-dot: light-dark(oklch(0.59 0.108 225), oklch(0.68 0.128 225));
+  /* olive */
+  --mc-hue-8-fill: light-dark(oklch(0.94 0.035 120), oklch(0.31 0.055 120));
+  --mc-hue-8-line: var(--mc-hue-8-dot);
+  --mc-hue-8-ink: light-dark(oklch(0.4 0.095 120), oklch(0.805 0.09 120));
+  --mc-hue-8-dot: light-dark(oklch(0.45 0.108 120), oklch(0.67 0.148 120));
+  /* magenta */
+  --mc-hue-9-fill: light-dark(oklch(0.94 0.035 350), oklch(0.31 0.055 350));
+  --mc-hue-9-line: var(--mc-hue-9-dot);
+  --mc-hue-9-ink: light-dark(oklch(0.4 0.12 350), oklch(0.805 0.09 350));
+  --mc-hue-9-dot: light-dark(oklch(0.57 0.118 350), oklch(0.6 0.188 350));
+  /* green */
+  --mc-hue-10-fill: light-dark(oklch(0.94 0.035 155), oklch(0.31 0.055 155));
+  --mc-hue-10-line: var(--mc-hue-10-dot);
+  --mc-hue-10-ink: light-dark(oklch(0.4 0.105 155), oklch(0.805 0.09 155));
+  --mc-hue-10-dot: light-dark(oklch(0.5 0.128 155), oklch(0.69 0.118 155));
+
   /* Marks. */
   --mc-mark-auto: light-dark(var(--mc-purple-bold), var(--mc-purple-tint));
   --mc-mark-solid: var(--mc-purple-bold);
