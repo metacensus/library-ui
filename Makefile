@@ -26,14 +26,14 @@ format: ## — prettier check
 # A colour or pixel literal lives in a token file; everything else names a token.
 # The patterns are POSIX ERE matched with `-i`, so they run the same under macOS and GNU git: `\b` is not portable, and a boundary class stands for it.
 # TOKEN_LINT_FILES: the file types linted; MDX included.
-# TOKEN_LINT_PATTERN: 6/8-digit hex (not after a word character or `&`, so a URL fragment, an issue reference or an HTML entity passes; not before `-`), colour functions, and a Tailwind utility's arbitrary value: `-[#…]`, `-[rgb(…`, `-[hsl(…`, `-[Npx]`.
+# TOKEN_LINT_PATTERN: 6/8-digit hex (not after a word character or `&`, so a URL fragment, an issue reference or an HTML entity passes; not before `-`), colour functions (not method calls such as `tip.lab(`), and a Tailwind utility's arbitrary value: `-[#…]`, `-[rgb(…`, `-[hsl(…`, `-[Npx]`.
 # TOKEN_LINT_PATTERN_CSS: 3/4-digit hex, in CSS only (elsewhere `#abc` is an anchor or an id).
 # TOKEN_LINT_TOKEN_FILES: this repository's token files, the one place a literal is written.
 # TOKEN_LINT_DEMO_FILES: named pages and fixtures that show a colour as their subject or carry an inline sample image.
 # TOKEN_LINT_EXEMPT_SHARED: exempt in every repository, at any depth: test and browser directories, `*.test.*`, `*.spec.*`, `*.pw.*`, `public/`, golden files, generated files.
 # TOKEN_LINT_EXCLUDE: the three exemption lists as git pathspecs.
 TOKEN_LINT_FILES = '*.css' '*.ts' '*.tsx' '*.astro' '*.mdx' '*.html'
-TOKEN_LINT_PATTERN = (^|[^&0-9A-Za-z_])\#[0-9a-f]{6}([0-9a-f]{2})?([^0-9A-Za-z_-]|$$)|(^|[^0-9A-Za-z_])(rgba?|hsla?|oklch|oklab|lab|lch)\(|-\[(\#[0-9a-f]|(rgb|hsl)a?\(|-?[0-9.]+px\])
+TOKEN_LINT_PATTERN = (^|[^&0-9A-Za-z_])\#[0-9a-f]{6}([0-9a-f]{2})?([^0-9A-Za-z_-]|$$)|(^|[^.0-9A-Za-z_])(rgba?|hsla?|oklch|oklab|lab|lch)\(|-\[(\#[0-9a-f]|(rgb|hsl)a?\(|-?[0-9.]+px\])
 TOKEN_LINT_PATTERN_CSS = (^|[^&0-9A-Za-z_])\#[0-9a-f]{3,4}([^0-9A-Za-z_-]|$$)
 TOKEN_LINT_TOKEN_FILES = packages/library-ui/src/css/tokens.css
 TOKEN_LINT_DEMO_FILES = \
