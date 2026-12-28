@@ -1,8 +1,5 @@
 import { expect, type Page } from '@playwright/test'
 
-/** How long `faded` waits before it fails, well under a test's timeout. */
-const bound = 5_000
-
 /** Each finite animation on a rendered element that is running or pending,
  *  described. It runs in the page. */
 const unsettled = () =>
@@ -27,8 +24,9 @@ const unsettled = () =>
  *  every colour's contrast, and a Drawer's is pending for its first frame.
  *  An animation on an element that is not rendered is skipped, since it
  *  cannot lower what axe reads. It polls, since one can start after any
- *  read, and fails after `bound`, naming the animations left. */
-export const faded = (page: Page) =>
+ *  read, and fails after `bound` ms, well under a test's timeout, naming the
+ *  animations left. */
+export const faded = (page: Page, bound = 5_000) =>
   expect
     .poll(() => page.evaluate(unsettled), {
       message: `animations unsettled after ${bound}ms`,
