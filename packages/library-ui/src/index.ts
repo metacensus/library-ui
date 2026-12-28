@@ -67,6 +67,20 @@ export {
   stepParamsChanged,
   type StepParamsStep,
 } from './records/run/stepParams.js'
+export {
+  sentenceOf,
+  type SentenceCall,
+  type SentencePiece,
+  type SentenceStep,
+} from './records/run/sentence.js'
+export {
+  partChangedIn,
+  reasonOf,
+  stepParamChangedIn,
+  type ProvenanceMessage,
+  type ProvenanceReason,
+  type ProvenanceRevision,
+} from './records/run/provenance.js'
 export { RUN_WORDS } from './records/run/words.js'
 export {
   delegatorOf,

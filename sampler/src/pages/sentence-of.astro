@@ -1,0 +1,74 @@
+---
+import { sentenceOf } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['sentenceOf']
+export const rule =
+  "sentenceOf reads a step of an analysis plan as pieces from its call's words: text, a reference to an earlier step, and filled values that name their param; a step whose braces cannot all fill reads as its call."
+
+const param = (name: string, extra = {}) => ({
+  name,
+  defaultValue: '',
+  refers: '',
+  unsetReads: '',
+  choices: [] as { value: string; reads: string }[],
+  ...extra,
+})
+const calls = [
+  { call: 'weigh', reads: 'Weigh {items}', params: [param('items', { refers: 'list' })] },
+  {
+    call: 'list',
+    reads: 'List the things',
+    params: [],
+  },
+  {
+    call: 'stir',
+    reads: 'Stir {items} {how}',
+    params: [
+      param('items', { refers: 'list' }),
+      param('how', {
+        defaultValue: 'slowly',
+        choices: [
+          { value: 'slowly', reads: 'slowly, for {minutes}' },
+          { value: 'fast', reads: 'fast' },
+        ],
+      }),
+      param('minutes', { unsetReads: 'as long as it takes' }),
+    ],
+  },
+]
+const step = (id: string, call: string, ...params: [string, string][]) => ({
+  step: id,
+  call,
+  params: params.map(([name, value]) => ({ name, value })),
+})
+const stirred = step('b', 'stir', ['items', 'a'])
+const fast = step('c', 'stir', ['items', 'a'], ['how', 'fast'])
+const lost = step('d', 'weigh', ['items', 'zz'])
+const plan = [step('a', 'list'), stirred, fast, lost]
+const words = (s: (typeof plan)[number]) =>
+  sentenceOf(plan, s, calls).map((p) =>
+    p.kind === 'step' ? `[step ${p.position}]` : p.text,
+  )
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="sentenceOf(plan, step, calls): the pieces of the step's sentence, each text, step (position) or value (step, param, text)"
+>
+  <Fragment slot="variants">
+    <Example id="filled" title="A default read through its choice, with braces of its own">
+      <p>{words(stirred).join('')}</p>
+    </Example>
+    <Example id="chosen" title="A value chosen">
+      <p>{words(fast).join('')}</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="call" title="A reference to no earlier step reads as its call">
+      <p>{words(lost).join('')}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>
