@@ -6,6 +6,10 @@ export type Align = 'start' | 'end'
 /** The gap between every floating panel and its trigger, in px. */
 export const OFFSET = 6
 
+/** The milliseconds the pointer rests on a Tooltip or a Preview before it
+ *  opens. */
+export const HOVER_DELAY = 400
+
 /** A floating panel's place and class, shared by Menu, Popover, ValueControl,
  *  Combobox and the previews; it grows from its trigger, `OFFSET` away. React
  *  Aria sets a z-index inline; dropping it leaves `.mc-popover`'s layer.

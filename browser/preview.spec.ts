@@ -114,7 +114,7 @@ test('a hover opens it after its delay with the details, which describe the butt
   const shown = await opensAfter(page, 'pointerenter', () =>
     trigger(page).hover(),
   )
-  expect(shown).toBeGreaterThanOrEqual(590)
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toContainText(details)
   // React Aria ends the preview with a hidden Dismiss button.
   await expect(trigger(page)).toHaveAccessibleDescription(`${details} Dismiss`)
@@ -137,7 +137,7 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, S
   await page.getByRole('link', { name: 'Before' }).focus()
   const shown = await opensAfter(page, 'focus', () => page.keyboard.press(tab))
   await expect(trigger(page)).toBeFocused()
-  expect(shown).toBeGreaterThanOrEqual(590)
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(preview(page)).toBeHidden()
