@@ -67,7 +67,13 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
     { name: 'firefox', use: devices['Desktop Firefox'], ...chromiumOnly },
-    { name: 'webkit', use: devices['Desktop Safari'], ...chromiumOnly },
+    // Four WebKit workers saturate the 4-vCPU runner and stall its frames; the global limit above still holds the others at four.
+    {
+      name: 'webkit',
+      use: devices['Desktop Safari'],
+      workers: ci ? 3 : undefined,
+      ...chromiumOnly,
+    },
   ],
   webServer: [
     {
