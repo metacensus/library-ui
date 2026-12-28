@@ -433,7 +433,9 @@ const panelWidth = async (page: Page, width: number, wide?: boolean) => {
   if (wide) await page.addStyleTag({ content: '.probe { inline-size: 900px }' })
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
-  await landed(page)
+  // Read once grown in: WebKit can place the panel a frame before its
+  // entrance starts, which `landed` would not wait for.
+  await whole(page.locator('.mc-popover'))
   return (await page.locator('.mc-popover').boundingBox())!.width
 }
 

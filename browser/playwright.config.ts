@@ -55,12 +55,14 @@ export default defineConfig({
   // Tests, not files, are what workers and shards take.
   fullyParallel: true,
   retries: ci ? 1 : 0,
-  // The CI runner has 4 vCPUs.
-  workers: ci ? 3 : undefined,
+  // One worker per vCPU of the CI runner: a test spends most of its time waiting on the browser.
+  workers: ci ? 4 : undefined,
   reporter: ci ? [['dot'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
     trace: ci ? 'retain-on-failure' : 'off',
+    // A worker's tests share one context, reset between them: a fresh one costs 100 to 200ms a test in Firefox and WebKit. Nothing here grants permissions or sets geolocation, offline or extra headers, which the reset leaves.
+    reuseContext: true,
   },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },

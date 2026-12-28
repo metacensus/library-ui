@@ -64,13 +64,15 @@ test.describe('faded', () => {
           return state.join() === 'paused,true' ? seen : ['not pending-only']
         }, read.toString()),
     } as unknown as Page
-    await expect(faded(inTask)).rejects.toThrow('shown-fade on <p>, pending')
+    await expect(faded(inTask, 200)).rejects.toThrow(
+      'shown-fade on <p>, pending',
+    )
   })
 
   test('fails within its bound, naming the animation left', async ({
     page,
   }) => {
     await animate(page, 'shown', 60_000)
-    await expect(faded(page)).rejects.toThrow('shown-fade on <p>')
+    await expect(faded(page, 200)).rejects.toThrow('shown-fade on <p>')
   })
 })
