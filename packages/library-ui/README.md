@@ -411,6 +411,25 @@ The default for a chip, pill, badge or callout: the family's tint as the fill, i
 | `problem`  | blocked or wrong; someone must act | red    |
 | `neutral`  | no judgement yet                   | grey   |
 
+### Hue roles
+
+`--mc-hue-<n>-fill`, `-line`, `-ink` and `-dot`, for `n` 1 to 10, are ten categorical hues in a fixed order, for what a tone does not say: a term, a tag, a category. `-fill` is a chip's ground, `-ink` its text and `-line` its border, and `-dot` is a marker beside a label. In Tailwind they are `bg-mc-hue-3-fill`, `text-mc-hue-3-ink`, `border-mc-hue-3-line` and `bg-mc-hue-3-dot`. A thing keeps its number in every view, whatever its rank, and an app with more than ten kinds folds the rest into one neutral. A hue says identity only, never a state: a state reads the `--mc-tone-*` roles.
+
+| `n` | Hue     | Light dot | Dark dot  |
+| --- | ------- | --------- | --------- |
+| 1   | blue    | `#125685` | `#2F7CA8` |
+| 2   | purple  | `#915EDA` | `#A17FDA` |
+| 3   | gold    | `#A87C2C` | `#A87C2C` |
+| 4   | rose    | `#A33241` | `#FE5A6E` |
+| 5   | teal    | `#009280` | `#24B39E` |
+| 6   | orange  | `#D26000` | `#D58455` |
+| 7   | sky     | `#138AAD` | `#06A8D3` |
+| 8   | olive   | `#4E5D00` | `#8AA221` |
+| 9   | magenta | `#AA5881` | `#CD4490` |
+| 10  | green   | `#007841` | `#58B17B` |
+
+Hues 1 to 3 take the dots of `--mc-series-1` to `-3`; the rest were derived with the dataviz method's lightness band, chroma floor and colour-vision separation checks. `-line` is the dot's colour. Each fill sits at OKLCH lightness 0.94 in light and 0.31 in dark, its ink at 0.40 and 0.805, on the hue of its dot. Each dot and line holds 3:1 against `--mc-ground`, `--mc-card` and `--mc-surface`, each ink 4.5:1 on its fill, and each fill stands 1.15:1 off the card, in light and dark. Hues next to each other in the order, the tenth beside the first, differ by at least 8 (OKLab ΔE ×100) under protan and deutan simulation and 15 unsimulated; hues further apart in the order can sit closer, so a chart or a legend draws them in order, and a view that draws any two together tells them apart by label as well. `test/hues.test.mjs` holds all of it.
+
 ### Slate Mist
 
 `--mc-grey-mid` is for text demoted in place: copy that stops being the subject and becomes context for what replaced it. Secondary copy, such as a caption or a description, is `--mc-ink-secondary`, a step lighter than `--mc-ink` in both modes, so primary and secondary text differ: in light it is Charcoal 70% into Slate Mist, 6.4:1 on the card and 5.1:1 on the surface, where Slate Mist alone is about 3.2:1 on white, and in dark it is Slate Mist, which clears 4.5:1 on the night ground. `--mc-ink` in light is Charcoal 65% into night, 11.9:1 on the card. `--mc-ink-placeholder` is half way from Charcoal to Slate Mist in light and Slate Mist in dark, for a control's placeholder: apart from typed text, and 4.5:1 or more on the card. For an outline, use `--mc-line-input`.
