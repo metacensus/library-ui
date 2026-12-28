@@ -84,7 +84,8 @@ jobs:
     name: Browser (${{ matrix.project }} ${{ matrix.shard }})
     needs: changes
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-latest
+    # The repository variable BROWSER_RUNNER chooses the runner; ubuntu-latest runs when it is unset.
+    runs-on: ${{ vars.BROWSER_RUNNER || 'ubuntu-latest' }}
     # Each engine's suite runs in two shards, so a step takes about half of the 24 minutes WebKit's whole suite does; the suite step's own limit below fails a slow run, so the trace upload still runs.
     timeout-minutes: 35
     strategy:
