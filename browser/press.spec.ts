@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './shared'
 
 /** Mounts each control that gives under a press, and a disabled Button. */
 const mount = (page: Page) =>
@@ -72,7 +72,6 @@ const pressable = (page: Page) => [
 ]
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

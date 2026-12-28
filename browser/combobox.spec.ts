@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
 import {
   expectFadeOnly,
@@ -105,10 +105,6 @@ const list = (page: Page) => page.getByRole('listbox')
 const option = (page: Page, name: string) =>
   page.getByRole('option', { name, exact: true })
 const calls = (page: Page) => page.evaluate(() => window.calls)
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('inside a Field, the input is a collapsed combobox named by its Label, described by its description and its error', async ({
   page,

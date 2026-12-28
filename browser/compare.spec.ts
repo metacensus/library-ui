@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 import type { CompareField } from '@metacensus/library-ui'
 import { labelledByGuard } from './rules/labelled-by'
 import { expectLeading } from './rules/leading'
@@ -103,7 +103,7 @@ const calls = (page: Page) => page.evaluate(() => window.calls)
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await fresh(page)
   await labelledByGuard(page)
 })
 

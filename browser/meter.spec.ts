@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { contrast, drawn } from './rules/contrast'
 import { inkedShare } from './rules/share'
 
@@ -27,7 +27,6 @@ const mount = (page: Page) =>
   })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 import { landed, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 import type { RefObject } from 'react'
@@ -48,7 +48,6 @@ const show = (page: Page, state: State, words: string) =>
 test('stepping the state moves the words between the status and the alert, both always in the DOM', async ({
   page,
 }) => {
-  await page.goto('/')
   const status = page.locator('[role="status"]')
   const alert = page.locator('[role="alert"]')
   for (const [state, words] of STATES) {
@@ -71,7 +70,6 @@ test('the fix is in the DOM only when failed, outside both regions, and the next
   page,
   browserName,
 }) => {
-  await page.goto('/')
   for (const [state, words] of STATES.slice(0, 3)) {
     await show(page, state, words)
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
@@ -90,7 +88,6 @@ test('the fix is in the DOM only when failed, outside both regions, and the next
 test('each state draws its glyph, and under reduced motion the busy glyph holds still', async ({
   page,
 }) => {
-  await page.goto('/')
   const expected = { idle: 0, busy: 1, done: 1, failed: 1 }
   // The glyph as it reads now: not the copy its swap is blurring out.
   const glyph = page.locator(
@@ -122,7 +119,6 @@ for (const scheme of ['light', 'dark'] as const)
       `a ${state} StatusLine has no accessibility violations in ${scheme}`,
       { tag: '@chromium-only' },
       async ({ page }) => {
-        await page.goto('/')
         await page.emulateMedia({ colorScheme: scheme })
         await show(page, state, words)
         await expect(page.locator('#save-status')).toContainText(
@@ -141,7 +137,7 @@ for (const width of [800, 320])
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.goto('/')
+    await fresh(page)
     await show(page, 'failed', FAILED)
     await expect(page.locator('#save-status [role="alert"]')).toHaveText(FAILED)
     await landed(page)

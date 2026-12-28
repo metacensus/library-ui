@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 import {
   expectFadeOnly,
   expectInstant,
@@ -8,7 +8,6 @@ import {
 } from './rules/motion'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(

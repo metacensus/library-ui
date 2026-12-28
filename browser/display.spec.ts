@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 import { expectFloats } from './rules/floats'
 
@@ -19,7 +19,6 @@ const mount = (page: Page) =>
   })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate(() => localStorage.clear())
 })
 

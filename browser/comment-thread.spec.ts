@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -144,7 +144,6 @@ const slow = (page: Page) =>
 const chip = (page: Page) => page.locator('.mc-status-chip').first()
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await labelledByGuard(page)
 })
 

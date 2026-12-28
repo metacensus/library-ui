@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import {
   expectFadeOnly,
   expectInstant,
@@ -44,7 +44,6 @@ const rotate = (page: Page) =>
   chevron(page).evaluate((el) => getComputedStyle(el).rotate)
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

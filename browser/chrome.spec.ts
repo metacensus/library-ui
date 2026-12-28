@@ -1,10 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 
 const origin = 'https://www.metacensus.org'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate((origin) => {
     const { ui, h, mount } = window.harness
     document.body.style.background = 'var(--mc-ground)'

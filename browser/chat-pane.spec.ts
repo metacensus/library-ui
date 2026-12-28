@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 
 const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
 
@@ -83,18 +83,25 @@ const gap = (page: Page) =>
     .getByRole('log')
     .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)
 
-/** Scrolls the thread to its start, once the scroll has been heard. */
+/** Scrolls the thread to its start, once the scroll has been heard. It waits
+ *  two frames first, by which the thread has heard the scrolls its follows
+ *  made and its observers have reported: a scroll up before then joins a
+ *  follow's in one event, or is undone by a follow the observers make, either
+ *  of which reads as never having left the foot. */
 const scrollToTop = (page: Page) =>
   page.getByRole('log').evaluate(
     (el) =>
-      new Promise<void>((done) => {
-        el.addEventListener('scroll', () => done(), { once: true })
-        el.scrollTop = 0
-      }),
+      new Promise<void>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            el.addEventListener('scroll', () => done(), { once: true })
+            el.scrollTop = 0
+          }),
+        ),
+      ),
   )
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 
 for (const family of ['purple', 'grey', 'red', 'blue'] as const)
   for (const scheme of ['light', 'dark'] as const)
@@ -7,7 +7,6 @@ for (const family of ['purple', 'grey', 'red', 'blue'] as const)
       `a ${family} chip has no accessibility violations in ${scheme}`,
       { tag: '@chromium-only' },
       async ({ page }) => {
-        await page.goto('/')
         await page.emulateMedia({ colorScheme: scheme })
         await page.evaluate((family) => {
           const { ui, h, mount } = window.harness
@@ -33,7 +32,7 @@ const TERMS = ['warfarin', 'apixaban', 'rivaroxaban', 'dabigatran']
 
 /** Four removable Chips, which drop out of the row as they are removed. */
 const mountRemovable = async (page: Page) => {
-  await page.goto('/')
+  await fresh(page)
   await page.evaluate((terms) => {
     const { ui, h, mount } = window.harness
     document.body.style.background = 'var(--mc-ground)'
@@ -67,7 +66,6 @@ const mountRemovable = async (page: Page) => {
 const terms = (page: Page) => page.getByRole('group', { name: 'Terms' })
 
 test('a Chip draws a remove control only given onRemove', async ({ page }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(h('main', null, h(ui.Chip, null, 'plain')))
@@ -145,7 +143,6 @@ test('keyboard removal moves focus to the next Chip, else the previous one', asy
 test('focus moves only among sibling Chips, never into a nested row', async ({
   page,
 }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     const show = (kept: string[]): Promise<void> =>
@@ -205,7 +202,6 @@ test(
 test('a Chip is a borderless pill, and a StatusChip keeps its bordered box', async ({
   page,
 }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(

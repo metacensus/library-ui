@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectFadeOnly, stops } from './rules/motion'
 
 /** Draws two lists, a card in the first, a fraction of a pixel off the grid:
@@ -56,7 +56,6 @@ const landed = (page: Page) =>
 const card = (page: Page) => page.locator('#card')
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

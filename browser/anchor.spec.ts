@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, fresh, test } from './shared'
 import { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { off, shown, targets } from './targets.js'
 
@@ -34,7 +34,7 @@ test('a stored annotation, parsed, is drawn over its quote by PdfPage and PdfRea
     anchor: PdfAnchor.parse(stored),
   }
 
-  await page.goto('/')
+  await fresh(page)
   for (const component of ['PdfPage', 'PdfReader'] as const) {
     await page.evaluate(
       ({ component, url, sha256, n, mark }) => {

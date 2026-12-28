@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
 import { expectFadeOnly, hold, release, stops } from './rules/motion'
 import { expectGrows } from './rules/preview'
@@ -15,7 +15,6 @@ const floats = [
 ] as const
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(

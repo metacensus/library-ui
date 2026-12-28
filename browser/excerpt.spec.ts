@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import type { Place } from '@metacensus/library-ui'
 import type { PdfAnchor } from '@metacensus/library-ui/pdf/anchor'
 import { expectSaidInWords } from './rules/words'
@@ -101,10 +101,6 @@ const mount = (page: Page, width = '40rem') =>
     },
     { places, source, width },
   )
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('each place says its words, how it landed and where it is, in words', async ({
   page,

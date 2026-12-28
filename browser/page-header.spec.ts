@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 import { createElement as h } from 'react'
 import { PageHeader } from '@metacensus/library-ui'
 import { baselines } from './rules/baseline'
@@ -22,7 +22,7 @@ type Opts = {
 }
 
 const mount = async (page: Page, opts: Opts = {}) => {
-  await page.goto('/')
+  await fresh(page)
   await page.evaluate(({ width, wide, crumbs = 2, sticky }) => {
     const { ui, h, mount } = window.harness
     const trail = [

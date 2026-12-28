@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 import { expectSaidInWords } from './rules/words'
 import {
@@ -53,7 +53,6 @@ const toggle = (page: Page) =>
   page.getByRole('button', { name: 'Mark as checked' })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 
