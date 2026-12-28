@@ -332,12 +332,13 @@ test('a Tip renders its markup while the trigger keeps the plain label as its na
         h(ui.Tip, {
           label: 'Pear price',
           shown: h('span', null, 'Pear ', h('s', null, '$3'), ' $2'),
-          children: h('button', { type: 'button' }, 'Pear price'),
+          children: h('button', { type: 'button' }, 'Show'),
         }),
       ),
     )
   })
-  const button = page.getByRole('button')
+  const button = page.getByRole('button', { name: 'Pear price' })
+  await expect(button).toHaveText('Show')
   await expect(button).toHaveAccessibleName('Pear price')
   await page.mouse.move(1, 1)
   await button.hover()

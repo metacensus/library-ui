@@ -37,7 +37,7 @@ export function RichTip() {
         </>
       }
     >
-      <button type="button">Pear price</button>
+      <button type="button">Show</button>
     </Tip>
   )
 }
