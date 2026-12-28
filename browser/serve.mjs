@@ -20,7 +20,7 @@ const types = {
 // Production React answers `/`, minified: every `goto` parses the whole bundle,
 // and minified that is a third of the work. `/dev/` answers the same page over
 // development React, which runs effects twice under StrictMode as a consumer's
-// development build does and production React never does; `drawer.spec.ts`'s
+// development build does and production React never does; `dialog-edge.spec.ts`'s
 // StrictMode spec opens it.
 const bundleOf = async (outdir, nodeEnv) =>
   (
