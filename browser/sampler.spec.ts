@@ -29,9 +29,10 @@ for (const [i, path] of pages.entries()) {
   test(`${path} answers 200, hydrates every island, logs no error and carries no mode banner, after another page`, async ({
     page,
   }) => {
+    const idle = quiet(page)
     await page.goto(pages[(i + 1) % pages.length]!)
     // Leaving a page mid-request aborts it, which the browser logs as an error.
-    await idle(page)
+    await idle()
     const errors: string[] = []
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text())
@@ -56,7 +57,7 @@ for (const [i, path] of pages.entries()) {
       undefined,
       { polling: 100, timeout: 5_000 },
     )
-    await idle(page)
+    await idle()
     expect(response?.status()).toBe(200)
     expect(errors).toEqual([])
     expect(
@@ -422,7 +423,25 @@ test('the ground control flips every stage at once, and holds across a navigatio
   ).toHaveCount(1)
 })
 
-/** Waits for the network to settle; a network that does not fails the test. */
-async function idle(page: Page) {
-  await page.waitForLoadState('networkidle', { timeout: 15_000 })
+/** Counts `page`'s requests from now on, and returns a wait for none in flight
+ *  over 100ms, long enough for the fetch a response starts; a network that
+ *  does not settle in 15s fails the test. */
+function quiet(page: Page) {
+  let inFlight = 0
+  let since = Date.now()
+  const change = (by: number) => () => {
+    inFlight += by
+    since = Date.now()
+  }
+  page.on('request', change(1))
+  page.on('requestfinished', change(-1))
+  page.on('requestfailed', change(-1))
+  return () =>
+    expect
+      .poll(() => inFlight === 0 && Date.now() - since >= 100, {
+        message: 'the network settles',
+        intervals: [50],
+        timeout: 15_000,
+      })
+      .toBe(true)
 }
