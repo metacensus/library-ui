@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFadeOnly, hold, release, slow } from './rules/motion'
+import { expectFadeOnly, hold, landed, release, slow } from './rules/motion'
 import { answering, baseURL, records, screen, settled } from './review-desk'
 
 test.use({ baseURL })
@@ -131,6 +131,11 @@ test('a topic is walked from scoping to published as the person signed in, endin
   await settled(page)
   const bar = page.locator('.review-desk-publish-bar')
   await bar.getByRole('button', { name: 'Publish the report' }).click()
+  // The confirm has grown in whole before motion is drawn out and held: WebKit
+  // can start its entrance a frame late, past `slow` and `hold`, which then
+  // keep it from settling to be clicked.
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await landed(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const undo = await slow(page, ':root')
   await hold(page)
