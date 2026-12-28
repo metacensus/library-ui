@@ -319,3 +319,30 @@ test('a tooltip a real Tab shows is marked and lets the pointer through', async 
   await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
   await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
 })
+
+test('a Tip renders its markup while the trigger keeps the plain label as its name', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Tip, {
+          label: 'Pear price',
+          shown: h('span', null, 'Pear ', h('s', null, '$3'), ' $2'),
+          children: h('button', { type: 'button' }, 'Pear price'),
+        }),
+      ),
+    )
+  })
+  const button = page.getByRole('button')
+  await expect(button).toHaveAccessibleName('Pear price')
+  await page.mouse.move(1, 1)
+  await button.hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page).locator('s')).toHaveText('$3')
+  await expect(tooltip(page)).toHaveAttribute('aria-hidden', 'true')
+  await expect(button).toHaveAccessibleName('Pear price')
+})

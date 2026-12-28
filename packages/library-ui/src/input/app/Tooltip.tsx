@@ -44,8 +44,10 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
   )
 }
 
-/** `Tooltip` showing `shown`, for a child named by `label` or, without it,
- *  by its own `aria-labelledby` over the same words. */
+/** `Tooltip` showing `shown`, which is any node and hidden from assistive
+ *  technology, over a child named by `label`, the trigger's plain-string
+ *  accessible name. Without `label` the child names itself, as through its own
+ *  `aria-labelledby`, so rich `shown` content never has to be read. */
 export function Tip({
   shown,
   label,
