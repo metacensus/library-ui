@@ -1,5 +1,6 @@
 /** A step as stepParamsChanged reads it; the contract's AnalysisStep assigns
- *  to it. Only each param's `name` and `value` are read. */
+ *  to it. Only each param's `name` and `value` are read. It is structural
+ *  because library-ui imports no contract package. */
 export type StepParamsStep = {
   params: readonly { name: string; value: unknown }[]
 }
