@@ -84,9 +84,20 @@ jobs:
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
 
+  # Whether a green pull request run held this tree; any other event, a release's gate included, reads false.
+  tree:
+    name: Tree
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    uses: metacensus/skills/.github/workflows/tree-passed.yml@091764f8b2389a5ef5ddd243b317960278cfe7c1 # main
+    with:
+      workflow: ci.yml
+
   browser:
     name: Browser (${{ matrix.project }} ${{ matrix.shard }})
-    needs: changes
+    needs: [changes, tree]
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     # Each engine's suite runs in two shards, so a step takes about half of the 24 minutes WebKit's whole suite does; the suite step's own limit below fails a slow run, so the trace upload still runs.
@@ -94,8 +105,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # A pull request runs Chromium alone; a push to main, the nightly run, a dispatch and a release's gate run all three, so an engine-only regression surfaces within a day.
-        project: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium","firefox","webkit"]') }}
+        # A pull request runs Chromium alone; a push to main whose tree a pull request run passed runs Firefox and WebKit, which that run did not; the nightly run, a dispatch, a release's gate and any other push run all three, so an engine-only regression surfaces within a day.
+        project: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || (github.event_name == 'push' && needs.tree.outputs.passed == 'true') && '["firefox","webkit"]' || '["chromium","firefox","webkit"]') }}
         shard: ['1/2', '2/2']
     # The image carries the engines and their system libraries, so no step runs apt-get;
     # its tag is the lockfile's @playwright/test, which the first step after deps checks,
@@ -134,6 +145,8 @@ jobs:
         timeout-minutes: 30
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: ${{ matrix.project }}-${{ strategy.job-index }}.zip
+          # Playwright cuts the tests, in file order, at a count: later files take longer, so shard 1 takes more tests than shard 2. Each engine's weights come from a merged report's per-test times.
+          PWTEST_SHARD_WEIGHTS: ${{ fromJSON('{"chromium":"56:44","firefox":"58:42","webkit":"55:45"}')[matrix.project] }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
