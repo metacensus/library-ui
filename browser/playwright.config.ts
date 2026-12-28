@@ -71,7 +71,7 @@ export default defineConfig({
     {
       name: 'webkit',
       use: devices['Desktop Safari'],
-      workers: ci ? 3 : undefined,
+      workers: ci ? 2 : undefined,
       ...chromiumOnly,
     },
   ],
