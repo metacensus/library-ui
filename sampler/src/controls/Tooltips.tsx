@@ -4,6 +4,7 @@ import {
   PlusIcon,
   QuoteIcon,
   SlidersIcon,
+  Tip,
 } from '@metacensus/library-ui'
 
 /** A toolbar of IconButtons, each with its shortcut: once one tooltip shows,
@@ -20,5 +21,23 @@ export function Toolbar() {
         shortcut="Control+,"
       />
     </div>
+  )
+}
+
+/** A Tip round a button named by its own `label`, showing markup: the hover
+ *  is `shown`, hidden from assistive technology, and the name stays the plain
+ *  label. */
+export function RichTip() {
+  return (
+    <Tip
+      label="Pear price"
+      shown={
+        <>
+          Pear <s>$3</s> $2 a kilo
+        </>
+      }
+    >
+      <button type="button">Show</button>
+    </Tip>
   )
 }

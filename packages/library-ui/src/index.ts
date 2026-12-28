@@ -223,7 +223,7 @@ export {
   type ForestPlotProps,
   type ForestRow,
 } from './charts/app/ForestPlot.js'
-export { Tooltip } from './input/app/Tooltip.js'
+export { Tip, Tooltip } from './input/app/Tooltip.js'
 export { Menu } from './containers/app/Menu.js'
 export { Popover } from './containers/app/Popover.js'
 export { Preview } from './containers/app/Preview.js'

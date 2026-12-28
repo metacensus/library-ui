@@ -164,6 +164,7 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   IconButton: 'input',
   SearchInput: 'input',
   Tooltip: 'input',
+  Tip: 'input',
   Combobox: 'input',
   ValueControl: 'input',
 
