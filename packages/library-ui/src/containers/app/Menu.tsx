@@ -1,14 +1,19 @@
 import {
+  useEffect,
+  useLayoutEffect,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from 'react'
 import { Button } from 'react-aria-components/Button'
+import { OverlayTriggerStateContext } from 'react-aria-components/Dialog'
 import {
   Header,
   Keyboard,
   Menu as AriaMenu,
+  MenuContext,
   MenuItem,
   MenuSection,
   MenuTrigger,
@@ -18,6 +23,7 @@ import {
   type Selection,
 } from 'react-aria-components/Menu'
 import { Pressable } from 'react-aria-components/Pressable'
+import { useMenuTriggerState } from 'react-stately/useMenuTriggerState'
 import type { Button as McButton } from '../../input/Button.js'
 import { Tooltip } from '../../input/app/Tooltip.js'
 import { panel, type Align } from '../../input/app/panel.js'
@@ -25,7 +31,11 @@ import { cn } from '../../ground/cn.js'
 import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
-import { useOverlayScope, useOverlayState } from '../../ground/app/overlay.js'
+import {
+  useOverlay,
+  useOverlayScope,
+  useOverlayState,
+} from '../../ground/app/overlay.js'
 import { Dialog } from './Dialog.js'
 
 /** What opens a Menu or a Popover: a button, and the panel's place below it. */
@@ -74,7 +84,26 @@ type Item<K> = {
 }
 type Section<K> = { title: string; items: Item<K>[] }
 
-type MenuProps<K extends string> = TriggerProps & {
+/** What opens a Menu at a point in place of its trigger button: the app,
+ *  which listens for the context menu, decides whether it opens, and holds
+ *  whether it is open. */
+type PointProps = {
+  /** Where the menu opens, in client pixels: it grows from the point, 6px
+   *  below it. `null` while it is closed. */
+  at: { x: number; y: number } | null
+  /** Called when Escape, a press or right-click outside, or an action closes
+   *  it; set `at` to `null`. */
+  onClose: () => void
+  /** The menu's name. */
+  label: string
+  /** On the panel, to size it. */
+  className?: string
+}
+
+type MenuProps<K extends string> = (
+  | (TriggerProps & { at?: never; onClose?: never })
+  | (PointProps & { trigger?: never; variant?: never; align?: never })
+) & {
   items: (Item<K> | Section<K>)[]
   onAction?: (id: K) => void
 } & (
@@ -219,9 +248,12 @@ const option = <K extends string>(item: Item<K>) => (
  *  `selected`, its items are checkboxes, and a toggle reports the new set;
  *  with `selectionMode="single"` too, they are radio choices, exactly one
  *  checked, and a choice reports its id. Its `danger` items gather in a last
- *  section, after a hairline. */
+ *  section, after a hairline. Given `at` in place of `trigger`, it opens at
+ *  that point, with no trigger, as a context menu does. */
 export function Menu<K extends string>(props: MenuProps<K>) {
-  return useOverlayScope()?.kind === 'popover' ? (
+  const scope = useOverlayScope()?.kind
+  if (props.at !== undefined) return <AtPoint {...props} at={props.at} />
+  return scope === 'popover' ? (
     <FocusTrigger trigger={props}>
       {(close) => list(props, toggling(props) ? undefined : close)}
     </FocusTrigger>
@@ -296,7 +328,7 @@ function selection<K extends string>(props: MenuProps<K>) {
   } as const
 }
 
-function Floating<K extends string>(props: MenuProps<K>) {
+function Floating<K extends string>(props: MenuProps<K> & TriggerProps) {
   usePressableStyle()
   const { refs, locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('popover', undefined, refs)
@@ -312,5 +344,78 @@ function Floating<K extends string>(props: MenuProps<K>) {
         {list(props)}
       </Popover>
     </MenuTrigger>
+  )
+}
+
+/** The menu at a point: React Aria's menu under the contexts its
+ *  `MenuTrigger` gives one, the state holding the point. It opens a render
+ *  after `at` is set, having read what holds focus, which the overlay stack
+ *  and React Aria return focus to as it closes. */
+function AtPoint<K extends string>(props: MenuProps<K> & PointProps) {
+  usePressableStyle()
+  const { at, onClose } = props
+  const { refs, locate, raise, portal, layer } = useLayer()
+  const [held, setHeld] = useState(false)
+  const asked = at !== null
+  useLayoutEffect(() => {
+    if (asked) {
+      const el = document.activeElement
+      locate(el instanceof HTMLElement || el instanceof SVGElement ? el : null)
+    }
+    setHeld(asked)
+  }, [asked, locate])
+  const open = asked && held
+  useOverlay('popover', open, {
+    close: onClose,
+    trigger: refs.trigger,
+    panel: refs.panel,
+  })
+  const trigger = useMenuTriggerState({
+    isOpen: open,
+    onOpenChange: (to) => !to && onClose(),
+    trigger: 'contextMenu',
+  })
+  const state = { ...trigger, point: at }
+  // A right-click outside closes the menu, and the browser's own opens.
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      const right = e.button === 2 || (e.button === 0 && e.ctrlKey)
+      if (right && !refs.panel.current?.contains(e.target as Node)) onClose()
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open, onClose, refs.panel])
+  return (
+    <>
+      {layer}
+      <OverlayTriggerStateContext value={state}>
+        <RootMenuTriggerStateContext value={state}>
+          <MenuContext
+            value={{
+              'aria-label': props.label,
+              autoFocus: 'first',
+              onClose,
+            }}
+          >
+            <Popover
+              ref={raise}
+              trigger="MenuTrigger"
+              triggerRef={refs.trigger}
+              aria-label={props.label}
+              {...panel({ ...props, surface: true })}
+              // The panel's minimum width ignores the opener's, which may span
+              // the page.
+              style={
+                { zIndex: undefined, '--trigger-width': '0px' } as CSSProperties
+              }
+              UNSTABLE_portalContainer={portal}
+            >
+              {list(props)}
+            </Popover>
+          </MenuContext>
+        </RootMenuTriggerStateContext>
+      </OverlayTriggerStateContext>
+    </>
   )
 }

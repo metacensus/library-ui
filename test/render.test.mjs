@@ -2675,6 +2675,21 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
   }
 })
 
+test('a Menu given `at` renders nothing on the server, open or closed', () => {
+  for (const at of [null, { x: 10, y: 20 }])
+    assert.equal(
+      renderToString(
+        h(ui.Menu, {
+          at,
+          onClose: () => {},
+          label: 'Cards',
+          items: [{ id: 'a', label: 'A' }],
+        }),
+      ),
+      '',
+    )
+})
+
 test('an EntityRef renders a link whose text opens with its hidden kind, with no script, and a popup only with facts or a status', () => {
   const ref = (props) =>
     renderToString(
