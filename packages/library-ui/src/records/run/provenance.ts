@@ -44,7 +44,8 @@ export function partChangedIn(
 
 /** The latest revision that changed one parameter of one step, each
  *  revision's step compared with the one before through `stepParamsChanged`;
- *  the first revision holding the step changed every parameter it sets.
+ *  the first revision holding the step changed every parameter it sets, and
+ *  a revision that removes the parameter counts as its change.
  *  `undefined` when the step never held the parameter. A later edit of
  *  another parameter of the step leaves this one's revision as it was. */
 export function stepParamChangedIn(

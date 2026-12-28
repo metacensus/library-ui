@@ -168,17 +168,30 @@ test('a step whose braces cannot fill reads as its call', () => {
     step('s2', 'pool', ['effect_sizes', 's1'], ['method', 'bayes']),
   ]
   assert.deepEqual(read(odd, 's2'), [{ kind: 'text', text: 'pool' }])
-  // a reference to no earlier step, a later one, and one of another call
-  for (const target of ['s9', 's3', 's1']) {
+  // a reference to no step, to a later one, to itself, and to one of another call
+  for (const target of ['s9', 's3', 's2', 's1']) {
     const p = [
-      step('s1', 'effect_sizes', ['measure', 'odds_ratio']),
-      step('s2', 'pool', ['effect_sizes', target === 's1' ? 's2' : target]),
-      step('s3', 'pool', ['effect_sizes', 's1']),
+      step('s1', 'pool', ['effect_sizes', 's2']),
+      step('s2', 'pool', ['effect_sizes', target]),
+      step('s3', 'effect_sizes', ['measure', 'odds_ratio']),
     ]
     assert.deepEqual(read(p, 's2'), [{ kind: 'text', text: 'pool' }])
   }
+  // a reference to a step of the wrong call, though it comes before
+  const wrong = [
+    step('s1', 'effect_sizes', ['measure', 'odds_ratio']),
+    step('s2', 'pool', ['effect_sizes', 's1']),
+    step('s3', 'pool', ['effect_sizes', 's2']),
+  ]
+  assert.deepEqual(read(wrong, 's3'), [{ kind: 'text', text: 'pool' }])
+  // a nested reference that points past its holder but before the reader
+  const nested = [
+    step('s1', 'pool', ['effect_sizes', 's2']),
+    step('s2', 'effect_sizes', ['measure', 'odds_ratio']),
+    step('s3', 'forest_plot', ['pool', 's1'], ['file', 'a.svg']),
+  ]
+  assert.deepEqual(read(nested, 's3'), [{ kind: 'text', text: 'forest_plot' }])
   // a required param left unset
-  assert.deepEqual(read(plan.slice(0, 4), 's4').length > 0, true)
   const unset = [plan[0], step('s2', 'forest_plot', ['file', 'a.svg'])]
   assert.deepEqual(read(unset, 's2'), [{ kind: 'text', text: 'forest_plot' }])
   // a call the registry lacks

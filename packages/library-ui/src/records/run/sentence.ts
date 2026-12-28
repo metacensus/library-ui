@@ -51,12 +51,16 @@ export function sentenceOf(
 ): SentencePiece[] {
   const byCall = new Map(calls.map((c) => [c.call, c]))
   const position = new Map(plan.map((s, i) => [s.step, i]))
-  const at = position.get(step.step)
 
-  // The earlier step of `call` that `id` names, when there is one.
-  const earlier = (id: string, call: string): SentenceStep | undefined => {
+  // The step of `call` that `id` names, when it comes before `holder`.
+  const earlier = (
+    id: string,
+    call: string,
+    holder: SentenceStep,
+  ): SentenceStep | undefined => {
     const i = position.get(id)
-    if (i === undefined || (at !== undefined && i >= at)) return undefined
+    const at = position.get(holder.step)
+    if (i === undefined || at === undefined || i >= at) return undefined
     const s = plan[i]
     return s?.call === call ? s : undefined
   }
@@ -96,7 +100,7 @@ export function sentenceOf(
       const param = byCall.get(holder.call)?.params.find((p) => p.name === name)
       const value = holder.params.find((p) => p.name === name)?.value
       if (!param?.refers || typeof value !== 'string') return false
-      const next = earlier(value, param.refers)
+      const next = earlier(value, param.refers, holder)
       if (!next) return false
       holder = next
     }
@@ -124,7 +128,7 @@ export function sentenceOf(
     } else return false
 
     if (param.refers) {
-      const target = earlier(value, param.refers)
+      const target = earlier(value, param.refers, holder)
       if (!target) return false
       out.push({
         kind: 'step',
