@@ -22,32 +22,35 @@ knip: ## — knip: unused files, exports and dependencies
 format: ## — prettier check
 	pnpm -s format:check
 
-# --- token-lint: the canonical colour-literal gate. Consumers copy this block verbatim, changing only TOKEN_LINT_TOKEN_FILES and TOKEN_LINT_DEMO_FILES. ---
+# --- token-lint: the canonical colour-literal gate. This block is the canonical copy; consumers copy it verbatim and change only TOKEN_LINT_TOKEN_FILES and TOKEN_LINT_DEMO_FILES. ---
 # A colour or pixel literal lives in a token file; everything else names a token.
-# The patterns are POSIX ERE, so they run the same under macOS and GNU git: `\b` is not portable, `([^0-9A-Za-z_]|$$)` stands for it.
-# TOKEN_LINT_PATTERN: 6/8-digit hex, colour functions, and Tailwind arbitrary values `[#…]`, `[rgb…]`, `[hsl…]`, `[Npx]`, in every file type below.
+# The patterns are POSIX ERE matched with `-i`, so they run the same under macOS and GNU git: `\b` is not portable, and a boundary class stands for it.
+# TOKEN_LINT_FILES: the file types linted; MDX included.
+# TOKEN_LINT_PATTERN: 6/8-digit hex (not after a word character or `&`, so a URL fragment, an issue reference or an HTML entity passes; not before `-`), colour functions, and a Tailwind utility's arbitrary value: `-[#…]`, `-[rgb(…`, `-[hsl(…`, `-[Npx]`.
 # TOKEN_LINT_PATTERN_CSS: 3/4-digit hex, in CSS only (elsewhere `#abc` is an anchor or an id).
+# TOKEN_LINT_TOKEN_FILES: this repository's token files, the one place a literal is written.
+# TOKEN_LINT_DEMO_FILES: named pages and fixtures that show a colour as their subject or carry an inline sample image.
+# TOKEN_LINT_EXEMPT_SHARED: exempt in every repository, at any depth: test and browser directories, `*.test.*`, `*.spec.*`, `*.pw.*`, `public/`, golden files, generated files.
+# TOKEN_LINT_EXCLUDE: the three exemption lists as git pathspecs.
 TOKEN_LINT_FILES = '*.css' '*.ts' '*.tsx' '*.astro' '*.mdx' '*.html'
-TOKEN_LINT_PATTERN = \#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?([^0-9A-Za-z_]|$$)|(^|[^0-9A-Za-z_])(rgba?|hsla?|oklch|oklab|lab|lch)\(|\[(\#|rgb|hsl|[0-9.]+px)
-TOKEN_LINT_PATTERN_CSS = \#[0-9a-fA-F]{3,4}([^0-9A-Za-z_]|$$)
-# This repository's token files: the one place a literal is written.
+TOKEN_LINT_PATTERN = (^|[^&0-9A-Za-z_])\#[0-9a-f]{6}([0-9a-f]{2})?([^0-9A-Za-z_-]|$$)|(^|[^0-9A-Za-z_])(rgba?|hsla?|oklch|oklab|lab|lch)\(|-\[(\#[0-9a-f]|(rgb|hsl)a?\(|-?[0-9.]+px\])
+TOKEN_LINT_PATTERN_CSS = (^|[^&0-9A-Za-z_])\#[0-9a-f]{3,4}([^0-9A-Za-z_-]|$$)
 TOKEN_LINT_TOKEN_FILES = packages/library-ui/src/css/tokens.css
-# Demonstration data: pages and fixtures that show a colour as their subject, or carry an inline sample image.
 TOKEN_LINT_DEMO_FILES = \
 	sampler/src/ux-overhaul/findings.ts \
 	sampler/src/ux-deep/changes/visual-system.ts \
 	sampler/src/pdf/papers.ts \
 	sampler/src/pages/contributor-card.astro \
-	sampler/src/pages/person-mark.astro \
-	sampler/src/sampler.css
-# Exempt everywhere: tests, browser specs and their helpers, `public/`, golden files, generated files.
-TOKEN_LINT_EXEMPT_SHARED = 'test/**' 'browser/**' '**/*.test.*' '**/*.spec.*' '**/public/**' '**/*.golden.json' '**/*.gen.*' '**/generated/**'
+	sampler/src/pages/person-mark.astro
+TOKEN_LINT_EXEMPT_SHARED = '**/test/**' '**/browser/**' '**/*.test.*' '**/*.spec.*' '**/*.pw.*' '**/public/**' '**/*.golden.json' '**/*.gen.*' '**/generated/**'
 TOKEN_LINT_EXCLUDE = $(foreach f,$(TOKEN_LINT_TOKEN_FILES) $(TOKEN_LINT_DEMO_FILES) $(TOKEN_LINT_EXEMPT_SHARED),':(exclude,glob)$(patsubst '%',%,$(f))')
 
 token-lint: ## — refuse a colour literal outside the token files
 	@found=0; \
-	git grep -n -E '$(TOKEN_LINT_PATTERN)' -- $(TOKEN_LINT_FILES) $(TOKEN_LINT_EXCLUDE) && found=1; \
-	git grep -n -E '$(TOKEN_LINT_PATTERN_CSS)' -- '*.css' $(TOKEN_LINT_EXCLUDE) && found=1; \
+	git grep -n -i -E '$(TOKEN_LINT_PATTERN)' -- $(TOKEN_LINT_FILES) $(TOKEN_LINT_EXCLUDE); rc=$$?; \
+	if [ $$rc -gt 1 ]; then echo 'token-lint: git grep failed' >&2; exit 2; fi; if [ $$rc = 0 ]; then found=1; fi; \
+	git grep -n -i -E '$(TOKEN_LINT_PATTERN_CSS)' -- '*.css' $(TOKEN_LINT_EXCLUDE); rc=$$?; \
+	if [ $$rc -gt 1 ]; then echo 'token-lint: git grep failed' >&2; exit 2; fi; if [ $$rc = 0 ]; then found=1; fi; \
 	if [ $$found = 1 ]; then echo 'token-lint: literals above belong in a token file ($(TOKEN_LINT_TOKEN_FILES))' >&2; exit 1; fi
 # --- end token-lint ---
 
