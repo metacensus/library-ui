@@ -1,0 +1,66 @@
+---
+import {
+  partChangedIn,
+  reasonOf,
+  stepParamChangedIn,
+} from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['partChangedIn', 'stepParamChangedIn', 'reasonOf']
+export const rule =
+  "partChangedIn and stepParamChangedIn find the latest revision that changed a part or one param of a step; reasonOf reads the agent's reason from the proposal that revision applied, and none where a member's own revision changed it last."
+
+const revisions = [
+  {
+    revision: 1,
+    fromProposal: 3,
+    changes: [{ part: 'Filter', key: 'size' }, { part: 'Step', key: 's1' }],
+    plan: [{ step: 's1', params: [{ name: 'depth', value: '2' }, { name: 'shade', value: 'red' }] }],
+  },
+  {
+    revision: 2,
+    fromProposal: 0,
+    changes: [{ part: 'Step', key: 's1' }],
+    plan: [{ step: 's1', params: [{ name: 'depth', value: '2' }, { name: 'shade', value: 'blue' }] }],
+  },
+]
+const messages = [
+  {
+    seq: 3,
+    proposal: {
+      reasons: [
+        { part: 'Filter', key: 'size', param: '', why: 'Small ones only.' },
+        { part: 'Step', key: 's1', param: 'depth', why: 'Two keeps it quick.' },
+        { part: 'Step', key: 's1', param: 'shade', why: 'Red stands out.' },
+      ],
+    },
+  },
+]
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="partChangedIn(revisions, part, key?); stepParamChangedIn(revisions, step, param); reasonOf(revisions, messages, part, key?, param?)"
+>
+  <Fragment slot="variants">
+    <Example id="part" title="A part's reason, and the revision that last changed it">
+      <p>
+        revision {partChangedIn(revisions, 'Filter', 'size')?.revision}: {reasonOf(revisions, messages, 'Filter', 'size')}
+      </p>
+    </Example>
+    <Example id="param" title="One param's reason after a member edited another">
+      <p>
+        depth, revision {stepParamChangedIn(revisions, 's1', 'depth')?.revision}: {reasonOf(revisions, messages, 'Step', 's1', 'depth')}
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="member" title="A member's own edit has no reason">
+      <p>
+        shade, revision {stepParamChangedIn(revisions, 's1', 'shade')?.revision}: {reasonOf(revisions, messages, 'Step', 's1', 'shade') ?? 'no reason'}
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>
