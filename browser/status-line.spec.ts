@@ -128,6 +128,8 @@ for (const scheme of ['light', 'dark'] as const)
         await expect(page.locator('#save-status')).toContainText(
           words.slice(0, 5),
         )
+        // A failed line fades in; axe reads its colours once it has.
+        await landed(page)
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
           [],
         )
