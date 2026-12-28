@@ -2675,6 +2675,17 @@ test('a Menu and a Popover render their trigger alone, collapsed, with no script
   }
 })
 
+test('a Menu given `context` renders that element alone, its own props kept, with no popup or script', () => {
+  const html = renderToString(
+    h(ui.Menu, {
+      context: h('div', { className: 'area', 'data-probe': 'x' }, 'Cards'),
+      label: 'Cards',
+      items: [{ id: 'a', label: 'A' }],
+    }),
+  )
+  assert.equal(html, '<div class="area" data-probe="x">Cards</div>')
+})
+
 test('an EntityRef renders a link whose text opens with its hidden kind, with no script, and a popup only with facts or a status', () => {
   const ref = (props) =>
     renderToString(

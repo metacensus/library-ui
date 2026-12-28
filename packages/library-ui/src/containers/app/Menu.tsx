@@ -1,14 +1,26 @@
 import {
+  cloneElement,
+  useEffect,
+  useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
+  type HTMLAttributes,
+  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react'
+import { mergeProps } from 'react-aria/mergeProps'
+import { mergeRefs } from 'react-aria/mergeRefs'
+import { useContextMenu } from 'react-aria/useContextMenu'
 import { Button } from 'react-aria-components/Button'
+import { OverlayTriggerStateContext } from 'react-aria-components/Dialog'
 import {
   Header,
   Keyboard,
   Menu as AriaMenu,
+  MenuContext,
   MenuItem,
   MenuSection,
   MenuTrigger,
@@ -18,6 +30,7 @@ import {
   type Selection,
 } from 'react-aria-components/Menu'
 import { Pressable } from 'react-aria-components/Pressable'
+import { useMenuTriggerState } from 'react-stately/useMenuTriggerState'
 import type { Button as McButton } from '../../input/Button.js'
 import { Tooltip } from '../../input/app/Tooltip.js'
 import { panel, type Align } from '../../input/app/panel.js'
@@ -74,7 +87,25 @@ type Item<K> = {
 }
 type Section<K> = { title: string; items: Item<K>[] }
 
-type MenuProps<K extends string> = TriggerProps & {
+/** What opens a Menu at a point in place of its trigger button: an element
+ *  of the app's, whose context menu it is. */
+type ContextProps = {
+  /** One DOM element that takes a ref and spreads its props, such as a
+   *  `<div>` or an SVG `<g>`, which keeps its own handlers beside the menu's.
+   *  A right-click in it, or a long press on iOS, opens the menu where it
+   *  lands; the context-menu key or Shift+F10 opens it at the element holding
+   *  focus within it. */
+  context: ReactElement
+  /** The menu's name. */
+  label: string
+  /** On the panel, to size it. */
+  className?: string
+}
+
+type MenuProps<K extends string> = (
+  | (TriggerProps & { context?: undefined })
+  | (ContextProps & { trigger?: undefined })
+) & {
   items: (Item<K> | Section<K>)[]
   onAction?: (id: K) => void
 } & (
@@ -219,9 +250,13 @@ const option = <K extends string>(item: Item<K>) => (
  *  `selected`, its items are checkboxes, and a toggle reports the new set;
  *  with `selectionMode="single"` too, they are radio choices, exactly one
  *  checked, and a choice reports its id. Its `danger` items gather in a last
- *  section, after a hairline. */
+ *  section, after a hairline. Given `context` in place of `trigger`, it is
+ *  that element's context menu, opened where it is asked for. */
 export function Menu<K extends string>(props: MenuProps<K>) {
-  return useOverlayScope()?.kind === 'popover' ? (
+  const scope = useOverlayScope()?.kind
+  if (props.context)
+    return <AtPoint {...props} context={props.context as ReactElement<Own>} />
+  return scope === 'popover' ? (
     <FocusTrigger trigger={props}>
       {(close) => list(props, toggling(props) ? undefined : close)}
     </FocusTrigger>
@@ -296,7 +331,7 @@ function selection<K extends string>(props: MenuProps<K>) {
   } as const
 }
 
-function Floating<K extends string>(props: MenuProps<K>) {
+function Floating<K extends string>(props: MenuProps<K> & TriggerProps) {
   usePressableStyle()
   const { refs, locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('popover', undefined, refs)
@@ -314,3 +349,91 @@ function Floating<K extends string>(props: MenuProps<K>) {
     </MenuTrigger>
   )
 }
+
+/** The context menu: React Aria's context-menu handlers on the app's element,
+ *  under the contexts its `MenuTrigger` gives a menu, the state holding the
+ *  point the panel opens at. Focus returns to what held it as the menu
+ *  opened. */
+function AtPoint<K extends string>(
+  props: MenuProps<K> & { context: ReactElement<Own> },
+) {
+  usePressableStyle()
+  const { refs, locate, raise, portal, layer } = useLayer()
+  const opener = useRef<HTMLElement | null>(null)
+  const overlay = useOverlayState('popover', undefined, {
+    trigger: opener,
+    panel: refs.panel,
+  })
+  const state = useMenuTriggerState({ ...overlay, trigger: 'contextMenu' })
+  const open = (x: number, y: number, focus: 'first' | null) => {
+    const held = document.activeElement
+    opener.current = held instanceof HTMLElement ? held : null
+    state.setPoint({ x, y })
+    state.open(focus)
+  }
+  const { contextMenuProps } = useContextMenu({
+    onContextMenu: ({ target, x, y }) => {
+      const at = target.getBoundingClientRect()
+      open(at.x + x, at.y + y, null)
+    },
+  })
+  // The keys that ask for a context menu, which macOS's browsers leave to the
+  // page; at the middle of what holds focus, where React Aria opens one for
+  // Control+Enter.
+  const onKeyDown = (e: KeyboardEvent<Element>) => {
+    if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return
+    e.preventDefault()
+    const at = (e.target as Element).getBoundingClientRect()
+    open(at.x + at.width / 2, at.y + at.height / 2, 'first')
+  }
+  // A right-click outside closes the menu, and the browser's own opens.
+  useEffect(() => {
+    if (!state.isOpen) return
+    const close = (e: MouseEvent) => {
+      const right = e.button === 2 || (e.button === 0 && e.ctrlKey)
+      if (right && !refs.panel.current?.contains(e.target as Node))
+        state.close()
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [state, refs.panel])
+  const { context } = props
+  const own = context.props
+  return (
+    <>
+      {cloneElement(context, {
+        ...mergeProps(own, contextMenuProps, { onKeyDown }),
+        ref: mergeRefs(own.ref, locate),
+      })}
+      {layer}
+      <OverlayTriggerStateContext value={state}>
+        <RootMenuTriggerStateContext value={state}>
+          <MenuContext
+            value={{
+              'aria-label': props.label,
+              autoFocus: state.focusStrategy ?? true,
+              onClose: state.close,
+            }}
+          >
+            <Popover
+              ref={raise}
+              trigger="MenuTrigger"
+              triggerRef={refs.trigger}
+              aria-label={props.label}
+              {...panel({ ...props, surface: true })}
+              // The panel's floor stands alone: the element may span the page.
+              style={
+                { zIndex: undefined, '--trigger-width': '0px' } as CSSProperties
+              }
+              UNSTABLE_portalContainer={portal}
+            >
+              {list(props)}
+            </Popover>
+          </MenuContext>
+        </RootMenuTriggerStateContext>
+      </OverlayTriggerStateContext>
+    </>
+  )
+}
+
+type Own = HTMLAttributes<Element> & { ref?: Ref<Element> }

@@ -84,3 +84,48 @@ export function SingleChoice() {
     </div>
   )
 }
+
+export function Context() {
+  const [last, setLast] = useState('none')
+  return (
+    <div>
+      <Menu
+        label="Card"
+        onAction={setLast}
+        items={[
+          { id: 'open', label: 'Open' },
+          { id: 'duplicate', label: 'Duplicate', icon: <PlusIcon /> },
+          { id: 'delete', label: 'Delete', icon: <CloseIcon />, danger: true },
+        ]}
+        context={
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'start',
+              gap: '0.5rem',
+              blockSize: '10rem',
+              padding: '0.75rem',
+              border: '1px dashed var(--mc-line)',
+              borderRadius: 'var(--mc-radius)',
+            }}
+          >
+            {['Intake', 'Review', 'Archive'].map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="mc-button mc-button-secondary"
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      <p className="note">
+        Right-click in the box, or focus a card and press Shift+F10 or the
+        context-menu key. last action: {last}
+      </p>
+    </div>
+  )
+}

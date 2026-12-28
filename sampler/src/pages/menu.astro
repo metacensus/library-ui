@@ -1,17 +1,17 @@
 ---
 import Example from '../components/Example.astro'
-import { Actions, Selection, SingleChoice } from '../controls/Menus.tsx'
+import { Actions, Context, Selection, SingleChoice } from '../controls/Menus.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Menu']
 export const rule =
-  'Menu opens a short list of actions or a set of choices from one trigger; one action is a Button, and a panel of free content is a Popover.'
+  'Menu opens a short list of actions or a set of choices from one trigger, or as an element’s context menu; one action is a Button, and a panel of free content is a Popover.'
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="trigger, items (each id, label, icon, description, shortcut, danger, disabled, or a section of them); label; variant; align; className; onAction, or selected and onSelectionChange; selectionMode"
+  props="trigger, or context and label; items (each id, label, icon, description, shortcut, danger, disabled, or a section of them); label; variant; align; className; onAction, or selected and onSelectionChange; selectionMode"
 >
   <Fragment slot="variants">
     <Example id="actions" title="Actions, with icons, descriptions, shortcuts and a destructive one last">
@@ -22,6 +22,9 @@ export const rule =
     </Example>
     <Example id="single-choice" title="Single choice">
       <SingleChoice client:load />
+    </Example>
+    <Example id="context" title="Context menu, opened where it is asked for">
+      <Context client:load />
     </Example>
   </Fragment>
 </CataloguePage>
