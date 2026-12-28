@@ -1062,8 +1062,8 @@
       mask-image: linear-gradient(
         to right,
         transparent,
-        #000 var(--mc-fade-start),
-        #000 calc(100% - var(--mc-fade-end)),
+        black var(--mc-fade-start),
+        black calc(100% - var(--mc-fade-end)),
         transparent
       );
       animation: mc-tab-fade linear both;

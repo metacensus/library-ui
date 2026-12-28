@@ -33,6 +33,8 @@ jobs:
       - if: ${{ !cancelled() }}
         run: make format
       - if: ${{ !cancelled() }}
+        run: make token-lint
+      - if: ${{ !cancelled() }}
         run: make knip
       - if: ${{ !cancelled() }}
         run: make typecheck

@@ -39,8 +39,7 @@ TOKEN_LINT_DEMO_FILES = \
 	sampler/src/pdf/papers.ts \
 	sampler/src/pages/contributor-card.astro \
 	sampler/src/pages/person-mark.astro \
-	sampler/src/sampler.css \
-	packages/library-ui/src/css/styles.css
+	sampler/src/sampler.css
 # Exempt everywhere: tests, browser specs and their helpers, `public/`, golden files, generated files.
 TOKEN_LINT_EXEMPT_SHARED = 'test/**' 'browser/**' '**/*.test.*' '**/*.spec.*' '**/public/**' '**/*.golden.json' '**/*.gen.*' '**/generated/**'
 TOKEN_LINT_EXCLUDE = $(foreach f,$(TOKEN_LINT_TOKEN_FILES) $(TOKEN_LINT_DEMO_FILES) $(TOKEN_LINT_EXEMPT_SHARED),':(exclude,glob)$(patsubst '%',%,$(f))')
