@@ -150,14 +150,19 @@ const deferred = (page: Page) =>
       pending: ((protections: Protection[]) => void)[]
       show: (name: string, readAs?: string) => Promise<void>
       errors: string[]
+      hearing?: boolean
     }
     w.pending = []
     w.errors = []
-    window.addEventListener('error', (e) => w.errors.push(e.message))
-    const origin = console.error
-    console.error = (...args) => {
-      w.errors.push(args.join(' '))
-      origin(...args)
+    // Once a page: the tests of a worker share it, and each reads `errors`.
+    if (!w.hearing) {
+      w.hearing = true
+      window.addEventListener('error', (e) => w.errors.push(e.message))
+      const origin = console.error
+      console.error = (...args) => {
+        w.errors.push(args.join(' '))
+        origin(...args)
+      }
     }
     const records: Record<string, SignedRecordShape> = {
       a: { userSignature: { keyId: 'a' } },

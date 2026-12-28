@@ -335,12 +335,12 @@ test('keepAll keeps one version of every differing field, and shows only for two
 test('the kept check and the closing check blur in, a fade under reduced motion and at once after a key', async ({
   page,
 }) => {
-  const fresh = async () => {
+  const remount = async () => {
     await mount(page, { key: Math.random() })
     await mount(page)
   }
   await stops(page, async () => {
-    await fresh()
+    await remount()
     await hold(page)
     await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
     await expectFadeOnly(
@@ -350,7 +350,7 @@ test('the kept check and the closing check blur in, a fade under reduced motion 
     await expectFadeOnly(page.locator('.mc-compare > .mc-status-line'))
     await release(page)
   })
-  await fresh()
+  await remount()
   await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
   await field(page, 'Verdict').getByRole('radio', { name: 'A’s' }).check()
   await expectInstant(field(page, 'Verdict').locator('.mc-compare-version'))
