@@ -2,7 +2,13 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { baselines } from './rules/baseline'
 import { expectLeading } from './rules/leading'
-import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion'
 import { expectWidePadding } from './rules/pad'
 import { site } from './origins'
 
@@ -485,6 +491,8 @@ for (const [mode, open] of [
           document.body.style.background = 'var(--mc-ground)'
           document.body.style.color = 'var(--mc-ink)'
         })
+        // An open card's body fades in; axe reads its colours once it has.
+        await landed(page)
         expect(
           (await new AxeBuilder({ page }).analyze()).violations,
           scheme,
