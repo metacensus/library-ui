@@ -514,6 +514,61 @@ for (const scheme of ['light', 'dark'] as const)
     },
   )
 
+test.describe('rendered values', () => {
+  const mountLinks = (page: Page) =>
+    page.evaluate(
+      ([a, pooled]) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            null,
+            h('h1', null, 'Forest'),
+            h(ui.ForestPlot, {
+              label: 'Plot A',
+              measure: 'RR',
+              level: 95,
+              studies: a!,
+              pooled: pooled!,
+              renderValue: (key: string, column: string, text: string) =>
+                h('a', { href: `#${key}-${column}` }, text),
+            }),
+          ),
+        )
+      },
+      [A, POOLED] as const,
+    )
+
+  test(
+    'axe finds nothing, and the links are in the tab order beside the marks, which keep their arrow keys',
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.goto('/')
+      await mountLinks(page)
+      await expect(page.locator('figure a')).toHaveCount(11)
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+      ).toEqual([])
+      // The links are outside the marks: none is an image's descendant.
+      await expect(page.locator('[role="img"] a')).toHaveCount(0)
+      const first = page.locator('figure a').first()
+      await first.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(first).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(page.locator('figure a').nth(1)).toBeFocused()
+    },
+  )
+})
+
 test.describe('the catalogue page', () => {
   test.use({
     baseURL: sampler,
