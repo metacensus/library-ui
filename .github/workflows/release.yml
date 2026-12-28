@@ -27,6 +27,11 @@ jobs:
     name: Gate
     needs: verify
     if: needs.verify.outputs.found == 'false'
+    # GitHub checks the called workflow's job permissions at load, its nightly-issue job's included.
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     uses: ./.github/workflows/ci.yml
 
   publish-npm:

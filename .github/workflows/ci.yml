@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Every night, all three engines in full; a red run opens or updates an issue.
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
   workflow_call:
 
 permissions:
@@ -90,7 +94,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, firefox, webkit]
+        # A pull request runs Chromium alone; a push to main, the nightly run, a dispatch and a release's gate run all three, so an engine-only regression surfaces within a day.
+        project: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium","firefox","webkit"]') }}
         shard: ['1/2', '2/2']
     # The image carries the engines and their system libraries, so no step runs apt-get;
     # its tag is the lockfile's @playwright/test, which the first step after deps checks,
@@ -205,3 +210,58 @@ jobs:
           [ "${{ needs.check.result }}" = success ] &&
           { [ "${{ needs.browser.result }}" = success ] ||
             { [ "${{ needs.changes.outputs.docs_only }}" = true ] && [ "${{ needs.browser.result }}" = skipped ]; }; }
+
+  # Opens, comments on or closes the one issue a red nightly run leaves; it stays out of the CI job's needs.
+  nightly-issue:
+    name: Nightly issue
+    if: ${{ always() && github.event_name == 'schedule' && contains(fromJSON('["success", "failure"]'), needs.ci.result) }}
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.ci.result }}
+      RUN_ID: ${{ github.run_id }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, comment on or close the nightly issue
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          title="Nightly CI fails"
+          number="$(gh api "$repo/issues?labels=nightly-ci&state=open&per_page=100" \
+            | jq -r --arg title "$title" '[.[] | select(.pull_request == null and .title == $title)][0].number // empty')" \
+            || { echo "::error::could not list the open nightly-ci issues"; exit 1; }
+          if [[ "$RESULT" == success ]]; then
+            [[ -z "$number" ]] && exit 0
+            gh api "$repo/issues/$number/comments" -f body="The nightly run passes: $RUN_URL" > /dev/null
+            gh api -X PATCH "$repo/issues/$number" -f state=closed -f state_reason=completed > /dev/null
+            echo "Closed #$number"
+            exit 0
+          fi
+          failed="$(gh api "$repo/actions/runs/$RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name' | sort -u)"
+          body="The nightly run fails: $RUN_URL"
+          if [[ -n "$failed" ]]; then
+            body+="
+
+          Failing jobs; a Browser job names its engine:
+
+          $failed"
+          fi
+          if [[ -n "$number" ]]; then
+            gh api "$repo/issues/$number/comments" -f body="$body" > /dev/null
+            echo "Commented on #$number"
+          else
+            # A concurrent run may create the label first, which answers 422.
+            gh api "$repo/labels/nightly-ci" > /dev/null 2>&1 \
+              || gh api "$repo/labels" -f name=nightly-ci -f color=d73a4a -f description="The nightly CI run fails" > /dev/null 2>&1 \
+              || true
+            number="$(gh api "$repo/issues" -f title="$title" -f "labels[]=nightly-ci" \
+              -f body="$body
+
+          This issue closes on the next green nightly run." --jq .number)"
+            echo "Opened #$number"
+          fi
