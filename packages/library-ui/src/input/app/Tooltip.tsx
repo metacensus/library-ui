@@ -16,7 +16,7 @@ import {
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components/Tooltip'
-import { OFFSET } from './panel.js'
+import { HOVER_DELAY, OFFSET } from './panel.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
 import { useOverlayState } from '../../ground/app/overlay.js'
@@ -98,7 +98,7 @@ export function Tip({
   >
   return (
     <TooltipTrigger
-      delay={400}
+      delay={HOVER_DELAY}
       isOpen={overlay.isOpen}
       onOpenChange={onOpenChange}
     >

@@ -945,7 +945,7 @@ test.describe('a tab’s preview', () => {
     const shown = await opensAfter(page, 'View 2', 'pointerenter', () =>
       tab(page, 'View 2').hover(),
     )
-    expect(shown).toBeGreaterThanOrEqual(590)
+    expect(shown).toBeGreaterThanOrEqual(390)
     await expect(preview(page)).toHaveText(about(2))
     // React Aria ends the preview with a hidden Dismiss button.
     await expect(tab(page, 'View 2')).toHaveAccessibleDescription(
@@ -970,7 +970,7 @@ test.describe('a tab’s preview', () => {
       page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'),
     )
     await expect(tab(page, 'View 1')).toBeFocused()
-    expect(shown).toBeGreaterThanOrEqual(590)
+    expect(shown).toBeGreaterThanOrEqual(390)
     await expect(tab(page, 'View 1')).toHaveAccessibleDescription(
       `1 of 3 checked In progress, 40% ${about(1)} Dismiss`,
     )

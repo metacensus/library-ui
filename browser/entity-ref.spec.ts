@@ -163,8 +163,8 @@ test('a hover opens the preview after its delay, showing the kind, the name, eac
   // React Aria counts a hover once the pointer has moved on the page.
   await page.mouse.move(1, 1)
   const shown = await opensAfter(page, 'pointerenter', () => link(page).hover())
-  // React Aria's PreviewTrigger waits 600 ms.
-  expect(shown).toBeGreaterThanOrEqual(590)
+  // React Aria's PreviewTrigger waits 400 ms.
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toHaveRole('dialog')
   await expect(preview(page).locator('p')).toHaveText(['Task', name, ...facts])
   await expect(preview(page).locator('.mc-status-chip')).toHaveText(
@@ -194,7 +194,7 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, a
   await page.getByRole('link', { name: 'Before' }).focus()
   const shown = await opensAfter(page, 'focus', () => page.keyboard.press(tab))
   await expect(link(page)).toBeFocused()
-  expect(shown).toBeGreaterThanOrEqual(590)
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(preview(page)).toBeHidden()
