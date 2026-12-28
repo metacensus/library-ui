@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, type ReactNode } from 'react'
 import { Axis } from '../Axis.js'
 import { IntervalMark, PointMark, ReferenceLine } from '../marks.js'
 import { scaleLinear, scaleLog, type Scale } from '../scales.js'
@@ -32,15 +32,18 @@ export type ForestPlotProps = {
   order?: readonly string[]
   rowHeight?: number
   initialWidth?: number
-  /** Writes every printed number: an estimate, an interval bound, a weight and a prediction bound. Unset, they read to two decimals, a weight as a percentage in en-GB. */
-  format?: (value: number) => string
-  /** Draws each printed value in place of its text: a study's key, the column (`estimate` for the estimate, `interval` for its bounds, `weight`) and the formatted text. It may return any node, such as a link or a popover trigger. Unset, the text prints as is. */
-  value?: (
+  /** Writes every printed number, given the column it prints in: an estimate, an interval bound, a weight or a prediction-interval bound. Unset, they read to two decimals, a weight as a percentage in en-GB. */
+  format?: (value: number, column: Column) => string
+  /** Draws each printed value in place of its text, given a study's key, the column (`estimate` for the estimate, `interval` for its bounds, `weight`) and the formatted text. It may return any node, such as a link or a popover trigger; the plot draws it beside the row's mark, so it takes its own focus. Unset, the text prints as is. */
+  renderValue?: (
     key: string,
     column: 'estimate' | 'interval' | 'weight',
     text: string,
   ) => ReactNode
 }
+
+/** The place a number prints in. */
+type Column = 'estimate' | 'interval' | 'weight' | 'prediction'
 
 type Interval = { low: number; high: number }
 
@@ -94,13 +97,15 @@ const fixed = (value: number) =>
 const percent = (value: number) =>
   share.format(Math.round(value * 1000) / 1000 + 0)
 
-/** How the numbers are written: a value, and a weight. */
-type Written = {
-  fixed: (value: number) => string
-  percent: (value: number) => string
-}
-const interval = (write: Written, low: number, high: number) =>
-  `${write.fixed(low)} to ${write.fixed(high)}`
+const written = (value: number, column: Column) =>
+  column === 'weight' ? percent(value) : fixed(value)
+type Written = NonNullable<ForestPlotProps['format']>
+const interval = (
+  write: Written,
+  low: number,
+  high: number,
+  column: Column = 'interval',
+) => `${write(low, column)} to ${write(high, column)}`
 
 /** One row of the plot: a study, an empty row for a key with none, or the pooled estimate. */
 type Line = { key: string; label: string; row?: ForestRow; pooled?: true }
@@ -115,10 +120,10 @@ function said(
 ) {
   if (!row) return `${label}: left out`
   return [
-    `${label}: ${measure} ${write.fixed(row.estimate)}, ${named} ${interval(write, row.low, row.high)}`,
-    row.weight === undefined ? '' : `weight ${write.percent(row.weight)}`,
+    `${label}: ${measure} ${write(row.estimate, 'estimate')}, ${named} ${interval(write, row.low, row.high)}`,
+    row.weight === undefined ? '' : `weight ${write(row.weight, 'weight')}`,
     pooled && prediction
-      ? `prediction interval ${interval(write, ...prediction)}`
+      ? `prediction interval ${interval(write, prediction[0], prediction[1], 'prediction')}`
       : '',
   ]
     .filter(Boolean)
@@ -139,12 +144,9 @@ export function ForestPlot({
   rowHeight = 28,
   initialWidth,
   format,
-  value,
+  renderValue,
 }: ForestPlotProps) {
-  const write: Written = {
-    fixed: format ?? fixed,
-    percent: format ?? percent,
-  }
+  const write: Written = format ?? written
   const clip = `forest-${useId().replace(/:/g, '')}`
   const named = level === undefined ? 'interval' : `${level}% CI`
   const prediction = pooled?.prediction
@@ -214,13 +216,13 @@ export function ForestPlot({
                 <th scope="row">{label}</th>
                 {row ? (
                   <>
-                    <td>{write.fixed(row.estimate)}</td>
+                    <td>{write(row.estimate, 'estimate')}</td>
                     <td>{interval(write, row.low, row.high)}</td>
                     {showWeight && (
                       <td>
                         {row.weight === undefined
                           ? ''
-                          : write.percent(row.weight)}
+                          : write(row.weight, 'weight')}
                       </td>
                     )}
                   </>
@@ -233,7 +235,9 @@ export function ForestPlot({
               <tr>
                 <th scope="row">{pooled.label}, prediction interval</th>
                 <td></td>
-                <td>{interval(write, ...prediction)}</td>
+                <td>
+                  {interval(write, prediction[0], prediction[1], 'prediction')}
+                </td>
                 {showWeight && <td></td>}
               </tr>
             )}
@@ -307,128 +311,135 @@ export function ForestPlot({
               const y = index * rowHeight + (line.pooled ? gap : 0)
               const mid = y + rowHeight / 2
               return (
-                <ChartMark
-                  key={line.key}
-                  index={index}
-                  hit={{
-                    x: -LEFT,
-                    y,
-                    width: width + LEFT + RIGHT,
-                    height: line.pooled ? pooledHeight : rowHeight,
-                  }}
-                >
-                  <text
-                    className="mc-forest-cell"
-                    clipPath={`url(#${clip})`}
-                    y={mid}
-                    x={-LEFT}
-                    dy="0.32em"
-                    aria-hidden="true"
+                <Fragment key={line.key}>
+                  <ChartMark
+                    index={index}
+                    hit={{
+                      x: -LEFT,
+                      y,
+                      width: width + LEFT + RIGHT,
+                      height: line.pooled ? pooledHeight : rowHeight,
+                    }}
                   >
-                    {line.label}
-                  </text>
-                  {row ? (
-                    <>
-                      {value ? (
-                        <foreignObject
-                          x={width + 8}
-                          y={y}
-                          width={RIGHT - 8}
-                          height={rowHeight}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              height: '100%',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                            }}
-                          >
-                            <span className="mc-forest-cell">
-                              {value(
-                                line.key,
-                                'estimate',
-                                write.fixed(row.estimate),
-                              )}{' '}
-                              (
-                              {value(
-                                line.key,
-                                'interval',
-                                `${write.fixed(row.low)}–${write.fixed(row.high)}`,
-                              )}
-                              )
-                            </span>
-                            {row.weight !== undefined && (
-                              <span className="mc-forest-cell">
-                                {value(
-                                  line.key,
-                                  'weight',
-                                  write.percent(row.weight),
-                                )}
-                              </span>
-                            )}
-                          </div>
-                        </foreignObject>
-                      ) : (
-                        <g className="mc-forest-cell" aria-hidden="true">
-                          <text x={width + 8} y={mid} dy="0.32em">
-                            {write.fixed(row.estimate)} ({write.fixed(row.low)}–
-                            {write.fixed(row.high)})
-                          </text>
-                          {row.weight !== undefined && (
-                            <text
-                              x={width + RIGHT - 4}
-                              y={mid}
-                              dy="0.32em"
-                              textAnchor="end"
-                            >
-                              {write.percent(row.weight)}
-                            </text>
-                          )}
-                        </g>
-                      )}
-                      {line.pooled ? (
-                        <>
-                          {inside(row.estimate) && (
-                            <path
-                              className="mc-chart-point mc-chart-series-ink"
-                              d={`M${px(row.low)} ${mid}L${px(row.estimate)} ${mid - rowHeight * 0.3}L${px(row.high)} ${mid}L${px(row.estimate)} ${mid + rowHeight * 0.3}Z`}
-                            />
-                          )}
-                          {prediction && (
-                            <IntervalMark
-                              {...span(...prediction)}
-                              y={mid + rowHeight * 0.55}
-                              series="ink"
-                            />
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <IntervalMark {...span(row.low, row.high)} y={mid} />
-                          {inside(row.estimate) && (
-                            <PointMark
-                              x={px(row.estimate)}
-                              y={mid}
-                              shape="square"
-                              size={side(row.weight)}
-                            />
-                          )}
-                        </>
-                      )}
-                    </>
-                  ) : (
                     <text
                       className="mc-forest-cell"
-                      x={width + 8}
+                      clipPath={`url(#${clip})`}
                       y={mid}
+                      x={-LEFT}
                       dy="0.32em"
                       aria-hidden="true"
                     >
-                      left out
+                      {line.label}
                     </text>
+                    {row ? (
+                      <>
+                        {!renderValue && (
+                          <g className="mc-forest-cell" aria-hidden="true">
+                            <text x={width + 8} y={mid} dy="0.32em">
+                              {write(row.estimate, 'estimate')} (
+                              {write(row.low, 'interval')}–
+                              {write(row.high, 'interval')})
+                            </text>
+                            {row.weight !== undefined && (
+                              <text
+                                x={width + RIGHT - 4}
+                                y={mid}
+                                dy="0.32em"
+                                textAnchor="end"
+                              >
+                                {write(row.weight, 'weight')}
+                              </text>
+                            )}
+                          </g>
+                        )}
+                        {line.pooled ? (
+                          <>
+                            {inside(row.estimate) && (
+                              <path
+                                className="mc-chart-point mc-chart-series-ink"
+                                d={`M${px(row.low)} ${mid}L${px(row.estimate)} ${mid - rowHeight * 0.3}L${px(row.high)} ${mid}L${px(row.estimate)} ${mid + rowHeight * 0.3}Z`}
+                              />
+                            )}
+                            {prediction && (
+                              <IntervalMark
+                                {...span(...prediction)}
+                                y={mid + rowHeight * 0.55}
+                                series="ink"
+                              />
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <IntervalMark
+                              {...span(row.low, row.high)}
+                              y={mid}
+                            />
+                            {inside(row.estimate) && (
+                              <PointMark
+                                x={px(row.estimate)}
+                                y={mid}
+                                shape="square"
+                                size={side(row.weight)}
+                              />
+                            )}
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <text
+                        className="mc-forest-cell"
+                        x={width + 8}
+                        y={mid}
+                        dy="0.32em"
+                        aria-hidden="true"
+                      >
+                        left out
+                      </text>
+                    )}
+                  </ChartMark>
+                  {renderValue && row && (
+                    <foreignObject
+                      x={width + 8}
+                      y={y}
+                      width={RIGHT - 8}
+                      height={rowHeight}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          height: '100%',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <span className="mc-forest-cell">
+                          {renderValue(
+                            line.key,
+                            'estimate',
+                            write(row.estimate, 'estimate'),
+                          )}{' '}
+                          (
+                          {renderValue(
+                            line.key,
+                            'interval',
+                            `${write(row.low, 'interval')}–${write(row.high, 'interval')}`,
+                          )}
+                          )
+                        </span>
+                        {row.weight !== undefined && (
+                          <span className="mc-forest-cell">
+                            {renderValue(
+                              line.key,
+                              'weight',
+                              write(row.weight, 'weight'),
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </foreignObject>
                   )}
-                </ChartMark>
+                </Fragment>
               )
             })}
           </>

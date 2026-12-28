@@ -88,7 +88,7 @@ export function Linear() {
   )
 }
 
-/** `format` writes every number to one decimal; `value` wraps each printed value in a link. */
+/** `format` writes every number to one decimal; `renderValue` wraps each printed value in a link. */
 export function Written() {
   return (
     <ForestPlot
@@ -97,8 +97,12 @@ export function Written() {
       level={95}
       studies={SEVERE}
       pooled={POOLED}
-      format={(n) => n.toFixed(1)}
-      value={(key, column, text) => <a href={`#${key}-${column}`}>{text}</a>}
+      format={(n, column) =>
+        column === 'weight' ? `${Math.round(n * 100)}%` : n.toFixed(1)
+      }
+      renderValue={(key, column, text) => (
+        <a href={`#${key}-${column}`}>{text}</a>
+      )}
     />
   )
 }

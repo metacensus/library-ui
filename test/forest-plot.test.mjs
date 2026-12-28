@@ -1,4 +1,4 @@
-// ForestPlot's `format` and `value`, rendered on the server against the built package.
+// ForestPlot's `format` and `renderValue`, rendered on the server against the built package.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createElement as h } from 'react'
@@ -43,10 +43,10 @@ test('format writes every printed number: the cells, the table and the words', (
   assert.doesNotMatch(html, /0\.60|40\.0%/)
 })
 
-test('value draws each printed value, given the key, the column and the text', () => {
+test('renderValue draws each printed value, given the key, the column and the text', () => {
   const calls = []
   const html = draw({
-    value: (key, column, text) => {
+    renderValue: (key, column, text) => {
       calls.push([key, column, text])
       return h('b', { 'data-cell': `${key}-${column}` }, text)
     },
@@ -70,12 +70,32 @@ test('value draws each printed value, given the key, the column and the text', (
   assert.match(html, /<b data-cell="a-weight">40\.0%<\/b>/)
 })
 
-test('value receives the text format wrote', () => {
+test('renderValue receives the text format wrote', () => {
   const seen = []
   draw({
     format: (n) => n.toFixed(3),
-    value: (_k, c, text) => (seen.push([c, text]), text),
+    renderValue: (_k, c, text) => (seen.push([c, text]), text),
   })
   assert.deepEqual(seen[0], ['estimate', '0.600'])
   assert.deepEqual(seen[1], ['interval', '0.400–0.900'])
+})
+
+test('format is given the column of each number, so a weight can stay a percentage', () => {
+  const seen = new Set()
+  const html = draw({
+    studies: [studies[0]],
+    pooled: { ...pooled, prediction: [0.3, 1.9] },
+    format: (n, column) => (
+      seen.add(column),
+      column === 'weight' ? `${n * 100}pc` : n.toFixed(1)
+    ),
+  })
+  assert.deepEqual([...seen].sort(), [
+    'estimate',
+    'interval',
+    'prediction',
+    'weight',
+  ])
+  assert.match(html, /40pc/)
+  assert.match(html, /0\.3 to 1\.9/)
 })
