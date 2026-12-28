@@ -242,12 +242,15 @@ jobs:
             exit 0
           fi
           failed="$(gh api "$repo/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.conclusion == "failure") | "- " + .name' | sort -u)"
-          body="The nightly run fails: $RUN_URL
+            --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name' | sort -u)"
+          body="The nightly run fails: $RUN_URL"
+          if [[ -n "$failed" ]]; then
+            body+="
 
           Failing jobs; a Browser job names its engine:
 
           $failed"
+          fi
           if [[ -n "$number" ]]; then
             gh api "$repo/issues/$number/comments" -f body="$body" > /dev/null
             echo "Commented on #$number"
