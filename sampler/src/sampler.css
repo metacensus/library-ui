@@ -142,6 +142,6 @@
     overflow-x: auto;
   }
   .example-wide[data-more] {
-    mask-image: linear-gradient(to left, transparent, #000 3rem);
+    mask-image: linear-gradient(to left, transparent, black 3rem);
   }
 }
