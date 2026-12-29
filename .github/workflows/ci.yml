@@ -93,7 +93,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
-    uses: metacensus/skills/.github/workflows/tree-passed.yml@091764f8b2389a5ef5ddd243b317960278cfe7c1 # main
+    uses: metacensus/skills/.github/workflows/tree-passed.yml@b561602d6156ab324b8b81832a930e6f16e48ac6 # main
     with:
       workflow: ci.yml
 
