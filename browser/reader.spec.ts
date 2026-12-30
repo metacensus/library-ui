@@ -1061,185 +1061,185 @@ for (const zoom of [50, 400]) {
         }
       }
     })
-
-    test('marks are reached by Tab, moved by arrows in reading order, and activated by Enter or a click', async ({
-      page,
-    }) => {
-      const t = (await targets()).find(({ text }) => text === 'turned0')!
-      const [x0, y0, x1, y1] = [
-        t.points[0]!,
-        t.points[1]!,
-        t.points[2]!,
-        t.points[5]!,
-      ]
-      const third = (x1 - x0) / 3
-      const mark = (id: string, i: number) => ({
-        id,
-        label: `third ${id}`,
-        anchor: anchor(t.sha256, 1, [
-          x0 + i * third,
-          y0,
-          x0 + (i + 1) * third,
-          y0,
-          x0 + (i + 1) * third,
-          y1,
-          x0 + i * third,
-          y1,
-        ]),
-      })
-      const orphan = {
-        ...mark('lost', 0),
-        anchor: anchor('f'.repeat(64), 1, t.points),
-      }
-      const file = {
-        ...t,
-        marks: [mark('c', 2), mark('a', 0), orphan, mark('b', 1)],
-      }
-      await show(page, file)
-      await zoomTo(page, zoom)
-      await show(page, { ...file, target: { mark: 'b' } })
-      await expect(page.locator('.mc-pdf-mark')).toHaveCount(3)
-
-      if (runsAxe(page))
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
-          [],
-        )
-      await expect
-        .poll(() => page.evaluate(() => window.calls))
-        .toContainEqual([
-          'resolve',
-          [
-            { id: 'c', status: 'exact' },
-            { id: 'a', status: 'exact' },
-            { id: 'lost', status: 'orphan' },
-            { id: 'b', status: 'exact' },
-          ],
-        ])
-
-      const focused = () =>
-        page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)
-      await page.locator('.mc-pdf-scroll').focus()
-      await page.keyboard.press('Tab')
-      expect(await focused()).toBe('a')
-      await expect(page.locator('.mc-pdf-mark[tabindex="0"]')).toHaveCount(1)
-      for (const [key, id] of [
-        ['ArrowRight', 'b'],
-        ['ArrowDown', 'c'],
-        ['ArrowRight', 'c'],
-        ['Home', 'a'],
-        ['End', 'c'],
-        ['ArrowLeft', 'b'],
-      ])
-        expect(await page.keyboard.press(key!).then(focused), key).toBe(id)
-      await page.keyboard.press('Enter')
-      await show(page, { ...file, target: { mark: 'b' }, jump: 1 })
-      const b = await page
-        .locator('[data-mark="b"] .mc-pdf-shape')
-        .boundingBox()
-      await page.mouse.click(b!.x + b!.width / 2, b!.y + b!.height / 2)
-      const calls = await page.evaluate(() =>
-        window.calls.filter(([kind]) => kind === 'activate'),
-      )
-      expect(calls).toEqual([
-        ['activate', 'b'],
-        ['activate', 'b'],
-      ])
-    })
-
-    test('reading order holds across looks on one line', async ({ page }) => {
-      const t = (await targets()).find(({ text }) => text === 'turned0')!
-      const [x0, y0, x1, y1] = [
-        t.points[0]!,
-        t.points[1]!,
-        t.points[2]!,
-        t.points[5]!,
-      ]
-      const middle = (x0 + x1) / 2
-      // The right half sits a fraction of a point higher, as another run's quad can.
-      const half = (
-        id: string,
-        look: 'fill' | 'outline',
-        [l, r]: number[],
-        up: number,
-      ) => ({
-        id,
-        label: id,
-        look,
-        anchor: anchor(t.sha256, 1, [
-          l!,
-          y0 + up,
-          r!,
-          y0 + up,
-          r!,
-          y1 + up,
-          l!,
-          y1 + up,
-        ]),
-      })
-      const file = {
-        ...t,
-        marks: [
-          half('right', 'outline', [middle, x1], 0.3),
-          half('left', 'fill', [x0, middle], 0),
-        ],
-      }
-      await show(page, file)
-      await zoomTo(page, zoom)
-      await expect(page.locator('.mc-pdf-mark')).toHaveCount(2)
-      const focused = () =>
-        page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)
-      await page.locator('.mc-pdf-scroll').focus()
-      await page.keyboard.press('Tab')
-      expect(await focused()).toBe('left')
-      await page.keyboard.press('ArrowRight')
-      expect(await focused()).toBe('right')
-    })
-
-    test('a click off the marks reports its point in user space', async ({
-      page,
-    }) => {
-      const turned = (await targets()).filter(({ url }) =>
-        url.endsWith('rotate.pdf'),
-      )
-      // It scrolls the view itself, so the reader goes to each page at once.
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await show(page, turned[0]!)
-      await zoomTo(page, zoom)
-      for (const t of turned) {
-        await show(page, { ...t, target: { page: t.page } })
-        const region = page.getByRole('region', { name: `Page ${t.page}` })
-        await expect(region).toBeInViewport()
-        const { left, top, right, bottom } = t.screen
-        // Brings the truth's middle to the view's, then clicks it.
-        const at = await region.evaluate(
-          (view, { x, y, width }) => {
-            const scale = view.getBoundingClientRect().width / width
-            const scroll = document.querySelector('.mc-pdf-scroll')!
-            const frame = scroll.getBoundingClientRect()
-            const box = view.getBoundingClientRect()
-            scroll.scrollBy(
-              box.left + x * scale - (frame.left + scroll.clientWidth / 2),
-              box.top + y * scale - (frame.top + scroll.clientHeight / 2),
-            )
-            const moved = view.getBoundingClientRect()
-            return { x: moved.left + x * scale, y: moved.top + y * scale }
-          },
-          { x: (left + right) / 2, y: (top + bottom) / 2, width: t.width },
-        )
-        await page.mouse.click(at.x, at.y)
-        const [, point] = (await page.evaluate(() =>
-          window.calls.filter(([kind]) => kind === 'click').at(-1),
-        ))! as [string, { page: number; x: number; y: number }]
-        expect(point.page).toBe(t.page)
-        expect(
-          Math.abs(point.x - (t.points[0]! + t.points[4]!) / 2),
-          `${t.text} x`,
-        ).toBeLessThanOrEqual(1)
-        expect(
-          Math.abs(point.y - (t.points[1]! + t.points[5]!) / 2),
-          `${t.text} y`,
-        ).toBeLessThanOrEqual(1)
-      }
-    })
   })
 }
+
+test.describe('at 100%', () => {
+  const zoom = 100
+
+  test('marks are reached by Tab, moved by arrows in reading order, and activated by Enter or a click', async ({
+    page,
+  }) => {
+    const t = (await targets()).find(({ text }) => text === 'turned0')!
+    const [x0, y0, x1, y1] = [
+      t.points[0]!,
+      t.points[1]!,
+      t.points[2]!,
+      t.points[5]!,
+    ]
+    const third = (x1 - x0) / 3
+    const mark = (id: string, i: number) => ({
+      id,
+      label: `third ${id}`,
+      anchor: anchor(t.sha256, 1, [
+        x0 + i * third,
+        y0,
+        x0 + (i + 1) * third,
+        y0,
+        x0 + (i + 1) * third,
+        y1,
+        x0 + i * third,
+        y1,
+      ]),
+    })
+    const orphan = {
+      ...mark('lost', 0),
+      anchor: anchor('f'.repeat(64), 1, t.points),
+    }
+    const file = {
+      ...t,
+      marks: [mark('c', 2), mark('a', 0), orphan, mark('b', 1)],
+    }
+    await show(page, file)
+    await zoomTo(page, zoom)
+    await show(page, { ...file, target: { mark: 'b' } })
+    await expect(page.locator('.mc-pdf-mark')).toHaveCount(3)
+
+    if (runsAxe(page))
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expect
+      .poll(() => page.evaluate(() => window.calls))
+      .toContainEqual([
+        'resolve',
+        [
+          { id: 'c', status: 'exact' },
+          { id: 'a', status: 'exact' },
+          { id: 'lost', status: 'orphan' },
+          { id: 'b', status: 'exact' },
+        ],
+      ])
+
+    const focused = () =>
+      page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)
+    await page.locator('.mc-pdf-scroll').focus()
+    await page.keyboard.press('Tab')
+    expect(await focused()).toBe('a')
+    await expect(page.locator('.mc-pdf-mark[tabindex="0"]')).toHaveCount(1)
+    for (const [key, id] of [
+      ['ArrowRight', 'b'],
+      ['ArrowDown', 'c'],
+      ['ArrowRight', 'c'],
+      ['Home', 'a'],
+      ['End', 'c'],
+      ['ArrowLeft', 'b'],
+    ])
+      expect(await page.keyboard.press(key!).then(focused), key).toBe(id)
+    await page.keyboard.press('Enter')
+    await show(page, { ...file, target: { mark: 'b' }, jump: 1 })
+    const b = await page.locator('[data-mark="b"] .mc-pdf-shape').boundingBox()
+    await page.mouse.click(b!.x + b!.width / 2, b!.y + b!.height / 2)
+    const calls = await page.evaluate(() =>
+      window.calls.filter(([kind]) => kind === 'activate'),
+    )
+    expect(calls).toEqual([
+      ['activate', 'b'],
+      ['activate', 'b'],
+    ])
+  })
+
+  test('reading order holds across looks on one line', async ({ page }) => {
+    const t = (await targets()).find(({ text }) => text === 'turned0')!
+    const [x0, y0, x1, y1] = [
+      t.points[0]!,
+      t.points[1]!,
+      t.points[2]!,
+      t.points[5]!,
+    ]
+    const middle = (x0 + x1) / 2
+    // The right half sits a fraction of a point higher, as another run's quad can.
+    const half = (
+      id: string,
+      look: 'fill' | 'outline',
+      [l, r]: number[],
+      up: number,
+    ) => ({
+      id,
+      label: id,
+      look,
+      anchor: anchor(t.sha256, 1, [
+        l!,
+        y0 + up,
+        r!,
+        y0 + up,
+        r!,
+        y1 + up,
+        l!,
+        y1 + up,
+      ]),
+    })
+    const file = {
+      ...t,
+      marks: [
+        half('right', 'outline', [middle, x1], 0.3),
+        half('left', 'fill', [x0, middle], 0),
+      ],
+    }
+    await show(page, file)
+    await zoomTo(page, zoom)
+    await expect(page.locator('.mc-pdf-mark')).toHaveCount(2)
+    const focused = () =>
+      page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)
+    await page.locator('.mc-pdf-scroll').focus()
+    await page.keyboard.press('Tab')
+    expect(await focused()).toBe('left')
+    await page.keyboard.press('ArrowRight')
+    expect(await focused()).toBe('right')
+  })
+
+  test('a click off the marks reports its point in user space', async ({
+    page,
+  }) => {
+    const turned = (await targets()).filter(({ url }) =>
+      url.endsWith('rotate.pdf'),
+    )
+    // It scrolls the view itself, so the reader goes to each page at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await show(page, turned[0]!)
+    await zoomTo(page, zoom)
+    for (const t of turned) {
+      await show(page, { ...t, target: { page: t.page } })
+      const region = page.getByRole('region', { name: `Page ${t.page}` })
+      await expect(region).toBeInViewport()
+      const { left, top, right, bottom } = t.screen
+      // Brings the truth's middle to the view's, then clicks it.
+      const at = await region.evaluate(
+        (view, { x, y, width }) => {
+          const scale = view.getBoundingClientRect().width / width
+          const scroll = document.querySelector('.mc-pdf-scroll')!
+          const frame = scroll.getBoundingClientRect()
+          const box = view.getBoundingClientRect()
+          scroll.scrollBy(
+            box.left + x * scale - (frame.left + scroll.clientWidth / 2),
+            box.top + y * scale - (frame.top + scroll.clientHeight / 2),
+          )
+          const moved = view.getBoundingClientRect()
+          return { x: moved.left + x * scale, y: moved.top + y * scale }
+        },
+        { x: (left + right) / 2, y: (top + bottom) / 2, width: t.width },
+      )
+      await page.mouse.click(at.x, at.y)
+      const [, point] = (await page.evaluate(() =>
+        window.calls.filter(([kind]) => kind === 'click').at(-1),
+      ))! as [string, { page: number; x: number; y: number }]
+      expect(point.page).toBe(t.page)
+      expect(
+        Math.abs(point.x - (t.points[0]! + t.points[4]!) / 2),
+        `${t.text} x`,
+      ).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs(point.y - (t.points[1]! + t.points[5]!) / 2),
+        `${t.text} y`,
+      ).toBeLessThanOrEqual(1)
+    }
+  })
+})
