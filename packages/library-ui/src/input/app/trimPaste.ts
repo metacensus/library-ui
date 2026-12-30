@@ -12,13 +12,11 @@ export function trimPaste(e: ClipboardEvent<HTMLInputElement>) {
   // insertText keeps the undo history; where an engine does not apply it to
   // the field, setRangeText does, and the input event tells React.
   const before = input.value
+  const start = input.selectionStart ?? 0
+  const end = input.selectionEnd ?? 0
+  const expected = before.slice(0, start) + trimmed + before.slice(end)
   document.execCommand('insertText', false, trimmed)
-  if (input.value !== before) return
-  input.setRangeText(
-    trimmed,
-    input.selectionStart ?? 0,
-    input.selectionEnd ?? 0,
-    'end',
-  )
+  if (input.value === expected) return
+  input.setRangeText(trimmed, start, end, 'end')
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }

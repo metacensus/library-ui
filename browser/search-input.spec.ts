@@ -313,6 +313,28 @@ test('pasted text loses the spaces at its ends and typed spaces stay', async ({
   await expect(box(page)).toHaveValue('a Smith 2021')
 })
 
+test('pasting spaced text over a selection of the same text leaves it once', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', 'a synthetic paste carries no data')
+  await mount(page)
+  await box(page).fill('Smith')
+  await box(page).selectText()
+  await page.evaluate(() => {
+    const data = new DataTransfer()
+    data.setData('text', '  Smith ')
+    document.querySelector('input')!.dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  })
+  await expect(box(page)).toHaveValue('Smith')
+})
+
 test('the search glyph blurs to a spinner while pending, and the clear button grows in, each only fading under reduced motion and landing at once after a key', async ({
   page,
 }) => {

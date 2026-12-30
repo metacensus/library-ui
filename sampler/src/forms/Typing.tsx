@@ -24,7 +24,7 @@ export function CopyButton() {
   )
 }
 
-/** A search whose caller sets the platform's old hints back, then the new defaults. */
+/** SearchInput with the old hints set back (before) or its defaults (after). */
 export function Search({ after }: { after: boolean }) {
   const [text, setText] = useState('')
   return (
