@@ -21,6 +21,30 @@
   .mc-pdf-view > canvas {
     display: block;
   }
+  /* Until its canvas holds a picture, the page is a surface pulsing as a
+     Skeleton does, still where motion is reduced; the picture then fades in. */
+  .mc-pdf-view:not([data-painted])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--mc-surface);
+    animation: mc-pdf-pulse calc(var(--mc-duration-move) * 6 * var(--mc-pace))
+      var(--mc-ease-in-out) infinite;
+  }
+  .mc-pdf-view[data-painted] > canvas {
+    animation: mc-pdf-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  @keyframes mc-pdf-pulse {
+    50% {
+      opacity: calc(1 - 0.6 * var(--mc-move));
+    }
+  }
+  @keyframes mc-pdf-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   .mc-pdf-marks {
     position: absolute;

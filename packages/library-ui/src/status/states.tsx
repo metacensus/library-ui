@@ -110,7 +110,7 @@ type LoadingStateProps = HTMLAttributes<HTMLDivElement> &
   }
 
 /** A view while it loads: a skeleton shaped like what is coming, under its
- *  label, pulsing in a wave. It fades in only after 200ms, so a fast load
+ *  label, pulsing in a wave. It fades in only past `--mc-delay-wait`, so a fast load
  *  never flashes it. Past `slowAfter` the label says the wait is long, with a
  *  retry where one is given. Once mounted, a hidden status region takes the
  *  label from the visible one, so it is announced, politely, and read once

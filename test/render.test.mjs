@@ -3597,6 +3597,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   assert.deepEqual(timed, [
     'mc-tab-run 1.5s ease-in-out infinite',
     'mc-turn 1s linear infinite',
+    'mc-turn 1s linear infinite, mc-appear calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out) var(--mc-delay-wait) backwards',
     'mc-turn 1s linear infinite',
     'mc-chat-rise 1.2s ease-in-out infinite',
   ])
@@ -3607,6 +3608,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
     '--mc-duration-enter',
     '--mc-duration-exit',
     '--mc-duration-move',
+    '--mc-delay-wait',
     '--mc-stagger-step',
     '--mc-grow-from',
     '--mc-rise',

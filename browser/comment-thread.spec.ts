@@ -497,6 +497,33 @@ test('while a reply sends it waits dimmed at the list’s end, and the sent one 
   await expect(box(page)).toHaveValue(text)
 })
 
+test('a reply sent quicker than the wait never draws the waiting row', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).fill(text)
+  // Run in the page, so the send settles well inside --mc-delay-wait.
+  const seen = await page.evaluate(async () => {
+    let seen = false
+    const watch = new MutationObserver(() => {
+      seen ||= document.querySelector('.mc-history-pending') !== null
+    })
+    watch.observe(document.body, { subtree: true, childList: true })
+    const reply = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Reply',
+    )!
+    reply.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const call = window.calls.filter(([n]) => n === 'reply').at(-1)!
+    ;(call[3] as (e: Error) => void)(new Error('The connection dropped.'))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    watch.disconnect()
+    return seen
+  })
+  expect(seen).toBe(false)
+  await expect(box(page)).toHaveValue(text)
+})
+
 test('with text, Resolve’s words cross-fade to Reply and resolve in a box as wide as both; resolving blurs the chip through, a fade under reduced motion and at once after a key', async ({
   page,
 }) => {

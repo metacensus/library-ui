@@ -1664,6 +1664,56 @@
     padding: calc(1rem + var(--mc-badge-pad, 0rem)) 2rem;
     font-size: var(--mc-text-lg);
   }
+  /* A Button busy without a `state` (`aria-busy`): past `--mc-delay-wait` its
+     label steps toward the start and a spinner fades in, in the end padding
+     the label gave up, so the button keeps its width, words and colour. A
+     `state` draws its own spinner. */
+  .mc-button[aria-busy='true']:not(:has(> .mc-button-body)) {
+    --mc-busy-start: 0.5rem;
+    --mc-busy-end: 1.5rem;
+    position: relative;
+    animation: mc-button-busy
+      calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
+      var(--mc-ease-in-out) var(--mc-delay-wait) forwards;
+  }
+  .mc-button-icon-start[aria-busy='true']:not(:has(> .mc-button-body)) {
+    --mc-busy-start: 0.25rem;
+  }
+  .mc-button-compact[aria-busy='true']:not(:has(> .mc-button-body)) {
+    --mc-busy-start: 0.125rem;
+    --mc-busy-end: 1.125rem;
+  }
+  .mc-button-large[aria-busy='true']:not(:has(> .mc-button-body)) {
+    --mc-busy-start: 1.5rem;
+    --mc-busy-end: 2.5rem;
+  }
+  .mc-button[aria-busy='true']:not(:has(> .mc-button-body))::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0.5rem;
+    box-sizing: border-box;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    margin-block: auto;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation:
+      mc-turn 1s linear infinite,
+      mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+        var(--mc-ease-out) var(--mc-delay-wait) backwards;
+  }
+  .mc-button-compact[aria-busy='true']:not(:has(> .mc-button-body))::after {
+    inset-inline-end: 0.1875rem;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+  }
+  @keyframes mc-button-busy {
+    to {
+      padding-inline: var(--mc-busy-start) var(--mc-busy-end);
+    }
+  }
   /* A Button with badges: circles on its top edge, beside the button element
      in a wrapper that holds them and their panel. The wrapper adds a little
      to the button's block padding, so the label stays centred in a button
@@ -2112,6 +2162,12 @@
   .mc-status-line-glyph {
     align-self: center;
   }
+  /* A busy line's glyph and words fade in past `--mc-delay-wait`, in the
+     place the line already holds; its status says it at once. */
+  .mc-status-line-busy :is(.mc-status-line-glyph, [role='status']) {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait) backwards;
+  }
   .mc-status-line-spin,
   .mc-toast-spin {
     animation: mc-turn 1s linear infinite;
@@ -2265,13 +2321,13 @@
     gap: var(--mc-gap-within);
     margin-block-start: var(--mc-space-sm);
   }
-  /* Loading fades in only once 200ms have passed, so a fast load never
-     flashes it; the wait is no motion, so a key press does not cut it. */
+  /* Loading holds its place from the first frame and fades in only past
+     `--mc-delay-wait`, so a fast load never flashes it; the wait is no
+     motion, so a key press does not cut it. */
   .mc-view-state.mc-loading {
     justify-items: stretch;
     animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out) backwards;
-    animation-delay: 200ms;
+      var(--mc-ease-out) var(--mc-delay-wait) backwards;
   }
   .mc-loading-head {
     display: flex;
@@ -5690,12 +5746,13 @@
   .mc-data-table-arriving > tr:nth-child(7) {
     --mc-i: 6;
   }
-  /* Refreshing: the rows stay, dimmed once the wait passes 300ms, under a
-     bar that runs below the header, and stands still without movement. The
-     wait is no motion, so it holds after a key too. */
+  /* Refreshing: the rows stay, dimmed once the wait passes
+     `--mc-delay-wait`, under a bar that fades in then and runs below the
+     header, and stands still without movement. The wait is no motion, so it
+     holds after a key too. */
   .mc-data-table-refreshing > tr {
     animation: mc-data-table-dim calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out) calc(var(--mc-duration-enter) * 1.5) both;
+      var(--mc-ease-out) var(--mc-delay-wait) both;
   }
   @keyframes mc-data-table-dim {
     to {
@@ -5710,6 +5767,8 @@
     block-size: 2px;
     overflow: hidden;
     pointer-events: none;
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait) backwards;
   }
   .mc-data-table-busy::before {
     content: '';

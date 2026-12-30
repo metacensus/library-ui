@@ -1353,6 +1353,15 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
     /mc-data-table-refreshing/,
   )
   await expect(page.locator('.mc-data-table-busy')).toHaveCount(1)
+  // The bar fades in once the wait has lasted, as the dim does.
+  await expect(page.locator('.mc-data-table-busy')).toHaveCSS(
+    'animation-name',
+    'mc-appear',
+  )
+  await expect(page.locator('.mc-data-table-busy')).toHaveCSS(
+    'animation-delay',
+    '0.3s',
+  )
   await expect(page.locator('.mc-data-table')).toHaveAttribute(
     'aria-busy',
     'true',

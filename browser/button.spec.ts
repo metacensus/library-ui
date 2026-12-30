@@ -802,3 +802,76 @@ test('an icon sits 1.25em beside the words, the padding on its side 0.25rem less
   expect(await pad('New topic')).toEqual(['12px', '16px', 1.25])
   expect(await pad('Done')).toEqual(['16px', '12px', 1.25])
 })
+
+test('a busy Button draws a spinner once the wait lasts, keeping its width, words and colour', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h('main', null, h(ui.Button, { id: 'save' }, 'Save the protocol')),
+    )
+  })
+  const button = page.locator('#save')
+  const before = await button.evaluate((el) => ({
+    width: el.getBoundingClientRect().width,
+    color: getComputedStyle(el).color,
+    background: getComputedStyle(el).backgroundColor,
+  }))
+  await button.evaluate((el) => el.setAttribute('aria-busy', 'true'))
+  // The spinner's fade and the label's step wait out --mc-delay-wait.
+  expect(
+    await button.evaluate((el) =>
+      [getComputedStyle(el), getComputedStyle(el, '::after')].map((style) => [
+        style.animationName,
+        style.animationDelay,
+      ]),
+    ),
+  ).toEqual([
+    ['mc-button-busy', '0.3s'],
+    ['mc-turn, mc-appear', '0s, 0.3s'],
+  ])
+  const spinner = () =>
+    button.evaluate((el) => Number(getComputedStyle(el, '::after').opacity))
+  await expect.poll(spinner).toBe(1)
+  await button.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  )
+  await expect(button).toHaveText('Save the protocol')
+  expect(
+    await button.evaluate((el) => ({
+      width: el.getBoundingClientRect().width,
+      color: getComputedStyle(el).color,
+      background: getComputedStyle(el).backgroundColor,
+    })),
+  ).toEqual(before)
+})
+
+test('a Button pending through `state` draws its own spinner, not the busy one', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(
+          ui.Button,
+          {
+            id: 'send',
+            state: 'pending',
+            pendingLabel: 'Sending',
+            doneLabel: 'Sent',
+          },
+          'Send',
+        ),
+      ),
+    )
+  })
+  const send = page.locator('#send')
+  await expect(send).toHaveAttribute('aria-busy', 'true')
+  expect(
+    await send.evaluate((el) => getComputedStyle(el, '::after').content),
+  ).toBe('none')
+})

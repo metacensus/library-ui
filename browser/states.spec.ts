@@ -228,7 +228,9 @@ test('reserve holds the block size from loading to empty to error', async ({
   expect(heights).toEqual([240, 240, 240])
 })
 
-test('loading fades in only once 200ms have passed', async ({ page }) => {
+test('loading fades in only once --mc-delay-wait, 300ms, has passed', async ({
+  page,
+}) => {
   await views(page)
   const timing = await page.locator('#view .mc-loading').evaluate((el) => {
     const [fade] = el
@@ -236,7 +238,7 @@ test('loading fades in only once 200ms have passed', async ({ page }) => {
       .filter((a) => (a as CSSAnimation).animationName === 'mc-appear')
     return fade!.effect!.getComputedTiming().delay
   })
-  expect(timing).toBe(200)
+  expect(timing).toBe(300)
 })
 
 test('past slowAfter the label says the wait is long, with a retry', async ({

@@ -162,3 +162,75 @@ for (const width of [800, 320])
       expect(at.fix).toBe(13)
     }
   })
+
+test('a busy line fades in once the wait lasts, and once shown is held while the status says the next state', async ({
+  page,
+}) => {
+  await show(page, 'busy', 'Saving your answer.')
+  const status = page.locator('#save-status [role="status"]')
+  await expect(status).toHaveText('Saving your answer.')
+  const delays = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '#save-status :is(.mc-status-line-glyph, [role="status"])',
+      ),
+    ].map((el) => {
+      const [fade] = el
+        .getAnimations()
+        .filter((a) => (a as CSSAnimation).animationName === 'mc-appear')
+      return fade?.effect?.getComputedTiming().delay
+    }),
+  )
+  expect(delays).toEqual([300, 300])
+  // Run in the page, so no round trip eats into the 500ms hold.
+  const steps = await page.evaluate(async () => {
+    const { ui, h, mount } = window.harness
+    const line = (state: 'busy' | 'done', words: string) =>
+      mount(h(ui.StatusLine, { id: 'save-status', state, children: words }))
+    const read = () => {
+      const el = document.getElementById('save-status')!
+      return {
+        drawn: el.className,
+        held: el.querySelector('.mc-status-line-held[aria-hidden="true"]')
+          ?.textContent,
+        // The words as they read now: not the copy the swap is fading out.
+        said: el.querySelector('[role="status"] .mc-swap > :not(.mc-swap-out)')
+          ?.textContent,
+      }
+    }
+    const done = () =>
+      new Promise<number>((resolve) => {
+        const at = performance.now()
+        const el = document.getElementById('save-status')!
+        const watch = new MutationObserver(() => {
+          if (!el.classList.contains('mc-status-line-done')) return
+          watch.disconnect()
+          resolve(performance.now() - at)
+        })
+        watch.observe(el, { attributes: true })
+      })
+    await line('done', 'Saved.')
+    await line('busy', 'Saving your answer.')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await line('done', 'Saved.')
+    const shown = read()
+    const heldFor = await done()
+    const after = read()
+    // A wait shorter than the delay is never drawn.
+    await line('busy', 'Saving your answer.')
+    await line('done', 'Saved.')
+    return { shown, heldFor, after, quick: read() }
+  })
+  expect(steps.shown).toEqual({
+    drawn: 'mc-status-line mc-status-line-busy',
+    held: 'Saving your answer.',
+    said: 'Saved.',
+  })
+  expect(steps.heldFor).toBeGreaterThan(0)
+  for (const state of [steps.after, steps.quick])
+    expect(state).toEqual({
+      drawn: 'mc-status-line mc-status-line-done',
+      held: undefined,
+      said: 'Saved.',
+    })
+})

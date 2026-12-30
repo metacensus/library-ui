@@ -12,6 +12,7 @@ import { StatusChip } from '../../status/StatusChip.js'
 import { StatusLine } from '../../status/StatusLine.js'
 import { Card } from '../../containers/Card.js'
 import { Swap } from '../../motion/Swap.js'
+import { useShownBusy } from '../../ground/busy.js'
 import { HistoryList } from '../history.js'
 import {
   ActorName,
@@ -188,8 +189,12 @@ export function CommentThread({
 
   const sorted = [...comments].sort(byTime)
   const last = sorted.at(-1)
+  // The reply waiting at the list's end shows once the send has lasted; it is
+  // held no longer than the send, since the sent one replaces it.
+  const replying = state.act === 'reply' && state.is === 'busy'
+  const shownReplying = useShownBusy(replying, { min: 0 }) && replying
   const sending =
-    state.act === 'reply' && state.is === 'busy' && me
+    shownReplying && me
       ? { actor: me, detail: sentText.current, label: sendingRowLabel }
       : undefined
   const typed = text.trim() !== ''

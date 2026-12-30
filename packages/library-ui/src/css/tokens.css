@@ -316,6 +316,7 @@
   --mc-duration-enter: 200ms; /* something arriving */
   --mc-duration-exit: 150ms; /* something leaving */
   --mc-duration-move: 250ms; /* something already on screen moving */
+  --mc-delay-wait: 300ms; /* a wait unshown, so a quick one never flashes */
   --mc-stagger-step: 30ms; /* between one item of a group and the next */
   --mc-grow-from: 0.95; /* the scale a panel grows from */
   --mc-rise: 0.5rem; /* the distance a notice rises in by */
