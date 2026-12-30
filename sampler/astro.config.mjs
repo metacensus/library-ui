@@ -30,5 +30,7 @@ export default defineConfig({
     // The harness serves the sampler on the port it found free, so preview fails rather than move.
     preview: { strictPort: true },
     resolve: { alias: env.PACKED ? [] : sourceAlias() },
+    // scripts/browser-measure.mjs maps the coverage it records through these.
+    build: { sourcemap: Boolean(env.MEASURE_DIR) },
   },
 })

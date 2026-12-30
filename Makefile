@@ -1,4 +1,4 @@
-.PHONY: help deps browsers lint typecheck knip format token-lint build test test-browser packed check sampler release
+.PHONY: help deps browsers lint typecheck knip format token-lint build test test-browser measure-browser packed check sampler release
 .DEFAULT_GOAL := help
 
 help: ## — list the targets
@@ -59,6 +59,9 @@ test: build ## — the Node tests, against the built package
 
 test-browser: build ## — the browser specs, in Chromium, Firefox and WebKit
 	pnpm -s test:browser
+
+measure-browser: ## — the chromium specs' durations and covered source lines against the baseline, in test-results/browser-measure.json
+	node scripts/browser-measure.mjs
 
 packed: build ## — build and type-check each consumer against the packed packages
 	pnpm -s packed

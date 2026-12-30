@@ -1,0 +1,36 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@playwright/test": ["./measure-test.ts"],
+      "@metacensus/library-ui": ["../packages/library-ui/src/index.ts"],
+      "@metacensus/library-ui/organization": [
+        "../packages/library-ui/src/site/organization/index.ts"
+      ],
+      "@metacensus/library-ui/site-links": [
+        "../packages/library-ui/src/site/links.ts"
+      ],
+      "@metacensus/library-ui/families": [
+        "../packages/library-ui/src/families.ts"
+      ],
+      "@metacensus/library-ui/plugin": [
+        "../packages/library-ui/src/layout/plugin/index.ts"
+      ],
+      "@metacensus/library-ui/plugin/vite": [
+        "../packages/library-ui/src/layout/plugin/vite.ts"
+      ],
+      "@metacensus/library-ui/pdf": [
+        "../packages/library-ui/src/evidence/app/pdf/index.ts"
+      ],
+      "@metacensus/library-ui/pdf/anchor": [
+        "../packages/library-ui/src/evidence/pdf/anchor.ts"
+      ],
+      "@metacensus/library-ui/pdf/locate": [
+        "../packages/library-ui/src/evidence/pdf/locate.ts"
+      ],
+      "@metacensus/library-ui/pdf/ocr": [
+        "../packages/library-ui/src/evidence/pdf/ocr.ts"
+      ]
+    }
+  }
+}
