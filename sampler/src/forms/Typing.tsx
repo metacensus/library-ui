@@ -7,7 +7,6 @@ import {
   Input,
   Label,
   SearchInput,
-  Textarea,
 } from '@metacensus/library-ui'
 
 const NAMES = ['Smith 2021', 'Okafor 2019', 'Lindqvist 2023']
