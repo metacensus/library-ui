@@ -464,7 +464,7 @@ function NativeModal({
     const dialog = ref.current!
     if (visible && !dialog.open) {
       opener.current = openedFrom()
-      dialog.inert = false
+      dialog.removeAttribute('aria-hidden')
       // The dialog takes showModal's focus itself, so the X never holds it and
       // opens its tooltip; settleFocus then places it.
       dialog.setAttribute('autofocus', '')
@@ -604,7 +604,7 @@ function NativeModal({
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
         if (e.target !== e.currentTarget || e.currentTarget.open) return
-        e.currentTarget.inert = true
+        e.currentTarget.setAttribute('aria-hidden', 'true')
         settle(true)
       }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
@@ -656,11 +656,11 @@ function NativeModal({
   )
 }
 
-/** Closes it, inert while its exit fade still draws it: out of the
- *  accessibility tree, and letting the pointer through. */
+/** Closes it, out of the accessibility tree while its exit fade still draws
+ *  it; styles.css lets the pointer through. */
 function shut(dialog: HTMLDialogElement) {
   dialog.close()
-  dialog.inert = true
+  dialog.setAttribute('aria-hidden', 'true')
 }
 
 const unchanging = () => () => {}

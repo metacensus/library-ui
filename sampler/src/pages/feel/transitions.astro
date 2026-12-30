@@ -8,9 +8,10 @@ export const title = 'Transitions'
 <Sampler title={title}>
   <h1>Transitions</h1>
   <p class="lede">
-    An edge dialog slides back out as it closes, and a closing dialog is inert while it fades.
-    Choose <em>Before</em> to see the edge dialog as it closed before, then <em>After</em>; with
-    reduced motion or <em>Still</em> on, each keeps its fade and drops its movement.
+    An edge dialog slides back out as it closes, and a closing dialog leaves the accessibility tree
+    and the pointer while it fades. Choose <em>Before</em> to see each as it was, then
+    <em>After</em>; with reduced motion or <em>Still</em> on, each keeps its fade and drops its
+    movement.
   </p>
 
   <fieldset class="feel-switch">
@@ -32,7 +33,7 @@ export const title = 'Transitions'
   <section>
     <h2 id="dialog">Dialog</h2>
     <p>
-      It fades out as it closes. While it fades it is inert: out of the accessibility tree, and a
+      It fades out as it closes. While it fades it is out of the accessibility tree, and a
       press on what lies under it lands there, where before the fading box took it.
     </p>
     <Dialogs client:load />
@@ -60,9 +61,12 @@ export const title = 'Transitions'
     border-radius: var(--mc-radius);
   }
 
-  /* Before: the edge dialog vanishing as it closes. Unlayered, so it
-     outranks library-ui's layer. */
+  /* Before: the edge dialog vanishing as it closes, and the fading dialog
+     taking the pointer. Unlayered, so it outranks library-ui's layer. */
   :root[data-feel='before'] .mc-drawer[data-exiting] {
     display: none;
+  }
+  :root[data-feel='before'] .mc-dialog:not([open]) {
+    pointer-events: auto;
   }
 </style>

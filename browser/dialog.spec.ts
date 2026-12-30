@@ -384,7 +384,7 @@ test('opening, it and its backdrop only fade, over 200 ms, under every motion; a
   await expectInstant(dialog(page))
 })
 
-test('closing, it fades out inert, out of the accessibility tree and letting the pointer through; reopened, it is live again', async ({
+test('closing, it fades out of the accessibility tree, letting the pointer through; reopened, it is read again', async ({
   page,
 }) => {
   test.skip(
@@ -396,15 +396,18 @@ test('closing, it fades out inert, out of the accessibility tree and letting the
   await landed(page)
   const undo = await slow(page, '.mc-dialog')
   await page.getByRole('button', { name: 'Close' }).click()
-  const leaving = page.locator('dialog:not([open])[inert]')
+  const leaving = page.locator('dialog:not([open])[aria-hidden="true"]')
   await expect(leaving).toHaveCount(1)
-  expect(await leaving.evaluate((el) => getComputedStyle(el).display)).toBe(
-    'flex',
-  )
+  expect(
+    await leaving.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return `${style.display} ${style.pointerEvents}`
+    }),
+  ).toBe('flex none')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await calls(page)).toBe(1)
   await page.locator('#opener').click()
-  await expect(page.locator('dialog[open]:not([inert])')).toHaveCount(1)
+  await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
   await undo()
 })
 
