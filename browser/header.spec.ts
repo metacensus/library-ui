@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, fresh, test, type Page } from './shared'
 
 /** A signed-in app's bar: its links behind the Menu, a help link as an icon,
  *  and an account Menu whose label is the person's name. With `site`, the
@@ -46,7 +46,7 @@ const LONG = 'Maximiliana Featherstonehaugh-Ollivander'
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  await page.goto('/')
+  await fresh(page)
 })
 
 for (const name of ['Walk Tester', LONG]) {
@@ -54,6 +54,8 @@ for (const name of ['Walk Tester', LONG]) {
     page,
   }) => {
     await mount(page, name)
+    // Measured in the page's own font: a fallback runs wider.
+    await page.evaluate(() => document.fonts.ready)
     const header = page.locator('header')
     const home = (await header.locator('.mc-header-home').boundingBox())!
     const menu = (await header.locator('.mc-nav-menu').boundingBox())!

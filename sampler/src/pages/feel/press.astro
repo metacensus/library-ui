@@ -8,18 +8,17 @@ export const title = 'Press and focus'
 <Sampler title={title}>
   <h1 id="press">Press and focus</h1>
   <p class="lede">
-    A pressed control shrinks a little and darkens, state changes ease on the motion tokens, and a
-    hover only lights where a pointer can hover. Each set below holds the same controls, the first
-    as they were and the second as they are. Press and hold a control with the mouse to see the
-    press; on a touch screen, or with a device emulated, a tap leaves no hover behind and a double tap
-    on a button does not zoom. With reduced motion or <em>Still</em> on, the press keeps its fill and
-    drops its shrink.
+    A pressed control gives a little over the press duration and darkens a step past its hover,
+    and a hover only lights where a pointer can hover. Each set below holds the same
+    controls, the first without this change and the second with it. Press and hold a control with
+    the mouse to see the press, and tab through each set to see the ring. With reduced motion or
+    <em>Still</em> on, a press keeps its darker fill and drops its give.
   </p>
 
   <section>
     <h2 id="tokens">Tokens</h2>
     <dl class="tokens">
-      <dt><code>--mc-press-scale</code></dt><dd>what a pressed control shrinks to</dd>
+      <dt><code>--mc-press-scale</code></dt><dd>what a pressed control gives to, by <code>--mc-move</code>; it eases over <code>--mc-duration-press</code>, by <code>--mc-pace</code></dd>
       <dt><code>--mc-focus-width</code>, <code>--mc-focus-color</code></dt><dd>the ring every control draws</dd>
       <dt><code>--mc-focus-offset</code>, <code>--mc-focus-inset</code></dt><dd>outside the control, and inside where a scroll container clips it</dd>
     </dl>
@@ -39,11 +38,10 @@ export const title = 'Press and focus'
   <section>
     <h2 id="changes">What differs</h2>
     <ul>
-      <li>Press: Button, IconButton, Toggle, Segment, Chip remove, the search clear, Tree rows and the nav links answer a press at once.</li>
-      <li>State: hover and press ease on <code>--mc-duration-instant</code> where they snapped.</li>
-      <li>Focus: the section bar's and the nav's links draw the library's ring; on a Purple ground that sets <code>--mc-focus-color</code> every control's ring is white, where it was Purple on Purple. Tab through each set to compare.</li>
-      <li>Targets: a section-bar link is 37px tall where its text was 17px, and under a coarse pointer a Chip's remove, the search clear and an IconButton grow a target around the same drawn size.</li>
-      <li>Hover: every hover rule is under <code>(hover: hover) and (pointer: fine)</code>, which Before cannot show on a mouse.</li>
+      <li>Press: every Button variant, a Choice's pills and segments, a Chip's remove, the search clear, a Menu's trigger, Tree rows and the nav menu darken under a press; a trigger and a row keep their size, and a Chip's remove and the nav menu now give too.</li>
+      <li>Focus: the section bar's and the nav's links draw the library's ring, the section bar's inside the bar that scrolls, where both drew the browser's own. Every ring reads the focus tokens, an inverse Button's set to its white fill.</li>
+      <li>Targets: a section-bar link is 37px tall where its text was 17px; under a coarse pointer a Chip's remove grows its target to 44px around the same drawn size.</li>
+      <li>Touch: a plain button, link, label or summary takes no double-tap zoom and no grey tap flash, since the press answers instead.</li>
     </ul>
   </section>
 </Sampler>
@@ -81,15 +79,11 @@ export const title = 'Press and focus'
     justify-content: start;
   }
   .press-ground {
-    --mc-focus-color: var(--mc-ink-on-fill);
     display: flex;
     gap: 0.75rem;
     padding: 1rem;
     border-radius: var(--mc-radius);
-  }
-  .press-ground .mc-icon-button {
-    border-color: var(--mc-ink-on-fill);
-    color: var(--mc-ink-on-fill);
+    background: var(--mc-fill-solid);
   }
   .tokens {
     display: grid;
@@ -106,36 +100,36 @@ export const title = 'Press and focus'
   }
 
   /* Before: each rule this change added, reset. Unlayered, so it outranks
-     library-ui's @layer mc. A press is answered by its hover colour only. */
-  .press-before :is(
-      .mc-button,
-      .mc-toggle,
-      .mc-segment,
-      .mc-chip-remove,
-      .mc-search-clear,
-      .mc-tree-item,
-      .mc-nav-links a
-    ) {
-    transition: none;
+     library-ui's @layer mc. A press is answered by its hover fill only, and
+     only a button, pill or segment gives. */
+  .press-before :is(button, a[href], label, summary) {
+    -webkit-tap-highlight-color: initial;
+  }
+  .press-before :is(.mc-chip-remove, .mc-nav-menu):active {
     scale: none;
   }
-  .press-before .mc-button-primary:active {
+  .press-before .mc-button-primary:is(:active, [data-pressed]) {
     background: color-mix(in srgb, var(--mc-action) 85%, black);
   }
-  .press-before .mc-button-danger:active {
+  .press-before .mc-button-primary.mc-button-danger:is(:active, [data-pressed]) {
     background: color-mix(in srgb, var(--mc-action-risk) 85%, black);
   }
-  .press-before .mc-button-inverse:active {
+  .press-before .mc-button-inverse:is(:active, [data-pressed]) {
     background: var(--mc-fill-inverse-hover);
   }
-  .press-before :is(.mc-button-secondary, .mc-icon-button.mc-button-text, .mc-toggle, .mc-segment):active {
+  .press-before :is(.mc-button-secondary, .mc-icon-button.mc-button-text):is(:active, [data-pressed]),
+  .press-before :is(.mc-pill, .mc-segment):active:not(:has(:checked)) {
     background: var(--mc-surface);
   }
-  .press-before .mc-button-text:active:not(.mc-icon-button) {
+  .press-before .mc-button-text:is(:active, [data-pressed]):not(.mc-icon-button),
+  .press-before .mc-nav-menu:active {
     background: transparent;
   }
   .press-before .mc-tree-item:active {
     background: var(--mc-tint-grey-fill);
+  }
+  .press-before .mc-chip-remove:active {
+    background: color-mix(in srgb, currentColor 18%, transparent);
   }
   .press-before .mc-section-bar {
     padding-block: 0.625rem;
@@ -146,13 +140,6 @@ export const title = 'Press and focus'
   .press-before :is(.mc-section-bar a, .mc-nav-links a):focus-visible {
     outline: auto;
     outline-offset: 0;
-  }
-  .press-before .press-ground {
-    --mc-focus-color: var(--mc-ink-accent);
-  }
-  .press-before .mc-search-clear::after,
-  .press-before .mc-icon-button::after {
-    content: none;
   }
   .press-before .mc-chip-remove::before {
     inline-size: 1.5rem;

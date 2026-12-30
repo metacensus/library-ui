@@ -40,12 +40,29 @@ const events: TimelineEvent[] = [
   },
 ]
 const now = new Date('2026-12-02T15:00:00Z')
+
+// A day's work: a run of one person's edits a few minutes apart.
+const long: TimelineEvent[] = [
+  ...events,
+  ...['the dose', 'the cohort size', 'the follow-up'].map((value, i) => ({
+    id: `edited-${i}`,
+    at: `2026-12-02T14:${String(10 + 3 * i).padStart(2, '0')}:00Z`,
+    actor: example,
+    act: `edited ${value}`,
+  })),
+  {
+    id: 'checked',
+    at: '2026-12-02T14:40:00Z',
+    actor: sample,
+    act: 'checked the answers',
+  },
+]
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="events: { id, at, actor: Actor, act, detail }[]; label; order ('oldest' | 'newest'); now; timeZone; toolLabel"
+  props="events: { id, at, actor: Actor, act, detail }[]; label; order ('oldest' | 'newest'); group ('day' | 'none'); collapseAfter; showEarlierLabel (count); now; timeZone; toolLabel"
 >
   <Fragment slot="variants">
     <Example id="people-and-tools" title="People's and tools' events">
@@ -55,10 +72,19 @@ const now = new Date('2026-12-02T15:00:00Z')
     <Example id="newest" title="Newest first">
       <Timeline label="History, newest first" events={events} order="newest" />
     </Example>
+    <Example id="runs" title="One person's edits minutes apart, one mark">
+      <Timeline label="History, with a run" events={long} now={now} />
+    </Example>
+    <Example id="ungrouped" title="Not grouped by day">
+      <Timeline label="History, ungrouped" events={events} group="none" />
+    </Example>
   </Fragment>
   <Fragment slot="states">
     <Example id="relative" title="Relative to now, 2 Dec 2026, 15:00 UTC">
       <Timeline label="History, relative" events={events} now={now} />
+    </Example>
+    <Example id="collapsed" title="The most recent three, the rest folded">
+      <Timeline label="History, folded" events={long} now={now} collapseAfter={3} />
     </Example>
     <Example id="narrow" title="In a narrow box">
       <div class="narrow">

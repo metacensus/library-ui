@@ -1,17 +1,17 @@
 ---
-import { Button, Card, Chip, StatusChip } from '@metacensus/library-ui'
+import { Button, Card, Chip, StatusChip, StatusLine } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Card']
 export const rule =
-  'Card holds one thing, its title a heading at the level the page gives: plain, a link stretched over the card, or collapsible; its buttons go in actions, never tags.'
+  'Card holds one thing, its title a heading at the level the page gives: plain, a link stretched over the card, or collapsible; its one primary button goes in action, the rest in secondaryActions or destructiveAction, never tags.'
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="title, level, meta, status, tags, actions, children, as, className; href, current, linkProps; collapsible, foldedSummary, defaultOpen, open, onOpenChange, name"
+  props="title, level, meta, status, tags, action, secondaryActions, actionStatus, destructiveAction, children, as, className; href, current, linkProps; collapsible, foldedSummary, defaultOpen, open, onOpenChange, name"
 >
   <Fragment slot="variants">
     <p class="note">Each card is at level 4: the example's title above it is a level 3.</p>
@@ -23,9 +23,16 @@ export const rule =
           <Chip family="grey">2024</Chip>
         </Fragment>
         <p>Households answer the same questions each wave, so a change between waves is a change in the households.</p>
-        <Fragment slot="actions">
-          <Button variant="secondary">Download</Button>
-        </Fragment>
+        <Button slot="action">Download</Button>
+      </Card>
+    </Example>
+    <Example id="action-row" title="One action row: the destructive action apart, the primary last, its status beside it">
+      <Card title="Wave 4 household survey" level={4} meta="Ada Lovelace, today">
+        <p>The fourth wave is drafted and waits to be published.</p>
+        <Button slot="destructiveAction" variant="secondary" danger>Delete draft</Button>
+        <Button slot="secondaryActions" variant="secondary">Preview</Button>
+        <StatusLine slot="actionStatus" state="done">Saved</StatusLine>
+        <Button slot="action">Publish</Button>
       </Card>
     </Example>
     <Example id="link" title="A link: the whole card follows it, its buttons still work">
@@ -35,9 +42,7 @@ export const rule =
           <Chip family="blue">Table 2</Chip>
         </Fragment>
         <p>Three rows disagree with the paper.</p>
-        <Fragment slot="actions">
-          <Button variant="secondary">Assign to me</Button>
-        </Fragment>
+        <Button slot="secondaryActions" variant="secondary">Assign to me</Button>
       </Card>
     </Example>
     <Example id="current" title="The current link">
@@ -55,9 +60,7 @@ export const rule =
       >
         <StatusChip slot="status" tone="neutral">Not reviewed</StatusChip>
         <p>Each wave draws households from the same frame; a household that leaves is replaced from the next.</p>
-        <Fragment slot="actions">
-          <Button variant="secondary">Mark reviewed</Button>
-        </Fragment>
+        <Button slot="action">Mark reviewed</Button>
       </Card>
     </Example>
     <Example id="open" title="Collapsible, starting open">

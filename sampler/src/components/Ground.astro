@@ -1,4 +1,5 @@
 ---
+// sampler.css draws it as it draws an example's stage.
 const { ground } = Astro.props
 ---
 
@@ -10,13 +11,6 @@ const { ground } = Astro.props
 </div>
 
 <style>
-  .ground {
-    padding: 2rem;
-    background: var(--mc-ground);
-    color: var(--mc-ink);
-    border: 1px solid var(--mc-hairline);
-    border-radius: var(--mc-radius);
-  }
   .ground :global(.note) {
     color: inherit;
   }

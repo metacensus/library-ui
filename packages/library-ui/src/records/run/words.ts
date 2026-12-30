@@ -38,4 +38,11 @@ export const RUN_WORDS: {
       erroneous: 'Entered in error',
     },
   },
+  certainty: {
+    writtenFor: '2026-12-26',
+    words: {
+      Missing: 'Abstained',
+      '': 'Not recorded',
+    },
+  },
 }

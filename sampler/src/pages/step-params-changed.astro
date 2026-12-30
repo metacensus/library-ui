@@ -1,0 +1,34 @@
+---
+import { stepParamsChanged } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['stepParamsChanged']
+export const rule =
+  "stepParamsChanged names the params of an analysis step that a change set: those whose value differs, those added and those removed, in the later step's order; a step added or removed returns every param, identical steps none."
+
+const step = (...params: [string, string][]) => ({
+  params: params.map(([name, value]) => ({ name, value })),
+})
+const before = step(['rounds', '3'], ['shade', 'red'])
+const after = step(['rounds', '3'], ['shade', 'blue'], ['size', 'small'])
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="stepParamsChanged(before?, after?): the names of the params whose value differs or that were added or removed"
+>
+  <Fragment slot="variants">
+    <Example id="changed" title="One value changed, one param added">
+      <p>{stepParamsChanged(before, after).join(', ')}</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="added" title="A step added, and identical steps">
+      <p>
+        added: {stepParamsChanged(undefined, after).join(', ')}; identical: {stepParamsChanged(after, after).length} changed.
+      </p>
+    </Example>
+  </Fragment>
+</CataloguePage>

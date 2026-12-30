@@ -2,12 +2,12 @@ import { useState } from 'react'
 import {
   Button,
   Chip,
+  Choice,
   CloseIcon,
   IconButton,
+  Menu,
   Nav,
   SearchInput,
-  SegmentedControl,
-  ToggleGroup,
   Tree,
 } from '@metacensus/library-ui'
 
@@ -34,7 +34,9 @@ const NODES: Node[] = [
 ]
 
 /** One set of every control a press changes. The page shows it twice, the
- *  first under `press-before`; `name` keeps the two radio groups apart. */
+ *  first under `press-before`; `name` keeps the two radio groups apart. A
+ *  Purple ground sets nothing of its own: an inverse Button draws its ring in
+ *  its fill. */
 export default function Press({ name }: { name: string }) {
   const [terms, setTerms] = useState(TERMS)
   return (
@@ -43,18 +45,25 @@ export default function Press({ name }: { name: string }) {
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="text">Text</Button>
-        <Button variant="danger">Danger</Button>
+        <Button danger>Danger</Button>
         <Button disabled>Disabled</Button>
         <IconButton icon={<CloseIcon />} label="Dismiss" variant="text" />
       </div>
       <div className="row">
-        <ToggleGroup label="Only show" options={ONLY} defaultValue={['mine']} />
-        <SegmentedControl
+        <Choice
+          look="pills"
+          label="Only show"
+          options={ONLY}
+          defaultValue={['mine']}
+        />
+        <Choice
+          look="segments"
           label="Span"
           name={`${name}-span`}
           options={SPAN}
           defaultValue="week"
         />
+        <Menu trigger="Actions" items={[{ id: 'copy', label: 'Copy' }]} />
       </div>
       <div className="row">
         {terms.map((term) => (
@@ -91,16 +100,8 @@ export default function Press({ name }: { name: string }) {
         <a href="#press">Data</a>
       </nav>
       <Nav links={LINKS} />
-      <div
-        className="press-ground"
-        style={{ background: 'var(--mc-fill-solid)' }}
-      >
+      <div className="press-ground">
         <Button variant="inverse">Inverse</Button>
-        <IconButton
-          icon={<CloseIcon />}
-          label="Dismiss on Purple"
-          href="#press"
-        />
       </div>
     </div>
   )

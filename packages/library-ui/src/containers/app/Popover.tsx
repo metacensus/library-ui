@@ -48,7 +48,7 @@ function Floating({ children, ...trigger }: PopoverProps) {
   return (
     <DialogTrigger {...overlay}>
       {trigger.opener
-        ? opening(trigger.opener, { ref: locate })
+        ? opening(trigger, { ref: locate })
         : triggerButton(trigger, locate, 'dialog')}
       {layer}
       <AriaPopover

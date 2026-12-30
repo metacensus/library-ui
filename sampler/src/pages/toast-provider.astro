@@ -11,10 +11,10 @@ export const rule =
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="ToastProvider: label, dismissLabel; useToast().show({ id, title, body, tone: 'info' | 'done' | 'failed', action: { label, onAction } }), useToast().dismiss(id)"
+  props="ToastProvider: label, dismissLabel; useToast().show({ id, title, body, tone: 'info' | 'busy' | 'positive' | 'problem', action: { label, onAction } }), useToast().dismiss(id), useToast().promise(promise, { busy, done, failed })"
 >
   <Fragment slot="variants">
-    <Example id="tones" title="Each tone, one with an action, and one replaced in place">
+    <Example id="tones" title="Each tone, a stack of three, one with an action, one replaced in place, and a step under way">
       <Toasts client:load />
     </Example>
   </Fragment>

@@ -1,5 +1,6 @@
 import {
   Attribution,
+  Button,
   Field,
   Label,
   ListDiff,
@@ -9,7 +10,7 @@ import {
 } from '@metacensus/library-ui'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Screen from '../../../Screen'
 import { FIELDS } from '../../../server/model'
 import { protocolQuery } from '../data/protocol'
@@ -18,6 +19,8 @@ import Revise from './Revise'
 
 const route = getRouteApi('/topics/$topic/protocol')
 
+/** A topic's protocol: the current version, revised in place, who made
+ *  each version, and any two compared. */
 export default function Protocol() {
   const { topic } = route.useParams()
   const {
@@ -26,6 +29,8 @@ export default function Protocol() {
   const [[chosenFrom, chosenTo], setChosen] = useState<
     [number | undefined, number | undefined]
   >([undefined, undefined])
+  const [revising, setRevising] = useState(false)
+  const reviseButton = useRef<HTMLButtonElement>(null)
 
   // An end not chosen follows the other: the version before To, the version
   // after From. With neither chosen, the last two: what the latest changed.
@@ -46,6 +51,43 @@ export default function Protocol() {
       <h2>Protocol</h2>
       {latest && (
         <>
+          {revising && !closed ? (
+            <Revise
+              current={latest}
+              onClose={() => {
+                setRevising(false)
+                requestAnimationFrame(() => reviseButton.current?.focus())
+              }}
+            />
+          ) : (
+            <section aria-labelledby="protocol-current">
+              <h3 id="protocol-current">Version {latest.version}</h3>
+              <h4>Methods</h4>
+              <p>{latest.methods}</p>
+              <h4>Inclusion criteria</h4>
+              <ul>
+                {latest.criteria.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              <h4>Fields read from each paper</h4>
+              <ul>
+                {latest.fields.map((f) => (
+                  <li key={f}>{FIELDS[f]}</li>
+                ))}
+              </ul>
+              {closed ? (
+                <Notice tone="info">
+                  The topic has been signed off, so its protocol is closed: no
+                  new version can be published.
+                </Notice>
+              ) : (
+                <Button ref={reviseButton} onClick={() => setRevising(true)}>
+                  Revise the protocol
+                </Button>
+              )}
+            </section>
+          )}
           <section>
             <h3>Versions</h3>
             <Attribution
@@ -99,14 +141,6 @@ export default function Protocol() {
               after={to!.fields.map((f) => FIELDS[f])}
             />
           </section>
-          {closed ? (
-            <Notice tone="info">
-              The topic has been signed off, so its protocol is closed: no new
-              version can be published.
-            </Notice>
-          ) : (
-            <Revise current={latest} />
-          )}
         </>
       )}
     </Screen>

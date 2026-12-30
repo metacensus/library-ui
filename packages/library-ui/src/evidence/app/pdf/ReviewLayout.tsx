@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../../input/Button.js'
 import { cn } from '../../../ground/cn.js'
+import { formatCount } from '../../../ground/count.js'
 import { SplitView } from '../../../layout/app/SplitView.js'
 import { Excerpt } from '../../Excerpt.js'
 import {
@@ -56,7 +57,7 @@ type ReviewLayoutProps = SourceRefWords & {
   onSelect?: (anchor: PdfAnchor | null) => void
   /** On its root, to size it. */
   className?: string
-  /** The paper pane's name, and its Drawer's. */
+  /** The paper pane's name, and its drawer's. */
   paperLabel?: string
   hintLabel?: string
   /** `{n}` and `{count}` stand for the place's number and the places. */
@@ -84,7 +85,7 @@ type ReviewLayoutProps = SourceRefWords & {
  *  source. An `aside` sits after the paper, each pane scrolling on its own,
  *  and stacks under it where the two share under 40rem. Under 40rem of its
  *  own width the work stands alone and the paper, with its aside, opens in a
- *  Drawer. */
+ *  drawer. */
 export function ReviewLayout(props: ReviewLayoutProps) {
   const {
     evidence,
@@ -141,8 +142,8 @@ export function ReviewLayout(props: ReviewLayoutProps) {
   const target = current && targetOf(current, resolution!)
   const position = (place: Place) =>
     positionLabel
-      .replace('{n}', String(places.indexOf(place) + 1))
-      .replace('{count}', String(places.length))
+      .replace('{n}', formatCount(places.indexOf(place) + 1))
+      .replace('{count}', formatCount(places.length))
   const marks = places.flatMap((place): PdfMark[] =>
     place.source === shown?.sha256 && place.anchor
       ? [{ id: place.id, anchor: place.anchor, label: position(place) }]
@@ -276,6 +277,7 @@ export function ReviewLayout(props: ReviewLayoutProps) {
       startLabel={paperLabel}
       endLabel={asideLabel}
       storageKey={`${storageKey}-aside`}
+      narrow="stack"
       className="mc-review-sides"
     />
   ) : (
