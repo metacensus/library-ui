@@ -3844,7 +3844,7 @@ const contrast = (a, b) => {
 test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and draw no filter or animation', () => {
   assert.match(styles, /\.mc-fill-auto \{\s*fill: var\(--mc-mark-auto\);/)
   assert.match(styles, /\.mc-stroke-auto \{\s*stroke: var\(--mc-mark-auto\);/)
-  assert.doesNotMatch(styles, /mc-halo/)
+  assert.doesNotMatch(styles, /mc-(mark-)?halo/)
   assert.equal(resolve('var(--mc-mark-auto)'), '#3b0e75')
   assert.equal(resolve('var(--mc-mark-auto)', true), '#d0b5e6')
   for (const dark of [false, true])
