@@ -8,3 +8,10 @@
   width: 9rem;
   outline: 1px solid var(--mc-hairline);
 }
+.sampler-backdrop {
+  position: absolute;
+  height: 14rem;
+  left: 6rem;
+  top: -2rem;
+  opacity: 0.08;
+}

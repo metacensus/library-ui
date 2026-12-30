@@ -166,6 +166,8 @@ const routed = (href) => ({
 // must get: `text` in the markup's text, `label` as an `aria-label`.
 const STATIC = {
   MetaCensusMark: { label: ['MetaCensus'] },
+  MetaCensusCeremonialMark: { label: ['MetaCensus'] },
+  MetaCensusDiamond: { props: { title: 'Diamond' }, label: ['Diamond'] },
   MetaCensusLockup: { label: ['MetaCensus'] },
   MetaCensusWordmark: { label: ['MetaCensus'] },
   EvidenceConsensus: { label: ['MetaCensus'] },
@@ -3521,6 +3523,40 @@ test('the wordmark draws the lockup letters without the bars', () => {
   assert.ok(!html.includes('Gradient'))
 })
 
+test('the ceremonial mark and the diamond draw their reserved files', () => {
+  const file = read('../packages/library-ui/marks/ceremonial.svg')
+  const viewBox = file.match(/viewBox="([^"]+)"/)[1]
+  const [diamond, ...bars] = [...file.matchAll(/\sd="([^"]+)"/g)].map(
+    (m) => m[1],
+  )
+  const transform = file.match(/<path[^>]*transform="([^"]+)"/)[1]
+  const offset = file.match(/<g [^>]*transform="([^"]+)"/)[1]
+  const mark = read('../packages/library-ui/marks/mark.svg')
+  assert.deepEqual(
+    bars,
+    [...mark.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]),
+  )
+
+  const ceremonial = renderToString(h(ui.MetaCensusCeremonialMark))
+  assert.ok(ceremonial.includes(`viewBox="${viewBox}"`))
+  assert.ok(ceremonial.includes(`d="${diamond}"`))
+  assert.ok(ceremonial.includes(`transform="${transform}"`))
+  assert.ok(ceremonial.includes(`transform="${offset}"`))
+  assert.equal((ceremonial.match(/<rect /g) ?? []).length, ui.BAR_RECTS.length)
+
+  const alone = read('../packages/library-ui/marks/diamond.svg')
+  assert.ok(alone.includes(`viewBox="${viewBox}"`))
+  assert.deepEqual(
+    [...alone.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]),
+    [diamond],
+  )
+  const html = renderToString(h(ui.MetaCensusDiamond))
+  assert.ok(html.includes(`viewBox="${viewBox}"`))
+  assert.ok(html.includes(`d="${diamond}"`))
+  assert.ok(html.includes('aria-hidden="true"'))
+  assert.ok(!html.includes('<rect'))
+})
+
 test('styles.css prefixes every class and scopes nothing to a site', () => {
   const css = read('../packages/library-ui/src/css/styles.css')
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -3823,6 +3859,8 @@ test('auto marks read --mc-mark-auto, purple on light and lavender on dark, and 
     }
   for (const mark of [
     ui.MetaCensusMark,
+    ui.MetaCensusCeremonialMark,
+    ui.MetaCensusDiamond,
     ui.MetaCensusLockup,
     ui.MetaCensusWordmark,
   ])

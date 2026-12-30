@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   viewBox="-4.5 -2.8 309.4 191.8"
+   width="309.4"
+   height="191.8"
+   role="img"
+   aria-label="MetaCensus diamond">
+  <title>MetaCensus diamond</title>
+  <path
+     fill="none"
+     stroke="#3B0E75"
+     stroke-width="7.39671678"
+     transform="matrix(0.84940367,-0.5277437,0.85050339,0.52596956,0,0)"
+     d="M -83.675283,86.253845 H 83.264822 c 3.59024,0 6.480577,2.890338 6.480577,6.480578 V 260.78303 c 0,3.59024 -2.890337,6.48058 -6.480577,6.48058 H -83.675283 c -3.59024,0 -6.480578,-2.89034 -6.480578,-6.48058 V 92.734423 c 0,-3.59024 2.890338,-6.480578 6.480578,-6.480578 z" />
+</svg>
