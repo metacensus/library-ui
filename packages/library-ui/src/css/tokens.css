@@ -9,6 +9,8 @@
 
 :root {
   color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 
   /* Palette. Each family runs bold, mid, tint. */
   --mc-purple-bold: #3b0e75; /* Deep Royal Purple */
@@ -82,6 +84,11 @@
   --mc-line-accent: light-dark(
     var(--mc-purple-mid),
     color-mix(in srgb, var(--mc-purple-mid) 70%, var(--mc-grey-mid))
+  );
+  /* The text-selection fill: a purple tint under `--mc-ink`. */
+  --mc-selection: light-dark(
+    color-mix(in srgb, var(--mc-purple-mid) 28%, transparent),
+    color-mix(in srgb, var(--mc-purple-mid) 45%, transparent)
   );
   --mc-fill-solid: var(--mc-action);
   --mc-fill-emphasis: light-dark(var(--mc-purple-tint), oklch(0.36 0.09 309.6));
