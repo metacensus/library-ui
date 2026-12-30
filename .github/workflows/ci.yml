@@ -115,7 +115,7 @@ jobs:
     # the cluster's runner image carries the same, and runs the steps without a container.
     # Neither has sudo, so every step writes under $HOME, and neither has make, so the steps run the package scripts
     # behind deps and test-browser.
-    container: ${{ vars.BROWSER_RUNNER == '' && fromJSON('{"image":"mcr.microsoft.com/playwright:v1.66.1-resolute","options":"--user 1001 --ipc=host"}') || null }}
+    container: ${{ !vars.BROWSER_RUNNER && fromJSON('{"image":"mcr.microsoft.com/playwright:v1.66.1-resolute","options":"--user 1001 --ipc=host"}') || null }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
