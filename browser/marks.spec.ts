@@ -56,6 +56,21 @@ async function mount(
             'wordmark',
           ),
           each(
+            h(ui.MetaCensusCeremonialMark, {
+              className: 'tested ceremonial',
+              variant,
+            }),
+            'ceremonial',
+          ),
+          each(
+            h(ui.MetaCensusDiamond, {
+              className: 'tested diamond',
+              title: 'Diamond',
+              variant,
+            }),
+            'diamond',
+          ),
+          each(
             h(ui.MetaCensusArrow, {
               className: 'tested arrow',
               title: 'Arrow',
@@ -85,9 +100,12 @@ async function mount(
 const paints = (page: Page) =>
   page.locator('.tested').evaluateAll((svgs) =>
     svgs.map((svg) => {
-      const stroked = svg.matches('.arrow, .morph')
+      const stroked = svg.matches('.arrow, .morph, .diamond')
       return [...svg.querySelectorAll('rect, path, line')].map((shape) =>
-        getComputedStyle(shape).getPropertyValue(stroked ? 'stroke' : 'fill'),
+        getComputedStyle(shape).getPropertyValue(
+          // The ceremonial mark's diamond is its one stroked shape.
+          stroked || shape.getAttribute('fill') === 'none' ? 'stroke' : 'fill',
+        ),
       )
     }),
   )

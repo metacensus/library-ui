@@ -1,6 +1,8 @@
 export {
   LogoArrowMorph,
   MetaCensusArrow,
+  MetaCensusCeremonialMark,
+  MetaCensusDiamond,
   MetaCensusLockup,
   MetaCensusMark,
   MetaCensusWordmark,

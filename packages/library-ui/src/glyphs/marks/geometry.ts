@@ -16,6 +16,22 @@ export const LOCKUP_MARK_BOX = { x: 0, y: 0, width: 27, height: 22.5 }
 // sits at the same height and scale as in the lockup.
 export const WORDMARK_VIEWBOX = '34.4348 0 124.5652 23'
 
+// The ceremonial mark's space: the primary mark's bars inside the pooled-effect
+// diamond, as the brand's Inkscape artwork draws them. The diamond is that
+// artwork's rounded square under its own transform, kept as drawn; the view box
+// is its stroked ink box, so no tip is clipped.
+
+export const CEREMONIAL_VIEWBOX = '-4.5 -2.8 309.4 191.8'
+
+// Where the primary mark's bars sit inside the diamond: centred on (150.3, 93.35).
+export const CEREMONIAL_BARS_OFFSET = { x: 57.3, y: 15.85 }
+
+export const DIAMOND = {
+  d: 'M -83.675283,86.253845 H 83.264822 c 3.59024,0 6.480577,2.890338 6.480577,6.480578 V 260.78303 c 0,3.59024 -2.890337,6.48058 -6.480577,6.48058 H -83.675283 c -3.59024,0 -6.480578,-2.89034 -6.480578,-6.48058 V 92.734423 c 0,-3.59024 2.890338,-6.480578 6.480578,-6.480578 z',
+  transform: 'matrix(0.84940367,-0.5277437,0.85050339,0.52596956,0,0)',
+  strokeWidth: 7.39671678,
+}
+
 export type Segment = { x1: number; y1: number; x2: number; y2: number }
 
 // The six bars, top to bottom.

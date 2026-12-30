@@ -1,0 +1,41 @@
+---
+import { MetaCensusDiamond } from '@metacensus/library-ui'
+import diamond from '@metacensus/library-ui/marks/diamond.svg?url'
+import Example from '../components/Example.astro'
+import Ground from '../components/Ground.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import Files from '../marks/Files.astro'
+import MarkGrid from '../marks/MarkGrid.astro'
+import { variantProp } from '../marks/variants'
+import '../marks/marks.css'
+
+export const shows = ['MetaCensusDiamond', 'marks/diamond.svg']
+export const rule =
+  'MetaCensusDiamond is the ceremonial mark’s diamond outline alone, an ambient texture drawn oversized, about a third off the canvas, at 4 to 10 percent opacity; use MetaCensusCeremonialMark where the diamond holds the bars.'
+const backdrops = ['light', 'dark'] as const
+---
+
+<CataloguePage shows={shows} rule={rule} props={`${variantProp}; title`}>
+  <Fragment slot="variants">
+    <Example id="variants" title="Each variant on each ground">
+      <MarkGrid Mark={MetaCensusDiamond} />
+    </Example>
+    <Example id="background" title="As a background">
+      <p class="note">Oversized, bleeding off the box, at 8% opacity.</p>
+      <div class="row">
+        {
+          backdrops.map((ground) => (
+            <Ground ground={ground}>
+              <div style="position: relative; overflow: hidden; width: 16rem; height: 9rem">
+                <MetaCensusDiamond className="sampler-backdrop" />
+              </div>
+            </Ground>
+          ))
+        }
+      </div>
+    </Example>
+    <Example id="files" title="The package's marks/ file">
+      <Files files={[{ name: 'diamond.svg', url: diamond }]} />
+    </Example>
+  </Fragment>
+</CataloguePage>

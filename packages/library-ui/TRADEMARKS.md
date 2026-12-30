@@ -1,6 +1,6 @@
 # MetaCensus marks
 
-The marks are the primary mark, the wordmark lockup, the wordmark alone, the arrow and the favicon, in [`marks/`](marks). All rights in them are reserved ([`marks/NOTICE.md`](marks/NOTICE.md)); the repository's AGPL-3.0-only license does not cover them. Questions and co-branded approvals: contact@metacensus.org.
+The marks are the primary mark, the ceremonial mark, the diamond background element, the wordmark lockup, the wordmark alone, the arrow and the favicon, in [`marks/`](marks). All rights in them are reserved ([`marks/NOTICE.md`](marks/NOTICE.md)); the repository's AGPL-3.0-only license does not cover them. Questions and co-branded approvals: contact@metacensus.org.
 
 ## Permitted use
 
@@ -10,13 +10,15 @@ The marks are the primary mark, the wordmark lockup, the wordmark alone, the arr
 
 ## Files
 
-| File                  | Mark                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `mark.svg`            | Primary mark: the horizontal bars. The default for app icons, UI and marketing.          |
-| `wordmark-lockup.svg` | Mark and wordmark, horizontal. The wordmark is outlined Inter, never live text.          |
-| `wordmark.svg`        | The wordmark alone, outlined Inter, without the bars. Solid, lavender and reversed only. |
-| `arrow.svg`           | The arrow, built from the mark's own bars.                                               |
-| `favicon.svg`         | The mark for tab icons; lavender on a dark browser theme.                                |
+| File                  | Mark                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `mark.svg`            | Primary mark: the horizontal bars. The default for app icons, UI and marketing.                                    |
+| `ceremonial.svg`      | Ceremonial mark: the bars inside the pooled-effect diamond. For gravitas: awards, legal documents, annual reports. |
+| `diamond.svg`         | Background element: the diamond outline alone, oversized, bleeding off the canvas, at 4–10% opacity.               |
+| `wordmark-lockup.svg` | Mark and wordmark, horizontal. The wordmark is outlined Inter, never live text.                                    |
+| `wordmark.svg`        | The wordmark alone, outlined Inter, without the bars. Solid, lavender and reversed only.                           |
+| `arrow.svg`           | The arrow, built from the mark's own bars.                                                                         |
+| `favicon.svg`         | The mark for tab icons; lavender on a dark browser theme.                                                          |
 
 ## Rules
 

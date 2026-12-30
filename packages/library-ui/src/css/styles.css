@@ -277,6 +277,8 @@
 
   /* Marks. Minimum height 24px on screen. */
   .mc-mark,
+  .mc-ceremonial,
+  .mc-diamond,
   .mc-lockup,
   .mc-wordmark {
     display: block;

@@ -5,6 +5,9 @@ import {
   BARS,
   BAR_RECTS,
   CAP_RADIUS,
+  CEREMONIAL_BARS_OFFSET,
+  CEREMONIAL_VIEWBOX,
+  DIAMOND,
   LOCKUP_VIEWBOX,
   MARK_VIEWBOX,
   STROKE_WIDTH,
@@ -38,16 +41,76 @@ export function MetaCensusMark({
       aria-label={title}
     >
       <title>{title}</title>
-      {BAR_RECTS.map((b) => (
-        <rect
-          key={b.y}
-          x={b.x}
-          y={b.y}
-          width={b.w}
-          height={STROKE_WIDTH}
-          rx={CAP_RADIUS}
-        />
-      ))}
+      <Bars />
+    </svg>
+  )
+}
+
+const Bars = () =>
+  BAR_RECTS.map((b) => (
+    <rect
+      key={b.y}
+      x={b.x}
+      y={b.y}
+      width={b.w}
+      height={STROKE_WIDTH}
+      rx={CAP_RADIUS}
+    />
+  ))
+
+const Diamond = ({ variant }: { variant: Variant }) => (
+  <path
+    className={`mc-stroke-${variant}`}
+    d={DIAMOND.d}
+    transform={DIAMOND.transform}
+    fill="none"
+    strokeWidth={DIAMOND.strokeWidth}
+  />
+)
+
+/** The ceremonial mark: the bars inside the pooled-effect diamond, one flat
+ *  colour. For contexts that want gravitas; MetaCensusMark stays the default. */
+export function MetaCensusCeremonialMark({
+  variant = 'auto',
+  className,
+  title = 'MetaCensus',
+}: MarkProps) {
+  return (
+    <svg
+      viewBox={CEREMONIAL_VIEWBOX}
+      className={cn('mc-ceremonial', fillClass(variant), className)}
+      role="img"
+      aria-label={title}
+    >
+      <title>{title}</title>
+      <Diamond variant={variant} />
+      <g
+        transform={`translate(${CEREMONIAL_BARS_OFFSET.x} ${CEREMONIAL_BARS_OFFSET.y})`}
+      >
+        <Bars />
+      </g>
+    </svg>
+  )
+}
+
+/** The background element: the ceremonial mark's diamond outline alone, an
+ *  ambient texture. Decorative unless given a `title`. Draw it oversized,
+ *  about a third off the canvas, at 4–10% opacity. */
+export function MetaCensusDiamond({
+  variant = 'auto',
+  className,
+  title,
+}: MarkProps) {
+  return (
+    <svg
+      viewBox={CEREMONIAL_VIEWBOX}
+      className={cn('mc-diamond', className)}
+      role={title ? 'img' : 'presentation'}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      {title && <title>{title}</title>}
+      <Diamond variant={variant} />
     </svg>
   )
 }
