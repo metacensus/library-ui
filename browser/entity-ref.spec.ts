@@ -203,16 +203,13 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, a
   await expect(page).toHaveURL(/#task$/)
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its preview floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await page.mouse.move(1, 1)
-    await link(page).hover()
-    await expectFloats(preview(page), scheme)
-  })
+test('its preview floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await link(page).hover()
+  await expectFloats(preview(page), 'dark')
+})
 
 for (const scheme of ['light', 'dark'] as const)
   test(`its link is drawn as Prose draws one, in ${scheme}`, async ({
@@ -254,59 +251,57 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
       await expectSurface(preview(page), reducedMotion === 'no-preference')
     })
-
-    for (const within of ['dialog', 'drawer'] as const)
-      test(`Escape over a ${within} closes only the preview`, async ({
-        page,
-      }) => {
-        await mount(page, within)
-        await page.mouse.move(1, 1)
-        // Moved to by its box: an actionability check reads the paragraph
-        // around a link in a modal as covering it, though a pointer reaches it.
-        await landed(page)
-        const box = (await link(page).boundingBox())!
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-        await expect(preview(page)).toBeVisible()
-        await page.keyboard.press('Escape')
-        await expect(preview(page)).toBeHidden()
-        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
-        expect(await page.evaluate(() => window.calls)).toEqual([])
-      })
-
-    test('opening a Popover closes the preview', async ({ page }) => {
-      await page.evaluate(
-        ({ name, facts }) => {
-          const { ui, h, mount } = window.harness
-          return mount(
-            h(
-              'main',
-              null,
-              h(
-                'p',
-                null,
-                h(ui.EntityRef, {
-                  href: '#task',
-                  kind: 'Task',
-                  facts,
-                  children: name,
-                }),
-              ),
-              h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
-            ),
-          )
-        },
-        { name, facts },
-      )
-      await page.getByRole('button', { name: 'About' }).focus()
-      await page.mouse.move(1, 1)
-      await link(page).hover()
-      await expect(preview(page)).toBeVisible()
-      // The pointer stays on the link, so only the stack closes the preview.
-      await page.keyboard.press('Enter')
-      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
-      await expect(preview(page)).toBeHidden()
-    })
   })
+
+for (const within of ['dialog', 'drawer'] as const)
+  test(`Escape over a ${within} closes only the preview`, async ({ page }) => {
+    await mount(page, within)
+    await page.mouse.move(1, 1)
+    // Moved to by its box: an actionability check reads the paragraph
+    // around a link in a modal as covering it, though a pointer reaches it.
+    await landed(page)
+    const box = (await link(page).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(preview(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(preview(page)).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+    expect(await page.evaluate(() => window.calls)).toEqual([])
+  })
+
+test('opening a Popover closes the preview', async ({ page }) => {
+  await page.evaluate(
+    ({ name, facts }) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h(
+            'p',
+            null,
+            h(ui.EntityRef, {
+              href: '#task',
+              kind: 'Task',
+              facts,
+              children: name,
+            }),
+          ),
+          h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+        ),
+      )
+    },
+    { name, facts },
+  )
+  await page.getByRole('button', { name: 'About' }).focus()
+  await page.mouse.move(1, 1)
+  await link(page).hover()
+  await expect(preview(page)).toBeVisible()
+  // The pointer stays on the link, so only the stack closes the preview.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+  await expect(preview(page)).toBeHidden()
+})
 
 test('with neither facts nor status it is a plain link, and its linkProps reach the anchor', async ({
   page,

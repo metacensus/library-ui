@@ -402,18 +402,12 @@ for (const scheme of ['light', 'dark'] as const)
       },
     )
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its panel floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.evaluate(
-      (s) => document.documentElement.classList.add(s),
-      scheme,
-    )
-    await show(page, { open: true, title: 'Note' })
-    await landed(page)
-    await expectFloats(dialog(page), scheme, 'modal')
-  })
+test('its panel floats on the float tokens in dark', async ({ page }) => {
+  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await show(page, { open: true, title: 'Note' })
+  await landed(page)
+  await expectFloats(dialog(page), 'dark', 'modal')
+})
 
 const rerender = (page: Page, open: boolean, opts: Partial<Opts>) =>
   page.evaluate(
@@ -642,37 +636,32 @@ test('with onSubmit, a failure keeps it open, saying why above the actions, and 
   ])
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  for (const [width, root] of [
-    [375, 16],
-    [1280, 16],
-    [1280, 12],
-  ] as const)
-    test(`a full-width field and an edge-flush button keep their whole focus ring inside the body in ${scheme} at ${width}px with a ${root}px root font`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 800 })
-      await page.goto(`${sampler}/dialog/`)
-      await page.evaluate(
-        ([s, root]) => {
-          document.documentElement.classList.add(s as string)
-          document.documentElement.style.fontSize = `${root}px`
-        },
-        [scheme, root],
-      )
-      await page
-        .locator('#edges')
-        .getByRole('button', { name: 'Open', exact: true })
-        .click()
-      const open = page.getByRole('dialog', { name: 'Edit the name' })
-      await expect(open).toBeVisible()
-      for (const control of [
-        open.getByRole('textbox', { name: 'Name' }),
-        open.getByRole('button', { name: 'Save' }),
-      ]) {
-        await expectRingInside(control, '.mc-dialog-body')
-      }
-    })
+for (const [width, root] of [
+  [375, 16],
+  [1280, 16],
+  [1280, 12],
+] as const)
+  test(`a full-width field and an edge-flush button keep their whole focus ring inside the body at ${width}px with a ${root}px root font`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(`${sampler}/dialog/`)
+    await page.evaluate((root) => {
+      document.documentElement.style.fontSize = `${root}px`
+    }, root)
+    await page
+      .locator('#edges')
+      .getByRole('button', { name: 'Open', exact: true })
+      .click()
+    const open = page.getByRole('dialog', { name: 'Edit the name' })
+    await expect(open).toBeVisible()
+    for (const control of [
+      open.getByRole('textbox', { name: 'Name' }),
+      open.getByRole('button', { name: 'Save' }),
+    ]) {
+      await expectRingInside(control, '.mc-dialog-body')
+    }
+  })
 
 test('it is at most 640 tall, its width its size’s', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1200 })

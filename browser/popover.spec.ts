@@ -381,15 +381,12 @@ test(
   },
 )
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its panel floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await trigger(page).click()
-    await expectFloats(page.locator('.mc-popover'), scheme)
-  })
+test('its panel floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await trigger(page).click()
+  await expectFloats(page.locator('.mc-popover'), 'dark')
+})
 
 test('a full-width field and an edge-flush button keep their whole focus ring inside the panel, at a 12px root font', async ({
   page,

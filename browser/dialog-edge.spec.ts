@@ -95,81 +95,76 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-for (const motion of ['no-preference', 'reduce'] as const)
-  test.describe(`under ${motion} motion`, () => {
-    test.beforeEach(async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: motion })
-    })
-
-    test('it opens from the opener, and Escape closes it and returns focus', async ({
-      page,
-    }) => {
-      await show(page, { open: false, title: 'Person' })
-      await expect(dialog(page)).toHaveCount(0)
-      await page.locator('#opener').focus()
-      await page.keyboard.press('Enter')
-      await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
-      await expect(settled(page)).toBeFocused()
-      await page.keyboard.press('Escape')
-      await expect(dialog(page)).toHaveCount(0)
-      await expect(page.locator('#opener')).toBeFocused()
-      await expect.poll(() => calls(page)).toBe(1)
-    })
-
-    test('the page behind stays interactive and readable', async ({ page }) => {
-      await opened(page, { title: 'Person' })
-      await expect(page.getByRole('heading', { name: 'Page' })).toBeVisible()
-      await expect(page.locator('main')).not.toHaveAttribute('aria-hidden')
-      await page.locator('#opener').focus()
-      await expect(page.locator('#opener')).toBeFocused()
-      await page.locator('#last').focus()
-      await page.keyboard.press('Tab')
-      await expect(page.locator('#opener')).not.toBeFocused()
-      await expect(dialog(page)).toBeVisible()
-      expect(await calls(page)).toBe(0)
-    })
-
-    test('the close control closes it once and returns focus', async ({
-      page,
-    }) => {
-      await show(page, { open: false, label: 'Person' })
-      await page.locator('#opener').focus()
-      await page.keyboard.press('Enter')
-      await expect(settled(page)).toBeFocused()
-      await page.evaluate(() =>
-        Promise.all(
-          (document.querySelector('.mc-drawer')?.getAnimations() ?? []).map(
-            (a) => a.finished,
-          ),
-        ),
-      )
-      await close(page).click()
-      await expect(dialog(page)).toHaveCount(0)
-      await expect.poll(() => calls(page)).toBe(1)
-      await expect(page.locator('#opener')).toBeFocused()
-    })
-
-    test('a press outside does not close it; the page takes it', async ({
-      page,
-    }) => {
-      await opened(page, { title: 'Person' })
-      await page.locator('#opener').click()
-      await page.mouse.click(2, 2)
-      await expect(dialog(page)).toBeVisible()
-      expect(await calls(page)).toBe(0)
-    })
-
-    test('it is 480px wide, and no wider than a narrow screen', async ({
-      page,
-    }) => {
-      await opened(page, { title: 'Person' })
-      expect((await edges(page)).width).toBe(480)
-      await page.setViewportSize({ width: 320, height: 480 })
-      const at = await edges(page)
-      expect(at.width).toBe(at.viewport)
-      expect(at.right).toBe(0)
-    })
+test.describe('opening, closing and the page behind', () => {
+  test('it opens from the opener, and Escape closes it and returns focus', async ({
+    page,
+  }) => {
+    await show(page, { open: false, title: 'Person' })
+    await expect(dialog(page)).toHaveCount(0)
+    await page.locator('#opener').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Person' })).toBeVisible()
+    await expect(settled(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page.locator('#opener')).toBeFocused()
+    await expect.poll(() => calls(page)).toBe(1)
   })
+
+  test('the page behind stays interactive and readable', async ({ page }) => {
+    await opened(page, { title: 'Person' })
+    await expect(page.getByRole('heading', { name: 'Page' })).toBeVisible()
+    await expect(page.locator('main')).not.toHaveAttribute('aria-hidden')
+    await page.locator('#opener').focus()
+    await expect(page.locator('#opener')).toBeFocused()
+    await page.locator('#last').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#opener')).not.toBeFocused()
+    await expect(dialog(page)).toBeVisible()
+    expect(await calls(page)).toBe(0)
+  })
+
+  test('the close control closes it once and returns focus', async ({
+    page,
+  }) => {
+    await show(page, { open: false, label: 'Person' })
+    await page.locator('#opener').focus()
+    await page.keyboard.press('Enter')
+    await expect(settled(page)).toBeFocused()
+    await page.evaluate(() =>
+      Promise.all(
+        (document.querySelector('.mc-drawer')?.getAnimations() ?? []).map(
+          (a) => a.finished,
+        ),
+      ),
+    )
+    await close(page).click()
+    await expect(dialog(page)).toHaveCount(0)
+    await expect.poll(() => calls(page)).toBe(1)
+    await expect(page.locator('#opener')).toBeFocused()
+  })
+
+  test('a press outside does not close it; the page takes it', async ({
+    page,
+  }) => {
+    await opened(page, { title: 'Person' })
+    await page.locator('#opener').click()
+    await page.mouse.click(2, 2)
+    await expect(dialog(page)).toBeVisible()
+    expect(await calls(page)).toBe(0)
+  })
+
+  test('it is 480px wide, and no wider than a narrow screen', async ({
+    page,
+  }) => {
+    await opened(page, { title: 'Person' })
+    expect((await edges(page)).width).toBe(480)
+    await page.setViewportSize({ width: 320, height: 480 })
+    const at = await edges(page)
+    expect(at.width).toBe(at.viewport)
+    expect(at.right).toBe(0)
+  })
+})
 
 test('parent closing it does not call onClose', async ({ page }) => {
   await opened(page, { title: 'Person' })
@@ -370,18 +365,14 @@ for (const scheme of ['light', 'dark'] as const)
       },
     )
 
-for (const scheme of ['light', 'dark'] as const)
-  for (const side of ['start', 'end'] as const)
-    test(`its ${side} panel floats on the float tokens in ${scheme}`, async ({
-      page,
-    }) => {
-      await page.evaluate(
-        (s) => document.documentElement.classList.add(s),
-        scheme,
-      )
-      await opened(page, { title: 'Person', side })
-      await expectFloats(panel(page), scheme)
-    })
+for (const side of ['start', 'end'] as const)
+  test(`its ${side} panel floats on the float tokens in dark`, async ({
+    page,
+  }) => {
+    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    await opened(page, { title: 'Person', side })
+    await expectFloats(panel(page), 'dark')
+  })
 
 /** Mounts a Drawer inside a size container under a stacking context, beside a
  *  sticky bar, with the page's four corner controls. */

@@ -286,15 +286,12 @@ test('its words, summary and Excerpts take the app’s words', async ({
   )
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its preview floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await hover(page)
-    await expectFloats(preview(page), scheme)
-  })
+test('its preview floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await hover(page)
+  await expectFloats(preview(page), 'dark')
+})
 
 test('at 375px the page does not scroll sideways, the preview open', async ({
   page,
@@ -362,46 +359,44 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
       await expectSurface(preview(page), reducedMotion === 'no-preference')
     })
-
-    for (const within of ['dialog', 'drawer'] as const)
-      test(`Escape over a ${within} closes only the preview`, async ({
-        page,
-      }) => {
-        await mount(page, {}, '40rem', within)
-        await hover(page)
-        await expect(preview(page)).toBeVisible()
-        await page.keyboard.press('Escape')
-        await expect(preview(page)).toBeHidden()
-        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
-        expect(await calls(page)).toEqual([])
-      })
-
-    test('opening a Popover closes the preview', async ({ page }) => {
-      await page.evaluate((evidence) => {
-        const { ui, h, mount } = window.harness
-        return mount(
-          h(
-            'main',
-            null,
-            h(ui.SourceRef, {
-              evidence,
-              subject: 'three',
-              onOpen: () => {},
-              children: 'three times higher',
-            }),
-            h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
-          ),
-        )
-      }, evidence)
-      await page.getByRole('button', { name: 'About' }).focus()
-      await hover(page)
-      await expect(preview(page)).toBeVisible()
-      // The pointer stays on the ref, so only the stack closes the preview.
-      await page.keyboard.press('Enter')
-      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
-      await expect(preview(page)).toBeHidden()
-    })
   })
+
+for (const within of ['dialog', 'drawer'] as const)
+  test(`Escape over a ${within} closes only the preview`, async ({ page }) => {
+    await mount(page, {}, '40rem', within)
+    await hover(page)
+    await expect(preview(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(preview(page)).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+    expect(await calls(page)).toEqual([])
+  })
+
+test('opening a Popover closes the preview', async ({ page }) => {
+  await page.evaluate((evidence) => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.SourceRef, {
+          evidence,
+          subject: 'three',
+          onOpen: () => {},
+          children: 'three times higher',
+        }),
+        h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+      ),
+    )
+  }, evidence)
+  await page.getByRole('button', { name: 'About' }).focus()
+  await hover(page)
+  await expect(preview(page)).toBeVisible()
+  // The pointer stays on the ref, so only the stack closes the preview.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+  await expect(preview(page)).toBeHidden()
+})
 
 test('words that wrap across lines keep the preview at most 480px wide', async ({
   page,

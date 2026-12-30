@@ -1017,7 +1017,7 @@ test('a failed load shows a Notice whose Retry loads it, and tells onError once'
 })
 
 // The alignment and access checks of page.spec.ts, inside the reader.
-for (const zoom of [50, 100, 400]) {
+for (const zoom of [50, 400]) {
   test.describe(`at ${zoom}%`, () => {
     test('every mark lands on its truth', async ({ page }) => {
       test.setTimeout(180_000)

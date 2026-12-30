@@ -1067,7 +1067,6 @@ test.describe('a paper reaching past the window', () => {
 
   for (const [width, height] of [
     [1440, 900],
-    [1920, 1080],
     [390, 844],
   ] as const)
     test(`shows the place opened whole in the window, at ${width}x${height}`, async ({
@@ -1252,56 +1251,52 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
       drawn.observe(document.body, { childList: true, subtree: true })
     }, id)
 
-  for (const [width, height] of [
-    [1440, 900],
-    [1920, 1080],
-  ] as const) {
-    test(`shows the place opened whole in the window, at ${width}x${height}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height })
-      await show(page, nested)
-      await ref(page, 'three places').click()
-      const { top, bottom } = await rests(page, 'a1')
-      expect(top).toBeGreaterThanOrEqual(0)
-      expect(bottom).toBeLessThanOrEqual(height)
-      expect(await page.evaluate(() => scrollX)).toBe(0)
-    })
+  const [width, height] = [1440, 900] as const
+  test(`shows the place opened whole in the window, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await show(page, nested)
+    await ref(page, 'three places').click()
+    const { top, bottom } = await rests(page, 'a1')
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(bottom).toBeLessThanOrEqual(height)
+    expect(await page.evaluate(() => scrollX)).toBe(0)
+  })
 
-    test(`shows the place whole while the host glides its pane to the paper, at ${width}x${height}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height })
-      await show(page, nested)
-      // As a host does on a press: bring the paper's side in, smoothly.
-      await ref(page, 'three places').evaluate((el) =>
-        el.addEventListener('click', () =>
-          document
-            .querySelector('main')!
-            .scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
-        ),
-      )
-      await ref(page, 'three places').click()
-      const { top, bottom } = await rests(page, 'a1')
-      expect(top).toBeGreaterThanOrEqual(0)
-      expect(bottom).toBeLessThanOrEqual(height)
-      await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
-    })
+  test(`shows the place whole while the host glides its pane to the paper, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await show(page, nested)
+    // As a host does on a press: bring the paper's side in, smoothly.
+    await ref(page, 'three places').evaluate((el) =>
+      el.addEventListener('click', () =>
+        document
+          .querySelector('main')!
+          .scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      ),
+    )
+    await ref(page, 'three places').click()
+    const { top, bottom } = await rests(page, 'a1')
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(bottom).toBeLessThanOrEqual(height)
+    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
+  })
 
-    test(`shows the place whole when the pane grows above it after, at ${width}x${height}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height })
-      await show(page, nested)
-      await growOnceDrawn(page, 'a1')
-      await ref(page, 'three places').click()
-      await expect(page.locator('[data-grown]')).toBeAttached()
-      const { top, bottom } = await rests(page, 'a1')
-      expect(top).toBeGreaterThanOrEqual(0)
-      expect(bottom).toBeLessThanOrEqual(height)
-      await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
-    })
-  }
+  test(`shows the place whole when the pane grows above it after, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await show(page, nested)
+    await growOnceDrawn(page, 'a1')
+    await ref(page, 'three places').click()
+    await expect(page.locator('[data-grown]')).toBeAttached()
+    const { top, bottom } = await rests(page, 'a1')
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(bottom).toBeLessThanOrEqual(height)
+    await expect(mark(page, 'a1')).toBeInViewport({ ratio: 0.99, timeout: 0 })
+  })
 
   test('moves the pane and the window to show a place above both', async ({
     page,

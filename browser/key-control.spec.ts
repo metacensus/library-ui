@@ -500,40 +500,40 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.keyboard.press(tab(browserName))
       await expectSurface(panel(page), reducedMotion === 'no-preference')
     })
-
-    for (const within of ['dialog', 'drawer'] as const)
-      test(`Escape over a ${within} closes only the explanation`, async ({
-        page,
-      }) => {
-        await mount(page, {}, within)
-        await page.mouse.move(1, 1)
-        await trigger(page).hover()
-        await expect(panel(page)).toBeVisible()
-        await page.keyboard.press('Escape')
-        await expect(panel(page)).toBeHidden()
-        await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
-        expect(await page.evaluate(() => window.calls)).toEqual([])
-      })
-
-    test('opening a Popover closes the explanation', async ({ page }) => {
-      await page.evaluate(() => {
-        const { ui, h, mount } = window.harness
-        return mount(
-          h(
-            'main',
-            null,
-            h(ui.KeyControl, { state: 'ready' }),
-            h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
-          ),
-        )
-      })
-      await page.getByRole('button', { name: 'About' }).focus()
-      await page.mouse.move(1, 1)
-      await trigger(page).hover()
-      await expect(panel(page)).toBeVisible()
-      // The pointer stays on the trigger, so only the stack closes it.
-      await page.keyboard.press('Enter')
-      await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
-      await expect(panel(page)).toBeHidden()
-    })
   })
+
+for (const within of ['dialog', 'drawer'] as const)
+  test(`Escape over a ${within} closes only the explanation`, async ({
+    page,
+  }) => {
+    await mount(page, {}, within)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expect(panel(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Layer' })).toBeVisible()
+    expect(await page.evaluate(() => window.calls)).toEqual([])
+  })
+
+test('opening a Popover closes the explanation', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.KeyControl, { state: 'ready' }),
+        h(ui.Popover, { trigger: 'About', children: h('p', null, 'Hi') }),
+      ),
+    )
+  })
+  await page.getByRole('button', { name: 'About' }).focus()
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(panel(page)).toBeVisible()
+  // The pointer stays on the trigger, so only the stack closes it.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.mc-popover-surface')).toHaveCount(1)
+  await expect(panel(page)).toBeHidden()
+})

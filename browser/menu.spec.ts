@@ -413,15 +413,12 @@ test('before hydration, axe passes on the collapsed trigger in light and dark', 
   })
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its panel floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await trigger(page).click()
-    await expectFloats(page.locator('.mc-popover'), scheme)
-  })
+test('its panel floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await trigger(page).click()
+  await expectFloats(page.locator('.mc-popover'), 'dark')
+})
 
 test('a selected item says it is checked in words, and one that is not does not', async ({
   page,

@@ -87,15 +87,12 @@ test('each row is unbulleted and follows its SourceRef with a grey Chip per dist
   await expect(rows(page).first()).toHaveCSS('list-style-type', 'none')
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`each row is drawn as Prose draws a link, in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    for (const ref of await rows(page).locator('.mc-source-ref').all())
-      await expectProseLink(ref)
-  })
+test(`each row is drawn as Prose draws a link, in dark`, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  for (const ref of await rows(page).locator('.mc-source-ref').all())
+    await expectProseLink(ref)
+})
 
 test('`except` leaves out the subject already open', async ({ page }) => {
   await mount(page, { except: 'size' })

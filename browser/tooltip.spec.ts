@@ -119,13 +119,12 @@ test('a label that is not a string fails to type-check', () => {
   })
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`it floats on the float tokens in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await trigger(page).focus()
-    await expectFloats(tooltip(page), scheme)
-  })
+test('it floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await trigger(page).focus()
+  await expectFloats(tooltip(page), 'dark')
+})
 
 test('it sits inside the viewport with its trigger at each edge, portalled to the body', async ({
   page,

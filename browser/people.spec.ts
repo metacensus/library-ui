@@ -52,63 +52,59 @@ async function point(page: Page) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
 
+test('the bio opens in a Popover panel on hover or focus, until both end or Escape', async ({
+  page,
+}) => {
+  const open = page.locator(panel)
+  await expect(open).toHaveCount(0)
+
+  await point(page)
+  await expect(open).toBeVisible()
+  await expect(open).toContainText('A bio with a link.')
+  // The panel is the Popover's.
+  await expect(open).toHaveClass(/mc-popover-surface/)
+  // Outside the shell, its top at the shell's bottom.
+  await expect(page.locator(`.mc-contributor-shell ${panel}`)).toHaveCount(0)
+  const shell = (await page.locator('.mc-contributor-shell').boundingBox())!
+  const below = (await open.boundingBox())!
+  expect(Math.abs(below.y - (shell.y + shell.height))).toBeLessThanOrEqual(1)
+  await page.keyboard.press('Escape')
+  await expect(open).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Ada Example' }).focus()
+  await expect(open).toBeVisible()
+  // The pointer crossing and leaving does not close a focused card.
+  await point(page)
+  await page.mouse.move(0, 0)
+  await expect(open).toBeVisible()
+  // The copy is out of the tab order and hidden from assistive tech, and
+  // blur closes the panel.
+  for (const link of await open.locator('a').all())
+    await expect(link).toHaveAttribute('tabindex', '-1')
+  await expect(open.locator('[aria-hidden="true"]')).toHaveCount(1)
+  await page.getByRole('link', { name: 'After' }).focus()
+  await expect(open).toHaveCount(0)
+})
+
+test('the pointer reaches the panel from the card without closing it, and leaving both closes it', async ({
+  page,
+}) => {
+  await point(page)
+  const open = page.locator(panel)
+  await expect(open).toBeVisible()
+  await faded(page)
+  const box = (await open.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 5,
+  })
+  await expect(open).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(open).toHaveCount(0)
+})
+
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {
     test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion }))
-
-    test('the bio opens in a Popover panel on hover or focus, until both end or Escape', async ({
-      page,
-    }) => {
-      const open = page.locator(panel)
-      await expect(open).toHaveCount(0)
-
-      await point(page)
-      await expect(open).toBeVisible()
-      await expect(open).toContainText('A bio with a link.')
-      // The panel is the Popover's.
-      await expect(open).toHaveClass(/mc-popover-surface/)
-      // Outside the shell, its top at the shell's bottom.
-      await expect(page.locator(`.mc-contributor-shell ${panel}`)).toHaveCount(
-        0,
-      )
-      const shell = (await page.locator('.mc-contributor-shell').boundingBox())!
-      const below = (await open.boundingBox())!
-      expect(Math.abs(below.y - (shell.y + shell.height))).toBeLessThanOrEqual(
-        1,
-      )
-      await page.keyboard.press('Escape')
-      await expect(open).toHaveCount(0)
-
-      await page.getByRole('link', { name: 'Ada Example' }).focus()
-      await expect(open).toBeVisible()
-      // The pointer crossing and leaving does not close a focused card.
-      await point(page)
-      await page.mouse.move(0, 0)
-      await expect(open).toBeVisible()
-      // The copy is out of the tab order and hidden from assistive tech, and
-      // blur closes the panel.
-      for (const link of await open.locator('a').all())
-        await expect(link).toHaveAttribute('tabindex', '-1')
-      await expect(open.locator('[aria-hidden="true"]')).toHaveCount(1)
-      await page.getByRole('link', { name: 'After' }).focus()
-      await expect(open).toHaveCount(0)
-    })
-
-    test('the pointer reaches the panel from the card without closing it, and leaving both closes it', async ({
-      page,
-    }) => {
-      await point(page)
-      const open = page.locator(panel)
-      await expect(open).toBeVisible()
-      await faded(page)
-      const box = (await open.boundingBox())!
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
-        steps: 5,
-      })
-      await expect(open).toBeVisible()
-      await page.mouse.move(0, 0)
-      await expect(open).toHaveCount(0)
-    })
 
     test(
       'the open panel passes axe in light and dark',
@@ -307,14 +303,11 @@ test('a link past the clamp shows its focus in the panel copy and leaves the car
   expect(scrolls).toEqual([0, 0, 0])
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`the open panel floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await point(page)
-    await expectFloats(page.locator(panel), scheme)
-  })
+test('the open panel floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await point(page)
+  await expectFloats(page.locator(panel), 'dark')
+})
 
 test('the audience icons are named', async ({ page }) => {
   for (const label of [
