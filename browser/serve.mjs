@@ -34,6 +34,8 @@ const bundleOf = async (outdir, nodeEnv) =>
       define: { 'process.env.NODE_ENV': JSON.stringify(nodeEnv) },
       logLevel: 'error',
       minify: nodeEnv === 'production',
+      // scripts/browser-measure.mjs maps the coverage it records through these.
+      sourcemap: process.env.MEASURE_DIR ? 'linked' : false,
     })
   ).outputFiles.map((file) => [file.path, file.contents])
 const indexHtml = readFileSync(join(import.meta.dirname, 'index.html'), 'utf8')
