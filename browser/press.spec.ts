@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './shared'
 
-/** Mounts each control that gives under a press, and a disabled Button. */
+/** Mounts each control that gives under a press, a danger, a disabled and
+ *  an inverse Button, a Menu's trigger and a section bar's link. */
 const mount = (page: Page) =>
   page.evaluate(() => {
     const { ui, h, mount } = window.harness
@@ -13,7 +14,9 @@ const mount = (page: Page) =>
         'main',
         null,
         h(ui.Button, null, 'Save'),
+        h(ui.Button, { danger: true }, 'Delete'),
         h(ui.Button, { disabled: true }, 'Off'),
+        h(ui.Button, { variant: 'inverse' }, 'Join'),
         h(ui.IconButton, { icon: h(ui.PlusIcon), label: 'Add' }),
         h(ui.Choice, { look: 'pills', label: 'Only show', options }),
         h(ui.Choice, {
@@ -27,6 +30,11 @@ const mount = (page: Page) =>
           trigger: 'Actions',
           items: [{ id: 'copy', label: 'Copy' }],
         }),
+        h(
+          'nav',
+          { className: 'mc-section-bar', 'aria-label': 'Sections' },
+          h('a', { href: '#methods' }, 'Methods'),
+        ),
       ),
     )
   })
@@ -109,4 +117,81 @@ test('under reduced motion, by the OS or by `still`, a press leaves the scale as
   await page.evaluate(() => document.documentElement.classList.add('still'))
   for (const control of pressable(page))
     expect(await held(page, control, '1')).toBe('1')
+})
+
+const fill = (control: Locator) =>
+  control.evaluate((el) => getComputedStyle(el).backgroundColor)
+
+/** The fill `control` settles on while the button is held on it. */
+const heldFill = async (page: Page, control: Locator) => {
+  const box = (await control.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await transitioned(control)
+  const hovered = await fill(control)
+  await page.mouse.down()
+  await transitioned(control)
+  const pressed = await fill(control)
+  await page.mouse.up()
+  return [hovered, pressed]
+}
+
+test('a press darkens the fill a step past its hover, by motion or under `still`', async ({
+  page,
+}) => {
+  const names = ['Save', 'Delete', 'Join']
+  for (const name of names) {
+    const [hovered, pressed] = await heldFill(
+      page,
+      page.getByRole('button', { name }),
+    )
+    expect(pressed, name).not.toBe(hovered)
+  }
+  await page.evaluate(() => document.documentElement.classList.add('still'))
+  const [hovered, pressed] = await heldFill(
+    page,
+    page.getByRole('button', { name: 'Delete' }),
+  )
+  expect(pressed).not.toBe(hovered)
+})
+
+test('a trigger keeps its size and darkens under a press', async ({ page }) => {
+  const trigger = page.getByRole('button', { name: 'Actions' })
+  const [hovered, pressed] = await heldFill(page, trigger)
+  expect(pressed).not.toBe(hovered)
+})
+
+test('a section-bar link is a 24px target at least, and draws the one ring inside the bar', async ({
+  page,
+}) => {
+  const link = page.getByRole('link', { name: 'Methods' })
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+  await page.keyboard.press('Tab')
+  await link.focus()
+  await expect
+    .poll(() =>
+      link.evaluate((el) => {
+        const s = getComputedStyle(el)
+        return [s.outlineStyle, s.outlineWidth, s.outlineOffset]
+      }),
+    )
+    .toEqual(['solid', '2px', '-2px'])
+})
+
+test('an inverse Button draws its ring in its own fill, not the accent', async ({
+  page,
+}) => {
+  const [ring, want] = await page
+    .getByRole('button', { name: 'Join' })
+    .evaluate((el) => {
+      const read = (value: string) => {
+        const probe = document.createElement('i')
+        probe.style.color = value
+        el.append(probe)
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return colour
+      }
+      return [read('var(--mc-focus-color)'), read('var(--mc-fill-inverse)')]
+    })
+  expect(ring).toBe(want)
 })

@@ -3555,6 +3555,18 @@ test('every :hover rule in styles.css applies only where a pointer hovers', () =
   assert.deepEqual(loose, [])
 })
 
+test('no :hover rule lights a disabled control', () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const lit = [
+    ...css.matchAll(
+      /(\.mc-(?:button(?:-(?:primary|secondary|text|inverse))?|icon-button|pill|segment|chip-remove|search-clear|value-control-trigger)(?![\w-])[^{},()]*:hover[^{},]*)[,{]/g,
+    ),
+  ]
+    .map(([, selector]) => selector.trim())
+    .filter((selector) => !/:not\(|:where\(|\[data-/.test(selector))
+  assert.deepEqual(lit, [])
+})
+
 test('styles.css is one `@layer mc` block', () => {
   const css = read('../packages/library-ui/src/css/styles.css').replace(
     /\/\*[\s\S]*?\*\//g,
@@ -4270,9 +4282,7 @@ test('an inverse Button is white on Purple ink, 3:1 on Purple and night, label 4
     /\.mc-button-inverse:hover:not\(:disabled, \[aria-disabled=.true.\]\) \{[^}]*background:\s*([^;]+);/.exec(
       styles,
     )[1],
-    /\.mc-button-inverse:focus-visible \{[^}]*outline-color:\s*([^;]+);/.exec(
-      styles,
-    )[1],
+    /--mc-focus-color:\s*([^;]+);/.exec(rule)[1],
   ]
   for (const value of reads) assert.equal(resolve(value, true), resolve(value))
   const [fill, label, hover, ring] = reads.map((value) => resolve(value))

@@ -487,7 +487,7 @@ They read `--mc-shade-faint`, `--mc-shade-soft`, `--mc-shade-firm` and `--mc-she
 - `--mc-duration-exit: 150ms`: an exit
 - `--mc-duration-move: 250ms`: something already on screen moving
 - `--mc-stagger-step: 30ms`: between one item of a group and the next
-- `--mc-grow-from: 0.95`, `--mc-rise: 0.5rem`, `--mc-lift-scale: 1.03` and `--mc-swap-blur: 3px`: the scale a panel grows from, the distance a notice rises by, the scale of what is in the air, and the blur an icon passes through
+- `--mc-grow-from: 0.95`, `--mc-rise: 0.5rem`, `--mc-lift-scale: 1.03`, `--mc-swap-blur: 3px` and `--mc-press-scale: 0.97`: the scale a panel grows from, the distance a notice rises by, the scale of what is in the air, the blur an icon passes through, and the scale a pressed control gives to
 
 Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies every kit distance, scale offset and blur, and `--mc-pace: 1` every kit duration; every element that animates, Dialog and Toast among them, moves by the kit. `.still` on `<html>`, and the OS's reduced motion unless `.full` is there, set move to 0, so only fades remain. `displayScript` sets `data-mc-input` on `<html>`, `pointer` on a press and `key` on a key other than a modifier alone; under `key`, pace is 0 and the next animation lands at once, still firing `animationend`.
 
@@ -499,7 +499,9 @@ Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies eve
 
 Every transition reads the curves and durations. In Tailwind the curves are `ease-mc-out` and `ease-mc-in-out`; Tailwind 4 has no duration theme, so a duration is `duration-(--mc-duration-enter)`.
 
-A hover style applies only under `@media (hover: hover) and (pointer: fine)`, so a tap on a touch screen leaves none behind; focus and pressed states apply everywhere.
+A hover style applies only under `@media (hover: hover) and (pointer: fine)`, so a tap on a touch screen leaves none behind; focus and pressed states apply everywhere. A pressed control darkens a step past its hover, at once; a button, pill, segment or Chip's remove also gives to `--mc-press-scale`, and a trigger or a row keeps its size. A plain button, link, label or summary takes no double-tap zoom and no tap flash. `displayScript` adds the no-op `touchstart` listener iOS Safari needs to apply `:active` on touch.
+
+Every control draws its focus ring from `--mc-focus-width`, `--mc-focus-color` and `--mc-focus-offset`, or `--mc-focus-inset` where a scroll container would clip it; on a Purple or night ground, set `--mc-focus-color: var(--mc-ink-on-fill)` on the ground.
 
 ### Layers
 
@@ -566,6 +568,11 @@ Overlays and feedback: one dialog pattern with the drawer folded in, a toast sta
 - `StatusLine`'s live regions are spans.
 - `StatusChip`'s `problem` draws an octagon, not a triangle.
 - `.mc-combobox-layer` is `.mc-layer`.
+
+Press, hover and focus.
+
+- `.mc-section-bar` has no block padding of its own: each link carries `0.625rem` above and below, so the bar keeps its height and a link is a 24px target.
+- A focus ring reads `--mc-focus-*`; `.mc-button-inverse` sets `--mc-focus-color` where its `:focus-visible` set `outline-color`.
 
 ### 0.28.0
 
