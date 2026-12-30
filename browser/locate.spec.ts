@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Quad } from '../packages/library-ui/src/evidence/pdf/anchor.js'
@@ -79,7 +79,6 @@ async function gaps(page: Page, name: string, targets: Target[]) {
 test("Node's locate and each engine's reanchor place a quote within a quarter em", async ({
   page,
 }, { project }) => {
-  await page.goto('/')
   const placed = [
     // Edition 1's spelling, on edition 2.
     { name: 'edition-2', targets: targetsOf('edition-1') },

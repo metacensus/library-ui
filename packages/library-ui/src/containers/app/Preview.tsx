@@ -19,7 +19,7 @@ import { Popover, PopoverContext } from 'react-aria-components/Popover'
 import { Provider } from 'react-aria-components/slots'
 import { useTooltipTriggerState } from 'react-stately/useTooltipTriggerState'
 import { cn } from '../../ground/cn.js'
-import { panel as surface } from '../../input/app/panel.js'
+import { HOVER_DELAY, panel as surface } from '../../input/app/panel.js'
 import { useLayer } from '../../ground/app/layer.js'
 import { useOverlayState } from '../../ground/app/overlay.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
@@ -117,7 +117,7 @@ export function usePreview(
   const { locate, raise, portal, layer } = useLayer()
   const state = useTooltipTriggerState({
     ...useOverlayState('popover'),
-    delay: 600,
+    delay: HOVER_DELAY,
     closeDelay: 200,
   })
   const triggerRef = useRef<HTMLElement | null>(null)

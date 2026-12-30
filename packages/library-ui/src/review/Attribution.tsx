@@ -30,29 +30,47 @@ type AttributionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
 
 const VERB = { made: 'Made', changed: 'Changed', checked: 'Checked' }
 
+/** The steps each flag sits on, by index: `personChanged` on a person's
+ *  change after a tool's step, `toolReplaced` on a tool's step after a
+ *  person's, `staleCheck` on the last check when a later step sets another
+ *  value, or -1; and `current`, the last step that set the value. */
 function flags(sorted: AttributionStep[]) {
-  const sets = sorted.filter((step) => step.kind !== 'checked')
-  const previous = (i: number) => sets[i - 1]?.actor.kind
+  const sets = sorted.flatMap((step, i) =>
+    step.kind === 'checked' ? [] : [{ step, i }],
+  )
+  const on = (
+    raises: (step: AttributionStep, before?: Actor['kind']) => boolean,
+  ) =>
+    new Set(
+      sets
+        .filter(({ step }, n) => raises(step, sets[n - 1]?.step.actor.kind))
+        .map(({ i }) => i),
+    )
   const last = sorted.map((step) => step.kind).lastIndexOf('checked')
   const check = sorted[last]
+  const stale =
+    !!check &&
+    sorted
+      .slice(last + 1)
+      .some(({ value }) => value === undefined || value !== check.value)
   return {
-    personChanged: sets.some(
-      (step, i) =>
+    personChanged: on(
+      (step, before) =>
         step.kind === 'changed' &&
         step.actor.kind === 'person' &&
-        previous(i) === 'tool',
+        before === 'tool',
     ),
-    toolReplaced: sets.some(
-      (step, i) => step.actor.kind === 'tool' && previous(i) === 'person',
+    toolReplaced: on(
+      (step, before) => step.actor.kind === 'tool' && before === 'person',
     ),
-    staleCheck:
-      !!check &&
-      sorted
-        .slice(last + 1)
-        .some(({ value }) => value === undefined || value !== check.value),
+    staleCheck: stale ? last : -1,
+    current: sets.at(-1)?.i ?? -1,
   }
 }
 
+/** Where one value came from: each step that made, changed or checked it, in
+ *  time order, the current value in ink and each flag on the step it
+ *  concerns. */
 export function Attribution({
   steps,
   label = 'Where this value came from',
@@ -66,14 +84,7 @@ export function Attribution({
   ...props
 }: AttributionProps) {
   const sorted = [...steps].sort(byTime)
-  const { personChanged, toolReplaced, staleCheck } = flags(sorted)
-  const raised = (
-    [
-      [personChanged, 'neutral', personChangedLabel],
-      [toolReplaced, 'caution', toolReplacedLabel],
-      [staleCheck, 'caution', staleCheckLabel],
-    ] as const
-  ).filter(([on]) => on)
+  const { personChanged, toolReplaced, staleCheck, current } = flags(sorted)
   return (
     <div className={cn('mc-attribution', className)} {...props}>
       <ol role="list" className="mc-attribution-steps" aria-label={label}>
@@ -86,24 +97,38 @@ export function Attribution({
               {step.value !== undefined && (
                 <>
                   {': '}
-                  <span className="mc-attribution-value">{step.value}</span>
+                  <span
+                    className="mc-attribution-value"
+                    data-current={i === current ? '' : undefined}
+                  >
+                    {step.value}
+                  </span>
                 </>
               )}
               {', '}
               <When at={step.at} now={now} timeZone={timeZone} />
+              {toolReplaced.has(i) && (
+                <>
+                  {' '}
+                  <StatusChip tone="caution">{toolReplacedLabel}</StatusChip>
+                </>
+              )}
+              {personChanged.has(i) && (
+                <>
+                  {' '}
+                  <StatusChip tone="neutral">{personChangedLabel}</StatusChip>
+                </>
+              )}
+              {i === staleCheck && (
+                <>
+                  {' '}
+                  <StatusChip tone="caution">{staleCheckLabel}</StatusChip>
+                </>
+              )}
             </span>
           </li>
         ))}
       </ol>
-      {raised.length > 0 && (
-        <ul role="list" className="mc-attribution-flags">
-          {raised.map(([, tone, words], i) => (
-            <li key={i}>
-              <StatusChip tone={tone}>{words}</StatusChip>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }

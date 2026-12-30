@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, PDFName } from 'pdf-lib'
@@ -575,7 +576,8 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     await page.keyboard.press('Enter')
     await expect(level(page), name).toHaveText(after!)
   }
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({
@@ -600,17 +602,18 @@ test('the toolbar draws its four icon buttons, each showing its name as a Toolti
 
   await page.getByRole('button', { name: 'Next page' }).focus()
   await expect(tooltip).toHaveText('Next page')
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (await new AxeBuilder({ page }).analyze()).violations,
-      scheme,
-    ).toEqual([])
-  }
+  if (runsAxe(page))
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (await new AxeBuilder({ page }).analyze()).violations,
+        scheme,
+      ).toEqual([])
+    }
 })
 
 test('a page is reported with its printed label', async ({ page }) => {
@@ -873,7 +876,8 @@ test('one tab stop covers every page, and arrows cross pages in reading order', 
   await tabIn()
   expect(await focused()).toBe('100a')
   await expect(page.locator(':focus')).toBeInViewport()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('a mark focused by Tab or an arrow shows though a scroll lands first', async ({
@@ -1096,16 +1100,21 @@ for (const zoom of [50, 100, 400]) {
       await show(page, { ...file, target: { mark: 'b' } })
       await expect(page.locator('.mc-pdf-mark')).toHaveCount(3)
 
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-      expect(await page.evaluate(() => window.calls)).toContainEqual([
-        'resolve',
-        [
-          { id: 'c', status: 'exact' },
-          { id: 'a', status: 'exact' },
-          { id: 'lost', status: 'orphan' },
-          { id: 'b', status: 'exact' },
-        ],
-      ])
+      if (runsAxe(page))
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        )
+      await expect
+        .poll(() => page.evaluate(() => window.calls))
+        .toContainEqual([
+          'resolve',
+          [
+            { id: 'c', status: 'exact' },
+            { id: 'a', status: 'exact' },
+            { id: 'lost', status: 'orphan' },
+            { id: 'b', status: 'exact' },
+          ],
+        ])
 
       const focused = () =>
         page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)

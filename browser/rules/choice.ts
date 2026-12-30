@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from '../review-desk'
 
 type Rgb = readonly [number, number, number]
 
@@ -30,6 +31,16 @@ export async function expectDrawnChoice(
     )
   })
   const tokens = await locator.evaluate((el, scheme) => {
+    // A colour as `rgb()`, however the engine writes a mixed one.
+    const context = document.createElement('canvas').getContext('2d', {
+      willReadFrequently: true,
+    })!
+    const rgb = (colour: string) => {
+      context.fillStyle = colour
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+      return `rgb(${r}, ${g}, ${b})`
+    }
     const read = (colorScheme: string, names: string[]) => {
       const probe = document.createElement('div')
       probe.style.cssText = 'position:fixed;visibility:hidden'
@@ -37,7 +48,7 @@ export async function expectDrawnChoice(
       document.body.append(probe)
       const colours = names.map((name) => {
         probe.style.backgroundColor = `var(--mc-${name})`
-        return getComputedStyle(probe).backgroundColor
+        return rgb(getComputedStyle(probe).backgroundColor)
       })
       probe.remove()
       return colours
@@ -57,7 +68,7 @@ export async function expectDrawnChoice(
       width: input.getBoundingClientRect().width,
       height: input.getBoundingClientRect().height,
       rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
-      borderColor: cs.borderTopColor,
+      borderColor: rgb(cs.borderTopColor),
       want: read(scheme, names),
       other: read(scheme === 'dark' ? 'light' : 'dark', names),
     }
@@ -231,8 +242,9 @@ export async function expectNullAndUndefinedValue(
   await expect(radio(page, option.name)).toBeChecked()
 }
 
-/** Asserts that axe finds no WCAG 2.2 A or AA violation in light and dark in
- *  each of the group's states, and, where it can, inside an invalid Field. */
+/** Asserts that axe, where it runs, finds no WCAG 2.2 A or AA violation in
+ *  light and dark in each of the group's states, and, where it can, inside an
+ *  invalid Field. */
 export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
   const clean = async (state: string) => {
     for (const scheme of ['light', 'dark'] as const) {
@@ -241,10 +253,11 @@ export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${state}, ${scheme}`,
-      ).toEqual([])
+      if (runsAxe(page))
+        expect(
+          (await new AxeBuilder({ page }).analyze()).violations,
+          `${state}, ${scheme}`,
+        ).toEqual([])
     }
   }
   for (const [state, props] of harness.states) {

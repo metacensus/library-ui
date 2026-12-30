@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectSaidInWords } from './rules/words'
 
 /** States said in words, and states said by colour alone or not said. */
@@ -21,7 +21,6 @@ const mount = (page: Page) =>
   })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 

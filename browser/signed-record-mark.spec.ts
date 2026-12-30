@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import type {
   Protection,
   SignedRecordShape,
@@ -16,7 +16,12 @@ const mount = (page: Page, ids: string[]) =>
       signed: { userSignature: key },
       countersigned: { userSignature: key, institutionalSignature: key },
       removed: { userSignature: key, removal: {} },
-      sealed: { seal: { institutionalSignature: key } },
+      sealed: {
+        seal: { institutionalSignature: key, content: { entries: [{}, {}] } },
+      },
+      uploaded: {
+        seal: { institutionalSignature: key, content: { entries: [{}] } },
+      },
       fails: { userSignature: { keyId: 'bad' } },
       throws: { userSignature: { keyId: 'throws' } },
       waits: { userSignature: { keyId: 'slow' } },
@@ -31,7 +36,8 @@ const mount = (page: Page, ids: string[]) =>
       if (r.userSignature?.keyId === 'slow') return new Promise(() => {})
       const protections: Protection[] = []
       if (r.userSignature) protections.push('user-signature')
-      if (r.institutionalSignature || r.seal) protections.push('org-signature')
+      if (r.institutionalSignature) protections.push('org-signature')
+      if (r.seal) protections.push('org-seal')
       return Promise.resolve(protections)
     }
     document.body.style.background = 'var(--mc-ground)'
@@ -73,6 +79,7 @@ const all = [
   'countersigned',
   'removed',
   'sealed',
+  'uploaded',
   'fails',
   'throws',
   'waits',
@@ -81,7 +88,6 @@ const all = [
 test('a record draws what the verifier returns, in each form', async ({
   page,
 }) => {
-  await page.goto('/')
   await mount(page, all)
   await expect(mark(page, 'signed')).toHaveAttribute(
     'aria-label',
@@ -93,14 +99,17 @@ test('a record draws what the verifier returns, in each form', async ({
   )
   await expect(mark(page, 'sealed')).toHaveAttribute(
     'aria-label',
-    'Protected: signed by an organization',
+    'Protected: sealed by the organization when the run finished',
+  )
+  await expect(mark(page, 'uploaded')).toHaveAttribute(
+    'aria-label',
+    'Protected: sealed by the organization when uploaded',
   )
 })
 
 test('nothing draws for an unsigned or removed record, a check that fails, throws or never answers, or no provider', async ({
   page,
 }) => {
-  await page.goto('/')
   await mount(page, all)
   await expect(mark(page, 'sealed')).toHaveCount(1)
   for (const id of ['unsigned', 'removed', 'fails', 'throws', 'waits'])
@@ -111,24 +120,26 @@ test('nothing draws for an unsigned or removed record, a check that fails, throw
 test('only a record that claims a signature is checked, as the type its signer signed', async ({
   page,
 }) => {
-  await page.goto('/')
   await mount(page, all)
   await expect(mark(page, 'sealed')).toHaveCount(1)
   const calls = await page.evaluate(() => window.calls)
-  expect(calls).toHaveLength(6)
+  expect(calls).toHaveLength(7)
   expect(calls.every(([, readAs]) => readAs === 'x.Record')).toBe(true)
   expect(calls.map(([fields]) => fields)).not.toContain('content')
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await page.goto('/')
-  await mount(page, all)
-  await expect(mark(page, 'sealed')).toHaveCount(1)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page, all)
+    await expect(mark(page, 'sealed')).toHaveCount(1)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
 
 /** A verifier whose answers the spec gives, one at a time, and a root the spec
  *  renders a record into again. */
@@ -139,14 +150,19 @@ const deferred = (page: Page) =>
       pending: ((protections: Protection[]) => void)[]
       show: (name: string, readAs?: string) => Promise<void>
       errors: string[]
+      hearing?: boolean
     }
     w.pending = []
     w.errors = []
-    window.addEventListener('error', (e) => w.errors.push(e.message))
-    const origin = console.error
-    console.error = (...args) => {
-      w.errors.push(args.join(' '))
-      origin(...args)
+    // Once a page: the tests of a worker share it, and each reads `errors`.
+    if (!w.hearing) {
+      w.hearing = true
+      window.addEventListener('error', (e) => w.errors.push(e.message))
+      const origin = console.error
+      console.error = (...args) => {
+        w.errors.push(args.join(' '))
+        origin(...args)
+      }
     }
     const records: Record<string, SignedRecordShape> = {
       a: { userSignature: { keyId: 'a' } },
@@ -192,7 +208,6 @@ const drawn = (page: Page) => page.locator('#host .mc-protection-mark')
 test('an answer for the record shown before draws nothing for the one shown now', async ({
   page,
 }) => {
-  await page.goto('/')
   await deferred(page)
   await show(page, 'a')
   await show(page, 'b')
@@ -206,7 +221,6 @@ test('an answer for the record shown before draws nothing for the one shown now'
 test('a drawn answer is not kept for the next record or the next readAs', async ({
   page,
 }) => {
-  await page.goto('/')
   await deferred(page)
   await show(page, 'a')
   await answer(page, 0)
@@ -222,7 +236,6 @@ test('a drawn answer is not kept for the next record or the next readAs', async 
 test('an answer for the readAs shown before draws nothing for the one shown now', async ({
   page,
 }) => {
-  await page.goto('/')
   await deferred(page)
   await show(page, 'a', 'x.First')
   await show(page, 'a', 'x.Second')
@@ -236,7 +249,6 @@ test('an answer for the readAs shown before draws nothing for the one shown now'
 test('a late answer for the record shown before leaves the one shown now drawn', async ({
   page,
 }) => {
-  await page.goto('/')
   await deferred(page)
   await show(page, 'a')
   await show(page, 'b')
@@ -250,7 +262,6 @@ test('a late answer for the record shown before leaves the one shown now drawn',
 test('a late answer for the readAs shown before leaves the one shown now drawn', async ({
   page,
 }) => {
-  await page.goto('/')
   await deferred(page)
   await show(page, 'a', 'x.First')
   await show(page, 'a', 'x.Second')
@@ -264,7 +275,6 @@ test('a late answer for the readAs shown before leaves the one shown now drawn',
 test('an answer after the mark is gone raises no error (a regression check: React 19 would not warn either way)', async ({
   page,
 }) => {
-  await page.goto('/')
   await deferred(page)
   await show(page, 'a')
   await page.evaluate(() => window.harness.mount(null))
@@ -280,7 +290,6 @@ test('an answer after the mark is gone raises no error (a regression check: Reac
 test('a verifier that throws draws nothing and raises nothing', async ({
   page,
 }) => {
-  await page.goto('/')
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.evaluate(() => {

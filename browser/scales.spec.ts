@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 import * as ui from '@metacensus/library-ui'
 
 const LOCALES = ['en-GB', 'de-DE', 'ja-JP']
@@ -30,7 +30,6 @@ const written = (scales: typeof ui) =>
 test('format gives the strings Node does for each locale, in this engine', async ({
   page,
 }) => {
-  await page.goto('/')
   const inPage = await page.evaluate(
     ([source, locales, numbers, dates]) =>
       new Function(

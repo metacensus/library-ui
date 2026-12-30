@@ -29,50 +29,63 @@ const pairs = [
           <h2>{label}</h2>
 
           <h3>Tabular figures</h3>
-          <table class="mc-table">
-            <thead>
-              <tr><th>Measure</th><th>n</th></tr>
-            </thead>
-            <tbody>
-              {rows.map(([name, n]) => (
-                <tr><td>{name}</td><td>{n}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <p class="mc-pager-status">Rows 111–1111 of 11111</p>
+          <dl class="mc-dl">
+            {rows.map(([name, n]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{n}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mc-pager-status">111–1111</p>
 
           <h3>Balanced headings, pretty body</h3>
-          <div class="mc-empty">
-            <p class="mc-empty-title">No review yet for this protocol</p>
-            <p>
-              Nothing has been recorded for this study, and the first run opens once its protocol is signed by the lead.
-            </p>
+          <div class="mc-view-state mc-empty">
+            <p class="mc-view-state-title">No review yet for this protocol</p>
+            <div class="mc-view-state-body">
+              <p>
+                Nothing has been recorded for this study, and the first run
+                opens once its protocol is signed by the lead.
+              </p>
+            </div>
           </div>
 
           <h3>Identifiers wrap</h3>
           <dl class="mc-dl">
-            <div><dt>DOI</dt><dd>{id}</dd></div>
+            <div>
+              <dt>DOI</dt>
+              <dd>{id}</dd>
+            </div>
           </dl>
 
           <h3>Selection</h3>
-          <p class="sel">Select this sentence: the highlight is the tint of the brand, not system blue.</p>
+          <p>
+            Select this sentence: the highlight is the tint of the brand, not
+            system blue.
+          </p>
 
           <h3>Controls do not select</h3>
           <p>Double-click a button; its label stays unselected.</p>
-          <button class="mc-button" type="button">Double-click me</button>
+          <button class="mc-button" type="button">
+            Double-click me
+          </button>
 
           <h3>Measure</h3>
           <div class="mc-notice">
-            <p>
-              A notice paragraph stays within a readable line length even in a wide column, so a long message does not run edge to edge across the page.
-            </p>
+            <div class="mc-notice-body">
+              <p>
+                A notice paragraph stays within a readable line length even in a
+                wide column, so a long message does not run edge to edge across
+                the page, which a reader would otherwise track line by line.
+              </p>
+            </div>
           </div>
 
           <h3>Digit grouping</h3>
           <p class="num">
             {kind === 'after'
-              ? `${counted(12408, 'paper')}, Rows 1–25 of 12,408`
-              : `12408 papers, Rows 1–25 of 12408`}
+              ? `${counted(12408, 'paper')}, ${counted(1001, 'row')}`
+              : '12408 papers, 1001 rows'}
           </p>
         </section>
       ))
@@ -91,10 +104,17 @@ const pairs = [
     font-size: 0.875rem;
     color: var(--mc-ink-secondary);
   }
-  .feel-col.before :is(td, .mc-pager-status, .mc-dl dd, .num) {
+  .feel-col.before :is(.mc-pager-status, .mc-dl dd, .num) {
     font-variant-numeric: normal;
   }
-  .feel-col.before :is(.mc-empty, .mc-empty-title, .mc-notice, .mc-empty p, .mc-dl dd) {
+  .feel-col.before
+    :is(
+      .mc-view-state,
+      .mc-view-state-title,
+      .mc-view-state-body,
+      .mc-notice,
+      .mc-dl dd
+    ) {
     text-wrap: wrap;
     overflow-wrap: normal;
   }
@@ -106,12 +126,7 @@ const pairs = [
     background: Highlight;
     color: HighlightText;
   }
-  .feel-col.before .mc-notice > p,
-  .feel-col.before .mc-empty > p {
+  .feel-col.before :is(.mc-notice-body, .mc-view-state-body) > p {
     max-inline-size: none;
-  }
-  .feel-col.before :root,
-  .feel-col.before {
-    -webkit-font-smoothing: auto;
   }
 </style>

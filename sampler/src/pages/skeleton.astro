@@ -1,0 +1,45 @@
+---
+import { Skeleton } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['Skeleton']
+export const rule =
+  'Skeleton holds the box of something still loading in its shape, so a screen can draw a placeholder of itself; a whole block that is loading is a LoadingState.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="shape: 'line' | 'block' | 'circle'; width; height">
+  <Fragment slot="variants">
+    <Example id="shapes" title="Each shape">
+      <div class="shapes">
+        <Skeleton />
+        <Skeleton width="60%" />
+        <Skeleton shape="block" height="6rem" />
+        <Skeleton shape="circle" />
+      </div>
+    </Example>
+    <Example id="person" title="A screen's own skeleton: a person's row">
+      <div class="person" role="status" aria-label="Loading a person">
+        <Skeleton shape="circle" />
+        <div class="shapes">
+          <Skeleton width="12rem" />
+          <Skeleton width="8rem" />
+        </div>
+      </div>
+    </Example>
+    <p class="note">The display controls' "Stop animations" holds the pulse still.</p>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .shapes {
+    display: grid;
+    gap: 0.5rem;
+    flex: 1;
+  }
+  .person {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+</style>

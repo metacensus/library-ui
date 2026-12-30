@@ -65,7 +65,11 @@ export function Excerpt({
     )
   const quote = quoteOf(place)
   return (
-    <figure className={cn('mc-excerpt', className)} {...props}>
+    <figure
+      className={cn('mc-excerpt', className)}
+      data-resolution={resolution}
+      {...props}
+    >
       {quote ? (
         <blockquote className="mc-excerpt-words">
           {quote.prefix && (

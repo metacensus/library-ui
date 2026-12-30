@@ -2,23 +2,35 @@
 import { LoadingState } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
+import { Reserved, Slow } from '../states/Views.tsx'
 
 export const shows = ['LoadingState']
 export const rule =
-  'LoadingState holds a block of the page while its content loads; once it has loaded and has nothing to show, that is an EmptyState, and when it failed, an ErrorState.'
+  'LoadingState holds a block of the page in the shape of what is coming while it loads; once it has loaded and has nothing to show, that is an EmptyState, and when it failed, an ErrorState.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="label; lines">
+<CataloguePage shows={shows} rule={rule} props="label; shape: 'lines' | 'rows' | 'cards'; count; slowAfter; slowLabel; onRetry; retryLabel; reserve">
   <Fragment slot="variants">
-    <Example id="default" title="Default">
+    <Example id="default" title="Lines, by default">
       <LoadingState />
     </Example>
+    <Example id="rows" title="Table rows">
+      <LoadingState label="Loading topics" shape="rows" count={4} />
+    </Example>
+    <Example id="cards" title="Cards">
+      <LoadingState label="Loading papers" shape="cards" count={3} />
+    </Example>
     <Example id="one-line" title="One line">
-      <LoadingState lines={1} />
+      <LoadingState count={1} />
     </Example>
-    <Example id="labelled" title="With its own label">
-      <LoadingState label="Loading papers" />
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="slow" title="A long wait, after 3 seconds here, with a retry">
+      <Slow client:load />
     </Example>
-    <p class="note">The display controls' "Stop animations" stops the pulse.</p>
+    <Example id="reserved" title="Its block size held from loading to empty, error and content">
+      <Reserved client:load />
+    </Example>
+    <p class="note">It fades in only after 200ms. The display controls' "Stop animations" holds the pulse still.</p>
   </Fragment>
 </CataloguePage>

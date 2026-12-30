@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => {
     document.getElementById('root')!.innerHTML =
       `<main><p id="probe" style="background:var(--mc-ground);color:var(--mc-ink)">Selected text</p>` +
-      `<table class="mc-table"><tbody><tr><td>1111</td></tr></tbody></table>` +
+      `<p class="mc-pager-status">1–25</p>` +
       `<button class="mc-button" type="button">Press</button></main>`
   })
 })
@@ -54,10 +54,10 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('table figures are tabular and a button label is not selectable', async ({
+test('the pager status is in tabular figures and a button label is not selectable', async ({
   page,
 }) => {
-  await expect(page.locator('.mc-table td')).toHaveCSS(
+  await expect(page.locator('.mc-pager-status')).toHaveCSS(
     'font-variant-numeric',
     'tabular-nums',
   )

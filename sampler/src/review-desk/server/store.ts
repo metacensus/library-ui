@@ -20,13 +20,9 @@ export type World = {
   generate: () => Db
 }
 
-/** What storage holds under the key, or nothing where it holds no JSON. */
+/** What storage holds under the key, or nothing where it holds nothing; corrupt JSON throws. */
 function parsed(storage: World['storage'], key: string) {
-  try {
-    return JSON.parse(storage.getItem(key) ?? 'null')
-  } catch {
-    return null
-  }
+  return JSON.parse(storage.getItem(key) ?? 'null')
 }
 
 export function createStore({ storage, wait, generate }: World) {
