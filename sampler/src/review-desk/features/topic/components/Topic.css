@@ -21,3 +21,47 @@
   display: inline-block;
   padding-block: 0.25rem;
 }
+
+/* The next step is one region: its sentence, what it waits on and its one
+   button, set apart from where the topic stands. */
+.overview-next {
+  display: grid;
+  justify-items: start;
+  gap: var(--mc-space-md);
+  padding: var(--mc-space-lg);
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius-lg);
+  background: var(--mc-card);
+}
+.overview-next > h2,
+.overview-next > p {
+  margin: 0;
+}
+.overview-next > div {
+  justify-self: stretch;
+}
+
+.review-desk-unplotted {
+  display: grid;
+  gap: 0.25rem;
+}
+.review-desk-unplotted li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+.review-desk-unplotted a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+.review-desk-goal {
+  margin: 0;
+  color: var(--mc-ink-secondary);
+}
+
+/* The values sit apart from the facts above them, as a section of their own. */
+.review-desk-values {
+  margin-block-start: var(--mc-space-lg);
+}

@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 
 test('inkBox finds red ink and nothing else', async ({ page }) => {
-  await page.goto('/')
   // Blank, white, blue, and half red.
   const boxes = await page.evaluate(() =>
     (

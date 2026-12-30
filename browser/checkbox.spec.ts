@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 
 /** Mounts a Checkbox in a 12rem container, with `style` on its label span. */
 const mount = (page: Page, label: string, style?: Record<string, string>) =>
@@ -36,7 +36,6 @@ const long =
   'A label much longer than the narrow container it sits in, which wraps'
 
 test('a short label renders on one line', async ({ page }) => {
-  await page.goto('/')
   await mount(page, 'Short')
   const m = await metrics(page)
   expect(m.scrolls).toBe(false)
@@ -46,7 +45,6 @@ test('a short label renders on one line', async ({ page }) => {
 test('a long label wraps and the container does not scroll sideways', async ({
   page,
 }) => {
-  await page.goto('/')
   // `break-word`, unlike `anywhere`, leaves the word's min-content width
   // whole, so only the label's `min-width: 0` lets it shrink and wrap.
   await mount(page, word, { overflowWrap: 'break-word' })
@@ -56,7 +54,6 @@ test('a long label wraps and the container does not scroll sideways', async ({
 })
 
 test('a nowrap label with an ellipsis is truncated', async ({ page }) => {
-  await page.goto('/')
   await mount(page, long, {
     display: 'block',
     whiteSpace: 'nowrap',

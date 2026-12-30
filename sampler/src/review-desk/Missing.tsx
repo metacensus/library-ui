@@ -4,13 +4,13 @@ import { link } from './link'
 import Screen from './Screen'
 
 export default function Missing() {
-  const topics = link(useLinkProps({ to: '/topics' }))
+  const work = link(useLinkProps({ to: '/work' }))
   return (
     <Screen id="missing">
       <NotFound
-        homeHref={topics.href}
-        homeLinkProps={topics.linkProps}
-        homeLabel="Go to Topics"
+        homeHref={work.href}
+        homeLinkProps={work.linkProps}
+        homeLabel="Go to your work"
         title="Screen not found"
       >
         <p>Review desk has no screen at this address.</p>

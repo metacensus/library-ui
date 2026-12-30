@@ -1,10 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
+import { expectGrows } from './rules/preview'
 import { faded } from './rules/fade'
+import { landed } from './rules/motion'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate(() => {
     const { ui, h, mount } = window.harness
     return mount(
@@ -109,46 +110,32 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await expect(open).toHaveCount(0)
     })
 
-    test('the open panel passes axe in light and dark', async ({
-      page,
-      browserName,
-    }) => {
-      test.slow(browserName === 'firefox', 'Firefox runs axe twice as slowly')
-      await point(page)
-      await expect(page.locator(panel)).toBeVisible()
-      await faded(page)
-      for (const scheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion })
-        await page.evaluate(() => {
-          document.body.style.background = 'var(--mc-ground)'
-          document.body.style.color = 'var(--mc-ink)'
-        })
+    test(
+      'the open panel passes axe in light and dark',
+      { tag: '@chromium-only' },
+      async ({ page }) => {
+        await point(page)
         await expect(page.locator(panel)).toBeVisible()
         await faded(page)
-        const { violations } = await new AxeBuilder({ page }).analyze()
-        expect(violations, scheme).toEqual([])
-      }
-    })
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme, reducedMotion })
+          await page.evaluate(() => {
+            document.body.style.background = 'var(--mc-ground)'
+            document.body.style.color = 'var(--mc-ink)'
+          })
+          await expect(page.locator(panel)).toBeVisible()
+          await faded(page)
+          const { violations } = await new AxeBuilder({ page }).analyze()
+          expect(violations, scheme).toEqual([])
+        }
+      },
+    )
 
-    test(`the panel fades in over 100ms${reducedMotion === 'reduce' ? ' and does not grow' : ', growing from its trigger'}`, async ({
+    test(`the panel ${reducedMotion === 'reduce' ? 'only fades in' : 'grows in from the card'}`, async ({
       page,
     }) => {
       await point(page)
-      const open = page.locator(panel)
-      await expect(open).toBeVisible()
-      const [property, duration, from] = await open.evaluate((el) => {
-        const s = getComputedStyle(el)
-        return [
-          s.transitionProperty,
-          s.transitionDuration,
-          s.getPropertyValue('--mc-popover-from').trim(),
-        ]
-      })
-      expect([property, duration, from]).toEqual([
-        'opacity, scale',
-        '0.1s',
-        reducedMotion === 'reduce' ? '1' : '0.97',
-      ])
+      await expectGrows(page.locator(panel), reducedMotion !== 'reduce')
     })
   })
 
@@ -230,7 +217,10 @@ test('the panel is the card width and covers no card in another column', async (
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
   const open = page.locator(panel)
   await expect(open).toBeVisible()
-  await faded(page)
+  await landed(page)
+  await expect
+    .poll(async () => Math.abs((await open.boundingBox())!.width - first.width))
+    .toBeLessThanOrEqual(1)
   const box = (await open.boundingBox())!
   expect(Math.abs(box.width - first.width)).toBeLessThanOrEqual(1)
   expect(box.x + box.width).toBeLessThanOrEqual(first.x + first.width + 1)

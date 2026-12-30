@@ -229,7 +229,11 @@ test('a place shows its passage cropped, its whole page where only the page is k
 }) => {
   await show(page)
   await note(page, 1).click()
-  const cropped = dialog(page, 1).locator('li').first().getByRole('img')
+  // The page's marks are images too, and draw after it.
+  const cropped = dialog(page, 1)
+    .locator('li')
+    .first()
+    .getByRole('img', { name: /^Page/ })
   await expect(cropped).toHaveAccessibleName('Page 1')
   await expect(dialog(page, 1).getByRole('img', { name: /^Page/ })).toHaveCount(
     3,
@@ -343,7 +347,6 @@ test('the note is focus mode: a short note and a long one open at one width, ove
   for (const n of [3, 1]) {
     await note(page, n).click()
     await expect(dialog(page, n)).toBeVisible()
-    await faded(page)
     widths.push((await dialog(page, n).boundingBox())!.width)
     expect(
       await dialog(page, n).evaluate(
@@ -473,31 +476,39 @@ test.describe('at 375px', () => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}, with the Dialog and with the Drawer open`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    const axe = async () => {
-      // Axe reads colours through opacity: let every finite animation end.
-      await faded(page)
-      expect(
-        (
-          await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .disableRules(['aria-dialog-name'])
-            .analyze()
-        ).violations,
-      ).toEqual([])
-    }
-    await show(page)
-    await axe()
-    await note(page, 1).click()
-    await expect(mark(page, 'a1')).toBeVisible()
-    await axe()
-    await openPaper(page, 1)
-    await expect(mark(page, 'a1')).toBeInViewport()
-    await axe()
-  })
+  test(
+    `axe finds nothing in ${scheme}, with the Dialog and with the Drawer open`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      const axe = async () => {
+        // Axe reads colours through opacity: let every finite animation end.
+        await faded(page)
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withTags([
+                'wcag2a',
+                'wcag2aa',
+                'wcag21a',
+                'wcag21aa',
+                'wcag22aa',
+              ])
+              .disableRules(['aria-dialog-name'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      }
+      await show(page)
+      await axe()
+      await note(page, 1).click()
+      await expect(mark(page, 'a1')).toBeVisible()
+      await axe()
+      await openPaper(page, 1)
+      await expect(mark(page, 'a1')).toBeInViewport()
+      await axe()
+    },
+  )
 
 test.describe('in Review desk', () => {
   test.use({ baseURL })

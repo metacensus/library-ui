@@ -1,36 +1,34 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-/** Waits until every panel stands at full opacity and size and nothing
- *  animates: axe reads a fade as low contrast, and a measure reads a growth as
- *  a smaller box. */
+/** Waits for a panel's fade, which axe would read as low contrast. A
+ *  scroll-driven animation, such as a tab bar's edge fade, never ends and is
+ *  not waited for. */
 export const settled = (page: Page) =>
-  page.waitForFunction(
-    () =>
-      [...document.querySelectorAll('.mc-popover, .mc-dialog[open]')].every(
-        (el) => {
-          const s = getComputedStyle(el)
-          return s.opacity === '1' && ['none', '1'].includes(s.scale)
-        },
-      ) && document.getAnimations().length === 0,
+  page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.timeline !== document.timeline),
   )
 
-/** A hover preview is on the Popover's surface: at least 320px wide once it
- *  settles, fading in over 100ms, and growing from 0.97 as it does unless
- *  motion is reduced. */
+/** A hover preview is on the Popover's surface: at least 320px wide once
+ *  grown in, growing from its trigger, or only fading under reduced motion. */
 export async function expectSurface(panel: Locator, grows: boolean) {
   await expect(panel).toBeVisible()
-  const [property, duration, from] = await panel.evaluate((el) => {
-    const s = getComputedStyle(el)
-    return [
-      s.transitionProperty,
-      s.transitionDuration,
-      s.getPropertyValue('--mc-popover-from').trim(),
-    ]
-  })
-  expect([property, duration]).toEqual(['opacity, scale', '0.1s'])
-  expect(from).toBe(grows ? '0.97' : '1')
-  await settled(panel.page())
+  await expectGrows(panel, grows)
   const { width } = (await panel.boundingBox())!
   expect(width).toBeGreaterThanOrEqual(319.5)
   expect(width).toBeLessThanOrEqual(480.5)
+}
+
+/** A panel grows in from its trigger, or, with motion stopped, only fades;
+ *  it resolves once the panel has landed. */
+export async function expectGrows(panel: Locator, grows: boolean) {
+  await expect(panel).toHaveClass(/\bmc-grow\b/)
+  expect(
+    await panel.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue('--mc-move').trim(),
+    ),
+  ).toBe(grows ? '1' : '0')
+  await panel.evaluate((el) =>
+    // eslint-disable-next-line no-restricted-syntax -- a cancelled animation has landed as much as it will
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))),
+  )
 }

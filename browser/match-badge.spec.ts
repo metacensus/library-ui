@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { expectSaidInWords } from './rules/words'
 
 const lands = [
@@ -54,10 +54,6 @@ const mount = (page: Page, width = '40rem') =>
     },
   )
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
-
 test('each resolution says its words, in its tone, passing expectSaidInWords', async ({
   page,
 }) => {
@@ -81,11 +77,15 @@ test('at 375px the page does not scroll sideways', async ({ page }) => {
 })
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`axe finds nothing in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect(violations).toEqual([])
-  })
+  test(
+    `axe finds nothing in ${scheme}`,
+    { tag: '@chromium-only' },
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await mount(page)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect(violations).toEqual([])
+    },
+  )

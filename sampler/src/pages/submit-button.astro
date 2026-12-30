@@ -1,0 +1,18 @@
+---
+import Example from '../components/Example.astro'
+import { Submit } from '../forms/Pattern.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['SubmitButton']
+export const rule =
+  'SubmitButton is a Form’s primary submit, its state the Form’s; a button that acts outside a Form is a Button with state.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="children, pendingLabel, doneLabel (required); icon, size and a <button>'s other attributes">
+  <Fragment slot="variants">
+    <Example id="submit" title="Pending, then done, at one width">
+      <Submit client:load />
+      <p class="note">A press, or Enter in the field, sends once; a second press while pending does nothing.</p>
+    </Example>
+  </Fragment>
+</CataloguePage>

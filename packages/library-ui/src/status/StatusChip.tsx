@@ -1,28 +1,9 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '../ground/cn.js'
-import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
-import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
-import { CloseIcon } from '../glyphs/icons/CloseIcon.js'
-import { icon } from '../glyphs/icons/icon.js'
-import { MinusIcon } from '../glyphs/icons/MinusIcon.js'
 import type { Tone } from '../ground/tone.js'
+import { TONE_GLYPH } from './toneGlyph.js'
 
 export type { Tone }
-
-// Private: the exported ProgressIcon is a spinner arc (StatusLine's busy), and a
-// static state chip should not look like a spinner, so no exported icon fits.
-const ClockIcon = icon('ClockIcon', 'Lucide clock', [
-  'M12 6v6l4 2',
-  'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
-])
-
-const GLYPH = {
-  positive: CheckIcon,
-  progress: ClockIcon,
-  caution: AlertIcon,
-  problem: CloseIcon,
-  neutral: MinusIcon,
-} as const satisfies Record<Tone, unknown>
 
 type StatusChipProps = Omit<
   HTMLAttributes<HTMLSpanElement>,
@@ -41,7 +22,7 @@ export function StatusChip({
   className,
   ...props
 }: StatusChipProps) {
-  const Glyph = GLYPH[tone]
+  const Glyph = TONE_GLYPH[tone]
   return (
     <span
       className={cn('mc-status-chip', `mc-status-chip-${tone}`, className)}

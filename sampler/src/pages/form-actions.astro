@@ -1,0 +1,22 @@
+---
+import Example from '../components/Example.astro'
+import { Row } from '../forms/Pattern.tsx'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['FormActions']
+export const rule =
+  'FormActions is a form’s last row: the one primary first, then its secondary actions, and a destructive one at the far end; a page’s own actions are in its PageHeader.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="action (required), secondaryActions, destructiveAction, actionStatus, className">
+  <Fragment slot="variants">
+    <Example id="row" title="Each slot filled, in the order Tab takes them">
+      <Row client:load />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="narrow" title="Under 24rem of its own width, stacked full width in the same order">
+      <Row narrow client:load />
+    </Example>
+  </Fragment>
+</CataloguePage>

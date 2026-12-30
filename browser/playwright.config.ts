@@ -45,19 +45,35 @@ const port = Number(process.env.HARNESS_PORT)
 
 const ci = Boolean(process.env.CI)
 
+// Firefox and WebKit skip the sampler's sweep and the tests tagged @chromium-only.
+const chromiumOnly = {
+  testIgnore: 'sampler.spec.ts',
+  grepInvert: /@chromium-only/,
+}
+
 export default defineConfig({
   // Tests, not files, are what workers and shards take.
   fullyParallel: true,
   retries: ci ? 1 : 0,
+  // One worker per vCPU of the CI runner: a test spends most of its time waiting on the browser.
+  workers: ci ? 4 : undefined,
   reporter: ci ? [['dot'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
     trace: ci ? 'retain-on-failure' : 'off',
+    // A worker's tests share one context, reset between them: a fresh one costs 100 to 200ms a test in Firefox and WebKit. Nothing here grants permissions or sets geolocation, offline or extra headers, which the reset leaves.
+    reuseContext: true,
   },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
-    { name: 'webkit', use: devices['Desktop Safari'] },
+    { name: 'firefox', use: devices['Desktop Firefox'], ...chromiumOnly },
+    // Four WebKit workers saturate the 4-vCPU runner and stall its frames; the global limit above still holds the others at four.
+    {
+      name: 'webkit',
+      use: devices['Desktop Safari'],
+      workers: ci ? 2 : undefined,
+      ...chromiumOnly,
+    },
   ],
   webServer: [
     {
@@ -67,7 +83,7 @@ export default defineConfig({
     },
     {
       // The port after that serves the built sampler, never its dev server; `--ignore-lock` keeps `astro preview` in the foreground, which backgrounds itself when it detects an agent.
-      command: `npm run -s sampler:assets --prefix .. && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
+      command: `pnpm -s --dir .. sampler:assets && astro build --root ../sampler && astro preview --ignore-lock --root ../sampler --port ${port + 2}`,
       timeout: 180_000,
       port: port + 2,
     },

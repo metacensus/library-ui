@@ -1,0 +1,37 @@
+---
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['HoverRail']
+export const rule =
+  'HoverRail is an app’s top-level sections as icons that open to their labels over the page on hover or focus, so the page keeps its width; a rail whose labels always show is a Rail.'
+---
+
+<CataloguePage shows={shows} rule={rule} props="sections, footerSections, label, footer, className; section icon (required), current, count, countLabel, linkProps">
+  <Fragment slot="variants">
+    <Example id="frames" title="In a SectionShell, at the page's width and at 375px">
+      <p class="note">
+        Each frame is its own viewport. Point at the wide one's rail, or Tab into
+        it, and it opens over the content; the 375px one folds it under a toggle,
+        as a Rail does.
+      </p>
+      <iframe class="frame" src="/frames/hover-rail" title="HoverRail at the page's width"></iframe>
+      <iframe class="frame narrow" src="/frames/hover-rail" title="HoverRail at 375px"></iframe>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style>
+  .frame {
+    display: block;
+    width: 100%;
+    height: 24rem;
+    margin-block: 0.5rem 1.5rem;
+    border: 1px dashed var(--mc-line-input);
+    border-radius: var(--mc-radius);
+  }
+  .narrow {
+    width: 375px;
+    max-width: 100%;
+  }
+</style>

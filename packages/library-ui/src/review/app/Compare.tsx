@@ -1,7 +1,16 @@
-import { useId, useMemo, type ComponentProps, type ReactNode } from 'react'
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
+import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
+import { Odometer } from '../../motion/Odometer.js'
+import { Swap } from '../../motion/Swap.js'
 import { Button } from '../../input/Button.js'
-import { SegmentedControl } from '../../input/SegmentedControl.js'
-import { StatusChip } from '../../status/StatusChip.js'
+import { Meter } from '../../status/Meter.js'
 import { StatusLine } from '../../status/StatusLine.js'
 import { cn } from '../../ground/cn.js'
 import { Card } from '../../containers/Card.js'
@@ -104,10 +113,12 @@ function version(field: CompareField, pick: Side, said: DiffWords) {
 const counted = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
-/** Two versions of one record, field by field: each field that differs shows
- *  both, or one inline line for a text changed a little, and keeps one of them
- *  where it is shown; the fields that match fold into one Card. Below 40rem of
- *  its own width each field stacks, each version under its name. Controlled. */
+/** Two versions of one record, field by field: each field that differs is a
+ *  radio group of its versions, or one inline line for a text changed a
+ *  little with a pill per version, and pressing a version keeps it; the
+ *  fields that match fold into one Card. A row stuck to the top counts what
+ *  is resolved and goes to the next that is not. Below 40rem of its own width
+ *  each field stacks, each version under its name. Controlled. */
 export function Compare({
   versions,
   fields,
@@ -118,6 +129,7 @@ export function Compare({
   className,
 }: CompareProps) {
   const id = useId()
+  const root = useRef<HTMLDivElement>(null)
   const Heading = `h${level}` as const
   const [a, b] = versions
   const said = {
@@ -131,12 +143,54 @@ export function Compare({
   const differing = fields.filter((field) => layouts.get(field) !== 'same')
   const matching = fields.filter((field) => layouts.get(field) === 'same')
   const resolved = differing.filter((field) => value[field.id]).length
+  const done = resolved === differing.length
+  // The closing check blurs in only when the last difference is resolved
+  // here, not on a first render already done.
+  const [wasDone, setWasDone] = useState(done)
+  const [reached, setReached] = useState(false)
+  if (wasDone !== done) {
+    setWasDone(done)
+    setReached(done)
+  }
   const keep = (pick: Side) =>
     onChange(Object.fromEntries(differing.map((field) => [field.id, pick])))
   const total = counted(differing.length, 'difference', 'differences')
 
+  // The field last focused, which Next unresolved moves on from.
+  const last = useRef(-1)
+  /** Scrolls to the first unresolved field after the one last focused, and
+   *  focuses its first version. */
+  const next = () => {
+    const groups = [
+      ...(root.current?.querySelectorAll<HTMLElement>('.mc-compare-field') ??
+        []),
+    ]
+    const from = last.current
+    const target = [
+      ...groups.slice(from + 1),
+      ...groups.slice(0, from + 1),
+    ].find((group) => !group.hasAttribute('data-kept'))
+    if (!target) return
+    target.scrollIntoView({ block: 'center' })
+    target
+      .querySelector<HTMLInputElement>('input')
+      ?.focus({ preventScroll: true })
+  }
+
+  const radio = (field: CompareField, pick: Side, n: number) => (
+    <input
+      type="radio"
+      name={`${id}-${field.id}`}
+      value={pick}
+      checked={value[field.id] === pick}
+      onChange={() => onChange({ ...value, [field.id]: pick })}
+      aria-label={versions[n]!.pick}
+      className="mc-compare-radio"
+    />
+  )
+
   return (
-    <div className={cn('mc-compare', className)}>
+    <div ref={root} className={cn('mc-compare', className)}>
       {differing.some((field) => field.kind !== 'value') && (
         <p className="mc-compare-legend">
           <span className="mc-diff-removed">Struck through</span>:{' '}
@@ -144,14 +198,41 @@ export function Compare({
           {said.added}.
         </p>
       )}
-      {keepAll && differing.length > 1 && (
-        <div className="mc-compare-all">
-          <Button variant="secondary" onClick={() => keep('a')}>
-            {keepAll[0]}
-          </Button>
-          <Button variant="secondary" onClick={() => keep('b')}>
-            {keepAll[1]}
-          </Button>
+      {differing.length > 0 && (
+        <div className="mc-compare-progress">
+          <Meter
+            aria-label="Differences resolved"
+            value={resolved}
+            max={differing.length}
+            valueText={`${resolved} of ${differing.length}`}
+            tone={done ? 'positive' : 'progress'}
+          />
+          <p className="mc-compare-count">
+            <Odometer value={resolved} /> of {total} resolved
+          </p>
+          {!done && (
+            <Button variant="text" size="compact" onClick={next}>
+              Next unresolved
+            </Button>
+          )}
+          {keepAll && differing.length > 1 && (
+            <span className="mc-compare-all">
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => keep('a')}
+              >
+                {keepAll[0]}
+              </Button>
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => keep('b')}
+              >
+                {keepAll[1]}
+              </Button>
+            </span>
+          )}
         </div>
       )}
       {differing.length > 0 && (
@@ -167,50 +248,60 @@ export function Compare({
             return (
               <div
                 key={field.id}
-                role="group"
+                role="radiogroup"
                 aria-labelledby={`${id}-${i}`}
                 className="mc-compare-field"
+                data-kept={kept}
+                onFocus={() => (last.current = i)}
               >
                 <Heading id={`${id}-${i}`} className="mc-compare-label">
                   {field.label}
+                  {kept && <CheckIcon className="mc-compare-resolved" />}
                 </Heading>
-                <StatusChip
-                  tone={kept ? 'positive' : 'caution'}
-                  className="mc-compare-status"
-                >
+                <span className="mc-compare-said">
                   {kept ? 'Resolved' : 'Differs'}
-                </StatusChip>
+                </span>
                 {field.kind === 'text' && layouts.get(field) === 'inline' ? (
-                  <p className="mc-compare-inline">
-                    <TextDiff
-                      before={field.values[0]}
-                      after={field.values[1]}
-                      words={said}
-                    />
-                  </p>
+                  <div className="mc-compare-inline">
+                    <p>
+                      <TextDiff
+                        before={field.values[0]}
+                        after={field.values[1]}
+                        words={said}
+                      />
+                    </p>
+                    <div className="mc-pills">
+                      {(['a', 'b'] as const).map((pick, n) => (
+                        <label key={pick} className="mc-pill">
+                          {radio(field, pick, n)}
+                          <CheckIcon className="mc-pill-check" />
+                          <span>{versions[n]!.pick}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 ) : (
                   (['a', 'b'] as const).map((pick, n) => (
-                    <div key={pick} className="mc-compare-version">
+                    <label
+                      key={pick}
+                      className="mc-compare-version"
+                      data-compare-kept={kept === pick ? '' : undefined}
+                    >
+                      {radio(field, pick, n)}
                       <span className="mc-compare-name">
                         {versions[n]!.name}
                       </span>
                       {version(field, pick, said)}
-                    </div>
+                      <Swap
+                        value={kept === pick ? 'kept' : 'not'}
+                        effect="blur"
+                        className="mc-compare-check"
+                      >
+                        {kept === pick ? <CheckIcon /> : null}
+                      </Swap>
+                    </label>
                   ))
                 )}
-                <SegmentedControl
-                  label={
-                    <span className="mc-compare-said">
-                      Keep for {field.label}
-                    </span>
-                  }
-                  options={[
-                    { value: 'a', label: a.pick },
-                    { value: 'b', label: b.pick },
-                  ]}
-                  value={kept ?? null}
-                  onChange={(pick) => onChange({ ...value, [field.id]: pick })}
-                />
               </div>
             )
           })}
@@ -224,6 +315,7 @@ export function Compare({
           foldedSummary={matching.map((field) => field.label).join(', ')}
         >
           <DescriptionList
+            layout="rows"
             items={matching.map((field) => ({
               label: field.label,
               value: version(field, 'a', said),
@@ -231,7 +323,10 @@ export function Compare({
           />
         </Card>
       )}
-      <StatusLine state={resolved === differing.length ? 'done' : 'idle'}>
+      <StatusLine
+        state={done ? 'done' : 'idle'}
+        data-reached={reached ? '' : undefined}
+      >
         {differing.length === 0
           ? 'Nothing differs'
           : resolved < differing.length

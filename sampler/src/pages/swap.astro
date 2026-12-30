@@ -1,0 +1,67 @@
+---
+import { Swap } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+import { AddIcon, CopyLabel, Roll } from '../motion/Swaps.tsx'
+
+export const shows = ['Swap']
+export const rule =
+  'Swap changes a label, an icon or a value in place, the old one leaving as the new one enters in the same box; a change of view or of layout is not a swap, and words a screen reader must hear go in a status region beside it.'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="value, children; effect (fade | blur | up | down); reserve; className"
+>
+  <Fragment slot="variants">
+    <Example id="label" title="A label holding its widest state">
+      <p class="note">
+        <code>reserve</code> holds both labels' room, so the button keeps its width as "Copy link"
+        becomes "Copied".
+      </p>
+      <CopyLabel client:idle />
+    </Example>
+    <Example id="icon" title="An icon blurring through its change">
+      <p class="note"><code>effect="blur"</code>: the plus blurs and shrinks into a check.</p>
+      <AddIcon client:idle />
+    </Example>
+    <Example id="roll" title="Rolling up and down">
+      <p class="note">
+        <code>up</code> for the next stage, <code>down</code> for the one before, inside a box that
+        clips.
+      </p>
+      <Roll client:idle />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="reduced-motion" title="Reduced motion">
+      <p class="note">With <code>--mc-move</code> at 0 every effect is a crossfade.</p>
+      <div class="still row">
+        <CopyLabel client:idle />
+        <AddIcon client:idle />
+        <Roll client:idle />
+      </div>
+    </Example>
+    <Example id="keyboard" title="Keyboard">
+      <p class="note">
+        After a key press <code>--mc-pace</code> is 0 and a swap lands at once: press Tab to a button
+        here, then Enter.
+      </p>
+      <div class="row">
+        <CopyLabel client:idle />
+        <Roll client:idle />
+      </div>
+    </Example>
+    <Example id="no-js" title="Without JavaScript">
+      <p class="note">With no directive it renders its content, and its reserve unseen.</p>
+      <Swap value="copy" reserve={['Copied']}>Copy link</Swap>
+    </Example>
+  </Fragment>
+</CataloguePage>
+
+<style is:global>
+  .still {
+    --mc-move: 0;
+  }
+</style>

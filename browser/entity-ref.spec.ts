@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { landed } from './rules/motion'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { EntityRef } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
 import { expectSurface, settled } from './rules/preview'
 
@@ -31,7 +33,8 @@ const mount = (page: Page, within?: 'dialog' | 'drawer') =>
         }),
         '.',
       )
-      const layer = within === 'dialog' ? ui.Dialog : ui.Drawer
+      const layer = ui.Dialog
+      const side = within === 'dialog' ? undefined : 'end'
       return mount(
         h(
           'main',
@@ -42,6 +45,7 @@ const mount = (page: Page, within?: 'dialog' | 'drawer') =>
             ? h(
                 layer,
                 {
+                  side,
                   open: true,
                   title: 'Layer',
                   onClose: () => window.calls.push(['close']),
@@ -84,6 +88,7 @@ const opensAfter = async (
       observer.observe(document.body, { childList: true, subtree: true })
     })
     // Its rejection is caught where it is awaited, after `act`.
+    // eslint-disable-next-line no-restricted-syntax -- awaited after `act`, where the rejection fails the test
     opened.catch(() => {})
     return { opened, began: () => began }
   }, start)
@@ -158,8 +163,8 @@ test('a hover opens the preview after its delay, showing the kind, the name, eac
   // React Aria counts a hover once the pointer has moved on the page.
   await page.mouse.move(1, 1)
   const shown = await opensAfter(page, 'pointerenter', () => link(page).hover())
-  // React Aria's PreviewTrigger waits 600 ms.
-  expect(shown).toBeGreaterThanOrEqual(590)
+  // React Aria's PreviewTrigger waits 400 ms.
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toHaveRole('dialog')
   await expect(preview(page).locator('p')).toHaveText(['Task', name, ...facts])
   await expect(preview(page).locator('.mc-status-chip')).toHaveText(
@@ -189,7 +194,7 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, a
   await page.getByRole('link', { name: 'Before' }).focus()
   const shown = await opensAfter(page, 'focus', () => page.keyboard.press(tab))
   await expect(link(page)).toBeFocused()
-  expect(shown).toBeGreaterThanOrEqual(590)
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(preview(page)).toBeHidden()
@@ -209,16 +214,27 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(preview(page), scheme)
   })
 
-test('axe passes with the preview open, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await page.mouse.move(1, 1)
-  await link(page).hover()
-  await expect(preview(page)).toBeVisible()
-  await settled(page)
-  await axe(page)
-})
+for (const scheme of ['light', 'dark'] as const)
+  test(`its link is drawn as Prose draws one, in ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await mount(page)
+    await expectProseLink(link(page))
+  })
+
+test(
+  'axe passes with the preview open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await link(page).hover()
+    await expect(preview(page)).toBeVisible()
+    await settled(page)
+    await axe(page)
+  },
+)
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test.describe(`with ${reducedMotion} motion`, () => {
@@ -245,7 +261,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       }) => {
         await mount(page, within)
         await page.mouse.move(1, 1)
-        await link(page).hover()
+        // Moved to by its box: an actionability check reads the paragraph
+        // around a link in a modal as covering it, though a pointer reaches it.
+        await landed(page)
+        const box = (await link(page).boundingBox())!
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await expect(preview(page)).toBeVisible()
         await page.keyboard.press('Escape')
         await expect(preview(page)).toBeHidden()

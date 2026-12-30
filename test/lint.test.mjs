@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { ESLint } from 'eslint'
@@ -53,4 +54,29 @@ test('a component title prop, an iframe title and an SVG title element pass the 
       assert.deepEqual(await broken(path, jsx(body)), [], `${name} in ${path}`)
     }
   }
+})
+
+const styles = readFileSync(
+  join(root, 'packages/library-ui/src/css/styles.css'),
+  'utf8',
+)
+
+/** The sections of styles.css, each from its opening comment to the next. */
+const sections = styles.split(/\n\n(?= {2}\/\* )/).map((text) => ({
+  title: /(?:^|@layer mc \{\n) {2}\/\* ([^:.]+)/.exec(text)?.[1],
+  text,
+}))
+
+/** The sections that stop their motion outright, which the kit's multipliers
+ *  cannot: the loops and ValueControl's one ring, and Button's badge panel,
+ *  which shows without its fade. */
+const ownStop = ['Tabs', 'Button', 'ValueControl', 'Chat pane']
+
+test('no section of styles.css but those that stop outright holds a reduced-motion block: the switches in tokens.css stop the rest', () => {
+  assert.deepEqual(
+    sections
+      .filter(({ text }) => /prefers-reduced-motion|:root\.still/.test(text))
+      .map(({ title }) => title),
+    ownStop,
+  )
 })
