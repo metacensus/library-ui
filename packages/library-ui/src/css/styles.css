@@ -413,11 +413,11 @@
     overflow-x: auto;
   }
   :root:has(.mc-section-bar) {
-    scroll-padding-block-start: calc(
-      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px + 0.25rem
+    --mc-section-bar-size: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px
     );
   }
-  :root:has(.mc-section-bar:focus-within) {
+  :root:has(.mc-section-bar :focus-visible) {
     scroll-padding-block-start: 0;
   }
   .mc-section-bar a {
@@ -819,12 +819,11 @@
     border-bottom: 1px solid var(--mc-hairline);
   }
   :root:has(.mc-section-links) {
-    scroll-padding-block-start: calc(
-      var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) +
-        3px + 0.25rem
+    --mc-section-bar-size: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) + 3px
     );
   }
-  :root:has(.mc-section-links:focus-within) {
+  :root:has(.mc-section-links :focus-visible) {
     scroll-padding-block-start: 0;
   }
   /* The list scrolls, which would clip a ring drawn outside the link. */
@@ -6509,10 +6508,11 @@
      keeps its own bounce and hands nothing on to the page or, sideways, to the
      browser's back gesture. */
   .mc-section-bar,
+  .mc-section-links,
   .mc-tab-links,
   .mc-tab-bar,
   .mc-data-table-scroll,
-  .mc-chart-frame:has(> svg[data-scrolls]),
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]),
   :where(.mc-prose) :where(pre, table) {
     overscroll-behavior-x: contain;
   }
@@ -6530,13 +6530,9 @@
   :root:has(dialog:modal) {
     overflow: hidden;
   }
-  /* The section bar sticks to the top, so a jump, a focus or a find lands clear
-     of it; a StickyBar's own padding adds to it. 2.375rem is its two 0.625rem
-     paddings, a 0.875rem line and the hairline. */
-  :root {
-    --mc-section-bar-size: 2.375rem;
-  }
-  :root:has(.mc-section-bar) {
+  /* A section bar sticks to the top, so a jump, a focus or a find lands clear
+     of it; a StickyBar's own padding adds to it. */
+  :root:has(:is(.mc-section-bar, .mc-section-links)) {
     scroll-padding-block-start: calc(
       var(--mc-section-bar-size) + var(--mc-sticky-bar-top, 0px) + 0.25rem
     );
