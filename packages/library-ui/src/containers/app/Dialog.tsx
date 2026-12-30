@@ -464,6 +464,7 @@ function NativeModal({
     const dialog = ref.current!
     if (visible && !dialog.open) {
       opener.current = openedFrom()
+      dialog.removeAttribute('aria-hidden')
       // The dialog takes showModal's focus itself, so the X never holds it and
       // opens its tooltip; settleFocus then places it.
       dialog.setAttribute('autofocus', '')
@@ -473,7 +474,7 @@ function NativeModal({
       showing.current = true
       settleFocus(dialog, heading.current)
     } else if (!visible && dialog.open) {
-      dialog.close()
+      shut(dialog)
       popJoined()
       closeWithin(id)
       settle(false)
@@ -501,7 +502,7 @@ function NativeModal({
   // later task, after the next key can land: a press reopening the dialog then
   // finds `open` still true and opens nothing.
   const dismiss = () => {
-    ref.current!.close()
+    shut(ref.current!)
     popJoined()
     closeWithin(id)
     settle(true)
@@ -602,7 +603,9 @@ function NativeModal({
       // A close the browser makes itself; one raised by a close already
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
-        if (e.target === e.currentTarget && !e.currentTarget.open) settle(true)
+        if (e.target !== e.currentTarget || e.currentTarget.open) return
+        e.currentTarget.setAttribute('aria-hidden', 'true')
+        settle(true)
       }}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
@@ -653,13 +656,21 @@ function NativeModal({
   )
 }
 
+/** Closes it, out of the accessibility tree while its exit fade still draws
+ *  it; styles.css lets the pointer through. */
+function shut(dialog: HTMLDialogElement) {
+  dialog.close()
+  dialog.setAttribute('aria-hidden', 'true')
+}
+
 const unchanging = () => () => {}
 
 /** The edge form: a non-modal panel against the start or end edge, full
  *  height, rendered into the end of `<body>` once hydrated, so a size
  *  container or a stacking context around it does not place it, and hiding
  *  the corner controls it covers. The page behind stays interactive and
- *  readable. It renders nothing closed. Focus moves into it on open, as into
+ *  readable. Closed, it slides out, inert, then renders nothing. Focus moves
+ *  into it on open, as into
  *  every dialog, and returns to what held it when it closes, or to the
  *  trigger of the overlay that did where that has left the page. */
 function EdgeDialog({
@@ -710,15 +721,31 @@ function EdgeDialog({
     if (!node.current?.contains(document.activeElement))
       opener.current = openedFrom()
     return () => {
-      if (opener.current && document.activeElement === document.body)
+      // Focus is still in the panel as it turns inert to slide out.
+      const active = document.activeElement
+      if (
+        opener.current &&
+        (active === document.body || node.current?.contains(active))
+      )
         returnFocus(opener.current)
     }
   }, [open])
-  // Whenever the panel mounts, as it does again once hydrated.
+  // Whenever the panel mounts, as it does again once hydrated, or opens again
+  // while it slides out.
   useEffect(() => {
-    if (panel) settleFocus(panel, heading.current)
-  }, [panel])
-  if (!open) return null
+    if (panel && open) settleFocus(panel, heading.current)
+  }, [panel, open])
+  const [leaving, setLeaving] = useState(false)
+  const [was, setWas] = useState(open)
+  if (was !== open) {
+    setWas(open)
+    setLeaving(!open)
+  }
+  // An exit that runs nothing, after a key press, goes at once.
+  useEffect(() => {
+    if (leaving && !node.current?.getAnimations().length) setLeaving(false)
+  }, [leaving])
+  if (!open && !leaving) return null
   const header = (title !== undefined || closeControl) && (
     <div className="mc-dialog-header">
       {title !== undefined && (
@@ -754,6 +781,11 @@ function EdgeDialog({
         `mc-dialog-${size}`,
         className,
       )}
+      data-exiting={leaving || undefined}
+      inert={leaving}
+      onAnimationEnd={(e) => {
+        if (leaving && e.target === e.currentTarget) setLeaving(false)
+      }}
     >
       <Panel
         submit={submit}

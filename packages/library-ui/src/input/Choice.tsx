@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from 'react'
 import { cn } from '../ground/cn.js'
+import { formatCount } from '../ground/count.js'
 import { SteadyText } from '../ground/SteadyText.js'
 import type { Tone } from '../ground/tone.js'
 import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
@@ -223,7 +224,9 @@ export function Choice<V extends string>(
                 {control(o, i, { className: 'mc-segment-input' })}
                 <SteadyText>{o.label}</SteadyText>
                 {o.count !== undefined && (
-                  <span className="mc-choice-count mc-numeric">{o.count}</span>
+                  <span className="mc-choice-count mc-numeric">
+                    {formatCount(o.count)}
+                  </span>
                 )}
               </label>
             ))}

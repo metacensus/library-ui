@@ -1,0 +1,72 @@
+---
+import Dialogs, { Sides } from '../../tools/Dialogs.tsx'
+import Sampler from '../../layouts/Sampler.astro'
+
+export const title = 'Transitions'
+---
+
+<Sampler title={title}>
+  <h1>Transitions</h1>
+  <p class="lede">
+    An edge dialog slides back out as it closes, and a closing dialog leaves the accessibility tree
+    and the pointer while it fades. Choose <em>Before</em> to see each as it was, then
+    <em>After</em>; with reduced motion or <em>Still</em> on, each keeps its fade and drops its
+    movement.
+  </p>
+
+  <fieldset class="feel-switch">
+    <legend>Motion</legend>
+    <label><input type="radio" name="feel" value="before" data-sweep /> Before</label>
+    <label><input type="radio" name="feel" value="after" data-sweep checked /> After</label>
+  </fieldset>
+
+  <section>
+    <h2 id="edge">Edge dialog</h2>
+    <p>
+      Closed, it slides back to its edge as it fades, inert, then unmounts; focus and
+      <code>onClose</code> land at once. Before, it vanished in one frame. Closed by a key, it
+      goes at once, as every exit does after a key.
+    </p>
+    <Sides client:load />
+  </section>
+
+  <section>
+    <h2 id="dialog">Dialog</h2>
+    <p>
+      It fades out as it closes. While it fades it is out of the accessibility tree, and a
+      press on what lies under it lands there, where before the fading box took it.
+    </p>
+    <Dialogs client:load />
+  </section>
+</Sampler>
+
+<script>
+  const root = document.documentElement
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="feel"]')) {
+    input.addEventListener('change', () => {
+      if (input.value === 'before') root.dataset.feel = 'before'
+      else delete root.dataset.feel
+    })
+  }
+</script>
+
+<style is:global>
+  main section {
+    margin-block: 2.5rem;
+  }
+  .feel-switch {
+    display: flex;
+    gap: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+
+  /* Before: the edge dialog vanishing as it closes, and the fading dialog
+     taking the pointer. Unlayered, so it outranks library-ui's layer. */
+  :root[data-feel='before'] .mc-drawer[data-exiting] {
+    display: none;
+  }
+  :root[data-feel='before'] .mc-dialog:not([open]) {
+    pointer-events: auto;
+  }
+</style>

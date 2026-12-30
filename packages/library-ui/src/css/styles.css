@@ -275,6 +275,83 @@
     touch-action: pan-x pan-y pinch-zoom;
   }
 
+  /* Text feel. Figures that change or line up take equal-width digits;
+     headings balance and body text avoids a lone last word; ids and URLs
+     wrap where a line would overflow; a selection takes the brand tint; a
+     control's label cannot be selected, and content always can. */
+  :root {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: var(--mc-selection);
+  }
+  .mc-pager-status,
+  .mc-badge-count,
+  .mc-tab-detail,
+  .mc-toast-words,
+  .mc-dl dd,
+  :where(.mc-prose) :is(td, th) {
+    font-variant-numeric: tabular-nums;
+  }
+  :is(
+    .mc-page-header-title :is(h1, h2),
+    .mc-card-title,
+    .mc-dialog-title,
+    .mc-view-state-title,
+    .mc-type-display,
+    .mc-type-title,
+    .mc-type-heading,
+    .mc-type-subheading,
+    .mc-notice-title,
+    .mc-toast-title,
+    .mc-chat-title,
+    .mc-key-control-title,
+    .mc-footer-heading
+  ),
+  :where(.mc-prose) :where(h2, h3, h4) {
+    text-wrap: balance;
+  }
+  :where(.mc-prose) :where(p, li, blockquote, figcaption),
+  .mc-dialog-body,
+  .mc-view-state-body,
+  .mc-type-body,
+  .mc-contributor-bio,
+  .mc-comment-thread-body,
+  .mc-chat-body,
+  .mc-notice,
+  .mc-toast-words {
+    text-wrap: pretty;
+  }
+  .mc-card-title,
+  .mc-card-meta,
+  .mc-table td,
+  .mc-entity-ref,
+  .mc-chip,
+  .mc-dialog-title,
+  .mc-view-state,
+  .mc-toast,
+  .mc-notice,
+  :where(.mc-prose) :where(code, a) {
+    overflow-wrap: break-word;
+  }
+  .mc-button,
+  .mc-tab,
+  .mc-tab-links a,
+  .mc-segment,
+  .mc-pill,
+  .mc-icon-button,
+  .mc-disclosure-summary,
+  .mc-pager button,
+  .mc-table [data-allows-sorting],
+  .mc-tree-chevron {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  :is(.mc-notice-body, .mc-view-state-body, .mc-dialog-body) > p {
+    max-inline-size: 68ch;
+  }
+
   /* Marks. Minimum height 24px on screen. */
   .mc-mark,
   .mc-lockup,
@@ -413,11 +490,11 @@
     overflow-x: auto;
   }
   :root:has(.mc-section-bar) {
-    scroll-padding-block-start: calc(
-      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px + 0.25rem
+    --mc-section-bar-size: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px
     );
   }
-  :root:has(.mc-section-bar:focus-within) {
+  :root:has(.mc-section-bar :focus-visible) {
     scroll-padding-block-start: 0;
   }
   .mc-section-bar a {
@@ -819,12 +896,11 @@
     border-bottom: 1px solid var(--mc-hairline);
   }
   :root:has(.mc-section-links) {
-    scroll-padding-block-start: calc(
-      var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) +
-        3px + 0.25rem
+    --mc-section-bar-size: calc(
+      var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) + 3px
     );
   }
-  :root:has(.mc-section-links:focus-within) {
+  :root:has(.mc-section-links :focus-visible) {
     scroll-padding-block-start: 0;
   }
   /* The list scrolls, which would clip a ring drawn outside the link. */
@@ -3904,9 +3980,11 @@
       opacity: 0;
     }
   }
-  /* A layered `display` beats the UA's hiding of a closed dialog. */
+  /* A layered `display` beats the UA's hiding of a closed dialog; fading
+     out, it lets the pointer through. */
   .mc-dialog:not([open]) {
     display: none;
+    pointer-events: none;
   }
   .mc-dialog::backdrop {
     background: var(--mc-scrim);
@@ -4068,8 +4146,8 @@
 
   /* An edge dialog: a non-modal panel, full height against the start or end
      edge at the drawer layer, its border on its inner side alone. It slides
-     in from its edge as it fades, the travel scaled by the kit's move. It
-     reads Dialog's header, body and footer classes. */
+     in from its edge as it fades, and back out closing, the travel scaled by
+     the kit's move. It reads Dialog's header, body and footer classes. */
   .mc-drawer {
     --mc-drawer-from: 100%;
     position: fixed;
@@ -4104,8 +4182,18 @@
   .mc-drawer-end:dir(rtl) {
     --mc-drawer-from: -100%;
   }
+  .mc-drawer[data-exiting] {
+    animation: mc-drawer-out calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
   @keyframes mc-drawer-in {
     from {
+      opacity: 0;
+      translate: calc(var(--mc-drawer-from) * var(--mc-move)) 0;
+    }
+  }
+  @keyframes mc-drawer-out {
+    to {
       opacity: 0;
       translate: calc(var(--mc-drawer-from) * var(--mc-move)) 0;
     }
@@ -6519,6 +6607,40 @@
   }
   :root:has(.mc-sticky-bar:focus-within) {
     scroll-padding-block: 0;
+  }
+
+  /* Scrolling stops at the edges of what scrolls. A strip or a bounded pane
+     keeps its own bounce and hands nothing on to the page or, sideways, to the
+     browser's back gesture. */
+  .mc-section-bar,
+  .mc-section-links,
+  .mc-tab-links,
+  .mc-tab-bar,
+  .mc-data-table-scroll,
+  .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]),
+  :where(.mc-prose) :where(pre, table) {
+    overscroll-behavior-x: contain;
+  }
+  .mc-rail-panel,
+  .mc-split-pane,
+  .mc-chat-thread,
+  .mc-popover,
+  .mc-combobox-list,
+  .mc-data-table-values,
+  .mc-dialog-body {
+    overscroll-behavior: contain;
+  }
+  /* A modal dialog freezes the page, which keeps its scroll position. A
+     Drawer is not modal: its page scrolls on. */
+  :root:has(dialog:modal) {
+    overflow: hidden;
+  }
+  /* A section bar sticks to the top, so a jump, a focus or a find lands clear
+     of it; a StickyBar's own padding adds to it. */
+  :root:has(:is(.mc-section-bar, .mc-section-links)) {
+    scroll-padding-block-start: calc(
+      var(--mc-section-bar-size) + var(--mc-sticky-bar-top, 0px) + 0.25rem
+    );
   }
   /* The corner floats rise above a bottom bar. */
   :root:has(.mc-sticky-bar-bottom) :is(.mc-float, .mc-key-control, .mc-toasts) {
