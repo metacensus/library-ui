@@ -101,7 +101,8 @@ jobs:
     name: Browser (${{ matrix.project }} ${{ matrix.shard }})
     needs: [changes, tree]
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-latest
+    # BROWSER_RUNNER names the cluster's runner, whose image holds Node and the engines; unset, the job runs hosted in the Playwright image below.
+    runs-on: ${{ vars.BROWSER_RUNNER || 'ubuntu-latest' }}
     # Each engine's suite runs in two shards, so a step takes about half of the 24 minutes WebKit's whole suite does; the suite step's own limit below fails a slow run, so the trace upload still runs.
     timeout-minutes: 35
     strategy:
@@ -110,13 +111,11 @@ jobs:
         # A pull request runs Chromium alone; a push to main whose tree a pull request run passed runs Firefox and WebKit, which that run did not; the nightly run, a dispatch, a release's gate and any other push run all three, so an engine-only regression surfaces within a day.
         project: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || (github.event_name == 'push' && needs.tree.outputs.passed == 'true') && '["firefox","webkit"]' || '["chromium","firefox","webkit"]') }}
         shard: ['1/2', '2/2']
-    # The image carries the engines and their system libraries, so no step runs apt-get;
-    # its tag is the lockfile's @playwright/test, which the first step after deps checks,
-    # and the runner's Ubuntu release. It has no make, so the steps run the package scripts
+    # The hosted image carries the engines and their system libraries, so no step runs apt-get;
+    # the cluster's runner image carries the same, and runs the steps without a container.
+    # Neither has sudo, so every step writes under $HOME, and neither has make, so the steps run the package scripts
     # behind deps and test-browser.
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-resolute
-      options: --user 1001 --ipc=host
+    container: ${{ vars.BROWSER_RUNNER == '' && fromJSON('{"image":"mcr.microsoft.com/playwright:v1.66.1-resolute","options":"--user 1001 --ipc=host"}') || null }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # corepack, from npm since Node 25 ships without it, installs the pnpm packageManager pins; it runs before setup-node, whose pnpm cache needs it.
@@ -130,9 +129,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: The image matches the lockfile's Playwright
-        run: test "$(node -p "require('@playwright/test/package.json').version")" = 1.65.1
-      # The image has no DejaVu Sans, so fontconfig's sans-serif is WenQuanYi Zen Hei,
+      # The engines in use are the ones the lockfile's Playwright expects: each install location it names exists.
+      - name: The engines match the lockfile's Playwright
+        run: |
+          dirs="$(pnpm exec playwright install --dry-run | awk '/^(Chrome Headless Shell|Firefox|WebKit) /{engine=1} /Install location:/ && engine {print $3; engine=0}')"
+          test "$(echo "$dirs" | wc -l)" = 3
+          for dir in $dirs; do test -d "$dir" || { echo "::error::$dir is missing: the image's engines are not @playwright/test's"; exit 1; }; done
+      # The hosted image has no DejaVu Sans, so fontconfig's sans-serif is WenQuanYi Zen Hei,
       # which has no bold face, and WebKit draws bold at regular's width.
       - name: Sans-serif is Liberation Sans
         run: |
@@ -142,6 +145,8 @@ jobs:
             <alias><family>sans-serif</family><prefer><family>Liberation Sans</family></prefer></alias>
           </fontconfig>
           EOF
+      - name: Sans-serif resolves to Liberation Sans
+        run: test "$(fc-match sans-serif family)" = "Liberation Sans"
       - run: pnpm -s build
       - run: pnpm -s test:browser --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 30
