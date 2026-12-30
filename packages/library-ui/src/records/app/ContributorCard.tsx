@@ -26,12 +26,15 @@ type ContributorCardProps = {
   children?: ReactNode
 }
 
-/** Whether the card holds more than it shows: a bio clamped to its lines, or
- *  a card too short for its bio. */
+/** Whether the card or the clamp cuts content off. Only an element that clips
+ *  counts, and by more than a px: a heading's glyphs reaching past a tight line
+ *  box, as some fonts' do, spill without hiding anything. */
 const clipped = (card: HTMLElement | null) =>
   card !== null &&
   [card, ...card.querySelectorAll<HTMLElement>('*')].some(
-    (el) => el.scrollHeight > el.clientHeight,
+    (el) =>
+      getComputedStyle(el).overflowY !== 'visible' &&
+      el.scrollHeight > el.clientHeight + 1,
   )
 
 const bioLinks = (root: ParentNode) =>

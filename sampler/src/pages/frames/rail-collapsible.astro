@@ -1,0 +1,35 @@
+---
+import SectionShell from '@metacensus/library-ui-astro/SectionShell.astro'
+import { displayScript } from '@metacensus/library-ui'
+import '@metacensus/library-ui/fonts.css'
+import '@metacensus/library-ui/tokens.css'
+import '@metacensus/library-ui/styles.css'
+import { CollapsibleRail } from '../../controls/Routed.tsx'
+
+// The Rail page's collapsible example loads this whole document: SectionShell
+// renders the page's `main`, and the frame is a viewport of its own.
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Collapsible Rail frame · Sampler</title>
+    <script is:inline set:html={displayScript} />
+  </head>
+  <body>
+    <SectionShell>
+      <CollapsibleRail slot="rail" client:load />
+      <p>The section's content takes the room the rail gives up.</p>
+    </SectionShell>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: var(--mc-ground);
+    color: var(--mc-ink);
+    font-family: var(--mc-font-sans);
+  }
+</style>

@@ -21,6 +21,9 @@ export default function ChatPanes() {
         draft={draft}
         onDraftChange={setDraft}
         onSend={(text) => setSent((all) => [...all, text])}
+        working={
+          sent.length > 0 ? 'Survey agent is reading your message' : undefined
+        }
       >
         <ChatMessage from="member">
           Which outcome did the trial report?
@@ -33,6 +36,9 @@ export default function ChatPanes() {
         </ChatBlock>
         <ChatBlock edge="code" title="The query">
           <code>select outcome from trial where week = 12</code>
+        </ChatBlock>
+        <ChatBlock edge="confirmed" id="run-1" label="Run 1">
+          Confirmed against Table 2.
         </ChatBlock>
         {sent.map((text, i) => (
           <ChatMessage key={i} from="member">

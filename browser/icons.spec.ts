@@ -1,8 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
+import { expect, test } from './shared'
 
 test('an icon beside text is 1.25em, and stays on the line', async ({
   page,

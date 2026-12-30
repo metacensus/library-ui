@@ -3,26 +3,35 @@ import Example from '../components/Example.astro'
 import {
   Described,
   Disabled,
+  Failed,
   Fetched,
   Invalid,
+  Many,
   NoMatches,
+  Searching,
   Sectioned,
 } from '../forms/Comboboxes.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Combobox']
 export const rule =
-  'Combobox picks one record from a list too long to scroll by typing to filter it, inside a Field; a short list is a Select, and many picks are a Combobox whose picks become removable Chips.'
+  'Combobox picks one record, or with multiple many, from a list too long to scroll by typing to filter it, inside a Field; a short list is a Select, and options all shown at once are a Choice.'
 ---
 
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="items or sections (title, items), itemKey, itemLabel, renderItem, itemDisabled; defaultValue, or value and onChange (key, item); inputValue and onInputChange; filter (true), openOn ('input' or 'focus'), name, placeholder, disabled, emptyLabel ('No matches'); aria-label outside a Field"
+  props="items or sections (title, items), itemKey, itemLabel, renderItem, itemDisabled; defaultValue, or value and onChange (key, item); multiple, with keys and items, and removeLabel; inputValue and onInputChange; filter (true), openOn ('input' or 'focus'), name, placeholder, disabled, emptyLabel ('No matches'); loading, loadingLabel ('Searching'); loadError, onRetry, retryLabel ('Try again'); aria-label outside a Field"
 >
   <Fragment slot="variants">
-    <Example id="field" title="In a Field with a description">
+    <Example id="field" title="In a Field with a description, the typed run set heavier">
       <Described client:load />
+    </Example>
+    <Example id="multiple" title="Many picks, each a chip in the field">
+      <Many client:load />
+      <p class="note">
+        A pick clears the text and keeps focus in the input; Backspace in the empty input removes the last chip.
+      </p>
     </Example>
     <Example id="sections" title="With sections, opened on focus">
       <Sectioned client:load />
@@ -34,6 +43,12 @@ export const rule =
   <Fragment slot="states">
     <Example id="empty" title="No matches">
       <NoMatches client:load />
+    </Example>
+    <Example id="searching" title="Searching">
+      <Searching client:load />
+    </Example>
+    <Example id="failed" title="The fetch failed, with a retry">
+      <Failed client:load />
     </Example>
     <Example id="error" title="With an error">
       <Invalid client:load />

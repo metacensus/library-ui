@@ -1,10 +1,13 @@
 import {
   Button,
+  CommentThread,
   DataTable,
   LoadingState,
   StatusLine,
   useShownBusy,
   type DataTableColumn,
+  type PersonActor,
+  type ThreadComment,
 } from '@metacensus/library-ui'
 import { useEffect, useRef, useState } from 'react'
 
@@ -128,12 +131,10 @@ const COLUMNS: DataTableColumn<Paper>[] = [
   { key: 'country', header: 'Country' },
 ]
 
-/** `before` draws what the table drew until it kept its rows: the rows gone
- *  and three bars in their place, at once. */
-export function Tables({ before = false }: { before?: boolean }) {
+/** A refresh over the rows it has, or a first load with none. */
+export function Tables() {
   const [busy, wait] = useWait()
   const [first, setFirst] = useState(false)
-  const rows = first && busy ? [] : PAPERS
   return (
     <div className="stack">
       <div className="row">
@@ -158,23 +159,51 @@ export function Tables({ before = false }: { before?: boolean }) {
           First load
         </Button>
       </div>
-      {before ? (
-        <DataTable
-          label="Papers, before"
-          rows={busy ? [] : PAPERS}
-          rowKey={(p) => p.id}
-          columns={COLUMNS}
-          empty={<LoadingState />}
-        />
-      ) : (
-        <DataTable
-          label="Papers"
-          rows={rows}
-          rowKey={(p) => p.id}
-          columns={COLUMNS}
-          loading={busy}
-        />
-      )}
+      <DataTable
+        label="Papers"
+        rows={first && busy ? [] : PAPERS}
+        rowKey={(p) => p.id}
+        columns={COLUMNS}
+        loading={busy}
+      />
+    </div>
+  )
+}
+
+const ADA: PersonActor = { kind: 'person', name: 'Ada' }
+
+/** A thread whose next reply takes the wait last chosen. */
+export function Replies() {
+  const [ms, setMs] = useState(QUICK)
+  const [comments, setComments] = useState<ThreadComment[]>([
+    {
+      id: '1',
+      author: { kind: 'person', name: 'B. Sample' },
+      at: '2026-12-02T09:05:00Z',
+      body: 'Table 2 on page 4 gives 46% for carriers.',
+    },
+  ])
+  return (
+    <div className="stack">
+      <Waits onWait={setMs} />
+      <p>The next reply takes {ms}ms.</p>
+      <CommentThread
+        about="The dose, 46%"
+        level={3}
+        comments={comments}
+        me={ADA}
+        onReply={(body) =>
+          new Promise<void>((resolve) =>
+            setTimeout(() => {
+              setComments((c) => [
+                ...c,
+                { id: `${c.length + 1}`, author: ADA, at: new Date(), body },
+              ])
+              resolve()
+            }, ms),
+          )
+        }
+      />
     </div>
   )
 }

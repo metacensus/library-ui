@@ -1,9 +1,9 @@
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
 import { useShownBusy } from '../ground/busy.js'
-import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
-import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
 import { ProgressIcon } from '../glyphs/icons/ProgressIcon.js'
+import { Swap } from '../motion/Swap.js'
+import { TONE_GLYPH } from './toneGlyph.js'
 
 type StatusLineProps = Omit<ComponentProps<'div'>, 'children'> & {
   state: 'idle' | 'busy' | 'done' | 'failed'
@@ -13,11 +13,20 @@ type StatusLineProps = Omit<ComponentProps<'div'>, 'children'> & {
   fix?: ReactNode
 }
 
-/** The state of one thing, in words, beside its control. Both live regions are
- *  in the DOM in every state: the words sit in the polite status, and move to
- *  the alert when `failed`. The fix follows them, outside both. A busy line
- *  fades in after `--mc-delay-wait`; once shown, it stays drawn as
- *  `useShownBusy` holds it, while the status already says the next state. */
+const GLYPH = {
+  idle: null,
+  busy: <ProgressIcon className="mc-status-line-spin" />,
+  done: <TONE_GLYPH.positive />,
+  failed: <TONE_GLYPH.problem />,
+}
+
+/** The state of one thing, in words, beside its control. Its glyph blurs from
+ *  one state's to the next in place, and its words cross in one box. Both
+ *  live regions are in the DOM in every state: the words sit in the polite
+ *  status, and move to the alert when `failed`, whose band fades in. The fix
+ *  follows them, outside both. A busy line fades in past `--mc-delay-wait`;
+ *  once shown, it stays drawn as `useShownBusy` holds it, while the status
+ *  already says the next state. A failure is never held back. */
 export function StatusLine({
   state,
   children,
@@ -30,46 +39,37 @@ export function StatusLine({
   const shown = useShownBusy(busy)
   const [said, setSaid] = useState<ReactNode>(null)
   if (busy && said !== children) setSaid(children)
-  // A shown wait that ended within its minimum is drawn as it was; a failure
-  // is never held back.
   const held = shown && !busy && !failed
+  const drawn = held ? 'busy' : state
+  const words = (
+    <Swap
+      value={typeof children === 'string' ? `${state} ${children}` : state}
+      className="mc-status-line-said"
+    >
+      {children}
+    </Swap>
+  )
   return (
     <div
-      className={cn(
-        'mc-status-line',
-        `mc-status-line-${held ? 'busy' : state}`,
-        className,
-      )}
+      className={cn('mc-status-line', `mc-status-line-${drawn}`, className)}
       {...props}
     >
-      {held && (
-        <div aria-hidden="true" className="mc-status-line-words">
-          <ProgressIcon className="mc-status-line-spin" />
-          <span>{said}</span>
-        </div>
-      )}
-      <div
-        role="status"
-        className={cn('mc-status-line-words', held && 'mc-status-line-unseen')}
-      >
-        {!failed && (
-          <>
-            {state === 'busy' && (
-              <ProgressIcon className="mc-status-line-spin" />
-            )}
-            {state === 'done' && <CheckIcon />}
-            <span>{children}</span>
-          </>
+      <span className="mc-status-line-words">
+        {drawn !== 'idle' && (
+          <Swap value={drawn} effect="blur" className="mc-status-line-glyph">
+            {GLYPH[drawn]}
+          </Swap>
         )}
-      </div>
-      <div role="alert" className="mc-status-line-words">
-        {failed && (
-          <>
-            <AlertIcon />
-            <span>{children}</span>
-          </>
+        {held && (
+          <span aria-hidden="true" className="mc-status-line-held">
+            {said}
+          </span>
         )}
-      </div>
+        <span role="status" className={held ? 'mc-visually-hidden' : undefined}>
+          {!failed && words}
+        </span>
+        <span role="alert">{failed && words}</span>
+      </span>
       {failed && fix && <div className="mc-status-line-fix">{fix}</div>}
     </div>
   )

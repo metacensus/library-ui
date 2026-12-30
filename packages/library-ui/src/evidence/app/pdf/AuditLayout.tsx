@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '../../../input/Button.js'
 import { cn } from '../../../ground/cn.js'
+import { formatCount } from '../../../ground/count.js'
 import { Card } from '../../../containers/Card.js'
 import { SplitView } from '../../../layout/app/SplitView.js'
 import { Excerpt } from '../../Excerpt.js'
@@ -39,7 +40,7 @@ type AuditLayoutProps = SourceRefWords & {
   source?: string
   /** On its root, to size it. */
   className?: string
-  /** The paper pane's name, and its Drawer's. */
+  /** The paper pane's name, and its drawer's. */
   paperLabel?: string
   hintLabel?: string
   showLabel?: string
@@ -79,7 +80,7 @@ const located = (resolution: Resolution) =>
  *  a page, or nothing, is known. A mark activated in the paper shows its
  *  Excerpt and what cites it, and outlines the cards that do; a row there
  *  opens its subject. Under 40rem of its own width the cards stand alone and
- *  the paper opens in a Drawer. Checking a review against its paper is this;
+ *  the paper opens in a drawer. Checking a review against its paper is this;
  *  doing one is ReviewLayout. */
 export function AuditLayout(props: AuditLayoutProps) {
   const {
@@ -237,7 +238,7 @@ export function AuditLayout(props: AuditLayoutProps) {
             <p>
               {(count ? markLabel : uncitedLabel)
                 .replace('{place}', wordsOf(activated, placeLabel))
-                .replace('{count}', String(count))}
+                .replace('{count}', formatCount(count ?? 0))}
             </p>
           ) : (
             <p>{hintLabel}</p>
@@ -308,7 +309,7 @@ export function AuditLayout(props: AuditLayoutProps) {
                   missingLabel={excerptWords.badgeMissingLabel}
                 />
               ))}
-              actions={
+              secondaryActions={
                 <Button
                   variant="secondary"
                   aria-describedby={title}

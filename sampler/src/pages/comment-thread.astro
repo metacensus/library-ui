@@ -14,12 +14,12 @@ const resolved = { by: SAMPLE, at: '2026-12-02T14:05:00Z' }
 <CataloguePage
   shows={shows}
   rule={rule}
-  props="about; level; comments: { id, author: PersonActor, at, body }[]; resolved: { by: PersonActor, at }; defaultOpen; onReply (text) with me: PersonActor; onResolve; onReopen; id; now; timeZone; …Label: open, resolved, reply, resolve, replyAndResolve, reopen, yourReply, emptyReply, retry, sending, sent, notSent, resolving, notResolved"
+  props="about; level; comments: { id, author: PersonActor, at, body }[]; resolved: { by: PersonActor, at }; defaultOpen; onReply (text) with me: PersonActor; onResolve; onReopen; id; now; timeZone; …Label: open, resolved, reply, resolve, replyAndResolve, reopen, yourReply, emptyReply, retry, sending, sent, notSent, resolving, notResolved, lastBy, resolvedBy, sendingRow; countLabel (count)"
 >
   <Fragment slot="variants">
     <Example id="open" title="Open, hydrated">
       <p class="note">
-        Reply sends, and Resolve folds it. The first reply fails, as a dropped connection would.
+        Reply sends, and Resolve folds it. The first reply fails, as a dropped connection would; the next one rises in under the comments.
       </p>
       <Replying client:load />
     </Example>

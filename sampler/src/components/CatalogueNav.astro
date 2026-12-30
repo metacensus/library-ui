@@ -1,25 +1,18 @@
 ---
-import { byFamily, elementOf } from '../pages'
+import { FAMILY_PAGES } from './catalogue'
 
-// The glob is lazy, so the nav reads the pages' names without importing the
-// pages that render it.
-const files = Object.keys(import.meta.glob('../pages/*.astro')).map((path) =>
-  path.slice('../pages/'.length, -'.astro'.length),
-)
 const here = Astro.url.pathname.replace(/\/$/, '')
-const families = byFamily(
-  files.flatMap((file) => {
-    const element = elementOf(file)
-    return element ? [{ element, href: `/${file}` }] : []
-  }),
-)
 ---
 
 <nav class="catalogue-nav" aria-label="Catalogue">
+  <div class="catalogue-find" hidden>
+    <label class="mc-label" for="catalogue-find">Find an element</label>
+    <input id="catalogue-find" class="mc-control" type="search" autocomplete="off" />
+  </div>
   {
-    families.map(({ name, elements }) => (
+    FAMILY_PAGES.map(({ name, elements }) => (
       <details open={elements.some(({ href }) => href === here)}>
-        <summary>{name}</summary>
+        <summary data-count={elements.length}>{name}</summary>
         <ul role="list">
           {elements.map(({ element, href }) => (
             <li>
@@ -34,16 +27,74 @@ const families = byFamily(
   }
 </nav>
 
+<script>
+  import { answer, matches, words } from './find'
+
+  const nav = document.querySelector<HTMLElement>('.catalogue-nav')!
+  const find = nav.querySelector<HTMLElement>('.catalogue-find')!
+  const input = find.querySelector('input')!
+  const families = [...nav.querySelectorAll('details')].map((details) => ({
+    details,
+    open: details.open,
+    links: [...details.querySelectorAll('li')],
+  }))
+
+  function filter() {
+    const terms = words(input.value)
+    for (const family of families) {
+      let shown = 0
+      for (const link of family.links) {
+        link.hidden = !matches(link.textContent ?? '', terms)
+        if (!link.hidden) shown++
+      }
+      family.details.hidden = shown === 0
+      family.details.open = terms.length ? shown > 0 : family.open
+    }
+  }
+
+  find.hidden = false
+  input.addEventListener('input', filter)
+  answer(input, {
+    clear: () => {
+      input.value = ''
+      filter()
+    },
+    first: () => nav.querySelector('details:not([hidden]) li:not([hidden]) a'),
+  })
+
+  // The nav scrolls itself, never the page, to show the current link.
+  const current = nav.querySelector<HTMLElement>('[aria-current="page"]')
+  if (current && nav.scrollHeight > nav.clientHeight) {
+    const [link, box] = [current, nav].map((el) => el.getBoundingClientRect())
+    if (link!.top < box!.top || link!.bottom > box!.bottom)
+      nav.scrollTop += link!.top - box!.top - nav.clientHeight / 2
+  }
+</script>
+
 <style>
   .catalogue-nav {
     padding: 0.75rem 0.5rem;
     border-bottom: 1px solid var(--mc-hairline);
-    font-size: 0.875rem;
+    font-size: var(--mc-text-sm);
+  }
+  .catalogue-find {
+    display: grid;
+    gap: var(--mc-gap-within);
+    padding: 0 0.5rem 0.75rem;
+  }
+  .catalogue-find[hidden] {
+    display: none;
   }
   summary {
     padding: 0.375rem 0.5rem;
     font-weight: 600;
     cursor: pointer;
+  }
+  summary::after {
+    content: ' ' attr(data-count);
+    color: var(--mc-ink-secondary);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
   ul {
     margin: 0 0 0.5rem;
@@ -53,16 +104,19 @@ const families = byFamily(
   a {
     display: block;
     padding: 0.25rem 0.5rem 0.25rem 1.5rem;
-    border-radius: var(--mc-radius);
+    border-inline-start: 3px solid transparent;
     color: var(--mc-ink);
     text-decoration: none;
     overflow-wrap: anywhere;
   }
-  a:hover {
-    color: var(--mc-ink-accent);
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      color: var(--mc-ink-accent);
+    }
   }
   a[aria-current='page'] {
-    background: var(--mc-surface);
+    border-inline-start-color: var(--mc-line-accent);
+    background: var(--mc-tint-purple-fill);
     color: var(--mc-ink-accent);
     font-weight: 600;
   }

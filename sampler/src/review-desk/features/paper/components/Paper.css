@@ -34,8 +34,6 @@
   color: var(--mc-ink-secondary);
 }
 .paper-form {
-  display: grid;
-  gap: 0.75rem;
   max-inline-size: 24rem;
 }
 .paper-cite {
@@ -47,4 +45,26 @@
 .paper-cite p {
   margin: 0;
   color: var(--mc-ink-secondary);
+}
+.paper-progress {
+  margin: 0;
+  padding: var(--mc-space-sm) var(--mc-space-md);
+  border-radius: var(--mc-radius);
+  background: var(--mc-surface);
+}
+.paper-settled .paper-settled-value {
+  display: inline-block;
+}
+.paper-extract-swap {
+  display: grid;
+}
+.paper-done,
+.paper-none {
+  display: grid;
+  justify-items: start;
+  gap: var(--mc-space-sm);
+}
+.paper-done p,
+.paper-none p {
+  margin: 0;
 }

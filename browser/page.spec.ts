@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PDFDocument, rgb } from 'pdf-lib'
@@ -209,7 +210,8 @@ test('a crop is an image named by its label, and expands to a page group with it
   await marksDrawn(page, 1)
   await expect(page.getByRole('img', { name: 'the word sized' })).toBeVisible()
   await expect(page.locator('.mc-pdf-text')).toHaveCount(0)
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
   const toggle = page.getByRole('button', { name: 'Whole page' })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -224,7 +226,8 @@ test('a crop is an image named by its label, and expands to a page group with it
     return getSelection()!.toString()
   })
   expect(selected).toContain('sized')
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -245,7 +248,8 @@ test('one whole page shown twice under one label is two groups named by it', asy
   )
   const groups = page.getByRole('group', { name: 'the page' })
   await expect(groups).toHaveText([/\S/, /\S/])
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 // Three lines of red ink on black, each 12 pt tall and 4 pt apart, the first
@@ -461,17 +465,20 @@ test('marks are reached by Tab, moved by arrows in reading order, and activated 
   )
   await marksDrawn(page, 3)
 
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  if (runsAxe(page))
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await expect(page.locator('[data-mark="lost"]')).toHaveCount(0)
-  expect(await page.evaluate(() => window.calls)).toContainEqual([
-    'resolve',
-    [
-      { id: 'c', status: 'exact' },
-      { id: 'a', status: 'exact' },
-      { id: 'lost', status: 'orphan' },
-      { id: 'b', status: 'exact' },
-    ],
-  ])
+  await expect
+    .poll(() => page.evaluate(() => window.calls))
+    .toContainEqual([
+      'resolve',
+      [
+        { id: 'c', status: 'exact' },
+        { id: 'a', status: 'exact' },
+        { id: 'lost', status: 'orphan' },
+        { id: 'b', status: 'exact' },
+      ],
+    ])
 
   const focused = () =>
     page.evaluate(() => (document.activeElement as SVGElement).dataset.mark)
@@ -659,6 +666,8 @@ test('200 pages on one file open it once, render two at a time, and release far 
       proto.render = function (...args: unknown[]) {
         const task = render.apply(this, args)
         w.most = Math.max(w.most, ++w.active)
+        // The caller handles `task.promise`; this derived promise would only repeat its rejection.
+        // eslint-disable-next-line no-restricted-syntax -- the rejection is the caller's
         task.promise.finally(() => w.active--).catch(() => {})
         return task
       }
@@ -808,7 +817,13 @@ test('a page remounted while its last load is destroyed raises no unhandled reje
   await page.route(`**${url}`, (route) =>
     ++ranges <= 2
       ? route.continue()
-      : held.push(() => route.continue().catch(() => {})),
+      : held.push(() =>
+          // Playwright says "Route is already handled!" where the page's cancel
+          // settled the request while it was held; any other failure is real.
+          route.continue().catch((error: Error) => {
+            if (!/already handled/.test(error.message)) throw error
+          }),
+        ),
   )
   // While `stalled` is set, the worker's replies wait in it, as they do behind
   // a busy worker: the reply to a destroy, past the cancel of its ranges, too.

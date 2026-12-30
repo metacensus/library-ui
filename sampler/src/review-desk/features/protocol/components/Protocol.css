@@ -4,14 +4,17 @@
   gap: 1rem;
 }
 
+/* The revision beside what it changes, stacked where there is no room. */
 .review-desk-revise {
   display: grid;
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--mc-space-lg);
+  align-items: start;
 }
-
-.review-desk-revise-send {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
+.review-desk-revise > h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.review-desk-preview > :first-child {
+  margin-block-start: 0;
 }
