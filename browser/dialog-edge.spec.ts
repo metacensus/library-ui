@@ -241,6 +241,44 @@ test('it slides in as it fades over 200ms, and only fades under reduced motion o
   })
 })
 
+test('closing, it slides out as it fades, inert, with focus and onClose already done, and only fades under reduced motion or `still`; a reopen takes it back', async ({
+  page,
+}) => {
+  await show(page, { open: false, title: 'Person' })
+  const leaving = page.locator('.mc-drawer[data-exiting][inert]')
+  // Opened by key, as WebKit focuses no button on a click; closed by the
+  // pointer, since after a key it would land at once.
+  const openThenClose = async () => {
+    await page.locator('#opener').focus()
+    await page.keyboard.press('Enter')
+    await expect(settled(page)).toBeFocused()
+    await close(page).click()
+    await expect(leaving).toHaveCount(1)
+  }
+  let undo = await slow(page, '.mc-drawer')
+  await openThenClose()
+  await expect(page.locator('#opener')).toBeFocused()
+  expect(await calls(page)).toBe(1)
+  expect(
+    await leaving.evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe('mc-drawer-out')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.mc-drawer:not([data-exiting])')).toHaveCount(1)
+  await expect(settled(page)).toBeFocused()
+  await close(page).click()
+  await expect(leaving).toHaveCount(1)
+  await undo()
+  await expect(panel(page)).toHaveCount(0)
+
+  await stops(page, async () => {
+    undo = await slow(page, '.mc-drawer')
+    await openThenClose()
+    await expectFadeOnly(leaving)
+    await undo()
+    await expect(panel(page)).toHaveCount(0)
+  })
+})
+
 test('one drawer replacing another returns focus to the first opener', async ({
   page,
 }) => {

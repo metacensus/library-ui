@@ -13,7 +13,7 @@ export const HOVER_DELAY = 400
 /** A floating panel's place and class, shared by Menu, Popover, ValueControl,
  *  Combobox and the previews; it grows from its trigger, `OFFSET` away. React
  *  Aria sets a z-index inline; dropping it leaves `.mc-popover`'s layer.
- *  `surface` is the Popover's: 320 to 480px wide and a 120ms fade in. */
+ *  `surface` is the Popover's: 320 to 480px wide. */
 export const panel = ({
   align = 'start',
   className,

@@ -3980,9 +3980,11 @@
       opacity: 0;
     }
   }
-  /* A layered `display` beats the UA's hiding of a closed dialog. */
+  /* A layered `display` beats the UA's hiding of a closed dialog; fading
+     out, it lets the pointer through. */
   .mc-dialog:not([open]) {
     display: none;
+    pointer-events: none;
   }
   .mc-dialog::backdrop {
     background: var(--mc-scrim);
@@ -4144,8 +4146,8 @@
 
   /* An edge dialog: a non-modal panel, full height against the start or end
      edge at the drawer layer, its border on its inner side alone. It slides
-     in from its edge as it fades, the travel scaled by the kit's move. It
-     reads Dialog's header, body and footer classes. */
+     in from its edge as it fades, and back out closing, the travel scaled by
+     the kit's move. It reads Dialog's header, body and footer classes. */
   .mc-drawer {
     --mc-drawer-from: 100%;
     position: fixed;
@@ -4180,8 +4182,18 @@
   .mc-drawer-end:dir(rtl) {
     --mc-drawer-from: -100%;
   }
+  .mc-drawer[data-exiting] {
+    animation: mc-drawer-out calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) forwards;
+  }
   @keyframes mc-drawer-in {
     from {
+      opacity: 0;
+      translate: calc(var(--mc-drawer-from) * var(--mc-move)) 0;
+    }
+  }
+  @keyframes mc-drawer-out {
+    to {
       opacity: 0;
       translate: calc(var(--mc-drawer-from) * var(--mc-move)) 0;
     }

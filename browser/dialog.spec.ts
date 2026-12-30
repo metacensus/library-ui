@@ -9,6 +9,7 @@ import {
   hold,
   landed,
   release,
+  slow,
   stops,
 } from './rules/motion'
 import { expectRingInside } from './rules/ring'
@@ -381,6 +382,33 @@ test('opening, it and its backdrop only fade, over 200 ms, under every motion; a
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeVisible()
   await expectInstant(dialog(page))
+})
+
+test('closing, it fades out of the accessibility tree, letting the pointer through; reopened, it is read again', async ({
+  page,
+}) => {
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('overlay', 'auto'))),
+    'without `overlay` it leaves at once',
+  )
+  await show(page, { open: false, title: 'Note' })
+  await page.locator('#opener').click()
+  await landed(page)
+  const undo = await slow(page, '.mc-dialog')
+  await page.getByRole('button', { name: 'Close' }).click()
+  const leaving = page.locator('dialog:not([open])[aria-hidden="true"]')
+  await expect(leaving).toHaveCount(1)
+  expect(
+    await leaving.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return `${style.display} ${style.pointerEvents}`
+    }),
+  ).toBe('flex none')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await calls(page)).toBe(1)
+  await page.locator('#opener').click()
+  await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
+  await undo()
 })
 
 for (const scheme of ['light', 'dark'] as const)
