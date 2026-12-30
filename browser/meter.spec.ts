@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { contrast, drawn } from './rules/contrast'
 import { inkedShare } from './rules/share'
 
@@ -27,7 +27,6 @@ const mount = (page: Page) =>
   })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await mount(page)
 })
 
@@ -120,20 +119,24 @@ test('in light and dark, each fill holds 3:1 against its track', async ({
   }
 })
 
-test('axe finds nothing, in light and dark', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect(
-      (
-        await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-          .analyze()
-      ).violations,
-      scheme,
-    ).toEqual([])
-  }
-})
+test(
+  'axe finds nothing, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+        scheme,
+      ).toEqual([])
+    }
+  },
+)

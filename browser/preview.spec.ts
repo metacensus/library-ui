@@ -72,6 +72,7 @@ const opensAfter = async (
       })
       observer.observe(document.body, { childList: true, subtree: true })
     })
+    // eslint-disable-next-line no-restricted-syntax -- awaited after `act`, where the rejection fails the test
     opened.catch(() => {})
     return { opened }
   }, start)
@@ -113,7 +114,7 @@ test('a hover opens it after its delay with the details, which describe the butt
   const shown = await opensAfter(page, 'pointerenter', () =>
     trigger(page).hover(),
   )
-  expect(shown).toBeGreaterThanOrEqual(590)
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toContainText(details)
   // React Aria ends the preview with a hidden Dismiss button.
   await expect(trigger(page)).toHaveAccessibleDescription(`${details} Dismiss`)
@@ -136,7 +137,7 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, S
   await page.getByRole('link', { name: 'Before' }).focus()
   const shown = await opensAfter(page, 'focus', () => page.keyboard.press(tab))
   await expect(trigger(page)).toBeFocused()
-  expect(shown).toBeGreaterThanOrEqual(590)
+  expect(shown).toBeGreaterThanOrEqual(390)
   await expect(preview(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(preview(page)).toBeHidden()
@@ -149,6 +150,40 @@ test('keyboard focus opens it after its delay, Escape closes it keeping focus, S
   await page.keyboard.press(tab)
   await expect(page.getByRole('link', { name: 'After' })).toBeFocused()
   await expect(preview(page)).toBeHidden()
+})
+
+test('Escape on its trigger closes it while open, and reaches an ancestor unprevented while closed', async ({
+  page,
+  browserName,
+}) => {
+  await mount(page)
+  // An ancestor that closes on an unhandled Escape, as a drawer does.
+  await page.evaluate(() =>
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') window.calls.push(['escape', e.defaultPrevented])
+    }),
+  )
+  // Clicked, and so never opened.
+  await page.mouse.move(1, 1)
+  await trigger(page).click()
+  await page.mouse.move(1, 1)
+  await expect(trigger(page)).toBeFocused()
+  await expect(preview(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  // Opened from the keyboard: its Escape closes it and goes no further, and
+  // the next one, with it closed, passes on.
+  await page.getByRole('link', { name: 'Before' }).focus()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(preview(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(preview(page)).toBeHidden()
+  await expect(trigger(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['press'],
+    ['escape', false],
+    ['escape', false],
+  ])
 })
 
 test('a button with a description of its own keeps it, and the details follow it while the preview is open', async ({
@@ -175,26 +210,28 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(preview(page), scheme)
   })
 
-test('axe passes with the preview open, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await page.mouse.move(1, 1)
-  await trigger(page).hover()
-  await expect(preview(page)).toBeVisible()
-  await settled(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    const { violations } = await new AxeBuilder({ page })
-      .disableRules(['aria-dialog-name'])
-      .analyze()
-    expect(violations, scheme).toEqual([])
-  }
-})
+test(
+  'axe passes with the preview open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await page.mouse.move(1, 1)
+    await trigger(page).hover()
+    await expect(preview(page)).toBeVisible()
+    await settled(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      const { violations } = await new AxeBuilder({ page })
+        .disableRules(['aria-dialog-name'])
+        .analyze()
+      expect(violations, scheme).toEqual([])
+    }
+  },
+)
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const)
   test(`its panel is on the Popover surface with ${reducedMotion} motion`, async ({

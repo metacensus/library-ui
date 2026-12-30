@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './shared'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
@@ -87,10 +87,6 @@ async function resolveOn(
   const resolved = await page.waitForFunction(() => window.resolved)
   return (await resolved.jsonValue()) as PdfResolution[]
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-})
 
 test('each target of edition 1 is reanchored on edition 2, within a quarter em of its truth', async ({
   page,

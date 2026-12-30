@@ -1,19 +1,21 @@
 // Writes ROUTES.md from the build: every page Astro emits, its audience and
 // purpose from a JSON file of entries, and the links and forms in its built
 // HTML. The build fails when a route has no entry, an entry has no route, or a
-// page links where `deniedLinks` denies.
+// page links where `deniedLinks` denies, by default the link policy in
+// ./links.mjs.
 import { readFile, writeFile } from 'node:fs/promises'
 import { URL, fileURLToPath } from 'node:url'
+import { deniedLinks as linkPolicy } from './links.mjs'
 
 const ENTRIES = 'src/inventory/routes.json'
 const OUTPUT = 'ROUTES.md'
 
 /**
  * @param {object} [options]
- * @param {(hrefs: string[]) => string[]} [options.deniedLinks] The hrefs a page may not link to.
+ * @param {(hrefs: string[]) => string[]} [options.deniedLinks] The hrefs a page may not link to; the link policy by default.
  * @returns {import("astro").AstroIntegration}
  */
-export default function routeInventory({ deniedLinks = () => [] } = {}) {
+export default function routeInventory({ deniedLinks = linkPolicy } = {}) {
   let base = '/'
   let root = new URL('file:///')
   return {

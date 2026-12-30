@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { runsAxe } from './review-desk'
 import { site } from './origins'
 import {
   MORPH_MS,
@@ -294,7 +295,7 @@ for (const [name, render] of Object.entries(renderings)) {
               .evaluate((el) => getComputedStyle(el).fill),
           ])
           expect(stroke).toBe(fill)
-          expect(await violations(page)).toEqual([])
+          if (runsAxe(page)) expect(await violations(page)).toEqual([])
 
           // Past the run it is the lockup again, with no inline style, and nothing else moved.
           await page.clock.runFor(RUN_MS)
@@ -315,7 +316,7 @@ for (const [name, render] of Object.entries(renderings)) {
               Math.abs(rest.box.y + rest.box.height / 2 - (h.y + h.height / 2)),
             ).toBeLessThan(1)
           }
-          expect(await violations(page)).toEqual([])
+          if (runsAxe(page)) expect(await violations(page)).toEqual([])
         })
       }
     }

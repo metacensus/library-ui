@@ -9,12 +9,12 @@ export const rule =
   'ErrorState says a block failed to load, and offers a retry where trying again can help; an address that leads nowhere is a NotFound.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="title; onRetry; retryLabel; children">
+<CataloguePage shows={shows} rule={rule} props="title; onRetry (may return a promise); retryLabel; retryingLabel; secondaryAction; details; detailsLabel; reserve; children">
   <Fragment slot="variants">
-    <Example id="plain" title="A message alone">
+    <Example id="plain" title="A message alone, under the default title">
       <ErrorState>The papers did not load.</ErrorState>
     </Example>
-    <Example id="retry" title="With a retry">
+    <Example id="retry" title="With a retry that runs, and its details folded away">
       <Retry client:load />
     </Example>
   </Fragment>

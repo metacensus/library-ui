@@ -161,50 +161,189 @@ test('it is at most 240px wide', async ({ page }) => {
   await expect(tooltip(page)).toHaveCSS('max-width', '240px')
 })
 
-/** Shows the tooltip with its entrance delayed, which holds `data-entering`
- *  (React Aria drops it at once for a paused animation), and reads the
- *  keyframes it runs. */
-const entrance = async (page: Page) => {
-  await page.addStyleTag({
-    content: '.mc-tooltip { animation-delay: 30s !important }',
+test('every tooltip leaves the page once its exit ends, after focus moves across several and a press lands on the first', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const tip = (label: string) =>
+      h(ui.Tooltip, {
+        key: label,
+        label,
+        children: h('a', { href: `#${label}` }, h(ui.SlidersIcon)),
+      })
+    return mount(
+      h('main', null, ...['One', 'Two', 'Three', 'Four', 'Five'].map(tip)),
+    )
   })
-  await mount(page)
+  await page.locator('a[href="#One"]').focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press(tab)
+  for (let i = 0; i < 4; i++) await page.keyboard.press(`Shift+${tab}`)
+  for (let i = 0; i < 4; i++) await page.keyboard.press(tab)
+  await expect(tooltip(page)).toHaveCount(1)
+  // The pointer lands on the first of them as focus leaves the last.
+  await page.locator('a[href="#One"]').click()
+  await page.mouse.move(300, 300)
+  await expect(tooltip(page)).toHaveCount(0, { timeout: 3000 })
+})
+
+test('a click on what lies under a tooltip shown by focus reaches it', async ({
+  page,
+}) => {
+  await page.evaluate((label) => {
+    const { ui, h, mount } = window.harness
+    window.calls = []
+    return mount(
+      h(
+        'main',
+        { style: { position: 'relative', paddingBlockStart: '200px' } },
+        h('button', {
+          'aria-label': 'Remove',
+          style: {
+            position: 'absolute',
+            insetBlockStart: '100px',
+            insetInlineStart: '0',
+            inlineSize: '300px',
+            blockSize: '100px',
+          },
+          onClick: () => window.calls.push(['remove']),
+        }),
+        h(ui.Tooltip, {
+          label,
+          children: h('a', { href: '#settings' }, h(ui.SlidersIcon)),
+        }),
+      ),
+    )
+  }, label)
   await trigger(page).focus()
-  await expect(tooltip(page)).toHaveAttribute('data-entering')
-  return tooltip(page).evaluate((el) => {
-    const animation = el.getAnimations()[0]!
-    const effect = animation.effect as KeyframeEffect
-    return {
-      ms: effect.getTiming().duration,
-      keyframes: effect.getKeyframes().map((k) => ({
-        opacity: k.opacity,
-        transform: k.transform,
-      })),
-    }
-  })
-}
-
-test('it rises 4px over 120 ms as it fades in', async ({ page }) => {
-  const { ms, keyframes } = await entrance(page)
-  expect(ms).toBe(120)
-  expect(keyframes[0]).toEqual({
-    opacity: '0',
-    transform: 'translateY(4px)',
-  })
-  expect(keyframes[1]?.transform).toBe('none')
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-entering')
+  const box = (await tooltip(page).boundingBox())!
+  const remove = (await page
+    .getByRole('button', { name: 'Remove' })
+    .boundingBox())!
+  expect(box.y).toBeLessThan(remove.y + remove.height)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  expect(await page.evaluate(() => window.calls)).toEqual([['remove']])
 })
 
-test('it only fades under reduced motion', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  const { ms, keyframes } = await entrance(page)
-  expect(ms).toBe(120)
-  expect(keyframes[0]?.opacity).toBe('0')
-  expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
+test('a tooltip the pointer shows takes pointer events after a focus that showed none', async ({
+  page,
+}) => {
+  await mount(page)
+  // A press on the page makes React Aria's modality the pointer's, so a script's
+  // focus shows no tooltip while the browser may still match :focus-visible.
+  await page.mouse.click(300, 300)
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toHaveCount(0)
+  // Without the browser's match, the old mark is never set and this proves nothing.
+  expect(
+    await trigger(page).evaluate((el) => el.matches(':focus-visible')),
+  ).toBe(true)
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
 })
 
-test('it only fades under the still class', async ({ page }) => {
-  await page.evaluate(() => document.documentElement.classList.add('still'))
-  const { keyframes } = await entrance(page)
-  expect(keyframes[0]?.opacity).toBe('0')
-  expect(keyframes.map((k) => k.transform)).not.toContain('translateY(4px)')
+test('a tooltip the pointer shows while the trigger holds a focus that showed none takes pointer events', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.click(300, 300)
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toHaveCount(0)
+  expect(
+    await trigger(page).evaluate((el) => el.matches(':focus-visible')),
+  ).toBe(true)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(trigger(page)).toBeFocused()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
+})
+
+test('a tooltip a script focus shows after a key typed in a text input is marked and lets the pointer through', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML('beforeend', '<input id="field" />'),
+  )
+  await page.locator('#field').click()
+  await page.keyboard.type('a')
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
+})
+
+test('a tooltip a script focus shows after a click a script sent, as assistive technology sends one, is marked', async ({
+  page,
+}) => {
+  await mount(page)
+  // `click()` carries no pointer, the way a screen reader's activation does;
+  // Playwright has no other way to send one.
+  await trigger(page).evaluate((el) => (el as HTMLElement).click())
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
+})
+
+test('a tooltip the pointer shows stays unmarked when a focus lands on the trigger after it', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expect(tooltip(page)).toBeVisible()
+  await trigger(page).evaluate((el) => (el as HTMLElement).focus())
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).not.toHaveAttribute('data-shown-by-focus')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'auto')
+})
+
+test('a tooltip a real Tab shows is marked and lets the pointer through', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.locator('a[href="#before"]').focus()
+  await page.keyboard.press('Tab')
+  await expect(trigger(page)).toBeFocused()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
+  await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
+})
+
+test('a Tip renders its markup while the trigger keeps the plain label as its name', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Tip, {
+          label: 'Pear price',
+          shown: h('span', null, 'Pear ', h('s', null, '$3'), ' $2'),
+          children: h('button', { type: 'button' }, 'Show'),
+        }),
+      ),
+    )
+  })
+  const button = page.getByRole('button', { name: 'Pear price' })
+  await expect(button).toHaveText('Show')
+  await expect(button).toHaveAccessibleName('Pear price')
+  await page.mouse.move(1, 1)
+  await button.hover()
+  await expect(tooltip(page)).toBeVisible()
+  await expect(tooltip(page).locator('s')).toHaveText('$3')
+  await expect(tooltip(page)).toHaveAttribute('aria-hidden', 'true')
+  await expect(button).toHaveAccessibleName('Pear price')
 })

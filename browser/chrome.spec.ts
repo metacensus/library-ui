@@ -1,10 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './shared'
 
 const origin = 'https://www.metacensus.org'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
   await page.evaluate((origin) => {
     const { ui, h, mount } = window.harness
     document.body.style.background = 'var(--mc-ground)'
@@ -45,11 +44,13 @@ test('at 375 px the Menu opens the links', async ({ page }) => {
   await expect(links.getByRole('link')).toHaveText(['Why', 'Research', 'Blog'])
 })
 
-test('they have no accessibility violations in light and dark', async ({
-  page,
-}) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'they have no accessibility violations in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)

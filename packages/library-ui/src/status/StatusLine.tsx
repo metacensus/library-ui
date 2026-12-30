@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
-import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
-import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
 import { ProgressIcon } from '../glyphs/icons/ProgressIcon.js'
+import { Swap } from '../motion/Swap.js'
+import { TONE_GLYPH } from './toneGlyph.js'
 
 type StatusLineProps = Omit<ComponentProps<'div'>, 'children'> & {
   state: 'idle' | 'busy' | 'done' | 'failed'
@@ -12,9 +12,18 @@ type StatusLineProps = Omit<ComponentProps<'div'>, 'children'> & {
   fix?: ReactNode
 }
 
-/** The state of one thing, in words, beside its control. Both live regions are
- *  in the DOM in every state: the words sit in the polite status, and move to
- *  the alert when `failed`. The fix follows them, outside both. */
+const GLYPH = {
+  idle: null,
+  busy: <ProgressIcon className="mc-status-line-spin" />,
+  done: <TONE_GLYPH.positive />,
+  failed: <TONE_GLYPH.problem />,
+}
+
+/** The state of one thing, in words, beside its control. Its glyph blurs from
+ *  one state's to the next in place, and its words cross in one box. Both
+ *  live regions are in the DOM in every state: the words sit in the polite
+ *  status, and move to the alert when `failed`, whose band fades in. The fix
+ *  follows them, outside both. */
 export function StatusLine({
   state,
   children,
@@ -23,30 +32,28 @@ export function StatusLine({
   ...props
 }: StatusLineProps) {
   const failed = state === 'failed'
+  const words = (
+    <Swap
+      value={typeof children === 'string' ? `${state} ${children}` : state}
+      className="mc-status-line-said"
+    >
+      {children}
+    </Swap>
+  )
   return (
     <div
       className={cn('mc-status-line', `mc-status-line-${state}`, className)}
       {...props}
     >
-      <div role="status" className="mc-status-line-words">
-        {!failed && (
-          <>
-            {state === 'busy' && (
-              <ProgressIcon className="mc-status-line-spin" />
-            )}
-            {state === 'done' && <CheckIcon />}
-            <span>{children}</span>
-          </>
+      <span className="mc-status-line-words">
+        {state !== 'idle' && (
+          <Swap value={state} effect="blur" className="mc-status-line-glyph">
+            {GLYPH[state]}
+          </Swap>
         )}
-      </div>
-      <div role="alert" className="mc-status-line-words">
-        {failed && (
-          <>
-            <AlertIcon />
-            <span>{children}</span>
-          </>
-        )}
-      </div>
+        <span role="status">{!failed && words}</span>
+        <span role="alert">{failed && words}</span>
+      </span>
       {failed && fix && <div className="mc-status-line-fix">{fix}</div>}
     </div>
   )

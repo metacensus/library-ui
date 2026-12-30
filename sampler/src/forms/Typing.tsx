@@ -75,25 +75,6 @@ export function PasteTargets() {
   )
 }
 
-export function Areas() {
-  return (
-    <div className="pair">
-      <Field>
-        <Label>Before</Label>
-        <Textarea
-          className="was"
-          rows={3}
-          defaultValue="Three rows to start."
-        />
-      </Field>
-      <Field>
-        <Label>After</Label>
-        <Textarea rows={3} defaultValue="Three rows to start." />
-      </Field>
-    </div>
-  )
-}
-
 export function Caret() {
   return (
     <div className="pair">

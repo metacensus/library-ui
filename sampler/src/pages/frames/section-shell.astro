@@ -14,6 +14,7 @@ const links = ['Directory', 'Invites', 'Roles'].map((label, i) => ({
   href: `#${label.toLowerCase()}`,
   label,
   current: i === 1,
+  ...(i === 1 && { count: 4, countLabel: '4 invites waiting' }),
 }))
 ---
 
@@ -34,8 +35,9 @@ const links = ['Directory', 'Invites', 'Roles'].map((label, i) => ({
         Array.from({ length: 12 }, (_, i) => (
           <p>
             Invitation {i + 1} waits for its person to accept. The rail keeps the
-            sections in view as this column scrolls, and under 48rem it folds
-            under Sections above the section's own links.
+            sections in view as this column scrolls, the section's links stick
+            to its top, and under 48rem the rail folds under a toggle naming the
+            current section, above the section's own links.
           </p>
         ))
       }
