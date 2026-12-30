@@ -385,7 +385,7 @@ Light neutrals lean toward Purple's hue, so the ground, the surface and the hair
 - At most three series take colour. A fourth folds into "Other", becomes small multiples, or is told by shape alone.
 - Text in a chart, its ticks, labels, values and legend words, is never in a series colour: it is `--mc-ink` or `--mc-ink-secondary`.
 
-Release note: `auto` marks draw Soft Lavender on dark, flat, in place of the halo. On dark the morph, white before, and the arrow, purple mid before, are lavender too.
+`auto` marks draw Soft Lavender on dark, flat, with no filter or animation. On dark the morph, white before, and the arrow, purple mid before, are lavender too.
 
 `--mc-fill-check` is the fill of a checked checkbox or a picked radio, the action's; `test/render.test.mjs` holds it at 3:1 on `--mc-ground` and `--mc-card`, and `--mc-ink-on-fill` at 4.5:1 on it.
 
