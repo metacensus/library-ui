@@ -12,6 +12,7 @@ import { Field, Input, Label } from '../form.js'
 import { IconButton } from './IconButton.js'
 import { SearchIcon } from './SearchIcon.js'
 import { useOverlay } from '../../ground/app/overlay.js'
+import { trimPaste } from './trimPaste.js'
 
 type Naming =
   | { label: ReactNode; 'aria-label'?: undefined }
@@ -44,6 +45,7 @@ export function SearchInput({
   className,
   onFocus,
   onBlur,
+  onPaste,
   ...props
 }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
@@ -86,6 +88,11 @@ export function SearchInput({
           )}
         </Swap>
         <Input
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="search"
           {...props}
           ref={input}
           type="search"
@@ -99,6 +106,10 @@ export function SearchInput({
           onBlur={(e) => {
             setFocused(false)
             onBlur?.(e)
+          }}
+          onPaste={(e) => {
+            onPaste?.(e)
+            trimPaste(e)
           }}
         />
         {clearable && (
