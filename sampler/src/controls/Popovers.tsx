@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dialog, Drawer, Popover } from '@metacensus/library-ui'
+import { Dialog, Popover } from '@metacensus/library-ui'
 
 export function About() {
   return (
@@ -78,7 +78,12 @@ export function Opens() {
           </div>
         )}
       </Popover>
-      <Drawer title="From a popover" open={open === 'drawer'} onClose={done} />
+      <Dialog
+        side="end"
+        title="From a popover"
+        open={open === 'drawer'}
+        onClose={done}
+      />
       <Dialog title="From a popover" open={open === 'dialog'} onClose={done} />
     </>
   )

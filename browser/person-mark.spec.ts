@@ -128,18 +128,22 @@ test('the initials read at 4.5 to 1 in light and dark', async ({ page }) => {
   }
 })
 
-test('axe finds nothing in light or dark', async ({ page }) => {
-  await page.goto('/')
-  await mount(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
-})
+test(
+  'axe finds nothing in light or dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.goto('/')
+    await mount(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  },
+)
 
 test.describe('under style-src self, with JS disabled', () => {
   test.use({ javaScriptEnabled: false })

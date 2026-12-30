@@ -18,7 +18,12 @@ export type SignedRecordShape = {
   userSignature?: SignatureShape | undefined
   institutionalSignature?: SignatureShape | undefined
   removal?: object | undefined
-  seal?: { institutionalSignature?: SignatureShape | undefined } | undefined
+  seal?:
+    | {
+        institutionalSignature?: SignatureShape | undefined
+        content?: { entries: readonly object[] } | undefined
+      }
+    | undefined
 }
 
 /** Checks a record's signatures and answers with the protections that hold:
@@ -44,16 +49,20 @@ export function ProtectionVerifierProvider({
   return <Verifier.Provider value={verify}>{children}</Verifier.Provider>
 }
 
-/** What a record claims, from its fields alone: a user signature, and an
- *  organization's signature, whether countersigning or sealing. A removed
+/** Whether a record's seal is over one uploaded file: a sealed set holding
+ *  exactly one entry is the file, and more are a run's records. */
+const sealsUpload = (record: SignedRecordShape) =>
+  record.seal?.content?.entries.length === 1
+
+/** What a record claims, from its fields alone: a user signature, an
+ *  organization's countersignature, and an organization's seal. A removed
  *  record claims nothing. */
 export function claimsOf(record: SignedRecordShape): Protection[] {
   if (record.removal) return []
   return [
     ...(record.userSignature ? (['user-signature'] as const) : []),
-    ...(record.institutionalSignature || record.seal?.institutionalSignature
-      ? (['org-signature'] as const)
-      : []),
+    ...(record.institutionalSignature ? (['org-signature'] as const) : []),
+    ...(record.seal?.institutionalSignature ? (['org-seal'] as const) : []),
   ]
 }
 
@@ -76,7 +85,9 @@ type SignedRecordMarkProps = Omit<
  *  verifier from `ProtectionVerifierProvider` returns for it. A record that
  *  claims no signature is not checked. Nothing draws while the check runs,
  *  when it fails or throws, or with no provider; an anchored record, whose
- *  form its fields do not carry, draws as signed. Pass a stable `record`, as
+ *  form its fields do not carry, draws as signed. A seal whose set holds one
+ *  entry draws as sealed when uploaded, more as sealed when the run finished.
+ *  Pass a stable `record`, as
  *  from a query cache, and a stable `verify`: a fresh object re-runs the check
  *  and blanks the mark until it answers. */
 export function SignedRecordMark({
@@ -104,5 +115,11 @@ export function SignedRecordMark({
   }, [verify, claims, record, readAs])
   if (!verify || !claims) return null
   if (checked?.record !== record || checked.readAs !== readAs) return null
-  return <ProtectionMark protections={checked.protections} {...props} />
+  return (
+    <ProtectionMark
+      protections={checked.protections}
+      upload={sealsUpload(record)}
+      {...props}
+    />
+  )
 }

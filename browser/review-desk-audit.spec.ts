@@ -36,6 +36,24 @@ test.describe('the audit screen', () => {
     await expectAccessible(page)
   })
 
+  test('its breadcrumb leads back to the report, and its one action reads it', async ({
+    page,
+  }) => {
+    await page.goto(`/app/#/topics/${first}/audit`)
+    const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect(crumbs.getByRole('link')).toHaveText([
+      'Topics',
+      /\S/,
+      'Report',
+    ])
+    await expect(
+      page.locator('.mc-page-header .mc-button'),
+      'one action',
+    ).toHaveText(['Read the report'])
+    await crumbs.getByRole('link', { name: 'Report' }).click()
+    await expect(screen(page, 'report')).toBeVisible()
+  })
+
   test.describe('at 375px', () => {
     test.use({ viewport: { width: 375, height: 812 } })
 

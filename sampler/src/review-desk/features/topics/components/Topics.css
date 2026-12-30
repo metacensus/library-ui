@@ -1,5 +1,12 @@
+/* A lead's mark and name stay on one line. */
 .topics-lead {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  white-space: nowrap;
+}
+
+/* A compact bar, wide enough that its words take one line. */
+.topics-progress {
+  min-inline-size: 10.5rem;
 }

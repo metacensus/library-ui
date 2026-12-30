@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 
 /** The directory of the one `pdfjs-dist`, whose fonts, cMaps and decoders a
  *  document reads. */
-export const pdfjs = dirname(
+const pdfjs = dirname(
   createRequire(import.meta.url).resolve('pdfjs-dist/package.json'),
 )
 

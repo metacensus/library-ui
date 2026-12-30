@@ -1,17 +1,22 @@
 ---
 import Example from '../components/Example.astro'
-import { Area } from '../forms/Kit.tsx'
+import { Area, Counted } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Textarea']
 export const rule =
-  'Textarea takes text of more than a line, inside a Field; a single line is an Input.'
+  'Textarea takes text of more than a line, inside a Field, and grows as it fills; a single line is an Input.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="native <textarea> attributes">
+<CataloguePage shows={shows} rule={rule} props="rows (3), the lines it starts at; maxLength, which it counts; native <textarea> attributes">
   <Fragment slot="variants">
-    <Example id="field" title="In a Field">
+    <Example id="field" title="In a Field, growing from its rows as it fills">
       <Area />
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="counted" title="With maxLength: counted at the hint's end, said aloud from 90%">
+      <Counted client:load />
     </Example>
   </Fragment>
 </CataloguePage>

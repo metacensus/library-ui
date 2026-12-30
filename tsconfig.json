@@ -22,6 +22,12 @@
       "@metacensus/library-ui/families": [
         "./packages/library-ui/src/families.ts"
       ],
+      "@metacensus/library-ui/plugin": [
+        "./packages/library-ui/src/layout/plugin/index.ts"
+      ],
+      "@metacensus/library-ui/plugin/vite": [
+        "./packages/library-ui/src/layout/plugin/vite.ts"
+      ],
       "@metacensus/library-ui/pdf": [
         "./packages/library-ui/src/evidence/app/pdf/index.ts"
       ],

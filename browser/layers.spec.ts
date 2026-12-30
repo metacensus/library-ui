@@ -53,8 +53,13 @@ const mount = (page: Page, wrap: 'page' | 'dialog' | 'drawer') =>
         wrap === 'page'
           ? content
           : h(
-              wrap === 'dialog' ? ui.Dialog : ui.Drawer,
-              { open: true, title: 'Layer', onClose: () => {} } as never,
+              ui.Dialog,
+              {
+                side: wrap === 'dialog' ? undefined : 'end',
+                open: true,
+                title: 'Layer',
+                onClose: () => {},
+              } as never,
               content,
             ),
       ),

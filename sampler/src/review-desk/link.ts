@@ -1,6 +1,10 @@
 import type { LinkProps } from '@metacensus/library-ui'
-import { useLinkProps } from '@tanstack/react-router'
-import type { ComponentPropsWithRef } from 'react'
+import {
+  useLinkProps,
+  useRouter,
+  type ValidateNavigateOptions,
+} from '@tanstack/react-router'
+import type { ComponentPropsWithRef, MouseEvent } from 'react'
 
 const ACTIVE = new Set(['className', 'children', 'aria-current', 'data-status'])
 
@@ -30,4 +34,25 @@ export function useTopicTrail(id: string) {
     { ...topics, label: 'Topics' },
     { ...one, label: title },
   ]
+}
+
+/** Builds links from accessors or lists, where a hook per link cannot run:
+ *  `routed(to)` gives the `href` and `linkProps` `link` does, the router
+ *  taking a plain click. */
+export function useRouted() {
+  const router = useRouter()
+  return <const O>(options: ValidateNavigateOptions<typeof router, O>) => {
+    const to = options as Parameters<typeof router.navigate>[0]
+    return {
+      href: router.history.createHref(router.buildLocation(to).publicHref),
+      linkProps: {
+        onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+          const plain = !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+          if (e.defaultPrevented || e.button !== 0 || !plain) return
+          e.preventDefault()
+          void router.navigate(to)
+        },
+      },
+    }
+  }
 }

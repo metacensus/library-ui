@@ -1,4 +1,4 @@
-// Packs each workspace package as npm publishes it, after the build, and reads
+// Packs each workspace package as pnpm packs it, after the build, and reads
 // what the tarball would hold.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -7,18 +7,20 @@ import { join, posix } from 'node:path'
 import { test } from 'node:test'
 
 const root = join(import.meta.dirname, '..')
-const rootManifest = JSON.parse(
-  readFileSync(join(root, 'package.json'), 'utf8'),
-)
+/** The workspace's packages, each a directory pnpm-workspace.yaml lists. */
+const dirs = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')
+  .match(/^packages:\n((?: +- .*\n)+)/m)[1]
+  .match(/(?<=- ).+/g)
 
-const packages = JSON.parse(
-  execFileSync('npm', ['pack', '--dry-run', '--json', '--workspaces'], {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }),
-).map(({ name, files }) => {
-  const dir = join(root, 'packages', name.split('/')[1])
+const packages = dirs.map((path) => {
+  const dir = join(root, path)
+  const { name, files } = JSON.parse(
+    execFileSync('pnpm', ['pack', '--dry-run', '--json'], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }),
+  )
   return {
     name,
     dir,
@@ -55,7 +57,6 @@ test('neither package packs a sampler file, sample data or a test fixture', () =
     'expected',
     'browser',
   ]
-  assert.equal(packages.length, rootManifest.workspaces.length)
   for (const { name, packed } of packages) {
     assert.deepEqual(
       [...packed].filter(

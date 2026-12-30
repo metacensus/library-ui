@@ -1,5 +1,5 @@
 ---
-import { displayScript, LoadingState } from '@metacensus/library-ui'
+import { displayScript, Header, Skeleton } from '@metacensus/library-ui'
 import '@metacensus/library-ui/fonts.css'
 import '@metacensus/library-ui/tokens.css'
 import '@metacensus/library-ui/styles.css'
@@ -8,10 +8,11 @@ import App from '../../review-desk/App'
 
 export const title = 'Review desk'
 export const summary =
-  'Topic review on records it generates itself: find a topic, read and vote on it, extract values beside the paper, and publish once nothing holds it. It renders only in the browser.'
+  'Find what needs you, read a paper and extract its values, settle disagreements, vote, and publish the report, on records it generates itself.'
 
 // A whole document, as an app's index.html is: the app brings its own chrome,
-// and renders only in the browser.
+// and renders only in the browser. Until it does, the page holds its shell's
+// layout: the header, the rail's column and the screen's first lines.
 ---
 
 <html lang="en">
@@ -23,7 +24,24 @@ export const summary =
   </head>
   <body>
     <App client:only="react">
-      <LoadingState slot="fallback" label="Loading Review desk" />
+      <div slot="fallback">
+        <Header homeHref="/app/" nav="Review desk" />
+        <p role="status" class="mc-visually-hidden">Loading Review desk</p>
+        <div class="mc-shell" aria-hidden="true">
+          <div class="mc-rail desk-fallback-rail">
+            <Skeleton width="8rem" />
+            <Skeleton width="6rem" />
+            <Skeleton width="7rem" />
+          </div>
+          <div class="mc-section">
+            <div class="mc-section-content desk-fallback-content">
+              <Skeleton width="min(14ch, 100%)" height="2.5rem" />
+              <Skeleton width="min(32rem, 100%)" />
+              <Skeleton shape="block" />
+            </div>
+          </div>
+        </div>
+      </div>
     </App>
   </body>
 </html>
@@ -34,5 +52,20 @@ export const summary =
     background: var(--mc-ground);
     color: var(--mc-ink);
     font-family: var(--mc-font-sans);
+    line-height: var(--mc-leading-body);
+  }
+  .desk-fallback-rail,
+  .desk-fallback-content {
+    display: grid;
+    gap: var(--mc-space-lg);
+    align-content: start;
+  }
+  .desk-fallback-rail {
+    padding: var(--mc-space-lg) var(--mc-space-xl);
+  }
+  @media (width < 48rem) {
+    .desk-fallback-rail > :not(:first-child) {
+      display: none;
+    }
   }
 </style>

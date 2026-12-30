@@ -127,26 +127,28 @@ test('keyboard focus opens it, Escape closes it keeping focus, and Enter follows
   await expect(page).toHaveURL(/#first$/)
 })
 
-test('axe passes with the preview open, in light and dark', async ({
-  page,
-}) => {
-  await mount(page)
-  await hover(page)
-  await settled(page)
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      document.body.style.background = 'var(--mc-ground)'
-      document.body.style.color = 'var(--mc-ink)'
-    })
-    // The preview is a dialog with no name, so that its text describes the
-    // link.
-    const { violations } = await new AxeBuilder({ page })
-      .disableRules(['aria-dialog-name'])
-      .analyze()
-    expect(violations, scheme).toEqual([])
-  }
-})
+test(
+  'axe passes with the preview open, in light and dark',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await mount(page)
+    await hover(page)
+    await settled(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--mc-ground)'
+        document.body.style.color = 'var(--mc-ink)'
+      })
+      // The preview is a dialog with no name, so that its text describes the
+      // link.
+      const { violations } = await new AxeBuilder({ page })
+        .disableRules(['aria-dialog-name'])
+        .analyze()
+      expect(violations, scheme).toEqual([])
+    }
+  },
+)
 
 test('at 375px, with the preview open, the page does not scroll sideways', async ({
   page,
