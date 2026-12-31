@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
 import { expectFloats } from './rules/floats'
+import { focusByKeyboard } from './rules/ring'
 
 const mount = (page: Page) =>
   page.evaluate(() => {
@@ -271,7 +272,7 @@ test('the rail works by keyboard, its arrows stay among its own radios, and its 
       )
       return [s.outlineStyle, s.outlineWidth]
     })
-  await rail.getByRole('radio', { name: /^System/ }).focus()
+  await focusByKeyboard(rail.getByRole('radio', { name: /^System/ }))
   expect(await ring()).toEqual(['solid', '2px'])
   for (const [name, theme] of [
     ['Light', ['light']],

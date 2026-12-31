@@ -24,6 +24,7 @@ import {
   withRealBold,
 } from './rules/steady'
 import { expectSaidInWords } from './rules/words'
+import { focusByKeyboard } from './rules/ring'
 
 test.describe('a list of radios', () => {
   /** Mounts a group mixing described and undescribed options, a plain group
@@ -108,9 +109,12 @@ test.describe('a list of radios', () => {
     page,
   }) => {
     await mount(page)
-    await plain(page).getByRole('radio', { name: 'Option A' }).focus()
+    await focusByKeyboard(plain(page).getByRole('radio', { name: 'Option A' }))
     const expected = await ring(page)
-    await described(page).getByRole('radio', { name: 'Option A' }).focus()
+    expect(expected.slice(0, 2)).toEqual(['solid', '2px'])
+    await focusByKeyboard(
+      described(page).getByRole('radio', { name: 'Option A' }),
+    )
     expect(await ring(page)).toEqual(expected)
     await page.keyboard.press('ArrowDown')
     expect(await ring(page)).toEqual(expected)
@@ -797,7 +801,7 @@ test.describe('segments', () => {
       await (hydrated ? mount(page) : unhydrated(page))
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
-        await page.locator('input:not(:checked)').first().focus()
+        await focusByKeyboard(page.locator('input:not(:checked)').first())
         expect(await ring(page), scheme).toEqual(['solid', '2px'])
         await page.keyboard.press('ArrowRight')
         expect(await ring(page), scheme).toEqual(['solid', '2px'])

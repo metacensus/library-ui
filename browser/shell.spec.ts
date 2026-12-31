@@ -6,6 +6,7 @@ import { Button, Rail, SectionShell } from '@metacensus/library-ui'
 import { expectSteadyWidth, withRealBold } from './rules/steady.js'
 import { expectSaidInWords } from './rules/words'
 import { landed } from './rules/motion'
+import { focusByKeyboard } from './rules/ring'
 
 const numbered = (count: number, label: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -106,7 +107,7 @@ test('Space opens and closes the panel, Enter follows a section, and both show a
   await open(page, { width: 375, height: 800 })
   const toggle = page.getByRole('checkbox', { name: 'Sections: Section 2' })
   const links = page.locator('.mc-rail-links')
-  await toggle.focus()
+  await focusByKeyboard(toggle)
   expect(await ring(page, '.mc-nav-menu')).toEqual(['solid', '2px'])
   await page.keyboard.press('Space')
   await expect(links).toBeVisible()
@@ -114,7 +115,7 @@ test('Space opens and closes the panel, Enter follows a section, and both show a
   await expect(links).toBeHidden()
 
   await page.setViewportSize({ width: 1280, height: 800 })
-  await links.getByRole('link', { name: 'Section 3' }).focus()
+  await focusByKeyboard(links.getByRole('link', { name: 'Section 3' }))
   expect(await ring(page)).toEqual(['solid', '2px'])
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#section-3$/)

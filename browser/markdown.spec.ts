@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { focusByKeyboard } from './rules/ring'
 
 const message = `Here is the **comparison** with a *note*, \`code\` and [the source](https://example.com/source).
 
@@ -142,13 +143,15 @@ test('a safe link opens outside the page and shows a focus ring on the keyboard'
   const link = page.locator('.mc-markdown a')
   await expect(link).toHaveAttribute('target', '_blank')
   expect(await link.getAttribute('rel')).toContain('noopener')
-  // WebKit's Tab skips links, so a key press sets keyboard modality and focus is set.
-  await page.keyboard.press('Shift')
-  await link.focus()
+  // WebKit's Tab skips links.
+  await focusByKeyboard(link)
   await expect(link).toBeFocused()
   expect(
-    await link.evaluate((el) => getComputedStyle(el).outlineStyle),
-  ).not.toBe('none')
+    await link.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.outlineStyle, s.outlineWidth]
+    }),
+  ).toEqual(['solid', '2px'])
 })
 
 test('a table wider than a 375 px screen scrolls inside itself', async ({

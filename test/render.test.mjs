@@ -3632,8 +3632,19 @@ test('one rule draws every focus ring from the focus tokens, and the rest only m
   )
 })
 
-test('the tap flash goes on exactly the controls the Press section draws a press on, and the card link', () => {
-  const press = section('Press.').replace(/\/\*[\s\S]*?\*\//g, '')
+test('the tap flash goes on exactly the controls the Press section draws a press on for every pointer, and the card link', () => {
+  let press = section('Press.').replace(/\/\*[\s\S]*?\*\//g, '')
+  // A press drawn under a fine pointer alone leaves a tap the flash.
+  const fine = '@media (hover: hover) and (pointer: fine) {'
+  for (let at = press.indexOf(fine); at >= 0; at = press.indexOf(fine)) {
+    let depth = 0
+    let end = at + fine.length - 1
+    for (; end < press.length; end++) {
+      if (press[end] === '{') depth++
+      if (press[end] === '}' && --depth === 0) break
+    }
+    press = press.slice(0, at) + press.slice(end + 1)
+  }
   // Each subject of an `:active` or `[data-pressed]`: the compound or the
   // `:is()` list before it, each item cut to its class and any descendant.
   const pressed = new Set()
