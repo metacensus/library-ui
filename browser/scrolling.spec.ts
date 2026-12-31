@@ -121,10 +121,15 @@ test('the Compare progress and a fitted table header stick below the bars', asyn
       el.scrollIntoView({ block: 'start' })
       scrollBy(0, 100)
     })
-    const { top } = await bars(page)
-    expect(
-      await edge.evaluate((el) => el.getBoundingClientRect().top),
-    ).toBeCloseTo(top, 0)
+    // StickyBar publishes its height from a ResizeObserver, so the edge
+    // settles below it a frame or more after load.
+    await expect
+      .poll(
+        async () =>
+          (await edge.evaluate((el) => el.getBoundingClientRect().top)) -
+          (await bars(page)).top,
+      )
+      .toBeCloseTo(0, 0)
   }
 })
 
