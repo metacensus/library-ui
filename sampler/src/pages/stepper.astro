@@ -9,6 +9,11 @@ export const rule =
   'Stepper shows where a record is in an ordered process and is never clicked; a step that acts is a Button.'
 
 const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
+const wrapped = [
+  steps[0]!,
+  'Read it whole, with its figures, its tables and its supplementary data',
+  ...steps.slice(2),
+]
 ---
 
 <CataloguePage
@@ -36,11 +41,19 @@ const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
         <Stepper label="Task 4’s progress" steps={steps} current={1} />
       </div>
     </Example>
+    <Example id="wrapped" title="At 375px a long current label wraps, and the marks and points keep to its first line">
+      <div class="phone">
+        <Stepper label="Task 5’s progress" steps={wrapped} current={1} />
+      </div>
+    </Example>
   </Fragment>
 </CataloguePage>
 
 <style>
   .narrow {
     max-width: 24rem;
+  }
+  .phone {
+    max-width: 375px;
   }
 </style>

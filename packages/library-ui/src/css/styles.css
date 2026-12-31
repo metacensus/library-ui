@@ -3149,9 +3149,13 @@
      tone in light and the hairline in dark, where the dark tints sit too
      close to tell apart. The fills move to a new step's colours; once every
      step is done they turn one after another. Below 30rem of its own width
-     only the current step's label shows. */
+     only the current step's label shows. Each chevron's head is a one-line
+     step's height, `--mc-stepper-head`, its apex beside the mark and the
+     label's first line; below it a wrapped step's edges run straight. */
   .mc-stepper {
     --mc-stepper-point: 0.75rem;
+    --mc-stepper-head: calc(1rem + 1lh);
+    --mc-stepper-apex: calc(0.5rem + 0.5lh);
     container-type: inline-size;
     inline-size: 100%;
     display: grid;
@@ -3168,17 +3172,19 @@
     display: flex;
     flex: 1 1 auto;
     gap: 0.5rem;
-    align-items: center;
+    align-items: start;
     min-width: 0;
     box-sizing: border-box;
     padding: 0.5rem calc(var(--mc-stepper-point) + 0.25rem);
     clip-path: polygon(
       0 0,
       calc(100% - var(--mc-stepper-point)) 0,
-      100% 50%,
+      100% var(--mc-stepper-apex),
+      calc(100% - var(--mc-stepper-point)) var(--mc-stepper-head),
       calc(100% - var(--mc-stepper-point)) 100%,
       0 100%,
-      var(--mc-stepper-point) 50%
+      0 var(--mc-stepper-head),
+      var(--mc-stepper-point) var(--mc-stepper-apex)
     );
     transition:
       background-color calc(var(--mc-duration-move) * var(--mc-pace))
@@ -3198,9 +3204,32 @@
     clip-path: polygon(
       0 0,
       calc(100% - var(--mc-stepper-point)) 0,
-      100% 50%,
+      100% var(--mc-stepper-apex),
+      calc(100% - var(--mc-stepper-point)) var(--mc-stepper-head),
       calc(100% - var(--mc-stepper-point)) 100%,
       0 100%
+    );
+  }
+  .mc-stepper-step:dir(rtl) {
+    clip-path: polygon(
+      100% 0,
+      var(--mc-stepper-point) 0,
+      0 var(--mc-stepper-apex),
+      var(--mc-stepper-point) var(--mc-stepper-head),
+      var(--mc-stepper-point) 100%,
+      100% 100%,
+      100% var(--mc-stepper-head),
+      calc(100% - var(--mc-stepper-point)) var(--mc-stepper-apex)
+    );
+  }
+  .mc-stepper-step:first-child:dir(rtl) {
+    clip-path: polygon(
+      100% 0,
+      var(--mc-stepper-point) 0,
+      0 var(--mc-stepper-apex),
+      var(--mc-stepper-point) var(--mc-stepper-head),
+      var(--mc-stepper-point) 100%,
+      100% 100%
     );
   }
   .mc-stepper-done {
@@ -3221,7 +3250,9 @@
   .mc-stepper-mark {
     display: inline-flex;
     flex: none;
+    align-items: center;
     justify-content: center;
+    block-size: 1lh;
     min-width: 1rem;
     font-variant-numeric: tabular-nums;
   }

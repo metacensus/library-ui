@@ -333,24 +333,25 @@ test.describe('docked, its words are a Tooltip', () => {
   test.describe('under touch emulation', () => {
     test.use({ hasTouch: true })
 
-    for (const href of [false, true])
-      test(`a tap on its ${href ? 'link' : 'button'} shows no Tooltip`, async ({
+    for (const href of [false, true]) {
+      const role = href ? 'link' : 'button'
+      test(`a tap on its ${role} shows no Tooltip`, async ({
         page,
         browserName,
       }) => {
         test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
         await mount(page, { href })
         await landed(page)
-        await page
-          .getByRole(href ? 'link' : 'button', { name: 'New person' })
-          .tap()
+        await page.getByRole(role, { name: 'New person' }).tap()
         expect(await page.evaluate(() => window.calls)).toEqual([
           [href ? 'link' : 'press'],
         ])
-        // Past the hover delay, so a tooltip a tap opened would show.
+        // Past the hover delay by a margin for a loaded runner's timers, so a
+        // Tooltip a tap opened would have shown.
         await page.waitForTimeout(HOVER_DELAY + 200)
         await expect(tooltip(page)).toBeHidden()
       })
+    }
   })
 })
 
