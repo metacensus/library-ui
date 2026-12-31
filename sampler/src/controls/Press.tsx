@@ -3,9 +3,12 @@ import {
   Button,
   Card,
   ChatBlock,
+  Checklist,
   Chip,
   Choice,
   CloseIcon,
+  ContributorCard,
+  DataTable,
   Disclosure,
   EntityRef,
   Footer,
@@ -13,6 +16,7 @@ import {
   IconButton,
   Menu,
   Nav,
+  PageHeader,
   Prose,
   SearchInput,
   SourceRef,
@@ -37,6 +41,22 @@ const LINKS = [
   { href: '#press', label: 'About' },
 ]
 
+const CRUMBS = [
+  { href: '#press', label: 'Studies' },
+  { href: '#press', label: 'Wave 3' },
+  { href: '#press', label: 'Topic' },
+]
+const STEPS = [{ label: 'Cite the paper', href: '#press', done: false }]
+type Row = { id: string }
+const ROWS: Row[] = [{ id: 'Wave 3' }]
+const COLUMNS = [
+  {
+    key: 'id',
+    header: 'Survey',
+    render: (row: Row) => <a href="#press">{row.id}</a>,
+  },
+]
+
 type Node = { id: string; children?: Node[] }
 const NODES: Node[] = [
   { id: 'garden', children: [{ id: 'beds' }, { id: 'tools' }] },
@@ -54,6 +74,9 @@ export default function Press({ name }: { name: string }) {
   return (
     <div className="press-set">
       <Header homeHref="#press" />
+      <div className="press-narrow">
+        <PageHeader title="Topic" breadcrumb={CRUMBS} />
+      </div>
       <div className="row">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
@@ -165,10 +188,20 @@ export default function Press({ name }: { name: string }) {
       <ChatBlock edge="agent" title="Run 1" id={run} label={`Run 1 ${name}`}>
         <p>Read 42 papers.</p>
       </ChatBlock>
+      <DataTable
+        label={`Surveys ${name}`}
+        rows={ROWS}
+        columns={COLUMNS}
+        rowKey={(row) => row.id}
+      />
+      <Checklist items={STEPS} label={`Steps ${name}`} />
+      <ContributorCard name="Ada Sample" href="#press" level={3} />
       <div className="press-ground">
         <Button variant="inverse">Inverse</Button>
       </div>
-      <Footer homeHref="#press" />
+      <Footer homeHref="#press">
+        <a href="#press">Terms</a>
+      </Footer>
     </div>
   )
 }

@@ -4,8 +4,10 @@ import { focusByKeyboard } from './rules/ring'
 import { transitions } from './rules/motion'
 
 /** Mounts a control for each selector the Press block answers, and a
- *  disabled Button; a SourceRef, a badge panel's link and a plain expanded
- *  Button are drawn by their classes, which is what the block reads. */
+ *  disabled Button; a SourceRef, a badge panel's link, a plain expanded
+ *  Button, a table cell's, a checklist's and a contributor's links, and the
+ *  review's rings are drawn by their classes, which the Press block and
+ *  pdf.css read. */
 const mount = (page: Page) =>
   page.evaluate(() => {
     const { ui, h, mount } = window.harness
@@ -18,6 +20,19 @@ const mount = (page: Page) =>
       h(
         'main',
         null,
+        h(ui.Header, { homeHref: '#home' }),
+        h(
+          'div',
+          { style: { width: '20rem' } },
+          h(ui.PageHeader, {
+            title: 'Topic',
+            breadcrumb: [
+              { href: '#studies', label: 'Studies' },
+              { href: '#wave', label: 'Wave' },
+              { href: '#topic', label: 'Topic' },
+            ],
+          }),
+        ),
         h(ui.Button, null, 'Save'),
         h(ui.Button, { danger: true }, 'Delete'),
         h(ui.Button, { disabled: true }, 'Off'),
@@ -103,7 +118,41 @@ const mount = (page: Page) =>
         }),
         h('button', { type: 'button', className: 'mc-source-ref' }, 'a source'),
         h('a', { href: '#badges', className: 'mc-badge-link' }, 'See all'),
-        h(ui.Footer, { homeHref: '#home' }),
+        h(
+          'table',
+          { className: 'mc-table' },
+          h(
+            'tbody',
+            null,
+            h('tr', null, h('td', null, h('a', { href: '#cell' }, 'a cell'))),
+          ),
+        ),
+        h(
+          'span',
+          { className: 'mc-checklist-label' },
+          h('a', { href: '#step' }, 'a step'),
+        ),
+        h(
+          'p',
+          { className: 'mc-contributor-name' },
+          h('a', { href: '#person' }, 'a contributor'),
+        ),
+        h('div', { className: 'mc-audit-work', tabIndex: 0 }, 'The work'),
+        h('p', { className: 'mc-review-subject', tabIndex: 0 }, 'Subject'),
+        h(
+          'svg',
+          { width: 20, height: 20 },
+          h(
+            'g',
+            { className: 'mc-pdf-mark', tabIndex: 0 },
+            h('path', { className: 'mc-pdf-ring', d: 'M1 1h18v18H1z' }),
+          ),
+        ),
+        h(
+          ui.Footer,
+          { homeHref: '#home' },
+          h('a', { href: '#terms' }, 'Terms'),
+        ),
       ),
     )
   })
@@ -207,6 +256,18 @@ const answer = async (page: Page, control: Locator) => {
   return { rest, hovered, pressed, box, heldBox }
 }
 
+/** The chrome's controls and the links this file mounts by class, each
+ *  answering hover and press as the Footer lockup does. */
+const chrome = (page: Page): [string, Locator][] => [
+  ['header lockup', page.locator('.mc-header-home')],
+  ['crumb', page.getByRole('link', { name: 'Studies' })],
+  ['crumbs more', page.locator('.mc-page-header-crumbs-more')],
+  ['footer link', page.getByRole('link', { name: 'Terms' })],
+  ['cell link', page.getByRole('link', { name: 'a cell' })],
+  ['checklist link', page.getByRole('link', { name: 'a step' })],
+  ['contributor link', page.getByRole('link', { name: 'a contributor' })],
+]
+
 test('each control the Press block holds answers a press at once: a fill a step past its hover, or a nav link and a tab lit', async ({
   page,
 }) => {
@@ -217,7 +278,7 @@ test('each control the Press block holds answers a press at once: a fill a step 
     ['text', page.getByRole('button', { name: 'Skip' })],
     ['icon', page.getByRole('button', { name: 'Add' })],
     ['inverse', page.getByRole('button', { name: 'Join' })],
-    ['plain expanded', page.getByRole('button', { name: 'More' })],
+    ['plain expanded', page.getByRole('button', { name: 'More', exact: true })],
     ['pill', page.locator('.mc-pill').first()],
     ['segment', page.locator('.mc-segment').nth(1)],
     ['chip remove', page.locator('.mc-chip-remove')],
@@ -239,6 +300,7 @@ test('each control the Press block holds answers a press at once: a fill a step 
     ['source ref', page.locator('.mc-source-ref')],
     ['badge link', page.locator('.mc-badge-link')],
     ['footer lockup', page.locator('.mc-footer-brand > a')],
+    ...chrome(page),
   ]
   for (const [name, control] of links) {
     const { rest, hovered, pressed } = await answer(page, control)
@@ -315,4 +377,50 @@ test('an inverse Button draws its ring in its own fill, not the accent', async (
     'var(--mc-fill-inverse)',
   ])
   expect(ring).toEqual(fill)
+})
+
+test('each link in the chrome, a cell, a checklist and a contributor name, and the review rings draw the ring the `--mc-focus-*` tokens set', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { style } = document.documentElement
+    style.setProperty('--mc-focus-width', '3px')
+    style.setProperty('--mc-focus-color', 'rgb(0, 128, 0)')
+    style.setProperty('--mc-focus-offset', '5px')
+  })
+  const outside: [string, Locator][] = [
+    ['footer lockup', page.locator('.mc-footer-brand > a')],
+    ...chrome(page),
+    ['review subject', page.locator('.mc-review-subject')],
+  ]
+  const ring = (control: Locator) =>
+    control.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset]
+    })
+  for (const [name, control] of outside) {
+    await focusByKeyboard(control)
+    expect(await ring(control), name).toEqual([
+      'solid',
+      '3px',
+      'rgb(0, 128, 0)',
+      '5px',
+    ])
+  }
+  const work = page.locator('.mc-audit-work')
+  await focusByKeyboard(work)
+  expect(await ring(work), 'audit work').toEqual([
+    'solid',
+    '3px',
+    'rgb(0, 128, 0)',
+    '-5px',
+  ])
+  await focusByKeyboard(page.locator('.mc-pdf-mark'))
+  expect(
+    await page.locator('.mc-pdf-ring').evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.stroke, s.strokeWidth]
+    }),
+    'pdf mark',
+  ).toEqual(['rgb(0, 128, 0)', '3px'])
 })

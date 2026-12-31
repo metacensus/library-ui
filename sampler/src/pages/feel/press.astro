@@ -38,8 +38,8 @@ export const title = 'Press and focus'
   <section>
     <h2 id="changes">What differs</h2>
     <ul>
-      <li>Press: every Button variant, a Choice's pills and segments, a Chip's remove, the search clear, a Menu's trigger, Tree rows, the nav menu, the Disclosure's summary and the card's fold darken under a press; a trigger, a row, a summary and a fold keep their size, and a Chip's remove and the nav menu give too. The link in text, the EntityRef, the SourceRef, the badge panel's link and the Footer's lockup light by half that step under the pointer and darken under a press, and a tab lights as a nav link does.</li>
-      <li>Focus: the section bar's and the nav's links draw the library's ring, the section bar's inside the bar that scrolls, where both drew the browser's own. The header's home link draws the library's ring, and the chat block rings in the agent's colour for the keyboard alone: Show the run rings it after Enter, not after a click. One rule draws every ring from the focus tokens, an inverse Button's set to its white fill; a ring a scroll container would clip sits inset, and a field's sits 1px off its border.</li>
+      <li>Press: every Button variant, a Choice's pills and segments, a Chip's remove, the search clear, a Menu's trigger, Tree rows, the nav menu, the Disclosure's summary and the card's fold darken under a press; a trigger, a row, a summary and a fold keep their size, and a Chip's remove and the nav menu give too. The link in text, the EntityRef, the SourceRef, the badge panel's link, the Header's and the Footer's lockups, the crumbs and their More button, the Footer's links, and the links in a table cell, a checklist and a contributor's name light by half that step under the pointer and darken under a press, and a tab lights as a nav link does.</li>
+      <li>Focus: the section bar's and the nav's links draw the library's ring, the section bar's inside the bar that scrolls, where both drew the browser's own. The header's home link, the crumbs, the Footer's links and the links in a table cell, a checklist and a contributor's name draw the library's ring, as the review's rings do, and the chat block rings in the agent's colour for the keyboard alone: Show the run rings it after Enter, not after a click. One rule draws every ring from the focus tokens, an inverse Button's set to its white fill; a ring a scroll container would clip sits inset, and a field's sits 1px off its border.</li>
       <li>Targets: a section-bar link is 37px tall where its text was 17px; under a coarse pointer a Chip's remove and a compact Button, such as Reset terms, grow their target to 44px around the same drawn size.</li>
       <li>Touch: a Button lets go of its give as the tap ends, and every control here that draws a press, the links, tabs, summary and fold among them, drops the grey tap flash; a pill, segment, Chip's remove and the nav menu keep it. A slider in the sideways strip takes the drag; try it on a phone.</li>
     </ul>
@@ -77,6 +77,9 @@ export const title = 'Press and focus'
   .press-set .mc-section-bar {
     position: static;
     justify-content: start;
+  }
+  .press-narrow {
+    max-inline-size: 20rem;
   }
   .press-strip {
     overflow-x: auto;
@@ -152,9 +155,12 @@ export const title = 'Press and focus'
     inline-size: 1.5rem;
     block-size: 1.5rem;
   }
-  .press-before :is(.mc-prose a, .mc-entity-ref, .mc-source-ref, .mc-badge-link, .mc-footer-brand > a):is(:hover, :active),
+  .press-before :is(.mc-prose a, .mc-entity-ref, .mc-source-ref, .mc-badge-link, .mc-header-home, .mc-page-header-crumbs :is(a, .mc-page-header-crumbs-more), .mc-footer a, .mc-table td a, .mc-checklist-label > a, .mc-contributor-name a):is(:hover, :active),
   .press-before :is(.mc-disclosure-summary, .mc-card-fold > .mc-card-head):active {
     background: none;
+  }
+  .press-before .mc-page-header-crumbs a:hover {
+    color: var(--mc-ink-accent);
   }
   .press-before .mc-tab[data-pressed]:not([data-selected], [data-hovered]) {
     color: var(--mc-ink);
@@ -163,7 +169,7 @@ export const title = 'Press and focus'
   .press-before :is(.mc-pill, .mc-segment):active:not(:has(:disabled)) {
     scale: calc(1 - (1 - var(--mc-press-scale)) * var(--mc-move));
   }
-  .press-before .mc-header-home:focus-visible {
+  .press-before :is(.mc-header-home, .mc-page-header-crumbs a, .mc-footer a, .mc-table td a, .mc-checklist-label > a, .mc-contributor-name a):focus-visible {
     outline: auto;
     outline-offset: 0;
   }
