@@ -7198,8 +7198,9 @@
      past its hover. A trigger, `aria-expanded`, and a row keep their size and
      only darken: a trigger's panel is placed from its box. A fill changes at
      once, so a theme flip lands at once too. React Aria's pressables mark a
-     press `data-pressed`, as `:active` may not. Last in the layer, so a press
-     outranks the hover under it. */
+     press `data-pressed`, which ends with the touch; `:active` darkens a fill
+     only under a fine pointer, since a browser holds it past the end of a tap.
+     Last in the layer, so a press outranks the hover under it. */
   :is(.mc-button, .mc-pill, .mc-segment, .mc-chip-remove, .mc-nav-menu) {
     transition: scale calc(var(--mc-duration-press) * var(--mc-pace))
       var(--mc-ease-out);
@@ -7209,44 +7210,59 @@
   :is(.mc-chip-remove, .mc-nav-menu):active {
     scale: calc(1 - (1 - var(--mc-press-scale)) * var(--mc-move));
   }
-  .mc-button-primary:is(:active, [data-pressed]):not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
+  .mc-button-primary[data-pressed]:not(:disabled, [aria-disabled='true']) {
     background: color-mix(in srgb, var(--mc-action) 75%, black);
   }
-  .mc-button-primary.mc-button-danger:is(:active, [data-pressed]):not(
+  .mc-button-primary.mc-button-danger[data-pressed]:not(
       :disabled,
       [aria-disabled='true']
     ) {
     background: color-mix(in srgb, var(--mc-action-risk) 75%, black);
   }
-  .mc-button-inverse:is(:active, [data-pressed]):not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
+  .mc-button-inverse[data-pressed]:not(:disabled, [aria-disabled='true']) {
     background: color-mix(in srgb, var(--mc-fill-inverse-hover) 85%, black);
   }
-  :is(.mc-button-secondary, .mc-button-text):is(:active, [data-pressed]):not(
+  :is(.mc-button-secondary, .mc-button-text)[data-pressed]:not(
       :disabled,
       [aria-disabled='true'],
       [aria-pressed='true']
     ),
-  .mc-segment:active:not(:has(:disabled, :checked)),
-  .mc-value-control-trigger:active:not(:disabled, [aria-disabled='true']),
-  .mc-tree-item:active:not([aria-selected='true']),
-  .mc-menu-item[data-pressed]:not([data-disabled]),
-  .mc-nav-menu:active {
+  .mc-menu-item[data-pressed]:not([data-disabled]) {
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
-  .mc-pill:active:not(:has(:disabled, :checked)) {
-    background: color-mix(in srgb, var(--mc-card) 88%, var(--mc-ink));
-  }
-  .mc-key-control-trigger:active {
-    background: color-mix(in srgb, var(--mc-float-fill) 88%, var(--mc-ink));
-  }
-  .mc-chip-remove:active:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, currentColor 28%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button-primary:active:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-action) 75%, black);
+    }
+    .mc-button-primary.mc-button-danger:active:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background: color-mix(in srgb, var(--mc-action-risk) 75%, black);
+    }
+    .mc-button-inverse:active:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--mc-fill-inverse-hover) 85%, black);
+    }
+    :is(.mc-button-secondary, .mc-button-text):active:not(
+        :disabled,
+        [aria-disabled='true'],
+        [aria-pressed='true']
+      ),
+    .mc-segment:active:not(:has(:disabled, :checked)),
+    .mc-value-control-trigger:active:not(:disabled, [aria-disabled='true']),
+    .mc-tree-item:active:not([aria-selected='true']),
+    .mc-nav-menu:active {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .mc-pill:active:not(:has(:disabled, :checked)) {
+      background: color-mix(in srgb, var(--mc-card) 88%, var(--mc-ink));
+    }
+    .mc-key-control-trigger:active {
+      background: color-mix(in srgb, var(--mc-float-fill) 88%, var(--mc-ink));
+    }
+    .mc-chip-remove:active:not(:disabled, [aria-disabled='true']) {
+      background: color-mix(in srgb, currentColor 28%, transparent);
+    }
   }
   :is(
     .mc-nav-links a,

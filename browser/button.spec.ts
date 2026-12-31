@@ -586,21 +586,26 @@ test.describe('on a touch screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'emulates touch')
   test.use({ hasTouch: true, isMobile: true })
 
+  /** Each fill is read at the tap's `click`, while Chromium holds `:active`
+   *  after a tap. */
   test('a tapped button keeps its resting fill', async ({ page }) => {
-    const fills = () =>
-      page.evaluate((actions) => {
-        const fill = (name: string) =>
-          getComputedStyle(
-            [...document.querySelectorAll('button')].find(
-              (b) => b.textContent === name,
-            )!,
-          ).backgroundColor
-        return actions.map(fill)
-      }, actions)
-    const rest = await fills()
+    const rest = await page.evaluate((actions) => {
+      const tapped: unknown[][] = (window.calls = [])
+      const fill = (b: Element) => getComputedStyle(b).backgroundColor
+      document.addEventListener('click', (e) =>
+        tapped.push([fill(e.target as Element)]),
+      )
+      return actions.map((name) =>
+        fill(
+          [...document.querySelectorAll('button')].find(
+            (b) => b.textContent === name,
+          )!,
+        ),
+      )
+    }, actions)
     for (const name of actions)
       await page.getByRole('button', { name, exact: true }).tap()
-    expect(await fills()).toEqual(rest)
+    expect(await page.evaluate(() => window.calls.flat())).toEqual(rest)
   })
 })
 
