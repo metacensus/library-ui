@@ -1,6 +1,7 @@
 import {
   cloneElement,
   useCallback,
+  useEffect,
   useInsertionEffect,
   useRef,
   useState,
@@ -69,6 +70,11 @@ export function TipTrigger({
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('tooltip')
+  // `isDisabled` refuses an open, and does not close one already open.
+  const { isOpen, onOpenChange: setOpen } = overlay
+  useEffect(() => {
+    if (off && isOpen) setOpen(false)
+  }, [off, isOpen, setOpen])
   // React Aria waits for an exit it skipped, a tooltip closed instantly as
   // another opened, and shows that tooltip again, hidden, when a later close
   // no longer skips it, with nothing left to end it. A tooltip that mounts

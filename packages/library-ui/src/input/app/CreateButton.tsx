@@ -49,6 +49,7 @@ export function CreateButton({
   href,
   linkProps,
 }: CreateButtonProps) {
+  const docked = useDocked()
   const classes = cn('mc-create-button-action', className)
   const words = <span className="mc-create-button-label">{label}</span>
   const button =
@@ -63,7 +64,7 @@ export function CreateButton({
     )
   return (
     <span className="mc-create-button">
-      <TipTrigger shown={label} label={label} off={!useDocked()}>
+      <TipTrigger shown={label} label={label} off={!docked}>
         {button}
       </TipTrigger>
     </span>

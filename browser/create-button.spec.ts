@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
+import { HOVER_DELAY } from '../packages/library-ui/src/input/app/panel.js'
 import { contrast, drawn } from './rules/contrast'
 import { expectFadeOnly, landed, stops, whole } from './rules/motion'
 
@@ -308,6 +309,17 @@ test.describe('docked, its words are a Tooltip', () => {
       await expect(tooltip(page)).toBeHidden()
     })
 
+  test('an open Tooltip closes as the viewport widens past 48rem, and focus stays', async ({
+    page,
+  }) => {
+    await mount(page)
+    await named(page).focus()
+    await expect(tooltip(page)).toHaveText('New person')
+    await page.setViewportSize({ width: 1280, height: 700 })
+    await expect(tooltip(page)).toBeHidden()
+    await expect(named(page)).toBeFocused()
+  })
+
   test('from 48rem, where the words show, focus shows no Tooltip', async ({
     page,
   }) => {
@@ -321,16 +333,24 @@ test.describe('docked, its words are a Tooltip', () => {
   test.describe('under touch emulation', () => {
     test.use({ hasTouch: true })
 
-    test('a tap shows no Tooltip', async ({ page, browserName }) => {
-      test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
-      await mount(page, { href: true })
-      await landed(page)
-      await page.getByRole('link', { name: 'New person' }).tap()
-      expect(await page.evaluate(() => window.calls)).toEqual([['link']])
-      // Past the hover delay, so a tooltip a tap opened would show.
-      await page.waitForTimeout(600)
-      await expect(tooltip(page)).toBeHidden()
-    })
+    for (const href of [false, true])
+      test(`a tap on its ${href ? 'link' : 'button'} shows no Tooltip`, async ({
+        page,
+        browserName,
+      }) => {
+        test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
+        await mount(page, { href })
+        await landed(page)
+        await page
+          .getByRole(href ? 'link' : 'button', { name: 'New person' })
+          .tap()
+        expect(await page.evaluate(() => window.calls)).toEqual([
+          [href ? 'link' : 'press'],
+        ])
+        // Past the hover delay, so a tooltip a tap opened would show.
+        await page.waitForTimeout(HOVER_DELAY + 200)
+        await expect(tooltip(page)).toBeHidden()
+      })
   })
 })
 
