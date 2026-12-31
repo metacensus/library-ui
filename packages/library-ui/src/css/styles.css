@@ -298,6 +298,7 @@
   .mc-section-bar a:focus-visible,
   .mc-nav-toggle:focus-visible + .mc-nav-menu,
   .mc-nav-links a:focus-visible,
+  .mc-page-header-crumbs a:focus-visible,
   .mc-page-header-crumbs-more:focus-visible,
   .mc-rail-links a:focus-visible,
   .mc-tab-links a:focus-visible,
@@ -316,6 +317,9 @@
   .mc-chip-remove:focus-visible,
   :where(.mc-prose) a:focus-visible,
   .mc-cite-downloads a:focus-visible,
+  .mc-footer a:focus-visible,
+  :where(.mc-table td) a:focus-visible,
+  .mc-checklist-label > a:focus-visible,
   .mc-split-tabs .mc-tab:focus-visible,
   .mc-split-pane:focus-visible,
   .mc-split-divider:focus-visible,
@@ -338,6 +342,7 @@
   .mc-key-control-panel a:focus-visible,
   .mc-chat-block:focus-visible,
   .mc-contributor .mc-contributor-bio a:focus-visible,
+  .mc-contributor-name a:focus-visible,
   .mc-contributor-panel a[data-focus],
   .mc-source-ref:focus-visible {
     outline: var(--mc-focus-width) solid var(--mc-focus-color);
@@ -7272,7 +7277,13 @@
     .mc-entity-ref,
     .mc-source-ref,
     .mc-badge-link,
-    .mc-footer-brand > a
+    .mc-header-home,
+    .mc-page-header-crumbs a,
+    .mc-page-header-crumbs-more,
+    .mc-footer a,
+    :where(.mc-table td) a,
+    .mc-checklist-label > a,
+    .mc-contributor-name a
   ) {
     -webkit-tap-highlight-color: transparent;
   }
@@ -7300,10 +7311,16 @@
       scale: calc(1 - (1 - var(--mc-press-scale)) * var(--mc-move));
     }
   }
-  /* A summary, a card's fold head, a badge panel's link and the Footer's
-     lockup round their fill. A link in a line of text keeps square ends:
+  /* A summary, a card's fold head, a badge panel's link, a lockup and a
+     crumb round their fill. A link in a line of text keeps square ends:
      Chromium's hit test misses a rounded inline box that draws a fill. */
-  :is(.mc-badge-link, .mc-footer-brand > a, .mc-disclosure-summary) {
+  :is(
+    .mc-badge-link,
+    .mc-header-home,
+    .mc-footer-brand > a,
+    .mc-page-header-crumbs a,
+    .mc-disclosure-summary
+  ) {
     border-radius: var(--mc-radius-sm);
   }
   .mc-card-fold > .mc-card-head {
@@ -7335,7 +7352,13 @@
     .mc-entity-ref,
     .mc-source-ref,
     .mc-badge-link,
-    .mc-footer-brand > a
+    .mc-header-home,
+    .mc-page-header-crumbs a,
+    .mc-page-header-crumbs-more,
+    .mc-footer a,
+    :where(.mc-table td) a:not(.mc-button),
+    .mc-checklist-label > a,
+    .mc-contributor-name a
   ) {
     --mc-press-fill: color-mix(in srgb, currentColor 12%, transparent);
   }
@@ -7372,7 +7395,13 @@
       .mc-entity-ref,
       .mc-source-ref,
       .mc-badge-link,
-      .mc-footer-brand > a
+      .mc-header-home,
+      .mc-page-header-crumbs a,
+      .mc-page-header-crumbs-more,
+      .mc-footer a,
+      :where(.mc-table td) a:not(.mc-button),
+      .mc-checklist-label > a,
+      .mc-contributor-name a
     ):active:not(:disabled, [aria-disabled='true'], [aria-selected='true']) {
     background: var(--mc-press-fill);
   }
@@ -7382,7 +7411,13 @@
       .mc-entity-ref,
       .mc-source-ref,
       .mc-badge-link,
-      .mc-footer-brand > a
+      .mc-header-home,
+      .mc-page-header-crumbs a,
+      .mc-page-header-crumbs-more,
+      .mc-footer a,
+      :where(.mc-table td) a:not(.mc-button),
+      .mc-checklist-label > a,
+      .mc-contributor-name a
     ):hover {
       background: color-mix(in srgb, var(--mc-press-fill) 50%, transparent);
     }
