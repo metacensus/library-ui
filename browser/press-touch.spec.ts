@@ -58,6 +58,39 @@ test.describe('with a coarse pointer', () => {
     expect(hit).toBe(true)
   })
 
+  test("a DataTable's expand toggle keeps its drawn size and its target reaches 44px", async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(ui.DataTable<{ id: string }>, {
+          label: 'Waves',
+          rows: [{ id: 'one' }, { id: 'two' }],
+          columns: [{ key: 'id', header: 'Wave' }],
+          rowKey: (row) => row.id,
+          detail: () => h('p', null, 'Detail'),
+        }),
+      )
+    })
+    const toggle = page.locator('.mc-data-table-toggle').first()
+    const [drawn, target, hit] = await toggle.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const before = getComputedStyle(el, '::before')
+      const x = box.left + box.width / 2
+      const y = box.top + box.height / 2 + 18
+      return [
+        box.height,
+        Math.min(parseFloat(before.inlineSize), parseFloat(before.blockSize)),
+        el.contains(document.elementFromPoint(x, y)),
+      ]
+    })
+    expect(drawn).toBeLessThan(44)
+    expect(target).toBeGreaterThanOrEqual(44)
+    expect(hit).toBe(true)
+  })
+
   // Chromium's slider takes the drag whatever its `touch-action`, so the drag
   // holds the behaviour and the computed `pan-y pinch-zoom` the rule WebKit on
   // iOS reads.
@@ -133,6 +166,53 @@ test.describe('with a coarse pointer', () => {
       (el) =>
         new Promise<[boolean, string[]]>((resolve) => {
           const held = el.matches(':active')
+          const scales: string[] = []
+          const read = () => {
+            scales.push(getComputedStyle(el).scale)
+            if (scales.length < 20) requestAnimationFrame(read)
+            else resolve([held, scales])
+          }
+          read()
+        }),
+    )
+    expect(after[0], 'held `:active`').toBe(true)
+    expect(new Set(after[1])).toEqual(new Set(['none']))
+  })
+
+  test('a linked Card does not give under a tap, so its give cannot stick while the browser holds `:active`', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          { style: { padding: '2rem' } },
+          h(
+            ui.Card,
+            { title: 'Wave 4', level: 2, href: '#wave-4' },
+            h('p', null, 'Body'),
+          ),
+        ),
+      )
+    })
+    const card = page.locator('.mc-card-linked')
+    const box = (await card.boundingBox())!
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [at],
+    })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+    const after = await card.evaluate(
+      (el) =>
+        new Promise<[boolean, string[]]>((resolve) => {
+          const held = el.querySelector('.mc-card-link')!.matches(':active')
           const scales: string[] = []
           const read = () => {
             scales.push(getComputedStyle(el).scale)

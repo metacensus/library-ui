@@ -7,6 +7,7 @@ import {
   Chip,
   Choice,
   CloseIcon,
+  Combobox,
   ContributorCard,
   DataTable,
   Disclosure,
@@ -17,6 +18,7 @@ import {
   Menu,
   Nav,
   PageHeader,
+  PinIcon,
   Prose,
   SearchInput,
   SourceRef,
@@ -56,6 +58,8 @@ const COLUMNS = [
     render: (row: Row) => <a href="#press">{row.id}</a>,
   },
 ]
+const WAVES: Row[] = [{ id: 'Wave 1' }, { id: 'Wave 2' }]
+const WAVE_COLUMNS = [{ key: 'id', header: 'Wave', sortable: true }]
 
 type Node = { id: string; children?: Node[] }
 const NODES: Node[] = [
@@ -84,6 +88,10 @@ export default function Press({ name }: { name: string }) {
         <Button danger>Danger</Button>
         <Button disabled>Disabled</Button>
         <IconButton icon={<CloseIcon />} label="Dismiss" variant="text" />
+        <IconButton icon={<PinIcon />} label="Pinned" pressed />
+        <Button variant="secondary" aria-pressed>
+          Bold
+        </Button>
       </div>
       <div className="row">
         <Choice
@@ -101,6 +109,14 @@ export default function Press({ name }: { name: string }) {
         />
         <Menu trigger="Actions" items={[{ id: 'copy', label: 'Copy' }]} />
       </div>
+      <Choice label="Pick one" name={`${name}-pick`} options={ONLY} />
+      <Combobox
+        aria-label={`Topic ${name}`}
+        placeholder="Pick a term"
+        items={TERMS}
+        itemKey={(term) => term}
+        itemLabel={(term) => term}
+      />
       <div className="row">
         {terms.map((term) => (
           <Chip
@@ -177,6 +193,9 @@ export default function Press({ name }: { name: string }) {
       <Card title="Wave 3 household survey" level={3} collapsible>
         <p>The card's body.</p>
       </Card>
+      <Card title="Wave 4 household survey" level={3} href="#press">
+        <p>A linked card.</p>
+      </Card>
       <div className="row">
         <Button
           variant="secondary"
@@ -193,6 +212,14 @@ export default function Press({ name }: { name: string }) {
         rows={ROWS}
         columns={COLUMNS}
         rowKey={(row) => row.id}
+      />
+      <DataTable
+        label={`Waves ${name}`}
+        rows={WAVES}
+        columns={WAVE_COLUMNS}
+        rowKey={(row) => row.id}
+        onOpen={() => {}}
+        detail={(row) => <p>The detail of {row.id}.</p>}
       />
       <Checklist items={STEPS} label={`Steps ${name}`} />
       <ContributorCard name="Ada Sample" href="#press" level={3} />

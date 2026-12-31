@@ -3632,7 +3632,7 @@ test('one rule draws every focus ring from the focus tokens, and the rest only m
   )
 })
 
-test('the tap flash goes on exactly the controls the Press section draws a press on for every pointer, and the card link', () => {
+test('the tap flash goes on exactly the controls the Press section draws a press on for every pointer', () => {
   let press = section('Press.').replace(/\/\*[\s\S]*?\*\//g, '')
   // A press drawn under a fine pointer alone leaves a tap the flash.
   const fine = '@media (hover: hover) and (pointer: fine) {'
@@ -3645,8 +3645,9 @@ test('the tap flash goes on exactly the controls the Press section draws a press
     }
     press = press.slice(0, at) + press.slice(end + 1)
   }
-  // Each subject of an `:active` or `[data-pressed]`: the compound or the
-  // `:is()` list before it, each item cut to its class and any descendant.
+  // Each subject of an `:active` or `[data-pressed]`: the selector or the
+  // `:is()` list before it, after any `:root`, each item cut to its class
+  // and any descendant.
   const pressed = new Set()
   for (const m of press.matchAll(/:active|\[data-pressed\]/g)) {
     const end = m.index
@@ -3674,9 +3675,11 @@ test('the tap flash goes on exactly the controls the Press section draws a press
         } else item += c
       }
     } else {
-      const compound = /\.mc-[\w-]+$/.exec(press.slice(0, end))
-      assert.ok(compound, press.slice(end - 40, end))
-      pressed.add(compound[0])
+      const subject = /[,{}]\s*(?::root\s+)?([^,{}]*)$/.exec(
+        press.slice(0, end),
+      )
+      assert.ok(subject?.[1].startsWith('.mc-'), press.slice(end - 40, end))
+      pressed.add(subject[1].replace(/\s+/g, ' '))
     }
   }
   const flash = rules().find(
@@ -3690,14 +3693,7 @@ test('the tap flash goes on exactly the controls the Press section draws a press
     .exec(flash.selector)[1]
     .split(',')
     .map((s) => s.trim())
-  assert.deepEqual(
-    [...new Set(listed)].sort(),
-    [...pressed, '.mc-card-link'].sort(),
-  )
-  assert.match(
-    styles,
-    /\.mc-card:active > \.mc-card-linked:has\(\.mc-card-link:active\)/,
-  )
+  assert.deepEqual([...new Set(listed)].sort(), [...pressed].sort())
 })
 
 test('styles.css is one `@layer mc` block', () => {
