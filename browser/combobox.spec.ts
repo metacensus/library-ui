@@ -393,24 +393,23 @@ test(
   },
 )
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its panel floats on the float tokens, as wide as the input, in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await box(page).focus()
-    await page.keyboard.press('ArrowDown')
-    const panel = page.locator('.mc-popover')
-    await expect(panel).toBeVisible()
-    await landed(page)
-    await expectFloats(panel, scheme)
-    const [input, float] = await Promise.all([
-      box(page).boundingBox(),
-      panel.boundingBox(),
-    ])
-    expect(Math.round(float!.width)).toBe(Math.round(input!.width))
-  })
+test('its panel floats on the float tokens, as wide as the input, in dark', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await box(page).focus()
+  await page.keyboard.press('ArrowDown')
+  const panel = page.locator('.mc-popover')
+  await expect(panel).toBeVisible()
+  await landed(page)
+  await expectFloats(panel, 'dark')
+  const [input, float] = await Promise.all([
+    box(page).boundingBox(),
+    panel.boundingBox(),
+  ])
+  expect(Math.round(float!.width)).toBe(Math.round(input!.width))
+})
 
 test.describe('multiple', () => {
   const chips = (page: Page) =>

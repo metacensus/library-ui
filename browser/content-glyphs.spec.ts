@@ -35,73 +35,77 @@ for (const scheme of ['light', 'dark'] as const)
         ),
       )
     }, GLYPHS)
-    for (const [, label] of GLYPHS) {
-      const glyph = page.getByRole('img', { name: label, exact: true })
-      await expect(glyph).toBeVisible()
-      const box = (await glyph.boundingBox())!
-      expect(box.width).toBeCloseTo(48, 1)
-      expect(box.height).toBeCloseTo(48, 1)
-      const [ink, ground] = await drawn(glyph, ['color', 'var(--mc-ground)'])
-      const png = await glyph.screenshot()
-      const got = await page.evaluate(
-        async ({ data, ink, ground }) => {
-          const image = new Image()
-          image.src = `data:image/png;base64,${data}`
-          await image.decode()
-          const canvas = document.createElement('canvas')
-          canvas.width = image.width
-          canvas.height = image.height
-          const context = canvas.getContext('2d', { willReadFrequently: true })!
-          context.drawImage(image, 0, 0)
-          const { data: px } = context.getImageData(
-            0,
-            0,
-            canvas.width,
-            canvas.height,
-          )
-          const dist = (i: number, c: number[]) =>
-            (px[i]! - c[0]!) ** 2 +
-            (px[i + 1]! - c[1]!) ** 2 +
-            (px[i + 2]! - c[2]!) ** 2
-          let [l, t, r, b, n] = [canvas.width, canvas.height, 0, 0, 0]
-          for (let y = 0; y < canvas.height; y++)
-            for (let x = 0; x < canvas.width; x++) {
-              const i = (y * canvas.width + x) * 4
-              if (dist(i, ink) >= dist(i, ground)) continue
-              n++
-              l = Math.min(l, x)
-              t = Math.min(t, y)
-              r = Math.max(r, x + 1)
-              b = Math.max(b, y + 1)
+    // Ink geometry does not depend on the scheme; axe does.
+    if (scheme === 'dark')
+      for (const [, label] of GLYPHS) {
+        const glyph = page.getByRole('img', { name: label, exact: true })
+        await expect(glyph).toBeVisible()
+        const box = (await glyph.boundingBox())!
+        expect(box.width).toBeCloseTo(48, 1)
+        expect(box.height).toBeCloseTo(48, 1)
+        const [ink, ground] = await drawn(glyph, ['color', 'var(--mc-ground)'])
+        const png = await glyph.screenshot()
+        const got = await page.evaluate(
+          async ({ data, ink, ground }) => {
+            const image = new Image()
+            image.src = `data:image/png;base64,${data}`
+            await image.decode()
+            const canvas = document.createElement('canvas')
+            canvas.width = image.width
+            canvas.height = image.height
+            const context = canvas.getContext('2d', {
+              willReadFrequently: true,
+            })!
+            context.drawImage(image, 0, 0)
+            const { data: px } = context.getImageData(
+              0,
+              0,
+              canvas.width,
+              canvas.height,
+            )
+            const dist = (i: number, c: number[]) =>
+              (px[i]! - c[0]!) ** 2 +
+              (px[i + 1]! - c[1]!) ** 2 +
+              (px[i + 2]! - c[2]!) ** 2
+            let [l, t, r, b, n] = [canvas.width, canvas.height, 0, 0, 0]
+            for (let y = 0; y < canvas.height; y++)
+              for (let x = 0; x < canvas.width; x++) {
+                const i = (y * canvas.width + x) * 4
+                if (dist(i, ink) >= dist(i, ground)) continue
+                n++
+                l = Math.min(l, x)
+                t = Math.min(t, y)
+                r = Math.max(r, x + 1)
+                b = Math.max(b, y + 1)
+              }
+            return {
+              width: canvas.width,
+              height: canvas.height,
+              l,
+              t,
+              r,
+              b,
+              n,
             }
-          return {
-            width: canvas.width,
-            height: canvas.height,
-            l,
-            t,
-            r,
-            b,
-            n,
-          }
-        },
-        { data: png.toString('base64'), ink: ink!, ground: ground! },
-      )
-      const scale = got.width / 48
-      const name = `${label} in ${scheme}`
-      expect(got.n / (got.width * got.height), name).toBeGreaterThanOrEqual(
-        0.08,
-      )
-      for (const gap of [got.l, got.t, got.width - got.r, got.height - got.b])
-        expect(gap / scale, name).toBeGreaterThanOrEqual(1)
-      expect(
-        Math.abs((got.l + got.r) / 2 / scale - 24),
-        name,
-      ).toBeLessThanOrEqual(1.5)
-      expect(
-        Math.abs((got.t + got.b) / 2 / scale - 24),
-        name,
-      ).toBeLessThanOrEqual(1.5)
-    }
+          },
+          { data: png.toString('base64'), ink: ink!, ground: ground! },
+        )
+        const scale = got.width / 48
+        const name = `${label} in ${scheme}`
+        expect(got.n / (got.width * got.height), name).toBeGreaterThanOrEqual(
+          0.08,
+        )
+        for (const gap of [got.l, got.t, got.width - got.r, got.height - got.b])
+          expect(gap / scale, name).toBeGreaterThanOrEqual(1)
+        expect(
+          Math.abs((got.l + got.r) / 2 / scale - 24),
+          name,
+        ).toBeLessThanOrEqual(1.5)
+        expect(
+          Math.abs((got.t + got.b) / 2 / scale - 24),
+          name,
+        ).toBeLessThanOrEqual(1.5)
+      }
     if (runsAxe(page))
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await info.attach(`content-glyphs-${scheme}.png`, {

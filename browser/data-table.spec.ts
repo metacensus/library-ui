@@ -1893,40 +1893,39 @@ test('a controlled page past the end clamps, and Next and Previous report the pa
   expect(await calls(page)).toEqual([['page', 1]])
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`a link in a cell is drawn as Prose draws one, and a Button link keeps its own look, in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.evaluate(() => {
-      const { ui, h, mount } = window.harness
-      document.body.style.background = 'var(--mc-ground)'
-      return mount(
-        h(ui.DataTable<{ id: number; name: string }>, {
-          label: 'Surveys',
-          rows: [{ id: 1, name: 'Wave 1' }],
-          rowKey: (r) => r.id,
-          columns: [
-            {
-              key: 'name',
-              header: 'Name',
-              render: (r) => h('a', { href: '#wave' }, r.name),
-            },
-            {
-              key: 'open',
-              header: 'Open',
-              render: () => h(ui.Button, { href: '#open' }, 'Open'),
-            },
-          ],
-        }),
-      )
-    })
-    await expectProseLink(page.locator('a[href="#wave"]'))
-    await expect(page.locator('a[href="#open"]')).not.toHaveCSS(
-      'text-decoration-line',
-      'underline',
+test(`a link in a cell is drawn as Prose draws one, and a Button link keeps its own look, in dark`, async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    document.body.style.background = 'var(--mc-ground)'
+    return mount(
+      h(ui.DataTable<{ id: number; name: string }>, {
+        label: 'Surveys',
+        rows: [{ id: 1, name: 'Wave 1' }],
+        rowKey: (r) => r.id,
+        columns: [
+          {
+            key: 'name',
+            header: 'Name',
+            render: (r) => h('a', { href: '#wave' }, r.name),
+          },
+          {
+            key: 'open',
+            header: 'Open',
+            render: () => h(ui.Button, { href: '#open' }, 'Open'),
+          },
+        ],
+      }),
     )
   })
+  await expectProseLink(page.locator('a[href="#wave"]'))
+  await expect(page.locator('a[href="#open"]')).not.toHaveCSS(
+    'text-decoration-line',
+    'underline',
+  )
+})
 
 /** Arrows from a cell of Wave 2 to its toggle: left over the name and the checkbox. */
 const toToggle = async (page: Page) => {

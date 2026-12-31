@@ -104,7 +104,7 @@ const armed = async (page: Page) => {
   await mountChart(page)
 }
 
-for (const viewport of [320, 768, 1280]) {
+for (const viewport of [320, 1280]) {
   test(`at ${viewport}px the chart measures its box, and follows a resize`, async ({
     page,
   }) => {

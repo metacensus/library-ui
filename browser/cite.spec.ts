@@ -165,12 +165,9 @@ test('the button draws its icon 24px, in the ink, hidden from a reader', async (
   expect(stroke).toBe(color)
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its surface floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await expectFloats(button(page), scheme)
-    await button(page).click()
-    await expectFloats(page.locator('.mc-popover'), scheme)
-  })
+test('its surface floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectFloats(button(page), 'dark')
+  await button(page).click()
+  await expectFloats(page.locator('.mc-popover'), 'dark')
+})

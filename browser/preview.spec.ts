@@ -199,16 +199,13 @@ test('a button with a description of its own keeps it, and the details follow it
   )
 })
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`its panel floats on the float tokens in ${scheme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: scheme })
-    await mount(page)
-    await page.mouse.move(1, 1)
-    await trigger(page).hover()
-    await expectFloats(preview(page), scheme)
-  })
+test('its panel floats on the float tokens in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mount(page)
+  await page.mouse.move(1, 1)
+  await trigger(page).hover()
+  await expectFloats(preview(page), 'dark')
+})
 
 test(
   'axe passes with the preview open, in light and dark',

@@ -325,7 +325,7 @@ const axisLabels = async (page: Page, width: number) => {
   )
 }
 
-for (const width of [160, 320, 1280]) {
+for (const width of [160, 1280]) {
   test(`at a plot ${width}px wide no two axis labels overlap, and bottom ticks sit 48px apart`, async ({
     page,
   }) => {

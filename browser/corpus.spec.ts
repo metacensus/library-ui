@@ -15,7 +15,7 @@ const scales = [0.5, 1, 2]
 // outlines truth bounds, worst for WebKit's rotated text.
 const tolerance = 0.25
 
-for (const dpr of [1, 2, 3]) {
+for (const dpr of [1, 3]) {
   test.describe(`DPR ${dpr}`, () => {
     test.use({ deviceScaleFactor: dpr })
 

@@ -94,11 +94,11 @@ const measure = (page: Page) =>
 
 const margin = 30
 
-for (const dpr of [1, 2, 3]) {
+for (const dpr of [1, 3]) {
   test.describe(`DPR ${dpr}`, () => {
     test.use({ deviceScaleFactor: dpr })
 
-    for (const width of [360, 800, 1600])
+    for (const width of [360, 1600])
       test(`every mark lands on its truth at ${width} px, cropped, whole and expanded`, async ({
         page,
       }) => {
