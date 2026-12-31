@@ -33,9 +33,9 @@ type TooltipProps = {
 /** Names an icon-only control by `label`, and shows the name above it 400 ms
  *  after the pointer rests on it and at once on keyboard focus, growing from
  *  it; moving along a row of them, each next one shows at once. The name is
- *  heard once, from `aria-label`: the trigger is described by nothing, and the
- *  words shown are hidden from assistive technology. Inside a modal dialog it
- *  paints above it. */
+ *  heard once, from `aria-label`: the trigger is described by nothing of the
+ *  tooltip's, and the words shown are hidden from assistive technology.
+ *  Inside a modal dialog it paints above it. */
 export function Tooltip({ label, shortcut, children }: TooltipProps) {
   return (
     <Tip shown={label} label={label} shortcut={shortcut}>
@@ -44,16 +44,28 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
   )
 }
 
+type TipProps = Omit<TooltipProps, 'label'> & {
+  shown: ReactNode
+  label?: string
+}
+
 /** `Tooltip` showing `shown`, which is any node and hidden from assistive
  *  technology, over a child named by `label`, the trigger's plain-string
  *  accessible name. Without `label` the caller names the child, pointing its
  *  own `aria-labelledby` at plain words; `Tip` does not set it. */
-export function Tip({
+export function Tip(props: TipProps) {
+  return <TipTrigger {...props} />
+}
+
+/** `Tip`, showing nothing while `off`, so a child that needs it only at
+ *  some widths keeps one element at every width. */
+export function TipTrigger({
   shown,
   label,
   shortcut,
   children,
-}: Omit<TooltipProps, 'label'> & { shown: ReactNode; label?: string }) {
+  off,
+}: TipProps & { off?: boolean }) {
   usePressableStyle()
   const { locate, raise, portal, layer } = useLayer()
   const overlay = useOverlayState('tooltip')
@@ -101,6 +113,7 @@ export function Tip({
   return (
     <TooltipTrigger
       delay={HOVER_DELAY}
+      isDisabled={off}
       isOpen={overlay.isOpen}
       onOpenChange={onOpenChange}
     >
@@ -108,7 +121,7 @@ export function Tip({
         {
           cloneElement(child, {
             ...(label && { 'aria-label': label }),
-            'aria-describedby': '',
+            'aria-describedby': child.props['aria-describedby'] ?? '',
             ...(shortcut && { 'aria-keyshortcuts': shortcut }),
             // A `Pressable` child wraps the keydown handler `Focusable` hands
             // it and stops the event unless told to continue; a key the

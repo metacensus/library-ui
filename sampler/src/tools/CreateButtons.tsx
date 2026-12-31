@@ -26,8 +26,8 @@ export default function CreateButtons() {
       </div>
       <p className="note">
         From 48rem of viewport it is the header's primary Button; below, it
-        docks to the bottom-end corner, the plus alone, and hides while a dialog
-        or drawer is open.
+        docks to the bottom-end corner, the plus alone, its words a Tooltip on
+        keyboard focus and hover, and hides while a dialog or drawer is open.
       </p>
       <Dialog title="New topic" open={dialog} onClose={() => setDialog(false)}>
         <p>Escape or a press on the backdrop closes it.</p>
