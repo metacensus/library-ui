@@ -78,6 +78,8 @@ export const FAMILY_OF: Readonly<Record<string, Family>> = {
   counted: 'ground',
   shortDate: 'ground',
   longDate: 'ground',
+  deviceName: 'ground',
+  differentNetwork: 'ground',
   latestRecorded: 'ground',
   latestSealed: 'ground',
   fieldDisplayNames: 'ground',
