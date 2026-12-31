@@ -6,6 +6,8 @@ import { expectFadeOnly, hold, landed, release, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 
 const steps = ['Find the paper', 'Read it', 'Extract claims', 'Review', 'Done']
+const long =
+  'Extract every claim the paper makes, with its figures and its caveats, and check each one against the source it cites before review'
 
 const mount = (page: Page, current: number) =>
   page.evaluate(
@@ -23,6 +25,23 @@ const mount = (page: Page, current: number) =>
       )
     },
     { steps, current },
+  )
+
+/** Mounts the bar alone over `labels`, the second current, in `dir`. */
+const mountSteps = (page: Page, labels: string[], dir: 'ltr' | 'rtl') =>
+  page.evaluate(
+    ({ labels, dir }) => {
+      document.documentElement.dir = dir
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(ui.Stepper, {
+          label: 'Task 4’s progress',
+          steps: labels,
+          current: 1,
+        }),
+      )
+    },
+    { labels, dir },
   )
 
 const list = (page: Page) =>
@@ -197,19 +216,9 @@ test('wide, every label shows; below 30rem only the current one does, and the re
 test('wide and below 30rem, a long label is shown whole, wrapping onto lines its chevron grows to hold', async ({
   page,
 }) => {
-  const long =
-    'Extract every claim the paper makes, with its figures and its caveats, and check each one against the source it cites before review'
   for (const width of [1000, 375]) {
     await page.setViewportSize({ width, height: 800 })
-    await page.evaluate(
-      (steps) => {
-        const { ui, h, mount } = window.harness
-        return mount(
-          h(ui.Stepper, { label: 'Task 4’s progress', steps, current: 1 }),
-        )
-      },
-      [steps[0]!, long, ...steps.slice(2)],
-    )
+    await mountSteps(page, [steps[0]!, long, ...steps.slice(2)], 'ltr')
     const label = item(page, 1).locator('.mc-stepper-label')
     expect(await clipped(label), `${width}px`).toBe(false)
     const [lines, step, text] = await item(page, 1).evaluate((el) => {
@@ -229,6 +238,88 @@ test('wide and below 30rem, a long label is shown whole, wrapping onto lines its
     expect(step.right, `${width}px`).toBeLessThanOrEqual(width)
   }
 })
+
+/** A step's box, where its point is, the mark's centre, and the centre of its
+ *  label's first line, each from the viewport's top. */
+const shape = (page: Page, i: number) =>
+  item(page, i).evaluate((el) => {
+    const step = el.getBoundingClientRect()
+    const mark = el.querySelector('.mc-stepper-mark')!.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(el.querySelector('.mc-stepper-label')!)
+    const line = range.getClientRects()[0]
+    const rtl = getComputedStyle(el).direction === 'rtl'
+    return {
+      top: step.top,
+      bottom: step.bottom,
+      height: step.height,
+      /** The inline end, the physical edge its point is on, and the sign of a
+       *  move from it into the step. */
+      end: rtl ? step.left : step.right,
+      inward: rtl ? 1 : -1,
+      mark: mark.top + mark.height / 2,
+      line: line ? line.top + line.height / 2 : undefined,
+    }
+  })
+
+/** Whether each point hits step `i`, its `clip-path` clipping the hits. */
+const hits = (page: Page, i: number, points: [number, number][]) =>
+  item(page, i).evaluate(
+    (el, points) =>
+      points.map(([x, y]) => el.contains(document.elementFromPoint(x, y))),
+    points,
+  )
+
+for (const dir of ['ltr', 'rtl'] as const)
+  for (const width of [1000, 375])
+    test(`in ${dir} at ${width}px, a wrapped step keeps every mark and point at its label's first line, and below the head its edge runs straight`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await mountSteps(page, [steps[0]!, long, ...steps.slice(2)], dir)
+      const wrapped = await shape(page, 1)
+      const neighbour = await shape(page, 0)
+      expect(Math.abs(wrapped.mark - wrapped.line!)).toBeLessThanOrEqual(1)
+      expect(Math.abs(neighbour.mark - wrapped.mark)).toBeLessThanOrEqual(1)
+
+      const last = await shape(page, steps.length - 1)
+      const apex = last.mark
+      const head = 2 * (apex - last.top)
+      const point =
+        (await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).fontSize),
+        )) * 0.75
+      const low = last.bottom - 2
+      expect(low).toBeGreaterThan(last.top + head)
+      const edge = last.end + last.inward
+      expect(
+        await hits(page, steps.length - 1, [
+          [edge, apex],
+          [edge, low],
+          [last.end + last.inward * (point + 1), low],
+        ]),
+      ).toEqual([true, false, true])
+    })
+
+for (const dir of ['ltr', 'rtl'] as const)
+  test(`in ${dir}, a one-line bar's point sits at half its height`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await mountSteps(page, steps, dir)
+    const last = await shape(page, steps.length - 1)
+    expect(
+      Math.abs(last.mark - (last.top + last.height / 2)),
+    ).toBeLessThanOrEqual(1)
+    const edge = last.end + last.inward
+    expect(
+      await hits(page, steps.length - 1, [
+        [edge, last.top + last.height / 2],
+        [edge, last.top + 2],
+        [edge, last.bottom - 2],
+      ]),
+    ).toEqual([true, false, false])
+  })
 
 test(
   'axe finds nothing with the first, a middle and every step done, in light and dark',

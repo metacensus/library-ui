@@ -21,8 +21,7 @@ function useDocked() {
 }
 
 type CreateButtonProps = {
-  /** The words, "New person": shown from 48rem of viewport width, its
-   *  `Tooltip` below, and its accessible name at every width. */
+  /** The words, "New person": its accessible name at every width. */
   label: string
   /** Drawn before the label; `PlusIcon` by default. Decoration: the label
    *  names it. */
