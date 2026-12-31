@@ -4922,6 +4922,21 @@
   :is(.mc-control[aria-invalid='true'], .mc-control[data-invalid]) {
     border-color: var(--mc-alert-ink);
   }
+  /* A locked control fades as a disabled button does; a read-only one keeps
+     its ink on the surface, its words still to select. */
+  .mc-control:disabled,
+  .mc-combobox-many[data-disabled],
+  .mc-combobox-many[data-disabled] * {
+    cursor: not-allowed;
+  }
+  .mc-control:disabled,
+  .mc-combobox-many[data-disabled] {
+    opacity: 0.5;
+  }
+  .mc-control[readonly] {
+    background: var(--mc-surface);
+    cursor: default;
+  }
   /* A Textarea grows with its content from `rows` lines, and scrolls past 20. */
   .mc-textarea {
     field-sizing: content;

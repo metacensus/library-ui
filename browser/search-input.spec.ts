@@ -10,6 +10,7 @@ import {
 } from './rules/motion'
 import { runsAxe } from './review-desk'
 import { paste } from './paste'
+import { compose, endComposition } from './compose'
 
 /** Mounts a SearchInput with `props`, between two stops, its `onChange` logged
  *  to `window.calls`. */
@@ -53,6 +54,21 @@ test('typing reports each value', async ({ page }) => {
   await box(page).pressSequentially('ab')
   expect(await calls(page)).toEqual([['a'], ['ab']])
 })
+
+for (const webkit of [false, true])
+  test(`an IME's word is reported once, as its composition ends${webkit ? ', its last input after the end as WebKit sends it' : ''}`, async ({
+    page,
+  }) => {
+    await mount(page)
+    await box(page).focus()
+    await compose(box(page), ['k', 'ka', 'kan'])
+    await expect(box(page)).toHaveValue('kan')
+    expect(await calls(page)).toEqual([])
+    await compose(box(page), ['漢'])
+    await endComposition(box(page), webkit)
+    await expect(box(page)).toHaveValue('漢')
+    expect(await calls(page)).toEqual([['漢']])
+  })
 
 test('the clear button shows only with text, and a click clears once and keeps focus in the input', async ({
   page,

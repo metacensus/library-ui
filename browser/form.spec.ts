@@ -309,6 +309,70 @@ test('an autofilled field keeps its ink at 4.5:1 on its tinted ground in light a
   }
 })
 
+test('a disabled control fades under a not-allowed cursor; a read-only one keeps its ink at 4.5:1 on the surface under an arrow, in light and dark', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const field = (label: string, control: ReturnType<typeof h>) =>
+      h(ui.Field, {
+        key: label,
+        children: [h(ui.Label, { key: 'label' }, label), control],
+      })
+    const option = h('option', null, 'Canada')
+    return mount(
+      h(
+        'form',
+        null,
+        field('Live', h(ui.Input, { key: 'control', defaultValue: 'Ana' })),
+        field('Off input', h(ui.Input, { key: 'control', disabled: true })),
+        field('Off notes', h(ui.Textarea, { key: 'control', disabled: true })),
+        field(
+          'Off country',
+          h(ui.Select, { key: 'control', disabled: true }, option),
+        ),
+        field(
+          'Fixed input',
+          h(ui.Input, { key: 'control', readOnly: true, defaultValue: 'Ana' }),
+        ),
+        field(
+          'Fixed notes',
+          h(ui.Textarea, { key: 'control', readOnly: true, defaultValue: 'A' }),
+        ),
+      ),
+    )
+  })
+  const look = (name: string) =>
+    page
+      .getByLabel(name, { exact: true })
+      .evaluate((el) => [
+        getComputedStyle(el).opacity,
+        getComputedStyle(el).cursor,
+      ])
+  expect((await look('Live'))[0]).toBe('1')
+  for (const name of ['Off input', 'Off notes', 'Off country'])
+    expect(await look(name), name).toEqual(['0.5', 'not-allowed'])
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const [, live] = await drawn(page.getByLabel('Live'), [
+      'color',
+      'background-color',
+    ])
+    for (const name of ['Fixed input', 'Fixed notes']) {
+      expect(await look(name), name).toEqual(['1', 'default'])
+      const [ink, ground] = await drawn(page.getByLabel(name), [
+        'color',
+        'background-color',
+      ])
+      expect(ground, `${name} in ${scheme}`).not.toEqual(live)
+      expect(
+        contrast(ink!, ground!),
+        `${name} in ${scheme}`,
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})
+
 test('the inputs are the platform’s on paper', async ({ page }) => {
   expect(await appearance(page)).toEqual(Array(4).fill('none'))
   await page.emulateMedia({ media: 'print' })
@@ -581,12 +645,15 @@ test.describe('the form pattern', () => {
     await page.getByLabel('Protocol').fill('P-1')
   }
 
-  test('no error while typing, one as focus leaves, cleared on the first valid keystroke', async ({
+  test('no error while typing or for a field focus only passed through, one as focus leaves a field typed in, cleared on the first valid keystroke', async ({
     page,
   }) => {
     await pattern(page)
     const email = page.getByLabel('Email')
-    await email.focus()
+    await page.getByLabel('Name').focus()
+    await page.keyboard.press('Tab')
+    await expect(email).toBeFocused()
+    await expect(error(page, 'Name')).toHaveCount(0)
     await page.keyboard.type('ana')
     await expect(error(page, 'Email')).toHaveCount(0)
     await page.getByLabel('Name').focus()
@@ -595,8 +662,55 @@ test.describe('the form pattern', () => {
     await email.focus()
     await page.keyboard.type('@example')
     await expect(error(page, 'Email')).toHaveCount(0)
-    await expect(error(page, 'Name')).toBeVisible()
+    await expect(error(page, 'Name')).toHaveCount(0)
+    await page.getByLabel('Name').fill('A')
+    await page.getByLabel('Name').fill('')
+    await email.focus()
     await expect(error(page, 'Name')).toHaveText('Enter Name.')
+  })
+
+  test('a reset, by its button or a script, clears each error and recounts a Textarea', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          ui.Form,
+          { onSubmit: () => {} },
+          h(ui.Field, {
+            children: [
+              h(ui.Label, { key: 'label' }, 'Name'),
+              h(ui.Input, { key: 'control', required: true }),
+            ],
+          }),
+          h(ui.Field, {
+            children: [
+              h(ui.Label, { key: 'label' }, 'Note'),
+              h(ui.Textarea, { key: 'control', maxLength: 20 }),
+            ],
+          }),
+          h(ui.Button, { type: 'submit' }, 'Save'),
+          h(ui.Button, { type: 'reset', variant: 'secondary' }, 'Reset'),
+        ),
+      )
+    })
+    const count = page.locator('.mc-field-count [aria-hidden]')
+    for (const reset of [
+      () => page.getByRole('button', { name: 'Reset' }).click(),
+      () => page.locator('form').evaluate((f: HTMLFormElement) => f.reset()),
+    ]) {
+      await page.getByLabel('Note').fill('hello')
+      await expect(count).toHaveText('5 of 20')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(error(page, 'Name')).toBeVisible()
+      await reset()
+      await expect(count).toHaveText('0 of 20')
+      await expect(page.locator('.mc-error')).toHaveCount(0)
+      await page.getByLabel('Name').focus()
+      await page.keyboard.press('Tab')
+      await expect(page.locator('.mc-error')).toHaveCount(0)
+    }
   })
 
   test('a submit with invalid fields calls nothing, shows each error, opens the fold and focuses the first', async ({

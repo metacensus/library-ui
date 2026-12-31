@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -19,6 +20,7 @@ import {
 } from 'react-aria-components/ComboBox'
 import { OverlayTriggerStateContext } from 'react-aria-components/Dialog'
 import { Header } from 'react-aria-components/ListBox'
+import { useFilter } from 'react-aria/useFilter'
 import { AlertIcon } from '../../glyphs/icons/AlertIcon.js'
 import { CheckIcon } from '../../glyphs/icons/CheckIcon.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
@@ -216,13 +218,24 @@ export function Combobox<T, K extends string = string>({
   const labelId = useLabelId()
   const { locate, raise, portal, layer } = useLayer()
 
-  // The typed text, mirrored so the matched run can be drawn.
+  // The typed text, mirrored so the matched run can be drawn; an IME's
+  // half-formed text is held apart, so neither the list nor a fetch follows
+  // it until the composition ends.
   const [ownText, setOwnText] = useState('')
   const typed = props.inputValue ?? ownText
+  const composing = useRef(false)
+  const [draft, setDraft] = useState<string>()
   const type = (text: string) => {
+    if (composing.current) return setDraft(text)
+    setDraft(undefined)
     setOwnText(text)
     props.onInputChange?.(text)
   }
+  const { contains } = useFilter({ sensitivity: 'base' })
+  const matches = useCallback(
+    (text: string) => !filter || contains(text, typed),
+    [filter, contains, typed],
+  )
 
   // Many picks, held here unless controlled.
   const [ownKeys, setOwnKeys] = useState<readonly K[]>(
@@ -316,9 +329,13 @@ export function Combobox<T, K extends string = string>({
               props.onChange?.(key as K | null, byKey(key as K)),
             name: props.name,
           })}
-      inputValue={props.multiple ? typed : props.inputValue}
+      inputValue={
+        props.multiple || props.inputValue !== undefined
+          ? (draft ?? typed)
+          : undefined
+      }
       onInputChange={type}
-      defaultFilter={filter ? undefined : () => true}
+      defaultFilter={matches}
       menuTrigger={openOn}
       isDisabled={disabled}
       // The Field holds the error, so the browser is not told one.
@@ -340,6 +357,12 @@ export function Combobox<T, K extends string = string>({
         spellCheck={false}
         enterKeyHint="done"
         onPaste={trimPaste}
+        onCompositionStart={() => (composing.current = true)}
+        onCompositionEnd={(e) => {
+          if (!composing.current) return
+          composing.current = false
+          type(e.currentTarget.value)
+        }}
         aria-describedby={control['aria-describedby']}
         onKeyDown={(e) => {
           if (
@@ -423,10 +446,18 @@ export function Combobox<T, K extends string = string>({
   const verb = props.removeLabel ?? 'Remove'
   return (
     <>
+      {/* A press anywhere in the box but a chip's remove types in the input. */}
       <div
         className={cn('mc-combobox-many mc-control', className)}
         data-invalid={control['aria-invalid'] || undefined}
         data-disabled={disabled || undefined}
+        onMouseDown={(event) => {
+          const target = event.target as Element
+          if (disabled || target === input.current || target.closest('button'))
+            return
+          event.preventDefault()
+          input.current?.focus()
+        }}
       >
         {chips.map(({ key, gone }) => (
           <span

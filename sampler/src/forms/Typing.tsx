@@ -78,6 +78,65 @@ export function PasteTargets() {
   )
 }
 
+/** Locked controls, disabled and read-only, the "before" column drawn as a
+ *  live one. */
+export function Locked({ after }: { after: boolean }) {
+  const was = after ? undefined : 'was'
+  const side = after ? 'After' : 'Before'
+  return (
+    <div className="paste">
+      <Field>
+        <Label>{side}: disabled</Label>
+        <Input className={was} disabled defaultValue="Smith 2021" />
+      </Field>
+      <Field>
+        <Label>{side}: read-only</Label>
+        <Input className={was} readOnly defaultValue="Smith 2021" />
+      </Field>
+      <Field>
+        <Label>{side}: disabled picks</Label>
+        <Combobox
+          multiple
+          disabled
+          className={was}
+          items={NAMES}
+          itemKey={(n) => n}
+          itemLabel={(n) => n}
+          defaultValue={NAMES.slice(0, 1)}
+        />
+      </Field>
+    </div>
+  )
+}
+
+/** A Form whose Fields speak once used, and whose reset clears them. */
+export function Used() {
+  return (
+    <Form onSubmit={() => {}}>
+      <Field messages={{ valueMissing: 'Enter a name.' }}>
+        <Label>Name</Label>
+        <Input name="name" required />
+      </Field>
+      <Field>
+        <Label>Note</Label>
+        <Textarea name="note" maxLength={80} />
+      </Field>
+      <FormActions
+        action={
+          <SubmitButton pendingLabel="Saving" doneLabel="Saved">
+            Save
+          </SubmitButton>
+        }
+        secondaryActions={
+          <Button type="reset" variant="text">
+            Reset
+          </Button>
+        }
+      />
+    </Form>
+  )
+}
+
 /** Many picks: hold Backspace over typed text and it stops at the picks. */
 export function Picks() {
   return (

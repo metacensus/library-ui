@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
 import { paste } from './paste'
+import { compose, endComposition } from './compose'
 import {
   expectFadeOnly,
   expectInstant,
@@ -259,6 +260,12 @@ test('a disabled item cannot be picked, and a disabled Combobox cannot be typed 
   await expect(option(page, 'Dosing')).toHaveAttribute('aria-disabled', 'true')
   await mount(page, { props: { disabled: true } })
   await expect(box(page)).toBeDisabled()
+  expect(
+    await box(page).evaluate((el) => [
+      getComputedStyle(el).opacity,
+      getComputedStyle(el).cursor,
+    ]),
+  ).toEqual(['0.5', 'not-allowed'])
 })
 
 test('in a Dialog, the list paints inside it, above the page; a click picks, and Escape closes the list and not the Dialog', async ({
@@ -364,6 +371,24 @@ test('an Escape that ends an IME composition is not prevented, and the list stay
   await expect(list(page)).toBeVisible()
   await expect(box(page)).toHaveValue('w')
 })
+
+for (const multiple of [false, true])
+  test(`${multiple ? 'with many picks, ' : ''}an IME's half-formed text shows but filters nothing until its composition ends`, async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple } })
+    await box(page).focus()
+    await compose(box(page), ['w', 'wa'])
+    await expect(box(page)).toHaveValue('wa')
+    await expect(page.getByRole('option')).toHaveText([
+      'Dosing',
+      'École cohorts',
+      'Warfarin',
+    ])
+    await endComposition(box(page))
+    await expect(box(page)).toHaveValue('wa')
+    await expect(page.getByRole('option')).toHaveText(['Warfarin'])
+  })
 
 /** Sets each scheme on the page and runs `check` in it. */
 const schemes = async (page: Page, check: () => Promise<void>) => {
@@ -492,6 +517,42 @@ test.describe('multiple', () => {
     await expect(chips(page)).toHaveText(['Dosing'])
     await page.keyboard.press('Backspace')
     await expect(chips(page)).toHaveCount(0)
+  })
+
+  test('a press anywhere in the box but a remove focuses the input; disabled, the box fades under a not-allowed cursor', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true, defaultValue: ['dose'] } })
+    const field = page.locator('.mc-combobox-many')
+    const { width, height } = (await field.boundingBox())!
+    for (const at of [
+      { x: width - 3, y: height / 2 },
+      { x: 3, y: 2 },
+    ]) {
+      await page.getByRole('button', { name: 'Save' }).focus()
+      await field.click({ position: at })
+      await expect(box(page)).toBeFocused()
+    }
+    await page.getByRole('button', { name: 'Save' }).focus()
+    await chips(page).click({ position: { x: 4, y: 4 } })
+    await expect(box(page)).toBeFocused()
+    await expect(chips(page)).toHaveText(['Dosing'])
+    expect(await field.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+      'text',
+    )
+
+    await mount(page, {
+      props: { multiple: true, defaultValue: ['dose'], disabled: true },
+    })
+    expect(await field.evaluate((el) => getComputedStyle(el).opacity)).toBe(
+      '0.5',
+    )
+    for (const part of [field, box(page), chips(page)])
+      expect(await part.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+        'not-allowed',
+      )
+    await field.click({ position: { x: 3, y: 2 }, force: true })
+    await expect(box(page)).not.toBeFocused()
   })
 
   test('a chip grows in and fades out, only fading under reduced motion, and lands at once after a key', async ({

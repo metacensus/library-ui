@@ -79,10 +79,11 @@ export const useHydrated = () =>
   )
 
 /** The native constraints of the controls in `box`, checked as focus leaves
- *  it, again on each input once it shows an error, and on its Form's submit;
- *  with `off`, nothing is checked, as a field inside another field leaves the
- *  checking to that one. Internal: Field and Choice are the fields that use
- *  it. */
+ *  it once they have been typed in or changed, again on each input once it
+ *  shows an error, and on its Form's submit; a reset of the form round it
+ *  clears the error. With `off`, nothing is checked, as a field inside
+ *  another field leaves the checking to that one. Internal: Field and Choice
+ *  are the fields that use it. */
 export function useValidation(
   box: RefObject<HTMLElement | null>,
   messages?: ValidityMessages,
@@ -112,7 +113,19 @@ export function useValidation(
     () => (off ? undefined : form?.register(() => latest.current())),
     [form, off],
   )
+  const used = useRef(false)
+  useEffect(() => {
+    const owner = box.current?.closest('form')
+    if (off || !owner) return
+    const reset = () => {
+      used.current = false
+      setError(null)
+    }
+    owner.addEventListener('reset', reset)
+    return () => owner.removeEventListener('reset', reset)
+  }, [box, off])
   const recheck = () => {
+    used.current = true
     if (error !== null) check()
   }
   return {
@@ -121,7 +134,11 @@ export function useValidation(
       ? {}
       : {
           onBlur: (event: FocusEvent<HTMLElement>) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) check()
+            if (
+              used.current &&
+              !event.currentTarget.contains(event.relatedTarget)
+            )
+              check()
           },
           onInput: recheck,
           onChange: recheck,
@@ -321,9 +338,10 @@ function Count({ length, max }: Counter) {
 /** One labelled control: its label, its hint, the control and its error, in
  *  that order. Label and control find each other. It checks its control's
  *  native constraints (`required`, `type`, `pattern`, the min, max and length
- *  limits) as focus leaves it, then on each input while it shows an error,
- *  and on its Form's submit, saying `messages` or the browser's message. A
- *  given `error` always wins, so a form library keeps its own. */
+ *  limits) as focus leaves it once typed in, then on each input while it
+ *  shows an error, and on its Form's submit, saying `messages` or the
+ *  browser's message; a form reset clears it. A given `error` always wins, so
+ *  a form library keeps its own. */
 export function Field({
   error,
   description,
@@ -443,9 +461,19 @@ export const Textarea = forwardRef<
 ) {
   const control = useControl(props)
   const count = useContext(FieldContext)?.count
+  const own = useRef<HTMLTextAreaElement | null>(null)
   const [typed, setTyped] = useState(
     () => String(props.value ?? props.defaultValue ?? '').length,
   )
+  // A form's reset event comes before its controls are reset.
+  useEffect(() => {
+    const form = own.current?.form
+    if (!form) return
+    const reset = () =>
+      setTimeout(() => setTyped(own.current?.value.length ?? 0))
+    form.addEventListener('reset', reset)
+    return () => form.removeEventListener('reset', reset)
+  }, [])
   const length = props.value === undefined ? typed : String(props.value).length
   useEffect(() => {
     count?.(maxLength === undefined ? null : { length, max: maxLength })
@@ -453,7 +481,11 @@ export const Textarea = forwardRef<
   useEffect(() => () => count?.(null), [count])
   const area = (
     <textarea
-      ref={ref}
+      ref={(el) => {
+        own.current = el
+        if (typeof ref === 'function') ref(el)
+        else if (ref) ref.current = el
+      }}
       rows={rows}
       maxLength={maxLength}
       className={cn('mc-control mc-textarea', className)}

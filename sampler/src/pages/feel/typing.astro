@@ -6,10 +6,12 @@ import {
   Caret,
   Chat,
   CopyButton,
+  Locked,
   Note,
   PasteTargets,
   Picks,
   Search,
+  Used,
 } from '../../forms/Typing.tsx'
 import { PageField } from '../../pdf/PageField.tsx'
 ---
@@ -35,10 +37,33 @@ import { PageField } from '../../pdf/PageField.tsx'
   </section>
 
   <section>
+    <h2>Composition</h2>
+    <p>
+      With a Japanese or Chinese keyboard, type into the search: the text it
+      reports, under it, changes only as each word is chosen, as a picker's list
+      does.
+    </p>
+    <div class="pair"><Search after client:load /></div>
+  </section>
+
+  <section>
+    <h2>Locked fields</h2>
+    <p>
+      A disabled field fades under a not-allowed cursor; a read-only one sits on
+      the surface, its words still to select.
+    </p>
+    <div class="pair">
+      <Locked after={false} client:load />
+      <Locked after client:load />
+    </div>
+  </section>
+
+  <section>
     <h2>Picker hints and Backspace</h2>
     <p>
-      Combobox asks for SearchInput's hints too. Type after the picks, then hold
-      Backspace: it clears the text and stops; a fresh press takes the last pick.
+      Combobox asks for SearchInput's hints too. Click anywhere in the box to
+      type. Type after the picks, then hold Backspace: it clears the text and
+      stops; a fresh press takes the last pick.
     </p>
     <Picks client:load />
   </section>
@@ -71,10 +96,21 @@ import { PageField } from '../../pdf/PageField.tsx'
   </section>
 
   <section>
+    <h2>Errors once used</h2>
+    <p>
+      Tab through Name and nothing is said; type in it and clear it, or press
+      Save, and it says what is missing. Reset clears the error and the count.
+    </p>
+    <div class="paste"><Used client:load /></div>
+  </section>
+
+  <section>
     <h2>Page field</h2>
     <p>
       Click the page number: it is selected, so a number typed replaces it.
-      Escape puts back the page shown; the phone's key says Go.
+      Paste “p. 3” or “3 of 3” and it goes to page 3; text with no number
+      stays, and the field says so under it. Escape puts back the page shown; the phone's key says Go,
+      and leaving the field goes too.
     </p>
     <PageField client:only="react" />
   </section>
@@ -106,6 +142,14 @@ import { PageField } from '../../pdf/PageField.tsx'
   /* The "before" column puts the new properties back. */
   .mc-control.was {
     caret-color: auto;
+  }
+  .mc-control.was:is(:disabled, [readonly], [data-disabled]) {
+    opacity: 1;
+    background: var(--mc-card);
+  }
+  .mc-control.was:is(:disabled, [readonly], [data-disabled]),
+  .mc-control.was[data-disabled] * {
+    cursor: auto;
   }
   .mc-control.was:is(:autofill, :-webkit-autofill) {
     -webkit-text-fill-color: revert;
