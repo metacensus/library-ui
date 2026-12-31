@@ -397,6 +397,13 @@ export function DataTable<R>(props: DataTableProps<R>) {
         '--mc-data-table-head',
         `${table.tHead?.offsetHeight ?? 0}px`,
       )
+      // The held columns' width, which a focused cell lands clear of.
+      const held = [
+        ...(table.tHead?.querySelectorAll<HTMLElement>(
+          '.mc-data-table-select, .mc-data-table-lead',
+        ) ?? []),
+      ].reduce((sum, th) => sum + th.offsetWidth, 0)
+      box.style.setProperty('--mc-data-table-held', `${held}px`)
     })
     observer.observe(box)
     observer.observe(table)

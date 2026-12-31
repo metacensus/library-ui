@@ -3900,7 +3900,7 @@
   }
   .mc-compare-progress {
     position: sticky;
-    top: var(--mc-sticky-bar-top, 0px);
+    top: calc(var(--mc-section-bar-size, 0px) + var(--mc-sticky-bar-top, 0px));
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
@@ -5505,7 +5505,9 @@
     background: var(--mc-ground);
   }
   .mc-data-table-scroll[data-fits] thead th {
-    inset-block-start: var(--mc-sticky-bar-top, 0px);
+    inset-block-start: calc(
+      var(--mc-section-bar-size, 0px) + var(--mc-sticky-bar-top, 0px)
+    );
   }
   .mc-data-table-scroll:not([data-fits])
     :is(.mc-data-table-select, .mc-data-table-lead) {
@@ -5523,6 +5525,16 @@
     .mc-table:has(.mc-data-table-select)
     .mc-data-table-lead {
     inset-inline-start: 2.75rem;
+  }
+  /* A cell focused in the scrolled columns lands clear of the held ones,
+     whose width the element publishes; a held cell, always in view, never
+     scrolls the box. */
+  .mc-data-table-scroll:not([data-fits]) {
+    scroll-padding-inline-start: var(--mc-data-table-held, 0px);
+  }
+  .mc-data-table-scroll:not([data-fits])
+    :is(.mc-data-table-select, .mc-data-table-lead) {
+    scroll-margin-inline-start: calc(-1 * var(--mc-data-table-held, 0px));
   }
   /* The held column casts its shadow only once the box has scrolled past
      its start; without scroll timelines a hairline marks its edge. */
@@ -6704,6 +6716,7 @@
   .mc-tab-bar,
   .mc-data-table-scroll,
   .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls]),
+  .mc-chart-table::details-content,
   :where(.mc-prose) :where(pre, table) {
     overscroll-behavior-x: contain;
   }
@@ -6713,6 +6726,8 @@
   .mc-popover,
   .mc-combobox-list,
   .mc-data-table-values,
+  .mc-data-table-filters > [role='dialog'],
+  .mc-tabs[data-fill] > .mc-tab-panel,
   .mc-dialog-body {
     overscroll-behavior: contain;
   }
