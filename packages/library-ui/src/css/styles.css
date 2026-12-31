@@ -482,8 +482,8 @@
   /* The page's section bar, SectionBar: scrolls with the page until it
      reaches the viewport's top. Its one line sets its height, which the page's scroll
      padding clears, with 0.25rem of room for the focus ring, so an anchor's
-     target lands below it; while focus is in the bar the padding drops, as
-     StickyBar's does. */
+     target lands below it; while keyboard focus is in the bar the padding
+     drops, as StickyBar's does, and a click on a link keeps it. */
   .mc-section-bar {
     position: sticky;
     top: 0;
@@ -504,9 +504,6 @@
     --mc-section-bar-size: calc(
       var(--mc-text-sm) * var(--mc-leading-body) + 1.25rem + 1px
     );
-  }
-  :root:has(.mc-section-bar :focus-visible) {
-    scroll-padding-block-start: 0;
   }
   /* The link carries the bar's block padding, a target of 24px at least;
      the bar scrolls, so its ring is drawn inside. */
@@ -919,9 +916,6 @@
     --mc-section-bar-size: calc(
       var(--mc-text-sm) * var(--mc-leading-body) + 2 * var(--mc-space-sm) + 3px
     );
-  }
-  :root:has(.mc-section-links :focus-visible) {
-    scroll-padding-block-start: 0;
   }
   /* The list scrolls, which would clip a ring drawn outside the link. */
   .mc-rail-links a:focus-visible {
@@ -6725,12 +6719,15 @@
     flex-wrap: wrap;
     gap: inherit;
   }
-  /* The 0.25rem is room for the focus ring. */
+  /* The 0.25rem is room for the focus ring. While keyboard focus is in a bar
+     the padding drops, so tabbing through it never scrolls the page; a click
+     on a button or link keeps it, and a click into a text field, which the
+     browser counts as keyboard focus, drops it. */
   :root:has(.mc-sticky-bar) {
     scroll-padding-block: calc(var(--mc-sticky-bar-top, 0px) + 0.25rem)
       calc(var(--mc-sticky-bar-bottom, 0px) + 0.25rem);
   }
-  :root:has(.mc-sticky-bar:focus-within) {
+  :root:has(.mc-sticky-bar :focus-visible) {
     scroll-padding-block: 0;
   }
 
@@ -6755,10 +6752,16 @@
   .mc-dialog-body {
     overscroll-behavior: contain;
   }
-  /* A modal dialog freezes the page, which keeps its scroll position. A
-     Drawer is not modal: its page scrolls on. */
+  /* A modal dialog freezes the page, which keeps its scroll position, and
+     its gutter holds the scrollbar's width, so the page stays where it was. A
+     page that fits has no bar, so it keeps no gutter. A Drawer is not modal:
+     its page scrolls on. */
   :root:has(dialog:modal) {
     overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  :root:has(dialog:modal[data-page-fits]) {
+    scrollbar-gutter: auto;
   }
   /* A section bar sticks to the top, so a jump, a focus or a find lands clear
      of it; a StickyBar's own padding adds to it. */
@@ -6766,6 +6769,9 @@
     scroll-padding-block-start: calc(
       var(--mc-section-bar-size) + var(--mc-sticky-bar-top, 0px) + 0.25rem
     );
+  }
+  :root:has(:is(.mc-section-bar, .mc-section-links) :focus-visible) {
+    scroll-padding-block-start: 0;
   }
   /* The corner floats rise above a bottom bar. */
   :root:has(.mc-sticky-bar-bottom) :is(.mc-float, .mc-key-control, .mc-toasts) {

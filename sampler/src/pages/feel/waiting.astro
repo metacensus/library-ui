@@ -27,8 +27,8 @@ export const title = 'Waiting'
     <p>
       With <code>aria-busy</code> and no <code>state</code>, a spinner fades in at the end once the
       wait lasts, in an end icon's place, or over an icon button's icon; the button keeps its width,
-      words and colour, keeps focus, and ignores a press until the wait ends. Before, it looked idle
-      for the whole wait. A Button given a <code>state</code> draws its own spinner and pending words.
+      words and colour, keeps focus, and ignores a press until the wait ends. A Button given a
+      <code>state</code> draws its own spinner and pending words.
     </p>
     <BusyButtons client:load />
   </section>
@@ -67,8 +67,7 @@ export const title = 'Waiting'
     <h2 id="pdf">A PDF page</h2>
     <p>
       Until its canvas holds a picture, the page shows the surface colour, pulsing once the wait lasts
-      and only while it is near the view; the picture fades in. Before, it was a white box until the
-      picture snapped in.
+      and only while it is near the view; the picture fades in.
     </p>
     <PdfLoads client:only="react" />
   </section>

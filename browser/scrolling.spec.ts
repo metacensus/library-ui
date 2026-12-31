@@ -40,24 +40,34 @@ test('a modal dialog freezes the page and releases it, in place, on close', asyn
 
 test('a jump to a section lands below the section bar', async ({ page }) => {
   await page.goto('/feel/scrolling/')
+  // No smooth scroll applies, so the jump lands at once.
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollBehavior,
+    ),
+  ).toBe('auto')
   await page.getByRole('link', { name: 'Anchors' }).click()
-  // The jump may glide, so measure once the page has stopped moving.
-  let last = -1
-  await expect
-    .poll(
-      async () => {
-        const y = await page.evaluate(() => scrollY)
-        const still = y > 0 && y === last
-        last = y
-        return still
-      },
-      { timeout: 5000, intervals: [250] },
-    )
-    .toBe(true)
+  await expect(page).toHaveURL(/#anchor$/)
   const { heading, bar } = await page.evaluate(() => ({
     heading: document.querySelector('#anchor')!.getBoundingClientRect().top,
     bar: document.querySelector('.mc-section-bar')!.getBoundingClientRect()
       .bottom,
   }))
   expect(heading).toBeGreaterThanOrEqual(bar)
+})
+
+test('keyboard focus in the section bar drops the scroll padding', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/feel/scrolling/')
+  const padding = () =>
+    page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+    )
+  expect(await padding()).toBeGreaterThan(0)
+  await page.locator('.lede').click()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByRole('link', { name: 'Strips' })).toBeFocused()
+  expect(await padding()).toBe(0)
 })
