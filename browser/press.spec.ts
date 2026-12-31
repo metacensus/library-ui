@@ -3,8 +3,8 @@ import { drawn } from './rules/contrast'
 import { focusByKeyboard } from './rules/ring'
 import { transitions } from './rules/motion'
 
-/** Mounts a control for each selector the Press block answers, and a
- *  disabled Button; a SourceRef, a badge panel's link, a plain expanded
+/** Mounts a control for each selector the Press block answers, a disabled
+ *  Button and a toggled-on IconButton and Button; a SourceRef, a badge panel's link, a plain expanded
  *  Button, a table cell's, a checklist's and a contributor's links, and the
  *  review's rings are drawn by their classes, which the Press block and
  *  pdf.css read. */
@@ -39,6 +39,8 @@ const mount = (page: Page) =>
         h(ui.Button, { variant: 'secondary' }, 'Draft'),
         h(ui.Button, { variant: 'text' }, 'Skip'),
         h(ui.IconButton, { icon: h(ui.PlusIcon), label: 'Add' }),
+        h(ui.IconButton, { icon: h(ui.PlusIcon), label: 'Pin', pressed: true }),
+        h(ui.Button, { variant: 'secondary', 'aria-pressed': true }, 'Bold'),
         h('div', { style: { background: 'var(--mc-fill-solid)' } }, [
           h(ui.Button, { key: 'join', variant: 'inverse' }, 'Join'),
         ]),
@@ -57,6 +59,7 @@ const mount = (page: Page) =>
           name: 'span',
           options,
         }),
+        h(ui.Choice, { label: 'Pick one', name: 'pick', options }),
         h(ui.CreateButton, { label: 'New topic', onPress: () => {} }),
         h(ui.Chip, { id: 'tag', onRemove: () => {} }, 'Survey'),
         h(ui.Menu, {
@@ -106,6 +109,25 @@ const mount = (page: Page) =>
           { title: 'Wave 3', level: 2, collapsible: true },
           h('p', null, 'Body'),
         ),
+        h(
+          ui.Card,
+          { title: 'Wave 4', level: 2, href: '#wave-4' },
+          h('p', null, 'Body'),
+        ),
+        h(ui.Combobox<{ id: string }>, {
+          'aria-label': 'Topic',
+          items: [{ id: 'Dosing' }, { id: 'Warfarin' }],
+          itemKey: (t) => t.id,
+          itemLabel: (t) => t.id,
+        }),
+        h(ui.DataTable<{ id: string }>, {
+          label: 'Waves',
+          rows: [{ id: 'one' }, { id: 'two' }],
+          columns: [{ key: 'id', header: 'Wave', sortable: true }],
+          rowKey: (row) => row.id,
+          onOpen: () => {},
+          detail: () => h('p', null, 'Detail'),
+        }),
         h(
           ui.Prose,
           null,
@@ -196,6 +218,7 @@ const pressable = (page: Page) => [
   page.locator('.mc-pill').first(),
   page.locator('.mc-segment').first(),
   page.getByRole('button', { name: 'New topic' }),
+  page.locator('.mc-chip-remove'),
 ]
 
 test.beforeEach(async ({ page }) => {
@@ -210,6 +233,10 @@ test('a press gives each control to 0.97 over the press duration, and lets go on
     expect(await held(page, control, '0.97')).toBe('0.97')
     await expect.poll(() => scale(control)).toBe('none')
   }
+})
+
+test('a press gives a linked Card to 0.99', async ({ page }) => {
+  expect(await held(page, page.locator('.mc-card-linked'), '0.99')).toBe('0.99')
 })
 
 test('a disabled Button, and a trigger whose panel is placed from its box, do not give', async ({
@@ -233,17 +260,24 @@ test('under reduced motion, by the OS or by `still`, a press leaves the scale as
     expect(await held(page, control, '1')).toBe('1')
 })
 
-/** The fill and ink `control` draws at rest, under the pointer and held,
- *  and its box at rest and held. */
-const answer = async (page: Page, control: Locator) => {
-  await control.scrollIntoViewIfNeeded()
+/** The fill, ink and border `control` draws at rest, under the pointer and
+ *  held, and its box at rest and held; the pointer goes to `at`, the control
+ *  unless set. */
+const answer = async (page: Page, control: Locator, at = control) => {
+  await at.scrollIntoViewIfNeeded()
   await page.mouse.move(0, 0)
-  const read = async () => ({
-    fill: await control.evaluate((el) => getComputedStyle(el).backgroundColor),
-    ink: (await drawn(control, ['color']))[0],
-  })
+  const read = async () => {
+    const [ink, line] = await drawn(control, ['color', 'border-top-color'])
+    return {
+      fill: await control.evaluate(
+        (el) => getComputedStyle(el).backgroundColor,
+      ),
+      ink,
+      line,
+    }
+  }
   const rest = await read()
-  const box = (await control.boundingBox())!
+  const box = (await at.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await transitioned(control)
   const hovered = await read()
@@ -320,6 +354,38 @@ test('each control the Press block holds answers a press at once: a fill a step 
     expect(rest.ink, name).not.toEqual(accent)
     expect(pressed.ink, name).toEqual(accent)
   }
+})
+
+test("a toggled-on Button, a Disclosure summary, a Choice row, a Combobox option, and a table's toggle, sort header and openable row each answer hover, and press a step past it", async ({
+  page,
+}) => {
+  const row = page.locator('.mc-data-table tbody tr', { hasText: 'two' })
+  const controls: [string, Locator, Locator?][] = [
+    ['toggled icon', page.getByRole('button', { name: 'Pin' })],
+    ['toggled button', page.getByRole('button', { name: 'Bold' })],
+    ['disclosure', page.locator('.mc-disclosure-summary')],
+    [
+      'choice row',
+      page.locator('.mc-choice-input').first(),
+      page.locator('.mc-choice > span').first(),
+    ],
+    ['sort header', page.getByRole('columnheader', { name: 'Wave' })],
+    ['openable row', row.locator('.mc-data-table-lead')],
+    ['table toggle', row.locator('.mc-data-table-toggle')],
+  ]
+  for (const [name, control, at] of controls) {
+    const { rest, hovered, pressed } = await answer(page, control, at)
+    expect(hovered, name).not.toEqual(rest)
+    expect(pressed.fill, name).not.toBe(hovered.fill)
+  }
+  await page.getByRole('combobox', { name: 'Topic' }).focus()
+  await page.keyboard.press('ArrowDown')
+  const { rest, hovered, pressed } = await answer(
+    page,
+    page.getByRole('option', { name: 'Warfarin' }),
+  )
+  expect(hovered, 'combobox option').not.toEqual(rest)
+  expect(pressed.fill, 'combobox option').not.toBe(hovered.fill)
 })
 
 test('at 375px the nav menu gives and darkens under a press', async ({

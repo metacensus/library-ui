@@ -38,10 +38,10 @@ export const title = 'Press and focus'
   <section>
     <h2 id="changes">What differs</h2>
     <ul>
-      <li>Press: every Button variant, a Choice's pills and segments, a Chip's remove, the search clear, a Menu's trigger, Tree rows, the nav menu, the Disclosure's summary and the card's fold darken under a press; a trigger, a row, a summary and a fold keep their size, and a Chip's remove and the nav menu give too. The link in text, the EntityRef, the SourceRef, the badge panel's link, the Header's and the Footer's lockups, the crumbs and their More button, the Footer's links, and the links in a table cell, a checklist and a contributor's name light by half that step under the pointer and darken under a press, and a tab lights as a nav link does.</li>
+      <li>Press: every Button variant, a Choice's pills and segments, a Chip's remove, the search clear, a Menu's trigger, Tree rows, the nav menu, the Disclosure's summary, the card's fold, a Combobox's option, a Choice row's box, and a table's expand toggle, sort header and openable row darken under a press, a toggled-on IconButton and Button among the Buttons; a trigger, a row, a summary and a fold keep their size, a Chip's remove and the nav menu give too, and a linked card gives under a mouse. The Disclosure's summary and the table's expand toggle light by half that step under the pointer, and a toggled-on IconButton darkens as a primary Button does. The link in text, the EntityRef, the SourceRef, the badge panel's link, the Header's and the Footer's lockups, the crumbs and their More button, the Footer's links, and the links in a table cell, a checklist and a contributor's name light by half that step under the pointer and darken under a press, and a tab lights as a nav link does.</li>
       <li>Focus: the section bar's and the nav's links draw the library's ring, the section bar's inside the bar that scrolls, where both drew the browser's own. The header's home link, the crumbs, the Footer's links and the links in a table cell, a checklist and a contributor's name draw the library's ring, as the review's rings do, and the chat block rings in the agent's colour for the keyboard alone: Show the run rings it after Enter, not after a click. One rule draws every ring from the focus tokens, an inverse Button's set to its white fill; a ring a scroll container would clip sits inset, and a field's sits 1px off its border.</li>
-      <li>Targets: a section-bar link is 37px tall where its text was 17px; under a coarse pointer a Chip's remove and a compact Button, such as Reset terms, grow their target to 44px around the same drawn size.</li>
-      <li>Touch: a Button lets go of its give as the tap ends, and every control here that draws a press, the links, tabs, summary and fold among them, drops the grey tap flash; a pill, segment, Chip's remove and the nav menu keep it. A slider in the sideways strip takes the drag; try it on a phone.</li>
+      <li>Targets: a section-bar link is 37px tall where its text was 17px; under a coarse pointer a Chip's remove, a compact Button, such as Reset terms, and a table's expand toggle grow their target to 44px around the same drawn size.</li>
+      <li>Touch: a Button lets go of its give as the tap ends, and every control here that draws a press, the links, tabs, summary and fold among them, drops the grey tap flash; a pill, segment, Choice row, Chip's remove, the nav menu and a linked card, which gives under a mouse alone, keep it. A slider in the sideways strip takes the drag; try it on a phone.</li>
     </ul>
   </section>
 </Sampler>
@@ -112,7 +112,8 @@ export const title = 'Press and focus'
   /* Before: each rule this change added, reset. Unlayered, so it outranks
      library-ui's @layer mc. A press is answered by its hover fill only, and
      only a button, pill or segment gives. */
-  .press-before :is(button, a[href], label, summary) {
+  .press-before :is(button, a[href], label, summary, th, tr),
+  body:has(.press-before [aria-expanded='true'][role='combobox']) [role='option'] {
     -webkit-tap-highlight-color: initial;
   }
   .press-before :is(.mc-chip-remove, .mc-nav-menu):active {
@@ -156,8 +157,27 @@ export const title = 'Press and focus'
     block-size: 1.5rem;
   }
   .press-before :is(.mc-prose a, .mc-entity-ref, .mc-source-ref, .mc-badge-link, .mc-header-home, .mc-page-header-crumbs :is(a, .mc-page-header-crumbs-more), .mc-footer a, .mc-table td a, .mc-checklist-label > a, .mc-contributor-name a):is(:hover, :active),
-  .press-before :is(.mc-disclosure-summary, .mc-card-fold > .mc-card-head):active {
+  .press-before :is(.mc-disclosure-summary, .mc-card-fold > .mc-card-head):active,
+  .press-before .mc-disclosure-summary:hover,
+  .press-before .mc-data-table-toggle:is(:hover, [data-pressed]) {
     background: none;
+  }
+  .press-before .mc-icon-button[aria-pressed='true']:is(:hover, [data-pressed]) {
+    background: var(--mc-fill-solid);
+  }
+  .press-before .mc-button-secondary[aria-pressed='true']:not(.mc-icon-button)[data-pressed],
+  body:has(.press-before [aria-expanded='true'][role='combobox']) .mc-combobox-option[data-pressed] {
+    background: var(--mc-surface);
+  }
+  .press-before .mc-choice:active > .mc-choice-input:not(:checked),
+  .press-before .mc-table [data-allows-sorting][data-pressed] {
+    background: var(--mc-ground);
+  }
+  .press-before .mc-data-table-scroll .mc-table tbody tr[data-pressed] > * {
+    background: var(--mc-tint-grey-fill);
+  }
+  .press-before .mc-card:active > .mc-card-linked:has(.mc-card-link:active) {
+    scale: calc(1 - 0.01 * var(--mc-move));
   }
   .press-before .mc-page-header-crumbs a:hover {
     color: var(--mc-ink-accent);
@@ -177,7 +197,7 @@ export const title = 'Press and focus'
     outline: var(--mc-focus-width) solid var(--mc-agent);
     outline-offset: var(--mc-focus-offset);
   }
-  .press-before .mc-button-compact::before {
+  .press-before :is(.mc-button-compact, .mc-data-table-toggle)::before {
     content: none;
   }
   .press-before input[type='range'] {

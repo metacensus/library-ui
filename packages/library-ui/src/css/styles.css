@@ -2084,7 +2084,7 @@
         :disabled,
         [aria-disabled='true']
       ) {
-      background: var(--mc-fill-solid);
+      background: color-mix(in srgb, var(--mc-fill-solid) 85%, black);
     }
   }
 
@@ -2673,8 +2673,8 @@
     inset: 0;
   }
   /* A linked card says so by a trailing arrow; hovered, on the still root,
-     its box rises and casts a lift, and the arrow leans on; pressed, it
-     gives. */
+     its box rises and casts a lift, and the arrow leans on; pressed by a
+     fine pointer, it gives. */
   .mc-card-arrow {
     --mc-icon-size: 0.75em;
     margin-inline-start: 0.25em;
@@ -2709,9 +2709,9 @@
       color: var(--mc-ink-accent);
       text-decoration: underline;
     }
-  }
-  .mc-card:active > .mc-card-linked:has(.mc-card-link:active) {
-    scale: calc(1 - 0.01 * var(--mc-move));
+    .mc-card:active > .mc-card-linked:has(.mc-card-link:active) {
+      scale: calc(1 - 0.01 * var(--mc-move));
+    }
   }
   .mc-card-linked
     :is(a[href], button, input, select, textarea, summary, [tabindex]):not(
@@ -7264,7 +7264,6 @@
     .mc-rail-links a,
     .mc-tab-links a,
     .mc-section-bar a,
-    .mc-card-link,
     .mc-tab,
     .mc-disclosure-summary,
     .mc-card-fold > .mc-card-head,
@@ -7278,7 +7277,11 @@
     .mc-footer a,
     :where(.mc-table td) a,
     .mc-checklist-label > a,
-    .mc-contributor-name a
+    .mc-contributor-name a,
+    .mc-combobox-option,
+    .mc-data-table-toggle,
+    .mc-table [data-allows-sorting],
+    .mc-data-table-scroll tbody tr
   ) {
     -webkit-tap-highlight-color: transparent;
   }
@@ -7353,9 +7356,24 @@
     .mc-footer a:not(.mc-button),
     :where(.mc-table td) a:not(.mc-button),
     .mc-checklist-label > a,
-    .mc-contributor-name a
+    .mc-contributor-name a,
+    .mc-combobox-option,
+    .mc-data-table-toggle
   ) {
     --mc-press-fill: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  :root .mc-icon-button[aria-pressed='true'] {
+    --mc-press-fill: color-mix(in srgb, var(--mc-fill-solid) 75%, black);
+  }
+  :is(.mc-table [data-allows-sorting], .mc-choice-input) {
+    --mc-press-fill: color-mix(in srgb, var(--mc-ground) 88%, var(--mc-ink));
+  }
+  .mc-table tbody tr {
+    --mc-press-fill: color-mix(
+      in srgb,
+      var(--mc-tint-grey-fill) 88%,
+      var(--mc-ink)
+    );
   }
   .mc-pill,
   .mc-card-fold > .mc-card-head {
@@ -7372,13 +7390,20 @@
     --mc-press-fill: color-mix(in srgb, currentColor 28%, transparent);
   }
   :root
-    :is(.mc-button, .mc-value-control-trigger, .mc-menu-item)[data-pressed]:not(
+    :is(
+      .mc-button,
+      .mc-value-control-trigger,
+      .mc-menu-item,
+      .mc-data-table-toggle
+    )[data-pressed]:not(
       :disabled,
       [aria-disabled='true'],
-      [aria-pressed='true'],
       [aria-selected='true'],
       [data-disabled]
     ),
+  :root .mc-combobox-option[data-pressed]:not([data-disabled]),
+  :root .mc-table [data-allows-sorting][data-pressed],
+  :root .mc-data-table-scroll tbody tr[data-pressed] > *,
   :root
     :is(
       .mc-key-control-trigger,
@@ -7412,7 +7437,9 @@
       .mc-footer a:not(.mc-button),
       :where(.mc-table td) a:not(.mc-button),
       .mc-checklist-label > a,
-      .mc-contributor-name a
+      .mc-contributor-name a,
+      .mc-disclosure-summary,
+      .mc-data-table-toggle
     ):hover {
       background: color-mix(in srgb, var(--mc-press-fill) 50%, transparent);
     }
@@ -7422,13 +7449,15 @@
         .mc-value-control-trigger,
         .mc-nav-menu,
         .mc-chip-remove
-      ):active:not(
+      ):active:not(:disabled, [aria-disabled='true'], [aria-selected='true']),
+    :root :is(.mc-segment, .mc-pill):active:not(:has(:disabled, :checked)),
+    :root
+      .mc-choice:active
+      > .mc-choice-input:not(
         :disabled,
-        [aria-disabled='true'],
-        [aria-pressed='true'],
-        [aria-selected='true']
-      ),
-    :root :is(.mc-segment, .mc-pill):active:not(:has(:disabled, :checked)) {
+        :checked,
+        [type='checkbox']:indeterminate
+      ) {
       background: var(--mc-press-fill);
     }
   }
@@ -7442,18 +7471,19 @@
     color: var(--mc-ink-accent);
   }
 
-  /* On a touch screen the chip's remove and a compact Button keep their drawn
-     size and their target grows to 2.75rem around them; the Button's is its
-     `::before`, since its busy spinner is its `::after`. */
+  /* On a touch screen the chip's remove, a compact Button and a table's
+     expand toggle keep their drawn size and their target grows to 2.75rem
+     around them; the Button's and the toggle's is its `::before`, since a
+     Button's busy spinner is its `::after`. */
   @media (pointer: coarse) {
     .mc-chip-remove::before {
       inline-size: 2.75rem;
       block-size: 2.75rem;
     }
-    .mc-button-compact {
+    :is(.mc-button-compact, .mc-data-table-toggle) {
       position: relative;
     }
-    .mc-button-compact::before {
+    :is(.mc-button-compact, .mc-data-table-toggle)::before {
       content: '';
       position: absolute;
       inset: min(0px, 50% - 1.375rem);
