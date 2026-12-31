@@ -583,6 +583,36 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
   }
 })
 
+test('the page field says Go on its Enter key, selects its number as it takes focus, and Escape puts back the page shown', async ({
+  page,
+}) => {
+  await show(page, thousand)
+  const field = page.getByRole('textbox', { name: 'Page' })
+  await expect(field).toHaveAttribute('enterkeyhint', 'go')
+  const selected = () =>
+    field.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ])
+  await field.click()
+  await page.keyboard.type('12')
+  await page.keyboard.press('Enter')
+  await atTop(page, 12)
+  await page.getByRole('button', { name: 'Next page' }).focus()
+  await field.click()
+  expect(await selected()).toEqual([0, 2])
+  await page.keyboard.type('7')
+  await expect(field).toHaveValue('7')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveValue('12')
+  await expect(field).toBeFocused()
+  await page.getByRole('button', { name: 'Next page' }).focus()
+  await atTop(page, 12)
+  await page.keyboard.press('Tab')
+  await expect(field).toBeFocused()
+  expect(await selected()).toEqual([0, 2])
+})
+
 test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({
   page,
 }) => {

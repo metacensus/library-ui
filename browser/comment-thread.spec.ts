@@ -203,6 +203,14 @@ test('while a reply is pending a second submit sends nothing and the line is bus
   await expect(box(page)).toHaveValue('')
 })
 
+test('Cmd or Ctrl+Enter in the reply box sends the reply', async ({ page }) => {
+  await mount(page)
+  await box(page).fill(text)
+  await box(page).press('ControlOrMeta+Enter')
+  expect(await calls(page)).toEqual([['reply', text]])
+  await expect(box(page)).toHaveValue(text)
+})
+
 test('a failed reply keeps its text and says so, and Try again sends it again', async ({
   page,
 }) => {

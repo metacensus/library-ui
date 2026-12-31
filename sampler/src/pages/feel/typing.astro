@@ -1,13 +1,17 @@
 ---
+import '@metacensus/library-ui/pdf.css'
 import Sampler from '../../layouts/Sampler.astro'
 import {
   Autofill,
   Caret,
   Chat,
   CopyButton,
+  Note,
   PasteTargets,
+  Picks,
   Search,
 } from '../../forms/Typing.tsx'
+import { PageField } from '../../pdf/PageField.tsx'
 ---
 
 <Sampler title="Typing feel">
@@ -31,6 +35,15 @@ import {
   </section>
 
   <section>
+    <h2>Picker hints and Backspace</h2>
+    <p>
+      Combobox asks for SearchInput's hints too. Type after the picks, then hold
+      Backspace: it clears the text and stops; a fresh press takes the last pick.
+    </p>
+    <Picks client:load />
+  </section>
+
+  <section>
     <h2>Pasted text</h2>
     <p>Copy the text, then paste it into each field.</p>
     <p><CopyButton client:load /></p>
@@ -46,6 +59,24 @@ import {
     <h2>Autofill</h2>
     <p>Fill an email from the browser's saved values.</p>
     <Autofill client:load />
+  </section>
+
+  <section>
+    <h2>Keyboard submit</h2>
+    <p>
+      In a Form, Cmd or Ctrl+Enter in a Textarea sends it through the Form's
+      checks: empty, it says so; while sending, a second press does nothing.
+    </p>
+    <div class="paste"><Note client:load /></div>
+  </section>
+
+  <section>
+    <h2>Page field</h2>
+    <p>
+      Click the page number: it is selected, so a number typed replaces it.
+      Escape puts back the page shown; the phone's key says Go.
+    </p>
+    <PageField client:only="react" />
   </section>
 
   <section>
@@ -67,6 +98,10 @@ import {
   }
   .chat {
     height: 26rem;
+  }
+  .feel-reader {
+    display: grid;
+    height: 32rem;
   }
   /* The "before" column puts the new properties back. */
   .mc-control.was {

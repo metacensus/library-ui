@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../../../input/Button.js'
 import { IconButton } from '../../../input/app/IconButton.js'
 import { SearchInput } from '../../../input/app/SearchInput.js'
 import { Input } from '../../../input/form.js'
+import { useOverlay } from '../../../ground/app/overlay.js'
 import { ChevronLeftIcon } from '../../../glyphs/icons/ChevronLeftIcon.js'
 import { ChevronRightIcon } from '../../../glyphs/icons/ChevronRightIcon.js'
 import { MinusIcon } from '../../../glyphs/icons/MinusIcon.js'
@@ -44,6 +45,15 @@ export function Toolbar({
     if (asked) onPage(asked)
     setTyped(undefined)
   }
+  // Escape puts back the page shown while the field holds a typed number, and
+  // otherwise passes on.
+  const [focused, setFocused] = useState(false)
+  useOverlay('field', focused && typed !== undefined, {
+    close: () => setTyped(undefined),
+  })
+  // WebKit collapses the selection made on focus as the focusing click ends,
+  // so that click's mouseup is held.
+  const focusing = useRef(false)
   return (
     <div className="mc-pdf-toolbar">
       <IconButton
@@ -65,9 +75,24 @@ export function Toolbar({
         <Input
           aria-label="Page"
           inputMode="numeric"
+          enterKeyHint="go"
           value={typed ?? page}
           onChange={(event) => setTyped(event.target.value)}
-          onBlur={go}
+          onMouseDown={(event) => {
+            focusing.current = document.activeElement !== event.currentTarget
+          }}
+          onMouseUp={(event) => {
+            if (focusing.current) event.preventDefault()
+            focusing.current = false
+          }}
+          onFocus={(event) => {
+            setFocused(true)
+            event.currentTarget.select()
+          }}
+          onBlur={() => {
+            setFocused(false)
+            go()
+          }}
         />{' '}
         of {pages}
       </form>

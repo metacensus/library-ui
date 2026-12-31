@@ -4,9 +4,13 @@ import {
   ChatPane,
   Combobox,
   Field,
+  Form,
+  FormActions,
   Input,
   Label,
   SearchInput,
+  SubmitButton,
+  Textarea,
 } from '@metacensus/library-ui'
 
 const NAMES = ['Smith 2021', 'Okafor 2019', 'Lindqvist 2023']
@@ -71,6 +75,50 @@ export function PasteTargets() {
         />
       </Field>
     </div>
+  )
+}
+
+/** Many picks: hold Backspace over typed text and it stops at the picks. */
+export function Picks() {
+  return (
+    <Field>
+      <Label>Papers</Label>
+      <Combobox
+        multiple
+        items={NAMES}
+        itemKey={(n) => n}
+        itemLabel={(n) => n}
+        defaultValue={NAMES.slice(0, 2)}
+        placeholder="Add a paper"
+      />
+    </Field>
+  )
+}
+
+/** A note sent by Cmd or Ctrl+Enter, counted as each one lands. */
+export function Note() {
+  const [sent, setSent] = useState(0)
+  return (
+    <Form
+      onSubmit={() =>
+        new Promise((done) => setTimeout(done, 800)).then(() =>
+          setSent((n) => n + 1),
+        )
+      }
+    >
+      <Field description="Enter adds a line; Cmd or Ctrl+Enter sends.">
+        <Label>Note</Label>
+        <Textarea name="note" required />
+      </Field>
+      <FormActions
+        action={
+          <SubmitButton pendingLabel="Sending" doneLabel="Sent">
+            Send
+          </SubmitButton>
+        }
+        actionStatus={<span className="note">{sent} sent.</span>}
+      />
+    </Form>
   )
 }
 
