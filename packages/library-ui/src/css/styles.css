@@ -847,12 +847,12 @@
     color: var(--mc-ink-secondary);
     line-height: var(--mc-leading-body);
   }
-  /* The compact copy: fixed to the top across the header's column, rising
-     down into place and leaving over the exit. */
+  /* The compact copy: fixed to the top across the header's column, below a
+     section bar, rising down into place and leaving over the exit. */
   .mc-page-header-condensed {
     --mc-rise-dir: -1;
     position: fixed;
-    inset-block-start: 0;
+    inset-block-start: var(--mc-section-bar-size, 0px);
     z-index: 35;
     box-sizing: border-box;
   }
@@ -5526,6 +5526,9 @@
       var(--mc-section-bar-size, 0px) + var(--mc-sticky-bar-top, 0px)
     );
   }
+  .mc-data-table-scroll tbody * {
+    scroll-margin-block-start: var(--mc-data-table-head, 0px);
+  }
   .mc-data-table-scroll:not([data-fits])
     :is(.mc-data-table-select, .mc-data-table-lead) {
     position: sticky;
@@ -6636,8 +6639,9 @@
     );
   }
 
-  /* Sticky bar: steps pinned to the top of a long page, or the action row of
-     a form taller than the viewport to the bottom. The element publishes each bar's height; the page's scroll padding
+  /* Sticky bar: steps pinned to the top of a long page, below its section
+     bar, or the action row of a form taller than the viewport to the bottom.
+     The element publishes each bar's height; the page's scroll padding
      keeps a focused control clear of both, and drops to 0 while focus is in a
      bar. The side facing the content ends in a strip no control enters. */
   .mc-sticky-bar {
@@ -6650,7 +6654,7 @@
     background: var(--mc-ground);
   }
   .mc-sticky-bar-top {
-    inset-block-start: 0;
+    inset-block-start: var(--mc-section-bar-size, 0px);
     padding-block: 0.75rem 1.5rem;
     border-block-end: 1px solid var(--mc-hairline);
   }
