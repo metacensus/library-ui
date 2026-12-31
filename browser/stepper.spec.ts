@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from './shared'
+import { expect, test, type Locator, type Page } from './shared'
 import { contrast, drawn } from './rules/contrast'
 import { expectFadeOnly, hold, landed, release, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
@@ -27,6 +27,14 @@ const mount = (page: Page, current: number) =>
 const list = (page: Page) =>
   page.getByRole('list', { name: 'Task 4’s progress' })
 const item = (page: Page, i: number) => list(page).getByRole('listitem').nth(i)
+
+/** Whether an element's text overflows its box, as an ellipsis cuts it. */
+const clipped = (locator: Locator) =>
+  locator.evaluate(
+    (el) =>
+      el.scrollWidth > el.clientWidth + 1 ||
+      el.scrollHeight > el.clientHeight + 1,
+  )
 
 test('each step says its state in words, the current one is aria-current, and every step reads done at the count', async ({
   page,
@@ -169,7 +177,7 @@ test('in light and dark, words hold 4.5:1 on each fill, current 3:1 against the 
   }
 })
 
-test('wide, every label shows; below 30rem only the current one does, the rest read but are hidden, and nothing wraps at 375px', async ({
+test('wide, every label shows; below 30rem only the current one does, whole, and the rest read but are hidden', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1000, height: 800 })
@@ -188,20 +196,49 @@ test('wide, every label shows; below 30rem only the current one does, the rest r
   }
   for (const current of [0, 1, 2, 3, 4]) {
     await mount(page, current)
-    for (let i = 0; i < steps.length; i++) {
-      const lines = await item(page, i).evaluate((el) => {
-        const text = el.querySelector('.mc-stepper-label')!
-        const { fontSize } = getComputedStyle(text)
-        return text.getBoundingClientRect().height / parseFloat(fontSize)
-      })
-      expect(lines, `step ${i} of ${current}`).toBeLessThan(2)
-    }
+    expect(await clipped(label(current)), `step ${current}`).toBe(false)
   }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true)
+})
+
+test('wide and below 30rem, a long label is shown whole, wrapping onto lines its chevron grows to hold', async ({
+  page,
+}) => {
+  const long =
+    'Extract every claim the paper makes, with its figures and its caveats, and check each one against the source it cites before review'
+  for (const width of [1000, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.evaluate(
+      (steps) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(ui.Stepper, { label: 'Task 4’s progress', steps, current: 1 }),
+        )
+      },
+      [steps[0]!, long, ...steps.slice(2)],
+    )
+    const label = item(page, 1).locator('.mc-stepper-label')
+    expect(await clipped(label), `${width}px`).toBe(false)
+    const [lines, step, text] = await item(page, 1).evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el.querySelector('.mc-stepper-label')!)
+      const tops = [...range.getClientRects()].map((r) => Math.round(r.top))
+      return [
+        new Set(tops).size,
+        el.getBoundingClientRect(),
+        range.getBoundingClientRect(),
+      ] as const
+    })
+    expect(lines, `${width}px`).toBeGreaterThanOrEqual(2)
+    expect(text.top, `${width}px`).toBeGreaterThanOrEqual(step.top)
+    expect(text.bottom, `${width}px`).toBeLessThanOrEqual(step.bottom)
+    expect(text.right, `${width}px`).toBeLessThanOrEqual(step.right)
+    expect(step.right, `${width}px`).toBeLessThanOrEqual(width)
+  }
 })
 
 test(

@@ -287,14 +287,13 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Text feel. Figures that change or line up take equal-width digits;
-     headings balance and body text avoids a lone last word; ids and URLs
-     wrap where a line would overflow; a selection takes the brand tint; a
-     control's label cannot be selected, and content always can. */
-  :root {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
+  /* Text feel. Text is drawn as the platform draws it. Figures that change
+     or line up take equal-width digits; headings balance and body text
+     avoids a lone last word; ids and URLs wrap where a line would overflow,
+     and a chip, an entity ref or a card's meta breaks anywhere, so an id
+     never widens the flex or grid host it sits in; a selection takes the
+     brand tint; a control's label cannot be selected, and content always
+     can. */
   ::selection {
     background: var(--mc-selection);
   }
@@ -336,16 +335,18 @@
     text-wrap: pretty;
   }
   .mc-card-title,
-  .mc-card-meta,
   .mc-table td,
-  .mc-entity-ref,
-  .mc-chip,
   .mc-dialog-title,
   .mc-view-state,
   .mc-toast,
   .mc-notice,
   :where(.mc-prose) :where(code, a) {
     overflow-wrap: break-word;
+  }
+  .mc-card-meta,
+  .mc-entity-ref,
+  .mc-chip {
+    overflow-wrap: anywhere;
   }
   .mc-button,
   .mc-tab,
@@ -354,7 +355,6 @@
   .mc-pill,
   .mc-icon-button,
   .mc-disclosure-summary,
-  .mc-pager button,
   .mc-table [data-allows-sorting],
   .mc-tree-chevron {
     -webkit-user-select: none;
@@ -3097,8 +3097,9 @@
      positive tone, current the accent ink as a fill. To-do reads the neutral
      tone in light and the hairline in dark, where the dark tints sit too
      close to tell apart. The fills move to a new step's colours; once every
-     step is done they turn one after another. Below 30rem of its own width
-     only the current step's label shows. */
+     step is done they turn one after another. A label wraps whole, and its
+     chevron grows to hold it. Below 30rem of its own width only the current
+     step's label shows. */
   .mc-stepper {
     --mc-stepper-point: 0.75rem;
     container-type: inline-size;
@@ -3129,7 +3130,6 @@
       0 100%,
       var(--mc-stepper-point) 50%
     );
-    white-space: nowrap;
     transition:
       background-color calc(var(--mc-duration-move) * var(--mc-pace))
         var(--mc-ease-in-out),
@@ -3176,8 +3176,8 @@
     font-variant-numeric: tabular-nums;
   }
   .mc-stepper-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .mc-stepper-state {
     position: absolute;
@@ -3198,7 +3198,9 @@
       position: absolute;
       width: 1px;
       height: 1px;
+      overflow: hidden;
       clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -3326,7 +3328,8 @@
      place, hidden. Previewing fills the proposal with the agent's colour and
      rings it once as it appears; the ring is a box-shadow, so the trigger's
      padding holds the room for the fill's overhang and the 3px ring, and an
-     ancestor that clips overflow cuts neither. Forced colours drop the fill for a border. */
+     ancestor that clips overflow cuts neither. The "was" line beneath wraps
+     whole and holds its place while hidden. Forced colours drop the fill for a border. */
   .mc-value-control {
     display: inline-grid;
   }
@@ -3403,12 +3406,10 @@
   .mc-value-control-was {
     inline-size: 0;
     min-inline-size: 100%;
-    overflow: hidden;
     color: var(--mc-ink-secondary);
     font-size: 0.6875rem;
     line-height: 1.3;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     visibility: hidden;
   }
   .mc-value-control-was[data-shown] {

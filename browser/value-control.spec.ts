@@ -200,6 +200,56 @@ test('the control is as wide and as tall proposed and previewing', async ({
   expect(await size({ proposal: 'No', previewing: true })).toEqual(short)
 })
 
+test('a long previous value is shown whole under the trigger, and the control is the same size proposed and previewing', async ({
+  page,
+}) => {
+  const value =
+    'Every phase of the study, its pilot and its follow-up visits included'
+  const mountLong = (previewing: boolean) =>
+    page.evaluate(
+      ({ value, previewing }) => {
+        const { ui, h, mount } = window.harness
+        return mount(
+          h(
+            'main',
+            { style: { inlineSize: '16rem' } },
+            h(ui.ValueControl, {
+              name: 'Scope',
+              value,
+              proposal: 'Phase 2',
+              previewing,
+              children: h('p', null, 'Pick a scope.'),
+            }),
+          ),
+        )
+      },
+      { value, previewing },
+    )
+  const size = async () => {
+    const box = (await page.locator('.mc-value-control').boundingBox())!
+    return [Math.round(box.width), Math.round(box.height)]
+  }
+  await mountLong(false)
+  const proposed = await size()
+  await mountLong(true)
+  expect(await size()).toEqual(proposed)
+  const was = page.locator('.mc-value-control-was')
+  await expect(was).toHaveText(`was ${value}`)
+  const [overflows, text, control] = await was.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return [
+      el.scrollWidth > el.clientWidth + 1 ||
+        el.scrollHeight > el.clientHeight + 1,
+      range.getBoundingClientRect(),
+      el.closest('.mc-value-control')!.getBoundingClientRect(),
+    ] as const
+  })
+  expect(overflows).toBe(false)
+  expect(text.right).toBeLessThanOrEqual(control.right + 0.5)
+  expect(text.bottom).toBeLessThanOrEqual(control.bottom + 0.5)
+})
+
 test('in light and dark, the proposed fill holds 4.5:1 for its ink and 3:1 against the ground', async ({
   page,
 }) => {

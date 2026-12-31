@@ -9,6 +9,8 @@ const rows = [
 ]
 const id =
   'https://doi.org/10.1234/mc.2026.review-desk.extraordinarily-long-identifier-without-any-break'
+const digest =
+  'sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'
 const pairs = [
   ['Before', 'before'],
   ['After', 'after'],
@@ -57,6 +59,17 @@ const pairs = [
               <dd>{id}</dd>
             </div>
           </dl>
+
+          <h3>Identifiers wrap inside their hosts</h3>
+          <div class="feel-host">
+            <span class="mc-chip mc-chip-grey">{digest}</span>
+          </div>
+          <div class="feel-host">
+            <a class="mc-entity-ref" href="#">{digest}</a>
+          </div>
+          <div class="feel-host feel-host-grid">
+            <span class="mc-card-meta">{digest}</span>
+          </div>
 
           <h3>Selection</h3>
           <p>
@@ -117,6 +130,22 @@ const pairs = [
     ) {
     text-wrap: wrap;
     overflow-wrap: normal;
+  }
+  .feel-host {
+    display: flex;
+    margin-block-end: 0.5rem;
+  }
+  .feel-host-grid {
+    display: grid;
+  }
+  .feel-col.before :is(.mc-chip, .mc-entity-ref, .mc-card-meta) {
+    overflow-wrap: break-word;
+  }
+  /* The before column clips the id it lets overflow, so the page keeps its
+     width. */
+  .feel-col.before .feel-host {
+    contain: inline-size;
+    overflow: hidden;
   }
   .feel-col.before .mc-button {
     -webkit-user-select: text;
