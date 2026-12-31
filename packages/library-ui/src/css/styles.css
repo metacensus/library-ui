@@ -1728,9 +1728,10 @@
       mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
         var(--mc-ease-out) var(--mc-delay-wait) backwards;
   }
-  .mc-button-compact[aria-busy='true']:not(.mc-button-icon-end):has(
-      > .mc-button-label
-    )::after {
+  .mc-button-compact[aria-busy='true']:not(
+      .mc-button-icon-end,
+      .mc-icon-button
+    ):has(> .mc-button-label)::after {
     inset-inline-end: 0.1875rem;
     inline-size: 0.625rem;
     block-size: 0.625rem;

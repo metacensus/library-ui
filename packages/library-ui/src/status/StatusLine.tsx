@@ -42,7 +42,8 @@ export function StatusLine({
   if (busy && said !== children) setSaid(children)
   const held = shown && !busy && !failed
   // Whether a hold has ended since the line was last busy: the status then
-  // fades in as the held copy fades out.
+  // fades in as the held copy fades out. It stays set after the release, so
+  // the release class stays, without replaying, until the next busy.
   const [heldOnce, setHeldOnce] = useState(false)
   if (held !== heldOnce && (held || busy)) setHeldOnce(held)
   const drawn = held ? 'busy' : state

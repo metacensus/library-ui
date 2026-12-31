@@ -869,7 +869,7 @@ test('a busy Button draws a spinner once the wait lasts, keeping its width, word
   ).toEqual(before)
 })
 
-test('a busy Button keeps its width in every variant, size and glyph, its label moving toward the inline start only where no end glyph is', async ({
+test('a busy Button keeps its width in every variant, size and glyph, its label moving toward the inline start only where no end glyph is, and draws its spinner', async ({
   page,
 }) => {
   const show = (busy: boolean) =>
@@ -883,6 +883,7 @@ test('a busy Button keeps its width in every variant, size and glyph, its label 
         iconEnd: { iconEnd: h(ui.CheckIcon) },
         both: { icon: h(ui.CheckIcon), iconEnd: h(ui.CheckIcon) },
       }
+      const shown = busy || undefined
       return mount(
         h(
           'main',
@@ -901,7 +902,7 @@ test('a busy Button keeps its width in every variant, size and glyph, its label 
                         variant,
                         size,
                         id: `${dir}-${variant}-${size}-${glyph}`,
-                        'aria-busy': busy || undefined,
+                        'aria-busy': shown,
                         ...props,
                       },
                       'Save',
@@ -909,17 +910,22 @@ test('a busy Button keeps its width in every variant, size and glyph, its label 
                   ),
                 ),
               ),
+              (['secondary', 'text'] as const).map((variant) =>
+                h(ui.IconButton, {
+                  key: variant,
+                  variant,
+                  icon: h(ui.PinIcon),
+                  label: 'Pin',
+                  id: `${dir}-${variant}-icon-button`,
+                  'aria-busy': shown,
+                }),
+              ),
+              h(
+                ui.Button,
+                { href: '#more', id: `${dir}-link`, 'aria-busy': shown },
+                'More',
+              ),
             ),
-          ),
-          h(
-            'div',
-            { dir: 'rtl' },
-            h(ui.IconButton, {
-              icon: h(ui.PinIcon),
-              label: 'Pin',
-              id: 'rtl-icon-button',
-              'aria-busy': busy || undefined,
-            }),
           ),
         ),
       )
@@ -931,11 +937,21 @@ test('a busy Button keeps its width in every variant, size and glyph, its label 
         [...document.querySelectorAll('main .mc-button')].map((el) => {
           const words = document.createRange()
           words.selectNodeContents(el)
+          // The spinner draws at the end, in the end glyph's place, or over
+          // an IconButton's glyph.
+          const host =
+            el.querySelector(
+              el.classList.contains('mc-icon-button')
+                ? '.mc-button-glyph'
+                : '.mc-button-glyph-end',
+            ) ?? el
+          const spinner = getComputedStyle(host, '::after')
           return [
             el.id,
             {
               width: el.getBoundingClientRect().width,
               left: words.getBoundingClientRect().left,
+              spinner: spinner.content !== 'none' && spinner.opacity === '1',
             },
           ]
         }),
@@ -945,7 +961,9 @@ test('a busy Button keeps its width in every variant, size and glyph, its label 
   await show(true)
   await landed(page)
   const after = await read()
-  for (const [name, { width, left }] of Object.entries(before)) {
+  for (const [name, { width, left, spinner }] of Object.entries(before)) {
+    expect(spinner, name).toBe(false)
+    expect(after[name]!.spinner, name).toBe(true)
     expect(after[name]!.width, name).toBe(width)
     const shift = after[name]!.left - left
     const moves = !/iconEnd|both|icon-button/.test(name)
@@ -957,25 +975,53 @@ test('a busy Button keeps its width in every variant, size and glyph, its label 
   }
 })
 
-test('a busy text Button still underlines its label on hover', async ({
+test('a busy Button ignores a press and keeps focus, and as a submit button sends no submit', async ({
   page,
 }) => {
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    return mount(
-      h(
-        'main',
-        { style: { padding: '2rem' } },
-        h(ui.Button, { variant: 'text', 'aria-busy': true }, 'Load more'),
-      ),
-    )
-  })
-  const button = page.getByRole('button', { name: 'Load more' })
-  await landed(page)
-  const shot = () => button.screenshot({ animations: 'disabled' })
-  const rest = await shot()
-  await button.hover()
-  expect(await shot()).not.toEqual(rest)
+  const save = (busy: boolean | 'false') =>
+    page.evaluate((busy) => {
+      const { ui, h, mount } = window.harness
+      window.calls = []
+      return mount(
+        h(
+          'form',
+          {
+            onSubmit: (event: Event) => {
+              event.preventDefault()
+              window.calls.push(['submit'])
+            },
+          },
+          h(
+            ui.Button,
+            {
+              type: 'submit',
+              'aria-busy': busy || undefined,
+              onClick: () => window.calls.push(['press']),
+            },
+            'Save',
+          ),
+        ),
+      )
+    }, busy)
+  const button = page.getByRole('button', { name: 'Save' })
+  await save(true)
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  // A busy button is aria-disabled, which Playwright waits out unforced.
+  await button.click({ force: true })
+  // WebKit does not focus a button on a click.
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([])
+  // `aria-busy="false"` is not busy: no label box, and the press goes.
+  await save('false')
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(button.locator('.mc-button-label')).toHaveCount(0)
+  await button.click()
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['press'],
+    ['submit'],
+  ])
 })
 
 test('a Button pending through `state` draws its own spinner, not the busy one', async ({

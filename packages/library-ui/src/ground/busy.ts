@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 
-/** `--mc-delay-wait` in ms, as the root's style sets it: 0 where no token
- *  sheet does, the delay the CSS then has. */
+/** `--mc-delay-wait` in ms, as the root's style sets it, read as a time in
+ *  `ms` or `s`: 0 where no token sheet sets it, the delay the CSS then has,
+ *  and 0 for a `calc()` or `var()` there too. */
 function delayWait(): number {
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue('--mc-delay-wait')

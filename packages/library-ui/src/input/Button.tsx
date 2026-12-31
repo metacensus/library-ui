@@ -31,7 +31,8 @@ type Own = {
 }
 
 /** An action under way: `pending` draws a spinner and `pendingLabel`, and
- *  ignores presses while keeping focus; `done` draws a check and `doneLabel`.
+ *  ignores presses while keeping focus, as `aria-busy` with no `state` does;
+ *  `done` draws a check and `doneLabel`.
  *  Each state swaps in place, the button as wide as its widest state. */
 type Async =
   | { state?: undefined; pendingLabel?: undefined; doneLabel?: undefined }
@@ -138,12 +139,22 @@ export function Button({
     marked && signs(badges) && 'mc-button-signs',
     className,
   )
-  const plain = (
+  // Busy through `aria-busy` alone: one box round the words and glyphs,
+  // which moves aside for the spinner.
+  const busy =
+    state === undefined &&
+    (props['aria-busy'] === true || props['aria-busy'] === 'true')
+  const glyphed = (
     <>
       {glyph(icon)}
       {children}
       {glyph(iconEnd, true)}
     </>
+  )
+  const plain = busy ? (
+    <span className="mc-button-label">{glyphed}</span>
+  ) : (
+    glyphed
   )
   if (props.href !== undefined)
     return (
@@ -162,12 +173,7 @@ export function Button({
   // widest one's width.
   const body =
     state === undefined ? (
-      // While busy, one box round the words and glyphs, which moves.
-      props['aria-busy'] ? (
-        <span className="mc-button-label">{plain}</span>
-      ) : (
-        plain
-      )
+      plain
     ) : (
       <span className="mc-button-body">
         <span className="mc-button-row">
@@ -194,7 +200,7 @@ export function Button({
     )
 
   const pending = state === 'pending'
-  const inert = pending || softDisabled
+  const inert = pending || softDisabled || busy
   const { onClick, 'aria-describedby': described, ...rest } = props
   const button = (
     <button
