@@ -551,6 +551,45 @@ test('while matches load, the list says Searching by a spinner in place of the e
   expect(await at(299)).toEqual({ delay: 300, opacity: '0' })
 })
 
+test('while matches load over options still listed, the list is busy, its options dim past `--mc-delay-wait`, and Searching shows under them', async ({
+  page,
+}) => {
+  await mount(page, { props: { loading: true, filter: false } })
+  await box(page).pressSequentially('d')
+  await expect(list(page)).toHaveAttribute('aria-busy', 'true')
+  await expect(option(page, 'Dosing')).toBeVisible()
+  const row = page.locator('.mc-combobox-searching')
+  await expect(row).toHaveText('Searching')
+  // It sits under the list, in the panel, and never inside the listbox.
+  await expect(list(page).locator('.mc-combobox-searching')).toHaveCount(0)
+  const [listed, under] = [
+    await list(page).boundingBox(),
+    await row.boundingBox(),
+  ]
+  expect(under!.y).toBeGreaterThanOrEqual(listed!.y + listed!.height - 1)
+  // Each option holds at full ink through the delay, then dims.
+  const at = (ms: number) =>
+    option(page, 'Dosing').evaluate((el, ms) => {
+      const dim = el
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === 'mc-dim')!
+      dim.pause()
+      dim.currentTime = ms
+      return getComputedStyle(el).opacity
+    }, ms)
+  expect(await at(299)).toBe('1')
+  expect(await at(5000)).toBe('0.6')
+
+  await mount(page, { props: { filter: false } })
+  await box(page).pressSequentially('d')
+  await expect(option(page, 'Dosing')).toBeVisible()
+  await expect(list(page)).not.toHaveAttribute('aria-busy')
+  await expect(page.locator('.mc-combobox-searching')).toHaveCount(0)
+  expect(
+    await option(page, 'Dosing').evaluate((el) => getComputedStyle(el).opacity),
+  ).toBe('1')
+})
+
 test('a failed fetch is said under the input where the error goes, in an alert, its retry beside it the next Tab stop', async ({
   page,
   browserName,

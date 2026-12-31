@@ -428,6 +428,49 @@ test("the working line is a polite status holding the caller's words, and its do
   await expect(page.locator('.mc-chat-dots')).toHaveCount(0)
 })
 
+test('the working line holds its row, is drawn only past `--mc-delay-wait` and for at least 500ms, while its status says the words at once', async ({
+  page,
+}) => {
+  const words = 'Agent is reading your message'
+  const working = page.locator('.mc-chat-working')
+  const height = () =>
+    working.evaluate((el) => el.getBoundingClientRect().height)
+  const idle = await height()
+  expect(idle).toBeGreaterThan(30)
+  // Each time the line is drawn or cleared, from the page's clock.
+  await page.evaluate(() => {
+    const line = document.querySelector('.mc-chat-working')!
+    const w = window as unknown as { drawn: [boolean, number][] }
+    w.drawn = []
+    new MutationObserver(() =>
+      w.drawn.push([line.hasAttribute('data-shown'), performance.now()]),
+    ).observe(line, { attributeFilter: ['data-shown'] })
+  })
+  const now = () => page.evaluate(() => performance.now())
+  const before = await now()
+  await mount(page, 0, undefined, words)
+  await expect(page.getByRole('status')).toHaveText(words)
+  expect(await working.getAttribute('data-shown')).toBeNull()
+  await expect(working).toHaveAttribute('data-shown')
+  await expect(working).toHaveText(words)
+  expect(await height()).toBe(idle)
+  await mount(page)
+  await expect(page.getByRole('status')).toHaveText('')
+  await expect(working).not.toHaveAttribute('data-shown')
+  await expect(working).toHaveText('')
+  expect(await height()).toBe(idle)
+  const drawn = await page.evaluate(
+    () => (window as unknown as { drawn: [boolean, number][] }).drawn,
+  )
+  expect(drawn.map(([on]) => on)).toEqual([true, false])
+  const [[, shown], [, cleared]] = drawn as [
+    [boolean, number],
+    [boolean, number],
+  ]
+  expect(shown - before).toBeGreaterThanOrEqual(300)
+  expect(cleared - shown).toBeGreaterThanOrEqual(499)
+})
+
 test('the Send button sends the text and clears it, and sends nothing when blank', async ({
   page,
 }) => {

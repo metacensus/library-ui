@@ -1,5 +1,7 @@
 import {
   Button,
+  ChatMessage,
+  ChatPane,
   ChevronRightIcon,
   Combobox,
   CommentThread,
@@ -8,6 +10,7 @@ import {
   IconButton,
   Label,
   LoadingState,
+  PersonMark,
   PinIcon,
   SearchInput,
   StatusLine,
@@ -187,11 +190,61 @@ export function Tables() {
   )
 }
 
+/** A table whose rows a server filters, each keystroke taking the wait last
+ *  chosen. */
+export function ServedTable() {
+  const [ms, setMs] = useState(SLOW)
+  const [busy, wait] = useWait()
+  const [filter, setFilter] = useState('')
+  const [shown, setShown] = useState(PAPERS)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  return (
+    <div className="stack">
+      <Waits onWait={setMs} />
+      <p>Each keystroke's rows take {ms}ms.</p>
+      <DataTable
+        label="Served papers"
+        rows={shown}
+        rowKey={(p) => p.id}
+        columns={COLUMNS}
+        total={shown.length}
+        loading={busy}
+        filter={filter}
+        onFilterChange={(next) => {
+          setFilter(next)
+          wait(ms)
+          clearTimeout(timer.current)
+          timer.current = setTimeout(
+            () =>
+              setShown(
+                PAPERS.filter((p) =>
+                  p.title.toLowerCase().includes(next.trim().toLowerCase()),
+                ),
+              ),
+            ms,
+          )
+        }}
+      />
+    </div>
+  )
+}
+
 const ADA: PersonActor = { kind: 'person', name: 'Ada' }
 
-/** A thread whose next reply takes the wait last chosen. */
+/** Settles after `ms`, having done `then`. */
+const after = (ms: number, then: () => void) =>
+  new Promise<void>((resolve) =>
+    setTimeout(() => {
+      then()
+      resolve()
+    }, ms),
+  )
+
+/** A thread whose next reply, resolve or reopen takes the wait last chosen. */
 export function Replies() {
   const [ms, setMs] = useState(QUICK)
+  const [resolved, setResolved] = useState(false)
   const [comments, setComments] = useState<ThreadComment[]>([
     {
       id: '1',
@@ -209,6 +262,9 @@ export function Replies() {
         level={3}
         comments={comments}
         me={ADA}
+        resolved={resolved ? { by: ADA, at: new Date() } : undefined}
+        onResolve={() => after(ms, () => setResolved(true))}
+        onReopen={() => after(ms, () => setResolved(false))}
         onReply={(body) =>
           new Promise<void>((resolve) =>
             setTimeout(() => {
@@ -264,9 +320,10 @@ export function Searches() {
   const [filtering, filter] = useWait()
   const [busy, wait] = useWait()
   const [text, setText] = useState('')
-  const matches = TOPICS.filter((t) =>
-    t.name.toLowerCase().includes(text.trim().toLowerCase()),
-  )
+  // The options of the last search answered, which stay while the next loads.
+  const [matches, setMatches] = useState(TOPICS)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <div className="stack">
       <Waits onWait={setMs} />
@@ -279,7 +336,7 @@ export function Searches() {
       <Field>
         <Label>Topic</Label>
         <Combobox
-          items={busy ? [] : matches}
+          items={matches}
           itemKey={(t) => t.name}
           itemLabel={(t) => t.name}
           filter={false}
@@ -288,9 +345,88 @@ export function Searches() {
           onInputChange={(next) => {
             setText(next)
             wait(ms)
+            clearTimeout(timer.current)
+            timer.current = setTimeout(
+              () =>
+                setMatches(
+                  TOPICS.filter((t) =>
+                    t.name.toLowerCase().includes(next.trim().toLowerCase()),
+                  ),
+                ),
+              ms,
+            )
           }}
         />
       </Field>
+    </div>
+  )
+}
+
+/** An agent whose reply takes the wait chosen. */
+export function Working() {
+  const [busy, wait] = useWait()
+  const [said, setSaid] = useState<string[]>([])
+  return (
+    <div className="stack">
+      <Waits
+        onWait={(ms) => {
+          setSaid((s) => [...s, `Asked, answered in ${ms}ms.`])
+          wait(ms)
+        }}
+      />
+      <div className="feel-chat">
+        <ChatPane
+          title="Agent"
+          working={busy ? 'Agent is reading your message' : undefined}
+          onSend={() => wait(SLOW)}
+        >
+          <ChatMessage from="agent">
+            Which outcome should I extract?
+          </ChatMessage>
+          {said.map((line, i) => (
+            <ChatMessage key={i} from="member">
+              {line}
+            </ChatMessage>
+          ))}
+        </ChatPane>
+      </div>
+    </div>
+  )
+}
+
+// A photo in named colours, the sampler's own picture.
+const PHOTO = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="rebeccapurple"/><circle cx="24" cy="19" r="8" fill="white"/><path d="M8 48c0-18 32-18 32 0z" fill="white"/></svg>',
+)}`
+
+/** Marks mounted on a press, so each photo loads again. */
+export function Photos() {
+  const [round, setRound] = useState(0)
+  return (
+    <div className="stack">
+      <div className="row">
+        <Button
+          variant="secondary"
+          size="compact"
+          onClick={() => setRound((n) => n + 1)}
+        >
+          Load the photos
+        </Button>
+      </div>
+      {round > 0 && (
+        <div key={round} className="row">
+          <PersonMark
+            name="Casey Sample"
+            image={`${PHOTO}#${round}`}
+            size="large"
+          />
+          <PersonMark
+            name="Failing Photo"
+            image={`data:image/png,${round}`}
+            size="large"
+          />
+        </div>
+      )}
     </div>
   )
 }

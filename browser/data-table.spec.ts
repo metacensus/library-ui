@@ -1415,6 +1415,21 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
   await expect(grid(page).locator('.mc-loading-row')).toHaveCount(8)
 })
 
+test('given total, the filter box is pending while the rows load; in memory, never', async ({
+  page,
+}) => {
+  const box = page.locator('.mc-data-table-search')
+  await mount(page, { rows: rows.slice(0, 10), total: 30, loading: true })
+  await expect(box.locator('.mc-search-spin')).toBeAttached()
+  await mount(page, { rows: rows.slice(0, 10), total: 30 })
+  await expect(box.locator('.mc-search-spin')).toHaveCount(0)
+  await mount(page, { loading: true })
+  await expect(page.locator('.mc-data-table-busy')).toHaveCount(1)
+  // Past the spinner's delay and more, it never shows.
+  await page.waitForTimeout(600)
+  await expect(box.locator('.mc-search-spin')).toHaveCount(0)
+})
+
 test('a refresh shorter than `--mc-delay-wait` shows neither the dim nor the bar', async ({
   page,
 }) => {

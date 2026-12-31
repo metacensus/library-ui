@@ -117,6 +117,65 @@ test('a photo lies over the initials, and a photo that fails draws nothing over 
   expect(failing, 'the failed photo draws nothing').toEqual(initials)
 })
 
+test('a photo still loading is unseen over the initials and fades in as it loads; one that fails leaves them', async ({
+  page,
+}) => {
+  // Each photo is held until the spec answers it.
+  const held: Record<string, () => Promise<void>> = {}
+  await page.route('/photo/*', (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop()!
+    held[name] = name.startsWith('fails')
+      ? () => route.abort()
+      : () =>
+          route.fulfill({
+            contentType: 'image/svg+xml',
+            body: decodeURIComponent(photo.split(',')[1]!),
+          })
+  })
+  await page.goto('/')
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.PersonMark, { name: 'Casey Sample', image: '/photo/loads' }),
+        h(ui.PersonMark, { name: 'Failing Photo', image: '/photo/fails' }),
+      ),
+    )
+  })
+  const photoOf = (name: string) =>
+    page.getByRole('img', { name }).locator('.mc-person-mark-photo')
+  await expect.poll(() => Object.keys(held).sort()).toEqual(['fails', 'loads'])
+  for (const name of ['Casey Sample', 'Failing Photo']) {
+    await expect(photoOf(name)).toHaveCSS('opacity', '0')
+    await expect(page.getByRole('img', { name })).toContainText(/^[A-Z]{2}$/)
+  }
+
+  await held.loads!()
+  const casey = photoOf('Casey Sample')
+  await expect(casey).toHaveAttribute('data-arrival', 'loaded')
+  const fade = await casey.evaluate((el) => {
+    const [appear] = el.getAnimations() as CSSAnimation[]
+    appear!.pause()
+    appear!.currentTime = 0
+    return [appear!.animationName, getComputedStyle(el).opacity]
+  })
+  expect(fade).toEqual(['mc-appear', '0'])
+  await casey.evaluate((el) => el.getAnimations()[0]!.finish())
+  await expect(casey).toHaveCSS('opacity', '1')
+
+  await held.fails!()
+  const failing = photoOf('Failing Photo')
+  await expect
+    .poll(() => failing.evaluate((el: HTMLImageElement) => el.complete))
+    .toBe(true)
+  await expect(failing).toHaveCSS('opacity', '0')
+  await expect(page.getByRole('img', { name: 'Failing Photo' })).toContainText(
+    'FP',
+  )
+})
+
 test('the initials read at 4.5 to 1 in light and dark', async ({ page }) => {
   await page.goto('/')
   await mount(page)

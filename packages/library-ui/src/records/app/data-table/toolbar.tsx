@@ -68,6 +68,7 @@ export function Bar<R>({
             label={filterLabel || 'Filter rows'}
             value={t.filter}
             onChange={t.filterTo}
+            pending={t.served && Boolean(props.loading)}
           />
         </div>
       )}
