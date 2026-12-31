@@ -8,14 +8,22 @@ type Props = Parameters<typeof SectionBar>[0]
 
 <script>
   // SectionBar's scroll-spy without React: the last section whose top has
-  // reached the stuck bar's foot is `aria-current="location"`, and the marker
-  // slides to it. With no script, nothing is marked.
+  // reached the stuck bar's foot is `aria-current="location"`, the marker
+  // slides to it, and the bar scrolls sideways to keep it in the strip. With
+  // no script, nothing is marked.
   const footOf = (bar: HTMLElement) =>
     Math.max(
       (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight,
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
         0,
     )
+  const reveal = (bar: HTMLElement, link: HTMLElement) => {
+    const room = parseFloat(getComputedStyle(bar).paddingInlineStart) || 0
+    const b = bar.getBoundingClientRect()
+    const l = link.getBoundingClientRect()
+    if (l.left < b.left + room) bar.scrollLeft += l.left - b.left - room
+    else if (l.right > b.right - room) bar.scrollLeft += l.right - b.right + room
+  }
   for (const bar of document.querySelectorAll<HTMLElement>('.mc-section-bar')) {
     const links = [...bar.querySelectorAll<HTMLAnchorElement>(':scope > a')]
     const targets = links.map((link) => {
@@ -24,6 +32,7 @@ type Props = Parameters<typeof SectionBar>[0]
         decodeURIComponent(href.slice(href.indexOf('#') + 1)),
       )
     })
+    let shown = -1
     const update = () => {
       const foot = footOf(bar) + 1
       let found = -1
@@ -36,6 +45,8 @@ type Props = Parameters<typeof SectionBar>[0]
           : link.removeAttribute('aria-current'),
       )
       const item = links[found]
+      if (item && found !== shown) reveal(bar, item)
+      shown = found
       if (!item) return void delete bar.dataset.indicator
       bar.style.setProperty('--mc-tab-indicator-x', `${item.offsetLeft}px`)
       bar.style.setProperty('--mc-tab-indicator-w', String(item.offsetWidth))

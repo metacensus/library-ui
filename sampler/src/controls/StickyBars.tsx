@@ -10,20 +10,27 @@ import {
 const STEPS = ['Details', 'Evidence', 'Review', 'Approval', 'Notes', 'Done']
 const FIELDS = Array.from({ length: 24 }, (_, i) => `Field ${i + 1}`)
 
+/** A top bar of steps. */
+export function Steps() {
+  return (
+    <StickyBar>
+      <nav aria-label="Steps">
+        {STEPS.map((step) => (
+          <Button key={step} variant="secondary">
+            {step}
+          </Button>
+        ))}
+      </nav>
+    </StickyBar>
+  )
+}
+
 /** Both bars around a form taller than the viewport: its steps at the top,
  *  its action row at the bottom, which the layout's floats rise above. */
 export default function StickyBars() {
   return (
     <div>
-      <StickyBar>
-        <nav aria-label="Steps">
-          {STEPS.map((step) => (
-            <Button key={step} variant="secondary">
-              {step}
-            </Button>
-          ))}
-        </nav>
-      </StickyBar>
+      <Steps />
       <form>
         {FIELDS.map((label) => (
           <Field key={label}>

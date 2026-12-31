@@ -51,16 +51,21 @@ export function StickyBar({
       ),
     )
     observer.observe(el, { box: 'border-box' })
-    // The sentinel sits where the bar would rest; once it has left the
-    // viewport past the bar's edge, the bar is stuck.
-    const watch = new IntersectionObserver(([entry]) => {
-      if (!entry) return
-      const { top, bottom } = entry.boundingClientRect
-      setStuck(
-        !entry.isIntersecting &&
-          (side === 'top' ? top < 0 : bottom > window.innerHeight),
-      )
-    })
+    // The sentinel sits where the bar would rest; once it has passed the
+    // bar's edge, the bar is stuck. A top bar's edge is its inset, below a
+    // section bar.
+    const inset = side === 'top' ? parseFloat(getComputedStyle(el).top) || 0 : 0
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return
+        const { top, bottom } = entry.boundingClientRect
+        setStuck(
+          !entry.isIntersecting &&
+            (side === 'top' ? top < inset : bottom > window.innerHeight),
+        )
+      },
+      { rootMargin: `${-inset}px 0px 0px 0px` },
+    )
     watch.observe(sentinel.current!)
     const onFocus = (e: FocusEvent) => {
       const target = e.target as Element

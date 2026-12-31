@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { sampler } from './origins'
+import { expect, test, type Page } from '@playwright/test'
+import { harness, sampler } from './origins'
 
 test.use({ baseURL: sampler })
 
@@ -79,13 +79,40 @@ test('keyboard focus in the section bar drops the scroll padding', async ({
   expect(await padding()).toBe(0)
 })
 
-test('the Compare progress and a fitted table header stick below the section bar', async ({
+/** The foot of the section bar and the top StickyBar, stacked. */
+const bars = (page: Page) =>
+  page.evaluate(() => {
+    const foot = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect().bottom
+    return { section: foot('.mc-section-bar'), top: foot('.mc-sticky-bar-top') }
+  })
+
+test('a top StickyBar sticks below the section bar, and the scroll padding clears both', async ({
   page,
 }) => {
   await page.goto('/feel/scrolling/')
-  const bar = await page
-    .locator('.mc-section-bar')
-    .evaluate((el) => el.getBoundingClientRect().height)
+  const steps = page.locator('.mc-sticky-bar-top')
+  // Into view for a frame first, so the bar's sentinel is seen to leave.
+  await steps.scrollIntoViewIfNeeded()
+  await page.evaluate(async () => {
+    for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame)
+    scrollBy(0, 400)
+  })
+  await expect(steps).toHaveAttribute('data-stuck')
+  const { section, top } = await bars(page)
+  const box = (await steps.boundingBox())!
+  expect(box.y).toBeCloseTo(section, 0)
+  expect(
+    await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+    ),
+  ).toBeCloseTo(top + 4, 0)
+})
+
+test('the Compare progress and a fitted table header stick below the bars', async ({
+  page,
+}) => {
+  await page.goto('/feel/scrolling/')
   for (const edge of [
     page.locator('.mc-compare-progress'),
     page.locator('.mc-data-table-scroll[data-fits] thead th').first(),
@@ -94,11 +121,44 @@ test('the Compare progress and a fitted table header stick below the section bar
       el.scrollIntoView({ block: 'start' })
       scrollBy(0, 100)
     })
+    const { top } = await bars(page)
     expect(
       await edge.evaluate((el) => el.getBoundingClientRect().top),
-    ).toBeCloseTo(bar, 0)
+    ).toBeCloseTo(top, 0)
   }
 })
+
+for (const [kind, box] of [
+  ['a fitted table', '.mc-data-table-scroll[data-fits]'],
+  ['a table scrolled in its box', '.mc-data-table-scroll:not([data-fits])'],
+] as const)
+  test(`a row focused in ${kind} lands clear of its header`, async ({
+    page,
+  }) => {
+    await page.goto('/feel/scrolling/')
+    const scroller = page.locator(box).last()
+    await expect(scroller).toHaveAttribute('data-measured')
+    const row = scroller.locator('tbody tr').nth(5)
+    // The row sits just below the stuck header, so the one above it is under
+    // the header, and moving up has to scroll.
+    await row.evaluate((el) => {
+      const box = el.closest<HTMLElement>('.mc-data-table-scroll')!
+      const boxed = !box.hasAttribute('data-fits')
+      box.scrollIntoView({ block: boxed ? 'center' : 'start' })
+      const head = el.closest('table')!.tHead!.rows[0]!.cells[0]!
+      const by =
+        el.getBoundingClientRect().top - head.getBoundingClientRect().bottom
+      if (boxed) box.scrollTop += by
+      else scrollBy(0, by)
+    })
+    await row.locator('td').last().click()
+    await page.keyboard.press('ArrowUp')
+    const { focused, head } = await scroller.evaluate((el) => ({
+      focused: document.activeElement!.getBoundingClientRect().top,
+      head: el.querySelector('thead th')!.getBoundingClientRect().bottom,
+    }))
+    expect(focused).toBeGreaterThanOrEqual(head - 1)
+  })
 
 test('a cell focused in the scrolled columns lands clear of the held ones, and a held one leaves the scroll', async ({
   page,
@@ -130,4 +190,73 @@ test('a cell focused in the scrolled columns lands clear of the held ones, and a
   await page.keyboard.press('ArrowDown')
   await expect(cell).not.toBeFocused()
   expect(await box.evaluate((el) => el.scrollLeft)).toBeCloseTo(end, 0)
+})
+
+/** Scrolls the page to the last section, then the first, and checks the
+ *  section bar, which overflows, brings each current link inside its padding
+ *  by its own scroll, leaving the page where it was put. */
+const keepsCurrentInStrip = async (page: Page, first: string, last: string) => {
+  const bar = page.locator('.mc-section-bar')
+  expect(await bar.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  for (const name of [last, first]) {
+    const link = bar.getByRole('link', { name, exact: true })
+    const y = await page.evaluate(
+      (href) => {
+        const target = document.querySelector(href)!
+        scrollTo(0, scrollY + target.getBoundingClientRect().top - 10)
+        return scrollY
+      },
+      (await link.getAttribute('href'))!,
+    )
+    await expect(link).toHaveAttribute('aria-current', 'location')
+    const inStrip = () =>
+      link.evaluate((el) => {
+        const a = el.getBoundingClientRect()
+        const b = el.parentElement!.getBoundingClientRect()
+        const room = parseFloat(getComputedStyle(el.parentElement!).paddingLeft)
+        return a.left >= b.left + room - 1 && a.right <= b.right - room + 1
+      })
+    await expect.poll(inStrip).toBe(true)
+    expect(await page.evaluate(() => scrollY)).toBe(y)
+  }
+}
+
+test('on a phone, SectionBar.astro keeps its current link in the strip', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/feel/scrolling/')
+  // Every DataTable measured and capped, so the page's height holds.
+  await expect(
+    page.locator('.mc-data-table .mc-data-table-scroll:not([data-measured])'),
+  ).toHaveCount(0)
+  await keepsCurrentInStrip(page, 'Strips', 'Anchors')
+})
+
+test.describe('on the harness', () => {
+  test.use({ baseURL: harness })
+
+  test('on a phone, SectionBar keeps its current link in the strip', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      const ids = ['problem', 'cost', 'solution', 'people', 'evidence']
+      return mount(
+        h(
+          'main',
+          null,
+          h(ui.SectionBar, {
+            links: ids.map((id) => ({ href: `#${id}`, label: `The ${id}` })),
+          }),
+          ...ids.map((id) =>
+            h('section', { id, key: id, style: { minHeight: '120vh' } }, id),
+          ),
+        ),
+      )
+    })
+    await keepsCurrentInStrip(page, 'The problem', 'The evidence')
+  })
 })
