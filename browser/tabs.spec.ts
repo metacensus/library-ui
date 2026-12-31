@@ -1248,7 +1248,7 @@ test.describe('the marker', () => {
       const slid = await marker(page).evaluateHandle((el) => {
         const runs: string[] = []
         el.addEventListener('transitionrun', (event) =>
-          runs.push(event.propertyName),
+          runs.push((event as TransitionEvent).propertyName),
         )
         return runs
       })
