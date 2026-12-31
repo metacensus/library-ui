@@ -371,11 +371,13 @@
   }
 
   /* Text feel. Figures that change or line up take equal-width digits;
-     headings balance and body text avoids a lone last word; ids and URLs
-     wrap where a line would overflow, and a chip, an entity ref or a card's
-     meta breaks anywhere, so an id never widens the flex or grid host it
-     sits in; a selection takes the brand tint; a control's label cannot be
-     selected, and content always can. */
+     headings balance and body text avoids a lone last word; a word too long
+     for its line breaks where it would overflow, and in a table cell widens
+     only the table, which scrolls in its own box; in a chip, an entity ref,
+     a card's meta, a toast, a notice and a Prose link or code it breaks
+     anywhere, so an id never widens the flex or grid host it sits in; a
+     selection takes the brand tint; a control's label cannot be selected, and
+     content always can. */
   ::selection {
     background: var(--mc-selection);
   }
@@ -384,6 +386,11 @@
   .mc-tab-detail,
   .mc-toast-words,
   .mc-dl dd,
+  .mc-when,
+  .mc-history-at,
+  .mc-compare-count,
+  .mc-comment-thread .mc-card-meta,
+  .mc-value-control-slot,
   :where(.mc-prose) :is(td, th) {
     font-variant-numeric: tabular-nums;
   }
@@ -419,15 +426,15 @@
   .mc-card-title,
   .mc-table td,
   .mc-dialog-title,
-  .mc-view-state,
-  .mc-toast,
-  .mc-notice,
-  :where(.mc-prose) :where(code, a) {
+  .mc-view-state {
     overflow-wrap: break-word;
   }
   .mc-card-meta,
   .mc-entity-ref,
-  .mc-chip {
+  .mc-chip,
+  .mc-toast,
+  .mc-notice,
+  :where(.mc-prose) :where(code, a) {
     overflow-wrap: anywhere;
   }
   .mc-button,
@@ -438,7 +445,11 @@
   .mc-icon-button,
   .mc-disclosure-summary,
   .mc-table [data-allows-sorting],
-  .mc-tree-chevron {
+  .mc-menu-item,
+  .mc-combobox-option,
+  .mc-tree-item,
+  .mc-nav-links a,
+  .mc-rail-links a {
     -webkit-user-select: none;
     user-select: none;
   }
@@ -5574,7 +5585,7 @@
     text-decoration-thickness: max(1px, 0.08em);
     text-underline-offset: 0.2em;
   }
-  /* A numeric column: end-aligned, in tabular numerals. */
+  /* A numeric column aligns to its end. */
   .mc-table .mc-data-table-numeric {
     text-align: end;
   }

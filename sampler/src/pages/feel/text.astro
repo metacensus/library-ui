@@ -1,5 +1,6 @@
 ---
-import { counted } from '@metacensus/library-ui'
+import { counted, Nav } from '@metacensus/library-ui'
+import '@metacensus/library-ui/pdf.css'
 import Sampler from '../../layouts/Sampler.astro'
 
 const rows = [
@@ -40,6 +41,8 @@ const pairs = [
             ))}
           </dl>
           <p class="mc-pager-status">111–1111</p>
+          <p><time class="mc-when">11:11</time></p>
+          <div class="mc-pdf-toolbar"><output>111%</output></div>
 
           <h3>Balanced headings, pretty body</h3>
           <div class="mc-view-state mc-empty">
@@ -70,6 +73,15 @@ const pairs = [
           <div class="feel-host feel-host-grid">
             <span class="mc-card-meta">{digest}</span>
           </div>
+          <div class="feel-host">
+            <div class="mc-toast"><span class="mc-toast-words">{digest}</span></div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-notice">{digest}</div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-prose"><a href="#">{digest}</a></div>
+          </div>
 
           <h3>Selection</h3>
           <p>
@@ -78,10 +90,16 @@ const pairs = [
           </p>
 
           <h3>Controls do not select</h3>
-          <p>Double-click a button; its label stays unselected.</p>
+          <p>Double-click a button, or drag from here across the controls; no label is selected.</p>
           <button class="mc-button" type="button">
             Double-click me
           </button>
+          <div class="mc-menu-item">A menu item</div>
+          <div class="mc-combobox-option">A combobox option</div>
+          <div class="mc-tree-item"><span class="mc-tree-label">A tree item</span></div>
+          <Nav links={[{ href: '#', label: 'A nav link' }]} />
+          <ul class="mc-rail-links"><li><a href="#">A rail link</a></li></ul>
+          <p>The drag ends here.</p>
 
           <h3>Measure</h3>
           <div class="mc-notice">
@@ -117,7 +135,7 @@ const pairs = [
     font-size: 0.875rem;
     color: var(--mc-ink-secondary);
   }
-  .feel-col.before :is(.mc-pager-status, .mc-dl dd, .num) {
+  .feel-col.before :is(.mc-pager-status, .mc-dl dd, .num, .mc-when, .mc-pdf-toolbar) {
     font-variant-numeric: normal;
   }
   .feel-col.before
@@ -138,7 +156,8 @@ const pairs = [
   .feel-host-grid {
     display: grid;
   }
-  .feel-col.before :is(.mc-chip, .mc-entity-ref, .mc-card-meta) {
+  .feel-col.before
+    :is(.mc-chip, .mc-entity-ref, .mc-card-meta, .mc-toast, .mc-notice, .mc-prose a) {
     overflow-wrap: break-word;
   }
   /* The before column clips the id it lets overflow, so the page keeps its
@@ -147,7 +166,8 @@ const pairs = [
     contain: inline-size;
     overflow: hidden;
   }
-  .feel-col.before .mc-button {
+  .feel-col.before
+    :is(.mc-button, .mc-menu-item, .mc-combobox-option, .mc-tree-item, .mc-nav-links a, .mc-rail-links a) {
     -webkit-user-select: text;
     user-select: text;
   }
