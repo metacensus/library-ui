@@ -123,9 +123,10 @@ test('a cell focused in the scrolled columns lands clear of the held ones, and a
   }
   const cell = box.locator('tbody tr').first().locator('.mc-data-table-lead')
   await cell.click()
-  const end = await box.evaluate(
-    (el) => (el.scrollLeft = el.scrollWidth - el.clientWidth),
-  )
+  const end = await box.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth
+    return el.scrollLeft
+  })
   await page.keyboard.press('ArrowDown')
   await expect(cell).not.toBeFocused()
   expect(await box.evaluate((el) => el.scrollLeft)).toBeCloseTo(end, 0)

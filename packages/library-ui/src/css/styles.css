@@ -5515,6 +5515,9 @@
     inset-inline-start: 0;
     z-index: 1;
     background: var(--mc-ground);
+    /* A held cell is always in view; the negative margin keeps focus on it
+       from scrolling the box. */
+    scroll-margin-inline-start: calc(-1 * var(--mc-data-table-held, 0px));
   }
   .mc-data-table-scroll:not([data-fits])
     thead
@@ -5526,15 +5529,8 @@
     .mc-data-table-lead {
     inset-inline-start: 2.75rem;
   }
-  /* A cell focused in the scrolled columns lands clear of the held ones,
-     whose width the element publishes; a held cell, always in view, never
-     scrolls the box. */
   .mc-data-table-scroll:not([data-fits]) {
     scroll-padding-inline-start: var(--mc-data-table-held, 0px);
-  }
-  .mc-data-table-scroll:not([data-fits])
-    :is(.mc-data-table-select, .mc-data-table-lead) {
-    scroll-margin-inline-start: calc(-1 * var(--mc-data-table-held, 0px));
   }
   /* The held column casts its shadow only once the box has scrolled past
      its start; without scroll timelines a hairline marks its edge. */
