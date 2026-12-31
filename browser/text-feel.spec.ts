@@ -158,6 +158,7 @@ test('a figure that changes or lines up is in tabular numerals', async ({
       `<p class="mc-compare-count">2 of 12</p>` +
       `<div class="mc-comment-thread"><p class="mc-card-meta">3 comments</p></div>` +
       `<span class="mc-value-control-slot">0.42</span>` +
+      `<div class="mc-chart-callout-box">Chile 0.42</div>` +
       `<div class="mc-pdf-toolbar"><form><input class="mc-control" value="3"> of 12</form><output>125%</output><span>3 of 12</span></div>` +
       `</main>`
   })
@@ -168,6 +169,7 @@ test('a figure that changes or lines up is in tabular numerals', async ({
     '.mc-compare-count',
     '.mc-comment-thread .mc-card-meta',
     '.mc-value-control-slot',
+    '.mc-chart-callout-box',
     '.mc-pdf-toolbar form',
     '.mc-pdf-toolbar .mc-control',
     '.mc-pdf-toolbar output',
@@ -249,4 +251,117 @@ test('at 320px a long id widens no host: a Chip, an EntityRef, a Notice and a Pr
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true)
+})
+
+test('a double-click on a checkbox row, a choice card, the menu button, or a key or value control’s trigger selects no word', async ({
+  page,
+}) => {
+  // The menu button shows below the Nav's breakpoint.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.evaluate(() => {
+    document.getElementById('root')!.innerHTML =
+      `<main>` +
+      `<label class="mc-choice"><input type="checkbox" class="mc-choice-input"><span>Voting</span></label>` +
+      `<label class="mc-choice-card"><input type="radio" class="mc-choice-input"><span>Include</span></label>` +
+      `<label class="mc-nav-menu">Menu</label>` +
+      `<button type="button" class="mc-key-control-trigger">Chile</button>` +
+      `<button type="button" class="mc-value-control-trigger">Pooled</button>` +
+      `</main>`
+  })
+  for (const [selector, word] of [
+    ['.mc-choice', 'Voting'],
+    ['.mc-choice-card', 'Include'],
+    ['.mc-nav-menu', 'Menu'],
+    ['.mc-key-control-trigger', 'Chile'],
+    ['.mc-value-control-trigger', 'Pooled'],
+  ] as const) {
+    await page.evaluate(() => getSelection()!.removeAllRanges())
+    await page.locator(selector).getByText(word).dblclick()
+    expect
+      .soft(await page.evaluate(() => getSelection()!.toString()), selector)
+      .toBe('')
+  }
+})
+
+test('at 320px a long word in a chart’s callout or a tooltip breaks inside its box', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const id = 'record_0f8e2c4a9b7d6e5f3a1c0b9d8e7f6a5b4c3d2e1f'
+  await page.evaluate((id) => {
+    document.getElementById('root')!.innerHTML =
+      `<main>` +
+      `<div style="display:flex"><div class="mc-chart-callout-box">${id}</div></div>` +
+      `<div style="position:relative"><div class="mc-tooltip" style="position:absolute">${id}</div></div>` +
+      `</main>`
+  }, id)
+  for (const selector of ['.mc-chart-callout-box', '.mc-tooltip']) {
+    const over = await page.locator(selector).evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return (
+        range.getBoundingClientRect().right - el.getBoundingClientRect().right
+      )
+    })
+    expect.soft(over, selector).toBeLessThanOrEqual(0.5)
+  }
+})
+
+test('a count of thousands groups its digits where it is shown and where it is said', async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const { ui, h, mount } = window.harness
+    await mount(
+      h(
+        'main',
+        null,
+        h(ui.Rail, {
+          sections: [{ href: '#', label: 'Reviews', count: 12408 }],
+        }),
+        h(ui.Choice, {
+          label: 'Stage',
+          options: [{ value: 'voting', label: 'Voting', count: 12408 }],
+        }),
+        h(ui.Meter, { label: 'Votes', value: 1200, max: 6000, goal: 5000 }),
+        h(
+          ui.Field,
+          null,
+          h(ui.Label, null, 'Notes'),
+          h(ui.Textarea, { maxLength: 5000, defaultValue: 'x'.repeat(4800) }),
+        ),
+        h(ui.DataTable<{ id: number; country: string }>, {
+          label: 'Surveys',
+          rows: Array.from({ length: 1001 }, (_, id) => ({
+            id,
+            country: 'Chile',
+          })),
+          columns: [{ key: 'country', header: 'Country', facet: true }],
+          rowKey: (r: { id: number }) => String(r.id),
+          defaultPageSize: 10,
+          pageSizes: [10, 1000],
+        }),
+      ),
+    )
+  })
+  await expect(page.locator('.mc-nav-count')).toHaveText('12,408')
+  await expect(page.locator('.mc-nav-count + .mc-visually-hidden')).toHaveText(
+    ', 12,408',
+  )
+  await expect(page.locator('.mc-choice-count')).toHaveText('12,408')
+  const meter = page.getByRole('meter', { name: 'Votes' })
+  await expect(meter).toHaveAttribute('aria-valuetext', '1,200 of 5,000 needed')
+  await expect(page.locator('.mc-meter-value')).toContainText('of 5,000 needed')
+  await expect(page.locator('.mc-field-count [aria-hidden]')).toHaveText(
+    '4,800 of 5,000',
+  )
+  await expect(page.locator('.mc-field-count [aria-live]')).toHaveText(
+    '4,800 of 5,000',
+  )
+  await expect(page.locator('.mc-pager-size option')).toHaveText([
+    '10',
+    '1,000',
+  ])
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await expect(page.locator('.mc-data-table-count')).toHaveText('1,001')
 })

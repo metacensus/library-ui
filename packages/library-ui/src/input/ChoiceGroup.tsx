@@ -7,6 +7,7 @@ import {
   type Ref,
 } from 'react'
 import { FieldError, useControl, useInField, useValidation } from './form.js'
+import { formatCount } from '../ground/count.js'
 
 export type ChoiceOption<V extends string> = {
   value: V
@@ -190,7 +191,9 @@ export const optionLabel = (option: ChoiceOption<string>) => (
     {option.count !== undefined && (
       <>
         {' '}
-        <span className="mc-choice-count mc-numeric">{option.count}</span>
+        <span className="mc-choice-count mc-numeric">
+          {formatCount(option.count)}
+        </span>
       </>
     )}
   </>

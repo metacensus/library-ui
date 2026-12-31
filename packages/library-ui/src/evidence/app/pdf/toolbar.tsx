@@ -4,6 +4,7 @@ import { IconButton } from '../../../input/app/IconButton.js'
 import { SearchInput } from '../../../input/app/SearchInput.js'
 import { Input } from '../../../input/form.js'
 import { useOverlay } from '../../../ground/app/overlay.js'
+import { formatCount } from '../../../ground/count.js'
 import { ChevronLeftIcon } from '../../../glyphs/icons/ChevronLeftIcon.js'
 import { ChevronRightIcon } from '../../../glyphs/icons/ChevronRightIcon.js'
 import { MinusIcon } from '../../../glyphs/icons/MinusIcon.js'
@@ -26,6 +27,7 @@ export function Toolbar({
   onQuery,
   onStep,
   count,
+  widest,
 }: {
   page: number
   pages: number
@@ -38,6 +40,9 @@ export function Toolbar({
   onStep: (by: number) => void
   /** "3 of 12", "No matches", or why nothing can match. */
   count: string
+  /** The widest `count` takes over the matches found, "12 of 12", whose
+   *  width it holds. */
+  widest: string
 }) {
   const [typed, setTyped] = useState<string>()
   const go = () => {
@@ -94,7 +99,7 @@ export function Toolbar({
             go()
           }}
         />{' '}
-        of {pages}
+        of {formatCount(pages)}
       </form>
       <IconButton
         label="Zoom out"
@@ -129,7 +134,13 @@ export function Toolbar({
             onStep(event.shiftKey ? -1 : 1)
           }}
         />
-        <span aria-live="polite">{count}</span>
+        <span
+          aria-live="polite"
+          className="mc-pdf-find-count"
+          data-widest={widest}
+        >
+          {count}
+        </span>
       </div>
     </div>
   )

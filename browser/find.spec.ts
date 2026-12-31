@@ -225,6 +225,26 @@ test('Enter on the sole match scrolls back to it', async ({ page }) => {
   await expect(current).toBeInViewport()
 })
 
+test('stepping from 9 of 12 to 10 of 12 resizes neither the count nor the field', async ({
+  page,
+}) => {
+  const lines = Array.from({ length: 6 }, () => 'held')
+  await show(page, await lettered([lines, lines]))
+  await find(page, 'held', '1 of 12')
+  const widths = () =>
+    Promise.all(
+      [count(page), field(page)].map((it) =>
+        it.evaluate((el) => el.getBoundingClientRect().width),
+      ),
+    )
+  for (let i = 1; i < 9; i++) await field(page).press('Enter')
+  await expect(count(page)).toHaveText('9 of 12')
+  const nine = await widths()
+  await field(page).press('Enter')
+  await expect(count(page)).toHaveText('10 of 12')
+  expect(await widths()).toEqual(nine)
+})
+
 test('Enter during an IME composition does not step', async ({ page }) => {
   await show(page, edition)
   await find(page, 'held', '1 of 2')

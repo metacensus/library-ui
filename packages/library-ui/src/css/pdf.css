@@ -162,6 +162,18 @@
   .mc-pdf-find .mc-search {
     flex: 1;
   }
+  /* The count holds the width of its widest, "12 of 12", so stepping through
+     the matches leaves the field still. */
+  .mc-pdf-find-count {
+    display: inline-flex;
+    flex-direction: column;
+  }
+  .mc-pdf-find-count::after {
+    content: attr(data-widest);
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
   .mc-pdf-scroll {
     flex: 1;
     min-height: 0;

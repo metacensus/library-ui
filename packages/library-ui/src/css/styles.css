@@ -385,8 +385,9 @@
      headings balance and body text avoids a lone last word; a word too long
      for its line breaks where it would overflow, and in a table cell widens
      only the table, which scrolls in its own box; in a chip, an entity ref,
-     a card's meta, a toast, a notice and a Prose link or code it breaks
-     anywhere, so an id never widens the flex or grid host it sits in; a
+     a card's meta, a toast, a notice, a chart's callout, a tooltip and a
+     Prose link or code it breaks anywhere, so an id never widens the host it
+     sits in; a
      selection takes the brand tint; a control's label cannot be selected, and
      content always can. */
   ::selection {
@@ -402,6 +403,7 @@
   .mc-compare-count,
   .mc-comment-thread .mc-card-meta,
   .mc-value-control-slot,
+  .mc-chart-callout-box,
   :where(.mc-prose) :is(td, th) {
     font-variant-numeric: tabular-nums;
   }
@@ -445,6 +447,8 @@
   .mc-chip,
   .mc-toast,
   .mc-notice,
+  .mc-chart-callout-box,
+  .mc-tooltip,
   :where(.mc-prose) :where(code, a) {
     overflow-wrap: anywhere;
   }
@@ -460,7 +464,12 @@
   .mc-combobox-option,
   .mc-tree-item,
   .mc-nav-links a,
-  .mc-rail-links a {
+  .mc-rail-links a,
+  .mc-nav-menu,
+  .mc-choice,
+  .mc-choice-card,
+  .mc-key-control-trigger,
+  .mc-value-control-trigger {
     -webkit-user-select: none;
     user-select: none;
   }

@@ -1,5 +1,5 @@
 ---
-import { counted, Nav } from '@metacensus/library-ui'
+import { counted, Meter, Nav } from '@metacensus/library-ui'
 import '@metacensus/library-ui/pdf.css'
 import Sampler from '../../layouts/Sampler.astro'
 
@@ -41,6 +41,12 @@ const pairs = [
             ))}
           </dl>
           <p class="mc-pager-status">111–1111</p>
+          <div class="feel-host">
+            <div class="mc-chart-callout-box">Pooled 1.11 (0.11–11.11)</div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-chart-callout-box">Pooled 7.77 (0.77–77.77)</div>
+          </div>
           <p><time class="mc-when">11:11</time></p>
           <div class="mc-pdf-toolbar"><output>111%</output></div>
 
@@ -82,6 +88,22 @@ const pairs = [
           <div class="feel-host">
             <div class="mc-prose"><a href="#">{digest}</a></div>
           </div>
+          <div class="feel-host">
+            <div class="mc-chart-callout-box">{digest}</div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-tooltip">{digest}</div>
+          </div>
+
+          <h3>A find count holds its width</h3>
+          {['9 of 12', '10 of 12'].map((count) => (
+            <div class="mc-pdf-find">
+              <input class="mc-control feel-find-field" aria-label="Find" value="held" />
+              <span class="mc-pdf-find-count" data-widest="12 of 12">
+                {count}
+              </span>
+            </div>
+          ))}
 
           <h3>Selection</h3>
           <p>
@@ -96,6 +118,20 @@ const pairs = [
           </button>
           <div class="mc-menu-item">A menu item</div>
           <div class="mc-combobox-option">A combobox option</div>
+          <label class="mc-choice">
+            <input type="checkbox" class="mc-choice-input" />
+            <span>A checkbox row</span>
+          </label>
+          <label class="mc-choice-card">
+            <input type="radio" class="mc-choice-input" />
+            <span>A choice card</span>
+          </label>
+          <button type="button" class="mc-key-control-trigger">
+            A key control
+          </button>
+          <button type="button" class="mc-value-control-trigger">
+            A value control
+          </button>
           <div class="mc-tree-item"><span class="mc-tree-label">A tree item</span></div>
           <Nav links={[{ href: '#', label: 'A nav link' }]} />
           <ul class="mc-rail-links"><li><a href="#">A rail link</a></li></ul>
@@ -118,6 +154,11 @@ const pairs = [
               ? `${counted(12408, 'paper')}, ${counted(1001, 'row')}`
               : '12408 papers, 1001 rows'}
           </p>
+          {kind === 'after' ? (
+            <Meter label="Votes" value={1200} max={6000} goal={5000} />
+          ) : (
+            <p>Votes 1,200 of 5000 needed</p>
+          )}
         </section>
       ))
     }
@@ -135,7 +176,8 @@ const pairs = [
     font-size: 0.875rem;
     color: var(--mc-ink-secondary);
   }
-  .feel-col.before :is(.mc-pager-status, .mc-dl dd, .num, .mc-when, .mc-pdf-toolbar) {
+  .feel-col.before
+    :is(.mc-pager-status, .mc-dl dd, .num, .mc-when, .mc-pdf-toolbar, .mc-chart-callout-box) {
     font-variant-numeric: normal;
   }
   .feel-col.before
@@ -153,12 +195,22 @@ const pairs = [
     display: flex;
     margin-block-end: 0.5rem;
   }
+  .feel-find-field {
+    flex: 1;
+    min-width: 0;
+  }
   .feel-host-grid {
     display: grid;
   }
   .feel-col.before
     :is(.mc-chip, .mc-entity-ref, .mc-card-meta, .mc-toast, .mc-notice, .mc-prose a) {
     overflow-wrap: break-word;
+  }
+  .feel-col.before :is(.mc-chart-callout-box, .mc-tooltip) {
+    overflow-wrap: normal;
+  }
+  .feel-col.before .mc-pdf-find-count::after {
+    content: none;
   }
   /* The before column clips the id it lets overflow, so the page keeps its
      width. */
@@ -167,7 +219,18 @@ const pairs = [
     overflow: hidden;
   }
   .feel-col.before
-    :is(.mc-button, .mc-menu-item, .mc-combobox-option, .mc-tree-item, .mc-nav-links a, .mc-rail-links a) {
+    :is(
+      .mc-button,
+      .mc-menu-item,
+      .mc-combobox-option,
+      .mc-tree-item,
+      .mc-nav-links a,
+      .mc-rail-links a,
+      .mc-choice,
+      .mc-choice-card,
+      .mc-key-control-trigger,
+      .mc-value-control-trigger
+    ) {
     -webkit-user-select: text;
     user-select: text;
   }

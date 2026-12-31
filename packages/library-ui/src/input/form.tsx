@@ -27,6 +27,7 @@ import {
 import { cn } from '../ground/cn.js'
 import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
 import { Button, type ButtonProps } from './Button.js'
+import { formatCount } from '../ground/count.js'
 
 /** The messages a field says for each native constraint it fails, by the
  *  `ValidityState` key; the browser's `validationMessage` for the rest. */
@@ -306,10 +307,12 @@ function Count({ length, max }: Counter) {
   return (
     <span className="mc-field-count mc-numeric">
       <span aria-hidden="true">
-        {length} of {max}
+        {formatCount(length)} of {formatCount(max)}
       </span>
       <span aria-live="polite" className="mc-visually-hidden">
-        {length >= 0.9 * max ? `${length} of ${max}` : ''}
+        {length >= 0.9 * max
+          ? `${formatCount(length)} of ${formatCount(max)}`
+          : ''}
       </span>
     </span>
   )

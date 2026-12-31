@@ -21,6 +21,7 @@ import {
 } from '../model.js'
 import { LayoutContext } from './context.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
+import { formatCount } from '../../ground/count.js'
 
 /** A SourceRef's words, its Excerpts' too: one table an app translates and
  *  spreads onto every SourceRef and the elements that hold them. */
@@ -135,7 +136,7 @@ export function SourceRef({
   const summary = located
     ? located === 1
       ? summaryOneLabel
-      : summaryManyLabel.replace('{count}', String(located))
+      : summaryManyLabel.replace('{count}', formatCount(located))
     : pages.length
       ? summaryPageLabel.replace('{page}', pages.join(', '))
       : summaryMissingLabel
@@ -194,7 +195,7 @@ export function SourceRef({
           ))}
           {more > 0 && (
             <p className="mc-source-ref-more">
-              {moreLabel.replace('{count}', String(more))}
+              {moreLabel.replace('{count}', formatCount(more))}
             </p>
           )}
         </Popover>

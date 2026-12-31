@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import { cn } from '../../../ground/cn.js'
+import { formatCount } from '../../../ground/count.js'
 import { stillNow } from '../../../ground/still.js'
 import type { PdfAnchor } from '../../pdf/anchor.js'
 import { pageTexts } from '../../pdf/text.js'
@@ -381,7 +382,10 @@ export function PdfReader({
     if (!loaded) return
     onPageChange?.({ index: shown, label: loaded.labels?.[shown - 1] })
     const settled = setTimeout(
-      () => setSaid(`Page ${shown} of ${loaded.document.numPages}`),
+      () =>
+        setSaid(
+          `Page ${formatCount(shown)} of ${formatCount(loaded.document.numPages)}`,
+        ),
       500,
     )
     return () => clearTimeout(settled)
@@ -434,13 +438,18 @@ export function PdfReader({
       pages.set(page, [...(pages.get(page) ?? []), anchor])
     return pages
   }, [found])
+  const total = found?.matches.length ?? 0
   const count = !found?.done
     ? ''
     : !found.text
       ? 'This PDF has no searchable text'
-      : found.matches.length
-        ? `${at + 1} of ${found.matches.length}`
+      : total
+        ? `${formatCount(at + 1)} of ${formatCount(total)}`
         : 'No matches'
+  const widest =
+    found?.done && total
+      ? `${formatCount(total)} of ${formatCount(total)}`
+      : count
 
   // Ctrl or Cmd+F, while focus is in the reader, goes to its find.
   useEffect(() => {
@@ -604,6 +613,7 @@ export function PdfReader({
               onQuery={setQuery}
               onStep={step}
               count={count}
+              widest={widest}
             />
           )}
           <div
