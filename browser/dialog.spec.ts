@@ -384,7 +384,7 @@ test('opening, it and its backdrop only fade, over 200 ms, under every motion; a
   await expectInstant(dialog(page))
 })
 
-test('closing, it fades out of the accessibility tree, letting the pointer through; reopened, it is read again', async ({
+test('closing, it fades out inert and out of the accessibility tree, letting the pointer through; reopened, it is read again', async ({
   page,
 }) => {
   test.skip(
@@ -394,22 +394,70 @@ test('closing, it fades out of the accessibility tree, letting the pointer throu
   await show(page, { open: false, title: 'Note' })
   await page.locator('#opener').click()
   await landed(page)
-  const undo = await slow(page, '.mc-dialog')
+  let undo = await slow(page, '.mc-dialog')
   await page.getByRole('button', { name: 'Close' }).click()
-  const leaving = page.locator('dialog:not([open])[aria-hidden="true"]')
+  const leaving = page.locator('dialog:not([open])[inert][aria-hidden="true"]')
   await expect(leaving).toHaveCount(1)
-  expect(
-    await leaving.evaluate((el) => {
-      const style = getComputedStyle(el)
-      return `${style.display} ${style.pointerEvents}`
-    }),
-  ).toBe('flex none')
+  expect(await leaving.evaluate((el) => getComputedStyle(el).display)).toBe(
+    'flex',
+  )
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await calls(page)).toBe(1)
+  await expect(page.locator('#opener')).toBeFocused()
+  await page.keyboard.press('Tab')
+  expect(
+    await leaving.evaluate((el) => el.contains(document.activeElement)),
+  ).toBe(false)
+  expect(
+    await leaving.evaluate((el) => {
+      const close = el.querySelector('button')!
+      close.focus()
+      return document.activeElement === close
+    }),
+  ).toBe(false)
+  const box = (await leaving.boundingBox())!
+  await page.evaluate(() => {
+    window.presses = []
+    addEventListener('pointerdown', (e) => window.presses.push(e.target!))
+  })
+  // At its centre, then on the backdrop beside it.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.click(box.x / 2, box.y + box.height / 2)
+  expect(
+    await leaving.evaluate((el) =>
+      window.presses.map((target) => el.contains(target as Node)),
+    ),
+  ).toEqual([false, false])
+  await undo()
+  await expect(dialog(page)).not.toHaveAttribute('inert')
+  await expect(dialog(page)).not.toHaveAttribute('aria-hidden')
+  await page.locator('#opener').click()
+  await landed(page)
+  undo = await slow(page, '.mc-dialog')
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(leaving).toHaveCount(1)
   await page.locator('#opener').click()
   await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Note' })).toBeFocused()
   await undo()
 })
+
+test(
+  'it passes axe while it fades out',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await show(page, { open: false, title: 'Note' })
+    await page.locator('#opener').click()
+    await landed(page)
+    const undo = await slow(page, '.mc-dialog')
+    await page.getByRole('button', { name: 'Close' }).click()
+    await expect(page.locator('dialog:not([open])[inert]')).toHaveCount(1)
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+    expect(results.passes.map((r) => r.id)).toContain('aria-hidden-focus')
+    await undo()
+  },
+)
 
 for (const scheme of ['light', 'dark'] as const)
   for (const naming of [{ title: 'Note' }, { label: 'Source' }])
@@ -571,6 +619,8 @@ declare global {
   interface Window {
     /** Settles the submit the form dialog is waiting on. */
     settle: (ok: boolean) => void
+    /** The target of each pointerdown, once a spec records them. */
+    presses: EventTarget[]
   }
 }
 
