@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { drawn } from './rules/contrast'
+import { expectFadeOnly, slow, stops } from './rules/motion'
 import { focusByKeyboard } from './rules/ring'
 
 const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
@@ -111,6 +112,30 @@ test('the thread is a polite log', async ({ page }) => {
   const log = page.getByRole('log')
   await expect(log).toHaveAttribute('aria-live', 'polite')
   await expect(log).toContainText('Grade 2+ toxicity.')
+})
+
+test('an entry that arrives after the thread rises in, under reduced motion by a fade alone; the entries a thread mounts or unfolds with are still', async ({
+  page,
+}) => {
+  const rising = page.locator('[role=log] .mc-rise')
+  await expect(page.locator('[role=log] > *')).toHaveCount(5)
+  await expect(rising).toHaveCount(0)
+  await mount(page, 1)
+  await expect(rising).toHaveText('line 0')
+  expect(
+    await rising.evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe('mc-rise-in')
+  let lines = 1
+  await stops(page, async () => {
+    const undo = await slow(page, '[role=log]')
+    await mount(page, ++lines)
+    await expectFadeOnly(rising.last())
+    await undo()
+  })
+  await page.getByRole('button', { name: 'Fold Agent' }).click()
+  await rail(page).click()
+  await expect(page.locator('[role=log] > *')).toHaveCount(5 + lines)
+  await expect(rising).toHaveCount(0)
 })
 
 test('folding leaves a 48px rail holding focus, and unfolding puts focus in the composer with its draft kept', async ({

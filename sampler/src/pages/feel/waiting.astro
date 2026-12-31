@@ -1,5 +1,6 @@
 ---
 import '@metacensus/library-ui/pdf.css'
+import { Skeleton } from '@metacensus/library-ui'
 import Sampler from '../../layouts/Sampler.astro'
 import { BusyButtons, Lines, Loads, Replies, ShownBusy, Tables } from '../../states/Waits.tsx'
 import { PdfLoads } from '../../pdf/PdfLoads.tsx'
@@ -64,10 +65,24 @@ export const title = 'Waiting'
   </section>
 
   <section>
+    <h2 id="skeleton">Skeleton</h2>
+    <p>
+      It pulses as a wave while it waits, and keeps pulsing after a key press: a key lands every
+      motion at once, and a wait is no motion. Before, a key press stopped the pulse, and the wait
+      cue with it.
+    </p>
+    <div class="stack feel-skeleton">
+      <Skeleton />
+      <Skeleton width="60%" />
+      <Skeleton shape="block" height="4rem" />
+    </div>
+  </section>
+
+  <section>
     <h2 id="pdf">A PDF page</h2>
     <p>
       Until its canvas holds a picture, the page shows the surface colour, pulsing once the wait lasts
-      and only while it is near the view; the picture fades in.
+      and only while it is near the view, after a key press too; the picture fades in.
     </p>
     <PdfLoads client:only="react" />
   </section>
@@ -130,6 +145,9 @@ export const title = 'Waiting'
   .feel-bar[data-on] {
     background: var(--mc-ink-accent);
   }
+  .feel-skeleton {
+    max-inline-size: 20rem;
+  }
   .feel-pdf {
     max-inline-size: 20rem;
   }
@@ -145,6 +163,9 @@ export const title = 'Waiting'
   :root[data-feel='before'] .mc-data-table-busy,
   :root[data-feel='before'] .mc-pdf-view[data-painted] > canvas {
     animation: none;
+  }
+  :root[data-feel='before'][data-mc-input='key'] .mc-skeleton {
+    animation-duration: 0s;
   }
   :root[data-feel='before'] .mc-button[aria-busy='true']::after,
   :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label > *::after,

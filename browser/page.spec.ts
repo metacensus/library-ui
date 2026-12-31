@@ -956,4 +956,11 @@ test('an unpainted page pulses past `--mc-delay-wait` near the view, and holds s
     [true, 'mc-pdf-pulse', '0.3s'],
     [false, 'none', '0s'],
   ])
+  // A key press lands motion at once; the wait's pulse runs on.
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  expect(
+    await views
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::before').animationDuration),
+  ).toBe('1.5s')
 })

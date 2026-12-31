@@ -2030,18 +2030,11 @@
   }
   @keyframes mc-badge-fly {
     from {
-      transform: translate(var(--mc-badge-dx, 0px), var(--mc-badge-dy, 0px));
+      transform: translate(
+        calc(var(--mc-badge-dx, 0px) * var(--mc-move)),
+        calc(var(--mc-badge-dy, 0px) * var(--mc-move))
+      );
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mc-button-badged .mc-badge-panel,
-    .mc-button-badged .mc-badge-panel :is(.mc-badge, .mc-badge-name) {
-      animation: none !important;
-    }
-  }
-  :root.still .mc-button-badged .mc-badge-panel,
-  :root.still .mc-button-badged .mc-badge-panel :is(.mc-badge, .mc-badge-name) {
-    animation: none !important;
   }
   @media (forced-colors: active) {
     .mc-badge {
@@ -2450,18 +2443,16 @@
   /* Skeleton: a placeholder that holds its box and pulses, each piece a
      stagger step after the one before, so the pulse runs as a wave. The
      pulse's depth is scaled by `--mc-move`, so it holds still under reduced
-     motion. */
+     motion; its timing is not by `--mc-pace`, since a wait is no motion and
+     keeps its cue after a key press. */
   .mc-skeleton {
     display: block;
     flex: none;
     border-radius: var(--mc-radius-sm);
     background: var(--mc-surface);
-    animation: mc-skeleton-pulse
-      calc(var(--mc-duration-move) * 6 * var(--mc-pace)) var(--mc-ease-in-out)
-      infinite;
-    animation-delay: calc(
-      var(--mc-i, 0) * var(--mc-stagger-step) * 3 * var(--mc-pace)
-    );
+    animation: mc-skeleton-pulse calc(var(--mc-duration-move) * 6)
+      var(--mc-ease-in-out) infinite;
+    animation-delay: calc(var(--mc-i, 0) * var(--mc-stagger-step) * 3);
   }
   .mc-skeleton-line {
     block-size: 0.75rem;
@@ -4240,6 +4231,10 @@
     overflow: auto;
     scroll-timeline: --mc-dialog-body block;
   }
+  .mc-dialog[data-stepped] .mc-dialog-body:not([hidden]) {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
   .mc-dialog-body > :first-child {
     margin-block-start: 0;
   }
@@ -4926,13 +4921,18 @@
       background-color calc(var(--mc-duration-press) * var(--mc-pace))
         var(--mc-ease-out),
       border-color calc(var(--mc-duration-press) * var(--mc-pace))
+        var(--mc-ease-out),
+      box-shadow calc(var(--mc-duration-press) * var(--mc-pace))
         var(--mc-ease-out);
   }
   .mc-choice > .mc-choice-input {
     margin-block-start: calc((1lh - 1.125rem) / 2);
   }
+  /* A radio's dot is its fill inside a ring of the ground, which closes in
+     from the edge as it is chosen. */
   .mc-choice-input[type='radio'] {
     border-radius: 50%;
+    box-shadow: inset 0 0 0 0 var(--mc-ground);
   }
   @media (hover: hover) and (pointer: fine) {
     .mc-choice-input:where(:hover:not(:disabled)) {
@@ -6811,6 +6811,11 @@
   .mc-chat-thread > * {
     flex-shrink: 0;
   }
+  /* An entry that rose in is no scroll anchor: Firefox would carry the
+     thread by the distance it rose. */
+  .mc-chat-thread > .mc-rise {
+    overflow-anchor: none;
+  }
   .mc-chat-message {
     max-inline-size: 85%;
     overflow-wrap: anywhere;
@@ -7253,6 +7258,12 @@
   :is(.mc-button, .mc-pill, .mc-segment, .mc-chip-remove, .mc-nav-menu) {
     transition: scale calc(var(--mc-duration-press) * var(--mc-pace))
       var(--mc-ease-out);
+  }
+  /* A segment's label turns to the thumb's ink as its own state. */
+  .mc-segment {
+    transition:
+      scale calc(var(--mc-duration-press) * var(--mc-pace)) var(--mc-ease-out),
+      color calc(var(--mc-duration-press) * var(--mc-pace)) var(--mc-ease-out);
   }
   .mc-button[data-pressed]:not(
       :disabled,

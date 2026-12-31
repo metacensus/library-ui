@@ -16,6 +16,7 @@ import {
   landed,
   slow,
   stops,
+  transitions,
 } from './rules/motion'
 import { settled } from './rules/press'
 import {
@@ -137,6 +138,22 @@ test.describe('a list of radios', () => {
     await page.keyboard.press('ArrowDown')
     await expect(group.getByRole('radio', { name: 'Option B' })).toBeFocused()
     expect((await ring(page)).slice(0, 2)).toEqual(['solid', '2px'])
+  })
+
+  test("a radio's dot closes in over a press, as its fill does, and lands at once after a key", async ({
+    page,
+  }) => {
+    await mount(page)
+    const radio = plain(page).getByRole('radio', { name: 'Option B' })
+    expect(await transitions(radio)).toMatchObject({
+      'background-color': 120,
+      'box-shadow': 120,
+    })
+    await page.evaluate(
+      () => (document.documentElement.dataset.mcInput = 'key'),
+    )
+    expect(await transitions(radio)).toMatchObject({ 'box-shadow': 0 })
+    await page.evaluate(() => delete document.documentElement.dataset.mcInput)
   })
 
   test("the radio sits on its label's line, and a click on the description checks it", async ({
@@ -918,6 +935,19 @@ test.describe('segments', () => {
     ).rejects.toThrow(/said in words/)
     await page.getByText('Month').click()
     await expectSaidInWords(radio(page, 'Month'), 'checked')
+  })
+
+  test("the chosen label turns to the thumb's ink over a press, and at once after a key", async ({
+    page,
+  }) => {
+    await mount(page)
+    const month = page.locator('.mc-segment', { hasText: 'Month' })
+    expect(await transitions(month)).toMatchObject({ color: 120, scale: 120 })
+    await page.evaluate(
+      () => (document.documentElement.dataset.mcInput = 'key'),
+    )
+    expect(await transitions(month)).toMatchObject({ color: 0 })
+    await page.evaluate(() => delete document.documentElement.dataset.mcInput)
   })
 
   test('hovering the chosen segment keeps its fill', async ({ page }) => {

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { runsAxe } from '../review-desk'
+import { landed } from './motion'
 
 type Rgb = readonly [number, number, number]
 
@@ -253,6 +254,7 @@ export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
+      await landed(page)
       if (runsAxe(page))
         expect(
           (await new AxeBuilder({ page }).analyze()).violations,

@@ -854,6 +854,28 @@ test('a level replaces the content, shows a breadcrumb and takes focus; the brea
   expect(await page.evaluate(() => window.calls)).toEqual([['back', 0]])
 })
 
+test("each level's body fades in as it shows, stepping in and back, and a dialog with no levels opens with its body still", async ({
+  page,
+}) => {
+  await showLevels(page)
+  const body = page.locator('.mc-dialog-body:not([hidden])')
+  await expect(body).toHaveCount(1)
+  expect(await body.evaluate((el) => getComputedStyle(el).animationName)).toBe(
+    'none',
+  )
+  const undo = await slow(page, '.mc-dialog')
+  await page.getByRole('button', { name: 'Open note' }).click()
+  await expect(body).toHaveText('Note body')
+  await expectFadeOnly(body)
+  await undo()
+  await landed(page)
+  const slowed = await slow(page, '.mc-dialog')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Open note' })).toBeVisible()
+  await expectFadeOnly(body)
+  await slowed()
+})
+
 test('Escape steps back a level, then closes it', async ({ page }) => {
   await showLevels(page)
   await page.getByRole('button', { name: 'Open note' }).click()

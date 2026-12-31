@@ -450,9 +450,20 @@ function NativeModal({
   // and hidden until its exit transition ends; reopened, it is neither.
   const [leaving, setLeaving] = useState(false)
   const [was, setWas] = useState(visible)
+  // Once a level changes in the shown dialog, each body shown fades in; the
+  // one it opens on arrives with it.
+  const [stepped, setStepped] = useState(false)
+  const [at, setAt] = useState(depth)
   if (was !== visible) {
     setWas(visible)
-    if (visible) setLeaving(false)
+    if (visible) {
+      setLeaving(false)
+      setStepped(false)
+    }
+  }
+  if (at !== depth) {
+    setAt(depth)
+    setStepped(was && visible)
   }
   const idle = () => !ref.current!.getAnimations().length
   // An exit that runs nothing, after a key press or without `overlay`, ends
@@ -620,6 +631,7 @@ function NativeModal({
       aria-busy={busy || undefined}
       inert={leaving}
       aria-hidden={leaving || undefined}
+      data-stepped={stepped || undefined}
       onCancel={(e) => {
         // An inner dialog's event bubbles through React's tree to this one.
         if (e.target !== e.currentTarget) return

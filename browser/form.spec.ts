@@ -313,6 +313,8 @@ test('the inputs are the platform’s on paper', async ({ page }) => {
   expect(await appearance(page)).toEqual(Array(4).fill('none'))
   await page.emulateMedia({ media: 'print' })
   expect(await appearance(page)).toEqual(Array(4).fill('auto'))
+  // On screen a radio's dot transitions, so the switch to print lands first.
+  await landed(page)
   const picked = page.getByLabel('Plus')
   expect(await picked.evaluate((el) => getComputedStyle(el).boxShadow)).toBe(
     'none',
