@@ -53,20 +53,27 @@ export function StickyBar({
     observer.observe(el, { box: 'border-box' })
     // The sentinel sits where the bar would rest; once it has passed the
     // bar's edge, the bar is stuck. A top bar's edge is its inset, below a
-    // section bar.
-    const inset = side === 'top' ? parseFloat(getComputedStyle(el).top) || 0 : 0
-    const watch = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return
-        const { top, bottom } = entry.boundingClientRect
-        setStuck(
-          !entry.isIntersecting &&
-            (side === 'top' ? top < inset : bottom > window.innerHeight),
-        )
-      },
-      { rootMargin: `${-inset}px 0px 0px 0px` },
-    )
-    watch.observe(sentinel.current!)
+    // section bar, which a resize can move, so a resize builds it again.
+    let watch: IntersectionObserver | undefined
+    const build = () => {
+      watch?.disconnect()
+      const inset =
+        side === 'top' ? parseFloat(getComputedStyle(el).top) || 0 : 0
+      watch = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry) return
+          const { top, bottom } = entry.boundingClientRect
+          setStuck(
+            !entry.isIntersecting &&
+              (side === 'top' ? top < inset : bottom > window.innerHeight),
+          )
+        },
+        { rootMargin: `${-inset}px 0px 0px 0px` },
+      )
+      watch.observe(sentinel.current!)
+    }
+    build()
+    addEventListener('resize', build)
     const onFocus = (e: FocusEvent) => {
       const target = e.target as Element
       if (el.contains(target)) return
@@ -86,7 +93,8 @@ export function StickyBar({
     document.addEventListener('focusin', onFocus)
     return () => {
       observer.disconnect()
-      watch.disconnect()
+      watch?.disconnect()
+      removeEventListener('resize', build)
       root.style.removeProperty(name)
       document.removeEventListener('focusin', onFocus)
     }

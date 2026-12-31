@@ -91,7 +91,7 @@ test('a top StickyBar sticks below the section bar, and the scroll padding clear
   page,
 }) => {
   await page.goto('/feel/scrolling/')
-  const steps = page.locator('.mc-sticky-bar-top')
+  const steps = page.locator('.mc-sticky-bar-top').first()
   // Into view for a frame first, so the bar's sentinel is seen to leave.
   await steps.scrollIntoViewIfNeeded()
   await page.evaluate(async () => {
@@ -159,6 +159,40 @@ for (const [kind, box] of [
     }))
     expect(focused).toBeGreaterThanOrEqual(head - 1)
   })
+
+test('a header cell focused in a box scrolled down leaves the box where it is', async ({
+  page,
+}) => {
+  await page.goto('/feel/scrolling/')
+  const box = page.locator('.mc-data-table-scroll:not([data-fits])').last()
+  await expect(box).toHaveAttribute('data-measured')
+  await box.scrollIntoViewIfNeeded()
+  await box.locator('thead th').last().click()
+  const top = await box.evaluate((el) => (el.scrollTop = 200))
+  await page.keyboard.press('ArrowLeft')
+  await expect(box.locator('thead th').nth(-2)).toBeFocused()
+  expect(await box.evaluate((el) => el.scrollTop)).toBe(top)
+})
+
+test("a sticky PageHeader's compact copy shows below the section bar", async ({
+  page,
+}) => {
+  await page.goto('/feel/scrolling/')
+  await page.locator('.mc-page-header').scrollIntoViewIfNeeded()
+  // In steps a frame apart, so the heading is seen to leave.
+  await page.evaluate(async () => {
+    for (let n = 0; n < 8; n++) {
+      scrollBy(0, 100)
+      await new Promise(requestAnimationFrame)
+    }
+  })
+  const copy = page.locator('.mc-page-header-condensed')
+  await expect(copy).toBeVisible()
+  const { section } = await bars(page)
+  await expect
+    .poll(() => copy.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeCloseTo(section, 0)
+})
 
 test('a cell focused in the scrolled columns lands clear of the held ones, and a held one leaves the scroll', async ({
   page,
@@ -230,7 +264,7 @@ test('on a phone, SectionBar.astro keeps its current link in the strip', async (
   await expect(
     page.locator('.mc-data-table .mc-data-table-scroll:not([data-measured])'),
   ).toHaveCount(0)
-  await keepsCurrentInStrip(page, 'Strips', 'Anchors')
+  await keepsCurrentInStrip(page, 'Strips', 'Header')
 })
 
 test.describe('on the harness', () => {

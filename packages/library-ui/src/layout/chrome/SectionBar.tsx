@@ -22,8 +22,8 @@ const footOf = (bar: HTMLElement) =>
   )
 
 /** Scrolls the bar, and only the bar, to bring `link` inside its padding,
- *  where the strip is wider than the bar. SectionBar.astro's script does the
- *  same. */
+ *  which is the same at both ends, where the strip is wider than the bar.
+ *  SectionBar.astro's script does the same. */
 function reveal(bar: HTMLElement, link: HTMLElement) {
   const room = parseFloat(getComputedStyle(bar).paddingInlineStart) || 0
   const b = bar.getBoundingClientRect()

@@ -10,7 +10,6 @@ import {
 const STEPS = ['Details', 'Evidence', 'Review', 'Approval', 'Notes', 'Done']
 const FIELDS = Array.from({ length: 24 }, (_, i) => `Field ${i + 1}`)
 
-/** A top bar of steps. */
 export function Steps() {
   return (
     <StickyBar>

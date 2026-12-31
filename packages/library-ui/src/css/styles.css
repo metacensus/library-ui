@@ -847,12 +847,12 @@
     color: var(--mc-ink-secondary);
     line-height: var(--mc-leading-body);
   }
-  /* The compact copy: fixed to the top across the header's column, rising
-     down into place and leaving over the exit. */
+  /* The compact copy: fixed to the top across the header's column, below a
+     section bar, rising down into place and leaving over the exit. */
   .mc-page-header-condensed {
     --mc-rise-dir: -1;
     position: fixed;
-    inset-block-start: 0;
+    inset-block-start: var(--mc-section-bar-size, 0px);
     z-index: 35;
     box-sizing: border-box;
   }
@@ -5472,8 +5472,7 @@
 
   /* The box: the page scrolls a table that fits, and its header sticks to
      the viewport; one that does not scrolls in the box, both ways, its header
-     and its first column held. Either way a focused row lands clear of the
-     header. */
+     and its first column held. */
   /* The box takes the width of its slot and none from the table, so a table
      that fits, which the page scrolls, never widens the page. */
   .mc-data-table-scroll {
@@ -5527,7 +5526,7 @@
       var(--mc-section-bar-size, 0px) + var(--mc-sticky-bar-top, 0px)
     );
   }
-  .mc-data-table-scroll[data-fits] tbody * {
+  .mc-data-table-scroll tbody * {
     scroll-margin-block-start: var(--mc-data-table-head, 0px);
   }
   .mc-data-table-scroll:not([data-fits])
@@ -5551,7 +5550,6 @@
     inset-inline-start: 2.75rem;
   }
   .mc-data-table-scroll:not([data-fits]) {
-    scroll-padding-block-start: var(--mc-data-table-head, 0px);
     scroll-padding-inline-start: var(--mc-data-table-held, 0px);
   }
   /* The held column casts its shadow only once the box has scrolled past

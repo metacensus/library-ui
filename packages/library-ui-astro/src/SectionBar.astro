@@ -17,6 +17,7 @@ type Props = Parameters<typeof SectionBar>[0]
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
         0,
     )
+  // As SectionBar.tsx's reveal.
   const reveal = (bar: HTMLElement, link: HTMLElement) => {
     const room = parseFloat(getComputedStyle(bar).paddingInlineStart) || 0
     const b = bar.getBoundingClientRect()

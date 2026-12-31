@@ -1,5 +1,6 @@
 ---
 import AstroSectionBar from '@metacensus/library-ui-astro/SectionBar.astro'
+import { RoutedPageHeader } from '../../controls/Routed.tsx'
 import { Steps } from '../../controls/StickyBars.tsx'
 import Sampler from '../../layouts/Sampler.astro'
 import { Reviewed } from '../../records/Compares.tsx'
@@ -16,6 +17,7 @@ const sections = [
   { href: '#dialog', label: 'Dialog' },
   { href: '#edges', label: 'Edges' },
   { href: '#anchor', label: 'Anchors' },
+  { href: '#header', label: 'Header' },
 ]
 const sides = [
   { key: 'before', name: 'Before' },
@@ -157,6 +159,17 @@ const sides = [
     <label><input type="checkbox" id="reset-padding" /> Before: no scroll padding</label>
     <div class="spacer"></div>
   </section>
+
+  <section>
+    <h2 id="header">A page header's copy rests under the section bar</h2>
+    <p>
+      Scroll the heading below away: its compact copy shows below the section bar instead of over
+      it.
+    </p>
+    <label><input type="checkbox" id="header-before" /> Before: the copy at the top</label>
+    <RoutedPageHeader client:load sticky />
+    <div class="tall"></div>
+  </section>
 </Sampler>
 
 <script>
@@ -195,6 +208,9 @@ const sides = [
   .spacer {
     block-size: 60vh;
   }
+  .tall {
+    block-size: 150vh;
+  }
   /* Before: the new properties reset to the browser's default. */
   .before
     :is(
@@ -218,6 +234,9 @@ const sides = [
   :root:has(#reset-padding:checked) {
     scroll-padding-block-start: 0;
   }
+  :root:has(#header-before:checked) .mc-page-header-condensed {
+    inset-block-start: 0;
+  }
   :root:has(#edges-before:checked) .mc-sticky-bar-top {
     inset-block-start: 0;
   }
@@ -234,6 +253,7 @@ const sides = [
     scroll-margin-block-start: 0;
   }
   #anchor,
+  #header,
   #edges,
   #strips,
   #panes,
