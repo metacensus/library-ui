@@ -155,19 +155,28 @@ export function ButtonBadges({
     if (!armed || !root.current) return
     const el = root.current
     const follow = () => place(el, false)
+    const onDown = (event: globalThis.PointerEvent) => {
+      const own = el.querySelectorAll(
+        ':scope > .mc-badge-strip, :scope > .mc-badge-panel',
+      )
+      const target = event.target as Node
+      if (![...own].some((part) => part.contains(target))) setTapped(false)
+    }
     addEventListener('scroll', follow, true)
     addEventListener('resize', follow)
+    document.addEventListener('pointerdown', onDown)
     return () => {
       removeEventListener('scroll', follow, true)
       removeEventListener('resize', follow)
+      document.removeEventListener('pointerdown', onDown)
     }
   }, [armed])
 
+  // From mount, since CSS shows the panel before any state says it is open;
+  // whether the panel shows is what arms it. On the window in the capture
+  // phase, ahead of the overlay stack's own listener, so the first Escape
+  // closes the panel and a second reaches the Dialog or Drawer around it.
   useEffect(() => {
-    if (!hovered && !tapped && !focused) return
-    // On the window in the capture phase, ahead of the overlay stack's own
-    // listener, so the first Escape closes the panel and a second reaches the
-    // Dialog or Drawer around it.
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
       const panel = root.current?.querySelector('.mc-badge-panel')
@@ -177,20 +186,9 @@ export function ButtonBadges({
       setDismissed(true)
       setTapped(false)
     }
-    const onDown = (event: globalThis.PointerEvent) => {
-      const own = root.current?.querySelectorAll(
-        ':scope > .mc-badge-strip, :scope > .mc-badge-panel',
-      )
-      const target = event.target as Node
-      if (![...(own ?? [])].some((el) => el.contains(target))) setTapped(false)
-    }
     window.addEventListener('keydown', onKey, true)
-    document.addEventListener('pointerdown', onDown)
-    return () => {
-      window.removeEventListener('keydown', onKey, true)
-      document.removeEventListener('pointerdown', onDown)
-    }
-  }, [hovered, tapped, focused])
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
 
   useEffect(() => () => unwatch.current?.(), [])
 
