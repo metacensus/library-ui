@@ -34,37 +34,46 @@ export async function expectFoldCloses(
   expect(loads).toBe(0)
 }
 
-/** With `fold` closed at 1280px, narrowing to 375px draws it on no frame
- *  below 48rem: the desktop row is not held on screen as the phone panel's
- *  exit. It samples the fold every frame for half a second from the
- *  resize. */
+/** Narrowing from 1280px to 375px, a closed `fold` is drawn on no frame
+ *  below 48rem. */
 export async function expectFoldStaysClosedNarrowing(
   page: Page,
   fold: Locator,
 ) {
   await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('.mc-nav-toggle')).not.toBeChecked()
   const sampling = await fold.evaluateHandle(
     (el) =>
-      new Promise<{ done: Promise<string[]> }>((started) => {
-        const narrow = matchMedia('(width < 48rem)')
-        const drawn: string[] = []
-        let start = 0
-        const done = new Promise<string[]>((resolve) => {
-          const tick = (now: number) => {
-            start ||= now
-            const display = getComputedStyle(el).display
-            if (narrow.matches && display !== 'none')
-              drawn.push(
-                `${Math.round(now - start)}ms at ${innerWidth}px: display ${display}`,
-              )
-            if (now - start < 500) requestAnimationFrame(tick)
-            else resolve(drawn)
-          }
-          requestAnimationFrame(tick)
-        })
-        requestAnimationFrame(() => started({ done }))
-      }),
+      new Promise<{ done: Promise<{ narrow: number; drawn: string[] }> }>(
+        (started) => {
+          const query = matchMedia('(width < 48rem)')
+          const drawn: string[] = []
+          let narrow = 0
+          let start = 0
+          const done = new Promise<{ narrow: number; drawn: string[] }>(
+            (resolve) => {
+              const tick = (now: number) => {
+                start ||= now
+                const display = getComputedStyle(el).display
+                if (query.matches) {
+                  narrow++
+                  if (display !== 'none')
+                    drawn.push(
+                      `${Math.round(now - start)}ms at ${innerWidth}px: display ${display}`,
+                    )
+                }
+                if (now - start < 500) requestAnimationFrame(tick)
+                else resolve({ narrow, drawn })
+              }
+              requestAnimationFrame(tick)
+            },
+          )
+          requestAnimationFrame(() => started({ done }))
+        },
+      ),
   )
   await page.setViewportSize({ width: 375, height: 800 })
-  expect(await sampling.evaluate((s) => s.done)).toEqual([])
+  const { narrow, drawn } = await sampling.evaluate((s) => s.done)
+  expect(narrow, 'frames sampled below 48rem').toBeGreaterThan(0)
+  expect(drawn).toEqual([])
 }

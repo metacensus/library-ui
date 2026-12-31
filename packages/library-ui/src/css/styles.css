@@ -544,9 +544,9 @@
   }
 
   /* Nav: a checkbox opens the list on a narrow screen, with no JS. The
-     panel grows from the Menu button's side as it opens and closes at once,
-     its rows 44px tall; from 48rem the links sit in a row, the current one
-     in the accent ink and bold over a 2px bar. */
+     panel grows from the Menu button's side as it opens, its rows 44px
+     tall; from 48rem the links sit in a row, the current one in the accent
+     ink and bold over a 2px bar. */
   .mc-nav {
     position: relative;
   }
