@@ -93,8 +93,7 @@ test('a photo lies over the initials, and a photo that fails draws nothing over 
   }
   const casey = page.getByRole('img', { name: 'Casey Sample' })
   await expect(casey).toContainText('CS')
-  // 0 by 0 until decoded. Then drawn whole either way: complete when the mark
-  // mounts, it shows as is, unmarked; complete after, it fades in on load.
+  // A photo complete at mount carries no data-arrival.
   const photo = casey.locator('.mc-person-mark-photo')
   await photo.evaluate((img) => (img as HTMLImageElement).decode())
   await expect(photo).toHaveCSS('opacity', '1')
