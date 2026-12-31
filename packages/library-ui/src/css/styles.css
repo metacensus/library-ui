@@ -284,11 +284,11 @@
   ) {
     touch-action: pan-x pan-y pinch-zoom;
   }
-  /* A slider takes the engine's own value for it: a sideways drag moves the
-     thumb, even in a strip that scrolls sideways, and an upright one scrolls
-     the page. Its thumb moving under the finger answers a tap, so no flash. */
+  /* A slider leaves the sideways drag to its thumb, even in a strip that
+     scrolls sideways; an upright drag scrolls the page and a pinch zooms it.
+     Its thumb moving under the finger answers a tap, so no flash. */
   :where(input[type='range']) {
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -4048,7 +4048,7 @@
     }
   }
   @media (forced-colors: active) {
-    .mc-compare-version[data-compare-kept] {
+    .mc-compare-version[data-compare-kept]:not(:has(:focus-visible)) {
       outline: 2px solid Highlight;
     }
   }
@@ -6221,7 +6221,7 @@
     filter: none;
   }
   @media (forced-colors: active) {
-    .mc-pill:has(:checked) {
+    .mc-pill:has(:checked):not(:has(:focus-visible)) {
       outline: 2px solid CanvasText;
       outline-offset: -3px;
     }

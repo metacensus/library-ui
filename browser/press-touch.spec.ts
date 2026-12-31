@@ -59,9 +59,9 @@ test.describe('with a coarse pointer', () => {
   })
 
   // Chromium's slider takes the drag whatever its `touch-action`, so the drag
-  // holds the behaviour and `pan-y`, the engine's own value, holds the rule
-  // WebKit on iOS reads.
-  test('a slider in a strip that scrolls sideways takes pan-y and a sideways drag, and the strip stays put', async ({
+  // holds the behaviour and the computed `pan-y pinch-zoom` the rule WebKit on
+  // iOS reads.
+  test('a slider in a strip that scrolls sideways takes pan-y pinch-zoom and a sideways drag, and the strip stays put', async ({
     page,
   }) => {
     await page.goto('/')
@@ -90,7 +90,7 @@ test.describe('with a coarse pointer', () => {
     const slider = page.getByRole('slider', { name: 'Level' })
     expect(
       await slider.evaluate((el) => getComputedStyle(el).touchAction),
-    ).toBe('pan-y')
+    ).toBe('pan-y pinch-zoom')
     const box = (await slider.boundingBox())!
     const y = box.y + box.height / 2
     const cdp = await page.context().newCDPSession(page)
