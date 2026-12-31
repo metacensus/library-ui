@@ -2,8 +2,7 @@
 export const plural = (n: number, one: string, many: string): string =>
   n === 1 ? one : many
 
-/** A whole number `n` with its digits grouped by thousands, "12,408"; it
- *  never rounds. */
+/** `n`, a whole number, with its digits grouped by thousands: "12,408". */
 export const formatCount = new Intl.NumberFormat('en-GB', {
   maximumFractionDigits: 0,
 }).format
