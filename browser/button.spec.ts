@@ -32,6 +32,13 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.Button({ badges: ['padlock'], children: 'Record' })
 }
 
+declare global {
+  interface Window {
+    /** Each tapped button's fill at its `click`. */
+    fills: string[]
+  }
+}
+
 /** Each variant on the page ground, and `danger`, its intent on a primary. */
 const actions = ['primary', 'secondary', 'text', 'danger'] as const
 
@@ -586,21 +593,26 @@ test.describe('on a touch screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'emulates touch')
   test.use({ hasTouch: true, isMobile: true })
 
+  /** Each fill is read at the tap's `click`, while Chromium holds `:active`
+   *  after a tap. */
   test('a tapped button keeps its resting fill', async ({ page }) => {
-    const fills = () =>
-      page.evaluate((actions) => {
-        const fill = (name: string) =>
-          getComputedStyle(
-            [...document.querySelectorAll('button')].find(
-              (b) => b.textContent === name,
-            )!,
-          ).backgroundColor
-        return actions.map(fill)
-      }, actions)
-    const rest = await fills()
+    const rest = await page.evaluate((actions) => {
+      const fill = (b: Element) => getComputedStyle(b).backgroundColor
+      window.fills = []
+      document.addEventListener('click', (e) =>
+        window.fills.push(fill((e.target as Element).closest('button')!)),
+      )
+      return actions.map((name) =>
+        fill(
+          [...document.querySelectorAll('button')].find(
+            (b) => b.textContent === name,
+          )!,
+        ),
+      )
+    }, actions)
     for (const name of actions)
       await page.getByRole('button', { name, exact: true }).tap()
-    expect(await fills()).toEqual(rest)
+    expect(await page.evaluate(() => window.fills)).toEqual(rest)
   })
 })
 
