@@ -854,25 +854,30 @@ test('a level replaces the content, shows a breadcrumb and takes focus; the brea
   expect(await page.evaluate(() => window.calls)).toEqual([['back', 0]])
 })
 
-test("each level's body fades in as it shows, stepping in and back, and a dialog with no levels opens with its body still", async ({
+test("each level's body and the header's trail or heading fade in as it shows, stepping in and back, and a dialog with no levels opens with both still", async ({
   page,
 }) => {
   await showLevels(page)
   const body = page.locator('.mc-dialog-body:not([hidden])')
+  const heading = page.locator('.mc-dialog-heading')
+  const trail = page.locator('.mc-dialog-trail')
   await expect(body).toHaveCount(1)
-  expect(await body.evaluate((el) => getComputedStyle(el).animationName)).toBe(
-    'none',
-  )
+  for (const still of [body, heading])
+    expect(
+      await still.evaluate((el) => getComputedStyle(el).animationName),
+    ).toBe('none')
   const undo = await slow(page, '.mc-dialog')
   await page.getByRole('button', { name: 'Open note' }).click()
   await expect(body).toHaveText('Note body')
   await expectFadeOnly(body)
+  await expectFadeOnly(trail)
   await undo()
   await landed(page)
   const slowed = await slow(page, '.mc-dialog')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Open note' })).toBeVisible()
   await expectFadeOnly(body)
+  await expectFadeOnly(heading)
   await slowed()
 })
 
@@ -935,6 +940,21 @@ async function showPage(page: Page, levels: Level[], busy = false) {
 
 const note: Level = { title: 'Note', content: 'Note body' }
 const detail: Level = { title: 'Detail', content: 'Detail body' }
+
+test('stepping from one level to another, the trail fades in with the body', async ({
+  page,
+}) => {
+  await showPage(page, [note, detail])
+  await landed(page)
+  const undo = await slow(page, '.mc-dialog')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.mc-dialog-body:not([hidden])')).toHaveText(
+    'Note body',
+  )
+  await expectFadeOnly(page.locator('.mc-dialog-body:not([hidden])'))
+  await expectFadeOnly(page.locator('.mc-dialog-trail'))
+  await undo()
+})
 
 test('a page-rooted dialog names the page in its trail and the deepest level in its name', async ({
   page,

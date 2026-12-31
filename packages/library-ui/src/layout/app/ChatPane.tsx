@@ -1,8 +1,10 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -44,15 +46,21 @@ type ChatPaneProps = {
   className?: string
 }
 
-/** Whether an entry mounting now arrives after the thread did, and rises;
- *  the entries the thread mounts with are still. */
-const Arriving = createContext<{ current: boolean } | null>(null)
+/** Whether an entry just mounted arrives at the thread's foot after the
+ *  thread did, and rises: the entries the thread mounts with, and any that
+ *  mount above its foot, as earlier history or a remount, are still. */
+const Arriving = createContext<((entry: Element) => boolean) | null>(null)
 
-/** `mc-rise` on an entry that arrives after its thread. */
+/** The ref an entry's element takes, and `mc-rise` once it arrives. */
 function useArrival() {
-  const arriving = useContext(Arriving)
-  const [rises] = useState(() => arriving?.current === true)
-  return rises && 'mc-rise'
+  const arrives = useContext(Arriving)
+  const ref = useRef<HTMLDivElement>(null)
+  const [rises, setRises] = useState(false)
+  // Before the entry paints, so it rises from its first frame.
+  useLayoutEffect(() => {
+    if (arrives?.(ref.current!)) setRises(true)
+  }, [arrives])
+  return [ref, rises && 'mc-rise'] as const
 }
 
 /** How far from the foot still counts as reading the newest entry. */
@@ -93,6 +101,24 @@ export function ChatPane({
   const was = useRef(isFolded)
   const own = useRef(false)
   const arriving = useRef(false)
+  // The thread's last entry as of its last commit, which an arriving entry
+  // follows.
+  const foot = useRef<Element | null>(null)
+  const arrives = useCallback((entry: Element) => {
+    const last = foot.current
+    return (
+      arriving.current &&
+      (last === null ||
+        (last.isConnected &&
+          !!(
+            last.compareDocumentPosition(entry) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          )))
+    )
+  }, [])
+  useLayoutEffect(() => {
+    foot.current = thread.current?.lastElementChild ?? null
+  })
   const bodyId = useId()
   const Heading = `h${level}` as const
 
@@ -246,7 +272,7 @@ export function ChatPane({
               if (following.current) setUnread(false)
             }}
           >
-            <Arriving.Provider value={arriving}>{children}</Arriving.Provider>
+            <Arriving.Provider value={arrives}>{children}</Arriving.Provider>
           </div>
           {unread && (
             <Button
@@ -324,9 +350,9 @@ export function ChatMessage({
   from: 'member' | 'agent'
   children: ReactNode
 }) {
-  const rises = useArrival()
+  const [ref, rises] = useArrival()
   return (
-    <div className={cn('mc-chat-message', `mc-chat-${from}`, rises)}>
+    <div ref={ref} className={cn('mc-chat-message', `mc-chat-${from}`, rises)}>
       {children}
     </div>
   )
@@ -349,9 +375,10 @@ export function ChatBlock({
   label?: string
   children: ReactNode
 }) {
-  const rises = useArrival()
+  const [ref, rises] = useArrival()
   return (
     <div
+      ref={ref}
       id={id}
       tabIndex={id === undefined ? undefined : -1}
       role={label === undefined ? undefined : 'group'}
