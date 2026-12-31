@@ -1,0 +1,27 @@
+---
+import { specChanges } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['specChanges']
+export const rule =
+  "A screen that says what an analysis spec revision changed derives it with specChanges from that revision and the one before it, each change a part, its key and whether it was added, removed or changed; no other code compares two revisions."
+
+const was = { question: 'Does DPYD*2A raise toxicity?', plan: [{ step: 's1', call: 'pool' }] }
+const now = { question: 'Does DPYD*2A raise severe toxicity?', plan: [{ step: 's2', call: 'heterogeneity' }] }
+const shown = (changes: ReturnType<typeof specChanges>) =>
+  changes.map((c) => `${c.kind} ${c.part}${c.key ? ` ${c.key}` : ''}`).join('; ') || 'none'
+---
+
+<CataloguePage shows={shows} rule={rule} props="specChanges(was: spec revision | undefined, now: spec revision)">
+  <Fragment slot="variants">
+    <Example id="revised" title="A reworded question and a replaced step">
+      <p>{shown(specChanges(was, now))}</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="first" title="Revision 1, nothing before it">
+      <p>{shown(specChanges(undefined, was))}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>

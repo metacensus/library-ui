@@ -33,6 +33,13 @@ export { cn } from './ground/cn.js'
 export { counted, plural } from './ground/count.js'
 export { longDate, shortDate } from './ground/dates.js'
 export { deviceName, differentNetwork } from './ground/device.js'
+export {
+  findingCautions,
+  specChanges,
+  type AnalysisCaution,
+  type AnalysisSpecChange,
+  type AnalysisSpecPart,
+} from './ground/analysis.js'
 export { latestRecorded, latestSealed } from './ground/latest.js'
 export { fieldDisplayNames } from './ground/fieldName.js'
 export { type LinkProps } from './ground/link.js'
