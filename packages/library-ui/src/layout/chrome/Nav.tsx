@@ -12,6 +12,7 @@ import { SteadyText } from '../../ground/SteadyText.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
 import { icon } from '../../glyphs/icons/icon.js'
 import { Swap } from '../../motion/Swap.js'
+import { formatCount } from '../../ground/count.js'
 
 export type NavLink = {
   href: string
@@ -41,9 +42,9 @@ export function NavCount({
   return (
     <>
       <span className="mc-nav-count mc-numeric" aria-hidden="true">
-        {count}
+        {formatCount(count)}
       </span>
-      <span className="mc-visually-hidden">{`, ${countLabel ?? count}`}</span>
+      <span className="mc-visually-hidden">{`, ${countLabel ?? formatCount(count)}`}</span>
     </>
   )
 }

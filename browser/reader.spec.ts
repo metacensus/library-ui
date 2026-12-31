@@ -513,7 +513,7 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     page.evaluate(() => (window as unknown as { says: number }).says)
   const said = page.locator('.mc-pdf-said')
   await expect(said).toHaveAttribute('aria-live', 'polite')
-  await expect(said).toHaveText('Page 1 of 1000')
+  await expect(said).toHaveText('Page 1 of 1,000')
   const before = await says()
 
   const focused = () =>
@@ -547,7 +547,7 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
   await atTop(page, 4)
   expect(await says()).toBe(before)
   await page.clock.runFor(600)
-  await expect(said).toHaveText('Page 4 of 1000')
+  await expect(said).toHaveText('Page 4 of 1,000')
   expect(await says()).toBe(before + 1)
   await page.clock.resume()
   expect(
@@ -565,7 +565,7 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
   await page.keyboard.press('Enter')
   await atTop(page, 40)
   await expect(field).toHaveValue('40')
-  await expect(page.getByText('of 1000', { exact: true })).toBeVisible()
+  await expect(page.getByText('of 1,000', { exact: true })).toBeVisible()
 
   for (const [name, after] of [
     ['Zoom out', '75%'],

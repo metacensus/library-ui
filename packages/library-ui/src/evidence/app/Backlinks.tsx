@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Chip } from '../../containers/app/Chip.js'
 import type { Evidence } from '../model.js'
 import { SourceRef, type SourceRefWords } from './SourceRef.js'
+import { formatCount } from '../../ground/count.js'
 
 type BacklinksProps = SourceRefWords & {
   evidence: Evidence
@@ -43,7 +44,7 @@ export function Backlinks({
   return (
     <div className="mc-backlinks">
       <p id={labelled} className="mc-backlinks-label">
-        {label} ({rows.length})
+        {label} ({formatCount(rows.length)})
       </p>
       <ul role="list" aria-labelledby={labelled} className="mc-backlinks-list">
         {rows.map(({ subject, said }) => (
