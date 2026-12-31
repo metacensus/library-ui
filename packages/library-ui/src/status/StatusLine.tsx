@@ -26,7 +26,8 @@ const GLYPH = {
  *  status, and move to the alert when `failed`, whose band fades in. The fix
  *  follows them, outside both. A busy line fades in past `--mc-delay-wait`;
  *  once shown, it stays drawn as `useShownBusy` holds it, while the status
- *  already says the next state. A failure is never held back. */
+ *  already says the next state, whose words cross in when the hold ends. A
+ *  failure is never held back. */
 export function StatusLine({
   state,
   children,
@@ -40,6 +41,11 @@ export function StatusLine({
   const [said, setSaid] = useState<ReactNode>(null)
   if (busy && said !== children) setSaid(children)
   const held = shown && !busy && !failed
+  // Whether a hold has ended since the line was last busy: the status then
+  // fades in as the held copy fades out. It stays set after the release, so
+  // the release class stays, without replaying, until the next busy.
+  const [heldOnce, setHeldOnce] = useState(false)
+  if (held !== heldOnce && (held || busy)) setHeldOnce(held)
   const drawn = held ? 'busy' : state
   const words = (
     <Swap
@@ -60,13 +66,22 @@ export function StatusLine({
             {GLYPH[drawn]}
           </Swap>
         )}
-        {held && (
-          <span aria-hidden="true" className="mc-status-line-held">
-            {said}
+        <span className="mc-status-line-cell">
+          <span
+            role="status"
+            className={
+              held
+                ? 'mc-status-line-holding'
+                : heldOnce
+                  ? 'mc-status-line-released'
+                  : undefined
+            }
+          >
+            {!failed && words}
           </span>
-        )}
-        <span role="status" className={held ? 'mc-visually-hidden' : undefined}>
-          {!failed && words}
+          <span aria-hidden="true" className="mc-status-line-held">
+            <Swap value={held ? 'held' : 'free'}>{held && said}</Swap>
+          </span>
         </span>
         <span role="alert">{failed && words}</span>
       </span>

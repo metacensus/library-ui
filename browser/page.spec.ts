@@ -931,3 +931,29 @@ test('a page change clears the picture and pulses until the new page is painted'
   await expect(view).toHaveAttribute('data-painted', '')
   expect(await view.getAttribute('aria-label')).toContain('2')
 })
+
+test('an unpainted page pulses past `--mc-delay-wait` near the view, and holds still far from it', async ({
+  page,
+}) => {
+  // A file that never arrives, so neither page is painted.
+  await page.route('**/stalled.pdf', () => {})
+  const card = { url: '/stalled.pdf', sha256: '0'.repeat(64), page: 1 }
+  await mount(page, [card, { ...card, above: '500vh' }], 400)
+  const views = page.locator('.mc-pdf-view')
+  await expect(views.first()).toHaveAttribute('data-near', '')
+  expect(
+    await views.evaluateAll((all) =>
+      all.map((el) => {
+        const style = getComputedStyle(el, '::before')
+        return [
+          el.hasAttribute('data-near'),
+          style.animationName,
+          style.animationDelay,
+        ]
+      }),
+    ),
+  ).toEqual([
+    [true, 'mc-pdf-pulse', '0.3s'],
+    [false, 'none', '0s'],
+  ])
+})

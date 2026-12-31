@@ -818,26 +818,36 @@ test('an icon sits 1.25em beside the words, the padding on its side 0.25rem less
 test('a busy Button draws a spinner once the wait lasts, keeping its width, words and colour', async ({
   page,
 }) => {
-  await page.evaluate(() => {
-    const { ui, h, mount } = window.harness
-    return mount(
-      h('main', null, h(ui.Button, { id: 'save' }, 'Save the protocol')),
-    )
-  })
+  const save = (busy: boolean) =>
+    page.evaluate((busy) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          null,
+          h(
+            ui.Button,
+            { id: 'save', 'aria-busy': busy || undefined },
+            'Save the protocol',
+          ),
+        ),
+      )
+    }, busy)
+  await save(false)
   const button = page.locator('#save')
   const before = await button.evaluate((el) => ({
     width: el.getBoundingClientRect().width,
     color: getComputedStyle(el).color,
     background: getComputedStyle(el).backgroundColor,
   }))
-  await button.evaluate((el) => el.setAttribute('aria-busy', 'true'))
+  await save(true)
   // The spinner's fade and the label's step wait out --mc-delay-wait.
   expect(
     await button.evaluate((el) =>
-      [getComputedStyle(el), getComputedStyle(el, '::after')].map((style) => [
-        style.animationName,
-        style.animationDelay,
-      ]),
+      [
+        getComputedStyle(el.querySelector('.mc-button-label')!),
+        getComputedStyle(el, '::after'),
+      ].map((style) => [style.animationName, style.animationDelay]),
     ),
   ).toEqual([
     ['mc-button-busy', '0.3s'],
@@ -857,6 +867,161 @@ test('a busy Button draws a spinner once the wait lasts, keeping its width, word
       background: getComputedStyle(el).backgroundColor,
     })),
   ).toEqual(before)
+})
+
+test('a busy Button keeps its width in every variant, size and glyph, its label moving toward the inline start only where no end glyph is, and draws its spinner', async ({
+  page,
+}) => {
+  const show = (busy: boolean) =>
+    page.evaluate((busy) => {
+      const { ui, h, mount } = window.harness
+      const variants = ['primary', 'secondary', 'text', 'inverse'] as const
+      const sizes = ['default', 'compact', 'large'] as const
+      const glyphs = {
+        none: {},
+        icon: { icon: h(ui.CheckIcon) },
+        iconEnd: { iconEnd: h(ui.CheckIcon) },
+        both: { icon: h(ui.CheckIcon), iconEnd: h(ui.CheckIcon) },
+      }
+      const shown = busy || undefined
+      return mount(
+        h(
+          'main',
+          null,
+          ['ltr', 'rtl'].map((dir) =>
+            h(
+              'div',
+              { key: dir, dir },
+              variants.flatMap((variant) =>
+                sizes.flatMap((size) =>
+                  Object.entries(glyphs).map(([glyph, props]) =>
+                    h(
+                      ui.Button,
+                      {
+                        key: `${variant} ${size} ${glyph}`,
+                        variant,
+                        size,
+                        id: `${dir}-${variant}-${size}-${glyph}`,
+                        'aria-busy': shown,
+                        ...props,
+                      },
+                      'Save',
+                    ),
+                  ),
+                ),
+              ),
+              (['secondary', 'text'] as const).map((variant) =>
+                h(ui.IconButton, {
+                  key: variant,
+                  variant,
+                  icon: h(ui.PinIcon),
+                  label: 'Pin',
+                  id: `${dir}-${variant}-icon-button`,
+                  'aria-busy': shown,
+                }),
+              ),
+              h(
+                ui.Button,
+                { href: '#more', id: `${dir}-link`, 'aria-busy': shown },
+                'More',
+              ),
+            ),
+          ),
+        ),
+      )
+    }, busy)
+  await show(false)
+  const read = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll('main .mc-button')].map((el) => {
+          const words = document.createRange()
+          words.selectNodeContents(el)
+          // The spinner draws at the end, in the end glyph's place, or over
+          // an IconButton's glyph.
+          const host =
+            el.querySelector(
+              el.classList.contains('mc-icon-button')
+                ? '.mc-button-glyph'
+                : '.mc-button-glyph-end',
+            ) ?? el
+          const spinner = getComputedStyle(host, '::after')
+          return [
+            el.id,
+            {
+              width: el.getBoundingClientRect().width,
+              left: words.getBoundingClientRect().left,
+              spinner: spinner.content !== 'none' && spinner.opacity === '1',
+            },
+          ]
+        }),
+      ),
+    )
+  const before = await read()
+  await show(true)
+  await landed(page)
+  const after = await read()
+  for (const [name, { width, left, spinner }] of Object.entries(before)) {
+    expect(spinner, name).toBe(false)
+    expect(after[name]!.spinner, name).toBe(true)
+    expect(after[name]!.width, name).toBe(width)
+    const shift = after[name]!.left - left
+    const moves = !/iconEnd|both|icon-button/.test(name)
+    expect(shift, name).toBeCloseTo(
+      moves ? (name.startsWith('rtl') ? 8 : -8) : 0,
+      // WebKit lays text out on a 1/64px grid.
+      1,
+    )
+  }
+})
+
+test('a busy Button ignores a press and keeps focus, and as a submit button sends no submit', async ({
+  page,
+}) => {
+  const save = (busy: boolean | 'false') =>
+    page.evaluate((busy) => {
+      const { ui, h, mount } = window.harness
+      window.calls = []
+      return mount(
+        h(
+          'form',
+          {
+            onSubmit: (event: Event) => {
+              event.preventDefault()
+              window.calls.push(['submit'])
+            },
+          },
+          h(
+            ui.Button,
+            {
+              type: 'submit',
+              'aria-busy': busy || undefined,
+              onClick: () => window.calls.push(['press']),
+            },
+            'Save',
+          ),
+        ),
+      )
+    }, busy)
+  const button = page.getByRole('button', { name: 'Save' })
+  await save(true)
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  // A busy button is aria-disabled, which Playwright waits out unforced.
+  await button.click({ force: true })
+  // WebKit does not focus a button on a click.
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toBeFocused()
+  expect(await page.evaluate(() => window.calls)).toEqual([])
+  // `aria-busy="false"` is not busy: no label box, and the press goes.
+  await save('false')
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(button.locator('.mc-button-label')).toHaveCount(0)
+  await button.click()
+  expect(await page.evaluate(() => window.calls)).toEqual([
+    ['press'],
+    ['submit'],
+  ])
 })
 
 test('a Button pending through `state` draws its own spinner, not the busy one', async ({

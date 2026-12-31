@@ -210,6 +210,7 @@ export function PageView({
       aria-label={cropped ? undefined : name}
       style={size}
       data-painted={view && painted === view.page ? '' : undefined}
+      data-near={near ? '' : undefined}
       onClick={click}
     >
       <canvas

@@ -1,8 +1,11 @@
 import {
   Button,
+  ChevronRightIcon,
   CommentThread,
   DataTable,
+  IconButton,
   LoadingState,
+  PinIcon,
   StatusLine,
   useShownBusy,
   type DataTableColumn,
@@ -71,6 +74,18 @@ export function BusyButtons() {
         <Button size="compact" aria-busy={busy || undefined}>
           Vote
         </Button>
+        <Button
+          variant="secondary"
+          iconEnd={<ChevronRightIcon />}
+          aria-busy={busy || undefined}
+        >
+          Next
+        </Button>
+        <IconButton
+          icon={<PinIcon />}
+          label="Pin"
+          aria-busy={busy || undefined}
+        />
       </div>
     </div>
   )
