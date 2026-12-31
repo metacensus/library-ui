@@ -294,6 +294,7 @@
 
   /* Focus: one ring, `--mc-focus-*`, for every control that draws one. Early,
      so a component's own adjustment after it wins by order. */
+  .mc-header-home:focus-visible,
   .mc-section-bar a:focus-visible,
   .mc-nav-toggle:focus-visible + .mc-nav-menu,
   .mc-nav-links a:focus-visible,
@@ -335,7 +336,7 @@
   .mc-display-choices input:focus-visible,
   .mc-key-control-trigger:focus-visible,
   .mc-key-control-panel a:focus-visible,
-  .mc-chat-block:focus,
+  .mc-chat-block:focus-visible,
   .mc-contributor .mc-contributor-bio a:focus-visible,
   .mc-contributor-panel a[data-focus],
   .mc-source-ref:focus-visible {
@@ -5135,9 +5136,6 @@
   .mc-disclosure-summary::-webkit-details-marker {
     display: none;
   }
-  .mc-disclosure-summary:focus-visible {
-    border-radius: var(--mc-radius-sm);
-  }
   .mc-disclosure-chevron {
     transition: rotate
       calc(var(--mc-duration-enter) * var(--mc-pace) * var(--mc-move))
@@ -6824,7 +6822,7 @@
   .mc-chat-block-confirmed {
     border-inline-start-color: var(--mc-confirmed);
   }
-  .mc-chat-block:focus {
+  .mc-chat-block:focus-visible {
     --mc-focus-color: var(--mc-agent);
   }
   .mc-chat-block-title {
@@ -7208,20 +7206,23 @@
     padding-block: 0.25rem;
   }
 
-  /* Press. A control answers a press at once: on `:active` it gives to
-     `--mc-press-scale` under the pointer, over the press duration and by
-     `--mc-move`, so reduced motion holds it still, and its fill darkens to its
-     `--mc-press-fill`, a step past its hover. A trigger, `aria-expanded`, and a
-     row keep their size and only darken: a trigger's panel is placed from its
-     box. A fill changes at once, so a theme flip lands at once too. The fill
-     follows React Aria's `data-pressed`, which ends with the touch, and
-     `:active` only under a fine pointer, since a browser holds `:active` past
-     the end of a tap; a control with neither `data-pressed` nor the give keeps
-     its `:active` fill on every pointer, the hold its only answer to a tap.
-     Last in the layer and under `:root`, so a press outranks the hover under
-     it. */
-  /* The browser's tap flash goes only where a press is drawn here, so a link
-     in text, a native checkbox, radio, select or summary keeps it. */
+  /* Press. A control answers a press at once: it gives to `--mc-press-scale`
+     under the pointer, over the press duration and by `--mc-move`, so reduced
+     motion holds it still, and its fill darkens to its `--mc-press-fill`, a
+     step past its hover. A trigger, `aria-expanded`, a row and a summary keep
+     their size and only darken: a trigger's panel is placed from its box. A
+     tab keeps its size too, its indicator placed from its box, and lights as a
+     nav link does. A link lights by half its press fill under a hovering
+     pointer. A fill changes at once, so a theme flip lands at once too. The
+     give and the fill follow React Aria's `data-pressed`, which ends with the
+     touch, and `:active` only under a fine pointer, since a browser holds
+     `:active` past the end of a tap; a pill, a segment, a Chip's remove and
+     the nav menu answer a tap by the change each makes, and a control with
+     neither `data-pressed` nor the give keeps its `:active` fill on every
+     pointer, the hold its only answer to a tap. Last in the layer and under
+     `:root`, so a press outranks the hover under it. */
+  /* The browser's tap flash goes only where a press is drawn here; every
+     other control keeps it as its answer to a tap. */
   :where(
     .mc-button,
     .mc-pill,
@@ -7236,7 +7237,15 @@
     .mc-rail-links a,
     .mc-tab-links a,
     .mc-section-bar a,
-    .mc-card-link
+    .mc-card-link,
+    .mc-tab,
+    .mc-disclosure-summary,
+    .mc-card-fold > .mc-card-head,
+    :where(.mc-prose) a,
+    .mc-entity-ref,
+    .mc-source-ref,
+    .mc-badge-link,
+    .mc-footer-brand > a
   ) {
     -webkit-tap-highlight-color: transparent;
   }
@@ -7244,10 +7253,28 @@
     transition: scale calc(var(--mc-duration-press) * var(--mc-pace))
       var(--mc-ease-out);
   }
-  .mc-button:active:not(:disabled, [aria-disabled='true'], [aria-expanded]),
-  :is(.mc-pill, .mc-segment):active:not(:has(:disabled)),
-  :is(.mc-chip-remove, .mc-nav-menu):active {
+  .mc-button[data-pressed]:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-expanded]
+    ) {
     scale: calc(1 - (1 - var(--mc-press-scale)) * var(--mc-move));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mc-button:active:not(:disabled, [aria-disabled='true'], [aria-expanded]),
+    :is(.mc-pill, .mc-segment):active:not(:has(:disabled)),
+    :is(.mc-chip-remove, .mc-nav-menu):active {
+      scale: calc(1 - (1 - var(--mc-press-scale)) * var(--mc-move));
+    }
+  }
+  /* A summary, a card's fold head, a badge panel's link and the Footer's
+     lockup round their fill. A link in a line of text keeps square ends:
+     Chromium's hit test misses a rounded inline box that draws a fill. */
+  :is(.mc-badge-link, .mc-footer-brand > a, .mc-disclosure-summary) {
+    border-radius: var(--mc-radius-sm);
+  }
+  .mc-card-fold > .mc-card-head {
+    border-radius: inherit;
   }
   .mc-button-primary {
     --mc-press-fill: color-mix(in srgb, var(--mc-action) 75%, black);
@@ -7269,9 +7296,18 @@
     .mc-value-control-trigger,
     .mc-tree-item,
     .mc-menu-item,
-    .mc-nav-menu
+    .mc-nav-menu,
+    .mc-disclosure-summary,
+    :where(.mc-prose) a,
+    .mc-entity-ref,
+    .mc-source-ref,
+    .mc-badge-link,
+    .mc-footer-brand > a
   ) {
     --mc-press-fill: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .mc-card-fold > .mc-card-head {
+    --mc-press-fill: color-mix(in srgb, var(--mc-card) 88%, var(--mc-ink));
   }
   .mc-pill {
     --mc-press-fill: color-mix(in srgb, var(--mc-card) 88%, var(--mc-ink));
@@ -7298,11 +7334,27 @@
     :is(
       .mc-key-control-trigger,
       .mc-tree-item,
-      .mc-button[aria-expanded]:not([data-react-aria-pressable])
+      .mc-button[aria-expanded]:not([data-react-aria-pressable]),
+      .mc-disclosure-summary,
+      .mc-card-fold > .mc-card-head,
+      :where(.mc-prose) a,
+      .mc-entity-ref,
+      .mc-source-ref,
+      .mc-badge-link,
+      .mc-footer-brand > a
     ):active:not(:disabled, [aria-disabled='true'], [aria-selected='true']) {
     background: var(--mc-press-fill);
   }
   @media (hover: hover) and (pointer: fine) {
+    :is(
+      :where(.mc-prose) a,
+      .mc-entity-ref,
+      .mc-source-ref,
+      .mc-badge-link,
+      .mc-footer-brand > a
+    ):hover {
+      background: color-mix(in srgb, var(--mc-press-fill) 50%, transparent);
+    }
     :root
       :is(
         .mc-button,
@@ -7324,7 +7376,8 @@
     .mc-rail-links a,
     .mc-tab-links a,
     .mc-section-bar a
-  ):active {
+  ):active,
+  .mc-tab[data-pressed]:not([data-disabled]) {
     color: var(--mc-ink-accent);
   }
 

@@ -1,15 +1,25 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Button,
+  Card,
+  ChatBlock,
   Chip,
   Choice,
   CloseIcon,
+  Disclosure,
+  EntityRef,
+  Footer,
+  Header,
   IconButton,
   Menu,
   Nav,
+  Prose,
   SearchInput,
+  SourceRef,
+  Tabs,
   Tree,
 } from '@metacensus/library-ui'
+import { sampleEvidence } from '../evidence/sample'
 
 const SPAN = [
   { value: 'day', label: 'Day' },
@@ -34,13 +44,16 @@ const NODES: Node[] = [
 ]
 
 /** One set of every control a press changes. The page shows it twice, the
- *  first under `press-before`; `name` keeps the two radio groups apart. A
- *  Purple ground sets nothing of its own: an inverse Button draws its ring in
- *  its fill. */
+ *  first under `press-before`; `name` keeps the two radio groups and chat
+ *  blocks apart. A Purple ground sets nothing of its own: an inverse Button
+ *  draws its ring in its fill. */
 export default function Press({ name }: { name: string }) {
   const [terms, setTerms] = useState(TERMS)
+  const evidence = useMemo(sampleEvidence, [])
+  const run = `${name}-run`
   return (
     <div className="press-set">
+      <Header homeHref="#press" />
       <div className="row">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
@@ -103,9 +116,59 @@ export default function Press({ name }: { name: string }) {
         <a href="#press">Data</a>
       </nav>
       <Nav links={LINKS} />
+      <Tabs
+        label={`Pages ${name}`}
+        links={[
+          { href: '#press', label: 'Overview', current: true },
+          { href: '#press', label: 'Methods' },
+        ]}
+      />
+      <Tabs
+        label={`Views ${name}`}
+        panels={[
+          { value: 'table', label: 'Table', panel: <p>The table view.</p> },
+          { value: 'chart', label: 'Chart', panel: <p>The chart view.</p> },
+        ]}
+      />
+      <Prose>
+        <p>
+          A <a href="#press">link in text</a>, a task,{' '}
+          <EntityRef href="#press" kind="Task">
+            Clean the data
+          </EntityRef>
+          , and a place in the paper,{' '}
+          <SourceRef evidence={evidence} subject="value-cohort">
+            1,284 patients
+          </SourceRef>
+          .
+        </p>
+      </Prose>
+      <div className="row">
+        <Button badges={['user-signature']} badgesHref="#press">
+          Record value
+        </Button>
+      </div>
+      <Disclosure label="More options">
+        <p>Inside the fold.</p>
+      </Disclosure>
+      <Card title="Wave 3 household survey" level={3} collapsible>
+        <p>The card's body.</p>
+      </Card>
+      <div className="row">
+        <Button
+          variant="secondary"
+          onClick={() => document.getElementById(run)?.focus()}
+        >
+          Show the run
+        </Button>
+      </div>
+      <ChatBlock edge="agent" title="Run 1" id={run} label={`Run 1 ${name}`}>
+        <p>Read 42 papers.</p>
+      </ChatBlock>
       <div className="press-ground">
         <Button variant="inverse">Inverse</Button>
       </div>
+      <Footer homeHref="#press" />
     </div>
   )
 }

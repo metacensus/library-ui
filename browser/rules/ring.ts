@@ -1,5 +1,11 @@
 import { expect, type Locator } from '@playwright/test'
 
+/** Focuses `control` as a keyboard does: every engine draws `:focus-visible`
+ *  for a `focus` with `focusVisible`, where a key pressed before a plain
+ *  `focus` sets it in Chromium alone. */
+export const focusByKeyboard = (control: Locator) =>
+  control.evaluate((el: HTMLElement) => el.focus({ focusVisible: true }))
+
 /** Focuses `control` as a keyboard would, after a key press and with
  *  `focusVisible`, which every engine reads as keyboard focus between them,
  *  and asserts that it draws the library's ring, solid at `--mc-focus-width`,
@@ -7,7 +13,7 @@ import { expect, type Locator } from '@playwright/test'
  *  `scroller`, the part of it that scrolls and clips. */
 export async function expectRingInside(control: Locator, scroller: string) {
   await control.page().keyboard.press('Shift')
-  await control.evaluate((el: HTMLElement) => el.focus({ focusVisible: true }))
+  await focusByKeyboard(control)
   await expect(control).toBeFocused()
   const got = await control.evaluate((el, scroller) => {
     const r = el.getBoundingClientRect()

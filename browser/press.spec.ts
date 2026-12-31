@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './shared'
+import { focusByKeyboard } from './rules/ring'
 
 /** Mounts each control that gives under a press, a danger, a disabled and
  *  an inverse Button, a Menu's trigger and a section bar's link. */
@@ -137,17 +138,206 @@ const heldFill = async (page: Page, control: Locator) => {
   return [hovered, pressed, box, held] as const
 }
 
-test('a press darkens the fill a step past its hover, by motion or under `still`', async ({
+/** Mounts a control for each selector the Press block answers; a SourceRef,
+ *  a badge panel's link and a plain expanded Button are drawn by their
+ *  classes, which is what the block reads. */
+const mountEvery = (page: Page) =>
+  page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const options = [
+      { value: 'day', label: 'Day' },
+      { value: 'week', label: 'Week' },
+    ]
+    const section = (label: string) => ({ href: '#rail', label })
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.Button, null, 'Save'),
+        h(ui.Button, { danger: true }, 'Delete'),
+        h(ui.Button, { variant: 'secondary' }, 'Draft'),
+        h(ui.Button, { variant: 'text' }, 'Skip'),
+        h(ui.IconButton, { icon: h(ui.PlusIcon), label: 'Add' }),
+        h('div', { style: { background: 'var(--mc-fill-solid)' } }, [
+          h(ui.Button, { key: 'join', variant: 'inverse' }, 'Join'),
+        ]),
+        h(
+          'button',
+          {
+            className: 'mc-button mc-button-secondary',
+            'aria-expanded': false,
+          },
+          'More',
+        ),
+        h(ui.Choice, { look: 'pills', label: 'Only show', options }),
+        h(ui.Choice, {
+          look: 'segments',
+          label: 'Span',
+          name: 'span',
+          options,
+        }),
+        h(ui.Chip, { id: 'tag', onRemove: () => {} }, 'Survey'),
+        h(ui.Menu, {
+          trigger: 'Actions',
+          items: [{ id: 'copy', label: 'Copy' }],
+        }),
+        h(ui.ValueControl, {
+          name: 'Scope',
+          value: 'Whole study',
+          children: h('p', null, 'Pick a scope.'),
+        }),
+        h(ui.KeyControl, { state: 'ready' }),
+        h(ui.Tree<{ id: string }>, {
+          label: 'Fruit',
+          nodes: [{ id: 'Apple' }],
+          nodeKey: (n) => n.id,
+          nodeLabel: (n) => n.id,
+          nodeChildren: () => undefined,
+        }),
+        h(ui.Nav, { links: [{ href: '#nav', label: 'Research' }] }),
+        h(ui.Rail, { sections: [section('Topics'), section('Votes')] }),
+        h(ui.Tabs, {
+          label: 'Pages',
+          links: [
+            { href: '#a', label: 'Page A', current: true },
+            { href: '#b', label: 'Page B' },
+          ],
+        }),
+        h(ui.Tabs, {
+          label: 'Views',
+          panels: [
+            { value: 'one', label: 'View one', panel: 'First' },
+            { value: 'two', label: 'View two', panel: 'Second' },
+          ],
+        }),
+        h(
+          'nav',
+          { className: 'mc-section-bar', 'aria-label': 'Sections' },
+          h('a', { href: '#methods' }, 'Methods'),
+        ),
+        h(ui.Disclosure, {
+          label: 'More options',
+          children: h('p', null, 'Inside'),
+        }),
+        h(
+          ui.Card,
+          { title: 'Wave 3', level: 2, collapsible: true },
+          h('p', null, 'Body'),
+        ),
+        h(
+          ui.Prose,
+          null,
+          h('p', null, h('a', { href: '#prose' }, 'a prose link')),
+        ),
+        h(ui.EntityRef, {
+          href: '#task',
+          kind: 'Task',
+          children: 'Clean the data',
+        }),
+        h('button', { type: 'button', className: 'mc-source-ref' }, 'a source'),
+        h('a', { href: '#badges', className: 'mc-badge-link' }, 'See all'),
+        h(ui.Footer, { homeHref: '#home' }),
+      ),
+    )
+  })
+
+/** The fill and ink `control` draws at rest, under the pointer, and held. */
+const answer = async (page: Page, control: Locator) => {
+  await control.scrollIntoViewIfNeeded()
+  await page.mouse.move(0, 0)
+  const read = () =>
+    control.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return { fill: s.backgroundColor, ink: s.color }
+    })
+  const rest = await read()
+  const box = (await control.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await transitioned(control)
+  const hovered = await read()
+  await page.mouse.down()
+  await transitioned(control)
+  const pressed = await read()
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  return { rest, hovered, pressed }
+}
+
+test('each control the Press block holds answers a press at once: a fill a step past its hover, or a nav link and a tab lit', async ({
   page,
 }) => {
-  const names = ['Save', 'Delete', 'Join']
-  for (const name of names) {
-    const [hovered, pressed] = await heldFill(
-      page,
-      page.getByRole('button', { name }),
-    )
-    expect(pressed, name).not.toBe(hovered)
+  await mountEvery(page)
+  const fills: [string, Locator][] = [
+    ['primary', page.getByRole('button', { name: 'Save' })],
+    ['danger', page.getByRole('button', { name: 'Delete' })],
+    ['secondary', page.getByRole('button', { name: 'Draft' })],
+    ['text', page.getByRole('button', { name: 'Skip' })],
+    ['icon', page.getByRole('button', { name: 'Add' })],
+    ['inverse', page.getByRole('button', { name: 'Join' })],
+    ['plain expanded', page.getByRole('button', { name: 'More' })],
+    ['pill', page.locator('.mc-pill').first()],
+    ['segment', page.locator('.mc-segment').nth(1)],
+    ['chip remove', page.locator('.mc-chip-remove')],
+    ['menu trigger', page.getByRole('button', { name: 'Actions' })],
+    ['value control', page.locator('.mc-value-control-trigger')],
+    ['key control', page.locator('.mc-key-control-trigger')],
+    ['tree item', page.locator('.mc-tree-item')],
+    ['disclosure', page.locator('.mc-disclosure-summary')],
+    ['card fold', page.locator('.mc-card-fold > .mc-card-head')],
+  ]
+  for (const [name, control] of fills) {
+    const { hovered, pressed } = await answer(page, control)
+    expect(pressed.fill, name).not.toBe(hovered.fill)
   }
+  // A link lights by half its press fill under the pointer.
+  const links: [string, Locator][] = [
+    ['prose', page.getByRole('link', { name: 'a prose link' })],
+    ['entity ref', page.locator('.mc-entity-ref')],
+    ['source ref', page.locator('.mc-source-ref')],
+    ['badge link', page.locator('.mc-badge-link')],
+    ['footer lockup', page.locator('.mc-footer-brand > a')],
+  ]
+  for (const [name, control] of links) {
+    const { rest, hovered, pressed } = await answer(page, control)
+    expect(hovered.fill, name).not.toBe(rest.fill)
+    expect(pressed.fill, name).not.toBe(hovered.fill)
+  }
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--mc-ink-accent)'
+    document.body.append(probe)
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    return colour
+  })
+  const lit: [string, Locator][] = [
+    ['nav link', page.locator('.mc-nav-links a')],
+    ['rail link', page.locator('.mc-rail-links a').nth(1)],
+    ['tab link', page.getByRole('link', { name: 'Page B' })],
+    ['section-bar link', page.getByRole('link', { name: 'Methods' })],
+    ['tab', page.getByRole('tab', { name: 'View two' })],
+  ]
+  for (const [name, control] of lit) {
+    const { rest, pressed } = await answer(page, control)
+    expect(rest.ink, name).not.toBe(accent)
+    expect(pressed.ink, name).toBe(accent)
+  }
+})
+
+test('at 375px the nav menu gives and darkens under a press', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await mountEvery(page)
+  const menu = page.locator('.mc-nav-menu').first()
+  const { hovered, pressed } = await answer(page, menu)
+  expect(pressed.fill).not.toBe(hovered.fill)
+  expect(await held(page, menu, '0.97')).toBe('0.97')
+})
+
+test('a press darkens the fill a step past its hover under `still`', async ({
+  page,
+}) => {
   await page.evaluate(() => document.documentElement.classList.add('still'))
   const [hovered, pressed] = await heldFill(
     page,
@@ -168,8 +358,7 @@ test('a section-bar link is a 24px target at least, and draws the one ring insid
 }) => {
   const link = page.getByRole('link', { name: 'Methods' })
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
-  await page.keyboard.press('Tab')
-  await link.focus()
+  await focusByKeyboard(link)
   await expect
     .poll(() =>
       link.evaluate((el) => {
@@ -183,18 +372,17 @@ test('a section-bar link is a 24px target at least, and draws the one ring insid
 test('an inverse Button draws its ring in its own fill, not the accent', async ({
   page,
 }) => {
-  const [ring, want] = await page
-    .getByRole('button', { name: 'Join' })
-    .evaluate((el) => {
-      const read = (value: string) => {
-        const probe = document.createElement('i')
-        probe.style.color = value
-        el.append(probe)
-        const colour = getComputedStyle(probe).color
-        probe.remove()
-        return colour
-      }
-      return [read('var(--mc-focus-color)'), read('var(--mc-fill-inverse)')]
-    })
+  const join = page.getByRole('button', { name: 'Join' })
+  await focusByKeyboard(join)
+  const [style, ring, want] = await join.evaluate((el) => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--mc-fill-inverse)'
+    el.append(probe)
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    const s = getComputedStyle(el)
+    return [s.outlineStyle, s.outlineColor, colour]
+  })
+  expect(style).toBe('solid')
   expect(ring).toBe(want)
 })

@@ -97,6 +97,26 @@ test('at 375 px SiteHeader’s long account action stays beside the lockup', asy
   expect(a.x + a.width).toBeLessThanOrEqual(375)
 })
 
+test("the home link, the first tab stop, draws the library's ring", async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(h(ui.Header, {}))
+  })
+  const home = page.locator('header .mc-header-home')
+  // WebKit tabs to links only with Alt.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(home).toBeFocused()
+  expect(
+    await home.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.outlineStyle, s.outlineWidth]
+    }),
+  ).toEqual(['solid', '2px'])
+})
+
 test('at 375 px a Header with the lockup alone keeps its wordmark', async ({
   page,
 }) => {

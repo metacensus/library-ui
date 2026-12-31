@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
+import { focusByKeyboard } from './rules/ring'
 
 const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
 
@@ -396,6 +397,27 @@ test('a ChatBlock draws a confirmed edge, and one with an id takes focus and is 
   const confirmed = await block.evaluate(edge)
   const agent = await page.locator('.mc-chat-block-agent').evaluate(edge)
   expect(confirmed).not.toBe(agent)
+})
+
+test("a ChatBlock rings in the agent's colour for the keyboard, and not for a click", async ({
+  page,
+}) => {
+  const block = page.getByRole('group', { name: 'Run 1' })
+  const ring = () =>
+    block.evaluate((el) => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--mc-agent)'
+      el.append(probe)
+      const agent = getComputedStyle(probe).color
+      probe.remove()
+      const s = getComputedStyle(el)
+      return [s.outlineStyle, s.outlineColor === agent]
+    })
+  await block.click()
+  expect(await ring()).toEqual(['none', false])
+  await block.blur()
+  await focusByKeyboard(block)
+  expect(await ring()).toEqual(['solid', true])
 })
 
 for (const scheme of ['light', 'dark'] as const) {

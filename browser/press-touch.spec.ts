@@ -107,6 +107,47 @@ test.describe('with a coarse pointer', () => {
     expect(await page.locator('.strip').evaluate((el) => el.scrollLeft)).toBe(0)
   })
 
+  // Chromium holds `:active` past a tap's end; the give follows
+  // `data-pressed`, which ends with the touch.
+  test('a Button lets go of its give as a tap ends, while the browser still holds `:active`', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h('main', { style: { padding: '2rem' } }, h(ui.Button, null, 'Save')),
+      )
+    })
+    const button = page.getByRole('button', { name: 'Save' })
+    const box = (await button.boundingBox())!
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [at],
+    })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+    const after = await button.evaluate(
+      (el) =>
+        new Promise<[boolean, string[]]>((resolve) => {
+          const held = el.matches(':active')
+          const scales: string[] = []
+          const read = () => {
+            scales.push(getComputedStyle(el).scale)
+            if (scales.length < 20) requestAnimationFrame(read)
+            else resolve([held, scales])
+          }
+          read()
+        }),
+    )
+    expect(after[0], 'held `:active`').toBe(true)
+    expect(new Set(after[1])).toEqual(new Set(['none']))
+  })
+
   test('a tree item, a ValueControl trigger and a KeyControl trigger each answer a tap with a fill', async ({
     page,
   }) => {

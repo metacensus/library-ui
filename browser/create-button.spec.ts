@@ -4,6 +4,7 @@ import { runsAxe } from './review-desk'
 import { HOVER_DELAY } from '../packages/library-ui/src/input/app/panel.js'
 import { contrast, drawn } from './rules/contrast'
 import { expectFadeOnly, landed, stops, whole } from './rules/motion'
+import { focusByKeyboard } from './rules/ring'
 
 type Opts = {
   rows?: number
@@ -218,7 +219,7 @@ for (const scheme of ['light', 'dark'] as const)
       expect(contrast(ring!, ground!)).toBeGreaterThanOrEqual(3)
       if (scheme === 'dark')
         expect(contrast(edge!, ground!)).toBeGreaterThanOrEqual(3)
-      await button.focus()
+      await focusByKeyboard(button)
       const outline = await button.evaluate((el) => {
         const cs = getComputedStyle(el)
         return [cs.outlineStyle, cs.outlineWidth]
