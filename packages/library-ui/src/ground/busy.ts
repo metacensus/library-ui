@@ -11,6 +11,9 @@ export function delayWait(): number {
   return Number.isFinite(ms) ? ms : 0
 }
 
+/** How long a shown wait holds at least, so it never blinks. */
+export const HOLD_WAIT = 500
+
 /** Whether a wait is shown: `busy` once it has lasted `delay` ms, by default
  *  `--mc-delay-wait`, then held for at least `min` ms, so a quick wait never
  *  shows and a shown one never blinks. It is `false` on the server and the
@@ -18,7 +21,7 @@ export function delayWait(): number {
  *  itself. */
 export function useShownBusy(
   busy: boolean,
-  { delay, min = 500 }: { delay?: number; min?: number } = {},
+  { delay, min = HOLD_WAIT }: { delay?: number; min?: number } = {},
 ): boolean {
   const [since, setSince] = useState<number | null>(null)
   const shown = since !== null
