@@ -4047,10 +4047,9 @@
     }
   }
   /* A layered `display` beats the UA's hiding of a closed dialog; fading
-     out, it lets the pointer through. */
+     out, it is inert, which lets the pointer through. */
   .mc-dialog:not([open]) {
     display: none;
-    pointer-events: none;
   }
   .mc-dialog::backdrop {
     background: var(--mc-scrim);

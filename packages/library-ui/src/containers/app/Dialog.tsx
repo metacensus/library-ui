@@ -10,6 +10,7 @@ import {
   type DialogHTMLAttributes,
   type MouseEvent,
   type ReactNode,
+  type TransitionEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
@@ -445,6 +446,27 @@ function NativeModal({
     busy: holds(0),
   })
   const visible = open && !waiting
+  // Closed, it fades out still drawn and out of the top layer, so it is inert
+  // and hidden until its exit transition ends; reopened, it is neither.
+  const [leaving, setLeaving] = useState(false)
+  const [was, setWas] = useState(visible)
+  if (was !== visible) {
+    setWas(visible)
+    if (visible) setLeaving(false)
+  }
+  // An exit that runs nothing, after a key press or without `overlay`, ends
+  // at once.
+  useEffect(() => {
+    if (leaving && !ref.current!.getAnimations().length) setLeaving(false)
+  }, [leaving])
+  const exited = (e: TransitionEvent<HTMLDialogElement>) => {
+    if (
+      leaving &&
+      e.target === e.currentTarget &&
+      !e.currentTarget.getAnimations().length
+    )
+      setLeaving(false)
+  }
 
   // A level swaps the content under focus, so focus settles in it again.
   // Stepping back from a focus mode opened inside returns focus to what opened
@@ -464,7 +486,6 @@ function NativeModal({
     const dialog = ref.current!
     if (visible && !dialog.open) {
       opener.current = openedFrom()
-      dialog.removeAttribute('aria-hidden')
       // The dialog takes showModal's focus itself, so the X never holds it and
       // opens its tooltip; settleFocus then places it.
       dialog.setAttribute('autofocus', '')
@@ -474,7 +495,7 @@ function NativeModal({
       showing.current = true
       settleFocus(dialog, heading.current)
     } else if (!visible && dialog.open) {
-      shut(dialog)
+      dialog.close()
       popJoined()
       closeWithin(id)
       settle(false)
@@ -486,6 +507,7 @@ function NativeModal({
   const settle = (byReader: boolean) => {
     if (!showing.current) return
     showing.current = false
+    setLeaving(true)
     if (layer.current?.matches(':popover-open')) layer.current.hidePopover()
     const back = opener.current
     opener.current = null
@@ -502,7 +524,7 @@ function NativeModal({
   // later task, after the next key can land: a press reopening the dialog then
   // finds `open` still true and opens nothing.
   const dismiss = () => {
-    shut(ref.current!)
+    ref.current!.close()
     popJoined()
     closeWithin(id)
     settle(true)
@@ -593,6 +615,8 @@ function NativeModal({
         props['aria-describedby'],
       )}
       aria-busy={busy || undefined}
+      inert={leaving}
+      aria-hidden={leaving || undefined}
       onCancel={(e) => {
         // An inner dialog's event bubbles through React's tree to this one.
         if (e.target !== e.currentTarget) return
@@ -604,9 +628,10 @@ function NativeModal({
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
         if (e.target !== e.currentTarget || e.currentTarget.open) return
-        e.currentTarget.setAttribute('aria-hidden', 'true')
         settle(true)
       }}
+      onTransitionEnd={exited}
+      onTransitionCancel={exited}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
         if (backdropClose && !holds(0) && pressedOutside.current && outside(e))
@@ -656,13 +681,6 @@ function NativeModal({
   )
 }
 
-/** Closes it, out of the accessibility tree while its exit fade still draws
- *  it; styles.css lets the pointer through. */
-function shut(dialog: HTMLDialogElement) {
-  dialog.close()
-  dialog.setAttribute('aria-hidden', 'true')
-}
-
 const unchanging = () => () => {}
 
 /** The edge form: a non-modal panel against the start or end edge, full
@@ -670,9 +688,9 @@ const unchanging = () => () => {}
  *  container or a stacking context around it does not place it, and hiding
  *  the corner controls it covers. The page behind stays interactive and
  *  readable. Closed, it slides out, inert, then renders nothing. Focus moves
- *  into it on open, as into
- *  every dialog, and returns to what held it when it closes, or to the
- *  trigger of the overlay that did where that has left the page. */
+ *  into it on open, as into every dialog, and returns to what held it when
+ *  it closes, or to the trigger of the overlay that did where that has left
+ *  the page. */
 function EdgeDialog({
   open,
   onClose,
