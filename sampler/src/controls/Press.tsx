@@ -84,6 +84,9 @@ export default function Press({ name }: { name: string }) {
           Reset terms
         </Button>
       </div>
+      <div className="press-strip">
+        <input type="range" aria-label={`Level ${name}`} defaultValue={50} />
+      </div>
       <SearchInput label="Filter" defaultValue="apixaban" />
       <Tree
         label={`Files ${name}`}

@@ -122,7 +122,8 @@ test('under reduced motion, by the OS or by `still`, a press leaves the scale as
 const fill = (control: Locator) =>
   control.evaluate((el) => getComputedStyle(el).backgroundColor)
 
-/** The fill `control` settles on while the button is held on it. */
+/** The fill `control` settles on under the pointer and while the button is
+ *  held on it, and its box at rest and held. */
 const heldFill = async (page: Page, control: Locator) => {
   const box = (await control.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -131,8 +132,9 @@ const heldFill = async (page: Page, control: Locator) => {
   await page.mouse.down()
   await transitioned(control)
   const pressed = await fill(control)
+  const held = (await control.boundingBox())!
   await page.mouse.up()
-  return [hovered, pressed]
+  return [hovered, pressed, box, held] as const
 }
 
 test('a press darkens the fill a step past its hover, by motion or under `still`', async ({
@@ -156,8 +158,9 @@ test('a press darkens the fill a step past its hover, by motion or under `still`
 
 test('a trigger keeps its size and darkens under a press', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Actions' })
-  const [hovered, pressed] = await heldFill(page, trigger)
+  const [hovered, pressed, rest, held] = await heldFill(page, trigger)
   expect(pressed).not.toBe(hovered)
+  expect(held).toEqual(rest)
 })
 
 test('a section-bar link is a 24px target at least, and draws the one ring inside the bar', async ({

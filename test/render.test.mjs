@@ -3561,8 +3561,132 @@ test('no :hover rule lights a disabled control', () => {
     ),
   ]
     .map(([, selector]) => selector.trim())
-    .filter((selector) => !/:not\(|:where\(|\[data-/.test(selector))
+    .filter(
+      (selector) =>
+        !/:not\([^)]*(?::disabled|aria-disabled|data-disabled)/.test(selector),
+    )
   assert.deepEqual(lit, [])
+})
+
+/** Every rule of styles.css holding declarations: its selector, the at-rules
+ *  around it, and its declarations, each as `property: value`. */
+const rules = () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const open = []
+  const found = []
+  let from = 0
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      open.push(css.slice(from, i).replace(/\s+/g, ' ').trim())
+      from = i + 1
+    } else if (css[i] === '}') {
+      const body = css.slice(from, i).trim()
+      const selector = open.pop()
+      if (body && !selector.startsWith('@'))
+        found.push({
+          selector,
+          within: open.filter((p) => p.startsWith('@')),
+          declarations: body
+            .split(';')
+            .map((d) => d.replace(/\s+/g, ' ').trim())
+            .filter(Boolean),
+        })
+      from = i + 1
+    }
+  }
+  return found
+}
+
+test('one rule draws every focus ring from the focus tokens, and the rest only move it inset or drop it', () => {
+  const ring = 'outline: var(--mc-focus-width) solid var(--mc-focus-color)'
+  const all = rules()
+  const drawn = all.filter((r) => r.declarations.includes(ring))
+  assert.equal(drawn.length, 1)
+  assert.ok(
+    drawn[0].declarations.includes('outline-offset: var(--mc-focus-offset)'),
+  )
+  for (const { selector, declarations } of all)
+    for (const d of declarations)
+      if (/^outline(?:-color)?:/.test(d))
+        assert.doesNotMatch(d, /--mc-ink-accent/, selector)
+  const focused = all.filter(
+    (r) =>
+      r !== drawn[0] &&
+      !r.within.some((at) => at.includes('forced-colors')) &&
+      /:focus|\[data-focus|:target/.test(r.selector),
+  )
+  assert.ok(focused.length > 0)
+  for (const { selector, declarations } of focused)
+    for (const d of declarations) {
+      if (/^outline:/.test(d)) assert.equal(d, 'outline: none', selector)
+      if (/^outline-offset:/.test(d))
+        assert.match(
+          d,
+          /^outline-offset: (?:var\(--mc-focus-inset\)|1px)$/,
+          selector,
+        )
+    }
+  assert.match(
+    tokens,
+    /--mc-focus-inset: calc\(-1 \* var\(--mc-focus-offset\)\);/,
+  )
+})
+
+test('the tap flash goes on exactly the controls the Press section draws a press on, and the card link', () => {
+  const press = section('Press.').replace(/\/\*[\s\S]*?\*\//g, '')
+  // Each subject of an `:active` or `[data-pressed]`: the compound or the
+  // `:is()` list before it, each item cut to its class and any descendant.
+  const pressed = new Set()
+  for (const m of press.matchAll(/:active|\[data-pressed\]/g)) {
+    const end = m.index
+    if (press[end - 1] === ')') {
+      let depth = 0
+      let start = end - 1
+      for (; start >= 0; start--) {
+        if (press[start] === ')') depth++
+        if (press[start] === '(' && --depth === 0) break
+      }
+      const list = press.slice(start + 1, end - 1)
+      let level = 0
+      let item = ''
+      for (const c of `${list},`) {
+        if (c === '(') level++
+        if (c === ')') level--
+        if (c === ',' && level === 0) {
+          pressed.add(
+            item
+              .replace(/:not\(.*\)|\[[^\]]*\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim(),
+          )
+          item = ''
+        } else item += c
+      }
+    } else {
+      const compound = /\.mc-[\w-]+$/.exec(press.slice(0, end))
+      assert.ok(compound, press.slice(end - 40, end))
+      pressed.add(compound[0])
+    }
+  }
+  const flash = rules().find(
+    (r) =>
+      r.declarations.length === 1 &&
+      r.declarations[0] === '-webkit-tap-highlight-color: transparent' &&
+      r.selector.includes('.mc-button'),
+  )
+  assert.ok(flash)
+  const listed = /^:where\((.*)\)$/
+    .exec(flash.selector)[1]
+    .split(',')
+    .map((s) => s.trim())
+  assert.deepEqual(
+    [...new Set(listed)].sort(),
+    [...pressed, '.mc-card-link'].sort(),
+  )
+  assert.match(
+    styles,
+    /\.mc-card:active > \.mc-card-linked:has\(\.mc-card-link:active\)/,
+  )
 })
 
 test('styles.css is one `@layer mc` block', () => {
