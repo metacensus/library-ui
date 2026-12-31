@@ -33,3 +33,38 @@ export async function expectFoldCloses(
   ])
   expect(loads).toBe(0)
 }
+
+/** With `fold` closed at 1280px, narrowing to 375px draws it on no frame
+ *  below 48rem: the desktop row is not held on screen as the phone panel's
+ *  exit. It samples the fold every frame for half a second from the
+ *  resize. */
+export async function expectFoldStaysClosedNarrowing(
+  page: Page,
+  fold: Locator,
+) {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const sampling = await fold.evaluateHandle(
+    (el) =>
+      new Promise<{ done: Promise<string[]> }>((started) => {
+        const narrow = matchMedia('(width < 48rem)')
+        const drawn: string[] = []
+        let start = 0
+        const done = new Promise<string[]>((resolve) => {
+          const tick = (now: number) => {
+            start ||= now
+            const display = getComputedStyle(el).display
+            if (narrow.matches && display !== 'none')
+              drawn.push(
+                `${Math.round(now - start)}ms at ${innerWidth}px: display ${display}`,
+              )
+            if (now - start < 500) requestAnimationFrame(tick)
+            else resolve(drawn)
+          }
+          requestAnimationFrame(tick)
+        })
+        requestAnimationFrame(() => started({ done }))
+      }),
+  )
+  await page.setViewportSize({ width: 375, height: 800 })
+  expect(await sampling.evaluate((s) => s.done)).toEqual([])
+}
