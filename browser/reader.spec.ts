@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { faded } from './rules/fade'
 import { runsAxe } from './review-desk'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -576,8 +577,10 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     await page.keyboard.press('Enter')
     await expect(level(page), name).toHaveText(after!)
   }
-  if (runsAxe(page))
+  if (runsAxe(page)) {
+    await faded(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  }
 })
 
 test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({
