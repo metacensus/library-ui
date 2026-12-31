@@ -454,18 +454,16 @@ function NativeModal({
     setWas(visible)
     if (visible) setLeaving(false)
   }
+  const idle = () => !ref.current!.getAnimations().length
   // An exit that runs nothing, after a key press or without `overlay`, ends
   // at once.
   useEffect(() => {
-    if (leaving && !ref.current!.getAnimations().length) setLeaving(false)
+    if (idle()) setLeaving(false)
   }, [leaving])
+  // The native event's: React leaves `pseudoElement` off a cancel.
   const exited = (e: TransitionEvent<HTMLDialogElement>) => {
-    if (
-      leaving &&
-      e.target === e.currentTarget &&
-      !e.currentTarget.getAnimations().length
-    )
-      setLeaving(false)
+    const own = e.target === e.currentTarget && !e.nativeEvent.pseudoElement
+    if (own && idle()) setLeaving(false)
   }
 
   // A level swaps the content under focus, so focus settles in it again.

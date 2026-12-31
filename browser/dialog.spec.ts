@@ -408,16 +408,26 @@ test('closing, it fades out inert and out of the accessibility tree, letting the
   expect(
     await leaving.evaluate((el) => el.contains(document.activeElement)),
   ).toBe(false)
-  const box = (await leaving.boundingBox())!
-  await page.evaluate(() =>
-    addEventListener('pointerdown', (e) => window.calls.push([e.target])),
-  )
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   expect(
-    await leaving.evaluate(
-      (el) => !el.contains(window.calls.at(-1)![0] as Node),
+    await leaving.evaluate((el) => {
+      const close = el.querySelector('button')!
+      close.focus()
+      return document.activeElement === close
+    }),
+  ).toBe(false)
+  const box = (await leaving.boundingBox())!
+  await page.evaluate(() => {
+    window.presses = []
+    addEventListener('pointerdown', (e) => window.presses.push(e.target!))
+  })
+  // At its centre, then on the backdrop beside it.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.click(box.x / 2, box.y + box.height / 2)
+  expect(
+    await leaving.evaluate((el) =>
+      window.presses.map((target) => el.contains(target as Node)),
     ),
-  ).toBe(true)
+  ).toEqual([false, false])
   await undo()
   await expect(dialog(page)).not.toHaveAttribute('inert')
   await expect(dialog(page)).not.toHaveAttribute('aria-hidden')
@@ -609,6 +619,8 @@ declare global {
   interface Window {
     /** Settles the submit the form dialog is waiting on. */
     settle: (ok: boolean) => void
+    /** The target of each pointerdown, once a spec records them. */
+    presses: EventTarget[]
   }
 }
 
