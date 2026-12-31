@@ -320,6 +320,33 @@ test('a tooltip a real Tab shows is marked and lets the pointer through', async 
   await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
 })
 
+test('a child keeps its own description while its Tooltip is open, as a softDisabled IconButton its reason', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.IconButton, {
+          icon: h(ui.SlidersIcon),
+          label: 'Publish',
+          softDisabled: true,
+          'aria-describedby': 'why',
+        }),
+        h('p', { id: 'why' }, 'Keep a version of each field first.'),
+      ),
+    )
+  })
+  const button = page.getByRole('button', { name: 'Publish' })
+  await button.focus()
+  await expect(tooltip(page)).toHaveText('Publish')
+  await expect(button).toHaveAccessibleDescription(
+    'Keep a version of each field first.',
+  )
+})
+
 test('a Tip renders its markup while the trigger keeps the plain label as its name', async ({
   page,
 }) => {

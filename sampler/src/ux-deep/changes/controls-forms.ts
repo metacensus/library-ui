@@ -158,7 +158,7 @@ export const task: Task = {
       before:
         'A rounded square fixed at the bottom-end corner at every width, rendered last in `main`, with 5.5rem of foot room on every page.',
       after:
-        'Rendered in PageHeader’s `actions`: a primary `Button` with the plus `icon` from 48rem; below, the same element fixed at the corner, 3.5rem round, the plus alone, `--mc-shadow-raised`, growing in from the corner by the grow keyframes. The foot room, the toast lift and the KeyControl lift apply only below 48rem.',
+        'Rendered in PageHeader’s `actions`: a primary `Button` with the plus `icon` from 48rem; below, the same element fixed at the corner, 3.5rem round, the plus alone, its words a `Tooltip` on keyboard focus and hover, `--mc-shadow-raised`, growing in from the corner by the grow keyframes. The foot room, the toast lift and the KeyControl lift apply only below 48rem.',
       breaks: [
         'CreateButton renders in PageHeader’s `actions`, not last in `main`',
         '`.mc-create-button`’s foot room and the corner apply only below 48rem; its corner radius is round',

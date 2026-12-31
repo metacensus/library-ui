@@ -305,7 +305,6 @@ for (const viewport of viewports)
         ),
       )
       await page.getByRole('button', { name: 'Step One' }).click()
-      // The padding is the bar's height and 0.25rem of room for the ring.
       expect(await padding()).toBeCloseTo(bar + 4, 0)
       await page.getByRole('link', { name: 'Before' }).focus()
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')

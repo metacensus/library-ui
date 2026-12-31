@@ -222,10 +222,6 @@ const STATIC = {
     },
     text: ['User signature', 'Hash chain', 'About these marks'],
   },
-  CreateButton: {
-    props: { label: 'New person', href: '/new' },
-    text: ['New person'],
-  },
   Card: {
     props: { title: 'Wave 3', level: 3, children: 'Detail' },
     text: ['Wave 3', 'Detail'],
@@ -866,6 +862,7 @@ test('the tools render on the server', () => {
       h(ui.Button, { variant: 'secondary' }, 'Save'),
       h(ui.Button, { danger: true }, 'Delete'),
       h(ui.Button, { variant: 'inverse' }, 'Join'),
+      h(ui.CreateButton, { label: 'New person', href: '/new' }),
       h(ui.DisplayControls),
     ),
   )
@@ -880,6 +877,7 @@ test('the tools render on the server', () => {
     'mc-button-secondary',
     'mc-button-danger',
     'mc-button-inverse',
+    'mc-create-button-label',
     'mc-display',
   ])
     assert.ok(html.includes(c), c)

@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
+import { HOVER_DELAY } from '../packages/library-ui/src/input/app/panel.js'
 import { contrast, drawn } from './rules/contrast'
-import { expectFadeOnly, landed, stops } from './rules/motion'
+import { expectFadeOnly, landed, stops, whole } from './rules/motion'
 
 type Opts = {
   rows?: number
@@ -115,6 +116,16 @@ const named = (page: Page) => page.getByRole('button', { name: 'New person' })
 const toEnd = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
 
+const tooltip = (page: Page) => page.locator('.mc-tooltip')
+const apart = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) =>
+  a.x >= b.x + b.width ||
+  b.x >= a.x + a.width ||
+  a.y >= b.y + b.height ||
+  b.y >= a.y + a.height
+
 // Below 48rem of viewport it docks to the corner; a desktop test sets its own.
 test.use({ viewport: { width: 375, height: 700 } })
 
@@ -218,6 +229,8 @@ for (const scheme of ['light', 'dark'] as const)
         'var(--mc-ink-accent)',
       ])
       expect(focused).toEqual(accent)
+      // Focus shows the Tooltip, which axe reads once it has grown in.
+      await whole(tooltip(page))
       if (runsAxe(page)) {
         const results = await new AxeBuilder({ page }).analyze()
         expect(results.violations).toEqual([])
@@ -269,6 +282,78 @@ test.describe('its name', () => {
   })
 })
 
+test.describe('docked, its words are a Tooltip', () => {
+  for (const width of [375, 320])
+    test(`at ${width}px keyboard focus and hover show it, inside the viewport and clear of DisplayControls`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 568 })
+      await mount(page, { display: true })
+      await landed(page)
+      await named(page).focus()
+      await expect(tooltip(page)).toHaveText('New person')
+      await expect(named(page)).toHaveAccessibleName('New person')
+      await expect(named(page)).toHaveAccessibleDescription('')
+      const tip = (await tooltip(page).boundingBox())!
+      const display = (await page.locator('.mc-display').boundingBox())!
+      expect(apart(tip, display)).toBe(true)
+      expect(tip.x).toBeGreaterThanOrEqual(0)
+      expect(tip.x + tip.width).toBeLessThanOrEqual(width)
+      await named(page).blur()
+      await expect(tooltip(page)).toBeHidden()
+      // React Aria counts a hover once the pointer has moved on the page.
+      await page.mouse.move(1, 1)
+      await named(page).hover()
+      await expect(tooltip(page)).toHaveText('New person')
+      await page.mouse.move(1, 1)
+      await expect(tooltip(page)).toBeHidden()
+    })
+
+  test('an open Tooltip closes as the viewport widens past 48rem, and focus stays', async ({
+    page,
+  }) => {
+    await mount(page)
+    await named(page).focus()
+    await expect(tooltip(page)).toHaveText('New person')
+    await page.setViewportSize({ width: 1280, height: 700 })
+    await expect(tooltip(page)).toBeHidden()
+    await expect(named(page)).toBeFocused()
+  })
+
+  test('from 48rem, where the words show, focus shows no Tooltip', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await mount(page)
+    await named(page).focus()
+    await expect(named(page)).toBeFocused()
+    await expect(tooltip(page)).toHaveCount(0)
+  })
+
+  test.describe('under touch emulation', () => {
+    test.use({ hasTouch: true })
+
+    for (const href of [false, true])
+      test(`a tap on its ${href ? 'link' : 'button'} shows no Tooltip`, async ({
+        page,
+        browserName,
+      }) => {
+        test.skip(browserName === 'firefox', 'Firefox emulates no touch screen')
+        await mount(page, { href })
+        await landed(page)
+        await page
+          .getByRole(href ? 'link' : 'button', { name: 'New person' })
+          .tap()
+        expect(await page.evaluate(() => window.calls)).toEqual([
+          [href ? 'link' : 'press'],
+        ])
+        // Past the hover delay, so a tooltip a tap opened would show.
+        await page.waitForTimeout(HOVER_DELAY + 200)
+        await expect(tooltip(page)).toBeHidden()
+      })
+  })
+})
+
 test.describe('it stays out of the way', () => {
   test('the last row ends above it at full scroll', async ({ page }) => {
     await mount(page)
@@ -297,12 +382,7 @@ test.describe('it stays out of the way', () => {
     await mount(page, { display: true })
     const a = (await control(page).boundingBox())!
     const b = (await page.locator('.mc-display').boundingBox())!
-    const apart =
-      a.x >= b.x + b.width ||
-      b.x >= a.x + a.width ||
-      a.y >= b.y + b.height ||
-      b.y >= a.y + a.height
-    expect(apart).toBe(true)
+    expect(apart(a, b)).toBe(true)
     expect(a.x + a.width).toBeLessThanOrEqual(320)
   })
 })

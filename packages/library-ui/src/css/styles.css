@@ -483,7 +483,7 @@
      reaches the viewport's top. Its one line sets its height, which the page's scroll
      padding clears, with 0.25rem of room for the focus ring, so an anchor's
      target lands below it; while keyboard focus is in the bar the padding
-     drops, as StickyBar's does, and a click on a link keeps it. */
+     drops, as StickyBar's does. */
   .mc-section-bar {
     position: sticky;
     top: 0;
