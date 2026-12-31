@@ -1,0 +1,40 @@
+---
+import { deviceName, differentNetwork } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['deviceName', 'differentNetwork']
+export const rule =
+  "A screen that asks whether to trust a requesting device names it with deviceName, its browser and platform from its User-Agent header, and warns with differentNetwork when the request came from a network other than the reader's; neither is derived anywhere else."
+
+const chrome =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const safari =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+---
+
+<CataloguePage
+  shows={shows}
+  rule={rule}
+  props="deviceName(userAgent: string); differentNetwork(request: { network?: string; callerNetwork?: string })"
+>
+  <Fragment slot="variants">
+    <Example id="named" title="deviceName, browser on platform">
+      <p>{deviceName(chrome)}, {deviceName(safari)}.</p>
+    </Example>
+    <Example id="network" title="differentNetwork, the request's network against the reader's">
+      <p>
+        {String(differentNetwork({ network: '203.0.113.0/24', callerNetwork: '198.51.100.0/24' }))},
+        {String(differentNetwork({ network: '203.0.113.0/24', callerNetwork: '203.0.113.0/24' }))}.
+      </p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="unrecognised" title="An agent it does not recognise, named by nothing">
+      <p>"{deviceName('curl/8.7.1')}"</p>
+    </Example>
+    <Example id="unknown-network" title="A network the service did not see, no warning">
+      <p>{String(differentNetwork({ network: '', callerNetwork: '198.51.100.0/24' }))}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>
