@@ -7,6 +7,7 @@ import { Menu } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
 import { expectSaidInWords } from './rules/words'
 import { expectInstant, expectOrigin, landed, whole } from './rules/motion'
+import { focusByKeyboard } from './rules/ring'
 
 const actions = {
   trigger: 'Actions',
@@ -380,7 +381,7 @@ for (const [form, props] of [
       // Closed before the trigger takes focus, or the closing menu returns
       // focus over it.
       await expect(menu(page)).toHaveCount(0)
-      await trigger(page).focus()
+      await focusByKeyboard(trigger(page))
       expect(await ring(page), scheme).toEqual(['solid', '2px'])
       if (runsAxe(page))
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(

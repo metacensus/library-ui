@@ -9,6 +9,7 @@ import {
   hold,
   landed,
   release,
+  slow,
   stops,
 } from './rules/motion'
 import { expectRingInside } from './rules/ring'
@@ -383,6 +384,81 @@ test('opening, it and its backdrop only fade, over 200 ms, under every motion; a
   await expectInstant(dialog(page))
 })
 
+test('closing, it fades out inert and out of the accessibility tree, letting the pointer through; reopened, it is read again', async ({
+  page,
+}) => {
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('overlay', 'auto'))),
+    'without `overlay` it leaves at once',
+  )
+  await show(page, { open: false, title: 'Note' })
+  await page.locator('#opener').click()
+  await landed(page)
+  let undo = await slow(page, '.mc-dialog')
+  await page.getByRole('button', { name: 'Close' }).click()
+  const leaving = page.locator('dialog:not([open])[inert][aria-hidden="true"]')
+  await expect(leaving).toHaveCount(1)
+  expect(await leaving.evaluate((el) => getComputedStyle(el).display)).toBe(
+    'flex',
+  )
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await calls(page)).toBe(1)
+  await expect(page.locator('#opener')).toBeFocused()
+  await page.keyboard.press('Tab')
+  expect(
+    await leaving.evaluate((el) => el.contains(document.activeElement)),
+  ).toBe(false)
+  expect(
+    await leaving.evaluate((el) => {
+      const close = el.querySelector('button')!
+      close.focus()
+      return document.activeElement === close
+    }),
+  ).toBe(false)
+  const box = (await leaving.boundingBox())!
+  await page.evaluate(() => {
+    window.presses = []
+    addEventListener('pointerdown', (e) => window.presses.push(e.target!))
+  })
+  // At its centre, then on the backdrop beside it.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.click(box.x / 2, box.y + box.height / 2)
+  expect(
+    await leaving.evaluate((el) =>
+      window.presses.map((target) => el.contains(target as Node)),
+    ),
+  ).toEqual([false, false])
+  await undo()
+  await expect(dialog(page)).not.toHaveAttribute('inert')
+  await expect(dialog(page)).not.toHaveAttribute('aria-hidden')
+  await page.locator('#opener').click()
+  await landed(page)
+  undo = await slow(page, '.mc-dialog')
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(leaving).toHaveCount(1)
+  await page.locator('#opener').click()
+  await expect(page.getByRole('dialog', { name: 'Note' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Note' })).toBeFocused()
+  await undo()
+})
+
+test(
+  'it passes axe while it fades out',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await show(page, { open: false, title: 'Note' })
+    await page.locator('#opener').click()
+    await landed(page)
+    const undo = await slow(page, '.mc-dialog')
+    await page.getByRole('button', { name: 'Close' }).click()
+    await expect(page.locator('dialog:not([open])[inert]')).toHaveCount(1)
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+    expect(results.passes.map((r) => r.id)).toContain('aria-hidden-focus')
+    await undo()
+  },
+)
+
 for (const scheme of ['light', 'dark'] as const)
   for (const naming of [{ title: 'Note' }, { label: 'Source' }])
     test(
@@ -543,6 +619,8 @@ declare global {
   interface Window {
     /** Settles the submit the form dialog is waiting on. */
     settle: (ok: boolean) => void
+    /** The target of each pointerdown, once a spec records them. */
+    presses: EventTarget[]
   }
 }
 
@@ -776,6 +854,33 @@ test('a level replaces the content, shows a breadcrumb and takes focus; the brea
   expect(await page.evaluate(() => window.calls)).toEqual([['back', 0]])
 })
 
+test("each level's body and the header's trail or heading fade in as it shows, stepping in and back, and a dialog with no levels opens with both still", async ({
+  page,
+}) => {
+  await showLevels(page)
+  const body = page.locator('.mc-dialog-body:not([hidden])')
+  const heading = page.locator('.mc-dialog-heading')
+  const trail = page.locator('.mc-dialog-trail')
+  await expect(body).toHaveCount(1)
+  for (const still of [body, heading])
+    expect(
+      await still.evaluate((el) => getComputedStyle(el).animationName),
+    ).toBe('none')
+  const undo = await slow(page, '.mc-dialog')
+  await page.getByRole('button', { name: 'Open note' }).click()
+  await expect(body).toHaveText('Note body')
+  await expectFadeOnly(body)
+  await expectFadeOnly(trail)
+  await undo()
+  await landed(page)
+  const slowed = await slow(page, '.mc-dialog')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Open note' })).toBeVisible()
+  await expectFadeOnly(body)
+  await expectFadeOnly(heading)
+  await slowed()
+})
+
 test('Escape steps back a level, then closes it', async ({ page }) => {
   await showLevels(page)
   await page.getByRole('button', { name: 'Open note' }).click()
@@ -835,6 +940,21 @@ async function showPage(page: Page, levels: Level[], busy = false) {
 
 const note: Level = { title: 'Note', content: 'Note body' }
 const detail: Level = { title: 'Detail', content: 'Detail body' }
+
+test('stepping from one level to another, the trail fades in with the body', async ({
+  page,
+}) => {
+  await showPage(page, [note, detail])
+  await landed(page)
+  const undo = await slow(page, '.mc-dialog')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.mc-dialog-body:not([hidden])')).toHaveText(
+    'Note body',
+  )
+  await expectFadeOnly(page.locator('.mc-dialog-body:not([hidden])'))
+  await expectFadeOnly(page.locator('.mc-dialog-trail'))
+  await undo()
+})
 
 test('a page-rooted dialog names the page in its trail and the deepest level in its name', async ({
   page,
@@ -1246,3 +1366,41 @@ test('a Dialog opened in the update that makes another busy waits for it', async
   await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
   await expect(page.locator('dialog[open]')).toHaveCount(1)
 })
+
+for (const tall of [true, false])
+  test(
+    `with classic scrollbars, opening and closing it leaves a ${tall ? 'tall' : 'short'} page where it was`,
+    { tag: '@chromium-only' },
+    async ({ playwright, baseURL, viewport }) => {
+      // Headless Chromium hides its scrollbars and macOS overlays them; this
+      // browser draws a classic 15px bar on every platform.
+      const browser = await playwright.chromium.launch({
+        ignoreDefaultArgs: ['--hide-scrollbars'],
+        args: ['--disable-features=OverlayScrollbar'],
+      })
+      try {
+        const page = await browser.newPage({ baseURL, viewport })
+        await page.goto('/')
+        await show(page, { open: false, title: 'Note' })
+        if (tall)
+          await page.evaluate(() => {
+            document.querySelector('main')!.style.minBlockSize = '300vh'
+          })
+        const width = () =>
+          page.evaluate(() => document.querySelector('main')!.clientWidth)
+        const bar = await page.evaluate(
+          () => innerWidth - document.documentElement.clientWidth,
+        )
+        expect(bar > 0).toBe(tall)
+        const rest = await width()
+        await page.locator('#opener').click()
+        await expect(dialog(page)).toBeVisible()
+        expect(await width()).toBe(rest)
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toBeHidden()
+        expect(await width()).toBe(rest)
+      } finally {
+        await browser.close()
+      }
+    },
+  )

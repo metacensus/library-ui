@@ -9,6 +9,8 @@
 
 :root {
   color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 
   /* Palette. Each family runs bold, mid, tint. */
   --mc-purple-bold: #3b0e75; /* Deep Royal Purple */
@@ -82,6 +84,11 @@
   --mc-line-accent: light-dark(
     var(--mc-purple-mid),
     color-mix(in srgb, var(--mc-purple-mid) 70%, var(--mc-grey-mid))
+  );
+  /* The text-selection fill: a purple tint under `--mc-ink`. */
+  --mc-selection: light-dark(
+    color-mix(in srgb, var(--mc-purple-mid) 28%, transparent),
+    color-mix(in srgb, var(--mc-purple-mid) 45%, transparent)
   );
   --mc-fill-solid: var(--mc-action);
   --mc-fill-emphasis: light-dark(var(--mc-purple-tint), oklch(0.36 0.09 309.6));
@@ -309,11 +316,21 @@
   --mc-duration-enter: 200ms; /* something arriving */
   --mc-duration-exit: 150ms; /* something leaving */
   --mc-duration-move: 250ms; /* something already on screen moving */
+  --mc-delay-wait: 300ms; /* a wait unshown, so a quick one never flashes */
   --mc-stagger-step: 30ms; /* between one item of a group and the next */
   --mc-grow-from: 0.95; /* the scale a panel grows from */
   --mc-rise: 0.5rem; /* the distance a notice rises in by */
   --mc-lift-scale: 1.03; /* the scale of what is in the air */
   --mc-swap-blur: 3px; /* the blur an icon passes through as it changes */
+  --mc-press-scale: 0.97; /* the scale a pressed control gives to */
+
+  /* Focus: one ring for every control, drawn outside it; `--mc-focus-inset`
+     draws it inside where a scroll container would clip it. A control on a
+     Purple or night ground sets the colour to `--mc-ink-on-fill`. */
+  --mc-focus-width: 2px;
+  --mc-focus-color: var(--mc-ink-accent);
+  --mc-focus-offset: 2px;
+  --mc-focus-inset: calc(-1 * var(--mc-focus-offset));
 
   /* Layers, bottom to top: the page, whose bars and floats sit a few steps
      above it, a drawer, a popover, focus mode, a tooltip. Inside a Dialog the browser's top layer holds the

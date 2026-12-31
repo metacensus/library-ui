@@ -21,6 +21,33 @@
   .mc-pdf-view > canvas {
     display: block;
   }
+  /* Until its canvas holds a picture, the page is a surface; near the view and
+     past `--mc-delay-wait` it pulses as a Skeleton does, still where motion is
+     reduced and on after a key press. The picture then fades in. */
+  .mc-pdf-view:not([data-painted])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--mc-surface);
+  }
+  .mc-pdf-view[data-near]:not([data-painted])::before {
+    animation: mc-pdf-pulse calc(var(--mc-duration-move) * 6)
+      var(--mc-ease-in-out) var(--mc-delay-wait) infinite;
+  }
+  .mc-pdf-view[data-painted] > canvas {
+    animation: mc-pdf-in calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  @keyframes mc-pdf-pulse {
+    50% {
+      opacity: calc(1 - 0.6 * var(--mc-move));
+    }
+  }
+  @keyframes mc-pdf-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   .mc-pdf-marks {
     position: absolute;
@@ -60,10 +87,10 @@
   .mc-pdf-ring {
     fill: none;
     stroke: none;
-    stroke-width: 2px;
+    stroke-width: var(--mc-focus-width);
   }
   .mc-pdf-mark:focus-visible .mc-pdf-ring {
-    stroke: var(--mc-ink-accent);
+    stroke: var(--mc-focus-color);
   }
 
   .mc-pdf-matches {
@@ -120,6 +147,7 @@
     gap: 0.5rem;
     padding: 0.5rem;
     border-bottom: 1px solid var(--mc-hairline);
+    font-variant-numeric: tabular-nums;
   }
   .mc-pdf-toolbar form .mc-control {
     width: 4em;
@@ -134,10 +162,23 @@
   .mc-pdf-find .mc-search {
     flex: 1;
   }
+  /* The count holds the width of its widest, "12 of 12", so stepping through
+     the matches leaves the field still. */
+  .mc-pdf-find-count {
+    display: inline-flex;
+    flex-direction: column;
+  }
+  .mc-pdf-find-count::after {
+    content: attr(data-widest);
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
   .mc-pdf-scroll {
     flex: 1;
     min-height: 0;
     overflow: auto;
+    overscroll-behavior: contain;
     overflow-anchor: none;
     scrollbar-gutter: stable;
     touch-action: pan-x pan-y;
@@ -267,10 +308,11 @@
   .mc-audit-work {
     block-size: 100%;
     overflow: auto;
+    overscroll-behavior: contain;
   }
   .mc-audit-work:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: -2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   /* 40rem is also SplitView's container query in styles.css and NARROW in
      pane.tsx. Narrow, the paper is in a Drawer and the work alone fills its SplitView,
@@ -310,6 +352,7 @@
     gap: 0.5rem;
     max-block-size: 50%;
     overflow: auto;
+    overscroll-behavior: contain;
   }
   .mc-review-strip p,
   .mc-audit-strip p {
@@ -321,8 +364,8 @@
   }
   .mc-review-subject:focus-visible,
   .mc-audit-subject:focus-visible {
-    outline: 2px solid var(--mc-ink-accent);
-    outline-offset: 2px;
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
   }
   .mc-review-head {
     display: flex;

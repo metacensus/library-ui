@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createElement } from 'react'
 import { Tooltip } from '@metacensus/library-ui'
 import { expectFloats } from './rules/floats'
+import { expectInstant, landed, slow } from './rules/motion'
 
 const label = 'Open the settings'
 
@@ -189,6 +190,48 @@ test('every tooltip leaves the page once its exit ends, after focus moves across
   await expect(tooltip(page)).toHaveCount(0, { timeout: 3000 })
 })
 
+test('a tooltip shown while another is open shows at once without growing, by the pointer and by Tab', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const tip = (label: string) =>
+      h(ui.Tooltip, {
+        key: label,
+        label,
+        children: h('a', { href: `#${label}` }, h(ui.SlidersIcon)),
+      })
+    return mount(
+      h(
+        'main',
+        { style: { display: 'flex', gap: '8px', padding: '80px' } },
+        tip('One'),
+        tip('Two'),
+      ),
+    )
+  })
+  const shown = page.locator('.mc-tooltip:not([data-exiting])')
+  const undo = await slow(page, ':root')
+  await page.mouse.move(1, 1)
+  await page.locator('a[href="#One"]').hover()
+  await expect(shown).toHaveText('One')
+  await expect(shown).toHaveAttribute('data-entering')
+  await undo()
+  await landed(page)
+  const handed = await slow(page, ':root')
+  await page.locator('a[href="#Two"]').hover()
+  await expect(shown).toHaveText('Two')
+  await expectInstant(shown)
+  await page.locator('a[href="#One"]').focus()
+  await expect(shown).toHaveText('One')
+  await page.keyboard.press(tab)
+  await expect(shown).toHaveText('Two')
+  await expectInstant(shown)
+  await handed()
+})
+
 test('a click on what lies under a tooltip shown by focus reaches it', async ({
   page,
 }) => {
@@ -318,6 +361,33 @@ test('a tooltip a real Tab shows is marked and lets the pointer through', async 
   await expect(tooltip(page)).toBeVisible()
   await expect(tooltip(page)).toHaveAttribute('data-shown-by-focus', 'true')
   await expect(tooltip(page)).toHaveCSS('pointer-events', 'none')
+})
+
+test('a child keeps its own description while its Tooltip is open, as a softDisabled IconButton its reason', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.IconButton, {
+          icon: h(ui.SlidersIcon),
+          label: 'Publish',
+          softDisabled: true,
+          'aria-describedby': 'why',
+        }),
+        h('p', { id: 'why' }, 'Keep a version of each field first.'),
+      ),
+    )
+  })
+  const button = page.getByRole('button', { name: 'Publish' })
+  await button.focus()
+  await expect(tooltip(page)).toHaveText('Publish')
+  await expect(button).toHaveAccessibleDescription(
+    'Keep a version of each field first.',
+  )
 })
 
 test('a Tip renders its markup while the trigger keeps the plain label as its name', async ({

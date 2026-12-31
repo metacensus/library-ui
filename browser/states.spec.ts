@@ -157,7 +157,7 @@ test('the empty state’s words and action start at its start edge', async ({
   )
 })
 
-test('a Skeleton pulses, and holds still under reduced motion', async ({
+test('a Skeleton pulses, after a key press too, and holds still under reduced motion', async ({
   page,
 }) => {
   const skeleton = page.locator('.mc-skeleton').first()
@@ -173,6 +173,9 @@ test('a Skeleton pulses, and holds still under reduced motion', async ({
       return seen.size
     })
   expect(await range()).toBeGreaterThan(1)
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  expect(await range()).toBeGreaterThan(1)
+  await page.evaluate(() => delete document.documentElement.dataset.mcInput)
   await stops(page, async () => {
     expect(await range()).toBe(1)
     await expectFadeOnly(skeleton)
@@ -228,7 +231,9 @@ test('reserve holds the block size from loading to empty to error', async ({
   expect(heights).toEqual([240, 240, 240])
 })
 
-test('loading fades in only once 200ms have passed', async ({ page }) => {
+test('loading fades in only once --mc-delay-wait, 300ms, has passed', async ({
+  page,
+}) => {
   await views(page)
   const timing = await page.locator('#view .mc-loading').evaluate((el) => {
     const [fade] = el
@@ -236,7 +241,7 @@ test('loading fades in only once 200ms have passed', async ({ page }) => {
       .filter((a) => (a as CSSAnimation).animationName === 'mc-appear')
     return fade!.effect!.getComputedTiming().delay
   })
-  expect(timing).toBe(200)
+  expect(timing).toBe(300)
 })
 
 test('past slowAfter the label says the wait is long, with a retry', async ({

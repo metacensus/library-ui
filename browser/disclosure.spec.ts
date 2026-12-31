@@ -70,6 +70,51 @@ test('opening turns the chevron and its content rises; under reduced motion the 
   })
 })
 
+test('open by default, its content shows still on first paint, and rises when the reader opens it again', async ({
+  page,
+}) => {
+  const rose = page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        let rose = false
+        new MutationObserver(() => {
+          const body = document.querySelector('.mc-disclosure-body')
+          rose ||= !!body?.matches('.mc-rise') || !!body?.getAnimations().length
+        }).observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+        })
+        // The browser fires `toggle` for the open section a task after it is
+        // inserted; two frames on, any rise it caused has begun.
+        document.addEventListener(
+          'toggle',
+          () =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve(rose)),
+            ),
+          { capture: true, once: true },
+        )
+      }),
+  )
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(ui.Disclosure, {
+        label: 'More options',
+        defaultOpen: true,
+        children: h('p', null, 'Body'),
+      }),
+    )
+  })
+  expect(await rose).toBe(false)
+  await expect(body(page)).not.toHaveClass(/mc-rise/)
+  await summary(page).click()
+  await expect(page.locator('details')).not.toHaveAttribute('open')
+  await summary(page).click()
+  await expect(body(page)).toHaveClass(/mc-rise/)
+})
+
 test('opened by a key, it lands at once', async ({ page }) => {
   await page.evaluate(() => new Function(window.harness.ui.displayScript)())
   await summary(page).focus()

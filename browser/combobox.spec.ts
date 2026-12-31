@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
+import { paste } from './paste'
 import {
   expectFadeOnly,
   expectInstant,
@@ -123,6 +124,19 @@ test('inside a Field, the input is a collapsed combobox named by its Label, desc
     'aria-controls',
     (await list(page).getAttribute('id'))!,
   )
+})
+
+test('the input labels the return key done, asks for no capitals or corrections, and a paste loses the spaces at its ends', async ({
+  page,
+}) => {
+  await mount(page)
+  await expect(box(page)).toHaveAttribute('enterkeyhint', 'done')
+  await expect(box(page)).toHaveAttribute('autocapitalize', 'none')
+  await expect(box(page)).toHaveAttribute('autocorrect', 'off')
+  await expect(box(page)).toHaveJSProperty('spellcheck', false)
+  await box(page).focus()
+  await paste(box(page), '  Smith 2021 ')
+  await expect(box(page)).toHaveValue('Smith 2021')
 })
 
 test('outside a Field, aria-label names it', async ({ page }) => {
@@ -460,6 +474,62 @@ test.describe('multiple', () => {
     expect((await calls(page)).at(-1)).toEqual(['change', [], undefined])
   })
 
+  test('a held Backspace that empties the input, or one inside a composition, removes no pick', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true } })
+    await pick(page, 'd', 'Dosing')
+    await box(page).pressSequentially('wa')
+    await page.keyboard.down('Backspace')
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Backspace')
+    await page.keyboard.up('Backspace')
+    await expect(box(page)).toHaveValue('')
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await box(page).dispatchEvent('keydown', {
+      key: 'Backspace',
+      isComposing: true,
+    })
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await page.keyboard.press('Backspace')
+    await expect(chips(page)).toHaveCount(0)
+  })
+
+  test('a press anywhere in the box but a remove focuses the input; disabled, the box fades under a not-allowed cursor', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true, defaultValue: ['dose'] } })
+    const field = page.locator('.mc-combobox-many')
+    const { width, height } = (await field.boundingBox())!
+    for (const at of [
+      { x: width - 3, y: height / 2 },
+      { x: 3, y: 2 },
+    ]) {
+      await page.getByRole('button', { name: 'Save' }).focus()
+      await field.click({ position: at })
+      await expect(box(page)).toBeFocused()
+    }
+    await page.getByRole('button', { name: 'Save' }).focus()
+    await chips(page).click({ position: { x: 4, y: 4 } })
+    await expect(box(page)).toBeFocused()
+    await expect(chips(page)).toHaveText(['Dosing'])
+    expect(await field.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+      'text',
+    )
+
+    await mount(page, {
+      props: { multiple: true, defaultValue: ['dose'], disabled: true },
+    })
+    expect(await field.evaluate((el) => getComputedStyle(el).opacity)).toBe(
+      '0.5',
+    )
+    for (const part of [field, box(page), chips(page)])
+      expect(await part.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+        'not-allowed',
+      )
+    await field.click({ position: { x: 3, y: 2 }, force: true })
+    await expect(box(page)).not.toBeFocused()
+  })
+
   test('a chip grows in and fades out, only fading under reduced motion, and lands at once after a key', async ({
     page,
   }) => {
@@ -486,7 +556,7 @@ test.describe('multiple', () => {
   })
 })
 
-test('while matches load, the list says Searching by a spinner in place of the empty label', async ({
+test('while matches load, the list says Searching by a spinner in place of the empty label, faded in only past `--mc-delay-wait`', async ({
   page,
 }) => {
   await mount(page, { props: { loading: true } })
@@ -495,6 +565,65 @@ test('while matches load, the list says Searching by a spinner in place of the e
   await expect(row).toHaveText('Searching')
   await expect(row.locator('.mc-combobox-spin')).toBeVisible()
   await expect(page.getByText('No matches')).toHaveCount(0)
+  // Unseen through the whole delay, so a quicker load never shows it, after
+  // a key too: the wait is no motion; then it fades in.
+  const at = (ms: number) =>
+    row.evaluate((p, ms) => {
+      const [appear] = p.getAnimations()
+      appear!.pause()
+      appear!.currentTime = ms
+      return {
+        delay: appear!.effect!.getComputedTiming().delay,
+        opacity: getComputedStyle(p).opacity,
+      }
+    }, ms)
+  expect(await at(0)).toEqual({ delay: 300, opacity: '0' })
+  expect((await at(299)).opacity).toBe('0')
+  expect((await at(5000)).opacity).toBe('1')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await box(page).fill('')
+  await box(page).pressSequentially('zz')
+  expect(await at(299)).toEqual({ delay: 300, opacity: '0' })
+})
+
+test('while matches load over options still listed, the list is busy, its options dim past `--mc-delay-wait`, and Searching shows under them', async ({
+  page,
+}) => {
+  await mount(page, { props: { loading: true, filter: false } })
+  await box(page).pressSequentially('d')
+  await expect(list(page)).toHaveAttribute('aria-busy', 'true')
+  await expect(option(page, 'Dosing')).toBeVisible()
+  const row = page.locator('.mc-combobox-searching')
+  await expect(row).toHaveText('Searching')
+  // It sits under the list, in the panel, and never inside the listbox.
+  await expect(list(page).locator('.mc-combobox-searching')).toHaveCount(0)
+  const [listed, under] = [
+    await list(page).boundingBox(),
+    await row.boundingBox(),
+  ]
+  expect(under!.y).toBeGreaterThanOrEqual(listed!.y + listed!.height - 1)
+  // Each option holds at full ink through the delay, then dims.
+  const at = (ms: number) =>
+    option(page, 'Dosing').evaluate((el, ms) => {
+      const dim = el
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === 'mc-dim')!
+      dim.pause()
+      dim.currentTime = ms
+      return getComputedStyle(el).opacity
+    }, ms)
+  expect(await at(299)).toBe('1')
+  expect(await at(5000)).toBe('0.6')
+
+  await mount(page, { props: { filter: false } })
+  await box(page).pressSequentially('d')
+  await expect(option(page, 'Dosing')).toBeVisible()
+  await expect(list(page)).not.toHaveAttribute('aria-busy')
+  await expect(page.locator('.mc-combobox-searching')).toHaveCount(0)
+  expect(
+    await option(page, 'Dosing').evaluate((el) => getComputedStyle(el).opacity),
+  ).toBe('1')
 })
 
 test('a failed fetch is said under the input where the error goes, in an alert, its retry beside it the next Tab stop', async ({

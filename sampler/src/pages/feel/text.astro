@@ -1,0 +1,244 @@
+---
+import { counted, Meter, Nav } from '@metacensus/library-ui'
+import '@metacensus/library-ui/pdf.css'
+import Sampler from '../../layouts/Sampler.astro'
+
+const rows = [
+  ['Pooled effect', '1111'],
+  ['Heterogeneity', '2222'],
+  ['Sample size', '7777'],
+]
+const id =
+  'https://doi.org/10.1234/mc.2026.review-desk.extraordinarily-long-identifier-without-any-break'
+const digest =
+  'sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'
+const pairs = [
+  ['Before', 'before'],
+  ['After', 'after'],
+] as const
+---
+
+<Sampler title="Text feel">
+  <h1>Text feel</h1>
+  <p>
+    Each row sets the library's text rules before and after. The "before" column
+    resets only the properties these rules add, so the difference is the change.
+  </p>
+
+  <div class="feel-grid">
+    {
+      pairs.map(([label, kind]) => (
+        <section class={`feel-col ${kind}`} aria-label={label}>
+          <h2>{label}</h2>
+
+          <h3>Tabular figures</h3>
+          <dl class="mc-dl">
+            {rows.map(([name, n]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{n}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mc-pager-status">111–1111</p>
+          <div class="feel-host">
+            <div class="mc-chart-callout-box">Pooled 1.11 (0.11–11.11)</div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-chart-callout-box">Pooled 7.77 (0.77–77.77)</div>
+          </div>
+          <p><time class="mc-when">11:11</time></p>
+          <div class="mc-pdf-toolbar"><output>111%</output></div>
+
+          <h3>Balanced headings, pretty body</h3>
+          <div class="mc-view-state mc-empty">
+            <p class="mc-view-state-title">No review yet for this protocol</p>
+            <div class="mc-view-state-body">
+              <p>
+                Nothing has been recorded for this study, and the first run
+                opens once its protocol is signed by the lead.
+              </p>
+            </div>
+          </div>
+
+          <h3>Identifiers wrap</h3>
+          <dl class="mc-dl">
+            <div>
+              <dt>DOI</dt>
+              <dd>{id}</dd>
+            </div>
+          </dl>
+
+          <h3>Identifiers wrap inside their hosts</h3>
+          <div class="feel-host">
+            <span class="mc-chip mc-chip-grey">{digest}</span>
+          </div>
+          <div class="feel-host">
+            <a class="mc-entity-ref" href="#">{digest}</a>
+          </div>
+          <div class="feel-host feel-host-grid">
+            <span class="mc-card-meta">{digest}</span>
+          </div>
+          <div class="feel-host">
+            <div class="mc-toast"><span class="mc-toast-words">{digest}</span></div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-notice">{digest}</div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-prose"><a href="#">{digest}</a></div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-chart-callout-box">{digest}</div>
+          </div>
+          <div class="feel-host">
+            <div class="mc-tooltip">{digest}</div>
+          </div>
+
+          <h3>A find count holds its width</h3>
+          {['9 of 12', '10 of 12'].map((count) => (
+            <div class="mc-pdf-find">
+              <input class="mc-control feel-find-field" aria-label="Find" value="held" />
+              <span class="mc-pdf-find-count" data-widest="12 of 12">
+                {count}
+              </span>
+            </div>
+          ))}
+
+          <h3>Selection</h3>
+          <p>
+            Select this sentence: the highlight is the tint of the brand, not
+            system blue.
+          </p>
+
+          <h3>Controls do not select</h3>
+          <p>Double-click a button, or drag from here across the controls; no label is selected.</p>
+          <button class="mc-button" type="button">
+            Double-click me
+          </button>
+          <div class="mc-menu-item">A menu item</div>
+          <div class="mc-combobox-option">A combobox option</div>
+          <label class="mc-choice">
+            <input type="checkbox" class="mc-choice-input" />
+            <span>A checkbox row</span>
+          </label>
+          <label class="mc-choice-card">
+            <input type="radio" class="mc-choice-input" />
+            <span>A choice card</span>
+          </label>
+          <button type="button" class="mc-key-control-trigger">
+            A key control
+          </button>
+          <button type="button" class="mc-value-control-trigger">
+            A value control
+          </button>
+          <div class="mc-tree-item"><span class="mc-tree-label">A tree item</span></div>
+          <Nav links={[{ href: '#', label: 'A nav link' }]} />
+          <ul class="mc-rail-links"><li><a href="#">A rail link</a></li></ul>
+          <p>The drag ends here.</p>
+
+          <h3>Measure</h3>
+          <div class="mc-notice">
+            <div class="mc-notice-body">
+              <p>
+                A notice paragraph stays within a readable line length even in a
+                wide column, so a long message does not run edge to edge across
+                the page, which a reader would otherwise track line by line.
+              </p>
+            </div>
+          </div>
+
+          <h3>Digit grouping</h3>
+          <p class="num">
+            {kind === 'after'
+              ? `${counted(12408, 'paper')}, ${counted(1001, 'row')}`
+              : '12408 papers, 1001 rows'}
+          </p>
+          {kind === 'after' ? (
+            <Meter label="Votes" value={1200} max={6000} goal={5000} />
+          ) : (
+            <p>Votes 1,200 of 5000 needed</p>
+          )}
+        </section>
+      ))
+    }
+  </div>
+</Sampler>
+
+<style is:global>
+  .feel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem;
+  }
+  .feel-col h3 {
+    margin-block: 1.5rem 0.5rem;
+    font-size: 0.875rem;
+    color: var(--mc-ink-secondary);
+  }
+  .feel-col.before
+    :is(.mc-pager-status, .mc-dl dd, .num, .mc-when, .mc-pdf-toolbar, .mc-chart-callout-box) {
+    font-variant-numeric: normal;
+  }
+  .feel-col.before
+    :is(
+      .mc-view-state,
+      .mc-view-state-title,
+      .mc-view-state-body,
+      .mc-notice,
+      .mc-dl dd
+    ) {
+    text-wrap: wrap;
+    overflow-wrap: normal;
+  }
+  .feel-host {
+    display: flex;
+    margin-block-end: 0.5rem;
+  }
+  .feel-find-field {
+    flex: 1;
+    min-width: 0;
+  }
+  .feel-host-grid {
+    display: grid;
+  }
+  .feel-col.before
+    :is(.mc-chip, .mc-entity-ref, .mc-card-meta, .mc-toast, .mc-notice, .mc-prose a) {
+    overflow-wrap: break-word;
+  }
+  .feel-col.before :is(.mc-chart-callout-box, .mc-tooltip) {
+    overflow-wrap: normal;
+  }
+  .feel-col.before .mc-pdf-find-count::after {
+    content: none;
+  }
+  /* The before column clips the id it lets overflow, so the page keeps its
+     width. */
+  .feel-col.before .feel-host {
+    contain: inline-size;
+    overflow: hidden;
+  }
+  .feel-col.before
+    :is(
+      .mc-button,
+      .mc-menu-item,
+      .mc-combobox-option,
+      .mc-tree-item,
+      .mc-nav-links a,
+      .mc-rail-links a,
+      .mc-choice,
+      .mc-choice-card,
+      .mc-key-control-trigger,
+      .mc-value-control-trigger
+    ) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .feel-col.before ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .feel-col.before :is(.mc-notice-body, .mc-view-state-body) > p {
+    max-inline-size: none;
+  }
+</style>

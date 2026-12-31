@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
+import { drawn } from './rules/contrast'
+import { expectFadeOnly, slow, stops } from './rules/motion'
+import { focusByKeyboard } from './rules/ring'
 
 const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
 
@@ -111,6 +114,63 @@ test('the thread is a polite log', async ({ page }) => {
   await expect(log).toContainText('Grade 2+ toxicity.')
 })
 
+test('an entry that arrives after the thread rises in, under reduced motion by a fade alone; the entries a thread mounts or unfolds with are still', async ({
+  page,
+}) => {
+  const rising = page.locator('[role=log] .mc-rise')
+  await expect(page.locator('[role=log] > *')).toHaveCount(5)
+  await expect(rising).toHaveCount(0)
+  await mount(page, 1)
+  await expect(rising).toHaveText('line 0')
+  expect(
+    await rising.evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe('mc-rise-in')
+  let lines = 1
+  await stops(page, async () => {
+    const undo = await slow(page, '[role=log]')
+    await mount(page, ++lines)
+    await expectFadeOnly(rising.last())
+    await undo()
+  })
+  await page.getByRole('button', { name: 'Fold Agent' }).click()
+  await rail(page).click()
+  await expect(page.locator('[role=log] > *')).toHaveCount(5 + lines)
+  await expect(rising).toHaveCount(0)
+})
+
+test('only an entry mounting at the foot rises: earlier history mounting above and an entry mounting again under a new key are still', async ({
+  page,
+}) => {
+  /** A ChatPane over an agent message per key, in order. */
+  const thread = (keys: string[]) =>
+    page.evaluate((keys) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'div',
+          { style: { height: '30rem' } },
+          h(ui.ChatPane, {
+            title: 'Agent',
+            onSend: () => {},
+            children: keys.map((key) =>
+              h(ui.ChatMessage, { key, from: 'agent', children: key }),
+            ),
+          }),
+        ),
+      )
+    }, keys)
+  const rising = page.locator('[role=log] .mc-rise')
+  await thread(['c', 'd'])
+  await thread(['a', 'b', 'c', 'd'])
+  await expect(page.locator('[role=log] > *')).toHaveCount(4)
+  await expect(rising).toHaveCount(0)
+  await thread(['a', 'b', 'c2', 'd'])
+  await expect(page.locator('[role=log] > *')).toHaveText(['a', 'b', 'c2', 'd'])
+  await expect(rising).toHaveCount(0)
+  await thread(['a', 'b', 'c2', 'd', 'e', 'f'])
+  await expect(rising).toHaveText(['e', 'f'])
+})
+
 test('folding leaves a 48px rail holding focus, and unfolding puts focus in the composer with its draft kept', async ({
   page,
 }) => {
@@ -182,6 +242,7 @@ test('only the first three suggestions show, and one reports its text', async ({
       () => (window as never as { suggested: string[] }).suggested,
     ),
   ).toEqual(['Two'])
+  await expect(composer(page)).toBeFocused()
 })
 
 test('Enter sends the text and clears the composer, and Shift+Enter breaks the line', async ({
@@ -321,6 +382,10 @@ test('the pill clears when a resize leaves no overflow', async ({ page }) => {
   await expect(pill(page)).toHaveCount(0)
 })
 
+test('the composer labels the return key send', async ({ page }) => {
+  await expect(composer(page)).toHaveAttribute('enterkeyhint', 'send')
+})
+
 test('a click on Send leaves focus in the composer', async ({ page }) => {
   await composer(page).fill('hello')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
@@ -363,6 +428,49 @@ test("the working line is a polite status holding the caller's words, and its do
   await expect(page.locator('.mc-chat-dots')).toHaveCount(0)
 })
 
+test('the working line holds its row, is drawn only past `--mc-delay-wait` and for at least 500ms, while its status says the words at once', async ({
+  page,
+}) => {
+  const words = 'Agent is reading your message'
+  const working = page.locator('.mc-chat-working')
+  const height = () =>
+    working.evaluate((el) => el.getBoundingClientRect().height)
+  const idle = await height()
+  expect(idle).toBeGreaterThan(30)
+  // Each time the line is drawn or cleared, from the page's clock.
+  await page.evaluate(() => {
+    const line = document.querySelector('.mc-chat-working')!
+    const w = window as unknown as { drawn: [boolean, number][] }
+    w.drawn = []
+    new MutationObserver(() =>
+      w.drawn.push([line.hasAttribute('data-shown'), performance.now()]),
+    ).observe(line, { attributeFilter: ['data-shown'] })
+  })
+  const now = () => page.evaluate(() => performance.now())
+  const before = await now()
+  await mount(page, 0, undefined, words)
+  await expect(page.getByRole('status')).toHaveText(words)
+  expect(await working.getAttribute('data-shown')).toBeNull()
+  await expect(working).toHaveAttribute('data-shown')
+  await expect(working).toHaveText(words)
+  expect(await height()).toBe(idle)
+  await mount(page)
+  await expect(page.getByRole('status')).toHaveText('')
+  await expect(working).not.toHaveAttribute('data-shown')
+  await expect(working).toHaveText('')
+  expect(await height()).toBe(idle)
+  const drawn = await page.evaluate(
+    () => (window as unknown as { drawn: [boolean, number][] }).drawn,
+  )
+  expect(drawn.map(([on]) => on)).toEqual([true, false])
+  const [[, shown], [, cleared]] = drawn as [
+    [boolean, number],
+    [boolean, number],
+  ]
+  expect(shown - before).toBeGreaterThanOrEqual(300)
+  expect(cleared - shown).toBeGreaterThanOrEqual(499)
+})
+
 test('the Send button sends the text and clears it, and sends nothing when blank', async ({
   page,
 }) => {
@@ -391,6 +499,19 @@ test('a ChatBlock draws a confirmed edge, and one with an id takes focus and is 
   const confirmed = await block.evaluate(edge)
   const agent = await page.locator('.mc-chat-block-agent').evaluate(edge)
   expect(confirmed).not.toBe(agent)
+})
+
+test("a ChatBlock rings in the agent's colour for the keyboard, and not for a click", async ({
+  page,
+}) => {
+  const block = page.getByRole('group', { name: 'Run 1' })
+  await block.click()
+  await expect(block).toHaveCSS('outline-style', 'none')
+  await block.blur()
+  await focusByKeyboard(block)
+  await expect(block).toHaveCSS('outline-style', 'solid')
+  const [ring, agent] = await drawn(block, ['outline-color', 'var(--mc-agent)'])
+  expect(ring).toEqual(agent)
 })
 
 for (const scheme of ['light', 'dark'] as const) {

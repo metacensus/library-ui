@@ -6,6 +6,7 @@ import { ChoiceGroup } from '../../../input/ChoiceGroup.js'
 import { SearchInput } from '../../../input/app/SearchInput.js'
 import type { DataTableColumn } from '../DataTable.js'
 import type { TableState } from './state.js'
+import { formatCount } from '../../../ground/count.js'
 
 /** A facet lists this many values before its "Show all". */
 const FEW = 8
@@ -49,7 +50,7 @@ function Facet<R>({ c, t }: { c: DataTableColumn<R>; t: TableState<R> }) {
                       id={id(i, 'description')}
                       className="mc-data-table-count mc-numeric"
                     >
-                      {n}
+                      {formatCount(n)}
                     </span>
                   )}
                 </label>
@@ -58,7 +59,7 @@ function Facet<R>({ c, t }: { c: DataTableColumn<R>; t: TableState<R> }) {
           </div>
           {listed.length < options.length && (
             <Button variant="text" size="compact" onClick={() => setAll(true)}>
-              Show all {options.length}
+              Show all {formatCount(options.length)}
             </Button>
           )}
         </>
@@ -81,9 +82,9 @@ export function Filters<R>({ t }: { t: TableState<R> }) {
           {n > 0 && (
             <>
               <span className="mc-data-table-badge mc-numeric" aria-hidden>
-                {n}
+                {formatCount(n)}
               </span>
-              <span className="mc-visually-hidden"> ({n} on)</span>
+              <span className="mc-visually-hidden"> ({formatCount(n)} on)</span>
             </>
           )}
         </>

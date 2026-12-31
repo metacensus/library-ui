@@ -3,6 +3,7 @@ import { cn } from '../ground/cn.js'
 import type { Tone } from '../ground/tone.js'
 import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
 import { Odometer } from '../motion/Odometer.js'
+import { formatCount } from '../ground/count.js'
 
 type MeterProps = Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -66,14 +67,14 @@ export function Meter({
     valueText ??
     (goal === undefined
       ? `${Math.round(share * 100)}%`
-      : `${value} of ${goal} ${neededLabel}`)
+      : `${formatCount(value)} of ${formatCount(goal)} ${neededLabel}`)
   const shown =
     valueText ??
     (goal === undefined ? (
       <Odometer value={Math.round(share * 100) / 100} format={PERCENT} />
     ) : (
       <>
-        <Odometer value={value} /> of {goal} {neededLabel}
+        <Odometer value={value} /> of {formatCount(goal)} {neededLabel}
       </>
     ))
   const labelled = label != null

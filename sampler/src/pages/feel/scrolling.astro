@@ -1,0 +1,263 @@
+---
+import AstroSectionBar from '@metacensus/library-ui-astro/SectionBar.astro'
+import { RoutedPageHeader } from '../../controls/Routed.tsx'
+import { Steps } from '../../controls/StickyBars.tsx'
+import Sampler from '../../layouts/Sampler.astro'
+import { Reviewed } from '../../records/Compares.tsx'
+import { Overflowing, Static } from '../../records/Surveys.tsx'
+
+export const title = 'Scrolling'
+
+const words = Array.from({ length: 24 }, (_, i) => `Item ${i + 1}`)
+const columns = Array.from({ length: 14 }, (_, i) => `Column ${i + 1}`)
+const tabs = ['Overview', 'Studies', 'Datasets', 'Reviews', 'Members', 'Settings', 'Billing', 'Audit log', 'Exports', 'Integrations']
+const sections = [
+  { href: '#strips', label: 'Strips' },
+  { href: '#panes', label: 'Panes' },
+  { href: '#dialog', label: 'Dialog' },
+  { href: '#edges', label: 'Edges' },
+  { href: '#anchor', label: 'Anchors' },
+  { href: '#header', label: 'Header' },
+]
+const sides = [
+  { key: 'before', name: 'Before' },
+  { key: 'after', name: 'After' },
+]
+---
+
+<Sampler title={title}>
+  <h1>Scrolling</h1>
+  <p class="lede">
+    Scrolling stops at the edge of what scrolls. Each pair puts the previous behaviour beside the
+    current one; the platform's own bounce and momentum stay in both. Try each on a trackpad or a
+    phone: scroll a box to its end and keep going, or swipe a strip past its start.
+  </p>
+
+  <AstroSectionBar links={sections} />
+
+  <section>
+    <h2 id="strips">Strips keep a sideways swipe</h2>
+    <p>
+      A two-finger swipe at a strip's start used to carry on into the browser's Back gesture. It now
+      stops at the strip.
+    </p>
+    <div class="pairs">
+      {
+        sides.map(({ key, name }) => (
+          <div class={key}>
+            <h3>{name}</h3>
+            <nav class="mc-tab-links" aria-label={`${name} tab links`}>
+              {tabs.map((t, i) => (
+                <a href="#strips" aria-current={i === 0 ? 'page' : undefined}>
+                  {t}
+                </a>
+              ))}
+            </nav>
+            <div class="mc-data-table-scroll">
+              <table class="mc-table">
+                <thead>
+                  <tr>{columns.map((c) => <th>{c}</th>)}</tr>
+                </thead>
+                <tbody>
+                  <tr>{columns.map((_, i) => <td>Value {i + 1}</td>)}</tr>
+                  <tr>{columns.map((_, i) => <td>Value {i + 1}</td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="mc-prose">
+              <pre><code>{'const a = 1 // a long line of code that runs past the edge of the box, so the block scrolls sideways 0123456789 0123456789 0123456789'}</code></pre>
+            </div>
+            <details class="mc-chart-table" open>
+              <summary class="mc-button mc-button-text">A chart's table</summary>
+              <table class="mc-table">
+                <tbody>
+                  <tr>{columns.map((c) => <td>{c}</td>)}</tr>
+                </tbody>
+              </table>
+            </details>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2 id="panes">Panes keep their ends</h2>
+    <p>
+      Scroll a pane to its end and keep going. Before, the page behind moved; now the pane keeps the
+      gesture.
+    </p>
+    <div class="pairs">
+      {
+        sides.map(({ key, name }) => (
+          <div class={key}>
+            <h3>{name}</h3>
+            <div class="mc-chat-thread pane" tabindex="0" role="region" aria-label={`${name} chat thread`}>
+              {words.map((w) => <p>{w}</p>)}
+            </div>
+            <div class="mc-combobox-list pane-small" tabindex="0" role="region" aria-label={`${name} list`}>
+              {words.map((w) => <p>{w}</p>)}
+            </div>
+            <div class="mc-tabs pane" data-fill>
+              <div class="mc-tab-row">A filled tab's panel</div>
+              <div class="mc-tab-panel" tabindex="0" role="region" aria-label={`${name} tab panel`}>
+                {words.map((w) => <p>{w}</p>)}
+              </div>
+            </div>
+            <div class="mc-popover mc-data-table-filters">
+              <div role="dialog" tabindex="0" aria-label={`${name} filters`}>
+                {words.map((w) => <p>{w}</p>)}
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2 id="dialog">A modal dialog holds the page</h2>
+    <p>
+      Before, the page scrolled behind the dialog and the dialog's end handed its scroll on. Now the
+      page is still beneath a modal dialog, and closing it leaves the page where it was.
+    </p>
+    <p class="actions">
+      <button type="button" class="mc-button" data-open="after">Open (after)</button>
+      <button type="button" class="mc-button" data-open="before">Open (before)</button>
+    </p>
+    <dialog class="mc-dialog" id="demo-dialog" aria-label="Scrolling demo">
+      <div class="mc-dialog-body">
+        {words.map((w) => <p>{w}</p>)}
+      </div>
+      <form method="dialog"><button class="mc-button">Close</button></form>
+    </dialog>
+  </section>
+
+  <section>
+    <h2 id="edges">Sticky edges stack under the section bar</h2>
+    <p>
+      Scroll on: the steps, Compare's progress and the table's header stop below the bars above
+      instead of under them. In either table, move up its rows with the arrow keys; each row lands
+      clear of the header. In the last, move across its header from its last column; each cell lands
+      clear of the held first column.
+    </p>
+    <label><input type="checkbox" id="edges-before" /> Before: edges at the top, no padding for a header or a held column</label>
+    <Steps client:load />
+    <Reviewed client:load />
+    <Static client:load />
+    <div class="narrow">
+      <Overflowing client:load />
+    </div>
+  </section>
+
+  <section>
+    <h2 id="anchor">Jumps land clear of the section bar</h2>
+    <p>
+      Use a link in the bar above. The heading now stops below the bar instead of under it. On a
+      phone, where the bar scrolls sideways, the bar scrolls itself to keep the current link in view.
+    </p>
+    <label><input type="checkbox" id="reset-padding" /> Before: no scroll padding</label>
+    <div class="spacer"></div>
+  </section>
+
+  <section>
+    <h2 id="header">A page header's copy rests under the section bar</h2>
+    <p>
+      Scroll the heading below away: its compact copy shows below the section bar instead of over
+      it.
+    </p>
+    <label><input type="checkbox" id="header-before" /> Before: the copy at the top</label>
+    <RoutedPageHeader client:load sticky />
+    <div class="tall"></div>
+  </section>
+</Sampler>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#demo-dialog')!
+  document.querySelectorAll<HTMLElement>('[data-open]').forEach((button) =>
+    button.addEventListener('click', () => {
+      document.documentElement.classList.toggle('before-lock', button.dataset.open === 'before')
+      dialog.showModal()
+    }),
+  )
+</script>
+
+<style is:global>
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.5rem;
+    margin-block: 1rem;
+  }
+  .pairs > div {
+    min-inline-size: 0;
+  }
+  .pane,
+  .pane-small {
+    block-size: 10rem;
+    margin-block: 0.5rem;
+    border: 1px solid var(--mc-hairline);
+  }
+  .narrow {
+    max-inline-size: 36rem;
+  }
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .spacer {
+    block-size: 60vh;
+  }
+  .tall {
+    block-size: 150vh;
+  }
+  /* Before: the new properties reset to the browser's default. */
+  .before
+    :is(
+      .mc-tab-links,
+      .mc-data-table-scroll,
+      pre,
+      ::details-content,
+      .mc-chat-thread,
+      .mc-combobox-list,
+      .mc-tab-panel,
+      [role='dialog']
+    ) {
+    overscroll-behavior: auto;
+  }
+  :root.before-lock:has(dialog:modal) {
+    overflow: visible;
+  }
+  :root.before-lock .mc-dialog-body {
+    overscroll-behavior: auto;
+  }
+  :root:has(#reset-padding:checked) {
+    scroll-padding-block-start: 0;
+  }
+  :root:has(#header-before:checked) .mc-page-header-condensed {
+    inset-block-start: 0;
+  }
+  :root:has(#edges-before:checked) .mc-sticky-bar-top {
+    inset-block-start: 0;
+  }
+  :root:has(#edges-before:checked) .mc-compare-progress {
+    top: var(--mc-sticky-bar-top, 0px);
+  }
+  :root:has(#edges-before:checked) .mc-data-table-scroll[data-fits] thead th {
+    inset-block-start: var(--mc-sticky-bar-top, 0px);
+  }
+  :root:has(#edges-before:checked) .mc-data-table-scroll {
+    scroll-padding: 0;
+  }
+  :root:has(#edges-before:checked) .mc-data-table-scroll tbody * {
+    scroll-margin-block-start: 0;
+  }
+  #anchor,
+  #header,
+  #edges,
+  #strips,
+  #panes,
+  #dialog {
+    scroll-margin-block-start: 0;
+  }
+</style>

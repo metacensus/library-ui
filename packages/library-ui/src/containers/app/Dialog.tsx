@@ -10,6 +10,7 @@ import {
   type DialogHTMLAttributes,
   type MouseEvent,
   type ReactNode,
+  type TransitionEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
@@ -445,6 +446,37 @@ function NativeModal({
     busy: holds(0),
   })
   const visible = open && !waiting
+  // Closed, it fades out still drawn and out of the top layer, so it is inert
+  // and hidden until its exit transition ends; reopened, it is neither.
+  const [leaving, setLeaving] = useState(false)
+  const [was, setWas] = useState(visible)
+  // Once a level changes in the shown dialog, each body shown fades in, and
+  // the header's trail or heading with it; the one it opens on arrives with
+  // it.
+  const [stepped, setStepped] = useState(false)
+  const [at, setAt] = useState(depth)
+  if (was !== visible) {
+    setWas(visible)
+    if (visible) {
+      setLeaving(false)
+      setStepped(false)
+    }
+  }
+  if (at !== depth) {
+    setAt(depth)
+    setStepped(was && visible)
+  }
+  const idle = () => !ref.current!.getAnimations().length
+  // An exit that runs nothing, after a key press or without `overlay`, ends
+  // at once.
+  useEffect(() => {
+    if (idle()) setLeaving(false)
+  }, [leaving])
+  // The native event's: React leaves `pseudoElement` off a cancel.
+  const exited = (e: TransitionEvent<HTMLDialogElement>) => {
+    const own = e.target === e.currentTarget && !e.nativeEvent.pseudoElement
+    if (own && idle()) setLeaving(false)
+  }
 
   // A level swaps the content under focus, so focus settles in it again.
   // Stepping back from a focus mode opened inside returns focus to what opened
@@ -467,6 +499,11 @@ function NativeModal({
       // The dialog takes showModal's focus itself, so the X never holds it and
       // opens its tooltip; settleFocus then places it.
       dialog.setAttribute('autofocus', '')
+      const root = document.documentElement
+      dialog.toggleAttribute(
+        'data-page-fits',
+        root.scrollHeight <= root.clientHeight,
+      )
       dialog.showModal()
       // Shown after the dialog, so it sits above it in the top layer.
       layer.current!.showPopover()
@@ -485,6 +522,7 @@ function NativeModal({
   const settle = (byReader: boolean) => {
     if (!showing.current) return
     showing.current = false
+    setLeaving(true)
     if (layer.current?.matches(':popover-open')) layer.current.hidePopover()
     const back = opener.current
     opener.current = null
@@ -526,7 +564,8 @@ function NativeModal({
       {...(joined.length > 0 ? inLayer : {})}
     >
       {depth > 0 ? (
-        <nav aria-label={trailLabel} className="mc-dialog-trail">
+        // Keyed by the level, so each step mounts it again and it fades in.
+        <nav key={depth} aria-label={trailLabel} className="mc-dialog-trail">
           <ol role="list" className="mc-dialog-trail-list">
             {[
               page != null ? page : (title ?? label),
@@ -592,6 +631,9 @@ function NativeModal({
         props['aria-describedby'],
       )}
       aria-busy={busy || undefined}
+      inert={leaving}
+      aria-hidden={leaving || undefined}
+      data-stepped={stepped || undefined}
       onCancel={(e) => {
         // An inner dialog's event bubbles through React's tree to this one.
         if (e.target !== e.currentTarget) return
@@ -602,8 +644,11 @@ function NativeModal({
       // A close the browser makes itself; one raised by a close already
       // settled, or arriving after the dialog reopened, finds nothing to do.
       onClose={(e) => {
-        if (e.target === e.currentTarget && !e.currentTarget.open) settle(true)
+        if (e.target !== e.currentTarget || e.currentTarget.open) return
+        settle(true)
       }}
+      onTransitionEnd={exited}
+      onTransitionCancel={exited}
       onPointerDown={(e) => (pressedOutside.current = outside(e))}
       onClick={(e) => {
         if (backdropClose && !holds(0) && pressedOutside.current && outside(e))
@@ -659,9 +704,10 @@ const unchanging = () => () => {}
  *  height, rendered into the end of `<body>` once hydrated, so a size
  *  container or a stacking context around it does not place it, and hiding
  *  the corner controls it covers. The page behind stays interactive and
- *  readable. It renders nothing closed. Focus moves into it on open, as into
- *  every dialog, and returns to what held it when it closes, or to the
- *  trigger of the overlay that did where that has left the page. */
+ *  readable. Closed, it slides out, inert, then renders nothing. Focus moves
+ *  into it on open, as into every dialog, and returns to what held it when
+ *  it closes, or to the trigger of the overlay that did where that has left
+ *  the page. */
 function EdgeDialog({
   open,
   onClose,
@@ -710,15 +756,31 @@ function EdgeDialog({
     if (!node.current?.contains(document.activeElement))
       opener.current = openedFrom()
     return () => {
-      if (opener.current && document.activeElement === document.body)
+      // Focus is still in the panel as it turns inert to slide out.
+      const active = document.activeElement
+      if (
+        opener.current &&
+        (active === document.body || node.current?.contains(active))
+      )
         returnFocus(opener.current)
     }
   }, [open])
-  // Whenever the panel mounts, as it does again once hydrated.
+  // Whenever the panel mounts, as it does again once hydrated, or opens again
+  // while it slides out.
   useEffect(() => {
-    if (panel) settleFocus(panel, heading.current)
-  }, [panel])
-  if (!open) return null
+    if (panel && open) settleFocus(panel, heading.current)
+  }, [panel, open])
+  const [leaving, setLeaving] = useState(false)
+  const [was, setWas] = useState(open)
+  if (was !== open) {
+    setWas(open)
+    setLeaving(!open)
+  }
+  // An exit that runs nothing, after a key press, goes at once.
+  useEffect(() => {
+    if (leaving && !node.current?.getAnimations().length) setLeaving(false)
+  }, [leaving])
+  if (!open && !leaving) return null
   const header = (title !== undefined || closeControl) && (
     <div className="mc-dialog-header">
       {title !== undefined && (
@@ -754,6 +816,11 @@ function EdgeDialog({
         `mc-dialog-${size}`,
         className,
       )}
+      data-exiting={leaving || undefined}
+      inert={leaving}
+      onAnimationEnd={(e) => {
+        if (leaving && e.target === e.currentTarget) setLeaving(false)
+      }}
     >
       <Panel
         submit={submit}

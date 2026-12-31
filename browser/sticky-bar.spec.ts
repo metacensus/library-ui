@@ -286,6 +286,32 @@ for (const viewport of viewports)
       expect(height > 100).toBe(viewport.width === 375)
     })
 
+    test('a click in a bar keeps the scroll padding, and keyboard focus there drops it', async ({
+      page,
+      browserName,
+    }) => {
+      await mount(page)
+      const padding = () =>
+        page.evaluate(() =>
+          parseFloat(
+            getComputedStyle(document.documentElement).scrollPaddingTop,
+          ),
+        )
+      const bar = await page.evaluate(() =>
+        parseFloat(
+          document.documentElement.style.getPropertyValue(
+            '--mc-sticky-bar-top',
+          ),
+        ),
+      )
+      await page.getByRole('button', { name: 'Step One' }).click()
+      expect(await padding()).toBeCloseTo(bar + 4, 0)
+      await page.getByRole('link', { name: 'Before' }).focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      await expect(page.getByRole('button', { name: 'Step One' })).toBeFocused()
+      expect(await padding()).toBe(0)
+    })
+
     test('no control in a bar enters the strip facing the content', async ({
       page,
     }) => {

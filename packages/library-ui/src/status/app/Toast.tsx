@@ -19,6 +19,7 @@ import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
 import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
 import { Swap } from '../../motion/Swap.js'
 import { TONE_GLYPH } from '../toneGlyph.js'
+import { delayWait, HOLD_WAIT } from '../../ground/busy.js'
 
 export type ToastInput = {
   /** Replaces the toast already shown with this id, in place. */
@@ -60,8 +61,10 @@ const words = (said: Said) =>
 type Toasts = {
   show: (input: ToastInput) => string
   dismiss: (id: string) => void
-  /** Shows `busy` while `promise` runs, then replaces it in place with `done`
-   *  or `failed`, so a busy toast always ends. Returns `promise`. */
+  /** Shows `busy` once `promise` has run past `--mc-delay-wait`, held as
+   *  `useShownBusy` holds a wait, then replaces it in place with `done` or
+   *  `failed`, so a busy toast always ends; one that settles sooner shows
+   *  only its result. Returns `promise`. */
   promise: <T>(
     promise: Promise<T>,
     said: { busy: Said; done: Said; failed: Said },
@@ -246,11 +249,21 @@ export function ToastProvider({
       running: Promise<T>,
       { busy, done, failed }: { busy: Said; done: Said; failed: Said },
     ) => {
-      const id = show({ ...words(busy), tone: 'busy' })
-      running.then(
-        () => show({ ...words(done), id, tone: 'positive' }),
-        () => show({ ...words(failed), id, tone: 'problem' }),
-      )
+      let shown: { id: string; at: number } | undefined
+      const timer = setTimeout(() => {
+        shown = {
+          id: show({ ...words(busy), tone: 'busy' }),
+          at: performance.now(),
+        }
+      }, delayWait())
+      const settle = (said: Said, tone: 'positive' | 'problem') => () => {
+        clearTimeout(timer)
+        setTimeout(
+          () => show({ ...words(said), id: shown?.id, tone }),
+          shown ? shown.at + HOLD_WAIT - performance.now() : 0,
+        )
+      }
+      running.then(settle(done, 'positive'), settle(failed, 'problem'))
       return running
     },
     [show],

@@ -1,0 +1,148 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import Sampler from '../../layouts/Sampler.astro'
+import {
+  Autofill,
+  Caret,
+  Chat,
+  CopyButton,
+  Locked,
+  Note,
+  PasteTargets,
+  Picks,
+  Search,
+  Used,
+} from '../../forms/Typing.tsx'
+import { PageField } from '../../pdf/PageField.tsx'
+---
+
+<Sampler title="Typing feel">
+  <h1>Typing feel</h1>
+  <p>
+    Each input change beside what it replaces. The “before” column is reset by a
+    sampler-local class, or by a caller setting the old attributes.
+  </p>
+
+  <section>
+    <h2>Search hints</h2>
+    <p>
+      SearchInput asks the phone not to capitalise, autocorrect, spell-check or
+      autofill, and labels the return key “search”. Inspect the inputs, or type
+      “PICO” on a touch device.
+    </p>
+    <div class="pair">
+      <Search after={false} client:load />
+      <Search after client:load />
+    </div>
+  </section>
+
+  <section>
+    <h2>Locked fields</h2>
+    <p>
+      A disabled field fades under a not-allowed cursor; a read-only one sits on
+      the surface, its words still to select.
+    </p>
+    <div class="pair">
+      <Locked after={false} client:load />
+      <Locked after client:load />
+    </div>
+  </section>
+
+  <section>
+    <h2>Picker hints and Backspace</h2>
+    <p>
+      Combobox asks for SearchInput's hints too. Click anywhere in the box to
+      type. Type after the picks, then hold Backspace: it clears the text and
+      stops; a fresh press takes the last pick.
+    </p>
+    <Picks client:load />
+  </section>
+
+  <section>
+    <h2>Pasted text</h2>
+    <p>Copy the text, then paste it into each field.</p>
+    <p><CopyButton client:load /></p>
+    <PasteTargets client:load />
+  </section>
+
+  <section>
+    <h2>Caret</h2>
+    <Caret client:load />
+  </section>
+
+  <section>
+    <h2>Autofill</h2>
+    <p>Fill an email from the browser's saved values.</p>
+    <Autofill client:load />
+  </section>
+
+  <section>
+    <h2>Keyboard submit</h2>
+    <p>
+      In a Form, Cmd or Ctrl+Enter in a Textarea sends it through the Form's
+      checks: empty, it says so; while sending, a second press does nothing.
+    </p>
+    <div class="paste"><Note client:load /></div>
+  </section>
+
+  <section>
+    <h2>Errors once used</h2>
+    <p>
+      Tab through Name and nothing is said; type in it and clear it, or press
+      Save, and it says what is missing. Reset clears the error and the count.
+    </p>
+    <div class="paste"><Used client:load /></div>
+  </section>
+
+  <section>
+    <h2>Page field</h2>
+    <p>
+      Click the page number: it is selected, so a number typed replaces it.
+      Paste “p. 3” or “3 of 3” and it goes to page 3; text that names no
+      page stays, and the field says so under it. Escape puts back the page
+      shown; the phone's key says Go, and leaving the field goes too.
+    </p>
+    <PageField client:only="react" />
+  </section>
+
+  <section>
+    <h2>Chat composer</h2>
+    <div class="chat"><Chat client:load /></div>
+  </section>
+</Sampler>
+
+<style is:global>
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+  }
+  .paste {
+    display: grid;
+    gap: 1rem;
+    max-width: 24rem;
+  }
+  .chat {
+    height: 26rem;
+  }
+  .feel-reader {
+    display: grid;
+    height: 32rem;
+  }
+  /* The "before" column puts the new properties back. */
+  .mc-control.was {
+    caret-color: auto;
+  }
+  .mc-control.was:is(:disabled, [readonly], [data-disabled]) {
+    opacity: 1;
+    background: var(--mc-card);
+  }
+  .mc-control.was:is(:disabled, [readonly], [data-disabled]),
+  .mc-control.was[data-disabled] * {
+    cursor: auto;
+  }
+  .mc-control.was:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: revert;
+    box-shadow: none;
+  }
+</style>

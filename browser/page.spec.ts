@@ -870,3 +870,97 @@ test('a page remounted while its last load is destroyed raises no unhandled reje
     await page.evaluate(() => (window as unknown as Stalling).rejections),
   ).toEqual([])
 })
+
+test('a page change clears the picture and pulses until the new page is painted', async ({
+  page,
+}) => {
+  const file = await PDFDocument.create()
+  file
+    .addPage([300, 200])
+    .drawRectangle({ x: 0, y: 0, width: 300, height: 200, color: rgb(1, 0, 0) })
+  file.addPage([300, 200])
+  const bytes = [...(await file.save())]
+  const show = (n: number) =>
+    page.evaluate(
+      ({ bytes, n }) => {
+        const { pdf, h, mount } = window.harness
+        pdf.configurePdf({ assets: '/pdf-assets/' })
+        const held = window as unknown as { held?: Uint8Array }
+        held.held ??= new Uint8Array(bytes)
+        return mount(
+          h(
+            'main',
+            { style: { width: '300px' } },
+            h(pdf.PdfPage, {
+              key: 'one',
+              source: { data: held.held },
+              page: n,
+            }),
+          ),
+        )
+      },
+      { bytes, n },
+    )
+  const view = page.locator('.mc-pdf-view')
+  await show(1)
+  await expect(view).toHaveAttribute('data-painted', '')
+  await page.evaluate(() => {
+    const seen: [boolean, number][] = ((
+      window as unknown as { seen: [boolean, number][] }
+    ).seen = [])
+    const frame = document.querySelector('main')!
+    new MutationObserver(() => {
+      const v = frame.querySelector('.mc-pdf-view')
+      if (v)
+        seen.push([
+          v.hasAttribute('data-painted'),
+          v.querySelector('canvas')!.width,
+        ])
+    }).observe(frame, { subtree: true, attributes: true, childList: true })
+  })
+  await show(2)
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { seen: [boolean, number][] }).seen.some(
+          ([painted, width]) => !painted && width === 0,
+        ),
+      ),
+    )
+    .toBe(true)
+  await expect(view).toHaveAttribute('data-painted', '')
+  expect(await view.getAttribute('aria-label')).toContain('2')
+})
+
+test('an unpainted page pulses past `--mc-delay-wait` near the view, and holds still far from it', async ({
+  page,
+}) => {
+  // A file that never arrives, so neither page is painted.
+  await page.route('**/stalled.pdf', () => {})
+  const card = { url: '/stalled.pdf', sha256: '0'.repeat(64), page: 1 }
+  await mount(page, [card, { ...card, above: '500vh' }], 400)
+  const views = page.locator('.mc-pdf-view')
+  await expect(views.first()).toHaveAttribute('data-near', '')
+  expect(
+    await views.evaluateAll((all) =>
+      all.map((el) => {
+        const style = getComputedStyle(el, '::before')
+        return [
+          el.hasAttribute('data-near'),
+          style.animationName,
+          style.animationDelay,
+        ]
+      }),
+    ),
+  ).toEqual([
+    [true, 'mc-pdf-pulse', '0.3s'],
+    [false, 'none', '0s'],
+  ])
+  // A key press lands motion at once; the wait's pulse runs on.
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  expect(
+    await views
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::before').animationDuration),
+  ).toBe('1.5s')
+})

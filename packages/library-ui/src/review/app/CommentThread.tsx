@@ -12,6 +12,7 @@ import { StatusChip } from '../../status/StatusChip.js'
 import { StatusLine } from '../../status/StatusLine.js'
 import { Card } from '../../containers/Card.js'
 import { Swap } from '../../motion/Swap.js'
+import { useShownBusy } from '../../ground/busy.js'
 import { HistoryList } from '../history.js'
 import {
   ActorName,
@@ -100,10 +101,12 @@ export function CommentThread({
 }: CommentThreadProps) {
   const [text, setText] = useState('')
   const [empty, setEmpty] = useState(false)
+  // `by`, the button whose press began the act, which is busy while it runs.
   const [state, setState] = useState<{
     act: Act
     is: 'idle' | 'busy' | 'done' | 'failed'
-  }>({ act: 'reply', is: 'idle' })
+    by: Act
+  }>({ act: 'reply', is: 'idle', by: 'reply' })
   const pending = useRef(false)
   const retry = useRef<'reply' | 'replyAndResolve' | 'resolve'>('reply')
   const focusNext = useRef<'summary' | 'reply'>(undefined)
@@ -132,30 +135,31 @@ export function CommentThread({
 
   const run = async (
     act: Act,
+    by: Act,
     call: () => void | Promise<void>,
     focus?: 'summary' | 'reply',
   ) => {
     pending.current = true
     focusNext.current = focus
-    setState({ act, is: 'busy' })
+    setState({ act, is: 'busy', by })
     try {
       await call()
       // eslint-disable-next-line no-restricted-syntax -- the failure shows as the thread's failed state
     } catch {
       focusNext.current = undefined
-      setState({ act, is: 'failed' })
+      setState({ act, is: 'failed', by })
       return false
     } finally {
       pending.current = false
     }
-    setState({ act, is: 'done' })
+    setState({ act, is: 'done', by })
     return true
   }
 
   const resolve = async () => {
     if (!onResolve || pending.current) return
     retry.current = 'resolve'
-    await run('resolve', onResolve, 'summary')
+    await run('resolve', 'resolve', onResolve, 'summary')
   }
 
   const reply = async (andResolve: boolean) => {
@@ -168,13 +172,18 @@ export function CommentThread({
     const sent = text
     sentText.current = sent
     retry.current = andResolve ? 'replyAndResolve' : 'reply'
-    if (!(await run('reply', () => onReply(sent)))) return
+    if (
+      !(await run('reply', andResolve ? 'resolve' : 'reply', () =>
+        onReply(sent),
+      ))
+    )
+      return
     setText((current) => (current === sent ? '' : current))
     if (andResolve) await resolve()
   }
 
   const reopen = () =>
-    onReopen && !pending.current && run('reopen', onReopen, 'reply')
+    onReopen && !pending.current && run('reopen', 'reopen', onReopen, 'reply')
 
   const line =
     state.act === 'reopen' || (state.act === 'resolve' && state.is === 'done')
@@ -188,11 +197,17 @@ export function CommentThread({
 
   const sorted = [...comments].sort(byTime)
   const last = sorted.at(-1)
+  // The reply waiting at the list's end shows once the send has lasted; it is
+  // held no longer than the send, since the sent one replaces it.
+  const replying = state.act === 'reply' && state.is === 'busy'
+  const shownReplying = useShownBusy(replying, { min: 0 }) && replying
   const sending =
-    state.act === 'reply' && state.is === 'busy' && me
+    shownReplying && me
       ? { actor: me, detail: sentText.current, label: sendingRowLabel }
       : undefined
   const typed = text.trim() !== ''
+  const busy = (by: Act) =>
+    (state.is === 'busy' && state.by === by) || undefined
 
   return (
     <div id={id} ref={root} className="mc-comment-thread">
@@ -239,13 +254,18 @@ export function CommentThread({
         secondaryActions={
           resolved
             ? onReopen && (
-                <Button variant="secondary" onClick={reopen}>
+                <Button
+                  variant="secondary"
+                  aria-busy={busy('reopen')}
+                  onClick={reopen}
+                >
                   {reopenLabel}
                 </Button>
               )
             : onResolve && (
                 <Button
                   variant="secondary"
+                  aria-busy={busy('resolve')}
                   onClick={() => (typed ? reply(true) : resolve())}
                 >
                   <Swap
@@ -283,7 +303,7 @@ export function CommentThread({
         action={
           !resolved &&
           onReply && (
-            <Button type="submit" form={formId}>
+            <Button type="submit" form={formId} aria-busy={busy('reply')}>
               {replyLabel}
             </Button>
           )

@@ -30,6 +30,7 @@ import { panel } from './panel.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
 import { useOverlay } from '../../ground/app/overlay.js'
+import { trimPaste } from './trimPaste.js'
 
 /** The open list, held in the overlay stack: Escape closes it and restores the
  *  picked text before anything it sits in. */
@@ -37,6 +38,14 @@ function OpenList() {
   const state = useContext(ComboBoxStateContext)
   useOverlay('field', Boolean(state?.isOpen), { close: () => state?.revert() })
   return null
+}
+
+/** Drawn while the open list holds an option: under options still listed
+ *  while new ones are fetched, the searching row, which an empty list draws
+ *  in their place. */
+function Listed({ children }: { children: ReactNode }) {
+  const state = useContext(ComboBoxStateContext)
+  return state && state.collection.size > 0 ? children : null
 }
 
 /** How long after the list opens a scroll event does not close it. */
@@ -124,7 +133,9 @@ type ComboboxProps<T, K extends string> = Picks<T, K> & {
   disabled?: boolean
   /** The list's text when nothing matches. */
   emptyLabel?: string
-  /** Matches are being fetched: the list says `loadingLabel` by a spinner. */
+  /** Matches are being fetched: the list is `aria-busy`, and once the wait
+   *  has lasted `--mc-delay-wait` it says `loadingLabel` by a spinner, under
+   *  the options it still lists, which dim. */
   loading?: boolean
   loadingLabel?: string
   /** The fetch failed: said under the input, where the Field's error
@@ -176,7 +187,7 @@ function matched(label: string, typed: string) {
  *  `multiple` many, the ARIA combobox with a listbox popup. Inside a Field it
  *  takes the Field's id, label, description and error. Many picks show as
  *  chips in the field before the input: a pick clears the text and keeps the
- *  list closed and focus in the input, picked records leave the list,
+ *  list closed and focus in the input, picked records leave the list, a fresh
  *  Backspace in an empty input removes the last pick, and a chip's remove
  *  returns focus to the input. */
 export function Combobox<T, K extends string = string>({
@@ -272,15 +283,14 @@ export function Combobox<T, K extends string = string>({
       )}
     </ListBoxItem>
   )
+  const searching = (
+    <p className="mc-combobox-empty mc-combobox-searching">
+      <ProgressIcon className="mc-combobox-spin" />
+      {loadingLabel}
+    </p>
+  )
   const empty = () =>
-    loading ? (
-      <p className="mc-combobox-empty">
-        <ProgressIcon className="mc-combobox-spin" />
-        {loadingLabel}
-      </p>
-    ) : (
-      <p className="mc-combobox-empty">{emptyLabel}</p>
-    )
+    loading ? searching : <p className="mc-combobox-empty">{emptyLabel}</p>
 
   const picker = (
     <ComboBox
@@ -325,10 +335,18 @@ export function Combobox<T, K extends string = string>({
         }}
         className={props.multiple ? 'mc-combobox-input' : 'mc-control'}
         placeholder={placeholder}
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="done"
+        onPaste={trimPaste}
         aria-describedby={control['aria-describedby']}
         onKeyDown={(e) => {
           if (
             e.key === 'Backspace' &&
+            !e.repeat &&
+            !e.nativeEvent.isComposing &&
+            e.keyCode !== 229 &&
             e.currentTarget.value === '' &&
             keys.length
           )
@@ -341,7 +359,15 @@ export function Combobox<T, K extends string = string>({
           {...panel({ className: 'mc-combobox-panel' })}
           UNSTABLE_portalContainer={portal}
         >
-          <ListBox className="mc-combobox-list" renderEmptyState={empty}>
+          <ListBox
+            className="mc-combobox-list"
+            // React Aria passes no `aria-busy` through, so it is set here.
+            ref={(el) => {
+              if (loading) el?.setAttribute('aria-busy', 'true')
+              else el?.removeAttribute('aria-busy')
+            }}
+            renderEmptyState={empty}
+          >
             {sections
               ? sections.map((section) => (
                   <ListBoxSection key={section.title} id={section.title}>
@@ -353,6 +379,7 @@ export function Combobox<T, K extends string = string>({
                 ))
               : pickable(items).map(option)}
           </ListBox>
+          {loading && <Listed>{searching}</Listed>}
         </Popover>
       </Settling>
       {layer}
@@ -400,6 +427,13 @@ export function Combobox<T, K extends string = string>({
         className={cn('mc-combobox-many mc-control', className)}
         data-invalid={control['aria-invalid'] || undefined}
         data-disabled={disabled || undefined}
+        onMouseDown={(event) => {
+          const target = event.target as Element
+          if (disabled || target === input.current || target.closest('button'))
+            return
+          event.preventDefault()
+          input.current?.focus()
+        }}
       >
         {chips.map(({ key, gone }) => (
           <span

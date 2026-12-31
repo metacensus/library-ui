@@ -11,6 +11,7 @@ import {
 } from './rules/motion'
 import { expectWidePadding } from './rules/pad'
 import { site } from './origins'
+import { focusByKeyboard } from './rules/ring'
 
 /** Compile-only: the three modes exclude one another, and the level is the page's. */
 export function typeChecks(ui: typeof window.harness.ui) {
@@ -135,7 +136,7 @@ test.describe('a link card', () => {
       await page.keyboard.press(tab)
       await expect(target).toBeFocused()
       if (target === first)
-        expect(await ring(page, '.mc-card-box')).not.toBe('none')
+        expect(await ring(page, '.mc-card-box')).toBe('solid')
     }
   })
 
@@ -174,11 +175,11 @@ test.describe('a collapsible card', () => {
     page,
   }) => {
     await mount(page, 'collapsible')
-    await page.locator('summary').focus()
+    await focusByKeyboard(page.locator('summary'))
     await page.keyboard.press('Enter')
     await expect(details(page)).toHaveJSProperty('open', true)
     await expect.poll(() => page.evaluate(() => window.calls.length)).toBe(1)
-    expect(await ring(page, 'details')).not.toBe('none')
+    expect(await ring(page, 'details')).toBe('solid')
     await page.keyboard.press('Space')
     await expect(details(page)).toHaveJSProperty('open', false)
     await expect.poll(() => page.evaluate(() => window.calls.length)).toBe(2)

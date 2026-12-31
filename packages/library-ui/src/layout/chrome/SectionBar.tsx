@@ -21,6 +21,17 @@ const footOf = (bar: HTMLElement) =>
       0,
   )
 
+/** Scrolls the bar, and only the bar, to bring `link` inside its padding,
+ *  which is the same at both ends, where the strip is wider than the bar.
+ *  SectionBar.astro's script does the same. */
+function reveal(bar: HTMLElement, link: HTMLElement) {
+  const room = parseFloat(getComputedStyle(bar).paddingInlineStart) || 0
+  const b = bar.getBoundingClientRect()
+  const l = link.getBoundingClientRect()
+  if (l.left < b.left + room) bar.scrollLeft += l.left - b.left - room
+  else if (l.right > b.right - room) bar.scrollLeft += l.right - b.right + room
+}
+
 /** The section in view: the last whose top has reached the bar's foot; none
  *  before any has. SectionBar.astro's script reads it the same way. */
 function sectionInView(bar: HTMLElement, hrefs: string[]) {
@@ -36,7 +47,8 @@ function sectionInView(bar: HTMLElement, hrefs: string[]) {
 /** The page's section bar: a link to each section of one long page, under
  *  `label`, sticking to the viewport's top, which the page's scroll padding
  *  clears so a jump lands below it. Once hydrated, the section in view is
- *  marked `aria-current="location"`, and one marker slides to it; a click
+ *  marked `aria-current="location"`, one marker slides to it, and the bar
+ *  scrolls sideways, never the page, to keep it in the strip; a click
  *  jumps, with no smooth scroll. SectionBar.astro renders it with no React. */
 export function SectionBar({
   links,
@@ -77,6 +89,10 @@ export function SectionBar({
     }
   }, [hrefs])
   useTabIndicator(bar, current)
+  useEffect(() => {
+    const link = bar.current!.querySelector<HTMLElement>('[aria-current]')
+    if (link) reveal(bar.current!, link)
+  }, [current])
   return (
     <nav
       ref={bar}

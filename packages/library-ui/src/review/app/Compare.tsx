@@ -13,6 +13,7 @@ import { Button } from '../../input/Button.js'
 import { Meter } from '../../status/Meter.js'
 import { StatusLine } from '../../status/StatusLine.js'
 import { cn } from '../../ground/cn.js'
+import { counted } from '../../ground/count.js'
 import { Card } from '../../containers/Card.js'
 import { DescriptionList } from '../../records/DescriptionList.js'
 import { diffWords, isWord, tokens } from '../diff.js'
@@ -109,9 +110,6 @@ function version(field: CompareField, pick: Side, said: DiffWords) {
     <ListDiff before={field.values[0]} after={field.values[1]} {...shown} />
   )
 }
-
-const counted = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`
 
 /** Two versions of one record, field by field: each field that differs is a
  *  radio group of its versions, or one inline line for a text changed a

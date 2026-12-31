@@ -1,6 +1,7 @@
 import { Button } from '../../../input/Button.js'
 import { Field, Label, Select } from '../../../input/form.js'
 import type { TableState } from './state.js'
+import { formatCount } from '../../../ground/count.js'
 
 /** The page size, the range shown, and the turns; hidden while every row
  *  fits on one page at the smallest size. */
@@ -26,7 +27,7 @@ export function Pager<R>({
         >
           {t.pageSizes.map((n) => (
             <option key={n} value={n}>
-              {n}
+              {formatCount(n)}
             </option>
           ))}
         </Select>
@@ -34,7 +35,7 @@ export function Pager<R>({
       <p role="status" className="mc-pager-status mc-numeric">
         {loading || !t.paged.length
           ? ''
-          : `${t.first + 1}–${t.first + t.paged.length}`}
+          : `${formatCount(t.first + 1)}–${formatCount(t.first + t.paged.length)}`}
       </p>
       <Button
         variant="secondary"

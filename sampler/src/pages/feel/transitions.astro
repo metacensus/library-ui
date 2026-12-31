@@ -1,0 +1,166 @@
+---
+import { Button, Choice } from '@metacensus/library-ui'
+import ChatPanes from '../../controls/ChatPanes.tsx'
+import { SPAN } from '../../controls/Segmented.tsx'
+import { Toolbar } from '../../controls/Tooltips.tsx'
+import OpenByDefault from '../../motion/OpenByDefault.tsx'
+import Dialogs, { Levels, Sides } from '../../tools/Dialogs.tsx'
+import Sampler from '../../layouts/Sampler.astro'
+
+export const title = 'Transitions'
+---
+
+<Sampler title={title}>
+  <h1>Transitions</h1>
+  <p class="lede">
+    An edge dialog slides back out as it closes, and a closing dialog leaves the accessibility tree
+    and the pointer while it fades. A control's own state changes over a press, and what arrives
+    fades in. Choose <em>Before</em> to see each as it was, then
+    <em>After</em>; with reduced motion or <em>Still</em> on, each keeps its fade and drops its
+    movement.
+  </p>
+
+  <fieldset class="feel-switch">
+    <legend>Motion</legend>
+    <label><input type="radio" name="feel" value="before" data-sweep /> Before</label>
+    <label><input type="radio" name="feel" value="after" data-sweep checked /> After</label>
+  </fieldset>
+
+  <section>
+    <h2 id="edge">Edge dialog</h2>
+    <p>
+      Closed, it slides back to its edge as it fades, inert, then unmounts; focus and
+      <code>onClose</code> land at once. Before, it vanished in one frame. Closed by a key, it
+      goes at once, as every exit does after a key.
+    </p>
+    <Sides client:load />
+  </section>
+
+  <section>
+    <h2 id="dialog">Dialog</h2>
+    <p>
+      It fades out as it closes. While it fades it is out of the accessibility tree, and a
+      press on what lies under it lands there, where before the fading box took it.
+    </p>
+    <Dialogs client:load />
+  </section>
+
+  <section>
+    <h2 id="state">A control's own state</h2>
+    <p>
+      A segment's label turns to the thumb's ink, and a radio's dot closes in, over
+      <code>--mc-duration-press</code>, as the checkbox's tick fades. Before, each flipped in one
+      frame, so the chosen label read light on the pale ground while the thumb slid under it.
+    </p>
+    <div class="stack">
+      <Choice look="segments" label="Span" name="feel-span" options={SPAN} defaultValue="week" />
+      <Choice label="Span" name="feel-span-list" options={SPAN} defaultValue="week" />
+    </div>
+  </section>
+
+  <section>
+    <h2 id="levels">Dialog levels</h2>
+    <p>
+      Open it, then go deeper and back: each level's body fades in, and the trail above it with
+      it. Before, the body and the trail swapped in one frame.
+    </p>
+    <Levels client:load />
+  </section>
+
+  <section>
+    <h2 id="chat">A ChatPane message</h2>
+    <p>
+      Send one: it rises into the thread, as a new comment does; the thread it opened with stays
+      still, and so does the earlier history loaded into its top. Before, it appeared in one
+      frame.
+    </p>
+    <ChatPanes earlier client:load />
+  </section>
+
+  <section>
+    <h2 id="tooltips">Tooltips along a row</h2>
+    <p>
+      Rest the pointer on one, then move along the row, or tab through it: the first grows from
+      its button, and each next one shows at once, without growing.
+    </p>
+    <Toolbar client:load />
+  </section>
+
+  <section>
+    <h2 id="disclosure">A Disclosure open by default</h2>
+    <p>
+      Its content shows still as it mounts; press Mount again to insert it anew. Closed and opened
+      by the reader, it rises.
+    </p>
+    <OpenByDefault client:load />
+  </section>
+
+  <section>
+    <h2 id="badges">A badge panel</h2>
+    <p>
+      Point at the badge: the panel fades in and each badge flies to its row. Under reduced motion
+      or <em>Still</em> it fades and nothing moves. Before, under either, it popped in.
+    </p>
+    <Button client:load badges={['user-signature', 'org-signature']} badgesHref="#badges">
+      Record value
+    </Button>
+  </section>
+</Sampler>
+
+<script>
+  const root = document.documentElement
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="feel"]')) {
+    input.addEventListener('change', () => {
+      if (input.value === 'before') root.dataset.feel = 'before'
+      else delete root.dataset.feel
+    })
+  }
+</script>
+
+<style is:global>
+  main section {
+    margin-block: 2.5rem;
+  }
+  .stack {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .feel-switch {
+    display: flex;
+    gap: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+
+  /* Before: the edge dialog vanishing as it closes, and the fading dialog
+     taking the pointer. Unlayered, so it outranks library-ui's layer. */
+  :root[data-feel='before'] .mc-drawer[data-exiting] {
+    display: none;
+  }
+  :root[data-feel='before'] .mc-dialog:not([open]) {
+    pointer-events: auto;
+  }
+  :root[data-feel='before'] .mc-segment {
+    transition-property: scale;
+  }
+  :root[data-feel='before'] .mc-choice-input {
+    transition-property: background-color, border-color;
+  }
+  :root[data-feel='before'] .mc-dialog-body,
+  :root[data-feel='before'] .mc-dialog-trail,
+  :root[data-feel='before'] .mc-dialog-heading,
+  :root[data-feel='before'] .mc-chat-thread .mc-rise {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-feel='before']:not(.full) .mc-badge-panel,
+    :root[data-feel='before']:not(.full) .mc-badge-panel :is(.mc-badge, .mc-badge-name) {
+      animation: none;
+    }
+  }
+  :root[data-feel='before'].still .mc-badge-panel,
+  :root[data-feel='before'].still .mc-badge-panel :is(.mc-badge, .mc-badge-name) {
+    animation: none;
+  }
+</style>

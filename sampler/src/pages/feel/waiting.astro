@@ -1,0 +1,251 @@
+---
+import '@metacensus/library-ui/pdf.css'
+import { Skeleton } from '@metacensus/library-ui'
+import Sampler from '../../layouts/Sampler.astro'
+import {
+  BusyButtons,
+  Lines,
+  Loads,
+  Photos,
+  Replies,
+  Searches,
+  ServedTable,
+  ShownBusy,
+  Tables,
+  Toasts,
+  Working,
+} from '../../states/Waits.tsx'
+import { PdfLoads } from '../../pdf/PdfLoads.tsx'
+
+export const title = 'Waiting'
+---
+
+<Sampler title={title}>
+  <h1>Waiting</h1>
+  <p class="lede">
+    A wait shows only once it lasts: past <code>--mc-delay-wait</code> (300ms) it fades in, in the
+    place it already holds, and once shown it stays at least 500ms. Each control below waits 150ms,
+    400ms or 1.5s; choose <em>Before</em> to see the same page as it waited before, then
+    <em>After</em>. A screen reader hears each wait at once either way.
+  </p>
+
+  <fieldset class="feel-switch">
+    <legend>Waiting</legend>
+    <label><input type="radio" name="feel" value="before" /> Before</label>
+    <label><input type="radio" name="feel" value="after" checked /> After</label>
+  </fieldset>
+
+  <section>
+    <h2 id="button">A busy Button</h2>
+    <p>
+      With <code>aria-busy</code> and no <code>state</code>, a spinner fades in at the end once the
+      wait lasts, in an end icon's place, or over an icon button's icon; the button keeps its width,
+      words and colour, keeps focus, and ignores a press until the wait ends. A Button given a
+      <code>state</code> draws its own spinner and pending words.
+    </p>
+    <BusyButtons client:load />
+  </section>
+
+  <section>
+    <h2 id="loading">LoadingState</h2>
+    <p>
+      It fades in past the delay, in the place it holds, so neither a 150ms load nor most fetches
+      under 300ms paint it. Before, it faded in past 200ms.
+    </p>
+    <Loads client:load />
+  </section>
+
+  <section>
+    <h2 id="status-line">StatusLine</h2>
+    <p>
+      The busy glyph and words fade in past the delay; a busy line once shown stays drawn at least
+      500ms, while its status already says the next state, whose words cross in when the hold ends.
+      Before, “Sending” blinked on a quick send. With <em>Before</em> chosen the fade resets; the hold
+      is the component's own.
+    </p>
+    <Lines client:load />
+  </section>
+
+  <section>
+    <h2 id="data-table">DataTable</h2>
+    <p>
+      Refresh keeps the rows; once the wait lasts they dim and the bar under the header fades in,
+      so a 150ms refresh shows neither. A first load draws placeholder rows, faded in past the
+      delay. Before, the bar ran from the first frame of every refresh.
+    </p>
+    <Tables client:load />
+    <p>
+      A table whose rows a server filters turns its filter box's glyph to a spinner while they load,
+      past the delay, beside the keystroke that asked for them. Before, the magnifier stayed.
+    </p>
+    <ServedTable client:load />
+  </section>
+
+  <section>
+    <h2 id="toast">Toast.promise</h2>
+    <p>
+      Choose a save. Its busy toast shows only once the save lasts, held at least 500ms, then its
+      result takes its place; a 150ms save shows only “Protocol saved”. Before, the busy toast
+      showed at once and swapped within a blink; the delay is the component's own.
+    </p>
+    <Toasts client:load />
+  </section>
+
+  <section>
+    <h2 id="search">SearchInput and Combobox</h2>
+    <p>
+      Choose a wait, then type in either. The search glyph turns to a spinner, and the lookup says
+      “Searching”, only once a keystroke's results take longer than the delay. The lookup keeps the
+      options it last listed, dimmed, with “Searching” under them, and its list is
+      <code>aria-busy</code>. Before, both showed on nearly every keystroke, and stale options stayed
+      at full ink with no cue; the spinner's delay is the component's own.
+    </p>
+    <Searches client:load />
+  </section>
+
+  <section>
+    <h2 id="skeleton">Skeleton</h2>
+    <p>
+      It pulses as a wave while it waits, and keeps pulsing after a key press: a key lands every
+      motion at once, and a wait is no motion. Before, a key press stopped the pulse, and the wait
+      cue with it.
+    </p>
+    <div class="stack feel-skeleton">
+      <Skeleton />
+      <Skeleton width="60%" />
+      <Skeleton shape="block" height="4rem" />
+    </div>
+  </section>
+
+  <section>
+    <h2 id="pdf">A PDF page</h2>
+    <p>
+      Until its canvas holds a picture, the page shows the surface colour, pulsing once the wait lasts
+      and only while it is near the view, after a key press too; the picture fades in.
+    </p>
+    <PdfLoads client:only="react" />
+  </section>
+
+  <section>
+    <h2 id="comment-thread">CommentThread</h2>
+    <p>
+      Choose a wait, then reply, resolve or reopen. The reply waiting at the list's end shows only
+      once the send lasts, and its status line is held as above. The button pressed is
+      <code>aria-busy</code> while its send runs, so a second press shows the spinner and is
+      refused. Before, a quick send flashed the waiting row before the sent one rose in, and a press
+      during a send returned silently; the delay is the component's own.
+    </p>
+    <Replies client:load />
+  </section>
+
+  <section>
+    <h2 id="chat-pane">ChatPane's working line</h2>
+    <p>
+      Choose a wait, or send a message. The line under the thread holds its row whether or not it
+      is drawn, so nothing below it moves; it fades in only once the reply has lasted the delay and
+      stays at least 500ms, while its status says the words at once. Before, it took and gave back
+      its row on every exchange; the delay is the component's own.
+    </p>
+    <Working client:load />
+  </section>
+
+  <section>
+    <h2 id="person-mark">PersonMark's photo</h2>
+    <p>
+      Load the photos. A photo fades in over the initials as it loads, and one that fails leaves the
+      initials as they are. Before, the photo cut in.
+    </p>
+    <Photos client:load />
+  </section>
+
+  <section>
+    <h2 id="hook">useShownBusy</h2>
+    <p>What the others are drawn by, for an app's own waits.</p>
+    <ShownBusy client:load />
+  </section>
+</Sampler>
+
+<script>
+  const root = document.documentElement
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="feel"]')) {
+    input.addEventListener('change', () => {
+      if (input.value === 'before') root.dataset.feel = 'before'
+      else delete root.dataset.feel
+    })
+  }
+</script>
+
+<style is:global>
+  main section {
+    margin-block: 2.5rem;
+  }
+  .stack {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .feel-switch {
+    display: flex;
+    gap: 1rem;
+    border: 1px solid var(--mc-hairline);
+    border-radius: var(--mc-radius);
+  }
+  .feel-slot {
+    min-block-size: 6rem;
+  }
+  .feel-bar {
+    block-size: 0.5rem;
+    border-radius: var(--mc-radius);
+    background: var(--mc-surface);
+  }
+  .feel-bar[data-on] {
+    background: var(--mc-ink-accent);
+  }
+  .feel-skeleton {
+    max-inline-size: 20rem;
+  }
+  .feel-pdf {
+    max-inline-size: 20rem;
+  }
+  .feel-chat {
+    block-size: 20rem;
+    min-inline-size: 0;
+  }
+
+  /* Before: each wait as it showed until this pass. Unlayered, so it outranks
+     library-ui's @layer mc. */
+  :root[data-feel='before'] .mc-view-state.mc-loading {
+    animation-delay: 200ms;
+  }
+  :root[data-feel='before'] .mc-status-line-busy :is(.mc-status-line-glyph, [role='status']),
+  :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label,
+  :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label > * > *,
+  :root[data-feel='before'] .mc-data-table-busy,
+  :root[data-feel='before'] .mc-combobox-searching,
+  :root[data-feel='before'] .mc-combobox-list[aria-busy='true'] .mc-combobox-option,
+  :root[data-feel='before'] .mc-chat-working[data-shown],
+  :root[data-feel='before'] .mc-person-mark-photo[data-arrival],
+  :root[data-feel='before'] .mc-pdf-view[data-painted] > canvas {
+    animation: none;
+  }
+  :root[data-feel='before'] .mc-combobox-panel > .mc-combobox-searching,
+  :root[data-feel='before'] .mc-chat-working:not([data-shown]) {
+    display: none;
+  }
+  :root[data-feel='before'] .mc-person-mark-photo[data-arrival] {
+    opacity: 1;
+  }
+  :root[data-feel='before'][data-mc-input='key'] .mc-skeleton {
+    animation-duration: 0s;
+  }
+  :root[data-feel='before'] .mc-button[aria-busy='true']::after,
+  :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label > *::after,
+  :root[data-feel='before'] .mc-pdf-view::before {
+    content: none;
+  }
+</style>

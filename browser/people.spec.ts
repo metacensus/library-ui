@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from './shared'
+import { expect, test, type Locator, type Page } from './shared'
 import { expectFloats } from './rules/floats'
 import { expectGrows } from './rules/preview'
 import { faded } from './rules/fade'
 import { landed } from './rules/motion'
+import { focusByKeyboard } from './rules/ring'
 
 test.beforeEach(async ({ page }) => {
   await page.evaluate(() => {
@@ -238,18 +239,25 @@ test('at 375px the open panel is inside the viewport', async ({ page }) => {
   expect(box.x + box.width).toBeLessThanOrEqual(375.5)
 })
 
+/** The ring `link` draws: its outline's style and width. */
+const ring = (link: Locator) =>
+  link.evaluate((a) => {
+    const s = getComputedStyle(a)
+    return [s.outlineStyle, s.outlineWidth]
+  })
+
 test('the panel copy of a focused bio link shows its focus', async ({
   page,
 }) => {
-  await page.getByRole('link', { name: 'a link', exact: true }).first().focus()
+  await focusByKeyboard(
+    page.getByRole('link', { name: 'a link', exact: true }).first(),
+  )
   const open = page.locator(panel)
   await expect(open).toBeVisible()
   const marked = open.locator('a[data-focus]')
   await expect(marked).toHaveCount(1)
   await expect(marked).toHaveText('a link')
-  expect(
-    await marked.evaluate((a) => parseFloat(getComputedStyle(a).outlineWidth)),
-  ).toBeGreaterThan(0)
+  expect(await ring(marked)).toEqual(['solid', '2px'])
   await page.getByRole('link', { name: 'After' }).focus()
   await expect(open.locator('a[data-focus]')).toHaveCount(0)
 })
@@ -289,14 +297,12 @@ test('a link past the clamp shows its focus in the panel copy and leaves the car
       ),
     )
   })
-  await page.getByRole('link', { name: 'late link' }).focus()
+  await focusByKeyboard(page.getByRole('link', { name: 'late link' }))
   const open = page.locator(panel)
   await expect(open).toBeVisible()
   const marked = open.locator('a[data-focus]')
   await expect(marked).toHaveText('late link')
-  expect(
-    await marked.evaluate((a) => parseFloat(getComputedStyle(a).outlineWidth)),
-  ).toBeGreaterThan(0)
+  expect(await ring(marked)).toEqual(['solid', '2px'])
   const scrolls = await page.evaluate(() =>
     [
       '.mc-contributor',

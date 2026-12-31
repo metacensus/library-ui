@@ -1,5 +1,6 @@
 import type { LinkProps } from '../../ground/link.js'
 import type { Tone } from '../../ground/tone.js'
+import { formatCount } from '../../ground/count.js'
 import { EntityRef } from '../../records/app/EntityRef.js'
 import {
   publicationDateText,
@@ -59,7 +60,9 @@ export function PaperRef({
   const facts = [
     paper.title,
     authors.slice(0, LISTED).join(', ') +
-      (more > 0 ? ` ${moreAuthorsLabel.replace('{count}', String(more))}` : ''),
+      (more > 0
+        ? ` ${moreAuthorsLabel.replace('{count}', formatCount(more))}`
+        : ''),
     [paper.journal, publicationDateText(paper.published)]
       .filter(Boolean)
       .join(' · '),

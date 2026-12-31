@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '../../../input/Button.js'
 import { cn } from '../../../ground/cn.js'
+import { formatCount } from '../../../ground/count.js'
 import { Card } from '../../../containers/Card.js'
 import { SplitView } from '../../../layout/app/SplitView.js'
 import { Excerpt } from '../../Excerpt.js'
@@ -237,7 +238,7 @@ export function AuditLayout(props: AuditLayoutProps) {
             <p>
               {(count ? markLabel : uncitedLabel)
                 .replace('{place}', wordsOf(activated, placeLabel))
-                .replace('{count}', String(count))}
+                .replace('{count}', formatCount(count ?? 0))}
             </p>
           ) : (
             <p>{hintLabel}</p>

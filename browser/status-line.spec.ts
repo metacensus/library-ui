@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, fresh, test, type Page } from './shared'
-import { landed, stops } from './rules/motion'
+import { expectFadeOnly, hold, landed, release, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
 import type { RefObject } from 'react'
 
@@ -162,3 +162,164 @@ for (const width of [800, 320])
       expect(at.fix).toBe(13)
     }
   })
+
+test('a busy line fades in once the wait lasts, and once shown is held while the status says the next state', async ({
+  page,
+}) => {
+  await show(page, 'busy', 'Saving your answer.')
+  const status = page.locator('#save-status [role="status"]')
+  await expect(status).toHaveText('Saving your answer.')
+  const delays = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '#save-status :is(.mc-status-line-glyph, [role="status"])',
+      ),
+    ].map((el) => {
+      const [fade] = el
+        .getAnimations()
+        .filter((a) => (a as CSSAnimation).animationName === 'mc-appear')
+      return fade?.effect?.getComputedTiming().delay
+    }),
+  )
+  expect(delays).toEqual([300, 300])
+  // Run in the page, so no round trip eats into the 500ms hold.
+  const steps = await page.evaluate(async () => {
+    const { ui, h, mount } = window.harness
+    const line = (state: 'busy' | 'done', words: string) =>
+      mount(h(ui.StatusLine, { id: 'save-status', state, children: words }))
+    const read = () => {
+      const el = document.getElementById('save-status')!
+      return {
+        drawn: el.className,
+        // The held words as they read now: not the copy fading out.
+        held:
+          el.querySelector(
+            '.mc-status-line-held[aria-hidden="true"] .mc-swap > :not(.mc-swap-out)',
+          )?.textContent || undefined,
+        // The words as they read now: not the copy the swap is fading out.
+        said: el.querySelector('[role="status"] .mc-swap > :not(.mc-swap-out)')
+          ?.textContent,
+      }
+    }
+    const done = () =>
+      new Promise<number>((resolve) => {
+        const at = performance.now()
+        const el = document.getElementById('save-status')!
+        const watch = new MutationObserver(() => {
+          if (!el.classList.contains('mc-status-line-done')) return
+          watch.disconnect()
+          resolve(performance.now() - at)
+        })
+        watch.observe(el, { attributes: true })
+      })
+    await line('done', 'Saved.')
+    await line('busy', 'Saving your answer.')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await line('done', 'Saved.')
+    const shown = read()
+    const heldFor = await done()
+    const after = read()
+    // A wait shorter than the delay is never drawn.
+    await line('busy', 'Saving your answer.')
+    await line('done', 'Saved.')
+    return { shown, heldFor, after, quick: read() }
+  })
+  expect(steps.shown).toEqual({
+    drawn: 'mc-status-line mc-status-line-busy',
+    held: 'Saving your answer.',
+    said: 'Saved.',
+  })
+  expect(steps.heldFor).toBeGreaterThan(0)
+  for (const state of [steps.after, steps.quick])
+    expect(state).toEqual({
+      drawn: 'mc-status-line mc-status-line-done',
+      held: undefined,
+      said: 'Saved.',
+    })
+})
+
+test("when the hold ends, the held words fade out as the status's fade in, in one cell, with neither region remounted", async ({
+  page,
+}) => {
+  /** Mounts busy, holds it 400ms, mounts done; once the hold ends, returns
+   *  the animations then running on the held copy and the status, and
+   *  whether the status is the node it was. */
+  const endHold = () =>
+    page.evaluate(async () => {
+      const { ui, h, mount } = window.harness
+      const line = (state: 'busy' | 'done', words: string) =>
+        mount(h(ui.StatusLine, { id: 'save-status', state, children: words }))
+      const el = () => document.getElementById('save-status')!
+      await line('busy', 'Saving your answer.')
+      const status = el().querySelector('[role="status"]')
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      await line('done', 'Saved.')
+      await new Promise<void>((resolve) => {
+        const watch = new MutationObserver(() => {
+          if (!el().classList.contains('mc-status-line-done')) return
+          watch.disconnect()
+          resolve()
+        })
+        watch.observe(el(), { attributes: true })
+      })
+      const names = (selector: string) =>
+        el()
+          .querySelector(selector)!
+          .getAnimations()
+          .map((a) => (a as CSSAnimation).animationName)
+      return {
+        held: names('.mc-status-line-held .mc-swap-out'),
+        status: names('[role="status"]'),
+        same: el().querySelector('[role="status"]') === status,
+        cell: el().querySelector('.mc-status-line-cell > [role="status"]')
+          ?.nextElementSibling?.className,
+      }
+    })
+  expect(await endHold()).toEqual({
+    held: ['mc-vanish'],
+    status: ['mc-status-line-release'],
+    same: true,
+    cell: 'mc-status-line-held',
+  })
+  await stops(page, async () => {
+    await hold(page)
+    await endHold()
+    await expectFadeOnly(page.locator('.mc-status-line-cell'))
+    await release(page)
+    await landed(page)
+  })
+})
+
+test('the hold waits out `--mc-delay-wait` as the root sets it', async ({
+  page,
+}) => {
+  /** Whether a busy line `ms` long is held once done, the token at `delay`. */
+  const heldAfter = (delay: string, ms: number) =>
+    page.evaluate(
+      async ([delay, ms]) => {
+        const { ui, h, mount } = window.harness
+        document.documentElement.style.setProperty('--mc-delay-wait', delay)
+        const line = (state: 'busy' | 'done', words: string) =>
+          mount(
+            h(ui.StatusLine, {
+              key: delay,
+              id: 'save-status',
+              state,
+              children: words,
+            }),
+          )
+        await line('done', 'Saved.')
+        await line('busy', 'Saving your answer.')
+        await new Promise((resolve) => setTimeout(resolve, ms))
+        await line('done', 'Saved.')
+        const held = document
+          .getElementById('save-status')!
+          .classList.contains('mc-status-line-busy')
+        document.documentElement.style.removeProperty('--mc-delay-wait')
+        return held
+      },
+      [delay, ms] as const,
+    )
+  expect(await heldAfter('0ms', 100)).toBe(true)
+  expect(await heldAfter('1s', 600)).toBe(false)
+})

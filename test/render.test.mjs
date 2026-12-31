@@ -224,10 +224,6 @@ const STATIC = {
     },
     text: ['User signature', 'Hash chain', 'About these marks'],
   },
-  CreateButton: {
-    props: { label: 'New person', href: '/new' },
-    text: ['New person'],
-  },
   Card: {
     props: { title: 'Wave 3', level: 3, children: 'Detail' },
     text: ['Wave 3', 'Detail'],
@@ -868,6 +864,7 @@ test('the tools render on the server', () => {
       h(ui.Button, { variant: 'secondary' }, 'Save'),
       h(ui.Button, { danger: true }, 'Delete'),
       h(ui.Button, { variant: 'inverse' }, 'Join'),
+      h(ui.CreateButton, { label: 'New person', href: '/new' }),
       h(ui.DisplayControls),
     ),
   )
@@ -882,6 +879,7 @@ test('the tools render on the server', () => {
     'mc-button-secondary',
     'mc-button-danger',
     'mc-button-inverse',
+    'mc-create-button-label',
     'mc-display',
   ])
     assert.ok(html.includes(c), c)
@@ -3591,6 +3589,149 @@ test('every :hover rule in styles.css applies only where a pointer hovers', () =
   assert.deepEqual(loose, [])
 })
 
+test('no :hover rule lights a disabled control', () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const lit = [
+    ...css.matchAll(
+      /(\.mc-(?:button(?:-(?:primary|secondary|text|inverse))?|icon-button|pill|segment|chip-remove|search-clear|value-control-trigger)(?![\w-])[^{},()]*:hover[^{},]*)[,{]/g,
+    ),
+  ]
+    .map(([, selector]) => selector.trim())
+    .filter(
+      (selector) =>
+        !/:not\([^)]*(?::disabled|aria-disabled|data-disabled)/.test(selector),
+    )
+  assert.deepEqual(lit, [])
+})
+
+/** Every rule of styles.css holding declarations: its selector, the at-rules
+ *  around it, and its declarations, each as `property: value`. */
+const rules = () => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, '')
+  const open = []
+  const found = []
+  let from = 0
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      open.push(css.slice(from, i).replace(/\s+/g, ' ').trim())
+      from = i + 1
+    } else if (css[i] === '}') {
+      const body = css.slice(from, i).trim()
+      const selector = open.pop()
+      if (body && !selector.startsWith('@'))
+        found.push({
+          selector,
+          within: open.filter((p) => p.startsWith('@')),
+          declarations: body
+            .split(';')
+            .map((d) => d.replace(/\s+/g, ' ').trim())
+            .filter(Boolean),
+        })
+      from = i + 1
+    }
+  }
+  return found
+}
+
+test('one rule draws every focus ring from the focus tokens, and the rest only move it inset or drop it', () => {
+  const ring = 'outline: var(--mc-focus-width) solid var(--mc-focus-color)'
+  const all = rules()
+  const drawn = all.filter((r) => r.declarations.includes(ring))
+  assert.equal(drawn.length, 1)
+  assert.ok(
+    drawn[0].declarations.includes('outline-offset: var(--mc-focus-offset)'),
+  )
+  for (const { selector, declarations } of all)
+    for (const d of declarations)
+      if (/^outline(?:-color)?:/.test(d))
+        assert.doesNotMatch(d, /--mc-ink-accent/, selector)
+  const focused = all.filter(
+    (r) =>
+      r !== drawn[0] &&
+      !r.within.some((at) => at.includes('forced-colors')) &&
+      /:focus|\[data-focus|:target/.test(r.selector),
+  )
+  assert.ok(focused.length > 0)
+  for (const { selector, declarations } of focused)
+    for (const d of declarations) {
+      if (/^outline:/.test(d)) assert.equal(d, 'outline: none', selector)
+      if (/^outline-offset:/.test(d))
+        assert.match(
+          d,
+          /^outline-offset: (?:var\(--mc-focus-inset\)|1px)$/,
+          selector,
+        )
+    }
+  assert.match(
+    tokens,
+    /--mc-focus-inset: calc\(-1 \* var\(--mc-focus-offset\)\);/,
+  )
+})
+
+test('the tap flash goes on exactly the controls the Press section draws a press on for every pointer', () => {
+  let press = section('Press.').replace(/\/\*[\s\S]*?\*\//g, '')
+  // A press drawn under a fine pointer alone leaves a tap the flash.
+  const fine = '@media (hover: hover) and (pointer: fine) {'
+  for (let at = press.indexOf(fine); at >= 0; at = press.indexOf(fine)) {
+    let depth = 0
+    let end = at + fine.length - 1
+    for (; end < press.length; end++) {
+      if (press[end] === '{') depth++
+      if (press[end] === '}' && --depth === 0) break
+    }
+    press = press.slice(0, at) + press.slice(end + 1)
+  }
+  // Each subject of an `:active` or `[data-pressed]`: the selector or the
+  // `:is()` list before it, after any `:root`, each item cut to its class
+  // and any descendant.
+  const pressed = new Set()
+  for (const m of press.matchAll(/:active|\[data-pressed\]/g)) {
+    const end = m.index
+    if (press[end - 1] === ')') {
+      let depth = 0
+      let start = end - 1
+      for (; start >= 0; start--) {
+        if (press[start] === ')') depth++
+        if (press[start] === '(' && --depth === 0) break
+      }
+      const list = press.slice(start + 1, end - 1)
+      let level = 0
+      let item = ''
+      for (const c of `${list},`) {
+        if (c === '(') level++
+        if (c === ')') level--
+        if (c === ',' && level === 0) {
+          pressed.add(
+            item
+              .replace(/:not\(.*\)|\[[^\]]*\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim(),
+          )
+          item = ''
+        } else item += c
+      }
+    } else {
+      const subject = /[,{}]\s*(?::root\s+)?([^,{}]*)$/.exec(
+        press.slice(0, end),
+      )
+      assert.ok(subject?.[1].startsWith('.mc-'), press.slice(end - 40, end))
+      pressed.add(subject[1].replace(/\s+/g, ' '))
+    }
+  }
+  const flash = rules().find(
+    (r) =>
+      r.declarations.length === 1 &&
+      r.declarations[0] === '-webkit-tap-highlight-color: transparent' &&
+      r.selector.includes('.mc-button'),
+  )
+  assert.ok(flash)
+  const listed = /^:where\((.*)\)$/
+    .exec(flash.selector)[1]
+    .split(',')
+    .map((s) => s.trim())
+  assert.deepEqual([...new Set(listed)].sort(), [...pressed].sort())
+})
+
 test('styles.css is one `@layer mc` block', () => {
   const css = read('../packages/library-ui/src/css/styles.css').replace(
     /\/\*[\s\S]*?\*\//g,
@@ -3621,6 +3762,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
   assert.deepEqual(timed, [
     'mc-tab-run 1.5s ease-in-out infinite',
     'mc-turn 1s linear infinite',
+    'mc-turn 1s linear infinite, mc-appear calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out) var(--mc-delay-wait) backwards',
     'mc-turn 1s linear infinite',
     'mc-chat-rise 1.2s ease-in-out infinite',
   ])
@@ -3631,6 +3773,7 @@ test('each transition and animation reads the motion tokens; a loop keeps its ow
     '--mc-duration-enter',
     '--mc-duration-exit',
     '--mc-duration-move',
+    '--mc-delay-wait',
     '--mc-stagger-step',
     '--mc-grow-from',
     '--mc-rise',
@@ -4308,9 +4451,7 @@ test('an inverse Button is white on Purple ink, 3:1 on Purple and night, label 4
     /\.mc-button-inverse:hover:not\(:disabled, \[aria-disabled=.true.\]\) \{[^}]*background:\s*([^;]+);/.exec(
       styles,
     )[1],
-    /\.mc-button-inverse:focus-visible \{[^}]*outline-color:\s*([^;]+);/.exec(
-      styles,
-    )[1],
+    /--mc-focus-color:\s*([^;]+);/.exec(rule)[1],
   ]
   for (const value of reads) assert.equal(resolve(value, true), resolve(value))
   const [fill, label, hover, ring] = reads.map((value) => resolve(value))

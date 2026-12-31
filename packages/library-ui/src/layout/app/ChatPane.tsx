@@ -1,6 +1,10 @@
 import {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -12,6 +16,7 @@ import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { Button } from '../../input/Button.js'
 import { Textarea } from '../../input/form.js'
 import { IconButton } from '../../input/app/IconButton.js'
+import { useShownBusy } from '../../ground/busy.js'
 
 type ChatPaneProps = {
   /** The header's heading, the pane's name and the rail button's name. */
@@ -32,14 +37,33 @@ type ChatPaneProps = {
   /** Enter and the Send button send; Shift+Enter breaks the line. A send
    *  scrolls the thread to its foot. */
   onSend: (text: string) => void
-  /** Draws the working line below the thread while a reply is due: the
-   *  words it says, as "Survey agent is reading your message". */
+  /** Says, while a reply is due, the words of the working line below the
+   *  thread, as "Survey agent is reading your message": a status announces
+   *  them at once, and the line, whose row is always held, draws them once
+   *  the wait has lasted `--mc-delay-wait` and for at least 500ms. */
   working?: string
   composerLabel?: string
   folded?: boolean
   defaultFolded?: boolean
   onFoldedChange?: (folded: boolean) => void
   className?: string
+}
+
+/** Whether an entry just mounted arrives at the thread's foot after the
+ *  thread did, and rises: the entries the thread mounts with, and any that
+ *  mount above its foot, as earlier history or a remount, are still. */
+const Arriving = createContext<((entry: Element) => boolean) | null>(null)
+
+/** The ref an entry's element takes, and `mc-rise` once it arrives. */
+function useArrival() {
+  const arrives = useContext(Arriving)
+  const ref = useRef<HTMLDivElement>(null)
+  const [rises, setRises] = useState(false)
+  // Before the entry paints, so it rises from its first frame.
+  useLayoutEffect(() => {
+    if (arrives?.(ref.current!)) setRises(true)
+  }, [arrives])
+  return [ref, rises && 'mc-rise'] as const
 }
 
 /** How far from the foot still counts as reading the newest entry. */
@@ -69,6 +93,11 @@ export function ChatPane({
   const [ownFolded, setOwnFolded] = useState(defaultFolded)
   const [unread, setUnread] = useState(false)
   const text = draft ?? ownDraft
+  // The line is drawn once the wait has lasted and held its minimum, saying
+  // the last words it was given; the status says them at once.
+  const shownWorking = useShownBusy(Boolean(working))
+  const [saidWorking, setSaidWorking] = useState(working)
+  if (working && working !== saidWorking) setSaidWorking(working)
   const isFolded = folded ?? ownFolded
   const headingId = useId()
   const thread = useRef<HTMLDivElement>(null)
@@ -79,6 +108,25 @@ export function ChatPane({
   const height = useRef(0)
   const was = useRef(isFolded)
   const own = useRef(false)
+  const arriving = useRef(false)
+  // The thread's last entry as of its last commit, which an arriving entry
+  // follows.
+  const foot = useRef<Element | null>(null)
+  const arrives = useCallback((entry: Element) => {
+    const last = foot.current
+    return (
+      arriving.current &&
+      (last === null ||
+        (last.isConnected &&
+          !!(
+            last.compareDocumentPosition(entry) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          )))
+    )
+  }, [])
+  useLayoutEffect(() => {
+    foot.current = thread.current?.lastElementChild ?? null
+  })
   const bodyId = useId()
   const Heading = `h${level}` as const
 
@@ -99,6 +147,11 @@ export function ChatPane({
     own.current = false
     if (isFolded) root.current?.querySelector('button')?.focus()
     else composer.current?.focus()
+  }, [isFolded])
+
+  // A thread unfolded mounts with its entries, which are still.
+  useEffect(() => {
+    arriving.current = !isFolded
   }, [isFolded])
 
   useEffect(() => {
@@ -227,7 +280,7 @@ export function ChatPane({
               if (following.current) setUnread(false)
             }}
           >
-            {children}
+            <Arriving.Provider value={arrives}>{children}</Arriving.Provider>
           </div>
           {unread && (
             <Button
@@ -240,18 +293,25 @@ export function ChatPane({
             </Button>
           )}
         </div>
-        <div role="status" aria-live="polite">
-          {working && (
-            <p className="mc-chat-working">
-              <span className="mc-chat-dots" aria-hidden="true">
+        <div role="status" aria-live="polite" className="mc-visually-hidden">
+          {working}
+        </div>
+        <p
+          className="mc-chat-working"
+          data-shown={shownWorking || undefined}
+          aria-hidden="true"
+        >
+          {shownWorking && (
+            <>
+              <span className="mc-chat-dots">
                 <span />
                 <span />
                 <span />
               </span>
-              {working}
-            </p>
+              {saidWorking}
+            </>
           )}
-        </div>
+        </p>
         <div className="mc-chat-foot">
           {suggestions.length > 0 && (
             <div className="mc-chat-suggestions">
@@ -260,7 +320,10 @@ export function ChatPane({
                   key={i}
                   variant="secondary"
                   size="compact"
-                  onClick={() => onSuggest?.(s)}
+                  onClick={() => {
+                    onSuggest?.(s)
+                    composer.current?.focus()
+                  }}
                 >
                   {s}
                 </Button>
@@ -273,6 +336,7 @@ export function ChatPane({
               aria-label={composerLabel}
               placeholder={composerLabel}
               rows={2}
+              enterKeyHint="send"
               value={text}
               onChange={(e) => edit(e.target.value)}
               onKeyDown={onKeyDown}
@@ -301,7 +365,12 @@ export function ChatMessage({
   from: 'member' | 'agent'
   children: ReactNode
 }) {
-  return <div className={`mc-chat-message mc-chat-${from}`}>{children}</div>
+  const [ref, rises] = useArrival()
+  return (
+    <div ref={ref} className={cn('mc-chat-message', `mc-chat-${from}`, rises)}>
+      {children}
+    </div>
+  )
 }
 
 /** Work shown in the thread, full width and ruled, its leading edge the
@@ -321,13 +390,15 @@ export function ChatBlock({
   label?: string
   children: ReactNode
 }) {
+  const [ref, rises] = useArrival()
   return (
     <div
+      ref={ref}
       id={id}
       tabIndex={id === undefined ? undefined : -1}
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
-      className={`mc-chat-block mc-chat-block-${edge}`}
+      className={cn('mc-chat-block', `mc-chat-block-${edge}`, rises)}
     >
       {title !== undefined && <p className="mc-chat-block-title">{title}</p>}
       {children}

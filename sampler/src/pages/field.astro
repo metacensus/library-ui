@@ -14,7 +14,7 @@ import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Field', 'Label', 'FieldError']
 export const rule =
-  'Field pairs one control with its label, its hint and its error, and checks the control as focus leaves it; a bare Input, Textarea or Select beside no label is not a form, and a choice among options is a Choice.'
+  'Field pairs one control with its label, its hint and its error, and checks the control as focus leaves it once typed in; a bare Input, Textarea or Select beside no label is not a form, and a choice among options is a Choice.'
 ---
 
 <CataloguePage shows={shows} rule={rule} props="Field: error, description, optional, messages; Label and Input find each other; inside a Form, Fields a gap between apart">
@@ -33,7 +33,7 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
-    <Example id="checked" title="Checked as focus leaves, cleared on the keystroke that fixes it">
+    <Example id="checked" title="Checked as focus leaves once typed in, cleared on the keystroke that fixes it">
       <Checked client:load />
       <p class="note">Type nothing and leave, or type a word that is not an address: it says why once you leave, never while you type.</p>
     </Example>

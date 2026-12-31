@@ -194,13 +194,22 @@ test('while a reply is pending a second submit sends nothing and the line is bus
   await button(page, 'Reply').click()
   await expect(line(page)).toHaveClass(/mc-status-line-busy/)
   await expect(page.locator('form')).toHaveAttribute('aria-busy', 'true')
-  await button(page, 'Reply').click()
+  // The busy button is aria-disabled, which Playwright will not press.
+  await button(page, 'Reply').click({ force: true })
   await button(page, 'Reply and resolve').click()
   expect(await calls(page)).toEqual([['reply', text]])
   await settle(page, 'resolve')
   await expect(line(page)).toHaveClass(/mc-status-line-done/)
   await expect(line(page)).toHaveText('Reply sent')
   await expect(box(page)).toHaveValue('')
+})
+
+test('Cmd or Ctrl+Enter in the reply box sends the reply', async ({ page }) => {
+  await mount(page)
+  await box(page).fill(text)
+  await box(page).press('ControlOrMeta+Enter')
+  expect(await calls(page)).toEqual([['reply', text]])
+  await expect(box(page)).toHaveValue(text)
 })
 
 test('a failed reply keeps its text and says so, and Try again sends it again', async ({
@@ -255,9 +264,9 @@ test('while a resolve or reopen is pending a second press does nothing; a reject
   await button(page, 'Resolve').click()
   await expect(line(page)).toHaveClass(/mc-status-line-busy/)
   await expect(line(page)).toHaveText('Resolving the thread')
-  await button(page, 'Resolve').click()
+  await button(page, 'Resolve').click({ force: true })
   await box(page).fill(text)
-  await button(page, 'Reply and resolve').click()
+  await button(page, 'Reply and resolve').click({ force: true })
   expect(await calls(page)).toEqual([['resolve']])
   await settle(page, 'reject', 'resolve')
   await expect(page.getByRole('alert')).toHaveText(
@@ -271,12 +280,20 @@ test('while a resolve or reopen is pending a second press does nothing; a reject
 
   await page.locator('summary').click()
   await button(page, 'Reopen').click()
-  await button(page, 'Reopen').click()
-  const focused = () => page.evaluate(() => document.activeElement?.outerHTML)
-  const before = await focused()
+  await button(page, 'Reopen').click({ force: true })
+  // The element focused, as the busy Reopen changes its attributes.
+  await page.evaluate(() => {
+    ;(window as unknown as { was: Element | null }).was = document.activeElement
+  })
   await settle(page, 'reject', 'reopen')
   await expect(chip(page)).toHaveText('Resolved')
-  expect(await focused()).toBe(before)
+  expect(
+    await page.evaluate(
+      () =>
+        document.activeElement ===
+        (window as unknown as { was: Element | null }).was,
+    ),
+  ).toBe(true)
   await button(page, 'Reopen').click()
   expect(await calls(page)).toEqual([
     ['resolve'],
@@ -284,6 +301,40 @@ test('while a resolve or reopen is pending a second press does nothing; a reject
     ['reopen'],
     ['reopen'],
   ])
+})
+
+test('the button whose press began a send is aria-busy until it settles, the others not', async ({
+  page,
+}) => {
+  const busy = (name: string) =>
+    button(page, name).evaluate((el) => el.getAttribute('aria-busy'))
+  await mount(page)
+  await box(page).fill(text)
+  await button(page, 'Reply').click()
+  await expect(button(page, 'Reply')).toHaveAttribute('aria-busy', 'true')
+  expect(await busy('Reply and resolve')).toBeNull()
+  await settle(page, 'resolve')
+  await expect(button(page, 'Reply')).not.toHaveAttribute('aria-busy')
+
+  // Reply and resolve stays busy through both of its sends, its words
+  // turning to Resolve as the reply leaves the box.
+  await box(page).fill(text)
+  await button(page, 'Reply and resolve').click()
+  await expect(button(page, 'Reply and resolve')).toHaveAttribute(
+    'aria-busy',
+    'true',
+  )
+  expect(await busy('Reply')).toBeNull()
+  await settle(page, 'resolve')
+  await expect.poll(() => calls(page)).toContainEqual(['resolve'])
+  await expect(button(page, 'Resolve')).toHaveAttribute('aria-busy', 'true')
+  await settle(page, 'resolve', 'resolve')
+
+  await page.locator('summary').click()
+  await button(page, 'Reopen').click()
+  await expect(button(page, 'Reopen')).toHaveAttribute('aria-busy', 'true')
+  await settle(page, 'reject', 'reopen')
+  await expect(button(page, 'Reopen')).not.toHaveAttribute('aria-busy')
 })
 
 test('after Reply and resolve fails to resolve, the line says it is not resolved, not that the reply was sent', async ({
@@ -494,6 +545,33 @@ test('while a reply sends it waits dimmed at the list’s end, and the sent one 
   ).toBe(true)
   await settle(page, 'reject')
   await expect(waiting).toHaveCount(0)
+  await expect(box(page)).toHaveValue(text)
+})
+
+test('a reply sent quicker than the wait never draws the waiting row', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).fill(text)
+  // Run in the page, so the send settles well inside --mc-delay-wait.
+  const seen = await page.evaluate(async () => {
+    let seen = false
+    const watch = new MutationObserver(() => {
+      seen ||= document.querySelector('.mc-history-pending') !== null
+    })
+    watch.observe(document.body, { subtree: true, childList: true })
+    const reply = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Reply',
+    )!
+    reply.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const call = window.calls.filter(([n]) => n === 'reply').at(-1)!
+    ;(call[3] as (e: Error) => void)(new Error('The connection dropped.'))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    watch.disconnect()
+    return seen
+  })
+  expect(seen).toBe(false)
   await expect(box(page)).toHaveValue(text)
 })
 

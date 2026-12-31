@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { faded } from './rules/fade'
 import { runsAxe } from './review-desk'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -512,7 +513,7 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     page.evaluate(() => (window as unknown as { says: number }).says)
   const said = page.locator('.mc-pdf-said')
   await expect(said).toHaveAttribute('aria-live', 'polite')
-  await expect(said).toHaveText('Page 1 of 1000')
+  await expect(said).toHaveText('Page 1 of 1,000')
   const before = await says()
 
   const focused = () =>
@@ -546,7 +547,7 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
   await atTop(page, 4)
   expect(await says()).toBe(before)
   await page.clock.runFor(600)
-  await expect(said).toHaveText('Page 4 of 1000')
+  await expect(said).toHaveText('Page 4 of 1,000')
   expect(await says()).toBe(before + 1)
   await page.clock.resume()
   expect(
@@ -564,7 +565,7 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
   await page.keyboard.press('Enter')
   await atTop(page, 40)
   await expect(field).toHaveValue('40')
-  await expect(page.getByText('of 1000', { exact: true })).toBeVisible()
+  await expect(page.getByText('of 1,000', { exact: true })).toBeVisible()
 
   for (const [name, after] of [
     ['Zoom out', '75%'],
@@ -576,8 +577,82 @@ test('the toolbar works by keyboard, and the page is reported and announced', as
     await page.keyboard.press('Enter')
     await expect(level(page), name).toHaveText(after!)
   }
-  if (runsAxe(page))
+  if (runsAxe(page)) {
+    await faded(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  }
+})
+
+test('the page field says Go on its Enter key, selects its number as it takes focus, and Escape puts back the page shown', async ({
+  page,
+}) => {
+  await show(page, thousand)
+  const field = page.getByRole('textbox', { name: 'Page' })
+  await expect(field).toHaveAttribute('enterkeyhint', 'go')
+  const selected = () =>
+    field.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ])
+  await field.click()
+  await page.keyboard.type('12')
+  await page.keyboard.press('Enter')
+  await atTop(page, 12)
+  await page.getByRole('button', { name: 'Next page' }).focus()
+  await field.click()
+  expect(await selected()).toEqual([0, 2])
+  await page.keyboard.type('7')
+  await expect(field).toHaveValue('7')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveValue('12')
+  await expect(field).toBeFocused()
+  await page.getByRole('button', { name: 'Next page' }).focus()
+  await atTop(page, 12)
+  await page.keyboard.press('Tab')
+  await expect(field).toBeFocused()
+  expect(await selected()).toEqual([0, 2])
+})
+
+test('the page field reads a pasted reference, goes as focus leaves it, and says what names no page until edited, Escape or another page', async ({
+  page,
+}) => {
+  await show(page, thousand)
+  const field = page.getByRole('textbox', { name: 'Page' })
+  const next = page.getByRole('button', { name: 'Next page' })
+  const said = page.locator('.mc-pdf-toolbar').getByRole('alert')
+  await field.fill('p. 3')
+  await field.press('Enter')
+  await atTop(page, 3)
+  await expect(field).toHaveValue('3')
+  await field.fill('7 of 1,000')
+  await next.focus()
+  await atTop(page, 7)
+  await expect(field).toHaveValue('7')
+  await field.fill('next')
+  await field.press('Enter')
+  await expect(field).toHaveValue('next')
+  await expect(field).toHaveAttribute('aria-invalid', 'true')
+  await expect(said).toHaveText('No page in “next”')
+  await expect(field).toHaveAccessibleDescription('No page in “next”')
+  await next.focus()
+  await expect(field).toHaveValue('next')
+  await field.press('End')
+  await page.keyboard.type('!')
+  await expect(said).toHaveText('')
+  await field.press('Enter')
+  await expect(said).not.toHaveText('')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveValue('7')
+  await expect(field).not.toHaveAttribute('aria-invalid')
+  await expect(said).toHaveText('')
+  await atTop(page, 7)
+  await field.fill('0')
+  await field.press('Enter')
+  await expect(said).toHaveText('No page in “0”')
+  await next.click()
+  await atTop(page, 8)
+  await expect(field).toHaveValue('8')
+  await expect(said).toHaveText('')
 })
 
 test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../../input/Button.js'
 import { cn } from '../../../ground/cn.js'
+import { formatCount } from '../../../ground/count.js'
 import { SplitView } from '../../../layout/app/SplitView.js'
 import { Excerpt } from '../../Excerpt.js'
 import {
@@ -141,8 +142,8 @@ export function ReviewLayout(props: ReviewLayoutProps) {
   const target = current && targetOf(current, resolution!)
   const position = (place: Place) =>
     positionLabel
-      .replace('{n}', String(places.indexOf(place) + 1))
-      .replace('{count}', String(places.length))
+      .replace('{n}', formatCount(places.indexOf(place) + 1))
+      .replace('{count}', formatCount(places.length))
   const marks = places.flatMap((place): PdfMark[] =>
     place.source === shown?.sha256 && place.anchor
       ? [{ id: place.id, anchor: place.anchor, label: position(place) }]
