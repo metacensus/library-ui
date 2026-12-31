@@ -302,7 +302,9 @@ const chrome = (page: Page): [string, Locator][] => [
   ['contributor link', page.getByRole('link', { name: 'a contributor' })],
 ]
 
-test('each control the Press block holds answers a press at once: a fill a step past its hover, or a nav link and a tab lit', async ({
+// The Press block's controls take three tests: read in one, they outlast the
+// test timeout on a loaded runner.
+test('each fill the Press block holds goes a step past its hover on a press', async ({
   page,
 }) => {
   const fills: [string, Locator][] = [
@@ -327,7 +329,11 @@ test('each control the Press block holds answers a press at once: a fill a step 
     const { hovered, pressed } = await answer(page, control)
     expect(pressed.fill, name).not.toBe(hovered.fill)
   }
-  // A link lights by half its press fill under the pointer.
+})
+
+test('each link the Press block holds lights by half its press fill under the pointer, and by all of it on a press', async ({
+  page,
+}) => {
   const links: [string, Locator][] = [
     ['prose', page.getByRole('link', { name: 'a prose link' })],
     ['entity ref', page.locator('.mc-entity-ref')],
@@ -341,6 +347,11 @@ test('each control the Press block holds answers a press at once: a fill a step 
     expect(hovered.fill, name).not.toBe(rest.fill)
     expect(pressed.fill, name).not.toBe(hovered.fill)
   }
+})
+
+test('a nav link, a rail link and a tab the Press block holds are lit on a press', async ({
+  page,
+}) => {
   const lit: [string, Locator][] = [
     ['nav link', page.locator('.mc-nav-links a')],
     ['rail link', page.locator('.mc-rail-links a').nth(1)],

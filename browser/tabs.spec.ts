@@ -1244,6 +1244,14 @@ test.describe('the marker', () => {
         'border-bottom-color',
         'rgba(0, 0, 0, 0)',
       )
+      // A slide the runner ends before it is read still ran.
+      const slid = await marker(page).evaluateHandle((el) => {
+        const runs: string[] = []
+        el.addEventListener('transitionrun', (event) =>
+          runs.push(event.propertyName),
+        )
+        return runs
+      })
       if (mode === 'links') {
         await page.evaluate(() =>
           document
@@ -1255,10 +1263,9 @@ test.describe('the marker', () => {
         await page.getByRole('link', { name: next }).click()
         await mount(page, { links: pages(3, 2) })
       } else await tab(page, next).click()
-      const running = await marker(page).evaluate(
-        (el) => el.getAnimations().length,
-      )
-      expect(running).toBe(1)
+      await expect
+        .poll(() => slid.evaluate((runs) => runs))
+        .toContain('transform')
       await expect
         .poll(() => placed(page, current))
         .toEqual({

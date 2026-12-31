@@ -255,7 +255,10 @@ test('closing, it slides out as it fades, inert, with focus and onClose already 
     await close(page).click()
     await expect(leaving).toHaveCount(1)
   }
-  let undo = await slow(page, '.mc-drawer')
+  // Only the exit is drawn out: a click waits for its button to stop moving,
+  // which a drawn-out entrance holds off for 10s.
+  const exiting = '.mc-drawer[data-exiting]'
+  let undo = await slow(page, exiting)
   await openThenClose()
   await expect(page.locator('#opener')).toBeFocused()
   expect(await calls(page)).toBe(1)
@@ -271,7 +274,7 @@ test('closing, it slides out as it fades, inert, with focus and onClose already 
   await expect(panel(page)).toHaveCount(0)
 
   await stops(page, async () => {
-    undo = await slow(page, '.mc-drawer')
+    undo = await slow(page, exiting)
     await openThenClose()
     await expectFadeOnly(leaving)
     await undo()
