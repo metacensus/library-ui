@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react'
+import { useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react'
 import { cn } from '../ground/cn.js'
 
 type PersonMarkProps = Omit<
@@ -8,7 +8,7 @@ type PersonMarkProps = Omit<
   /** Its accessible name, and the source of its initials. */
   name: string
   /** A photo URL, drawn over the initials, so a failed load draws nothing and
-   *  leaves them. */
+   *  leaves them. Once hydrated, a photo still loading fades in as it loads. */
   image?: string
   /** 'compact' 1.25rem, 'default' 2rem, 'large' 3rem. */
   size?: 'compact' | 'default' | 'large'
@@ -33,6 +33,12 @@ export function PersonMark({
   className,
   ...props
 }: PersonMarkProps) {
+  const photo = useRef<HTMLImageElement>(null)
+  // Unset on the server and for a photo already loaded, which shows as is.
+  const [arrival, setArrival] = useState<'loading' | 'loaded'>()
+  useLayoutEffect(() => {
+    setArrival(photo.current?.complete === false ? 'loading' : undefined)
+  }, [image])
   return (
     <span
       role="img"
@@ -44,7 +50,10 @@ export function PersonMark({
       {initials(name)}
       {image && (
         <img
+          ref={photo}
           className="mc-person-mark-photo"
+          data-arrival={arrival}
+          onLoad={() => arrival && setArrival('loaded')}
           src={image}
           alt=""
           loading="lazy"

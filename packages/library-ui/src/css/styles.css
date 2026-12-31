@@ -72,6 +72,12 @@
       opacity: 0;
     }
   }
+  /* What stays on screen while its replacement is fetched. */
+  @keyframes mc-dim {
+    to {
+      opacity: 0.6;
+    }
+  }
 
   /* Grow: a panel grows from its trigger's anchor point, which React Aria
      sets on a Popover or Tooltip, as it sets `data-entering` and
@@ -3644,15 +3650,28 @@
       color: CanvasText;
     }
   }
+  /* Sized as the mark, since an image without a size of its own, such as an
+     SVG with only a viewBox, does not stretch to its insets in WebKit. */
   .mc-person-mark-photo {
     position: absolute;
     inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
     border-radius: inherit;
     outline: 1px solid var(--mc-hairline);
     outline-offset: -1px;
     object-fit: cover;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* A photo still loading once hydrated is unseen, and fades in as it loads;
+     one that fails stays unseen over the initials. */
+  .mc-person-mark-photo[data-arrival='loading'] {
+    opacity: 0;
+  }
+  .mc-person-mark-photo[data-arrival='loaded'] {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
 
   /* Shared by the records that name actors and times. */
@@ -5250,10 +5269,18 @@
     color: var(--mc-ink-secondary);
   }
   /* Searching holds its row from the first frame and fades in only past
-     `--mc-delay-wait`, as Loading does. */
+     `--mc-delay-wait`, as Loading does; the options still listed dim then.
+     Under them it sits in the list's inset. */
   .mc-combobox-searching {
     animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
       var(--mc-ease-out) var(--mc-delay-wait) backwards;
+  }
+  .mc-combobox-panel > .mc-combobox-searching {
+    margin: 0 0.25rem 0.25rem;
+  }
+  .mc-combobox-list[aria-busy='true'] .mc-combobox-option {
+    animation: mc-dim calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait) both;
   }
   /* A failed fetch, said under the input where the Field's error goes, its
      retry beside it. */
@@ -5817,13 +5844,8 @@
      header, and stands still without movement. The wait is no motion, so it
      holds after a key too. */
   .mc-data-table-refreshing > tr {
-    animation: mc-data-table-dim calc(var(--mc-duration-enter) * var(--mc-pace))
+    animation: mc-dim calc(var(--mc-duration-enter) * var(--mc-pace))
       var(--mc-ease-out) var(--mc-delay-wait) both;
-  }
-  @keyframes mc-data-table-dim {
-    to {
-      opacity: 0.6;
-    }
   }
   .mc-data-table-busy {
     position: absolute;
@@ -6895,14 +6917,22 @@
     box-shadow: var(--mc-shadow-float);
     z-index: 1;
   }
+  /* The working line holds its row whether or not it is drawn, so a reply
+     moves nothing below the thread, and fades in as it is drawn. */
   .mc-chat-working {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-block-size: calc(1lh + 1rem);
     margin: 0;
     padding: 0.5rem 1rem;
     font-size: 13px;
     line-height: 1.5;
+  }
+  .mc-chat-working[data-shown] {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-chat-dots {
     display: inline-flex;

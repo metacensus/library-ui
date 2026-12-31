@@ -16,6 +16,7 @@ import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { Button } from '../../input/Button.js'
 import { Textarea } from '../../input/form.js'
 import { IconButton } from '../../input/app/IconButton.js'
+import { useShownBusy } from '../../ground/busy.js'
 
 type ChatPaneProps = {
   /** The header's heading, the pane's name and the rail button's name. */
@@ -36,8 +37,10 @@ type ChatPaneProps = {
   /** Enter and the Send button send; Shift+Enter breaks the line. A send
    *  scrolls the thread to its foot. */
   onSend: (text: string) => void
-  /** Draws the working line below the thread while a reply is due: the
-   *  words it says, as "Survey agent is reading your message". */
+  /** Says, while a reply is due, the words of the working line below the
+   *  thread, as "Survey agent is reading your message": a status announces
+   *  them at once, and the line, whose row is always held, draws them once
+   *  the wait has lasted `--mc-delay-wait` and for at least 500ms. */
   working?: string
   composerLabel?: string
   folded?: boolean
@@ -90,6 +93,11 @@ export function ChatPane({
   const [ownFolded, setOwnFolded] = useState(defaultFolded)
   const [unread, setUnread] = useState(false)
   const text = draft ?? ownDraft
+  // The line is drawn once the wait has lasted and held its minimum, saying
+  // the last words it was given; the status says them at once.
+  const shownWorking = useShownBusy(Boolean(working))
+  const [saidWorking, setSaidWorking] = useState(working)
+  if (working && working !== saidWorking) setSaidWorking(working)
   const isFolded = folded ?? ownFolded
   const headingId = useId()
   const thread = useRef<HTMLDivElement>(null)
@@ -285,18 +293,25 @@ export function ChatPane({
             </Button>
           )}
         </div>
-        <div role="status" aria-live="polite">
-          {working && (
-            <p className="mc-chat-working">
-              <span className="mc-chat-dots" aria-hidden="true">
+        <div role="status" aria-live="polite" className="mc-visually-hidden">
+          {working}
+        </div>
+        <p
+          className="mc-chat-working"
+          data-shown={shownWorking || undefined}
+          aria-hidden="true"
+        >
+          {shownWorking && (
+            <>
+              <span className="mc-chat-dots">
                 <span />
                 <span />
                 <span />
               </span>
-              {working}
-            </p>
+              {saidWorking}
+            </>
           )}
-        </div>
+        </p>
         <div className="mc-chat-foot">
           {suggestions.length > 0 && (
             <div className="mc-chat-suggestions">
