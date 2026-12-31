@@ -1660,30 +1660,58 @@
     padding: calc(1rem + var(--mc-badge-pad, 0rem)) 2rem;
     font-size: var(--mc-text-lg);
   }
-  /* A Button busy without a `state` (`aria-busy`): past `--mc-delay-wait` its
-     label steps toward the start and a spinner fades in, in the end padding
-     the label gave up, so the button keeps its width, words and colour. A
-     `state` draws its own spinner. */
-  .mc-button[aria-busy='true']:not(:has(> .mc-button-body)) {
-    --mc-busy-start: 0.5rem;
-    --mc-busy-end: 1.5rem;
-    position: relative;
+  /* A Button busy without a `state` (`aria-busy`): past `--mc-delay-wait` a
+     spinner fades in and the button keeps its width, words and colour. Its
+     label moves toward the start by transform, the spinner in the end padding
+     it gives up; an end glyph, or an IconButton's glyph, fades out under the
+     spinner instead, and the label stays. A `state` draws its own spinner. */
+  .mc-button[aria-busy='true'] > .mc-button-label {
+    --mc-busy-shift: -0.5rem;
+    display: inline-flex;
+    align-items: center;
+  }
+  .mc-button[aria-busy='true']:dir(rtl) > .mc-button-label {
+    --mc-busy-shift: 0.5rem;
+  }
+  .mc-button[aria-busy='true']:not(.mc-button-icon-end, .mc-icon-button)
+    > .mc-button-label {
     animation: mc-button-busy
       calc(var(--mc-duration-move) * var(--mc-pace) * var(--mc-move))
       var(--mc-ease-in-out) var(--mc-delay-wait) forwards;
   }
-  .mc-button-icon-start[aria-busy='true']:not(:has(> .mc-button-body)) {
-    --mc-busy-start: 0.25rem;
+  @keyframes mc-button-busy {
+    to {
+      translate: var(--mc-busy-shift) 0;
+    }
   }
-  .mc-button-compact[aria-busy='true']:not(:has(> .mc-button-body)) {
-    --mc-busy-start: 0.125rem;
-    --mc-busy-end: 1.125rem;
+  .mc-button-icon-end[aria-busy='true']
+    > .mc-button-label
+    > .mc-button-glyph-end,
+  .mc-icon-button[aria-busy='true'] > .mc-button-label > .mc-button-glyph {
+    position: relative;
   }
-  .mc-button-large[aria-busy='true']:not(:has(> .mc-button-body)) {
-    --mc-busy-start: 1.5rem;
-    --mc-busy-end: 2.5rem;
+  .mc-button-icon-end[aria-busy='true']
+    > .mc-button-label
+    > .mc-button-glyph-end
+    > *,
+  .mc-icon-button[aria-busy='true'] > .mc-button-label > .mc-button-glyph > * {
+    animation: mc-vanish calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait) forwards;
   }
-  .mc-button[aria-busy='true']:not(:has(> .mc-button-body))::after {
+  .mc-button[aria-busy='true']:not(.mc-button-icon-end, .mc-icon-button):has(
+      > .mc-button-label
+    ) {
+    position: relative;
+  }
+  .mc-button[aria-busy='true']:not(.mc-button-icon-end, .mc-icon-button):has(
+      > .mc-button-label
+    )::after,
+  .mc-button-icon-end[aria-busy='true']
+    > .mc-button-label
+    > .mc-button-glyph-end::after,
+  .mc-icon-button[aria-busy='true']
+    > .mc-button-label
+    > .mc-button-glyph::after {
     content: '';
     position: absolute;
     inset-block: 0;
@@ -1700,15 +1728,22 @@
       mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
         var(--mc-ease-out) var(--mc-delay-wait) backwards;
   }
-  .mc-button-compact[aria-busy='true']:not(:has(> .mc-button-body))::after {
+  .mc-button-compact[aria-busy='true']:not(.mc-button-icon-end):has(
+      > .mc-button-label
+    )::after {
     inset-inline-end: 0.1875rem;
     inline-size: 0.625rem;
     block-size: 0.625rem;
   }
-  @keyframes mc-button-busy {
-    to {
-      padding-inline: var(--mc-busy-start) var(--mc-busy-end);
-    }
+  /* In the glyph's place, centred. */
+  .mc-button-icon-end[aria-busy='true']
+    > .mc-button-label
+    > .mc-button-glyph-end::after,
+  .mc-icon-button[aria-busy='true']
+    > .mc-button-label
+    > .mc-button-glyph::after {
+    inset: 0;
+    margin: auto;
   }
   /* A Button with badges: circles on its top edge, beside the button element
      in a wrapper that holds them and their panel. The wrapper adds a little
@@ -2152,8 +2187,33 @@
     align-items: baseline;
   }
   /* An empty live region takes no place in the row. */
-  .mc-status-line-words > [role]:empty {
+  .mc-status-line-words > [role]:empty,
+  .mc-status-line-cell:has(> [role='status']:empty) {
     position: absolute;
+  }
+  /* The status and the held copy of the busy words share one cell: when the
+     hold ends, the held words fade out as the status's fade in, under a name
+     of its own, since the busy fade before it is `mc-appear`. */
+  .mc-status-line-cell {
+    display: inline-grid;
+  }
+  .mc-status-line-cell > * {
+    grid-area: 1 / 1;
+  }
+  .mc-status-line-holding {
+    opacity: 0;
+  }
+  .mc-status-line-held > .mc-swap > [data-swapped] {
+    animation: none;
+  }
+  .mc-status-line-released {
+    animation: mc-status-line-release
+      calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out);
+  }
+  @keyframes mc-status-line-release {
+    from {
+      opacity: 0;
+    }
   }
   .mc-status-line-glyph {
     align-self: center;

@@ -26,8 +26,9 @@ export const title = 'Waiting'
     <h2 id="button">A busy Button</h2>
     <p>
       With <code>aria-busy</code> and no <code>state</code>, a spinner fades in at the end once the
-      wait lasts; the button keeps its width, words and colour. Before, it looked idle for the whole
-      wait. A Button given a <code>state</code> draws its own spinner and pending words.
+      wait lasts, in an end icon's place, or over an icon button's icon; the button keeps its width,
+      words and colour. Before, it looked idle for the whole wait. A Button given a <code>state</code>
+      draws its own spinner and pending words.
     </p>
     <BusyButtons client:load />
   </section>
@@ -45,8 +46,9 @@ export const title = 'Waiting'
     <h2 id="status-line">StatusLine</h2>
     <p>
       The busy glyph and words fade in past the delay; a busy line once shown stays drawn at least
-      500ms, while its status already says the next state. Before, “Sending” blinked on a quick
-      send. With <em>Before</em> chosen the fade resets; the hold is the component's own.
+      500ms, while its status already says the next state, whose words cross in when the hold ends.
+      Before, “Sending” blinked on a quick send. With <em>Before</em> chosen the fade resets; the hold
+      is the component's own.
     </p>
     <Lines client:load />
   </section>
@@ -64,8 +66,9 @@ export const title = 'Waiting'
   <section>
     <h2 id="pdf">A PDF page</h2>
     <p>
-      Until its canvas holds a picture, the page pulses on the surface colour; the picture fades in.
-      Before, it was a white box until the picture snapped in.
+      Until its canvas holds a picture, the page shows the surface colour, pulsing once the wait lasts
+      and only while it is near the view; the picture fades in. Before, it was a white box until the
+      picture snapped in.
     </p>
     <PdfLoads client:only="react" />
   </section>
@@ -138,12 +141,14 @@ export const title = 'Waiting'
     animation-delay: 200ms;
   }
   :root[data-feel='before'] .mc-status-line-busy :is(.mc-status-line-glyph, [role='status']),
-  :root[data-feel='before'] .mc-button[aria-busy='true'],
+  :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label,
+  :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label > * > *,
   :root[data-feel='before'] .mc-data-table-busy,
   :root[data-feel='before'] .mc-pdf-view[data-painted] > canvas {
     animation: none;
   }
   :root[data-feel='before'] .mc-button[aria-busy='true']::after,
+  :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label > *::after,
   :root[data-feel='before'] .mc-pdf-view::before {
     content: none;
   }

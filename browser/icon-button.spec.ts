@@ -67,6 +67,52 @@ test('each draws a 24px icon in a 44px square', async ({ page }) => {
   }
 })
 
+test("a busy IconButton keeps its box and its icon's, fading the icon out under a spinner centred on it", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.IconButton, {
+          icon: h(ui.CheckIcon),
+          label: 'Mark as checked',
+          pressed: false,
+          'aria-busy': true,
+        }),
+        h(ui.IconButton, {
+          icon: h(ui.CloseIcon),
+          label: 'Dismiss',
+          variant: 'text',
+          'aria-busy': true,
+        }),
+      ),
+    )
+  })
+  const controls = page.locator('.mc-icon-button')
+  await expect(controls).toHaveCount(2)
+  await landed(page)
+  for (const control of await controls.all()) {
+    const box = (await control.boundingBox())!
+    const icon = (await control.locator('svg').boundingBox())!
+    expect([box.width, box.height]).toEqual([44, 44])
+    expect([icon.width, icon.height]).toEqual([24, 24])
+    expect(
+      await control.evaluate((el) => {
+        const glyph = el.querySelector('.mc-button-glyph')!
+        const spinner = getComputedStyle(glyph, '::after')
+        return {
+          icon: getComputedStyle(glyph.firstElementChild!).opacity,
+          spinner: spinner.content,
+          centred: spinner.marginLeft === spinner.marginRight,
+        }
+      }),
+    ).toEqual({ icon: '0', spinner: '""', centred: true })
+  }
+})
+
 test('a press toggles aria-pressed, said in words, and leaves the name', async ({
   page,
 }) => {

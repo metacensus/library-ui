@@ -162,7 +162,12 @@ export function Button({
   // widest one's width.
   const body =
     state === undefined ? (
-      plain
+      // While busy, one box round the words and glyphs, which moves.
+      props['aria-busy'] ? (
+        <span className="mc-button-label">{plain}</span>
+      ) : (
+        plain
+      )
     ) : (
       <span className="mc-button-body">
         <span className="mc-button-row">
