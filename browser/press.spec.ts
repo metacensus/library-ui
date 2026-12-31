@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from './shared'
 import { drawn } from './rules/contrast'
 import { focusByKeyboard } from './rules/ring'
-import { transitions } from './rules/motion'
+import { transitions, whole } from './rules/motion'
 
 /** Mounts a control for each selector the Press block answers, a disabled
  *  Button and a toggled-on IconButton and Button; a SourceRef, a badge panel's link, a plain expanded
@@ -380,6 +380,7 @@ test("a toggled-on Button, a Disclosure summary, a Choice row, a Combobox option
   }
   await page.getByRole('combobox', { name: 'Topic' }).focus()
   await page.keyboard.press('ArrowDown')
+  await whole(page.locator('.mc-combobox-panel'))
   const { rest, hovered, pressed } = await answer(
     page,
     page.getByRole('option', { name: 'Warfarin' }),

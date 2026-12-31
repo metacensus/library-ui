@@ -136,9 +136,8 @@ export async function expectOrigin(locator: Locator) {
   expect(origin[1]).toBeCloseTo(anchor[1]!, 0)
 }
 
-/** Resolves once every animation on the page that ends in time has ended, so
- *  a panel that grows in is read whole. One a scroll drives ends only at the
- *  scroll's end. */
+/** Resolves once every animation on the page that ends in time has ended.
+ *  One a scroll drives ends only at the scroll's end. */
 export const landed = (page: Page) =>
   page.evaluate(async () => {
     // WebKit can start a just-shown element's animation a frame late.
@@ -158,17 +157,24 @@ export const landed = (page: Page) =>
     )
   })
 
-/** Resolves once `locator` has grown in whole: opaque, unscaled, and running
- *  nothing. A panel React Aria is still placing has not started to grow. */
+/** Resolves once `locator`, a surface React Aria places, has grown in whole.
+ *  React Aria sets `data-placement` only once placed, and starts its grow
+ *  then. */
 export const whole = (locator: Locator) =>
   expect
     .poll(() =>
       locator.evaluate((el) => {
         const style = getComputedStyle(el)
-        return `${style.opacity} ${style.scale} ${el.getAnimations().length}`
+        return [
+          el.hasAttribute('data-placement') ? 'placed' : 'unplaced',
+          el.hasAttribute('data-entering') ? 'entering' : 'entered',
+          style.opacity,
+          style.scale,
+          el.getAnimations().length,
+        ].join(' ')
       }),
     )
-    .toBe('1 none 0')
+    .toBe('placed entered 1 none 0')
 
 /** Draws each entrance and exit in `selector` out over 10s, until the undo it
  *  resolves to runs, so a runner slow enough to raise an animation's start

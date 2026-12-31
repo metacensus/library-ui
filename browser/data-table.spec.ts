@@ -1375,13 +1375,16 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
     )
     .toBe('0.6')
   // The dim waits 300ms with the rows whole, after a key too: the wait is no
-  // motion.
+  // motion. It is read held at its start, so a slow runner reads the wait
+  // and not a moment past it.
   const waits = () =>
     grid(page)
       .locator('tbody tr')
       .first()
       .evaluate((tr) => {
         const [dim] = tr.getAnimations()
+        dim!.pause()
+        dim!.currentTime = 0
         return {
           delay: dim!.effect!.getComputedTiming().delay,
           opacity: getComputedStyle(tr).opacity,

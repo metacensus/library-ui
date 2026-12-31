@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { clipped } from './rules/clip'
 import { contrast, drawn } from './rules/contrast'
-import { landed } from './rules/motion'
+import { whole } from './rules/motion'
 
 type Props = {
   value?: string
@@ -261,7 +261,7 @@ test('its panel is 320 to 480px wide,', async ({ page }) => {
   await trigger(page).click()
   const panel = page.locator('.mc-popover')
   await expect(panel).toBeVisible()
-  await landed(page)
+  await whole(panel)
   const { width } = (await panel.boundingBox())!
   expect(width).toBeGreaterThanOrEqual(319.5)
   expect(width).toBeLessThanOrEqual(480.5)

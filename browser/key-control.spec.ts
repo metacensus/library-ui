@@ -9,6 +9,7 @@ import {
   hold,
   landed,
   release,
+  slow,
   stops,
 } from './rules/motion'
 import { expectSurface } from './rules/preview'
@@ -143,19 +144,23 @@ test('its panel grows from the pill, by a fade alone under each stop, and opened
 }) => {
   await mount(page)
   await page.mouse.move(1, 1)
+  let undo = await slow(page, '.mc-grow')
   await hold(page)
   await trigger(page).hover()
   await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
   await expectOrigin(panel(page))
   await release(page)
+  await undo()
   await page.mouse.move(1, 1)
   await expect(panel(page)).toBeHidden()
   await stops(page, async () => {
+    undo = await slow(page, '.mc-grow')
     await hold(page)
     await trigger(page).hover()
     await expect(page.locator('.mc-grow[data-entering]')).toHaveCount(1)
     await expectFadeOnly(panel(page))
     await release(page)
+    await undo()
     await page.mouse.move(1, 1)
     await expect(panel(page)).toBeHidden()
   })

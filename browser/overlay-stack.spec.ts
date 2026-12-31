@@ -3,7 +3,7 @@ import { expect, test, type Page } from './shared'
 import type { ReactNode } from 'react'
 import { expectAccessible, runsAxe } from './review-desk'
 import { faded } from './rules/fade'
-import { landed } from './rules/motion'
+import { landed, whole } from './rules/motion'
 
 /** A Dialog over a page, open, its `onClose` logged and closing it, holding
  *  `inside`'s content; `after` sits beside it. */
@@ -484,10 +484,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await head.click()
       const panel = page.getByRole('dialog', { name: /^Filters/ })
       await expect(panel).toBeVisible()
-      await faded(page)
-      const width = await panel.evaluate(
-        (e) => e.closest('.mc-popover')!.getBoundingClientRect().width,
-      )
+      const surface = page.locator('.mc-popover', { has: panel })
+      await whole(surface)
+      const { width } = (await surface.boundingBox())!
       expect(width).toBeGreaterThanOrEqual(320)
       expect(width).toBeLessThanOrEqual(480)
       await page.keyboard.press('Escape')
