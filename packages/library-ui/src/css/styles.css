@@ -7192,15 +7192,18 @@
     padding-block: 0.25rem;
   }
 
-  /* Press. A control answers a press at once: it gives to
+  /* Press. A control answers a press at once: on `:active` it gives to
      `--mc-press-scale` under the pointer, over the press duration and by
-     `--mc-move`, so reduced motion holds it still, and its fill darkens a step
-     past its hover. A trigger, `aria-expanded`, and a row keep their size and
-     only darken: a trigger's panel is placed from its box. A fill changes at
-     once, so a theme flip lands at once too. React Aria's pressables mark a
-     press `data-pressed`, which ends with the touch; `:active` darkens a fill
-     only under a fine pointer, since a browser holds it past the end of a tap.
-     Last in the layer, so a press outranks the hover under it. */
+     `--mc-move`, so reduced motion holds it still, and its fill darkens to its
+     `--mc-press-fill`, a step past its hover. A trigger, `aria-expanded`, and a
+     row keep their size and only darken: a trigger's panel is placed from its
+     box. A fill changes at once, so a theme flip lands at once too. The fill
+     follows React Aria's `data-pressed`, which ends with the touch, and
+     `:active` only under a fine pointer, since a browser holds `:active` past
+     the end of a tap; a control with neither `data-pressed` nor the give keeps
+     its `:active` fill on every pointer, the hold its only answer to a tap.
+     Last in the layer and under `:root`, so a press outranks the hover under
+     it. */
   :is(.mc-button, .mc-pill, .mc-segment, .mc-chip-remove, .mc-nav-menu) {
     transition: scale calc(var(--mc-duration-press) * var(--mc-pace))
       var(--mc-ease-out);
@@ -7210,58 +7213,74 @@
   :is(.mc-chip-remove, .mc-nav-menu):active {
     scale: calc(1 - (1 - var(--mc-press-scale)) * var(--mc-move));
   }
-  .mc-button-primary[data-pressed]:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-action) 75%, black);
+  .mc-button-primary {
+    --mc-press-fill: color-mix(in srgb, var(--mc-action) 75%, black);
   }
-  .mc-button-primary.mc-button-danger[data-pressed]:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
-    background: color-mix(in srgb, var(--mc-action-risk) 75%, black);
+  .mc-button-primary.mc-button-danger {
+    --mc-press-fill: color-mix(in srgb, var(--mc-action-risk) 75%, black);
   }
-  .mc-button-inverse[data-pressed]:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mc-fill-inverse-hover) 85%, black);
+  .mc-button-inverse {
+    --mc-press-fill: color-mix(
+      in srgb,
+      var(--mc-fill-inverse-hover) 85%,
+      black
+    );
   }
-  :is(.mc-button-secondary, .mc-button-text)[data-pressed]:not(
+  :is(
+    .mc-button-secondary,
+    .mc-button-text,
+    .mc-segment,
+    .mc-value-control-trigger,
+    .mc-tree-item,
+    .mc-menu-item,
+    .mc-nav-menu
+  ) {
+    --mc-press-fill: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .mc-pill {
+    --mc-press-fill: color-mix(in srgb, var(--mc-card) 88%, var(--mc-ink));
+  }
+  .mc-key-control-trigger {
+    --mc-press-fill: color-mix(
+      in srgb,
+      var(--mc-float-fill) 88%,
+      var(--mc-ink)
+    );
+  }
+  .mc-chip-remove {
+    --mc-press-fill: color-mix(in srgb, currentColor 28%, transparent);
+  }
+  :root
+    :is(.mc-button, .mc-value-control-trigger, .mc-menu-item)[data-pressed]:not(
       :disabled,
       [aria-disabled='true'],
-      [aria-pressed='true']
+      [aria-pressed='true'],
+      [aria-selected='true'],
+      [data-disabled]
     ),
-  .mc-menu-item[data-pressed]:not([data-disabled]) {
-    background: color-mix(in srgb, currentColor 12%, transparent);
+  :root
+    :is(
+      .mc-key-control-trigger,
+      .mc-tree-item,
+      .mc-button[aria-expanded]:not([data-react-aria-pressable])
+    ):active:not(:disabled, [aria-disabled='true'], [aria-selected='true']) {
+    background: var(--mc-press-fill);
   }
   @media (hover: hover) and (pointer: fine) {
-    .mc-button-primary:active:not(:disabled, [aria-disabled='true']) {
-      background: color-mix(in srgb, var(--mc-action) 75%, black);
-    }
-    .mc-button-primary.mc-button-danger:active:not(
-        :disabled,
-        [aria-disabled='true']
-      ) {
-      background: color-mix(in srgb, var(--mc-action-risk) 75%, black);
-    }
-    .mc-button-inverse:active:not(:disabled, [aria-disabled='true']) {
-      background: color-mix(in srgb, var(--mc-fill-inverse-hover) 85%, black);
-    }
-    :is(.mc-button-secondary, .mc-button-text):active:not(
+    :root
+      :is(
+        .mc-button,
+        .mc-value-control-trigger,
+        .mc-nav-menu,
+        .mc-chip-remove
+      ):active:not(
         :disabled,
         [aria-disabled='true'],
-        [aria-pressed='true']
+        [aria-pressed='true'],
+        [aria-selected='true']
       ),
-    .mc-segment:active:not(:has(:disabled, :checked)),
-    .mc-value-control-trigger:active:not(:disabled, [aria-disabled='true']),
-    .mc-tree-item:active:not([aria-selected='true']),
-    .mc-nav-menu:active {
-      background: color-mix(in srgb, currentColor 12%, transparent);
-    }
-    .mc-pill:active:not(:has(:disabled, :checked)) {
-      background: color-mix(in srgb, var(--mc-card) 88%, var(--mc-ink));
-    }
-    .mc-key-control-trigger:active {
-      background: color-mix(in srgb, var(--mc-float-fill) 88%, var(--mc-ink));
-    }
-    .mc-chip-remove:active:not(:disabled, [aria-disabled='true']) {
-      background: color-mix(in srgb, currentColor 28%, transparent);
+    :root :is(.mc-segment, .mc-pill):active:not(:has(:disabled, :checked)) {
+      background: var(--mc-press-fill);
     }
   }
   :is(

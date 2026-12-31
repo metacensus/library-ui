@@ -32,6 +32,13 @@ export function typeChecks(ui: typeof window.harness.ui) {
   ui.Button({ badges: ['padlock'], children: 'Record' })
 }
 
+declare global {
+  interface Window {
+    /** Each tapped button's fill at its `click`. */
+    fills: string[]
+  }
+}
+
 /** Each variant on the page ground, and `danger`, its intent on a primary. */
 const actions = ['primary', 'secondary', 'text', 'danger'] as const
 
@@ -590,10 +597,10 @@ test.describe('on a touch screen', () => {
    *  after a tap. */
   test('a tapped button keeps its resting fill', async ({ page }) => {
     const rest = await page.evaluate((actions) => {
-      const tapped: unknown[][] = (window.calls = [])
       const fill = (b: Element) => getComputedStyle(b).backgroundColor
+      window.fills = []
       document.addEventListener('click', (e) =>
-        tapped.push([fill(e.target as Element)]),
+        window.fills.push(fill((e.target as Element).closest('button')!)),
       )
       return actions.map((name) =>
         fill(
@@ -605,7 +612,7 @@ test.describe('on a touch screen', () => {
     }, actions)
     for (const name of actions)
       await page.getByRole('button', { name, exact: true }).tap()
-    expect(await page.evaluate(() => window.calls.flat())).toEqual(rest)
+    expect(await page.evaluate(() => window.fills)).toEqual(rest)
   })
 })
 
