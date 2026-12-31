@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 import { runsAxe } from './review-desk'
+import { paste } from './paste'
 
 /** Mounts a SearchInput with `props`, between two stops, its `onChange` logged
  *  to `window.calls`. */
@@ -292,47 +293,37 @@ test('it asks for no capitals, corrections or autofill, and a caller can overrid
 
 test('pasted text loses the spaces at its ends and typed spaces stay', async ({
   page,
-  browserName,
 }) => {
-  // Firefox builds a ClipboardEvent without the data it is given.
-  test.skip(browserName === 'firefox', 'a synthetic paste carries no data')
   await mount(page)
   await box(page).focus()
   await box(page).pressSequentially('a ')
-  await page.evaluate(() => {
-    const data = new DataTransfer()
-    data.setData('text', '  Smith 2021 ')
-    document.querySelector('input')!.dispatchEvent(
-      new ClipboardEvent('paste', {
-        clipboardData: data,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-  })
+  await paste(box(page), '  Smith 2021 ')
   await expect(box(page)).toHaveValue('a Smith 2021')
 })
 
 test('pasting spaced text over a selection of the same text leaves it once', async ({
   page,
-  browserName,
 }) => {
-  test.skip(browserName === 'firefox', 'a synthetic paste carries no data')
   await mount(page)
   await box(page).fill('Smith')
   await box(page).selectText()
-  await page.evaluate(() => {
-    const data = new DataTransfer()
-    data.setData('text', '  Smith ')
-    document.querySelector('input')!.dispatchEvent(
-      new ClipboardEvent('paste', {
-        clipboardData: data,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-  })
+  await paste(box(page), '  Smith ')
   await expect(box(page)).toHaveValue('Smith')
+})
+
+test('a paste the maxLength cuts is applied once, and one into a full field adds nothing', async ({
+  page,
+}) => {
+  await mount(page, { label: 'Filter', maxLength: 5 })
+  await box(page).fill('abc')
+  await box(page).focus()
+  await box(page).press('End')
+  await paste(box(page), '  XYZ ')
+  await expect(box(page)).toHaveValue('abcXY')
+  await box(page).fill('abcde')
+  await box(page).press('End')
+  await paste(box(page), '  XY ')
+  await expect(box(page)).toHaveValue('abcde')
 })
 
 test('the search glyph blurs to a spinner while pending, and the clear button grows in, each only fading under reduced motion and landing at once after a key', async ({

@@ -182,6 +182,7 @@ test('only the first three suggestions show, and one reports its text', async ({
       () => (window as never as { suggested: string[] }).suggested,
     ),
   ).toEqual(['Two'])
+  await expect(composer(page)).toBeFocused()
 })
 
 test('Enter sends the text and clears the composer, and Shift+Enter breaks the line', async ({
@@ -319,6 +320,10 @@ test('the pill clears when a resize leaves no overflow', async ({ page }) => {
     document.querySelector<HTMLElement>('main > div')!.style.height = '4000px'
   })
   await expect(pill(page)).toHaveCount(0)
+})
+
+test('the composer labels the return key send', async ({ page }) => {
+  await expect(composer(page)).toHaveAttribute('enterkeyhint', 'send')
 })
 
 test('a click on Send leaves focus in the composer', async ({ page }) => {
