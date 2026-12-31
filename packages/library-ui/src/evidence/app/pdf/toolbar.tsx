@@ -14,10 +14,10 @@ import { PlusIcon } from '../../../glyphs/icons/PlusIcon.js'
 const findName = 'Find in this paper'
 
 /** The page a typed or pasted reference names, "p. 3" or "3 of 12" as 3,
- *  "1,000" as 1000; undefined where it holds no number. */
+ *  "1,000" as 1000; undefined where it names none. */
 const pageIn = (text: string) => {
-  const digits = /\d+(?:[,.\s]\d{3})*/.exec(text)?.[0].replace(/\D/g, '')
-  return digits ? Number(digits) : undefined
+  const n = Number(/\d+(?:,\d{3}(?!\d))*/.exec(text)?.[0].replaceAll(',', ''))
+  return n >= 1 ? n : undefined
 }
 
 /** Zoom, as a multiple of fit width. */
@@ -53,7 +53,6 @@ export function Toolbar({
   widest: string
 }) {
   const [typed, setTyped] = useState<string>()
-  // What was typed holds no page, and stays to be fixed, said under it.
   const [unread, setUnread] = useState(false)
   const go = () => {
     if (typed === undefined) return
@@ -65,6 +64,12 @@ export function Toolbar({
   const edit = (text?: string) => {
     setTyped(text)
     setUnread(false)
+  }
+  // A page shown by any other way puts back the text that named none.
+  const [shown, setShown] = useState(page)
+  if (page !== shown) {
+    setShown(page)
+    if (unread) edit()
   }
   // Escape puts back the page shown while the field holds a typed number, and
   // otherwise passes on.
@@ -123,7 +128,7 @@ export function Toolbar({
           {unread && (
             <>
               <AlertIcon className="mc-error-icon" />
-              No page number in “{typed}”
+              No page in “{typed}”
             </>
           )}
         </span>

@@ -37,16 +37,6 @@ import { PageField } from '../../pdf/PageField.tsx'
   </section>
 
   <section>
-    <h2>Composition</h2>
-    <p>
-      With a Japanese or Chinese keyboard, type into the search: the text it
-      reports, under it, changes only as each word is chosen, as a picker's list
-      does.
-    </p>
-    <div class="pair"><Search after client:load /></div>
-  </section>
-
-  <section>
     <h2>Locked fields</h2>
     <p>
       A disabled field fades under a not-allowed cursor; a read-only one sits on
@@ -108,9 +98,9 @@ import { PageField } from '../../pdf/PageField.tsx'
     <h2>Page field</h2>
     <p>
       Click the page number: it is selected, so a number typed replaces it.
-      Paste “p. 3” or “3 of 3” and it goes to page 3; text with no number
-      stays, and the field says so under it. Escape puts back the page shown; the phone's key says Go,
-      and leaving the field goes too.
+      Paste “p. 3” or “3 of 3” and it goes to page 3; text that names no
+      page stays, and the field says so under it. Escape puts back the page
+      shown; the phone's key says Go, and leaving the field goes too.
     </p>
     <PageField client:only="react" />
   </section>

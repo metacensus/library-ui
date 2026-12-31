@@ -462,6 +462,14 @@ export const Textarea = forwardRef<
   const control = useControl(props)
   const count = useContext(FieldContext)?.count
   const own = useRef<HTMLTextAreaElement | null>(null)
+  const both = useCallback(
+    (el: HTMLTextAreaElement | null) => {
+      own.current = el
+      if (typeof ref === 'function') ref(el)
+      else if (ref) ref.current = el
+    },
+    [ref],
+  )
   const [typed, setTyped] = useState(
     () => String(props.value ?? props.defaultValue ?? '').length,
   )
@@ -481,11 +489,7 @@ export const Textarea = forwardRef<
   useEffect(() => () => count?.(null), [count])
   const area = (
     <textarea
-      ref={(el) => {
-        own.current = el
-        if (typeof ref === 'function') ref(el)
-        else if (ref) ref.current = el
-      }}
+      ref={both}
       rows={rows}
       maxLength={maxLength}
       className={cn('mc-control mc-textarea', className)}

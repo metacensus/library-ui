@@ -613,7 +613,7 @@ test('the page field says Go on its Enter key, selects its number as it takes fo
   expect(await selected()).toEqual([0, 2])
 })
 
-test('the page field reads a pasted reference, goes as focus leaves it, and says what it cannot read until edited or Escape', async ({
+test('the page field reads a pasted reference, goes as focus leaves it, and says what names no page until edited, Escape or another page', async ({
   page,
 }) => {
   await show(page, thousand)
@@ -632,8 +632,8 @@ test('the page field reads a pasted reference, goes as focus leaves it, and says
   await field.press('Enter')
   await expect(field).toHaveValue('next')
   await expect(field).toHaveAttribute('aria-invalid', 'true')
-  await expect(said).toHaveText('No page number in “next”')
-  await expect(field).toHaveAccessibleDescription('No page number in “next”')
+  await expect(said).toHaveText('No page in “next”')
+  await expect(field).toHaveAccessibleDescription('No page in “next”')
   await next.focus()
   await expect(field).toHaveValue('next')
   await field.press('End')
@@ -646,6 +646,13 @@ test('the page field reads a pasted reference, goes as focus leaves it, and says
   await expect(field).not.toHaveAttribute('aria-invalid')
   await expect(said).toHaveText('')
   await atTop(page, 7)
+  await field.fill('0')
+  await field.press('Enter')
+  await expect(said).toHaveText('No page in “0”')
+  await next.click()
+  await atTop(page, 8)
+  await expect(field).toHaveValue('8')
+  await expect(said).toHaveText('')
 })
 
 test('the toolbar draws its four icon buttons, each showing its name as a Tooltip on focus and hover, and axe passes with one shown in light and dark', async ({

@@ -26,8 +26,7 @@ type SearchInputProps = Naming &
   > & {
     value?: string
     defaultValue?: string
-    /** Called as the user types, once an IME's composition ends, and once
-     *  with `''` when the input clears. */
+    /** Called as the user types, and once with `''` when the input clears. */
     onChange?: (value: string) => void
     clearLabel?: string
     /** Results are on their way: once the wait has lasted `--mc-delay-wait`,
@@ -49,19 +48,15 @@ export function SearchInput({
   onFocus,
   onBlur,
   onPaste,
-  onCompositionEnd,
   ...props
 }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
   const spinning = useShownBusy(pending)
   const [own, setOwn] = useState(defaultValue)
-  // An IME's half-formed text, shown but not yet the query.
-  const [draft, setDraft] = useState<string>()
-  const current = draft ?? value ?? own
+  const current = value ?? own
   const clearable = current !== '' && !props.disabled && !props.readOnly
 
   const set = (next: string) => {
-    setDraft(undefined)
     if (value === undefined) setOwn(next)
     onChange?.(next)
   }
@@ -106,18 +101,7 @@ export function SearchInput({
           type="search"
           className="mc-search-input"
           value={current}
-          // WebKit ends a composition before its last input, which then
-          // repeats the text composed; Firefox ends one it never showed
-          // after the input that typed it.
-          onChange={(e) => {
-            if ((e.nativeEvent as InputEvent).isComposing)
-              setDraft(e.target.value)
-            else if (e.target.value !== current) set(e.target.value)
-          }}
-          onCompositionEnd={(e) => {
-            onCompositionEnd?.(e)
-            if (draft !== undefined) set(e.currentTarget.value)
-          }}
+          onChange={(e) => set(e.target.value)}
           onFocus={(e) => {
             setFocused(true)
             onFocus?.(e)

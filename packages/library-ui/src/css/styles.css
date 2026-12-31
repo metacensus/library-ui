@@ -4925,13 +4925,12 @@
   /* A locked control fades as a disabled button does; a read-only one keeps
      its ink on the surface, its words still to select. */
   .mc-control:disabled,
-  .mc-combobox-many[data-disabled],
-  .mc-combobox-many[data-disabled] * {
-    cursor: not-allowed;
-  }
-  .mc-control:disabled,
   .mc-combobox-many[data-disabled] {
     opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .mc-combobox-many[data-disabled] * {
+    cursor: not-allowed;
   }
   .mc-control[readonly] {
     background: var(--mc-surface);

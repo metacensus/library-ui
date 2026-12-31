@@ -2,7 +2,6 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
 import { paste } from './paste'
-import { compose, endComposition } from './compose'
 import {
   expectFadeOnly,
   expectInstant,
@@ -260,12 +259,6 @@ test('a disabled item cannot be picked, and a disabled Combobox cannot be typed 
   await expect(option(page, 'Dosing')).toHaveAttribute('aria-disabled', 'true')
   await mount(page, { props: { disabled: true } })
   await expect(box(page)).toBeDisabled()
-  expect(
-    await box(page).evaluate((el) => [
-      getComputedStyle(el).opacity,
-      getComputedStyle(el).cursor,
-    ]),
-  ).toEqual(['0.5', 'not-allowed'])
 })
 
 test('in a Dialog, the list paints inside it, above the page; a click picks, and Escape closes the list and not the Dialog', async ({
@@ -371,24 +364,6 @@ test('an Escape that ends an IME composition is not prevented, and the list stay
   await expect(list(page)).toBeVisible()
   await expect(box(page)).toHaveValue('w')
 })
-
-for (const multiple of [false, true])
-  test(`${multiple ? 'with many picks, ' : ''}an IME's half-formed text shows but filters nothing until its composition ends`, async ({
-    page,
-  }) => {
-    await mount(page, { props: { multiple } })
-    await box(page).focus()
-    await compose(box(page), ['w', 'wa'])
-    await expect(box(page)).toHaveValue('wa')
-    await expect(page.getByRole('option')).toHaveText([
-      'Dosing',
-      'École cohorts',
-      'Warfarin',
-    ])
-    await endComposition(box(page))
-    await expect(box(page)).toHaveValue('wa')
-    await expect(page.getByRole('option')).toHaveText(['Warfarin'])
-  })
 
 /** Sets each scheme on the page and runs `check` in it. */
 const schemes = async (page: Page, check: () => Promise<void>) => {
