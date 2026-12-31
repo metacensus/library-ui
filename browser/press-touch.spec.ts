@@ -107,8 +107,6 @@ test.describe('with a coarse pointer', () => {
     expect(await page.locator('.strip').evaluate((el) => el.scrollLeft)).toBe(0)
   })
 
-  // Chromium holds `:active` past a tap's end; the give follows
-  // `data-pressed`, which ends with the touch.
   test('a Button lets go of its give as a tap ends, while the browser still holds `:active`', async ({
     page,
   }) => {
