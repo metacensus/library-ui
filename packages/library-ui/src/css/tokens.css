@@ -324,13 +324,14 @@
   --mc-swap-blur: 3px; /* the blur an icon passes through as it changes */
   --mc-press-scale: 0.97; /* the scale a pressed control gives to */
 
-  /* Focus: one ring for every control, drawn outside it; `--mc-focus-inset`
-     is the offset where a scroll container would clip it. A control on a
-     Purple or night ground sets the colour to `--mc-ink-on-fill`. */
+  /* Focus: one ring for every control, drawn outside it; `--mc-focus-inset`,
+     the offset's negative, draws it inside where a scroll container would
+     clip it. A control on a Purple or night ground sets the colour to
+     `--mc-ink-on-fill`. */
   --mc-focus-width: 2px;
   --mc-focus-color: var(--mc-ink-accent);
   --mc-focus-offset: 2px;
-  --mc-focus-inset: -2px;
+  --mc-focus-inset: calc(-1 * var(--mc-focus-offset));
 
   /* Layers, bottom to top: the page, whose bars and floats sit a few steps
      above it, a drawer, a popover, focus mode, a tooltip. Inside a Dialog the browser's top layer holds the

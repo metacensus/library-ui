@@ -213,7 +213,7 @@ test('wide, every label shows; below 30rem only the current one does, and the re
   ).toBe(true)
 })
 
-test('wide and below 30rem, a long label is shown whole, wrapping onto lines its chevron grows to hold', async ({
+test('wide and below 30rem, a long label is shown whole, wrapping onto lines its step grows to hold', async ({
   page,
 }) => {
   for (const width of [1000, 375]) {
@@ -285,10 +285,15 @@ for (const dir of ['ltr', 'rtl'] as const)
       const last = await shape(page, steps.length - 1)
       const apex = last.mark
       const head = 2 * (apex - last.top)
-      const point =
-        (await page.evaluate(() =>
-          parseFloat(getComputedStyle(document.documentElement).fontSize),
-        )) * 0.75
+      const point = await item(page, steps.length - 1).evaluate((el) => {
+        const probe = document.createElement('i')
+        probe.style.cssText =
+          'position: absolute; inline-size: var(--mc-stepper-point)'
+        el.append(probe)
+        const depth = probe.getBoundingClientRect().width
+        probe.remove()
+        return depth
+      })
       const low = last.bottom - 2
       expect(low).toBeGreaterThan(last.top + head)
       const edge = last.end + last.inward

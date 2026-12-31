@@ -1,29 +1,32 @@
 import { expect, type Locator } from '@playwright/test'
 
-/** Focuses `control` by keyboard and asserts that its focus ring box lies
- *  inside the client box of its nearest ancestor matching `scroller`, the part
- *  of it that scrolls and clips. */
+/** Focuses `control` as a keyboard would, after a key press and with
+ *  `focusVisible`, which every engine reads as keyboard focus between them,
+ *  and asserts that it draws a ring whose box lies inside the client box of
+ *  its nearest ancestor matching `scroller`, the part of it that scrolls and
+ *  clips. */
 export async function expectRingInside(control: Locator, scroller: string) {
   await control.page().keyboard.press('Shift')
-  await control.focus()
+  await control.evaluate((el: HTMLElement) => el.focus({ focusVisible: true }))
   await expect(control).toBeFocused()
   const got = await control.evaluate((el, scroller) => {
     const r = el.getBoundingClientRect()
     const c = getComputedStyle(el)
-    const out = parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset)
+    const width = c.outlineStyle === 'none' ? 0 : parseFloat(c.outlineWidth)
+    const out = width + parseFloat(c.outlineOffset)
     const s = el.closest(scroller)!
     const v = s.getBoundingClientRect()
     const x = v.left + s.clientLeft
     const y = v.top + s.clientTop
     return {
-      out,
+      width,
       left: r.left - out - x,
       top: r.top - out - y,
       right: x + s.clientWidth - (r.right + out),
       bottom: y + s.clientHeight - (r.bottom + out),
     }
   }, scroller)
-  expect(got.out, 'has a ring').toBeGreaterThan(0)
+  expect(got.width, 'has a ring').toBeGreaterThan(0)
   for (const side of ['left', 'top', 'right', 'bottom'] as const)
     expect(got[side], side).toBeGreaterThanOrEqual(0)
 }

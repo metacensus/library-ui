@@ -27,6 +27,86 @@ test.describe('with a coarse pointer', () => {
     expect(target).toBeGreaterThanOrEqual(44)
   })
 
+  test('a compact Button keeps its drawn size and its target reaches 44px', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'main',
+          { style: { padding: '3rem' } },
+          h(ui.Button, { size: 'compact' }, 'Reset'),
+        ),
+      )
+    })
+    const button = page.getByRole('button', { name: 'Reset' })
+    const [drawn, target, hit] = await button.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const before = getComputedStyle(el, '::before')
+      const x = box.left + box.width / 2
+      const y = box.top + box.height / 2 - 18
+      return [
+        box.height,
+        Math.min(parseFloat(before.inlineSize), parseFloat(before.blockSize)),
+        el.contains(document.elementFromPoint(x, y)),
+      ]
+    })
+    expect(drawn).toBeLessThan(44)
+    expect(target).toBeGreaterThanOrEqual(44)
+    expect(hit).toBe(true)
+  })
+
+  // Chromium's slider takes the drag whatever its `touch-action`, so the drag
+  // holds the behaviour and `pan-y`, the engine's own value, holds the rule
+  // WebKit on iOS reads.
+  test('a slider in a strip that scrolls sideways takes pan-y and a sideways drag, and the strip stays put', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const { h, mount } = window.harness
+      return mount(
+        h(
+          'div',
+          {
+            className: 'strip',
+            style: { overflowX: 'auto', inlineSize: '20rem' },
+          },
+          h(
+            'div',
+            { style: { inlineSize: '60rem', padding: '1rem' } },
+            h('input', {
+              type: 'range',
+              'aria-label': 'Level',
+              defaultValue: 0,
+              style: { inlineSize: '16rem' },
+            }),
+          ),
+        ),
+      )
+    })
+    const slider = page.getByRole('slider', { name: 'Level' })
+    expect(
+      await slider.evaluate((el) => getComputedStyle(el).touchAction),
+    ).toBe('pan-y')
+    const box = (await slider.boundingBox())!
+    const y = box.y + box.height / 2
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y }],
+      })
+    await touch('touchStart', box.x + 4)
+    for (let step = 1; step <= 8; step++)
+      await touch('touchMove', box.x + 4 + (step * (box.width - 8)) / 8)
+    await touch('touchEnd')
+    await expect.poll(() => slider.inputValue()).not.toBe('0')
+    expect(await page.locator('.strip').evaluate((el) => el.scrollLeft)).toBe(0)
+  })
+
   test('a tree item, a ValueControl trigger and a KeyControl trigger each answer a tap with a fill', async ({
     page,
   }) => {

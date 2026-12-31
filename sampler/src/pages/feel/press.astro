@@ -39,9 +39,9 @@ export const title = 'Press and focus'
     <h2 id="changes">What differs</h2>
     <ul>
       <li>Press: every Button variant, a Choice's pills and segments, a Chip's remove, the search clear, a Menu's trigger, Tree rows and the nav menu darken under a press; a trigger and a row keep their size, and a Chip's remove and the nav menu now give too.</li>
-      <li>Focus: the section bar's and the nav's links draw the library's ring, the section bar's inside the bar that scrolls, where both drew the browser's own. Every ring reads the focus tokens, an inverse Button's set to its white fill.</li>
-      <li>Targets: a section-bar link is 37px tall where its text was 17px; under a coarse pointer a Chip's remove grows its target to 44px around the same drawn size.</li>
-      <li>Touch: a plain button, link, label or summary takes no double-tap zoom and no grey tap flash, since the press answers instead.</li>
+      <li>Focus: the section bar's and the nav's links draw the library's ring, the section bar's inside the bar that scrolls, where both drew the browser's own. One rule draws every ring from the focus tokens, an inverse Button's set to its white fill and a chat block's to the agent's colour; a ring a scroll container would clip sits inset, and a field's sits 1px off its border.</li>
+      <li>Targets: a section-bar link is 37px tall where its text was 17px; under a coarse pointer a Chip's remove and a compact Button, such as Reset terms, grow their target to 44px around the same drawn size.</li>
+      <li>Touch: a plain button, link, label or summary takes no double-tap zoom. Only a control that draws a press drops the grey tap flash, since its press answers instead; a link in text, a checkbox, radio, select or summary keeps it. A slider takes <code>pan-y</code>, so a sideways drag in the strip that scrolls sideways moves its thumb rather than the strip.</li>
     </ul>
   </section>
 </Sampler>
@@ -77,6 +77,13 @@ export const title = 'Press and focus'
   .press-set .mc-section-bar {
     position: static;
     justify-content: start;
+  }
+  .press-strip {
+    overflow-x: auto;
+  }
+  .press-strip > input {
+    inline-size: 16rem;
+    margin-inline-end: 24rem;
   }
   .press-ground {
     display: flex;
@@ -144,5 +151,11 @@ export const title = 'Press and focus'
   .press-before .mc-chip-remove::before {
     inline-size: 1.5rem;
     block-size: 1.5rem;
+  }
+  .press-before .mc-button-compact::before {
+    content: none;
+  }
+  .press-before input[type='range'] {
+    touch-action: pan-x pan-y pinch-zoom;
   }
 </style>
