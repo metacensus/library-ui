@@ -5,9 +5,9 @@ import { transitions } from './rules/motion'
 
 /** Mounts a control for each selector the Press block answers, and a
  *  disabled Button; a SourceRef, a badge panel's link, a plain expanded
- *  Button, the links a table cell, a checklist and a contributor's name
- *  hold, and the review's rings are drawn by their classes, which is what
- *  the block and pdf.css read. */
+ *  Button, a table cell's, a checklist's and a contributor's links, and the
+ *  review's rings are drawn by their classes, which the Press block and
+ *  pdf.css read. */
 const mount = (page: Page) =>
   page.evaluate(() => {
     const { ui, h, mount } = window.harness
@@ -256,6 +256,18 @@ const answer = async (page: Page, control: Locator) => {
   return { rest, hovered, pressed, box, heldBox }
 }
 
+/** The chrome's controls and the links this file mounts by class, each
+ *  answering hover and press as the Footer lockup does. */
+const chrome = (page: Page): [string, Locator][] => [
+  ['header lockup', page.locator('.mc-header-home')],
+  ['crumb', page.getByRole('link', { name: 'Studies' })],
+  ['crumbs more', page.locator('.mc-page-header-crumbs-more')],
+  ['footer link', page.getByRole('link', { name: 'Terms' })],
+  ['cell link', page.getByRole('link', { name: 'a cell' })],
+  ['checklist link', page.getByRole('link', { name: 'a step' })],
+  ['contributor link', page.getByRole('link', { name: 'a contributor' })],
+]
+
 test('each control the Press block holds answers a press at once: a fill a step past its hover, or a nav link and a tab lit', async ({
   page,
 }) => {
@@ -288,13 +300,7 @@ test('each control the Press block holds answers a press at once: a fill a step 
     ['source ref', page.locator('.mc-source-ref')],
     ['badge link', page.locator('.mc-badge-link')],
     ['footer lockup', page.locator('.mc-footer-brand > a')],
-    ['header lockup', page.locator('.mc-header-home')],
-    ['crumb', page.getByRole('link', { name: 'Studies' })],
-    ['crumbs more', page.locator('.mc-page-header-crumbs-more')],
-    ['footer link', page.getByRole('link', { name: 'Terms' })],
-    ['cell link', page.getByRole('link', { name: 'a cell' })],
-    ['checklist link', page.getByRole('link', { name: 'a step' })],
-    ['contributor link', page.getByRole('link', { name: 'a contributor' })],
+    ...chrome(page),
   ]
   for (const [name, control] of links) {
     const { rest, hovered, pressed } = await answer(page, control)
@@ -383,14 +389,8 @@ test('each link in the chrome, a cell, a checklist and a contributor name, and t
     style.setProperty('--mc-focus-offset', '5px')
   })
   const outside: [string, Locator][] = [
-    ['header lockup', page.locator('.mc-header-home')],
-    ['crumb', page.getByRole('link', { name: 'Studies' })],
-    ['crumbs more', page.locator('.mc-page-header-crumbs-more')],
     ['footer lockup', page.locator('.mc-footer-brand > a')],
-    ['footer link', page.getByRole('link', { name: 'Terms' })],
-    ['cell link', page.getByRole('link', { name: 'a cell' })],
-    ['checklist link', page.getByRole('link', { name: 'a step' })],
-    ['contributor link', page.getByRole('link', { name: 'a contributor' })],
+    ...chrome(page),
     ['review subject', page.locator('.mc-review-subject')],
   ]
   const ring = (control: Locator) =>

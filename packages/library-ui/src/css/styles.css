@@ -785,11 +785,6 @@
   .mc-page-header-crumbs-more {
     color: var(--mc-ink-secondary);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .mc-page-header-crumbs a:hover {
-      color: var(--mc-ink-accent);
-    }
-  }
   .mc-page-header-crumbs-sep {
     flex: none;
     inline-size: 1em;
@@ -7355,7 +7350,7 @@
     .mc-header-home,
     .mc-page-header-crumbs a,
     .mc-page-header-crumbs-more,
-    .mc-footer a,
+    .mc-footer a:not(.mc-button),
     :where(.mc-table td) a:not(.mc-button),
     .mc-checklist-label > a,
     .mc-contributor-name a
@@ -7398,7 +7393,7 @@
       .mc-header-home,
       .mc-page-header-crumbs a,
       .mc-page-header-crumbs-more,
-      .mc-footer a,
+      .mc-footer a:not(.mc-button),
       :where(.mc-table td) a:not(.mc-button),
       .mc-checklist-label > a,
       .mc-contributor-name a
@@ -7414,7 +7409,7 @@
       .mc-header-home,
       .mc-page-header-crumbs a,
       .mc-page-header-crumbs-more,
-      .mc-footer a,
+      .mc-footer a:not(.mc-button),
       :where(.mc-table td) a:not(.mc-button),
       .mc-checklist-label > a,
       .mc-contributor-name a
