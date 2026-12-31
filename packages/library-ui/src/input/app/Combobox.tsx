@@ -125,7 +125,8 @@ type ComboboxProps<T, K extends string> = Picks<T, K> & {
   disabled?: boolean
   /** The list's text when nothing matches. */
   emptyLabel?: string
-  /** Matches are being fetched: the list says `loadingLabel` by a spinner. */
+  /** Matches are being fetched: once the wait has lasted `--mc-delay-wait`,
+   *  the list says `loadingLabel` by a spinner. */
   loading?: boolean
   loadingLabel?: string
   /** The fetch failed: said under the input, where the Field's error
@@ -275,7 +276,7 @@ export function Combobox<T, K extends string = string>({
   )
   const empty = () =>
     loading ? (
-      <p className="mc-combobox-empty">
+      <p className="mc-combobox-empty mc-combobox-searching">
         <ProgressIcon className="mc-combobox-spin" />
         {loadingLabel}
       </p>

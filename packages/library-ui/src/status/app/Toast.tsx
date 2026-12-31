@@ -19,6 +19,7 @@ import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
 import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
 import { Swap } from '../../motion/Swap.js'
 import { TONE_GLYPH } from '../toneGlyph.js'
+import { delayWait } from '../../ground/busy.js'
 
 export type ToastInput = {
   /** Replaces the toast already shown with this id, in place. */
@@ -53,6 +54,8 @@ const lifeOf = (words: string) =>
   Math.max(4000, (words.split(/\s+/).filter(Boolean).length * 1000) / 3)
 /** How many toasts show at once; a fourth drops the oldest. */
 const MOST = 3
+/** How long a busy toast, once shown, holds before its result replaces it. */
+const HOLD = 500
 
 const words = (said: Said) =>
   typeof said === 'string' ? { title: said } : said
@@ -60,8 +63,10 @@ const words = (said: Said) =>
 type Toasts = {
   show: (input: ToastInput) => string
   dismiss: (id: string) => void
-  /** Shows `busy` while `promise` runs, then replaces it in place with `done`
-   *  or `failed`, so a busy toast always ends. Returns `promise`. */
+  /** Shows `busy` once `promise` has run past `--mc-delay-wait`, for at
+   *  least 500 ms, then replaces it in place with `done` or `failed`, so a
+   *  busy toast always ends; one that settles sooner shows only its result.
+   *  Returns `promise`. */
   promise: <T>(
     promise: Promise<T>,
     said: { busy: Said; done: Said; failed: Said },
@@ -246,11 +251,19 @@ export function ToastProvider({
       running: Promise<T>,
       { busy, done, failed }: { busy: Said; done: Said; failed: Said },
     ) => {
-      const id = show({ ...words(busy), tone: 'busy' })
-      running.then(
-        () => show({ ...words(done), id, tone: 'positive' }),
-        () => show({ ...words(failed), id, tone: 'problem' }),
-      )
+      // Once shown, the busy toast holds `HOLD` ms, so it never blinks.
+      let shown: { id: string; at: number } | undefined
+      const timer = setTimeout(() => {
+        shown = { id: show({ ...words(busy), tone: 'busy' }), at: Date.now() }
+      }, delayWait())
+      const settle = (said: Said, tone: 'positive' | 'problem') => () => {
+        clearTimeout(timer)
+        setTimeout(
+          () => show({ ...words(said), id: shown?.id, tone }),
+          shown ? shown.at + HOLD - Date.now() : 0,
+        )
+      }
+      running.then(settle(done, 'positive'), settle(failed, 'problem'))
       return running
     },
     [show],

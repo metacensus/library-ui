@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
+import {
+  expectFadeOnly,
+  expectInstant,
+  hold,
+  landed,
+  release,
+  stops,
+} from './rules/motion'
 import { runsAxe } from './review-desk'
 import { paste } from './paste'
 
@@ -373,25 +380,22 @@ test('the search glyph blurs to a spinner while pending, and the clear button gr
     await mount(page, { label: 'Filter' })
     await box(page).fill('')
     await landed(page)
-    // Mounted and held in one task, so a slow runner reads the swap at its
-    // start rather than after it ends.
-    await page.evaluate(async () => {
-      const { ui, h, mount } = window.harness
-      await mount(h(ui.SearchInput, { label: 'Filter', pending: true }))
-      void getComputedStyle(document.querySelector('.mc-search-glyph')!).opacity
-      for (const a of document.getAnimations()) a.pause()
-    })
+    // Held as it starts, past the wait, so a slow runner reads the swap at
+    // its start rather than after it ends.
+    await hold(page)
+    await mount(page, { label: 'Filter', pending: true })
     await expect(glyph.locator('.mc-search-spin')).toBeAttached()
     await expectFadeOnly(glyph)
+    await release(page)
     // Held while it is read, so a slow runner reads the entrance before it
     // ends.
-    const hold = await page.addStyleTag({
+    const drawn = await page.addStyleTag({
       content: '.mc-search-clear { animation-duration: 10s !important }',
     })
     await box(page).pressSequentially('x')
     await expect(clear(page)).toBeVisible()
     await expectFadeOnly(clear(page))
-    await hold.evaluate((el) => (el as Element).remove())
+    await drawn.evaluate((el) => (el as Element).remove())
     await landed(page)
     await mount(page, { label: 'Filter' })
     await landed(page)
@@ -402,7 +406,8 @@ test('the search glyph blurs to a spinner while pending, and the clear button gr
   await page.keyboard.press('y')
   await expectInstant(clear(page))
   await mount(page, { label: 'Filter', pending: true })
-  // The spinner turns on; the swap to it lands at once.
+  // The spinner turns on past the wait; the swap to it lands at once.
+  await expect(glyph.locator('.mc-search-spin')).toBeAttached()
   const swapping = await glyph.evaluate((el) =>
     el
       .getAnimations({ subtree: true })
@@ -411,4 +416,33 @@ test('the search glyph blurs to a spinner while pending, and the clear button gr
       .filter((end) => end > 0),
   )
   expect(swapping).toEqual([])
+})
+
+test('the spinner shows only once pending outlasts `--mc-delay-wait`', async ({
+  page,
+}) => {
+  /** Holds `pending` for `ms`, and returns when, from its start, the spinner
+   *  first showed. */
+  const spins = (ms: number) =>
+    page.evaluate(async (ms) => {
+      const { ui, h, mount } = window.harness
+      const start = performance.now()
+      let at: number | undefined
+      const observer = new MutationObserver(() => {
+        if (at === undefined && document.querySelector('.mc-search-spin'))
+          at = performance.now() - start
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+      const search = (pending: boolean) =>
+        mount(h(ui.SearchInput, { label: 'Filter', pending }))
+      await search(true)
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      await search(false)
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      observer.disconnect()
+      return at
+    }, ms)
+  await mount(page)
+  expect(await spins(100)).toBeUndefined()
+  expect(await spins(800)).toBeGreaterThanOrEqual(295)
 })

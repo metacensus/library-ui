@@ -497,7 +497,7 @@ test.describe('multiple', () => {
   })
 })
 
-test('while matches load, the list says Searching by a spinner in place of the empty label', async ({
+test('while matches load, the list says Searching by a spinner in place of the empty label, faded in only past `--mc-delay-wait`', async ({
   page,
 }) => {
   await mount(page, { props: { loading: true } })
@@ -506,6 +506,26 @@ test('while matches load, the list says Searching by a spinner in place of the e
   await expect(row).toHaveText('Searching')
   await expect(row.locator('.mc-combobox-spin')).toBeVisible()
   await expect(page.getByText('No matches')).toHaveCount(0)
+  // Unseen through the whole delay, so a quicker load never shows it, after
+  // a key too: the wait is no motion; then it fades in.
+  const at = (ms: number) =>
+    row.evaluate((p, ms) => {
+      const [appear] = p.getAnimations()
+      appear!.pause()
+      appear!.currentTime = ms
+      return {
+        delay: appear!.effect!.getComputedTiming().delay,
+        opacity: getComputedStyle(p).opacity,
+      }
+    }, ms)
+  expect(await at(0)).toEqual({ delay: 300, opacity: '0' })
+  expect((await at(299)).opacity).toBe('0')
+  expect((await at(5000)).opacity).toBe('1')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await box(page).fill('')
+  await box(page).pressSequentially('zz')
+  expect(await at(299)).toEqual({ delay: 300, opacity: '0' })
 })
 
 test('a failed fetch is said under the input where the error goes, in an alert, its retry beside it the next Tab stop', async ({

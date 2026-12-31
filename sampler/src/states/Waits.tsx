@@ -1,13 +1,19 @@
 import {
   Button,
   ChevronRightIcon,
+  Combobox,
   CommentThread,
   DataTable,
+  Field,
   IconButton,
+  Label,
   LoadingState,
   PinIcon,
+  SearchInput,
   StatusLine,
+  ToastProvider,
   useShownBusy,
+  useToast,
   type DataTableColumn,
   type PersonActor,
   type ThreadComment,
@@ -152,17 +158,13 @@ export function Tables() {
   const [first, setFirst] = useState(false)
   return (
     <div className="stack">
+      <Waits
+        onWait={(ms) => {
+          setFirst(false)
+          wait(ms)
+        }}
+      />
       <div className="row">
-        <Button
-          variant="secondary"
-          size="compact"
-          onClick={() => {
-            setFirst(false)
-            wait(SLOW)
-          }}
-        >
-          Refresh
-        </Button>
         <Button
           variant="secondary"
           size="compact"
@@ -219,6 +221,76 @@ export function Replies() {
           )
         }
       />
+    </div>
+  )
+}
+
+function Saves() {
+  const toast = useToast()
+  return (
+    <Waits
+      onWait={(ms) =>
+        void toast.promise(new Promise((resolve) => setTimeout(resolve, ms)), {
+          busy: 'Saving the protocol',
+          done: 'Protocol saved',
+          failed: 'Not saved',
+        })
+      }
+    />
+  )
+}
+
+/** A save that takes the wait chosen, raised as `toast.promise`. */
+export function Toasts() {
+  return (
+    <ToastProvider>
+      <Saves />
+    </ToastProvider>
+  )
+}
+
+const TOPICS = [
+  'Dosing',
+  'Non-response',
+  'Sampling frames',
+  'Weighting',
+  'Wave design',
+].map((name) => ({ name }))
+
+/** A search and a lookup whose results take the wait last chosen after each
+ *  keystroke. */
+export function Searches() {
+  const [ms, setMs] = useState(QUICK)
+  const [filtering, filter] = useWait()
+  const [busy, wait] = useWait()
+  const [text, setText] = useState('')
+  const matches = TOPICS.filter((t) =>
+    t.name.toLowerCase().includes(text.trim().toLowerCase()),
+  )
+  return (
+    <div className="stack">
+      <Waits onWait={setMs} />
+      <p>Each keystroke's results take {ms}ms.</p>
+      <SearchInput
+        label="Filter topics"
+        pending={filtering}
+        onChange={() => filter(ms)}
+      />
+      <Field>
+        <Label>Topic</Label>
+        <Combobox
+          items={busy ? [] : matches}
+          itemKey={(t) => t.name}
+          itemLabel={(t) => t.name}
+          filter={false}
+          loading={busy}
+          inputValue={text}
+          onInputChange={(next) => {
+            setText(next)
+            wait(ms)
+          }}
+        />
+      </Field>
     </div>
   )
 }

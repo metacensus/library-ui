@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../ground/cn.js'
+import { useShownBusy } from '../../ground/busy.js'
 import { CloseIcon } from '../../glyphs/icons/CloseIcon.js'
 import { ProgressIcon } from '../../glyphs/icons/ProgressIcon.js'
 import { Swap } from '../../motion/Swap.js'
@@ -28,7 +29,8 @@ type SearchInputProps = Naming &
     /** Called as the user types, and once with `''` when the input clears. */
     onChange?: (value: string) => void
     clearLabel?: string
-    /** Results are on their way: the search glyph turns to a spinner. */
+    /** Results are on their way: once the wait has lasted `--mc-delay-wait`,
+     *  the search glyph turns to a spinner. */
     pending?: boolean
   }
 
@@ -49,6 +51,7 @@ export function SearchInput({
   ...props
 }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
+  const spinning = useShownBusy(pending)
   const [own, setOwn] = useState(defaultValue)
   const current = value ?? own
   const clearable = current !== '' && !props.disabled && !props.readOnly
@@ -77,11 +80,11 @@ export function SearchInput({
       )}
       <div className="mc-search-box">
         <Swap
-          value={pending ? 'pending' : 'idle'}
+          value={spinning ? 'pending' : 'idle'}
           effect="blur"
           className="mc-search-glyph"
         >
-          {pending ? (
+          {spinning ? (
             <ProgressIcon className="mc-search-spin" />
           ) : (
             <SearchIcon />
