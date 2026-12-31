@@ -353,8 +353,15 @@ test('where the engine leaves the field alone, the trimmed paste still lands onc
   await page.evaluate(() => {
     document.execCommand = () => false
   })
-  await paste(box(page), '  X ')
-  await expect(box(page)).toHaveValue('abX')
+  try {
+    await paste(box(page), '  X ')
+    await expect(box(page)).toHaveValue('abX')
+  } finally {
+    // The stub shadows the document's own method, so deleting it restores that.
+    await page.evaluate(
+      () => delete (document as Partial<Document>).execCommand,
+    )
+  }
   expect((await calls(page)).filter(([v]) => v === 'abX')).toEqual([['abX']])
 })
 
