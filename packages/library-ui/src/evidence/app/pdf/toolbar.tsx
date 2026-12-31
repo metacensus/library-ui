@@ -1,16 +1,24 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '../../../input/Button.js'
 import { IconButton } from '../../../input/app/IconButton.js'
 import { SearchInput } from '../../../input/app/SearchInput.js'
 import { Input } from '../../../input/form.js'
 import { useOverlay } from '../../../ground/app/overlay.js'
 import { formatCount } from '../../../ground/count.js'
+import { AlertIcon } from '../../../glyphs/icons/AlertIcon.js'
 import { ChevronLeftIcon } from '../../../glyphs/icons/ChevronLeftIcon.js'
 import { ChevronRightIcon } from '../../../glyphs/icons/ChevronRightIcon.js'
 import { MinusIcon } from '../../../glyphs/icons/MinusIcon.js'
 import { PlusIcon } from '../../../glyphs/icons/PlusIcon.js'
 
 const findName = 'Find in this paper'
+
+/** The page a typed or pasted reference names, "p. 3" or "3 of 12" as 3,
+ *  "1,000" as 1000; undefined where it names none. */
+const pageIn = (text: string) => {
+  const n = Number(/\d+(?:,\d{3}(?!\d))*/.exec(text)?.[0].replaceAll(',', ''))
+  return n >= 1 ? n : undefined
+}
 
 /** Zoom, as a multiple of fit width. */
 const zooms = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
@@ -45,17 +53,31 @@ export function Toolbar({
   widest: string
 }) {
   const [typed, setTyped] = useState<string>()
+  const [unread, setUnread] = useState(false)
   const go = () => {
-    const asked = Math.round(Number(typed))
-    if (asked) onPage(asked)
+    if (typed === undefined) return
+    const asked = pageIn(typed)
+    if (asked === undefined && typed.trim()) return setUnread(true)
+    if (asked !== undefined) onPage(asked)
     setTyped(undefined)
+  }
+  const edit = (text?: string) => {
+    setTyped(text)
+    setUnread(false)
+  }
+  // A page shown by any other way puts back the text that named none.
+  const [shown, setShown] = useState(page)
+  if (page !== shown) {
+    setShown(page)
+    if (unread) edit()
   }
   // Escape puts back the page shown while the field holds a typed number, and
   // otherwise passes on.
   const [focused, setFocused] = useState(false)
   useOverlay('field', focused && typed !== undefined, {
-    close: () => setTyped(undefined),
+    close: () => edit(),
   })
+  const unreadId = useId()
   // WebKit collapses the selection made on focus as the focusing click ends,
   // so that click's mouseup is held.
   const focusing = useRef(false)
@@ -81,8 +103,10 @@ export function Toolbar({
           aria-label="Page"
           inputMode="numeric"
           enterKeyHint="go"
+          aria-invalid={unread || undefined}
+          aria-describedby={unread ? unreadId : undefined}
           value={typed ?? page}
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => edit(event.target.value)}
           onMouseDown={(event) => {
             focusing.current = document.activeElement !== event.currentTarget
           }}
@@ -100,6 +124,14 @@ export function Toolbar({
           }}
         />{' '}
         of {formatCount(pages)}
+        <span role="alert" id={unreadId} className="mc-error">
+          {unread && (
+            <>
+              <AlertIcon className="mc-error-icon" />
+              No page in “{typed}”
+            </>
+          )}
+        </span>
       </form>
       <IconButton
         label="Zoom out"

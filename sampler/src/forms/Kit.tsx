@@ -97,7 +97,8 @@ export function Optional() {
   )
 }
 
-/** Checked as focus leaves, and again on each keystroke once invalid. */
+/** Checked as focus leaves once typed in, and again on each keystroke once
+ *  invalid. */
 export function Checked() {
   return (
     <Field

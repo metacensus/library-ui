@@ -494,6 +494,42 @@ test.describe('multiple', () => {
     await expect(chips(page)).toHaveCount(0)
   })
 
+  test('a press anywhere in the box but a remove focuses the input; disabled, the box fades under a not-allowed cursor', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true, defaultValue: ['dose'] } })
+    const field = page.locator('.mc-combobox-many')
+    const { width, height } = (await field.boundingBox())!
+    for (const at of [
+      { x: width - 3, y: height / 2 },
+      { x: 3, y: 2 },
+    ]) {
+      await page.getByRole('button', { name: 'Save' }).focus()
+      await field.click({ position: at })
+      await expect(box(page)).toBeFocused()
+    }
+    await page.getByRole('button', { name: 'Save' }).focus()
+    await chips(page).click({ position: { x: 4, y: 4 } })
+    await expect(box(page)).toBeFocused()
+    await expect(chips(page)).toHaveText(['Dosing'])
+    expect(await field.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+      'text',
+    )
+
+    await mount(page, {
+      props: { multiple: true, defaultValue: ['dose'], disabled: true },
+    })
+    expect(await field.evaluate((el) => getComputedStyle(el).opacity)).toBe(
+      '0.5',
+    )
+    for (const part of [field, box(page), chips(page)])
+      expect(await part.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+        'not-allowed',
+      )
+    await field.click({ position: { x: 3, y: 2 }, force: true })
+    await expect(box(page)).not.toBeFocused()
+  })
+
   test('a chip grows in and fades out, only fading under reduced motion, and lands at once after a key', async ({
     page,
   }) => {

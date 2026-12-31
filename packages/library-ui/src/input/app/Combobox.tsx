@@ -427,6 +427,13 @@ export function Combobox<T, K extends string = string>({
         className={cn('mc-combobox-many mc-control', className)}
         data-invalid={control['aria-invalid'] || undefined}
         data-disabled={disabled || undefined}
+        onMouseDown={(event) => {
+          const target = event.target as Element
+          if (disabled || target === input.current || target.closest('button'))
+            return
+          event.preventDefault()
+          input.current?.focus()
+        }}
       >
         {chips.map(({ key, gone }) => (
           <span
