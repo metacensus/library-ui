@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
-import { expectFoldCloses } from './rules/fold.js'
+import {
+  expectFoldCloses,
+  expectFoldStaysClosedNarrowing,
+} from './rules/fold.js'
 
 /** Mounts Rail; with `routed`, each section's `linkProps` routes its click to
  *  `window.calls` and keeps the page where it is, as a client router does.
@@ -238,6 +241,13 @@ test('below 48rem a followed link closes the open fold, by click or Enter, and a
     ['Section 1', 'Section 3'],
     ['section-1', 'section-3'],
   )
+})
+
+test('narrowed across 48rem, the closed fold draws no desktop column', async ({
+  page,
+}) => {
+  await mount(page, 3)
+  await expectFoldStaysClosedNarrowing(page, page.locator('.mc-rail-panel'))
 })
 
 test('the current section is bold over its tint and bar, and the narrow toggle names it', async ({

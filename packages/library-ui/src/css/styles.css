@@ -544,9 +544,9 @@
   }
 
   /* Nav: a checkbox opens the list on a narrow screen, with no JS. The
-     panel grows from the Menu button's side as it opens and fades out over
-     the exit as it closes, its rows 44px tall; from 48rem the links sit in a
-     row, the current one in the accent ink and bold over a 2px bar. */
+     panel grows from the Menu button's side as it opens, its rows 44px
+     tall; from 48rem the links sit in a row, the current one in the accent
+     ink and bold over a 2px bar. */
   .mc-nav {
     position: relative;
   }
@@ -597,22 +597,21 @@
   .mc-nav-links:dir(rtl) {
     --mc-origin: 0 0;
   }
-  /* The fold: grown in from its button through `@starting-style`, and kept
-     drawn through its exit by a discrete transition of `display`. */
+  /* The fold: grown in from its button through `@starting-style`, and
+     closed at once, since a close and a crossing of 48rem are the same
+     style change and an exit would hold the desktop row on a phone. */
   .mc-nav-toggle ~ .mc-nav-links,
   .mc-nav-toggle ~ .mc-rail-panel {
     opacity: 0;
     scale: calc(1 - (1 - var(--mc-grow-from)) * var(--mc-move));
-    transition:
-      opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
-      scale calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
-      display calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete;
   }
   .mc-nav-toggle:checked ~ .mc-nav-links,
   .mc-nav-toggle:checked ~ .mc-rail-panel {
     opacity: 1;
     scale: none;
-    transition-duration: calc(var(--mc-duration-enter) * var(--mc-pace));
+    transition:
+      opacity calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out),
+      scale calc(var(--mc-duration-enter) * var(--mc-pace)) var(--mc-ease-out);
   }
   @starting-style {
     .mc-nav-toggle:checked ~ .mc-nav-links,
@@ -668,7 +667,6 @@
       box-shadow: none;
       opacity: 1;
       scale: none;
-      transition: none;
     }
     .mc-nav-links a,
     .mc-nav-links a[aria-current='page'] {
@@ -956,7 +954,6 @@
       overflow-y: auto;
       opacity: 1;
       scale: none;
-      transition: none;
     }
     /* In a shell the panel is the viewport's height, its end on screen. */
     .mc-shell > .mc-rail > .mc-rail-panel {

@@ -4,7 +4,10 @@ import { harness, site } from './origins'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Nav } from '@metacensus/library-ui'
-import { expectFoldCloses } from './rules/fold.js'
+import {
+  expectFoldCloses,
+  expectFoldStaysClosedNarrowing,
+} from './rules/fold.js'
 import {
   expectFadeOnly,
   expectInstant,
@@ -242,6 +245,13 @@ test.describe('hydrated, on the harness', () => {
       )
     })
   }
+
+  test('narrowed across 48rem, the closed Menu draws no desktop row', async ({
+    page,
+  }) => {
+    await mountNav(page)
+    await expectFoldStaysClosedNarrowing(page, page.locator('.mc-nav-links'))
+  })
 
   test('the toggle reads Close while open, and Escape closes the fold and returns focus to it', async ({
     page,
