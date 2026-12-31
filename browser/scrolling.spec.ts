@@ -234,8 +234,8 @@ test('a cell focused in the scrolled columns lands clear of the held ones, and a
   const focused = () =>
     page.evaluate(() => document.activeElement!.getBoundingClientRect().left)
   await heads.last().click()
-  // From the last column to the first not held, each lands clear of them,
-  // a frame after the key: React Aria scrolls it in on the next frame.
+  // From the last column to the first not held, each lands clear of them:
+  // React Aria scrolls it in on the frame after the key.
   for (let n = (await heads.count()) - 3; n > 0; n--) {
     await page.keyboard.press('ArrowLeft')
     const edge = (await held()) - 1

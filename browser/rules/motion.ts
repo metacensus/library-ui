@@ -157,10 +157,9 @@ export const landed = (page: Page) =>
     )
   })
 
-/** Resolves once `locator`, a surface React Aria places, has grown in whole:
- *  placed, not entering, opaque, unscaled, and running nothing. React Aria
- *  sets `data-placement` once it has placed the surface, and only then starts
- *  its grow. */
+/** Resolves once `locator`, a surface React Aria places, has grown in whole.
+ *  React Aria sets `data-placement` only once placed, and starts its grow
+ *  then. */
 export const whole = (locator: Locator) =>
   expect
     .poll(() =>

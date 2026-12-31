@@ -1296,8 +1296,7 @@ test.describe('a paper in a pane that scrolls inside the window', () => {
       await growOnceDrawn(page, 'a1')
       await ref(page, 'three places').click()
       await expect(page.locator('[data-grown]')).toBeAttached()
-      // The ring can sit still under the window's bottom before the reader
-      // answers the grown pane, so the place is waited on before its rest.
+      // The ring is placed once its bottom is inside the window.
       await expect
         .poll(() =>
           mark(page, 'a1')
