@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { ButtonBadge } from '@metacensus/library-ui'
+import { expectFadeOnly, slow, stops } from './rules/motion'
 
 declare global {
   interface Window {
@@ -269,7 +270,7 @@ test('opening the panel shifts nothing: no box moves and the page does not grow'
   expect(await read()).toEqual(before)
 })
 
-test('the panel unfolds, and under reduced motion simply shows', async ({
+test('the panel unfolds, and under reduced motion fades in with nothing moving', async ({
   page,
 }) => {
   await mount(page)
@@ -287,16 +288,16 @@ test('the panel unfolds, and under reduced motion simply shows', async ({
   expect(await names()).toEqual(['mc-badge-fade', 'mc-badge-fly'])
   await page.mouse.move(1, 1)
   await expect.poll(() => shown(page)).toBe(false)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await strip(page).hover()
-  await expect.poll(() => shown(page)).toBe(true)
-  expect(await names()).toEqual(['none', 'none'])
-  await page.mouse.move(1, 1)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.evaluate(() => document.documentElement.classList.add('still'))
-  await strip(page).hover()
-  await expect.poll(() => shown(page)).toBe(true)
-  expect(await names()).toEqual(['none', 'none'])
+  await stops(page, async () => {
+    const undo = await slow(page, '.mc-button-badged')
+    await strip(page).hover()
+    await expect.poll(() => shown(page)).toBe(true)
+    expect(await names()).toEqual(['mc-badge-fade', 'mc-badge-fly'])
+    await expectFadeOnly(page.locator('.mc-badge-panel'))
+    await undo()
+    await page.mouse.move(1, 1)
+    await expect.poll(() => shown(page)).toBe(false)
+  })
 })
 
 for (const width of [400, 1200])

@@ -23,7 +23,7 @@
   }
   /* Until its canvas holds a picture, the page is a surface; near the view and
      past `--mc-delay-wait` it pulses as a Skeleton does, still where motion is
-     reduced. The picture then fades in. */
+     reduced and on after a key press. The picture then fades in. */
   .mc-pdf-view:not([data-painted])::before {
     content: '';
     position: absolute;
@@ -31,7 +31,7 @@
     background: var(--mc-surface);
   }
   .mc-pdf-view[data-near]:not([data-painted])::before {
-    animation: mc-pdf-pulse calc(var(--mc-duration-move) * 6 * var(--mc-pace))
+    animation: mc-pdf-pulse calc(var(--mc-duration-move) * 6)
       var(--mc-ease-in-out) var(--mc-delay-wait) infinite;
   }
   .mc-pdf-view[data-painted] > canvas {

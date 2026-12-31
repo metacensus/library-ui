@@ -157,7 +157,7 @@ test('the empty state’s words and action start at its start edge', async ({
   )
 })
 
-test('a Skeleton pulses, and holds still under reduced motion', async ({
+test('a Skeleton pulses, after a key press too, and holds still under reduced motion', async ({
   page,
 }) => {
   const skeleton = page.locator('.mc-skeleton').first()
@@ -173,6 +173,9 @@ test('a Skeleton pulses, and holds still under reduced motion', async ({
       return seen.size
     })
   expect(await range()).toBeGreaterThan(1)
+  await page.evaluate(() => (document.documentElement.dataset.mcInput = 'key'))
+  expect(await range()).toBeGreaterThan(1)
+  await page.evaluate(() => delete document.documentElement.dataset.mcInput)
   await stops(page, async () => {
     expect(await range()).toBe(1)
     await expectFadeOnly(skeleton)

@@ -68,9 +68,8 @@ const sections = styles.split(/\n\n(?= {2}\/\* )/).map((text) => ({
 }))
 
 /** The sections that stop their motion outright, which the kit's multipliers
- *  cannot: the loops and ValueControl's one ring, and Button's badge panel,
- *  which shows without its fade. */
-const ownStop = ['Tabs', 'Button', 'ValueControl', 'Chat pane']
+ *  cannot: the loops and ValueControl's one ring. */
+const ownStop = ['Tabs', 'ValueControl', 'Chat pane']
 
 test('no section of styles.css but those that stop outright holds a reduced-motion block: the switches in tokens.css stop the rest', () => {
   assert.deepEqual(

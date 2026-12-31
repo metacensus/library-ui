@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -42,6 +44,17 @@ type ChatPaneProps = {
   className?: string
 }
 
+/** Whether an entry mounting now arrives after the thread did, and rises;
+ *  the entries the thread mounts with are still. */
+const Arriving = createContext<{ current: boolean } | null>(null)
+
+/** `mc-rise` on an entry that arrives after its thread. */
+function useArrival() {
+  const arriving = useContext(Arriving)
+  const [rises] = useState(() => arriving?.current === true)
+  return rises && 'mc-rise'
+}
+
 /** How far from the foot still counts as reading the newest entry. */
 const NEAR = 24
 const SUGGESTED = 3
@@ -79,6 +92,7 @@ export function ChatPane({
   const height = useRef(0)
   const was = useRef(isFolded)
   const own = useRef(false)
+  const arriving = useRef(false)
   const bodyId = useId()
   const Heading = `h${level}` as const
 
@@ -99,6 +113,11 @@ export function ChatPane({
     own.current = false
     if (isFolded) root.current?.querySelector('button')?.focus()
     else composer.current?.focus()
+  }, [isFolded])
+
+  // A thread unfolded mounts with its entries, which are still.
+  useEffect(() => {
+    arriving.current = !isFolded
   }, [isFolded])
 
   useEffect(() => {
@@ -227,7 +246,7 @@ export function ChatPane({
               if (following.current) setUnread(false)
             }}
           >
-            {children}
+            <Arriving.Provider value={arriving}>{children}</Arriving.Provider>
           </div>
           {unread && (
             <Button
@@ -305,7 +324,12 @@ export function ChatMessage({
   from: 'member' | 'agent'
   children: ReactNode
 }) {
-  return <div className={`mc-chat-message mc-chat-${from}`}>{children}</div>
+  const rises = useArrival()
+  return (
+    <div className={cn('mc-chat-message', `mc-chat-${from}`, rises)}>
+      {children}
+    </div>
+  )
 }
 
 /** Work shown in the thread, full width and ruled, its leading edge the
@@ -325,13 +349,14 @@ export function ChatBlock({
   label?: string
   children: ReactNode
 }) {
+  const rises = useArrival()
   return (
     <div
       id={id}
       tabIndex={id === undefined ? undefined : -1}
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
-      className={`mc-chat-block mc-chat-block-${edge}`}
+      className={cn('mc-chat-block', `mc-chat-block-${edge}`, rises)}
     >
       {title !== undefined && <p className="mc-chat-block-title">{title}</p>}
       {children}
