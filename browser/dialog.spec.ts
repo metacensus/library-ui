@@ -1336,26 +1336,29 @@ for (const tall of [true, false])
         ignoreDefaultArgs: ['--hide-scrollbars'],
         args: ['--disable-features=OverlayScrollbar'],
       })
-      const page = await browser.newPage({ baseURL, viewport })
-      await page.goto('/')
-      await show(page, { open: false, title: 'Note' })
-      if (tall)
-        await page.evaluate(() => {
-          document.querySelector('main')!.style.minBlockSize = '300vh'
-        })
-      const width = () =>
-        page.evaluate(() => document.querySelector('main')!.clientWidth)
-      const bar = await page.evaluate(
-        () => innerWidth - document.documentElement.clientWidth,
-      )
-      expect(bar > 0).toBe(tall)
-      const rest = await width()
-      await page.locator('#opener').click()
-      await expect(dialog(page)).toBeVisible()
-      expect(await width()).toBe(rest)
-      await page.keyboard.press('Escape')
-      await expect(dialog(page)).toBeHidden()
-      expect(await width()).toBe(rest)
-      await browser.close()
+      try {
+        const page = await browser.newPage({ baseURL, viewport })
+        await page.goto('/')
+        await show(page, { open: false, title: 'Note' })
+        if (tall)
+          await page.evaluate(() => {
+            document.querySelector('main')!.style.minBlockSize = '300vh'
+          })
+        const width = () =>
+          page.evaluate(() => document.querySelector('main')!.clientWidth)
+        const bar = await page.evaluate(
+          () => innerWidth - document.documentElement.clientWidth,
+        )
+        expect(bar > 0).toBe(tall)
+        const rest = await width()
+        await page.locator('#opener').click()
+        await expect(dialog(page)).toBeVisible()
+        expect(await width()).toBe(rest)
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toBeHidden()
+        expect(await width()).toBe(rest)
+      } finally {
+        await browser.close()
+      }
     },
   )
