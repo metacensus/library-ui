@@ -293,6 +293,30 @@ test('specChanges names each part and key a revision changed', () => {
       },
       [],
     ],
+    [
+      'a draft that leaves its nested enums out',
+      revised((s) => {
+        s.selection.outcome.operator = 'Unspecified'
+        s.selection.exposure.acts = [{ act: 'Unspecified', method: '' }]
+      }),
+      revised((s) => {
+        delete s.selection.outcome.operator
+        s.selection.exposure.acts = [{ method: '' }]
+      }),
+      [],
+    ],
+    [
+      'a nested enum left out against one set',
+      spec,
+      revised((s) => delete s.selection.outcome.operator),
+      [change('Outcome')],
+    ],
+    [
+      'a question spelled Unspecified',
+      revised((s) => (s.question = '')),
+      revised((s) => (s.question = 'Unspecified')),
+      [change('Question')],
+    ],
   ]
   for (const [name, was, now, want] of cases)
     assert.deepEqual(specChanges(was, now), want, name)

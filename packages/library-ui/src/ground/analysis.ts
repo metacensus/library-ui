@@ -87,14 +87,28 @@ interface SpecContent {
   sandbox?: string
 }
 
-// A scalar or list left out equals its zero value, as the wire writes it; a
-// message left out differs from an empty one.
+// Two revisions compare as the wire writes them, which writes every scalar,
+// enum and list and leaves out an absent message: a scalar or list left out
+// equals its zero value, an enum left out equals Unspecified, and a message
+// left out differs from an empty one.
 const zero = (v: unknown): boolean =>
   v === undefined ||
   v === '' ||
   v === 0 ||
   v === false ||
   (Array.isArray(v) && v.length === 0)
+
+// The enum fields a spec's content holds: AnalysisSelection.measure,
+// AnalysisFilter.operator, Provenance.act and AnalysisSpec.sandbox.
+const ENUMS: ReadonlySet<string> = new Set([
+  'measure',
+  'operator',
+  'act',
+  'sandbox',
+])
+
+const filled = (field: string, v: unknown): unknown =>
+  v === undefined && ENUMS.has(field) ? 'Unspecified' : v
 
 const equal = (a: unknown, b: unknown): boolean => {
   if (zero(a) && zero(b)) return true
@@ -111,7 +125,7 @@ const equal = (a: unknown, b: unknown): boolean => {
     const x = a as Record<string, unknown>
     const y = b as Record<string, unknown>
     return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) =>
-      equal(x[k], y[k]),
+      equal(filled(k, x[k]), filled(k, y[k])),
     )
   }
   return a === b
@@ -174,8 +188,8 @@ export function specChanges(
     ...single('Comparator', ws?.comparator, ns?.comparator),
     ...single(
       'Measure',
-      ws?.measure ?? 'Unspecified',
-      ns?.measure ?? 'Unspecified',
+      filled('measure', ws?.measure),
+      filled('measure', ns?.measure),
     ),
     ...single('Derived', ws?.includeDerived, ns?.includeDerived),
     ...keyed('Filter', (f) => f.field, ws?.filters, ns?.filters),
@@ -186,8 +200,8 @@ export function specChanges(
     ...keyed('Step', (s) => s.step, was.plan, now.plan),
     ...single(
       'Sandbox',
-      was.sandbox ?? 'Unspecified',
-      now.sandbox ?? 'Unspecified',
+      filled('sandbox', was.sandbox),
+      filled('sandbox', now.sandbox),
     ),
     ...single('Counts', ws?.counts, ns?.counts),
     ...single('Tally', ws?.tally, ns?.tally),
