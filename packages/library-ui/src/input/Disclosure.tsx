@@ -50,6 +50,9 @@ export function Disclosure({
   const body = useRef<HTMLDivElement>(null)
   const [own, setOwn] = useState(0)
   const [rising, setRising] = useState(false)
+  // The open state last seen, so the `toggle` a browser fires for a
+  // `defaultOpen` section as it is inserted leaves it still.
+  const shown = useRef(defaultOpen)
   useEffect(() => {
     const box = body.current
     if (!box) return
@@ -68,7 +71,12 @@ export function Disclosure({
     <details
       className={cn('mc-disclosure', className)}
       open={defaultOpen || undefined}
-      onToggle={(event) => setRising(event.currentTarget.open)}
+      onToggle={(event) => {
+        const open = event.currentTarget.open
+        if (open === shown.current) return
+        shown.current = open
+        setRising(open)
+      }}
     >
       <summary className="mc-disclosure-summary">
         <ChevronRightIcon className="mc-disclosure-chevron" />

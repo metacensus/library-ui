@@ -138,6 +138,39 @@ test('an entry that arrives after the thread rises in, under reduced motion by a
   await expect(rising).toHaveCount(0)
 })
 
+test('only an entry mounting at the foot rises: earlier history mounting above and an entry mounting again under a new key are still', async ({
+  page,
+}) => {
+  /** A ChatPane over an agent message per key, in order. */
+  const thread = (keys: string[]) =>
+    page.evaluate((keys) => {
+      const { ui, h, mount } = window.harness
+      return mount(
+        h(
+          'div',
+          { style: { height: '30rem' } },
+          h(ui.ChatPane, {
+            title: 'Agent',
+            onSend: () => {},
+            children: keys.map((key) =>
+              h(ui.ChatMessage, { key, from: 'agent', children: key }),
+            ),
+          }),
+        ),
+      )
+    }, keys)
+  const rising = page.locator('[role=log] .mc-rise')
+  await thread(['c', 'd'])
+  await thread(['a', 'b', 'c', 'd'])
+  await expect(page.locator('[role=log] > *')).toHaveCount(4)
+  await expect(rising).toHaveCount(0)
+  await thread(['a', 'b', 'c2', 'd'])
+  await expect(page.locator('[role=log] > *')).toHaveText(['a', 'b', 'c2', 'd'])
+  await expect(rising).toHaveCount(0)
+  await thread(['a', 'b', 'c2', 'd', 'e', 'f'])
+  await expect(rising).toHaveText(['e', 'f'])
+})
+
 test('folding leaves a 48px rail holding focus, and unfolding puts focus in the composer with its draft kept', async ({
   page,
 }) => {

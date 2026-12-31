@@ -4242,7 +4242,8 @@
     overflow: auto;
     scroll-timeline: --mc-dialog-body block;
   }
-  .mc-dialog[data-stepped] .mc-dialog-body:not([hidden]) {
+  .mc-dialog[data-stepped]
+    :is(.mc-dialog-body:not([hidden]), .mc-dialog-trail, .mc-dialog-heading) {
     animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
       var(--mc-ease-out);
   }

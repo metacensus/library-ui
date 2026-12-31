@@ -450,8 +450,9 @@ function NativeModal({
   // and hidden until its exit transition ends; reopened, it is neither.
   const [leaving, setLeaving] = useState(false)
   const [was, setWas] = useState(visible)
-  // Once a level changes in the shown dialog, each body shown fades in; the
-  // one it opens on arrives with it.
+  // Once a level changes in the shown dialog, each body shown fades in, and
+  // the header's trail or heading with it; the one it opens on arrives with
+  // it.
   const [stepped, setStepped] = useState(false)
   const [at, setAt] = useState(depth)
   if (was !== visible) {
@@ -563,7 +564,8 @@ function NativeModal({
       {...(joined.length > 0 ? inLayer : {})}
     >
       {depth > 0 ? (
-        <nav aria-label={trailLabel} className="mc-dialog-trail">
+        // Keyed by the level, so each step mounts it again and it fades in.
+        <nav key={depth} aria-label={trailLabel} className="mc-dialog-trail">
           <ol role="list" className="mc-dialog-trail-list">
             {[
               page != null ? page : (title ?? label),
