@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './shared'
 import { drawn } from './rules/contrast'
 import { focusByKeyboard } from './rules/ring'
+import { transitions } from './rules/motion'
 
 /** Mounts a control for each selector the Press block answers, and a
  *  disabled Button; a SourceRef, a badge panel's link and a plain expanded
@@ -156,17 +157,7 @@ test('a press gives each control to 0.97 over the press duration, and lets go on
   page,
 }) => {
   for (const control of pressable(page)) {
-    // A segment also turns its ink as its own state.
-    expect(
-      await control.evaluate((el) => {
-        const s = getComputedStyle(el)
-        const durations = s.transitionDuration.split(', ')
-        return s.transitionProperty
-          .split(', ')
-          .map((property, i) => [property, durations[i]])
-          .find(([property]) => property === 'scale')
-      }),
-    ).toEqual(['scale', '0.12s'])
+    expect((await transitions(control)).scale).toBe(120)
     expect(await held(page, control, '0.97')).toBe('0.97')
     await expect.poll(() => scale(control)).toBe('none')
   }

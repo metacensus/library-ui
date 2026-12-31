@@ -214,3 +214,20 @@ export const release = (page: Page) =>
         document.removeEventListener(type, pause, true)
     for (const animation of document.getAnimations()) animation.play()
   })
+
+/** Each property `locator` transitions, with its duration in ms. Read as a
+ *  duration, not a running transition: a slow runner can see one end before
+ *  it is read. */
+export const transitions = (locator: Locator) =>
+  locator.evaluate((el) => {
+    const style = getComputedStyle(el)
+    const durations = style.transitionDuration.split(', ')
+    return Object.fromEntries(
+      style.transitionProperty
+        .split(', ')
+        .map((property, i) => [
+          property,
+          parseFloat(durations[i % durations.length]!) * 1000,
+        ]),
+    )
+  })

@@ -254,7 +254,6 @@ export async function expectChoiceAxe(page: Page, harness: ChoiceHarness) {
         document.body.style.background = 'var(--mc-ground)'
         document.body.style.color = 'var(--mc-ink)'
       })
-      // A control's own state turns its ink over a press, a scheme too.
       await landed(page)
       if (runsAxe(page))
         expect(

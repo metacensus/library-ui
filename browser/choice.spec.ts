@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { createElement, type ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Choice, type Tone } from '@metacensus/library-ui'
@@ -16,6 +16,7 @@ import {
   landed,
   slow,
   stops,
+  transitions,
 } from './rules/motion'
 import { settled } from './rules/press'
 import {
@@ -25,23 +26,6 @@ import {
 } from './rules/steady'
 import { expectSaidInWords } from './rules/words'
 import { focusByKeyboard } from './rules/ring'
-
-/** Each property `locator` transitions, with its duration in ms. Read as a
- *  duration, not a running transition: a slow runner can see one end before
- *  it is read. */
-const transitions = (locator: Locator) =>
-  locator.evaluate((el) => {
-    const style = getComputedStyle(el)
-    const durations = style.transitionDuration.split(', ')
-    return Object.fromEntries(
-      style.transitionProperty
-        .split(', ')
-        .map((property, i) => [
-          property,
-          parseFloat(durations[i % durations.length]!) * 1000,
-        ]),
-    )
-  })
 
 test.describe('a list of radios', () => {
   /** Mounts a group mixing described and undescribed options, a plain group

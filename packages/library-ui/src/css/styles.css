@@ -4231,7 +4231,6 @@
     overflow: auto;
     scroll-timeline: --mc-dialog-body block;
   }
-  /* Once a level changes, the body shown fades in each time it does. */
   .mc-dialog[data-stepped] .mc-dialog-body:not([hidden]) {
     animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
       var(--mc-ease-out);
