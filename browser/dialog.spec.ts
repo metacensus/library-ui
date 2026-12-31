@@ -1324,3 +1324,38 @@ test('a Dialog opened in the update that makes another busy waits for it', async
   await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible()
   await expect(page.locator('dialog[open]')).toHaveCount(1)
 })
+
+for (const tall of [true, false])
+  test(
+    `with classic scrollbars, opening and closing it leaves a ${tall ? 'tall' : 'short'} page where it was`,
+    { tag: '@chromium-only' },
+    async ({ playwright, baseURL, viewport }) => {
+      // Headless Chromium hides its scrollbars and macOS overlays them; this
+      // browser draws a classic 15px bar on every platform.
+      const browser = await playwright.chromium.launch({
+        ignoreDefaultArgs: ['--hide-scrollbars'],
+        args: ['--disable-features=OverlayScrollbar'],
+      })
+      const page = await browser.newPage({ baseURL, viewport })
+      await page.goto('/')
+      await show(page, { open: false, title: 'Note' })
+      if (tall)
+        await page.evaluate(() => {
+          document.querySelector('main')!.style.minBlockSize = '300vh'
+        })
+      const width = () =>
+        page.evaluate(() => document.querySelector('main')!.clientWidth)
+      const bar = await page.evaluate(
+        () => innerWidth - document.documentElement.clientWidth,
+      )
+      expect(bar > 0).toBe(tall)
+      const rest = await width()
+      await page.locator('#opener').click()
+      await expect(dialog(page)).toBeVisible()
+      expect(await width()).toBe(rest)
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toBeHidden()
+      expect(await width()).toBe(rest)
+      await browser.close()
+    },
+  )

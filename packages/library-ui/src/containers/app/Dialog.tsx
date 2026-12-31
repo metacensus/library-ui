@@ -487,6 +487,12 @@ function NativeModal({
       // The dialog takes showModal's focus itself, so the X never holds it and
       // opens its tooltip; settleFocus then places it.
       dialog.setAttribute('autofocus', '')
+      // A page that does not scroll has no scrollbar for the gutter to hold.
+      const root = document.documentElement
+      dialog.toggleAttribute(
+        'data-page-fits',
+        root.scrollHeight <= root.clientHeight,
+      )
       dialog.showModal()
       // Shown after the dialog, so it sits above it in the top layer.
       layer.current!.showPopover()
