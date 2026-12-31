@@ -198,7 +198,6 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
     const nav = page.getByRole('navigation', { name: 'Sections' })
     if (width === 375) {
       await nav.locator('.mc-nav-menu').click()
-      // Measured grown in, not mid-scale.
       await landed(page)
     }
     const rows = await nav.getByRole('link').evaluateAll((links) =>

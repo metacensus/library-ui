@@ -302,8 +302,6 @@ const chrome = (page: Page): [string, Locator][] => [
   ['contributor link', page.getByRole('link', { name: 'a contributor' })],
 ]
 
-// The Press block's controls take three tests: read in one, they outlast the
-// test timeout on a loaded runner.
 test('each fill the Press block holds goes a step past its hover on a press', async ({
   page,
 }) => {
