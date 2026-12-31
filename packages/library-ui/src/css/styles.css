@@ -5237,6 +5237,12 @@
     padding: 0.375rem 0.75rem;
     color: var(--mc-ink-secondary);
   }
+  /* Searching holds its row from the first frame and fades in only past
+     `--mc-delay-wait`, as Loading does. */
+  .mc-combobox-searching {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait) backwards;
+  }
   /* A failed fetch, said under the input where the Field's error goes, its
      retry beside it. */
   .mc-combobox-alert > p {

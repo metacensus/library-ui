@@ -2,7 +2,16 @@
 import '@metacensus/library-ui/pdf.css'
 import { Skeleton } from '@metacensus/library-ui'
 import Sampler from '../../layouts/Sampler.astro'
-import { BusyButtons, Lines, Loads, Replies, ShownBusy, Tables } from '../../states/Waits.tsx'
+import {
+  BusyButtons,
+  Lines,
+  Loads,
+  Replies,
+  Searches,
+  ShownBusy,
+  Tables,
+  Toasts,
+} from '../../states/Waits.tsx'
 import { PdfLoads } from '../../pdf/PdfLoads.tsx'
 
 export const title = 'Waiting'
@@ -57,11 +66,31 @@ export const title = 'Waiting'
   <section>
     <h2 id="data-table">DataTable</h2>
     <p>
-      Refresh keeps the rows; once the wait lasts they dim and the bar under the header fades in.
-      A first load draws placeholder rows, faded in past the delay. Before, the bar ran from the
-      first frame of every refresh.
+      Refresh keeps the rows; once the wait lasts they dim and the bar under the header fades in,
+      so a 150ms refresh shows neither. A first load draws placeholder rows, faded in past the
+      delay. Before, the bar ran from the first frame of every refresh.
     </p>
     <Tables client:load />
+  </section>
+
+  <section>
+    <h2 id="toast">Toast.promise</h2>
+    <p>
+      Choose a save. Its busy toast shows only once the save lasts, held at least 500ms, then its
+      result takes its place; a 150ms save shows only “Protocol saved”. Before, the busy toast
+      showed at once and swapped within a blink; the delay is the component's own.
+    </p>
+    <Toasts client:load />
+  </section>
+
+  <section>
+    <h2 id="search">SearchInput and Combobox</h2>
+    <p>
+      Choose a wait, then type in either. The search glyph turns to a spinner, and the lookup's
+      empty list says “Searching”, only once a keystroke's results take longer than the delay.
+      Before, both showed on nearly every keystroke; the spinner's delay is the component's own.
+    </p>
+    <Searches client:load />
   </section>
 
   <section>
@@ -161,6 +190,7 @@ export const title = 'Waiting'
   :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label,
   :root[data-feel='before'] .mc-button[aria-busy='true'] .mc-button-label > * > *,
   :root[data-feel='before'] .mc-data-table-busy,
+  :root[data-feel='before'] .mc-combobox-searching,
   :root[data-feel='before'] .mc-pdf-view[data-painted] > canvas {
     animation: none;
   }

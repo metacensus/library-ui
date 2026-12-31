@@ -470,6 +470,53 @@ test('toast.promise shows busy while it runs, then its outcome in place, ending 
   await expect(page.locator('.mc-toast-spin')).toHaveCount(0)
 })
 
+test('a toast.promise settling inside `--mc-delay-wait` shows only its result; a longer one shows busy past the delay, held 500ms, then its result in place', async ({
+  page,
+}) => {
+  /** Runs a promise settling after `ms`, and returns when, from its start,
+   *  the busy toast and the result first showed. */
+  const run = (ms: number) =>
+    page.evaluate(async (ms) => {
+      const start = performance.now()
+      const at: { busy?: number; done?: number } = {}
+      const observer = new MutationObserver(() => {
+        if (at.busy === undefined && document.querySelector('.mc-toast-busy'))
+          at.busy = performance.now() - start
+        if (
+          at.done === undefined &&
+          document.querySelector('.mc-toast-positive')
+        )
+          at.done = performance.now() - start
+      })
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class'],
+      })
+      await window.toast.promise(
+        new Promise((resolve) => setTimeout(resolve, ms)),
+        { busy: 'Saving', done: 'Saved', failed: 'Not saved' },
+      )
+      await new Promise((resolve) => setTimeout(resolve, 900))
+      observer.disconnect()
+      return at
+    }, ms)
+  await page.goto('/')
+  await mount(page)
+  const quick = await run(100)
+  expect(quick.busy).toBeUndefined()
+  expect(quick.done).toBeDefined()
+  await expect(toasts(page)).toHaveText(['Saved'])
+  await page.goto('/')
+  await mount(page)
+  const long = await run(400)
+  expect(long.busy).toBeGreaterThanOrEqual(295)
+  expect(long.done! - long.busy!).toBeGreaterThanOrEqual(495)
+  await expect(page.locator('.mc-toast')).toHaveCount(1)
+  await expect(toasts(page)).toHaveText(['Saved'])
+})
+
 test('a toast rises in from the edge; reduced motion leaves fades, and it leaves by fading', async ({
   page,
 }) => {
