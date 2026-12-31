@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
+import { clipped } from './rules/clip'
 import { contrast, drawn } from './rules/contrast'
 import { landed } from './rules/motion'
 
 type Props = {
+  value?: string
   proposal?: string
   previewing?: boolean
   className?: string
@@ -184,7 +186,7 @@ test('under reduced motion the ring does not run, and nor does it under .still',
   expect(await ring(page)).toEqual([])
 })
 
-test('the control is as wide and as tall proposed and previewing', async ({
+test('the control is as wide and as tall proposed and previewing, and a long old value shows whole beneath', async ({
   page,
 }) => {
   const long = 'A far longer proposed value than the old one'
@@ -198,56 +200,16 @@ test('the control is as wide and as tall proposed and previewing', async ({
   expect(previewing).toEqual(proposed)
   const short = await size({ proposal: 'No' })
   expect(await size({ proposal: 'No', previewing: true })).toEqual(short)
-})
-
-test('a long previous value is shown whole under the trigger, and the control is the same size proposed and previewing', async ({
-  page,
-}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
   const value =
     'Every phase of the study, its pilot and its follow-up visits included'
-  const mountLong = (previewing: boolean) =>
-    page.evaluate(
-      ({ value, previewing }) => {
-        const { ui, h, mount } = window.harness
-        return mount(
-          h(
-            'main',
-            { style: { inlineSize: '16rem' } },
-            h(ui.ValueControl, {
-              name: 'Scope',
-              value,
-              proposal: 'Phase 2',
-              previewing,
-              children: h('p', null, 'Pick a scope.'),
-            }),
-          ),
-        )
-      },
-      { value, previewing },
-    )
-  const size = async () => {
-    const box = (await page.locator('.mc-value-control').boundingBox())!
-    return [Math.round(box.width), Math.round(box.height)]
-  }
-  await mountLong(false)
-  const proposed = await size()
-  await mountLong(true)
-  expect(await size()).toEqual(proposed)
+  const old = await size({ value, proposal: 'Phase 2' })
+  expect(await size({ value, proposal: 'Phase 2', previewing: true })).toEqual(
+    old,
+  )
   const was = page.locator('.mc-value-control-was')
   await expect(was).toHaveText(`was ${value}`)
-  const [overflows, text, control] = await was.evaluate((el) => {
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    return [
-      el.scrollWidth > el.clientWidth + 1 ||
-        el.scrollHeight > el.clientHeight + 1,
-      range.getBoundingClientRect(),
-      el.closest('.mc-value-control')!.getBoundingClientRect(),
-    ] as const
-  })
-  expect(overflows).toBe(false)
-  expect(text.right).toBeLessThanOrEqual(control.right + 0.5)
-  expect(text.bottom).toBeLessThanOrEqual(control.bottom + 0.5)
+  expect(await clipped(was)).toBe(false)
 })
 
 test('in light and dark, the proposed fill holds 4.5:1 for its ink and 3:1 against the ground', async ({

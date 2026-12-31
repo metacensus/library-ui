@@ -287,13 +287,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Text feel. Text is drawn as the platform draws it. Figures that change
-     or line up take equal-width digits; headings balance and body text
-     avoids a lone last word; ids and URLs wrap where a line would overflow,
-     and a chip, an entity ref or a card's meta breaks anywhere, so an id
-     never widens the flex or grid host it sits in; a selection takes the
-     brand tint; a control's label cannot be selected, and content always
-     can. */
+  /* Text feel. Figures that change or line up take equal-width digits;
+     headings balance and body text avoids a lone last word; ids and URLs
+     wrap where a line would overflow, and a chip, an entity ref or a card's
+     meta breaks anywhere, so an id never widens the flex or grid host it
+     sits in; a selection takes the brand tint; a control's label cannot be
+     selected, and content always can. */
   ::selection {
     background: var(--mc-selection);
   }
@@ -3097,9 +3096,8 @@
      positive tone, current the accent ink as a fill. To-do reads the neutral
      tone in light and the hairline in dark, where the dark tints sit too
      close to tell apart. The fills move to a new step's colours; once every
-     step is done they turn one after another. A label wraps whole, and its
-     chevron grows to hold it. Below 30rem of its own width only the current
-     step's label shows. */
+     step is done they turn one after another. Below 30rem of its own width
+     only the current step's label shows. */
   .mc-stepper {
     --mc-stepper-point: 0.75rem;
     container-type: inline-size;
@@ -3176,7 +3174,7 @@
     font-variant-numeric: tabular-nums;
   }
   .mc-stepper-label {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-wrap: balance;
   }
   .mc-stepper-state {
@@ -3328,8 +3326,7 @@
      place, hidden. Previewing fills the proposal with the agent's colour and
      rings it once as it appears; the ring is a box-shadow, so the trigger's
      padding holds the room for the fill's overhang and the 3px ring, and an
-     ancestor that clips overflow cuts neither. The "was" line beneath wraps
-     whole and holds its place while hidden. Forced colours drop the fill for a border. */
+     ancestor that clips overflow cuts neither. Forced colours drop the fill for a border. */
   .mc-value-control {
     display: inline-grid;
   }

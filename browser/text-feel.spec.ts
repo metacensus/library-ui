@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { contrast } from './rules/contrast.js'
 
@@ -98,6 +99,12 @@ test('root font smoothing is the platform’s', async ({ page }) => {
       ]
     }),
   ).toEqual(['auto', 'auto'])
+  expect(
+    readFileSync(
+      new URL('../packages/library-ui/src/css/styles.css', import.meta.url),
+      'utf8',
+    ),
+  ).not.toMatch(/font-smoothing/)
 })
 
 test('at 320px a long id stays inside a Chip and an EntityRef in a flex row, and a Card’s meta in a grid', async ({

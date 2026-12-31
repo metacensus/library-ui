@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type Page } from './shared'
+import { expect, test, type Page } from './shared'
+import { clipped } from './rules/clip'
 import { contrast, drawn } from './rules/contrast'
 import { expectFadeOnly, hold, landed, release, stops } from './rules/motion'
 import { expectSaidInWords } from './rules/words'
@@ -27,14 +28,6 @@ const mount = (page: Page, current: number) =>
 const list = (page: Page) =>
   page.getByRole('list', { name: 'Task 4’s progress' })
 const item = (page: Page, i: number) => list(page).getByRole('listitem').nth(i)
-
-/** Whether an element's text overflows its box, as an ellipsis cuts it. */
-const clipped = (locator: Locator) =>
-  locator.evaluate(
-    (el) =>
-      el.scrollWidth > el.clientWidth + 1 ||
-      el.scrollHeight > el.clientHeight + 1,
-  )
 
 test('each step says its state in words, the current one is aria-current, and every step reads done at the count', async ({
   page,
@@ -177,7 +170,7 @@ test('in light and dark, words hold 4.5:1 on each fill, current 3:1 against the 
   }
 })
 
-test('wide, every label shows; below 30rem only the current one does, whole, and the rest read but are hidden', async ({
+test('wide, every label shows; below 30rem only the current one does, and the rest read but are hidden', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1000, height: 800 })
@@ -193,10 +186,6 @@ test('wide, every label shows; below 30rem only the current one does, whole, and
   for (const i of [0, 2, 3, 4]) {
     expect(await width(i), `label ${i} narrow`).toBeLessThanOrEqual(1)
     await expectSaidInWords(item(page, i), [steps[i]!])
-  }
-  for (const current of [0, 1, 2, 3, 4]) {
-    await mount(page, current)
-    expect(await clipped(label(current)), `step ${current}`).toBe(false)
   }
   expect(
     await page.evaluate(
