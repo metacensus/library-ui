@@ -291,7 +291,7 @@ test('the progress row sticks to the top, counts what is resolved, and Next unre
   await expect(row.locator('.mc-compare-count')).toContainText(
     'of 4 differences resolved',
   )
-  await page.mouse.wheel(0, 600)
+  await page.evaluate(() => scrollTo(0, 600))
   await expect
     .poll(() => row.evaluate((el) => el.getBoundingClientRect().top))
     .toBe(0)

@@ -266,7 +266,7 @@ test.describe('sticky', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await mount(page, { sticky: true })
     await expect(copy(page)).toHaveCount(0)
-    await page.mouse.wheel(0, 600)
+    await page.evaluate(() => scrollTo(0, 600))
     await expect(copy(page)).toBeVisible()
     await expect(copy(page)).toHaveAttribute('aria-hidden', 'true')
     await expect(copy(page)).toContainText('Severe toxicity by genotype')
@@ -276,7 +276,7 @@ test.describe('sticky', () => {
     await landed(page)
     expect((await box(page, '.mc-page-header-condensed')).top).toBe(0)
     await expect(page.getByRole('heading')).toHaveCount(1)
-    await page.mouse.wheel(0, -600)
+    await page.evaluate(() => scrollTo(0, 0))
     await expect(copy(page)).toHaveCount(0)
   })
 

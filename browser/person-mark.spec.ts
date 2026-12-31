@@ -93,9 +93,11 @@ test('a photo lies over the initials, and a photo that fails draws nothing over 
   }
   const casey = page.getByRole('img', { name: 'Casey Sample' })
   await expect(casey).toContainText('CS')
-  expect(await casey.locator('.mc-person-mark-photo').boundingBox()).toEqual(
-    await casey.boundingBox(),
-  )
+  // Measured once decoded and shown: before, it is 0 by 0.
+  const photo = casey.locator('.mc-person-mark-photo')
+  await photo.evaluate((img) => (img as HTMLImageElement).decode())
+  await expect(photo).not.toHaveAttribute('data-arrival', 'loading')
+  expect(await photo.boundingBox()).toEqual(await casey.boundingBox())
   const [shown, bare] = await withAndWithout('Casey Sample')
   expect(shown, 'the photo is drawn').not.toEqual(bare)
 

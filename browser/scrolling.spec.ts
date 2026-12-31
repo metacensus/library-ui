@@ -3,10 +3,23 @@ import { harness, sampler } from './origins'
 
 test.use({ baseURL: sampler })
 
+/** Resolves once the sampler page holds still: its fonts loaded, every
+ *  island hydrated, and every DataTable measured and capped, which shortens
+ *  the page. */
+const settled = async (page: Page) => {
+  await page.evaluate(() => document.fonts.ready.then(() => {}))
+  await expect(
+    page.locator(
+      'astro-island[ssr], .mc-data-table .mc-data-table-scroll:not([data-measured])',
+    ),
+  ).toHaveCount(0)
+}
+
 test('strips contain sideways overscroll and panes contain it both ways', async ({
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   const style = (selector: string, pseudo?: string) =>
     page
       .locator(`.after ${selector}`)
@@ -34,6 +47,7 @@ test('a modal dialog freezes the page and releases it, in place, on close', asyn
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   await page.locator('#dialog').scrollIntoViewIfNeeded()
   const top = await page.evaluate(() => scrollY)
   const overflow = () =>
@@ -47,6 +61,7 @@ test('a modal dialog freezes the page and releases it, in place, on close', asyn
 
 test('a jump to a section lands below the section bar', async ({ page }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   // No smooth scroll applies, so the jump lands at once.
   expect(
     await page.evaluate(
@@ -68,6 +83,7 @@ test('keyboard focus in the section bar drops the scroll padding', async ({
   browserName,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   const padding = () =>
     page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
@@ -91,6 +107,7 @@ test('a top StickyBar sticks below the section bar, and the scroll padding clear
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   const steps = page.locator('.mc-sticky-bar-top').first()
   // Into view for a frame first, so the bar's sentinel is seen to leave.
   await steps.scrollIntoViewIfNeeded()
@@ -113,6 +130,7 @@ test('the Compare progress and a fitted table header stick below the bars', asyn
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   for (const edge of [
     page.locator('.mc-compare-progress'),
     page.locator('.mc-data-table-scroll[data-fits] thead th').first(),
@@ -141,8 +159,8 @@ for (const [kind, box] of [
     page,
   }) => {
     await page.goto('/feel/scrolling/')
+    await settled(page)
     const scroller = page.locator(box).last()
-    await expect(scroller).toHaveAttribute('data-measured')
     const row = scroller.locator('tbody tr').nth(5)
     // The row sits just below the stuck header, so the one above it is under
     // the header, and moving up has to scroll.
@@ -169,8 +187,8 @@ test('a header cell focused in a box scrolled down leaves the box where it is', 
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   const box = page.locator('.mc-data-table-scroll:not([data-fits])').last()
-  await expect(box).toHaveAttribute('data-measured')
   await box.scrollIntoViewIfNeeded()
   await box.locator('thead th').last().click()
   const top = await box.evaluate((el) => (el.scrollTop = 200))
@@ -183,6 +201,7 @@ test("a sticky PageHeader's compact copy shows below the section bar", async ({
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   await page.locator('.mc-page-header').scrollIntoViewIfNeeded()
   // In steps a frame apart, so the heading is seen to leave.
   await page.evaluate(async () => {
@@ -203,8 +222,8 @@ test('a cell focused in the scrolled columns lands clear of the held ones, and a
   page,
 }) => {
   await page.goto('/feel/scrolling/')
+  await settled(page)
   const box = page.locator('.mc-data-table-scroll:not([data-fits])').last()
-  await expect(box).toHaveAttribute('data-measured')
   const heads = box.locator('thead th')
   const held = () =>
     box.evaluate(
@@ -215,10 +234,12 @@ test('a cell focused in the scrolled columns lands clear of the held ones, and a
   const focused = () =>
     page.evaluate(() => document.activeElement!.getBoundingClientRect().left)
   await heads.last().click()
-  // From the last column to the first not held, each lands clear of them.
+  // From the last column to the first not held, each lands clear of them,
+  // a frame after the key: React Aria scrolls it in on the next frame.
   for (let n = (await heads.count()) - 3; n > 0; n--) {
     await page.keyboard.press('ArrowLeft')
-    expect(await focused()).toBeGreaterThanOrEqual((await held()) - 1)
+    const edge = (await held()) - 1
+    await expect.poll(focused).toBeGreaterThanOrEqual(edge)
   }
   const cell = box.locator('tbody tr').first().locator('.mc-data-table-lead')
   await cell.click()
@@ -265,10 +286,7 @@ test('on a phone, SectionBar.astro keeps its current link in the strip', async (
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/feel/scrolling/')
-  // Every DataTable measured and capped, so the page's height holds.
-  await expect(
-    page.locator('.mc-data-table .mc-data-table-scroll:not([data-measured])'),
-  ).toHaveCount(0)
+  await settled(page)
   await keepsCurrentInStrip(page, 'Strips', 'Header')
 })
 
