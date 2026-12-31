@@ -326,6 +326,38 @@ test('a paste the maxLength cuts is applied once, and one into a full field adds
   await expect(box(page)).toHaveValue('abcde')
 })
 
+test('a paste over a selection is cut to the room the selection frees', async ({
+  page,
+}) => {
+  await mount(page, { label: 'Filter', maxLength: 5 })
+  await box(page).fill('abcde')
+  await box(page).evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 4))
+  await paste(box(page), '  XYZ ')
+  await expect(box(page)).toHaveValue('abXYe')
+})
+
+test('a paste is never cut inside an emoji', async ({ page }) => {
+  await mount(page, { label: 'Filter', maxLength: 5 })
+  await box(page).fill('abcd')
+  await box(page).press('End')
+  await paste(box(page), '  😀 ')
+  await expect(box(page)).toHaveValue('abcd')
+})
+
+test('where the engine leaves the field alone, the trimmed paste still lands once', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).fill('ab')
+  await box(page).press('End')
+  await page.evaluate(() => {
+    document.execCommand = () => false
+  })
+  await paste(box(page), '  X ')
+  await expect(box(page)).toHaveValue('abX')
+  expect((await calls(page)).filter(([v]) => v === 'abX')).toEqual([['abX']])
+})
+
 test('the search glyph blurs to a spinner while pending, and the clear button grows in, each only fading under reduced motion and landing at once after a key', async ({
   page,
 }) => {

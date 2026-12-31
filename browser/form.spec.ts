@@ -280,7 +280,11 @@ test('an autofilled field keeps its ink at 4.5:1 on its tinted ground in light a
           /forced-colors/.test(rule.conditionText)
         )
           continue
-        if (rule instanceof CSSStyleRule && /autofill/.test(rule.selectorText))
+        if (
+          rule instanceof CSSStyleRule &&
+          rule.selectorText.startsWith('.mc-control') &&
+          /autofill/.test(rule.selectorText)
+        )
           return rule
         const inner =
           'cssRules' in rule ? find(rule.cssRules as CSSRuleList) : undefined
