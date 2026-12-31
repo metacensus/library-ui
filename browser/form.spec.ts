@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { runsAxe } from './review-desk'
+import { contrast, drawn } from './rules/contrast'
 import { expectChoiceOnFirstLine, expectDrawnChoice } from './rules/choice'
 import { expectInstant, landed, stops } from './rules/motion'
 
@@ -264,6 +265,49 @@ const appearance = (page: Page) =>
       (el) => getComputedStyle(el).appearance,
     ),
   )
+
+test('an autofilled field keeps its ink at 4.5:1 on its tinted ground in light and dark', async ({
+  page,
+}) => {
+  // No engine lets a test put a field into :autofill, so the rule's own fill
+  // and shadow colours are read and drawn under the form, as a field cannot
+  // hold the probe `drawn` resolves them with.
+  const [fill, shadow] = await page.evaluate(() => {
+    const find = (rules: CSSRuleList): CSSStyleRule | undefined => {
+      for (const rule of rules) {
+        if (
+          rule instanceof CSSMediaRule &&
+          /forced-colors/.test(rule.conditionText)
+        )
+          continue
+        if (
+          rule instanceof CSSStyleRule &&
+          rule.selectorText.startsWith('.mc-control') &&
+          /autofill/.test(rule.selectorText)
+        )
+          return rule
+        const inner =
+          'cssRules' in rule ? find(rule.cssRules as CSSRuleList) : undefined
+        if (inner) return inner
+      }
+    }
+    for (const sheet of document.styleSheets) {
+      const rule = find(sheet.cssRules)
+      if (rule)
+        return [
+          rule.style.getPropertyValue('-webkit-text-fill-color'),
+          rule.style.getPropertyValue('box-shadow'),
+        ]
+    }
+    throw new Error('no autofill rule')
+  })
+  const ground = shadow!.slice(shadow!.indexOf('color-mix'))
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const [ink, tint] = await drawn(page.locator('form'), [fill!, ground])
+    expect(contrast(ink!, tint!), scheme).toBeGreaterThanOrEqual(4.5)
+  }
+})
 
 test('the inputs are the platform’s on paper', async ({ page }) => {
   expect(await appearance(page)).toEqual(Array(4).fill('none'))

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
+import { paste } from './paste'
 import {
   expectFadeOnly,
   expectInstant,
@@ -123,6 +124,16 @@ test('inside a Field, the input is a collapsed combobox named by its Label, desc
     'aria-controls',
     (await list(page).getAttribute('id'))!,
   )
+})
+
+test('the input labels the return key done, and a paste loses the spaces at its ends', async ({
+  page,
+}) => {
+  await mount(page)
+  await expect(box(page)).toHaveAttribute('enterkeyhint', 'done')
+  await box(page).focus()
+  await paste(box(page), '  Smith 2021 ')
+  await expect(box(page)).toHaveValue('Smith 2021')
 })
 
 test('outside a Field, aria-label names it', async ({ page }) => {
