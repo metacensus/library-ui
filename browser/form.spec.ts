@@ -648,6 +648,69 @@ test.describe('the form pattern', () => {
     expect(await page.evaluate(() => window.calls.length)).toBe(2)
   })
 
+  test('Cmd or Ctrl+Enter in a Textarea submits through the guard, once while held; Enter adds a line', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      return mount(
+        h(
+          ui.Form,
+          {
+            onSubmit: (_: unknown, data: FormData) => {
+              calls.push([...data])
+              return new Promise((done) => setTimeout(done, 600))
+            },
+          },
+          h(ui.Field, {
+            messages: { valueMissing: 'Enter a note.' },
+            children: [
+              h(ui.Label, { key: 'label' }, 'Note'),
+              h(ui.Textarea, { key: 'control', name: 'note', required: true }),
+            ],
+          }),
+          h(ui.FormActions, {
+            action: h(
+              ui.SubmitButton,
+              {
+                name: 'via',
+                value: 'save',
+                pendingLabel: 'Saving',
+                doneLabel: 'Saved',
+              },
+              'Save',
+            ),
+          }),
+        ),
+      )
+    })
+    const note = page.getByLabel('Note')
+    await note.focus()
+    await page.keyboard.press('ControlOrMeta+Enter')
+    expect(await page.evaluate(() => window.calls)).toEqual([])
+    await expect(note).toHaveAccessibleDescription('Enter a note.')
+    await page.keyboard.type('One')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('two')
+    await expect(note).toHaveValue('One\ntwo')
+    await page.keyboard.down('ControlOrMeta')
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    await page.keyboard.up('ControlOrMeta')
+    await expect(page.getByRole('button', { name: 'Saving' })).toBeVisible()
+    await page.keyboard.press('Control+Enter')
+    await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+    expect(await page.evaluate(() => window.calls)).toEqual([
+      [
+        ['note', 'One\ntwo'],
+        ['via', 'save'],
+      ],
+    ])
+    await expect(note).toHaveValue('One\ntwo')
+  })
+
   test('FormActions runs the primary, the secondary and the destructive one in DOM order, the last at the far end', async ({
     page,
   }) => {

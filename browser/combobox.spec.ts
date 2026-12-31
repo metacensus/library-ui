@@ -126,11 +126,14 @@ test('inside a Field, the input is a collapsed combobox named by its Label, desc
   )
 })
 
-test('the input labels the return key done, and a paste loses the spaces at its ends', async ({
+test('the input labels the return key done, asks for no capitals or corrections, and a paste loses the spaces at its ends', async ({
   page,
 }) => {
   await mount(page)
   await expect(box(page)).toHaveAttribute('enterkeyhint', 'done')
+  await expect(box(page)).toHaveAttribute('autocapitalize', 'none')
+  await expect(box(page)).toHaveAttribute('autocorrect', 'off')
+  await expect(box(page)).toHaveJSProperty('spellcheck', false)
   await box(page).focus()
   await paste(box(page), '  Smith 2021 ')
   await expect(box(page)).toHaveValue('Smith 2021')
@@ -469,6 +472,26 @@ test.describe('multiple', () => {
     await expect(chips(page)).toHaveCount(0)
     await expect(box(page)).toBeFocused()
     expect((await calls(page)).at(-1)).toEqual(['change', [], undefined])
+  })
+
+  test('a held Backspace that empties the input, or one inside a composition, removes no pick', async ({
+    page,
+  }) => {
+    await mount(page, { props: { multiple: true } })
+    await pick(page, 'd', 'Dosing')
+    await box(page).pressSequentially('wa')
+    await page.keyboard.down('Backspace')
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Backspace')
+    await page.keyboard.up('Backspace')
+    await expect(box(page)).toHaveValue('')
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await box(page).dispatchEvent('keydown', {
+      key: 'Backspace',
+      isComposing: true,
+    })
+    await expect(chips(page)).toHaveText(['Dosing'])
+    await page.keyboard.press('Backspace')
+    await expect(chips(page)).toHaveCount(0)
   })
 
   test('a chip grows in and fades out, only fading under reduced motion, and lands at once after a key', async ({

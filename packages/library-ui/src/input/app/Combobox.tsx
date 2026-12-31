@@ -178,7 +178,7 @@ function matched(label: string, typed: string) {
  *  `multiple` many, the ARIA combobox with a listbox popup. Inside a Field it
  *  takes the Field's id, label, description and error. Many picks show as
  *  chips in the field before the input: a pick clears the text and keeps the
- *  list closed and focus in the input, picked records leave the list,
+ *  list closed and focus in the input, picked records leave the list, a fresh
  *  Backspace in an empty input removes the last pick, and a chip's remove
  *  returns focus to the input. */
 export function Combobox<T, K extends string = string>({
@@ -327,12 +327,18 @@ export function Combobox<T, K extends string = string>({
         }}
         className={props.multiple ? 'mc-combobox-input' : 'mc-control'}
         placeholder={placeholder}
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
         enterKeyHint="done"
         onPaste={trimPaste}
         aria-describedby={control['aria-describedby']}
         onKeyDown={(e) => {
           if (
             e.key === 'Backspace' &&
+            !e.repeat &&
+            !e.nativeEvent.isComposing &&
+            e.keyCode !== 229 &&
             e.currentTarget.value === '' &&
             keys.length
           )

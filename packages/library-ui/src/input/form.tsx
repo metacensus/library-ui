@@ -429,12 +429,13 @@ export const Input = forwardRef<
 
 /** A textarea that grows with its content, from `rows` lines (3 by default)
  *  until it scrolls past 20. With `maxLength` it counts, `n of max`, at the
- *  end of its Field's hint row. */
+ *  end of its Field's hint row. In a form, Cmd or Ctrl+Enter submits it as
+ *  Enter in an input does, through its first submit button. */
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
 >(function Textarea(
-  { className, rows = 3, maxLength, onInput, style, ...props },
+  { className, rows = 3, maxLength, onInput, onKeyDown, style, ...props },
   ref,
 ) {
   const control = useControl(props)
@@ -457,6 +458,28 @@ export const Textarea = forwardRef<
       onInput={(event) => {
         setTyped(event.currentTarget.value.length)
         onInput?.(event)
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        const { form } = event.currentTarget
+        if (
+          !form ||
+          event.defaultPrevented ||
+          event.key !== 'Enter' ||
+          !(event.metaKey || event.ctrlKey) ||
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229
+        )
+          return
+        event.preventDefault()
+        if (event.repeat) return
+        const submitter = [...form.elements].find(
+          (el): el is HTMLButtonElement | HTMLInputElement =>
+            (el instanceof HTMLButtonElement ||
+              el instanceof HTMLInputElement) &&
+            el.type === 'submit',
+        )
+        if (submitter && !submitter.disabled) form.requestSubmit(submitter)
       }}
       {...props}
       {...control}
