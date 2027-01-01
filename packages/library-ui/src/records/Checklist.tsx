@@ -88,7 +88,7 @@ export function Checklist({
       </div>
       <ul role="list" className="mc-checklist" {...props}>
         {/* Steps never reorder: a done step turns secondary in its place, so
-            the index is the key and nothing flies. */}
+            the index is the key. */}
         {items.map((item, i) =>
           onToggle ? (
             <li

@@ -196,7 +196,7 @@ export function CommentThread({
   }[state.act]
 
   // Comments are chronological and never reorder: a new one rises at the
-  // end, and the sent reply takes its pending row's place, so nothing flies.
+  // end, and the sent reply takes its pending row's place.
   const sorted = [...comments].sort(byTime)
   const last = sorted.at(-1)
   // The reply waiting at the list's end shows once the send has lasted; it is

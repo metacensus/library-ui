@@ -125,9 +125,13 @@ test('opened by a key, it lands at once', async ({ page }) => {
   await expectInstant(body(page))
 })
 
-test('closing by pointer fades the content out while it stays rendered, then it is gone; under both stops it only fades', async ({
+test('closing by pointer fades the content out, then it is gone; under both stops it only fades', async ({
   page,
 }) => {
+  await summary(page).click()
+  await landed(page)
+  await summary(page).click()
+  await expect(body(page)).toBeHidden()
   await summary(page).click()
   await landed(page)
   const undo = await slow(page, ':root')
@@ -135,7 +139,10 @@ test('closing by pointer fades the content out while it stays rendered, then it 
   await expect(page.locator('details')).not.toHaveAttribute('open')
   expect(await turn(page)).toBeGreaterThan(0)
   await expect(body(page)).toBeVisible()
-  expect(await transitions(body(page))).toHaveProperty('opacity')
+  expect(await transitions(body(page))).toMatchObject({
+    opacity: expect.any(Number),
+    translate: expect.any(Number),
+  })
   await undo()
   await summary(page).click()
   await landed(page)
@@ -148,15 +155,6 @@ test('closing by pointer fades the content out while it stays rendered, then it 
     await summary(page).click()
     await landed(page)
   })
-})
-
-test('closed by pointer, the content is gone once it has faded', async ({
-  page,
-}) => {
-  await summary(page).click()
-  await landed(page)
-  await summary(page).click()
-  await expect(body(page)).toBeHidden()
 })
 
 test('closed by a key, it lands at once', async ({ page }) => {
