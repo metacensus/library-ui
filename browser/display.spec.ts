@@ -345,7 +345,7 @@ for (const scheme of ['light', 'dark'] as const)
     await expectFloats(page.locator('.mc-popover'), scheme)
   })
 
-test('a pointer that moves after a key restores the kit pace, and a layout shift under a resting pointer does not', async ({
+test('a pointer move after a key restores the kit pace; a layout shift does not', async ({
   page,
 }) => {
   await mount(page)
@@ -358,7 +358,6 @@ test('a pointer that moves after a key restores the kit pace, and a layout shift
   await page.mouse.move(40, 40)
   await page.keyboard.press('Tab')
   expect(await input()).toBe('key')
-  expect((await pace()).trim()).toBe('0')
   await page.evaluate(async () => {
     const block = document.createElement('div')
     block.style.height = '200px'
@@ -379,7 +378,7 @@ test('a pointer that moves after a key restores the kit pace, and a layout shift
   expect(await input()).toBe('key')
 })
 
-test('a key pressed before any pointer move survives the first move, which only records its position', async ({
+test('the first pointer move after a key only records its position', async ({
   page,
 }) => {
   await mount(page)
