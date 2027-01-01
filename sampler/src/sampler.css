@@ -4,14 +4,21 @@
 
 @layer mc, sampler;
 
-/* The sampler's own controls, those no library class styles, ring and resist
-   selection as the library's do. Zero
-   specificity, in the library's layer, so each library rule that styles them
-   wins, and a library component's own miss shows. */
+/* The sampler's own controls, those outside the library components a frame holds and outside the
+   library's Header and Footer, and any it marks
+   `sampler-own`, ring and resist selection as the library's do, at zero
+   specificity in the library's layer: a library rule that styles one wins,
+   and a library component's own miss shows. */
 @layer mc {
   :where(
-    :is(a, summary, button, input, select, textarea, div[tabindex]):not(
-        [class*='mc-']
+    :is(a, summary, button, input, select, textarea, div[tabindex]):is(
+        :not(
+          [class*='mc-'],
+          .example-stage [class*='mc-'] *,
+          .mc-header *,
+          .mc-footer *
+        ),
+        .sampler-own
       ):focus-visible
   ) {
     outline: var(--mc-focus-width) solid var(--mc-focus-color);
@@ -21,9 +28,17 @@
     :is(
       summary,
       button,
-      nav a[href],
+      a[href]:where(nav *),
       label:has(> input:is([type='checkbox'], [type='radio']))
-    ):not([class*='mc-'])
+    ):is(
+      :not(
+        [class*='mc-'],
+        .example-stage [class*='mc-'] *,
+        .mc-header *,
+        .mc-footer *
+      ),
+      .sampler-own
+    )
   ) {
     -webkit-user-select: none;
     user-select: none;
@@ -117,7 +132,7 @@
     overscroll-behavior-x: contain;
   }
   /* A ring outside a control at a scroller's edge would be cut off. */
-  main .wide :focus-visible {
+  main :is(.wide, .press-strip, .home-find nav ul) :focus-visible {
     outline-offset: var(--mc-focus-inset);
   }
   main table.sampler,

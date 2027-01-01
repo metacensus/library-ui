@@ -9,7 +9,11 @@ export const rule =
   'ListDiff marks which items only one of two versions of a list holds, whatever their order; two versions of a text are a TextDiff.'
 
 // A label is a prop, so a linked one is a React node, not Astro markup.
-const passage = { key: 'p4', label: h('a', { href: '#inline' }, 'Page 4, Table 2') }
+const passage = { key: 'p4', label: h(
+    'a',
+    { href: '#inline', className: 'sampler-own' },
+    'Page 4, Table 2',
+  ) }
 const before = ['Age', 'Sex', 'Starting dose', passage]
 const after = ['Starting dose', 'Sex', 'Renal function', passage]
 ---

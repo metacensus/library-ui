@@ -485,6 +485,9 @@
   .mc-compare-version,
   .mc-chip-remove,
   .mc-page-header-crumbs-more,
+  .mc-page-header-crumbs a,
+  .mc-section-bar a,
+  .mc-footer-column a,
   .mc-data-table-check,
   .mc-data-table-toggle {
     -webkit-user-select: none;
@@ -4800,8 +4803,7 @@
     box-sizing: border-box;
     padding: 4px;
     overflow: auto;
-    /* A focused control scrolls in with its ring. */
-    scroll-padding: calc(var(--mc-focus-width) + var(--mc-focus-offset));
+    scroll-padding: var(--mc-focus-reach);
   }
   .mc-split-divider {
     position: relative;

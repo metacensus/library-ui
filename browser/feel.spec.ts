@@ -96,7 +96,7 @@ test('a control whose label can be selected is named, and passes once it cannot'
   const tab = (style: string) =>
     `<div id="t" role="tab" style="${style}">Tab</div>`
   await mount(page, tab('user-select:text'))
-  expect(await selectableControls(page)).toEqual(['div#t'])
+  expect(await selectableControls(page)).toEqual(['div#t < '])
   await mount(page, tab('user-select:none'))
   expect(await selectableControls(page)).toEqual([])
 })

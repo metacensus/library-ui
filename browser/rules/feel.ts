@@ -64,7 +64,7 @@ const ringless = [
   {
     selector: '.mc-table :is(tr, th, td)[data-rac]',
     reason:
-      "a grid's row or cell rings once the grid holds the focus, which its arrow keys set and a script's focus does not",
+      "a script's click in the sampler's grids leaves the arrow keys no cell to move from, so the walk cannot reach a cell as a keyboard does; data-table.spec holds the ring of a cell reached by arrow keys",
   },
   {
     selector: '.mc-pdf-mark',
@@ -241,7 +241,9 @@ export const selectableControls = (page: Page): Promise<string[]> =>
             ['text', 'all', 'contain'].includes(bad(d)),
           )
         )
-          out.push(name(el))
+          out.push(
+            `${name(el)} < ${el.parentElement?.closest('[class]')?.className ?? ''}`,
+          )
       }
       return out
     },
