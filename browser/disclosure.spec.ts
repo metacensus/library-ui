@@ -5,6 +5,7 @@ import {
   landed,
   slow,
   stops,
+  transitions,
 } from './rules/motion'
 
 /** Mounts a closed Disclosure over one field, in a form with a reset. */
@@ -122,6 +123,51 @@ test('opened by a key, it lands at once', async ({ page }) => {
   await expect(page.locator('details')).toHaveAttribute('open')
   await expectInstant(chevron(page))
   await expectInstant(body(page))
+})
+
+test('closing by pointer fades the content out while it stays rendered, then it is gone; under both stops it only fades', async ({
+  page,
+}) => {
+  await summary(page).click()
+  await landed(page)
+  const undo = await slow(page, ':root')
+  await summary(page).click()
+  await expect(page.locator('details')).not.toHaveAttribute('open')
+  expect(await turn(page)).toBeGreaterThan(0)
+  await expect(body(page)).toBeVisible()
+  expect(await transitions(body(page))).toHaveProperty('opacity')
+  await undo()
+  await summary(page).click()
+  await landed(page)
+  await stops(page, async () => {
+    const undo = await slow(page, ':root')
+    await summary(page).click()
+    await expect(body(page)).toBeVisible()
+    await expectFadeOnly(body(page))
+    await undo()
+    await summary(page).click()
+    await landed(page)
+  })
+})
+
+test('closed by pointer, the content is gone once it has faded', async ({
+  page,
+}) => {
+  await summary(page).click()
+  await landed(page)
+  await summary(page).click()
+  await expect(body(page)).toBeHidden()
+})
+
+test('closed by a key, it lands at once', async ({ page }) => {
+  await summary(page).click()
+  await landed(page)
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await summary(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('details')).not.toHaveAttribute('open')
+  await expectInstant(chevron(page))
+  await expect(body(page)).toBeHidden()
 })
 
 test('the summary counts what is set, and a reset counts again', async ({

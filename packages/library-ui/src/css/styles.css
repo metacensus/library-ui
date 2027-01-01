@@ -61,7 +61,11 @@
 
   /* Motion: the kit every animation reads. A distance, scale offset or blur
      is multiplied by `--mc-move`, so reduced motion leaves only fades; a
-     duration by `--mc-pace`, so after a key press everything lands at once. */
+     duration by `--mc-pace`, so after a key press everything lands at once.
+     A hover's colour, and the colour of a selection, a current tab, nav link,
+     menu item or table row, land in one frame, because they are met many
+     times a day; what a press itself changes, such as a checkbox's fill or a
+     segment's ink, answers over `--mc-duration-press`, with the press. */
   @keyframes mc-appear {
     from {
       opacity: 0;
@@ -1065,8 +1069,10 @@
     .mc-rail-collapse {
       display: block;
     }
-    /* Collapsed, the column narrows at once, a grid track being layout, and
-       the labels fade; each link's name is its Tooltip. */
+    /* Collapsed, the column narrows at once, because the section beside the
+       track reflows with it and text that rewraps on every frame shakes; the
+       labels fade, and each link's name is its Tooltip. HoverRail's panel
+       opens over its section, which never reflows, so it can move. */
     :root.mc-rail-collapsed .mc-shell:has(> .mc-rail-collapsible) {
       grid-template-columns: 3.5rem minmax(0, 1fr);
     }
@@ -5200,7 +5206,7 @@
   }
 
   /* Disclosure: a summary row whose chevron turns as it opens, its label and
-     how many inside are set; the content rises in. */
+     how many inside are set; the content rises in and falls back out. */
   .mc-disclosure-summary {
     display: flex;
     gap: var(--mc-gap-within);
@@ -5236,6 +5242,29 @@
     display: grid;
     gap: var(--mc-gap-between);
     padding-block: var(--mc-gap-within) 0;
+  }
+  /* Closing reverses the open's rise, in CSS alone, so the component still
+     closes with no JS. The `[open]` state declares no transition: the open
+     stays `mc-rise`. `allow-discrete` keeps the body rendered while it
+     leaves, the block below collapsing when the exit ends as it jumps at once
+     on open, and the chevron's turn takes the same time. Where
+     `::details-content` is unsupported, the close lands at once. */
+  .mc-disclosure:not([open])::details-content {
+    transition: content-visibility
+      calc(var(--mc-duration-exit) * var(--mc-pace)) allow-discrete;
+  }
+  .mc-disclosure:not([open]) > .mc-disclosure-body {
+    opacity: 0;
+    translate: 0 calc(var(--mc-rise) * var(--mc-move));
+    transition:
+      opacity calc(var(--mc-duration-exit) * var(--mc-pace)) var(--mc-ease-out),
+      translate calc(var(--mc-duration-exit) * var(--mc-pace))
+        var(--mc-ease-out);
+  }
+  .mc-disclosure:not([open]) > summary > .mc-disclosure-chevron {
+    transition-duration: calc(
+      var(--mc-duration-exit) * var(--mc-pace) * var(--mc-move)
+    );
   }
 
   /* Combobox: the form kit's input over a Popover's panel, as wide as the
@@ -6473,7 +6502,11 @@
   .mc-display-choices .mc-segment {
     padding-inline: 0.5rem;
   }
-  /* A theme a pointer chose crossfades the page. */
+  /* A theme a pointer chose crossfades the page. The library opts in to no
+     cross-document view transition: navigation is the change made most
+     often, and `@view-transition` cannot read `.still` or the last input, so
+     it would play after a key press too. An app that wants one opts in
+     itself. */
   :root.mc-theme-fading::view-transition-old(root),
   :root.mc-theme-fading::view-transition-new(root) {
     animation-duration: calc(var(--mc-duration-enter) * var(--mc-pace));

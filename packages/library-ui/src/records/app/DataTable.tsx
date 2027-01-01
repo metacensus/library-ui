@@ -557,6 +557,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
           }}
           onRowAction={onOpen && open}
           sortDescriptor={t.sort}
+          // A sort cuts: it changes which rows a page holds as well as their
+          // order, a row arriving from another page has no box to fly from,
+          // and a page of rows all crossing at once leaves none to follow.
           onSortChange={(d) =>
             t.sortTo({ column: String(d.column), direction: d.direction })
           }
