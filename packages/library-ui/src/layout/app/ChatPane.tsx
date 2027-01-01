@@ -125,6 +125,13 @@ export function ChatPane({
   const offset = useRef(0)
   const height = useRef(0)
   const was = useRef(isFolded)
+  // Set once the pane has painted, so only a fold or unfold after that fades
+  // what arrives, and the first paint lands as it is.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+  }, [])
+  const fades = mounted.current ? 'mc-chat-arrives' : undefined
   const own = useRef(false)
   const arriving = useRef(false)
   // The thread's last entry as of its last commit, which an arriving entry
@@ -253,6 +260,8 @@ export function ChatPane({
     send()
   }
 
+  // Folded, the thread unmounts, which frees the app's children; the width
+  // lands at once, and the rail button fades in.
   if (isFolded)
     return (
       <section
@@ -264,6 +273,7 @@ export function ChatPane({
           icon={<ChevronRightIcon />}
           label={title}
           aria-expanded={false}
+          className={fades}
           variant="text"
           onClick={() => fold(false)}
         />
@@ -275,7 +285,7 @@ export function ChatPane({
       aria-labelledby={headingId}
       className={cn('mc-chat-pane', className)}
     >
-      <header className="mc-chat-header">
+      <header className={cn('mc-chat-header', fades)}>
         <Heading id={headingId} className="mc-chat-title">
           {title}
         </Heading>
@@ -290,7 +300,7 @@ export function ChatPane({
           onClick={() => fold(true)}
         />
       </header>
-      <div id={bodyId} className="mc-chat-body">
+      <div id={bodyId} className={cn('mc-chat-body', fades)}>
         <div className="mc-chat-scroller">
           <div
             ref={thread}
