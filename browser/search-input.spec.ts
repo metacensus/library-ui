@@ -10,27 +10,36 @@ import {
 } from './rules/motion'
 import { runsAxe } from './review-desk'
 import { paste } from './paste'
+import { compose, end, orders } from './ime'
 
 /** Mounts a SearchInput with `props`, between two stops, its `onChange` logged
- *  to `window.calls`. */
-const mount = (page: Page, props: object = { label: 'Filter' }) =>
-  page.evaluate((props) => {
-    const { ui, h, mount } = window.harness
-    const calls: unknown[][] = (window.calls = [])
-    return mount(
-      h(
-        'main',
-        null,
-        h('h1', null, 'Search'),
-        h('a', { href: '#' }, 'Before'),
-        h(ui.SearchInput, {
-          ...(props as { label: string }),
-          onChange: (v: string) => calls.push([v]),
-        }),
-        h('a', { href: '#' }, 'After'),
-      ),
-    )
-  }, props)
+ *  to `window.calls`, with the page's time of each report after `stamped`. */
+const mount = (
+  page: Page,
+  props: object = { label: 'Filter' },
+  stamped = false,
+) =>
+  page.evaluate(
+    ([props, stamped]) => {
+      const { ui, h, mount } = window.harness
+      const calls: unknown[][] = (window.calls = [])
+      return mount(
+        h(
+          'main',
+          null,
+          h('h1', null, 'Search'),
+          h('a', { href: '#' }, 'Before'),
+          h(ui.SearchInput, {
+            ...(props as { label: string }),
+            onChange: (v: string) =>
+              calls.push(stamped ? [v, performance.now()] : [v]),
+          }),
+          h('a', { href: '#' }, 'After'),
+        ),
+      )
+    },
+    [props, stamped] as const,
+  )
 
 const box = (page: Page) => page.getByRole('searchbox')
 const clear = (page: Page) => page.getByRole('button', { name: 'Clear search' })
@@ -445,4 +454,146 @@ test('the spinner shows only once pending outlasts `--mc-delay-wait`', async ({
   await mount(page)
   expect(await spins(100)).toBeUndefined()
   expect(await spins(800)).toBeGreaterThanOrEqual(295)
+})
+
+/** What each composition reports: its word once, or with a keystroke
+ *  composition each update. The updates are whole texts. */
+const compositions = {
+  romaji: { steps: ['k', 'か'], commit: '漢字', said: ['漢字'] },
+  'romaji after a settle': {
+    steps: ['k', 'か'],
+    commit: '漢字',
+    said: ['漢字'],
+    process: false,
+  },
+  hangul: { steps: ['ㅎ', '하', '한'], commit: '한', said: ['한'] },
+  pinyin: {
+    steps: ['n', 'ni', 'ni h'],
+    commit: '你好',
+    said: ['你好'],
+    process: false,
+  },
+  'pinyin with an apostrophe': {
+    steps: ['ni', "ni'h"],
+    commit: '你好',
+    said: ['你好'],
+    process: false,
+  },
+}
+
+for (const order of orders)
+  for (const [name, { said, commit, ...composition }] of Object.entries(
+    compositions,
+  ))
+    test(`a ${name} composition reports its chosen word once, the last input and compositionend in order ${order}`, async ({
+      page,
+    }) => {
+      await mount(page)
+      await box(page).focus()
+      await compose(box(page), composition)
+      await page.waitForTimeout(250)
+      expect(await calls(page), 'nothing before the word').toEqual([])
+      await expect(box(page)).not.toHaveValue('')
+      await end(box(page), commit, order)
+      await expect(box(page)).toHaveValue(commit)
+      await page.waitForTimeout(250)
+      expect(await calls(page)).toEqual(said.map((text) => [text]))
+    })
+
+for (const order of orders)
+  test(`a Latin word typed on a composing keyboard reports each update within a settle, the last input and compositionend in order ${order}`, async ({
+    page,
+  }) => {
+    await mount(page, { label: 'Filter' }, true)
+    await box(page).focus()
+    const words = ['h', 'he', 'hel', 'hello']
+    // Each update is far enough from the next for its report to come between.
+    const stamps = await compose(box(page), {
+      steps: words,
+      gap: 400,
+      process: false,
+    })
+    await end(box(page), 'hello', order)
+    await expect(box(page)).toHaveValue('hello')
+    const reports = (await page.evaluate(() => window.calls)) as [
+      string,
+      number,
+    ][]
+    expect(reports.map(([text]) => text)).toEqual(words)
+    // The last update ends with the composition and reports with it.
+    for (const [i, [, at]] of reports.slice(0, -1).entries()) {
+      // A timer does not fire early; the settle is 120 ms.
+      expect(at - stamps[i]!, words[i]).toBeGreaterThanOrEqual(100)
+      expect(at, words[i]).toBeLessThan(stamps[i + 1]!)
+    }
+  })
+
+test('the input shows every fragment of a composition, and blur, which a composition that never ends needs, reports the text it holds', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).focus()
+  await compose(box(page), { steps: ['k', 'か', 'かん'], gap: 40 })
+  await expect(box(page)).toHaveValue('かん')
+  expect(await calls(page)).toEqual([])
+  await box(page).blur()
+  expect(await calls(page)).toEqual([['かん']])
+})
+
+test('typing after a composition reports each key, and the clear button clears it', async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).focus()
+  await compose(box(page), { steps: ['k', 'か'] })
+  await end(box(page), '漢字', 'input-then-end')
+  await box(page).pressSequentially('a')
+  await expect(box(page)).toHaveValue('漢字a')
+  await clear(page).click()
+  await expect(box(page)).toHaveValue('')
+  await page.waitForTimeout(250)
+  expect(await calls(page)).toEqual([['漢字'], ['漢字a'], ['']])
+})
+
+test('a controlled value that does not follow a fragment does not snap the composition back', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    const calls: unknown[][] = (window.calls = [])
+    return mount(
+      h(ui.SearchInput, {
+        label: 'Filter',
+        value: '',
+        onChange: (v: string) => calls.push([v]),
+      }),
+    )
+  })
+  await box(page).focus()
+  await compose(box(page), { steps: ['k', 'か', 'かん'], gap: 40 })
+  await page.waitForTimeout(250)
+  await expect(box(page)).toHaveValue('かん')
+})
+
+test('a composition driven through the browser reports its chosen word once', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'CDP drives Chromium only')
+  await mount(page)
+  await box(page).focus()
+  const cdp = await page.context().newCDPSession(page)
+  for (const text of ['k', 'か', 'かん'])
+    await cdp.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    })
+  await page.waitForTimeout(250)
+  expect(await calls(page)).toEqual([])
+  await cdp.send('Input.insertText', { text: '漢字' })
+  await expect(box(page)).toHaveValue('漢字')
+  await page.waitForTimeout(250)
+  expect(await calls(page)).toEqual([['漢字']])
+  await cdp.detach()
 })

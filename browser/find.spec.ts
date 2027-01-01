@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { PdfMark } from '@metacensus/library-ui/pdf'
 import { landed } from './rules/motion'
+import { compose, end, orders } from './ime'
 import { contrast, drawn as drawnColours } from './rules/contrast.js'
 import { annotation, corpus, quadsOff, sha256, targets } from './targets.js'
 
@@ -107,6 +108,20 @@ test("the reader's toolbar holds the find field and a polite count beside it, an
   await page.locator('.mc-pdf-page canvas').waitFor()
   await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
+
+for (const order of orders)
+  test(`a composition in the find field searches its chosen word, not its fragments, the last input and compositionend in order ${order}`, async ({
+    page,
+  }) => {
+    await show(page, edition)
+    await field(page).focus()
+    await compose(field(page), { steps: ['x', 'ｈ', 'ｈｅ'], gap: 40 })
+    await page.waitForTimeout(250)
+    await expect(field(page)).toHaveValue('ｈｅ')
+    await expect(count(page)).toHaveText('')
+    await end(field(page), 'held', order)
+    await expect(count(page)).toHaveText('1 of 2')
+  })
 
 test('the find field shows its name as a placeholder that holds 4.5:1 in light and dark and fits at 375px', async ({
   page,

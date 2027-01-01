@@ -13,6 +13,7 @@ import { Field, Input, Label } from '../form.js'
 import { IconButton } from './IconButton.js'
 import { SearchIcon } from './SearchIcon.js'
 import { useOverlay } from '../../ground/app/overlay.js'
+import { useComposedText } from '../composed.js'
 
 type Naming =
   | { label: ReactNode; 'aria-label'?: undefined }
@@ -46,6 +47,9 @@ export function SearchInput({
   className,
   onFocus,
   onBlur,
+  onKeyDown,
+  onCompositionStart,
+  onCompositionEnd,
   ...props
 }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
@@ -58,8 +62,12 @@ export function SearchInput({
     if (value === undefined) setOwn(next)
     onChange?.(next)
   }
+  // A composition's fragments show in the input and report as the word it
+  // ends in.
+  const { live, feed, reset, on } = useComposedText(set)
   // The button unmounts as it clears, so focus goes back to the input.
   const clear = () => {
+    reset()
     set('')
     input.current!.focus()
   }
@@ -94,16 +102,21 @@ export function SearchInput({
           ref={input}
           type="search"
           className="mc-search-input"
-          value={current}
-          onChange={(e) => set(e.target.value)}
+          value={live ?? current}
+          onChange={(e) => feed(e.target.value)}
           onFocus={(e) => {
             setFocused(true)
             onFocus?.(e)
           }}
-          onBlur={(e) => {
-            setFocused(false)
-            onBlur?.(e)
-          }}
+          {...on({
+            onKeyDown,
+            onCompositionStart,
+            onCompositionEnd,
+            onBlur: (e) => {
+              setFocused(false)
+              onBlur?.(e)
+            },
+          })}
         />
         {clearable && (
           <IconButton

@@ -1,5 +1,7 @@
 import {
   useContext,
+  type ContextType,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,6 +19,7 @@ import {
   ListBoxSection,
   Popover,
 } from 'react-aria-components/ComboBox'
+import { useFilter } from 'react-aria-components/Autocomplete'
 import { OverlayTriggerStateContext } from 'react-aria-components/Dialog'
 import { Header } from 'react-aria-components/ListBox'
 import { AlertIcon } from '../../glyphs/icons/AlertIcon.js'
@@ -31,12 +34,25 @@ import { usePressableStyle } from '../../ground/app/pressable.js'
 import { useLayer } from '../../ground/app/layer.js'
 import { useOverlay } from '../../ground/app/overlay.js'
 import { trimPaste } from '../trimPaste.js'
+import { useComposedText } from '../composed.js'
 
 /** The open list, held in the overlay stack: Escape closes it and restores the
  *  picked text before anything it sits in. */
 function OpenList() {
   const state = useContext(ComboBoxStateContext)
   useOverlay('field', Boolean(state?.isOpen), { close: () => state?.revert() })
+  return null
+}
+
+type State = NonNullable<ContextType<typeof ComboBoxStateContext>>
+
+/** Holds React Aria's state in `into`, for where the text is reported from
+ *  outside it. */
+function Tracked({ into }: { into: RefObject<State | null> }) {
+  const state = useContext(ComboBoxStateContext)
+  useEffect(() => {
+    into.current = state
+  })
   return null
 }
 
@@ -223,6 +239,16 @@ export function Combobox<T, K extends string = string>({
     setOwnText(text)
     props.onInputChange?.(text)
   }
+  // A composition shows its fragments and types the word it ends in.
+  // The word a composition ends in reaches React Aria's input when no last
+  // `input` event carried it.
+  const state = useRef<State | null>(null)
+  const { live, feed, reset, on } = useComposedText((text) => {
+    type(text)
+    if (state.current && state.current.inputValue !== text)
+      state.current.setInputValue(text)
+  })
+  const { contains } = useFilter({ sensitivity: 'base' })
 
   // Many picks, held here unless controlled.
   const [ownKeys, setOwnKeys] = useState<readonly K[]>(
@@ -305,6 +331,7 @@ export function Combobox<T, K extends string = string>({
             onChange: (key) => {
               if (key === null) return
               setKeys([...keys, key as K])
+              reset()
               type('')
               setPicks((n) => n + 1)
             },
@@ -316,9 +343,16 @@ export function Combobox<T, K extends string = string>({
               props.onChange?.(key as K | null, byKey(key as K)),
             name: props.name,
           })}
-      inputValue={props.multiple ? typed : props.inputValue}
-      onInputChange={type}
-      defaultFilter={filter ? undefined : () => true}
+      inputValue={
+        props.multiple
+          ? (live ?? typed)
+          : props.inputValue === undefined
+            ? undefined
+            : (live ?? props.inputValue)
+      }
+      onInputChange={feed}
+      // Matches the typed text, not the fragment React Aria's input holds.
+      defaultFilter={filter ? (text) => contains(text, typed) : () => true}
       menuTrigger={openOn}
       isDisabled={disabled}
       // The Field holds the error, so the browser is not told one.
@@ -341,17 +375,19 @@ export function Combobox<T, K extends string = string>({
         enterKeyHint="done"
         onPaste={trimPaste}
         aria-describedby={control['aria-describedby']}
-        onKeyDown={(e) => {
-          if (
-            e.key === 'Backspace' &&
-            !e.repeat &&
-            !e.nativeEvent.isComposing &&
-            e.keyCode !== 229 &&
-            e.currentTarget.value === '' &&
-            keys.length
-          )
-            remove(keys.at(-1)!)
-        }}
+        {...on({
+          onKeyDown: (e) => {
+            if (
+              e.key === 'Backspace' &&
+              !e.repeat &&
+              !e.nativeEvent.isComposing &&
+              e.keyCode !== 229 &&
+              e.currentTarget.value === '' &&
+              keys.length
+            )
+              remove(keys.at(-1)!)
+          },
+        })}
       />
       <Settling>
         <Popover
@@ -384,6 +420,7 @@ export function Combobox<T, K extends string = string>({
       </Settling>
       {layer}
       <OpenList />
+      <Tracked into={state} />
     </ComboBox>
   )
   // Rendered wherever a fetch can fail, so a screen reader hears the failure
