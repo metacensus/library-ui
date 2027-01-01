@@ -1511,11 +1511,15 @@ test('a refresh that was shown holds its dim and bar for 500ms, then eases them 
   await page.evaluate(() => {
     const at = { started: performance.now(), off: NaN }
     let on = false
-    new MutationObserver(() => {
+    const watch = new MutationObserver(() => {
       const box = document.querySelector('.mc-data-table-scroll')
       if (box?.hasAttribute('data-refreshing')) on = true
-      else if (on && box && Number.isNaN(at.off)) at.off = performance.now()
-    }).observe(document.body, {
+      else if (on && box && Number.isNaN(at.off)) {
+        at.off = performance.now()
+        watch.disconnect()
+      }
+    })
+    watch.observe(document.body, {
       attributes: true,
       childList: true,
       subtree: true,
@@ -1546,14 +1550,16 @@ test('a first load holds its placeholder rows 500ms from when they showed, then 
   // 300ms and hold 500ms.
   await page.evaluate(() => {
     const seen = { shown: performance.now(), rows: NaN }
-    new MutationObserver(() => {
+    const watch = new MutationObserver(() => {
       if (
         !document.querySelector('tbody .mc-loading') &&
-        Number.isNaN(seen.rows) &&
         document.querySelector('tbody tr td')
-      )
+      ) {
         seen.rows = performance.now()
-    }).observe(document.body, { childList: true, subtree: true })
+        watch.disconnect()
+      }
+    })
+    watch.observe(document.body, { childList: true, subtree: true })
     window.arrival = seen
   })
   await mount(page, { rows: [], loading: true })

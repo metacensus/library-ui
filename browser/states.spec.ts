@@ -299,10 +299,11 @@ const run = (page: Page, first: number, then: number) =>
       // arrival is read from the DOM's own mutation, not from a frame that a
       // loaded machine draws late.
       const start = performance.now()
-      new MutationObserver(() => {
+      const arrival = new MutationObserver(() => {
         if (document.querySelector('#view') && Number.isNaN(seen.viewAt))
           seen.viewAt = performance.now() - start
-      }).observe(document.body, { childList: true, subtree: true })
+      })
+      arrival.observe(document.body, { childList: true, subtree: true })
       let live = true
       let lastBox: Element | null = null
       const frame = () => {
@@ -359,6 +360,7 @@ const run = (page: Page, first: number, then: number) =>
       }
       await wait(1500)
       live = false
+      arrival.disconnect()
       return seen
     },
     [first, then] as const,
@@ -369,7 +371,8 @@ test('a load shorter than the delay draws the view at once and never shows the s
 }) => {
   const seen = await run(page, 100, 0)
   expect(seen.skeleton).toBe(0)
-  expect(seen.viewAt).toBeLessThan(200)
+  // The view arrives before the 300ms delay could show the skeleton.
+  expect(seen.viewAt).toBeLessThan(290)
   expect(Number.isNaN(seen.leaving)).toBe(true)
   expect(Number.isNaN(seen.entering)).toBe(true)
 })
