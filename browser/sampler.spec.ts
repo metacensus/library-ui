@@ -77,7 +77,6 @@ for (const [i, path] of pages.entries()) {
         ),
     ).toEqual([])
 
-    // Each rule of the feel pass, read from computed style on the hydrated page.
     expect
       .soft(
         await uncontainedScrollers(page),

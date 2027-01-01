@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { uncontainedScrollers } from './rules/feel'
 
-/** Mounts `html` where a spec's markup goes. */
 const mount = (page: Page, html: string) =>
   page.evaluate((html) => {
     document.getElementById('root')!.innerHTML = html
@@ -10,8 +9,6 @@ const mount = (page: Page, html: string) =>
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
-
-// Each check names its offender, and passes the same markup once corrected.
 
 const box = (style: string, attributes = '') =>
   `<div id="box" ${attributes} style="overflow:auto;height:20px;${style}"><div style="height:100px"></div></div>`
