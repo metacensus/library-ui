@@ -117,6 +117,16 @@ export function ChatPane({
   const [saidWorking, setSaidWorking] = useState(working)
   if (working && working !== saidWorking) setSaidWorking(working)
   const isFolded = folded ?? ownFolded
+  // Once the fold has changed, what the change mounts fades in: the class
+  // sits on those elements from their first render, and a first paint has
+  // none.
+  const [seenFolded, setSeenFolded] = useState(isFolded)
+  const [changed, setChanged] = useState(false)
+  if (seenFolded !== isFolded) {
+    setSeenFolded(isFolded)
+    setChanged(true)
+  }
+  const fades = changed ? 'mc-chat-arrives' : undefined
   const headingId = useId()
   const thread = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
@@ -125,13 +135,6 @@ export function ChatPane({
   const offset = useRef(0)
   const height = useRef(0)
   const was = useRef(isFolded)
-  // Set once the pane has painted, so only a fold or unfold after that fades
-  // what arrives, and the first paint lands as it is.
-  const mounted = useRef(false)
-  useEffect(() => {
-    mounted.current = true
-  }, [])
-  const fades = mounted.current ? 'mc-chat-arrives' : undefined
   const own = useRef(false)
   const arriving = useRef(false)
   // The thread's last entry as of its last commit, which an arriving entry

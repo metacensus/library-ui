@@ -176,7 +176,10 @@ test('a fold and an unfold each fade in what arrives and move nothing, and land 
 }) => {
   const fold = page.getByRole('button', { name: 'Fold Agent' })
   const parts = page.locator('.mc-chat-header, .mc-chat-body')
-  await expect(page.locator('.mc-chat-arrives')).toHaveCount(0)
+  const arrives = page.locator('.mc-chat-arrives')
+  await expect(arrives).toHaveCount(0)
+  await composer(page).fill('typing')
+  await expect(arrives).toHaveCount(0)
   await stops(page, async () => {
     await fold.click()
     await expectFadeOnly(rail(page))
