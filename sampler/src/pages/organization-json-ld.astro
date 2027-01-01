@@ -7,6 +7,7 @@ import {
   organizationJsonLd,
   organizationJsonLdScript,
 } from '@metacensus/library-ui/organization'
+import mark from '@metacensus/library-ui/marks/mark.svg?url'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
@@ -43,7 +44,7 @@ const { people, ...facts } = organization
             <>
               <dt><code>{key}</code></dt>
               <dd>
-                {key === 'logo' ? <img src={value} alt="" height="32" /> : null}
+                {key === 'logo' ? <img src={mark} alt="" height="32" /> : null}
                 {value}
               </dd>
             </>
