@@ -36,7 +36,11 @@ const events: TimelineEvent[] = [
     at: '2026-12-02T09:05:00Z',
     actor: sample,
     act: 'commented on the dose',
-    detail: createElement('a', { href: '#dose-thread' }, 'Read the thread'),
+    detail: createElement(
+      'a',
+      { href: '#dose-thread', className: 'sampler-own' },
+      'Read the thread',
+    ),
   },
 ]
 const now = new Date('2026-12-02T15:00:00Z')

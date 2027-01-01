@@ -151,7 +151,7 @@ const PAPERS: Paper[] = [
 
 const COLUMNS: DataTableColumn<Paper>[] = [
   { key: 'title', header: 'Title' },
-  { key: 'year', header: 'Year' },
+  { key: 'year', header: 'Year', numeric: { useGrouping: false } },
   { key: 'country', header: 'Country' },
 ]
 

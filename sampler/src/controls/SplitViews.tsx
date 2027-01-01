@@ -51,7 +51,7 @@ export default function SplitViews({ startLabel, endLabel, ...rest }: Props) {
             {['Title', 'Author', 'Year', 'Notes'].map((field) => (
               <p key={field}>
                 <label>
-                  {field} <input name={field} />
+                  {field} <input name={field} className="sampler-own" />
                 </label>
               </p>
             ))}

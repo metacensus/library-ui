@@ -4,6 +4,47 @@
 
 @layer mc, sampler;
 
+/* The sampler's own controls, those outside the library components a frame holds and outside the
+   library's Header and Footer, and any it marks
+   `sampler-own`, ring and resist selection as the library's do, at zero
+   specificity in the library's layer: a library rule that styles one wins,
+   and a library component's own miss shows. */
+@layer mc {
+  :where(
+    :is(a, summary, button, input, select, textarea, div[tabindex]):is(
+        :not(
+          [class*='mc-'],
+          .example-stage [class*='mc-'] *,
+          .mc-header *,
+          .mc-footer *
+        ),
+        .sampler-own
+      ):focus-visible
+  ) {
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-offset);
+  }
+  :where(
+    :is(
+      summary,
+      button,
+      a[href]:where(nav *),
+      label:has(> input:is([type='checkbox'], [type='radio']))
+    ):is(
+      :not(
+        [class*='mc-'],
+        .example-stage [class*='mc-'] *,
+        .mc-header *,
+        .mc-footer *
+      ),
+      .sampler-own
+    )
+  ) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 @layer sampler {
   /* What a script has not yet shown stays hidden, whatever its display. */
   [hidden] {
@@ -50,6 +91,19 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* Figures the sampler shows alone take equal-width digits. */
+  :is(
+    .note,
+    table.sampler :is(td, th),
+    .tile small,
+    .ux-sheet :is(.ux-holds, .ux-toc li, a),
+    .ux-side span,
+    .pdf-sampler :is(.panels p, .marks li, .provenance td),
+    .stack > p,
+    .row > label
+  ) {
+    font-variant-numeric: tabular-nums;
+  }
   .note {
     color: var(--mc-ink-secondary);
     font-size: var(--mc-text-sm);
@@ -76,6 +130,10 @@
   main .wide {
     overflow-x: auto;
     overscroll-behavior-x: contain;
+  }
+  /* A ring outside a control at a scroller's edge would be cut off. */
+  main :is(.wide, .press-strip, .home-find nav ul) :focus-visible {
+    outline-offset: var(--mc-focus-inset);
   }
   main table.sampler,
   main .ground {

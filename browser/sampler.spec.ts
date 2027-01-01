@@ -6,7 +6,12 @@ import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exported, listed } from '../sampler/src/pages'
 import { expectAccessible, sideways } from './review-desk'
-import { uncontainedScrollers } from './rules/feel'
+import {
+  focusRings,
+  proportionalFigures,
+  selectableControls,
+  uncontainedScrollers,
+} from './rules/feel'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 test.use({
@@ -30,6 +35,8 @@ for (const [i, path] of pages.entries()) {
   test(`${path} answers 200, hydrates every island, logs no error and carries no mode banner, after another page`, async ({
     page,
   }) => {
+    // The ring walk focuses every control on the page, a table's hundreds among them.
+    test.setTimeout(180_000)
     const idle = quiet(page)
     await page.goto(pages[(i + 1) % pages.length]!)
     // Leaving a page mid-request aborts it, which the browser logs as an error.
@@ -82,6 +89,20 @@ for (const [i, path] of pages.entries()) {
         await uncontainedScrollers(page),
         'scrollers that hand their overscroll on',
       )
+      .toEqual([])
+    const rings = await focusRings(page)
+    expect
+      .soft(rings.unringed, 'controls without exactly one library ring')
+      .toEqual([])
+    expect.soft(rings.clipped, 'rings a clipping ancestor cuts off').toEqual([])
+    expect
+      .soft(
+        await selectableControls(page),
+        'control labels that can be selected',
+      )
+      .toEqual([])
+    expect
+      .soft(await proportionalFigures(page), 'figures not in tabular numerals')
       .toEqual([])
 
     expect(await page.title()).toMatch(/^.+ · Sampler$/)

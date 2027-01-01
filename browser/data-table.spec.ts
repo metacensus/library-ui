@@ -1167,6 +1167,34 @@ test('rows selected swap a selection bar into the toolbar’s box: by the pointe
   })
 })
 
+test('a cell reached by the arrow keys rings, and a selection box rings itself and not the cell holding it', async ({
+  page,
+}) => {
+  await mount(page, { selectable: true })
+  await clickCell(page.getByRole('gridcell', { name: 'Perú' }).first())
+  await page.keyboard.press('ArrowDown')
+  const kenya = page.getByRole('gridcell', { name: 'Kenya' }).first()
+  await expect(kenya).toBeFocused()
+  const ring = (cell: Locator) =>
+    cell.evaluate((el) => {
+      const c = getComputedStyle(el)
+      return {
+        style: c.outlineStyle,
+        width: c.outlineWidth,
+        token: getComputedStyle(el).getPropertyValue('--mc-focus-width'),
+      }
+    })
+  const cell = await ring(kenya)
+  expect(cell.style).toBe('solid')
+  expect(cell.width).toBe(cell.token.trim())
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  const host = page.locator('.mc-data-table-check:has(input:focus)')
+  await expect(host).toHaveCount(1)
+  expect((await ring(host)).style).toBe('none')
+  expect((await ring(host.locator('.mc-choice-input'))).style).toBe('solid')
+})
+
 test('with the whole page selected and more rows matching, Select all selects every row that passes', async ({
   page,
 }) => {

@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { uncontainedScrollers } from './rules/feel'
+import {
+  focusRings,
+  proportionalFigures,
+  selectableControls,
+  uncontainedScrollers,
+} from './rules/feel'
 
 const mount = (page: Page, html: string) =>
   page.evaluate((html) => {
@@ -49,4 +54,59 @@ test('a details whose content scrolls and hands its overscroll on is named', asy
   ])
   await mount(page, fold('overscroll-behavior:contain'))
   expect(await uncontainedScrollers(page)).toEqual([])
+})
+
+const button = (style: string, attributes = '') =>
+  `<button id="b" class="mc-button mc-button-primary" ${attributes} style="${style}">Go</button>`
+
+test('a control that draws no ring under keyboard focus is named, and passes once it draws the library ring', async ({
+  page,
+}) => {
+  await mount(page, button('outline:none'))
+  expect((await focusRings(page)).unringed).toEqual([
+    expect.stringMatching(/^button#b\b.*\(0 rings\)$/),
+  ])
+  await mount(page, button(''))
+  expect((await focusRings(page)).unringed).toEqual([])
+})
+
+test('a control in a before half is left out of the ring walk', async ({
+  page,
+}) => {
+  await mount(page, `<section data-before>${button('outline:none')}</section>`)
+  expect((await focusRings(page)).unringed).toEqual([])
+})
+
+test('a ring that a scroller cuts off is named, and passes once it sits inside', async ({
+  page,
+}) => {
+  const strip = (style: string) =>
+    `<div style="overflow:auto;width:120px;height:44px"><button id="b" class="mc-button mc-button-primary" style="display:block;width:120px;height:44px;${style}">Go</button></div>`
+  await mount(page, strip(''))
+  expect((await focusRings(page)).clipped).toEqual([
+    expect.stringMatching(/^button#b.* in div/),
+  ])
+  await mount(page, strip('outline-offset:var(--mc-focus-inset)'))
+  expect((await focusRings(page)).clipped).toEqual([])
+})
+
+test('a control whose label can be selected is named, and passes once it cannot', async ({
+  page,
+}) => {
+  const tab = (style: string) =>
+    `<div id="t" role="tab" style="${style}">Tab</div>`
+  await mount(page, tab('user-select:text'))
+  expect(await selectableControls(page)).toEqual(['div#t < '])
+  await mount(page, tab('user-select:none'))
+  expect(await selectableControls(page)).toEqual([])
+})
+
+test('a lone count in proportional figures is named, and passes once it is tabular', async ({
+  page,
+}) => {
+  const count = (style: string) => `<span id="n" style="${style}">1,284</span>`
+  await mount(page, count('font-variant-numeric:normal'))
+  expect(await proportionalFigures(page)).toEqual(['span#n "1,284" < '])
+  await mount(page, count('font-variant-numeric:tabular-nums'))
+  expect(await proportionalFigures(page)).toEqual([])
 })

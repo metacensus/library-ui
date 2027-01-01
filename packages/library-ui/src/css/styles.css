@@ -343,10 +343,12 @@
   .mc-segment:has(:focus),
   .mc-pill:has(:focus-visible),
   .mc-menu-item[data-focus-visible],
-  .mc-display-choices input:focus-visible,
   .mc-key-control-trigger:focus-visible,
   .mc-key-control-panel a:focus-visible,
   .mc-chat-block:focus-visible,
+  .mc-chat-thread:focus-visible,
+  .mc-forest-cell a:focus-visible,
+  :where(.mc-prose) table:focus-visible,
   .mc-contributor .mc-contributor-bio a:focus-visible,
   .mc-contributor-name a:focus-visible,
   .mc-contributor-panel a[data-focus],
@@ -359,6 +361,8 @@
   .mc-section-bar a:focus-visible,
   .mc-rail-links a:focus-visible,
   .mc-tab-links a:focus-visible,
+  .mc-tab-more .mc-button:focus-visible,
+  .mc-forest-cell a:focus-visible,
   .mc-tab[data-focus-visible],
   .mc-tab-panel[data-focus-visible],
   .mc-chart-frame:has(> .mc-chart-plot > svg[data-scrolls])
@@ -404,7 +408,13 @@
   .mc-comment-thread .mc-card-meta,
   .mc-value-control-slot,
   .mc-chart-callout-box,
-  :where(.mc-prose) :is(td, th) {
+  :where(.mc-prose) :is(td, th),
+  .mc-chart-table :is(td, th),
+  .mc-attribution-value,
+  .mc-backlinks-label,
+  .mc-diff-added,
+  .mc-diff-removed,
+  .mc-pdf-badge {
     font-variant-numeric: tabular-nums;
   }
   :is(
@@ -469,7 +479,17 @@
   .mc-choice,
   .mc-choice-card,
   .mc-key-control-trigger,
-  .mc-value-control-trigger {
+  .mc-value-control-trigger,
+  .mc-source-ref,
+  .mc-card-head,
+  .mc-compare-version,
+  .mc-chip-remove,
+  .mc-page-header-crumbs-more,
+  .mc-page-header-crumbs a,
+  .mc-section-bar a,
+  .mc-footer-column a,
+  .mc-data-table-check,
+  .mc-data-table-toggle {
     -webkit-user-select: none;
     user-select: none;
   }
@@ -4783,6 +4803,7 @@
     box-sizing: border-box;
     padding: 4px;
     overflow: auto;
+    scroll-padding: var(--mc-focus-reach);
   }
   .mc-split-divider {
     position: relative;
@@ -5821,6 +5842,10 @@
     min-block-size: 1.5rem;
     vertical-align: top;
   }
+  /* The box rings, not the cell that holds it. */
+  .mc-table .mc-data-table-check[data-focus-visible] {
+    outline: none;
+  }
   /* The box is a span, so forced colours and paper draw it from system colours. */
   @media (forced-colors: active), print {
     .mc-data-table .mc-data-table-check > .mc-choice-input {
@@ -6074,6 +6099,7 @@
     cursor: pointer;
   }
   .mc-segment-input {
+    outline: none;
     position: absolute;
     inset: 0;
     margin: 0;
@@ -7237,6 +7263,7 @@
     background: none;
     color: inherit;
     font: inherit;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
     text-decoration-line: underline;
     text-decoration-color: currentColor;

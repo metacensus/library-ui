@@ -57,6 +57,8 @@
   .mc-pdf-mark {
     color: var(--mc-pdf-mark);
     outline: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
   .mc-pdf-shape {
     fill: none;
@@ -83,6 +85,10 @@
   }
   .mc-pdf-underline[aria-current] .mc-pdf-shape {
     stroke-width: 4px;
+  }
+  .mc-pdf-scroll:focus-visible {
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
   }
   .mc-pdf-ring {
     fill: none;

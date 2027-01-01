@@ -198,6 +198,11 @@ const sides = [
     margin-block: 0.5rem;
     border: 1px solid var(--mc-hairline);
   }
+  /* The panes stand in for scrollers a keyboard reaches. */
+  .pairs [tabindex]:focus-visible {
+    outline: var(--mc-focus-width) solid var(--mc-focus-color);
+    outline-offset: var(--mc-focus-inset);
+  }
   .narrow {
     max-inline-size: 36rem;
   }
