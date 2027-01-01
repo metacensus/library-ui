@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { expectFloats } from './rules/floats'
 import { paste } from './paste'
+import { compose, end, orders } from './ime'
 import {
   expectFadeOnly,
   expectInstant,
@@ -23,16 +24,18 @@ type Mount = {
   /** Mounts the form in an open Popover, opened from its trigger. */
   popover?: boolean
   props?: Record<string, unknown>
+  /** Logs each typed text reported, `['type', text]`, to `window.calls`. */
+  typed?: boolean
 }
 
 /** Mounts a Combobox over three topics in a form, its `onChange` logged to
  *  `window.calls` and each submit's `topic` pushed there too. */
 const mount = (
   page: Page,
-  { bare, sections, error, off, dialog, popover, props }: Mount = {},
+  { bare, sections, error, off, dialog, popover, props, typed }: Mount = {},
 ) =>
   page.evaluate(
-    ({ bare, sections, error, off, dialog, popover, props }) => {
+    ({ bare, sections, error, off, dialog, popover, props, typed }) => {
       const { ui, h, mount } = window.harness
       const calls: unknown[][] = (window.calls = [])
       const topics = [
@@ -57,6 +60,9 @@ const mount = (
         onChange: (key: string | null, item?: { title: string }) =>
           calls.push(['change', key, item?.title]),
         ...(bare && { 'aria-label': 'Topic' }),
+        ...(typed && {
+          onInputChange: (text: string) => calls.push(['type', text]),
+        }),
         ...props,
       })
       const form = h(
@@ -98,7 +104,7 @@ const mount = (
         ),
       )
     },
-    { bare, sections, error, off, dialog, popover, props },
+    { bare, sections, error, off, dialog, popover, props, typed },
   )
 
 const box = (page: Page) => page.getByRole('combobox')
@@ -363,6 +369,73 @@ test('an Escape that ends an IME composition is not prevented, and the list stay
   expect(prevented).toBe(false)
   await expect(list(page)).toBeVisible()
   await expect(box(page)).toHaveValue('w')
+})
+
+for (const order of orders) {
+  test(`a composition filters the list on its chosen word, not its fragments, the last input and compositionend in order ${order}`, async ({
+    page,
+  }) => {
+    await mount(page, { typed: true })
+    await box(page).focus()
+    await compose(box(page), { steps: ['x', 'w'], process: false })
+    await page.waitForTimeout(250)
+    // The input shows the fragment; the list, filtered on nothing typed, all.
+    await expect(box(page)).toHaveValue('w')
+    await expect(list(page).getByRole('option')).toHaveCount(3)
+    expect(await calls(page)).toEqual([])
+    await end(box(page), 'War', order)
+    await expect(box(page)).toHaveValue('War')
+    await expect(list(page).getByRole('option')).toHaveText(['Warfarin'])
+    await page.waitForTimeout(250)
+    expect(await calls(page)).toEqual([['type', 'War']])
+  })
+
+  test(`a Latin word on a composing keyboard filters at each update, the last input and compositionend in order ${order}`, async ({
+    page,
+  }) => {
+    await mount(page, { typed: true })
+    await box(page).focus()
+    // Each update is far enough from the next for its report to come between.
+    await compose(box(page), {
+      steps: ['d', 'do', 'dos'],
+      gap: 300,
+      process: false,
+    })
+    await expect(list(page).getByRole('option')).toHaveText(['Dosing'])
+    await end(box(page), 'dos', order)
+    await expect(box(page)).toHaveValue('dos')
+    expect(await calls(page)).toEqual([
+      ['type', 'd'],
+      ['type', 'do'],
+      ['type', 'dos'],
+    ])
+  })
+}
+
+test('a controlled inputValue that does not follow a fragment keeps the composition in the input', async ({
+  page,
+}) => {
+  await mount(page, { props: { inputValue: '' } })
+  await box(page).focus()
+  await compose(box(page), { steps: ['x', 'w', 'wa'], gap: 40 })
+  await page.waitForTimeout(250)
+  await expect(box(page)).toHaveValue('wa')
+})
+
+test('with many picks, a composition reports its word, and the pick clears the text', async ({
+  page,
+}) => {
+  await mount(page, { typed: true, props: { multiple: true } })
+  await box(page).focus()
+  await compose(box(page), { steps: ['x', 'w'] })
+  await end(box(page), 'War', 'input-then-end')
+  await option(page, 'Warfarin').click()
+  await expect(box(page)).toHaveValue('')
+  const typed = (await calls(page)).filter(([what]) => what === 'type')
+  expect(typed).toEqual([
+    ['type', 'War'],
+    ['type', ''],
+  ])
 })
 
 /** Sets each scheme on the page and runs `check` in it. */
