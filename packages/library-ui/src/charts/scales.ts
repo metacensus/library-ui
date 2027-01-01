@@ -1,3 +1,5 @@
+import { LOCALE } from '../ground/locale.js'
+
 /** A continuous scale: a function from a value to a pixel, frozen. */
 export type Scale<D> = ((value: D) => number) & {
   domain: readonly [D, D]
@@ -89,7 +91,7 @@ const numbers = (locale: string) => {
 export function scaleLinear(
   domain: [number, number],
   range: [number, number],
-  { nice = false, locale = 'en-GB' }: { nice?: boolean; locale?: string } = {},
+  { nice = false, locale = LOCALE }: { nice?: boolean; locale?: string } = {},
 ): Scale<number> {
   const [lo, hi] = ends(domain)
   if (nice && lo < hi) {
@@ -156,7 +158,7 @@ function niceLog(lo: number, hi: number): [number, number] {
 export function scaleLog(
   domain: [number, number],
   range: [number, number],
-  { nice = false, locale = 'en-GB' }: { nice?: boolean; locale?: string } = {},
+  { nice = false, locale = LOCALE }: { nice?: boolean; locale?: string } = {},
 ): Scale<number> {
   if (!domain.every((d) => d > 0 && Number.isFinite(d)))
     throw new RangeError(
@@ -245,7 +247,7 @@ function timeTicks(lo: number, hi: number, count: number) {
 export function scaleTime(
   domain: [Date, Date],
   range: [number, number],
-  { locale = 'en-GB' }: { locale?: string } = {},
+  { locale = LOCALE }: { locale?: string } = {},
 ): Scale<Date> {
   const { format } = new Intl.DateTimeFormat(locale, {
     timeZone: 'UTC',

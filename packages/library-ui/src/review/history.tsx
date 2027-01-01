@@ -1,5 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
+import { LOCALE } from '../ground/locale.js'
 import {
   ActorMark,
   ActorName,
@@ -32,7 +33,7 @@ const days = new Map<string, Intl.DateTimeFormat>()
 const dayOf = (at: Date, timeZone: string) => {
   let zoned = days.get(timeZone)
   if (!zoned) {
-    zoned = new Intl.DateTimeFormat('en-US', {
+    zoned = new Intl.DateTimeFormat(LOCALE, {
       timeZone,
       year: 'numeric',
       month: 'numeric',

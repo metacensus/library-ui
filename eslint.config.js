@@ -32,6 +32,17 @@ const swallowed = [
   },
 ]
 
+const locales = ['DateTimeFormat', 'NumberFormat', 'RelativeTimeFormat']
+  .map((name) => ({
+    selector: `NewExpression[callee.object.name="Intl"][callee.property.name="${name}"] > Literal:first-child, CallExpression[callee.object.name="Intl"][callee.property.name="${name}"] > Literal:first-child`,
+    message: 'Read LOCALE from ground/locale.ts, the one locale.',
+  }))
+  .concat({
+    selector:
+      'CallExpression[callee.property.name=/^toLocale.*String$/] > Literal:first-child',
+    message: 'Read LOCALE from ground/locale.ts, the one locale.',
+  })
+
 const statics = [{ regex: '(^|/)app(/|$)', message: layers }]
 const nodeOnly = [{ regex: '^(node:|@pdf-lib/fontkit$)', message: node }]
 const pdf = 'packages/library-ui/src/evidence/pdf'
@@ -72,7 +83,7 @@ const entries = [
   { regex: '^@metacensus/library-ui(/|$)', message: self },
 ]
 
-const restrict = (patterns) => ({
+const restrict = (patterns, syntax = []) => ({
   'no-restricted-imports': [
     'error',
     { patterns: patterns.map(({ regex, message }) => ({ regex, message })) },
@@ -81,6 +92,7 @@ const restrict = (patterns) => ({
     'error',
     title,
     ...swallowed,
+    ...syntax,
     ...patterns.map(({ regex, message }) => ({
       selector: `ImportExpression[source.value=/${regex.replaceAll('/', '\\/')}/]`,
       message,
@@ -121,7 +133,7 @@ export default tseslint.config(
   },
   {
     files: ['packages/library-ui/src/*.ts'],
-    rules: restrict([...nodeOnly, ...peers]),
+    rules: restrict([...nodeOnly, ...peers], locales),
   },
   ...FAMILIES.flatMap(({ id }, i) => {
     const dir = `packages/library-ui/src/${id}`
@@ -134,20 +146,26 @@ export default tseslint.config(
     return [
       {
         files: [`${dir}/**`],
-        rules: restrict([...statics, ...entries, ...up, ...nodeOnly, ...peers]),
+        rules: restrict(
+          [...statics, ...entries, ...up, ...nodeOnly, ...peers],
+          locales,
+        ),
       },
       {
         files: [`${dir}/app/**`],
-        rules: restrict([...entries, ...up, ...nodeOnly, ...peers]),
+        rules: restrict([...entries, ...up, ...nodeOnly, ...peers], locales),
       },
       ...own.map((file) => ({
         files: [file],
-        rules: restrict([
-          ...statics,
-          ...entries,
-          ...up,
-          ...peers.filter((peer) => peer.file !== file),
-        ]),
+        rules: restrict(
+          [
+            ...statics,
+            ...entries,
+            ...up,
+            ...peers.filter((peer) => peer.file !== file),
+          ],
+          locales,
+        ),
       })),
     ]
   }),

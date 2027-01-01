@@ -1,3 +1,4 @@
+import { LOCALE } from '../ground/locale.js'
 import { ToolIcon } from '../glyphs/icons/ToolIcon.js'
 import { PersonMark } from '../records/PersonMark.js'
 
@@ -56,7 +57,7 @@ const UNITS = [
   ['year', Infinity],
 ] as const
 
-const words = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+const words = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
 
 /** `at` in words from `now`: '3 hours ago', 'yesterday'. Internal. */
 export const relative = (at: Date, now: Date) => {
@@ -73,7 +74,7 @@ const formats = new Map<string, Intl.DateTimeFormat>()
 const format = (timeZone: string) => {
   let zoned = formats.get(timeZone)
   if (!zoned) {
-    zoned = new Intl.DateTimeFormat('en-US', {
+    zoned = new Intl.DateTimeFormat(LOCALE, {
       timeZone,
       weekday: 'long',
       day: 'numeric',

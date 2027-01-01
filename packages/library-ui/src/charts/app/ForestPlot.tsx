@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, type ReactNode } from 'react'
+import { LOCALE } from '../../ground/locale.js'
 import { Axis } from '../Axis.js'
 import { IntervalMark, PointMark, ReferenceLine } from '../marks.js'
 import { scaleLinear, scaleLog, type Scale } from '../scales.js'
@@ -82,11 +83,11 @@ export function forestDomain(
     : scaleLinear([lo, hi], [0, 1], { nice: true }).domain
 }
 
-const number = new Intl.NumberFormat('en-GB', {
+const number = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
-const share = new Intl.NumberFormat('en-GB', {
+const share = new Intl.NumberFormat(LOCALE, {
   style: 'percent',
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
