@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 /** What the walk leaves alone: each entry a selector, matching the element and
  *  what it holds, with the reason it is out of the rule's reach. */
-export const exempt: readonly { selector: string; reason: string }[] = [
+const exempt: readonly { selector: string; reason: string }[] = [
   {
     selector: '[data-before]',
     reason:
