@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import {
   balancedHeadings,
@@ -101,6 +102,11 @@ test('a control whose label can be selected is named, and passes once it cannot'
   await mount(page, tab('user-select:text'))
   expect(await selectableControls(page)).toEqual(['div#t < '])
   await mount(page, tab('user-select:none'))
+  expect(await selectableControls(page)).toEqual([])
+})
+
+test('a control with no text has no label to select', async ({ page }) => {
+  await mount(page, '<button id="b" aria-label="Dismiss"></button>')
   expect(await selectableControls(page)).toEqual([])
 })
 
@@ -227,4 +233,21 @@ test('prose in a before half is left out of the prose walk', async ({
   expect(await prettyProse(page)).toHaveLength(1)
   await mount(page, `<section data-before style="width:120px">${p}</section>`)
   expect(await prettyProse(page)).toEqual([])
+})
+
+test("the sampler's control rule styles its own controls and not a library panel portalled out of the stage", async ({
+  page,
+}) => {
+  await page.addStyleTag({ path: resolve('sampler/src/sampler.css') })
+  await mount(page, '<main><button id="own">Own</button></main>')
+  await page.evaluate(() => {
+    const panel = document.createElement('div')
+    panel.className = 'mc-popover'
+    panel.innerHTML = '<button id="panel">Panel</button>'
+    document.body.append(panel)
+  })
+  expect((await focusRings(page)).unringed).toEqual([
+    expect.stringMatching(/^button#panel\b.*\(0 rings\)$/),
+  ])
+  expect(await selectableControls(page)).toEqual(['button#panel < mc-popover'])
 })

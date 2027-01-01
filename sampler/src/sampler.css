@@ -4,20 +4,17 @@
 
 @layer mc, sampler;
 
-/* The sampler's own controls, those outside the library components a frame holds and outside the
-   library's Header and Footer, and any it marks
-   `sampler-own`, ring and resist selection as the library's do, at zero
-   specificity in the library's layer: a library rule that styles one wins,
-   and a library component's own miss shows. */
+/* The sampler's own controls, those in its `main` and catalogue nav outside
+   the library components a frame holds, and any it marks `sampler-own`, ring
+   and resist selection as the library's do, at zero specificity in the
+   library's layer: a library rule that styles one wins, and a library
+   component's own miss shows. The library's Header, Footer and any panel it portals to the end of
+   `body` sit outside both, so they are never the sampler's. */
 @layer mc {
   :where(
     :is(a, summary, button, input, select, textarea, div[tabindex]):is(
-        :not(
-          [class*='mc-'],
-          .example-stage [class*='mc-'] *,
-          .mc-header *,
-          .mc-footer *
-        ),
+        :is(main, .catalogue-nav)
+          *:not([class*='mc-'], .example-stage [class*='mc-'] *),
         .sampler-own
       ):focus-visible
   ) {
@@ -31,12 +28,8 @@
       a[href]:where(nav *),
       label:has(> input:is([type='checkbox'], [type='radio']))
     ):is(
-      :not(
-        [class*='mc-'],
-        .example-stage [class*='mc-'] *,
-        .mc-header *,
-        .mc-footer *
-      ),
+      :is(main, .catalogue-nav)
+        *:not([class*='mc-'], .example-stage [class*='mc-'] *),
       .sampler-own
     )
   ) {
@@ -209,32 +202,22 @@
   }
 }
 
-/* The sampler's own text, outside the library's components a frame holds and
-   outside its Header and Footer, balances its headings, breaks a long token
+/* The sampler's own text, in its `main` and catalogue nav outside the library's
+   components a frame holds, balances its headings, breaks a long token
    and avoids a lone last word in its prose as the library's do. */
 @layer mc {
   :where(
     :is(h1, h2, h3, h4, h5, h6):is(
-      :not(
-        [class*='mc-'],
-        .example-stage [class*='mc-'] *,
-        .mc-header *,
-        .mc-footer *
-      ),
+      :is(main, .catalogue-nav)
+        *:not([class*='mc-'], .example-stage [class*='mc-'] *),
       .sampler-own
     )
   ) {
     text-wrap: balance;
   }
   :where(
-    body
-      *:not(
-        [class*='mc-'],
-        .example-stage [class*='mc-'] *,
-        .mc-prose *,
-        .mc-header *,
-        .mc-footer *
-      )
+    :is(main, .catalogue-nav)
+      *:not([class*='mc-'], .example-stage [class*='mc-'] *, .mc-prose *)
   ) {
     overflow-wrap: break-word;
   }

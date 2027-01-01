@@ -234,6 +234,8 @@ export const selectableControls = (page: Page): Promise<string[]> =>
       const out: string[] = []
       for (const el of found) {
         if (el.closest(before) || !el.getClientRects().length) continue
+        // A control with no text, as React Aria's hidden Dismiss button, has no label to select.
+        if (!el.textContent?.trim()) continue
         const bad = (e: Element) => getComputedStyle(e).userSelect
         if (
           bad(el) !== 'none' ||
