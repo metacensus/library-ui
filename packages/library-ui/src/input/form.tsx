@@ -450,11 +450,11 @@ export function Field({
             {counter && <Count {...counter} />}
           </div>
         )}
+        {rest}
+        {shown && <FieldError id={state.errorId}>{shown}</FieldError>}
         <span aria-live="polite" className="mc-visually-hidden">
           {cutTo === null ? '' : cutNotice(cutTo)}
         </span>
-        {rest}
-        {shown && <FieldError id={state.errorId}>{shown}</FieldError>}
       </div>
     </FieldContext.Provider>
   )
