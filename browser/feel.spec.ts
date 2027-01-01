@@ -178,7 +178,8 @@ test('a long token in a before half is left out of the token walk', async ({
   expect(await unbreakableText(page)).toEqual([])
 })
 
-test('a wrapped paragraph is named, and passes once it is pretty', async ({
+// Firefox computes no `pretty`, so the paragraph never passes there.
+test('a wrapped paragraph is named, and passes once it is pretty @chromium-only', async ({
   page,
 }) => {
   const para = (style: string) =>
