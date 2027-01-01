@@ -11,9 +11,8 @@ import {
  *  romaji "k" is dropped by the "か" that follows it. */
 const SETTLE = 120
 
-/** What marks a syllable boundary in a composition's preedit ("ni hao",
- *  "ni'hao"). */
-const SEPARATOR = /[\s'’]/u
+/** What marks a syllable boundary in a composition's preedit ("ni hao"). */
+const SEPARATOR = /\s/u
 
 type Own = {
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
@@ -24,18 +23,19 @@ type Own = {
 
 /** Sits between an input's text and what it reports. The input keeps every
  *  fragment; only the report is held. A composition is held until it ends
- *  unless it is a keystroke composition, every update of which only appends
- *  to the text before it with no separator in what it appends, as a Latin
- *  word typed on a composing keyboard does: that reports each update, at
- *  most one settle late. Kana and hangul replace their preedit, a separator
- *  is a syllable boundary, and a desktop IME's keydowns carry `Process`;
- *  each holds the composition to its end. Pinyin's Latin preedit reports
- *  like a keyboard until one of those shows it.
+ *  unless it is a keystroke composition, every update of which appends to
+ *  the text before it, with no whitespace in what it appends, or deletes
+ *  from its end, as a Latin word typed on a composing keyboard does: that
+ *  reports each update, at most one settle late. Kana and hangul replace
+ *  their preedit, whitespace is a syllable boundary, and a desktop IME's
+ *  keydowns carry `Process`; each holds the composition to its end. Pinyin's
+ *  Latin preedit, apostrophes included, reports like a keyboard until one of
+ *  those shows it.
  *
  *  Engines differ in the order of the last `input` and `compositionend`, and
- *  a `compositionend` may never come, so only a text that differs from the
- *  last reported is reported, `compositionend` and blur report the input's
- *  own value, and blur clears the state.
+ *  a `compositionend` may never come, so a composition's own final pair
+ *  reports once, `compositionend` and blur report the input's own value, and
+ *  a change outside a composition always reports.
  *
  *  `feed` takes each change of the text; `live` is the text to show while a
  *  composition runs, else `null`; `on(own)` returns the input's handlers
@@ -54,13 +54,20 @@ export function useComposedText(report: (text: string) => void) {
     prev: '',
     pending: null as string | null,
     reported: null as string | null,
+    ended: null as string | null,
+    saying: false,
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
   })
 
   const say = (text: string) => {
-    if (run.current.reported === text) return
     run.current.reported = text
-    latest.current(text)
+    // A report may set the text it reports back into the input.
+    run.current.saying = true
+    try {
+      latest.current(text)
+    } finally {
+      run.current.saying = false
+    }
   }
   const drop = () => {
     clearTimeout(run.current.timer)
@@ -84,16 +91,21 @@ export function useComposedText(report: (text: string) => void) {
 
   const feed = (text: string) => {
     const r = run.current
+    if (r.saying) return
     if (!r.composing) {
       setLive(null)
-      say(text)
+      // The last `input` after `compositionend` carries the word it reported.
+      const final = r.ended === text
+      r.ended = null
+      if (!final) say(text)
       return
     }
     setLive(text)
     if (r.held) return
     const appended = text.startsWith(r.prev) ? text.slice(r.prev.length) : null
+    const deleted = r.prev.startsWith(text)
     r.prev = text
-    if (appended === null || SEPARATOR.test(appended)) {
+    if (!deleted && (appended === null || SEPARATOR.test(appended))) {
       hold()
       return
     }
@@ -102,13 +114,13 @@ export function useComposedText(report: (text: string) => void) {
       r.timer = undefined
       const text = r.pending
       r.pending = null
-      if (!r.held && text !== null) say(text)
+      if (!r.held && text !== null && r.reported !== text) say(text)
     }, SETTLE)
   }
 
   const reset = () => {
     stop()
-    run.current.reported = null
+    Object.assign(run.current, { reported: null, ended: null })
   }
 
   const on = (own: Own = {}) => ({
@@ -122,12 +134,15 @@ export function useComposedText(report: (text: string) => void) {
         held: r.process,
         prev: value,
         reported: value,
+        ended: null,
       })
     },
     onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => {
       own.onCompositionEnd?.(event)
       stop()
-      say(event.currentTarget.value)
+      const value = event.currentTarget.value
+      if (run.current.reported !== value) say(value)
+      run.current.ended = value
     },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       own.onKeyDown?.(event)
@@ -135,14 +150,15 @@ export function useComposedText(report: (text: string) => void) {
       if (event.key === 'Process') {
         r.process = true
         if (r.composing) hold()
-      } else if (!r.composing) r.reported = null
+      }
     },
     onBlur: (event: FocusEvent<HTMLInputElement>) => {
       own.onBlur?.(event)
       const composing = run.current.composing
       stop()
-      if (composing) say(event.currentTarget.value)
-      run.current.reported = null
+      const value = event.currentTarget.value
+      if (composing && run.current.reported !== value) say(value)
+      Object.assign(run.current, { reported: null, ended: null })
     },
   })
 

@@ -17,6 +17,67 @@ type Steps = {
   process?: boolean
 }
 
+type Job =
+  | ({ kind: 'compose' } & Required<Steps>)
+  | { kind: 'end'; commit: string; order: Order }
+
+/** Runs `job` in the page, where the text is set as the browser's own typing
+ *  does, past React's value tracking. */
+const drive = (input: Locator, job: Job) =>
+  input.evaluate(async (el: HTMLInputElement, job) => {
+    const write = (text: string) =>
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(el, text)
+    const composition = (type: string, data: string) =>
+      el.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }))
+    const fire = (type: string, data: string, isComposing: boolean) =>
+      el.dispatchEvent(
+        new InputEvent(type, {
+          data,
+          inputType: 'insertCompositionText',
+          isComposing,
+          bubbles: true,
+        }),
+      )
+    if (job.kind === 'end') {
+      const { commit, order } = job
+      write(commit)
+      if (order === 'input-then-end') {
+        fire('input', commit, true)
+        composition('compositionend', commit)
+      } else if (order === 'end-then-input') {
+        composition('compositionend', commit)
+        fire('input', commit, false)
+      } else composition('compositionend', commit)
+      return []
+    }
+    const { steps, gap, process } = job
+    const stamps: number[] = []
+    el.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true }),
+    )
+    for (const [i, text] of steps.entries()) {
+      if (i && gap) await new Promise((done) => setTimeout(done, gap))
+      stamps.push(performance.now())
+      if (process)
+        el.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Process',
+            keyCode: 229,
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+      write(text)
+      fire('beforeinput', text, true)
+      composition('compositionupdate', text)
+      fire('input', text, true)
+    }
+    return stamps
+  }, job)
+
 /** Starts a composition in `input` and runs each update of `steps`: a
  *  `keydown`, `beforeinput`, `compositionupdate` and `input`, and returns
  *  the time each update was made, read in the page. It leaves the composition
@@ -24,92 +85,9 @@ type Steps = {
 export const compose = (
   input: Locator,
   { steps, gap = 0, process = true }: Steps,
-) =>
-  input.evaluate(
-    async (el: HTMLInputElement, { steps, gap, process }) => {
-      // Sets the text as the browser's own typing does, past React's value tracking.
-      const write = (text: string) =>
-        Object.getOwnPropertyDescriptor(
-          HTMLInputElement.prototype,
-          'value',
-        )!.set!.call(el, text)
-      const stamps: number[] = []
-      el.dispatchEvent(
-        new CompositionEvent('compositionstart', { bubbles: true }),
-      )
-      for (const [i, text] of steps.entries()) {
-        if (i && gap) await new Promise((done) => setTimeout(done, gap))
-        stamps.push(performance.now())
-        if (process)
-          el.dispatchEvent(
-            new KeyboardEvent('keydown', {
-              key: 'Process',
-              keyCode: 229,
-              bubbles: true,
-              cancelable: true,
-            }),
-          )
-        write(text)
-        const update = { data: text, inputType: 'insertCompositionText' }
-        el.dispatchEvent(
-          new InputEvent('beforeinput', {
-            ...update,
-            isComposing: true,
-            bubbles: true,
-          }),
-        )
-        el.dispatchEvent(
-          new CompositionEvent('compositionupdate', {
-            data: text,
-            bubbles: true,
-          }),
-        )
-        el.dispatchEvent(
-          new InputEvent('input', {
-            ...update,
-            isComposing: true,
-            bubbles: true,
-          }),
-        )
-      }
-      return stamps
-    },
-    { steps, gap, process },
-  )
+) => drive(input, { kind: 'compose', steps, gap, process })
 
 /** Ends the composition in `input` with `commit` as its whole text, its last
  *  `input` and `compositionend` in `order`. */
 export const end = (input: Locator, commit: string, order: Order) =>
-  input.evaluate(
-    (el: HTMLInputElement, { commit, order }) => {
-      // Sets the text as the browser's own typing does, past React's value tracking.
-      const write = (text: string) =>
-        Object.getOwnPropertyDescriptor(
-          HTMLInputElement.prototype,
-          'value',
-        )!.set!.call(el, text)
-      write(commit)
-      const data = {
-        data: commit,
-        inputType: 'insertCompositionText',
-        bubbles: true,
-      }
-      const finish = () =>
-        el.dispatchEvent(
-          new CompositionEvent('compositionend', {
-            data: commit,
-            bubbles: true,
-          }),
-        )
-      const last = (isComposing: boolean) =>
-        el.dispatchEvent(new InputEvent('input', { ...data, isComposing }))
-      if (order === 'input-then-end') {
-        last(true)
-        finish()
-      } else if (order === 'end-then-input') {
-        finish()
-        last(false)
-      } else finish()
-    },
-    { commit, order },
-  )
+  drive(input, { kind: 'end', commit, order })

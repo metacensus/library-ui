@@ -56,8 +56,6 @@ export function SearchInput({
   const spinning = useShownBusy(pending)
   const [own, setOwn] = useState(defaultValue)
   const current = value ?? own
-  const clearable = current !== '' && !props.disabled && !props.readOnly
-
   const set = (next: string) => {
     if (value === undefined) setOwn(next)
     onChange?.(next)
@@ -65,6 +63,8 @@ export function SearchInput({
   // A composition's fragments show in the input and report as the word it
   // ends in.
   const { live, feed, reset, on } = useComposedText(set)
+  const clearable =
+    (live ?? current) !== '' && !props.disabled && !props.readOnly
   // The button unmounts as it clears, so focus goes back to the input.
   const clear = () => {
     reset()

@@ -1,7 +1,5 @@
 import {
   useContext,
-  type ContextType,
-  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -9,6 +7,8 @@ import {
   useState,
   type ReactNode,
   type Ref,
+  type ContextType,
+  type RefObject,
 } from 'react'
 import {
   ComboBox,
@@ -50,7 +50,7 @@ type State = NonNullable<ContextType<typeof ComboBoxStateContext>>
  *  outside it. */
 function Tracked({ into }: { into: RefObject<State | null> }) {
   const state = useContext(ComboBoxStateContext)
-  useEffect(() => {
+  useLayoutEffect(() => {
     into.current = state
   })
   return null
@@ -239,7 +239,6 @@ export function Combobox<T, K extends string = string>({
     setOwnText(text)
     props.onInputChange?.(text)
   }
-  // A composition shows its fragments and types the word it ends in.
   // The word a composition ends in reaches React Aria's input when no last
   // `input` event carried it.
   const state = useRef<State | null>(null)

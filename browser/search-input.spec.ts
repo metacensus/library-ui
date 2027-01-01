@@ -460,7 +460,7 @@ test('the spinner shows only once pending outlasts `--mc-delay-wait`', async ({
  *  composition each update. The updates are whole texts. */
 const compositions = {
   romaji: { steps: ['k', 'か'], commit: '漢字', said: ['漢字'] },
-  'romaji after a settle': {
+  'romaji without a Process keydown': {
     steps: ['k', 'か'],
     commit: '漢字',
     said: ['漢字'],
@@ -469,12 +469,6 @@ const compositions = {
   hangul: { steps: ['ㅎ', '하', '한'], commit: '한', said: ['한'] },
   pinyin: {
     steps: ['n', 'ni', 'ni h'],
-    commit: '你好',
-    said: ['你好'],
-    process: false,
-  },
-  'pinyin with an apostrophe': {
-    steps: ['ni', "ni'h"],
     commit: '你好',
     said: ['你好'],
     process: false,
@@ -500,33 +494,55 @@ for (const order of orders)
       expect(await calls(page)).toEqual(said.map((text) => [text]))
     })
 
+/** Latin sequences typed on a composing keyboard, each update a keystroke. */
+const latin = {
+  'a word': ['h', 'he', 'hel', 'hello'],
+  'a word with a backspace': ['h', 'he', 'hel', 'he', 'hel', 'hell', 'hello'],
+  "a contraction's apostrophe": ['d', 'do', 'don', "don'", "don't"],
+}
+
 for (const order of orders)
-  test(`a Latin word typed on a composing keyboard reports each update within a settle, the last input and compositionend in order ${order}`, async ({
-    page,
-  }) => {
-    await mount(page, { label: 'Filter' }, true)
-    await box(page).focus()
-    const words = ['h', 'he', 'hel', 'hello']
-    // Each update is far enough from the next for its report to come between.
-    const stamps = await compose(box(page), {
-      steps: words,
-      gap: 400,
-      process: false,
+  for (const [name, words] of Object.entries(latin))
+    test(`${name} typed on a composing keyboard reports each update within a settle, the last input and compositionend in order ${order}`, async ({
+      page,
+    }) => {
+      await mount(page, { label: 'Filter' }, true)
+      await box(page).focus()
+      // Each update is far enough from the next for its report to come between.
+      const stamps = await compose(box(page), {
+        steps: words,
+        gap: 400,
+        process: false,
+      })
+      await end(box(page), words.at(-1)!, order)
+      await expect(box(page)).toHaveValue(words.at(-1)!)
+      const reports = (await page.evaluate(() => window.calls)) as [
+        string,
+        number,
+      ][]
+      expect(reports.map(([text]) => text)).toEqual(words)
+      // The last update ends with the composition and reports with it.
+      for (const [i, [, at]] of reports.slice(0, -1).entries()) {
+        // A timer does not fire early; the settle is 120 ms.
+        expect(at - stamps[i]!, words[i]).toBeGreaterThanOrEqual(100)
+        expect(at, words[i]).toBeLessThan(stamps[i + 1]!)
+      }
     })
-    await end(box(page), 'hello', order)
-    await expect(box(page)).toHaveValue('hello')
-    const reports = (await page.evaluate(() => window.calls)) as [
-      string,
-      number,
-    ][]
-    expect(reports.map(([text]) => text)).toEqual(words)
-    // The last update ends with the composition and reports with it.
-    for (const [i, [, at]] of reports.slice(0, -1).entries()) {
-      // A timer does not fire early; the settle is 120 ms.
-      expect(at - stamps[i]!, words[i]).toBeGreaterThanOrEqual(100)
-      expect(at, words[i]).toBeLessThan(stamps[i + 1]!)
-    }
+
+test("pinyin's apostrophe is a stated limit: its preedit reports like a keyboard's until the word ends", async ({
+  page,
+}) => {
+  await mount(page)
+  await box(page).focus()
+  await compose(box(page), {
+    steps: ['ni', "ni'h"],
+    gap: 400,
+    process: false,
   })
+  await page.waitForTimeout(250)
+  await end(box(page), '你好', 'input-then-end')
+  expect(await calls(page)).toEqual([['ni'], ["ni'h"], ['你好']])
+})
 
 test('the input shows every fragment of a composition, and blur, which a composition that never ends needs, reports the text it holds', async ({
   page,
