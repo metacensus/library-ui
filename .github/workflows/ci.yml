@@ -19,8 +19,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A push to main whose tree a green pull request run held skips Check and Browser; the nightly run tests every engine.
   check:
     name: Check
+    needs: tree
+    if: ${{ needs.tree.outputs.passed != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Later steps run after an earlier failure, so a run reports every failure.
@@ -100,7 +103,7 @@ jobs:
   browser:
     name: Browser (${{ matrix.project }} ${{ matrix.shard }})
     needs: [changes, tree]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.tree.outputs.passed != 'true' }}
     # BROWSER_RUNNER names the cluster's runner, whose image holds Node and the engines; unset, the job runs hosted in the Playwright image below.
     runs-on: ${{ vars.BROWSER_RUNNER || 'ubuntu-latest' }}
     # Each engine's suite runs in two shards, so a step takes about half of the 24 minutes WebKit's whole suite does; the suite step's own limit below fails a slow run, so the trace upload still runs.
@@ -108,8 +111,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # A pull request runs Chromium alone; a push to main whose tree a pull request run passed runs Firefox and WebKit, which that run did not; the nightly run, a dispatch, a release's gate and any other push run all three, so an engine-only regression surfaces within a day.
-        project: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || (github.event_name == 'push' && needs.tree.outputs.passed == 'true') && '["firefox","webkit"]' || '["chromium","firefox","webkit"]') }}
+        # A pull request runs Chromium alone; the nightly run, a dispatch, a release's gate and a push to main whose tree no pull request run passed run all three, so an engine-only regression surfaces within a day.
+        project: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium","firefox","webkit"]') }}
         shard: ['1/2', '2/2']
     # The hosted image carries the engines and their system libraries, so no step runs apt-get;
     # the cluster's runner image carries the same, and runs the steps without a container.
@@ -225,15 +228,19 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [check, changes, browser]
+    needs: [check, changes, tree, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every check succeeded
         run: |
-          [ "${{ needs.check.result }}" = success ] &&
-          { [ "${{ needs.browser.result }}" = success ] ||
-            { [ "${{ needs.changes.outputs.docs_only }}" = true ] && [ "${{ needs.browser.result }}" = skipped ]; }; }
+          if [ "${{ needs.tree.outputs.passed }}" = true ]; then
+            [ "${{ needs.check.result }}" = skipped ] && [ "${{ needs.browser.result }}" = skipped ]
+          else
+            [ "${{ needs.check.result }}" = success ] &&
+            { [ "${{ needs.browser.result }}" = success ] ||
+              { [ "${{ needs.changes.outputs.docs_only }}" = true ] && [ "${{ needs.browser.result }}" = skipped ]; }; }
+          fi
 
   # Opens, comments on or closes the one issue a red nightly run leaves; it stays out of the CI job's needs.
   nightly-issue:
