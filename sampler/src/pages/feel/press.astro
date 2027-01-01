@@ -25,7 +25,7 @@ export const title = 'Press and focus'
   </section>
 
   <div class="pair">
-    <section class="press-before">
+    <section class="press-before" data-before>
       <h2 id="before">Before</h2>
       <Press name="before" client:load />
     </section>
@@ -83,6 +83,7 @@ export const title = 'Press and focus'
   }
   .press-strip {
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
   .press-strip > input {
     inline-size: 16rem;

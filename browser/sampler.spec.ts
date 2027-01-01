@@ -6,6 +6,7 @@ import { glob } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exported, listed } from '../sampler/src/pages'
 import { expectAccessible, sideways } from './review-desk'
+import { uncontainedScrollers } from './rules/feel'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
 test.use({
@@ -75,6 +76,13 @@ for (const [i, path] of pages.entries()) {
           elements.map((element) => element.outerHTML.slice(0, 120)),
         ),
     ).toEqual([])
+
+    expect
+      .soft(
+        await uncontainedScrollers(page),
+        'scrollers that hand their overscroll on',
+      )
+      .toEqual([])
 
     expect(await page.title()).toMatch(/^.+ · Sampler$/)
     await expect(
