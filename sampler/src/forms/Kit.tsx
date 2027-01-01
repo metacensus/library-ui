@@ -88,6 +88,24 @@ export function Counted() {
   )
 }
 
+export function Pasted() {
+  return (
+    <Field description="Copy the text, then paste it here.">
+      <Label>Reference</Label>
+      <Input maxLength={8} />
+    </Field>
+  )
+}
+
+export function PastedPast() {
+  return (
+    <Field description="Copy the text, then paste it here.">
+      <Label>Summary</Label>
+      <Textarea rows={2} maxLength={8} />
+    </Field>
+  )
+}
+
 export function Optional() {
   return (
     <Field optional description="Shown beside your name.">

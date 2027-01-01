@@ -23,7 +23,7 @@ export function CopyButton() {
       variant="secondary"
       onClick={() => void navigator.clipboard.writeText(COPY)}
     >
-      Copy “{COPY}” (spaces at both ends)
+      Copy text with spaces at its ends
     </Button>
   )
 }
@@ -50,19 +50,28 @@ export function Search({ after }: { after: boolean }) {
   )
 }
 
-/** A plain input, which keeps pasted spaces, beside the pickers that trim them. */
+/** A native input, which keeps pasted spaces, beside the library's controls
+ *  that trim them; a limited Input says when it cut a paste. */
 export function PasteTargets() {
   const [raw, setRaw] = useState('')
   return (
     <div className="paste">
       <Field>
-        <Label>Before: a plain input</Label>
-        <Input
-          type="search"
+        <Label>Before: a native input</Label>
+        <input
+          className="mc-control"
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
         />
         <p className="note">Holds “{raw}”.</p>
+      </Field>
+      <Field>
+        <Label>After: Input</Label>
+        <Input />
+      </Field>
+      <Field>
+        <Label>After: Input with maxLength 8</Label>
+        <Input maxLength={8} />
       </Field>
       <SearchInput label="After: SearchInput" />
       <Field>

@@ -1,6 +1,7 @@
 ---
 import Example from '../components/Example.astro'
-import { Area, Counted } from '../forms/Kit.tsx'
+import { CopyButton } from '../forms/Typing.tsx'
+import { Area, Counted, PastedPast } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Textarea']
@@ -17,6 +18,10 @@ export const rule =
   <Fragment slot="states">
     <Example id="counted" title="With maxLength: counted at the hint's end, said aloud from 90%">
       <Counted client:load />
+    </Example>
+    <Example id="pasted" title="Pasted past maxLength">
+      <CopyButton client:load />
+      <PastedPast client:load />
     </Example>
   </Fragment>
 </CataloguePage>

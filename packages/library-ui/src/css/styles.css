@@ -4983,7 +4983,8 @@
     color: var(--mc-ink-secondary);
     font-weight: var(--mc-weight-regular);
   }
-  /* The hint row: the hint, and a Textarea's count at its end. */
+  /* The hint row: the hint, a paste's cut notice, and a Textarea's count at
+     its end. */
   .mc-field-hint {
     display: flex;
     gap: var(--mc-gap-within);
@@ -4992,6 +4993,10 @@
   .mc-field-description {
     flex: 1;
     margin: 0;
+  }
+  .mc-field-cut {
+    margin: 0;
+    color: var(--mc-ink-secondary);
   }
   .mc-field-count {
     margin-inline-start: auto;

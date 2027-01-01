@@ -12,6 +12,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ClipboardEvent,
   type FocusEvent,
   type FormEvent,
   type FormHTMLAttributes,
@@ -28,6 +29,7 @@ import { cn } from '../ground/cn.js'
 import { AlertIcon } from '../glyphs/icons/AlertIcon.js'
 import { Button, type ButtonProps } from './Button.js'
 import { formatCount } from '../ground/count.js'
+import { room, trimPaste } from './trimPaste.js'
 
 /** The messages a field says for each native constraint it fails, by the
  *  `ValidityState` key; the browser's `validationMessage` for the rest. */
@@ -290,6 +292,9 @@ type FieldState = {
   optional: boolean
   /** A Textarea's count against its `maxLength`, drawn in the hint row. */
   count: (counter: Counter | null) => void
+  /** A paste `maxLength` cut, to that many characters, or null for one that
+   *  fit; the hint row says it until focus leaves or a key is typed. */
+  cut: (max: number | null) => void
 }
 
 const FieldContext = createContext<FieldState | null>(null)
@@ -318,6 +323,38 @@ export const useInField = () => useContext(FieldContext) !== null
 
 /** The id of the Field's Label, for a control whose popup it also names. */
 export const useLabelId = () => useContext(FieldContext)?.labelId
+
+const cutNotice = (max: number) => `Paste cut to ${formatCount(max)} characters`
+
+/** Tells the Field whether a paste fits the room `maxLength` leaves, given
+ *  the text that will land. */
+const sayCut = (
+  field: FieldState | null,
+  el: HTMLInputElement | HTMLTextAreaElement,
+  text: string,
+) =>
+  // A textarea stores a newline as one character, whatever the clipboard held.
+  field?.cut(
+    text.replace(/\r\n?/g, '\n').length > room(el) ? el.maxLength : null,
+  )
+
+const NO_HELP = {
+  autoCapitalize: 'none',
+  autoCorrect: 'off',
+  spellCheck: false,
+} as const
+/** The hints a keyboard gets from an Input's `type`; `text` has none, a name
+ *  wanting the platform's capitals. */
+const TYPING: Record<string, InputHTMLAttributes<HTMLInputElement>> = {
+  email: { ...NO_HELP, inputMode: 'email' },
+  url: { ...NO_HELP, inputMode: 'url' },
+  tel: { ...NO_HELP, inputMode: 'tel' },
+  search: { ...NO_HELP, inputMode: 'search', enterKeyHint: 'search' },
+  password: NO_HELP,
+}
+
+/** The types whose pasted text loses the whitespace at its ends. */
+const TRIMMED = new Set(['text', 'search', 'email', 'url', 'tel'])
 
 /** A count against a limit, `n of max`, heard politely from 90% of it. */
 function Count({ length, max }: Counter) {
@@ -370,6 +407,7 @@ export function Field({
       ),
     [],
   )
+  const [cutTo, setCutTo] = useState<number | null>(null)
   const described = filled(description)
   const shown = filled(error) ? error : checked.error
   const state = {
@@ -380,6 +418,7 @@ export function Field({
     invalid: Boolean(shown),
     optional,
     count,
+    cut: setCutTo,
   }
   const [first, ...rest] = Children.toArray(children)
   return (
@@ -389,9 +428,15 @@ export function Field({
         className={cn('mc-field', className)}
         data-invalid={state.invalid || undefined}
         {...checked.events}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setCutTo(null)
+        }}
+        onKeyDown={(event) => {
+          if (!event.metaKey && !event.ctrlKey) setCutTo(null)
+        }}
       >
         {first}
-        {(described || counter) && (
+        {(described || counter || cutTo !== null) && (
           <div className="mc-field-hint">
             {described && (
               <p
@@ -401,11 +446,19 @@ export function Field({
                 {description}
               </p>
             )}
+            {cutTo !== null && (
+              <p className="mc-field-cut mc-type-caption" aria-hidden="true">
+                {cutNotice(cutTo)}
+              </p>
+            )}
             {counter && <Count {...counter} />}
           </div>
         )}
         {rest}
         {shown && <FieldError id={state.errorId}>{shown}</FieldError>}
+        <span aria-live="polite" className="mc-visually-hidden">
+          {cutTo === null ? '' : cutNotice(cutTo)}
+        </span>
       </div>
     </FieldContext.Provider>
   )
@@ -436,14 +489,25 @@ export function Label({
 export const Input = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
->(function Input({ className, ...props }, ref) {
+>(function Input({ className, onPaste, ...props }, ref) {
   const control = useControl(props)
+  const field = useContext(FieldContext)
+  const type = props.type ?? 'text'
   return (
     <input
       ref={ref}
       className={cn('mc-control', className)}
+      {...TYPING[type]}
       {...props}
       {...control}
+      onPaste={(event: ClipboardEvent<HTMLInputElement>) => {
+        onPaste?.(event)
+        if (event.defaultPrevented) return
+        const raw = event.clipboardData.getData('text')
+        const trims = TRIMMED.has(type)
+        sayCut(field, event.currentTarget, trims ? raw.trim() || raw : raw)
+        if (trims) trimPaste(event)
+      }}
     />
   )
 })
@@ -456,11 +520,21 @@ export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
 >(function Textarea(
-  { className, rows = 3, maxLength, onInput, onKeyDown, style, ...props },
+  {
+    className,
+    rows = 3,
+    maxLength,
+    onInput,
+    onKeyDown,
+    onPaste,
+    style,
+    ...props
+  },
   ref,
 ) {
   const control = useControl(props)
-  const count = useContext(FieldContext)?.count
+  const field = useContext(FieldContext)
+  const count = field?.count
   const own = useRef<HTMLTextAreaElement | null>(null)
   const both = useCallback(
     (el: HTMLTextAreaElement | null) => {
@@ -520,8 +594,21 @@ export const Textarea = forwardRef<
         )
         if (submitter && !submitter.disabled) form.requestSubmit(submitter)
       }}
+      autoCapitalize="sentences"
+      autoCorrect="on"
+      spellCheck
+      enterKeyHint="enter"
       {...props}
       {...control}
+      onPaste={(event) => {
+        onPaste?.(event)
+        if (!event.defaultPrevented)
+          sayCut(
+            field,
+            event.currentTarget,
+            event.clipboardData.getData('text'),
+          )
+      }}
     />
   )
   if (count || maxLength === undefined) return area

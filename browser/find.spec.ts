@@ -80,7 +80,7 @@ async function show(
 
 const field = (page: Page) =>
   page.getByRole('searchbox', { name: 'Find in this paper' })
-const count = (page: Page) => page.locator('.mc-pdf-find [aria-live]')
+const count = (page: Page) => page.locator('.mc-pdf-find .mc-pdf-find-count')
 const drawn = (page: Page) => page.locator('.mc-pdf-match')
 
 /** Types `query` in the reader's find, waiting for its count to read `said`. */
@@ -497,13 +497,17 @@ test("/pdf-reader's reader finds in the paper it shows, findInPdf runs from code
   await reader
     .getByRole('searchbox', { name: 'Find in this paper' })
     .fill('Kasba Trot')
-  await expect(reader.locator('.mc-pdf-find [aria-live]')).toHaveText('1 of 1')
+  await expect(reader.locator('.mc-pdf-find .mc-pdf-find-count')).toHaveText(
+    '1 of 1',
+  )
   // One match over a line break, drawn as one shape.
   await expect(reader.locator('.mc-pdf-match')).toHaveCount(1)
 
   const example = page.locator('#find')
   await example.getByRole('button', { name: 'Find' }).click()
-  await expect(example.locator('[aria-live]')).toHaveText('1 match')
+  await expect(
+    example.locator('[aria-live]:not(.mc-visually-hidden)'),
+  ).toHaveText('1 match')
   await expect(example.getByRole('listitem')).toHaveText([
     /^Page 1: ….*\[kasba\strot\].*…$/s,
   ])
