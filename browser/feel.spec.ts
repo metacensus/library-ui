@@ -125,7 +125,10 @@ test('a heading that computes wrap is named, one line or several, and passes onc
 })
 
 test('a role=heading is named like a heading element', async ({ page }) => {
-  await mount(page, '<div id="r" role="heading" aria-level="2">Title</div>')
+  await mount(
+    page,
+    '<div id="r" role="heading" aria-level="2" style="text-wrap:wrap">Title</div>',
+  )
   expect(await balancedHeadings(page)).toEqual(['div#r < '])
 })
 
