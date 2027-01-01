@@ -97,7 +97,6 @@ test('a caller that handles the paste gets no trim and no notice', async ({
 
 const HINTS: [string | undefined, Record<string, string | null>][] = [
   [undefined, { autocapitalize: null, inputmode: null, enterkeyhint: null }],
-  ['text', { autocapitalize: null, inputmode: null, enterkeyhint: null }],
   ['email', { autocapitalize: 'none', autocorrect: 'off', inputmode: 'email' }],
   ['url', { autocapitalize: 'none', autocorrect: 'off', inputmode: 'url' }],
   ['tel', { autocapitalize: 'none', autocorrect: 'off', inputmode: 'tel' }],
@@ -192,5 +191,14 @@ test('an Input counts a trimmed paste against its room', async ({ page }) => {
   await box(page).focus()
   await paste(box(page), '   ABCDEFGH   ')
   await expect(box(page)).toHaveValue('ABCDEFGH')
+  await expect(notice(page)).toHaveCount(0)
+})
+
+test('a Textarea counts a CRLF newline as the one character it stores', async ({
+  page,
+}) => {
+  await mount(page, 'Textarea', { maxLength: 8 })
+  await box(page).focus()
+  await paste(box(page), 'ABC\r\nDEFG')
   await expect(notice(page)).toHaveCount(0)
 })

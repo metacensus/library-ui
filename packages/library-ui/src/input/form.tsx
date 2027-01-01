@@ -332,15 +332,19 @@ const sayCut = (
   field: FieldState | null,
   el: HTMLInputElement | HTMLTextAreaElement,
   text: string,
-) => field?.cut(text.length > room(el) ? el.maxLength : null)
+) =>
+  // A textarea stores a newline as one character, whatever the clipboard held.
+  field?.cut(
+    text.replace(/\r\n?/g, '\n').length > room(el) ? el.maxLength : null,
+  )
 
-/** The attributes a keyboard gets from an Input's `type`; `text` wants the
- *  platform's capitals, so it has none. The caller's own attributes win. */
 const NO_HELP = {
   autoCapitalize: 'none',
   autoCorrect: 'off',
   spellCheck: false,
 } as const
+/** The hints a keyboard gets from an Input's `type`; `text` has none, a name
+ *  wanting the platform's capitals. */
 const TYPING: Record<string, InputHTMLAttributes<HTMLInputElement>> = {
   email: { ...NO_HELP, inputMode: 'email' },
   url: { ...NO_HELP, inputMode: 'url' },
@@ -500,9 +504,8 @@ export const Input = forwardRef<
         onPaste?.(event)
         if (event.defaultPrevented) return
         const raw = event.clipboardData.getData('text')
-        const trimmed = raw.trim()
-        const trims = TRIMMED.has(type) && trimmed !== ''
-        sayCut(field, event.currentTarget, trims ? trimmed : raw)
+        const trims = TRIMMED.has(type)
+        sayCut(field, event.currentTarget, trims ? raw.trim() || raw : raw)
         if (trims) trimPaste(event)
       }}
     />

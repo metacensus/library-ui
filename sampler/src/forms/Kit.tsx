@@ -88,18 +88,15 @@ export function Counted() {
   )
 }
 
-/** Paste into it: the spaces at its ends go, and a paste past the limit says
- *  so in the hint row. */
 export function Pasted() {
   return (
-    <Field description="Copy the text, then paste it here: “  Smith 2021 ”.">
+    <Field description="Copy the text, then paste it here.">
       <Label>Reference</Label>
       <Input maxLength={8} />
     </Field>
   )
 }
 
-/** Paste past its limit: the text is cut and the hint row says so. */
 export function PastedPast() {
   return (
     <Field description="Copy the text, then paste it here.">
