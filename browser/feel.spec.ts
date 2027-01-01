@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
   balancedHeadings,
   focusRings,
+  prettyProse,
   proportionalFigures,
   selectableControls,
   uncontainedScrollers,
@@ -175,4 +176,41 @@ test('a long token in a before half is left out of the token walk', async ({
 }) => {
   await mount(page, `<section data-before><p>${'x'.repeat(40)}</p></section>`)
   expect(await unbreakableText(page)).toEqual([])
+})
+
+test('a wrapped paragraph is named, and passes once it is pretty', async ({
+  page,
+}) => {
+  const para = (style: string) =>
+    `<div style="width:120px"><p id="p" style="${style}">A paragraph long enough to wrap onto several lines</p></div>`
+  await mount(page, para('text-wrap:wrap'))
+  expect(await prettyProse(page)).toEqual(['p#p < '])
+  await mount(page, para('text-wrap:pretty'))
+  expect(await prettyProse(page)).toEqual([])
+})
+
+test('a one-line paragraph is left alone', async ({ page }) => {
+  await mount(page, '<p style="text-wrap:wrap">Short</p>')
+  expect(await prettyProse(page)).toEqual([])
+})
+
+test('prose in code, a table, a PDF text layer or an editable is left alone', async ({
+  page,
+}) => {
+  const text = 'A paragraph long enough to wrap onto several lines'
+  await mount(
+    page,
+    `<div style="width:120px"><pre><li>${text}</li></pre><table><tbody><tr><td><p>${text}</p></td></tr></tbody></table><div class="mc-pdf-text"><p>${text}</p></div><div contenteditable><p>${text}</p></div></div>`,
+  )
+  expect(await prettyProse(page)).toEqual([])
+})
+
+test('prose in a before half is left out of the prose walk', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    '<section data-before style="width:120px"><p>A paragraph long enough to wrap onto several lines</p></section>',
+  )
+  expect(await prettyProse(page)).toEqual([])
 })
