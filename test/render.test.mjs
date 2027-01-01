@@ -364,6 +364,7 @@ const STATIC = {
   },
   LoadingState: { text: ['Loading'] },
   Skeleton: {},
+  RefreshBar: {},
   EmptyState: {
     props: { title: 'Empty', children: 'Add one' },
     text: ['Empty', 'Add one'],

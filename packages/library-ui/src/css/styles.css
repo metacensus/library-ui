@@ -2468,6 +2468,88 @@
     animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
       var(--mc-ease-out) var(--mc-delay-wait) backwards;
   }
+  /* A view held while it refetches, and the skeleton's leaving. The dim is a
+     transition: past `--mc-delay-wait` it eases in over the enter duration,
+     and eases back over the exit duration when the wait is over, so a wait
+     shorter than the delay never sets it. The wait is no motion, so it holds
+     after a key too. `DataTable` dims its rows by the same rule. */
+  .mc-loading-root {
+    position: relative;
+  }
+  .mc-loading-view,
+  .mc-data-table-scroll > .mc-table > .mc-data-table-body > tr {
+    transition: opacity calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  [data-refreshing] > .mc-loading-view,
+  [data-refreshing] > .mc-table > .mc-data-table-body > tr {
+    opacity: 0.6;
+    transition: opacity calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait);
+  }
+  .mc-loading-view[data-entering] {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-view-state.mc-loading.mc-loading-leaving {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--mc-ground);
+    animation: mc-vanish calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out) both;
+  }
+  /* The bar stays under a held view, at the top of the box that carries
+     `data-refreshing`, and fades on opacity; it runs only while refreshing. */
+  .mc-refresh-bar {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: var(--mc-refresh-bar-top, 0);
+    z-index: 4;
+    block-size: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity calc(var(--mc-duration-exit) * var(--mc-pace))
+      var(--mc-ease-out);
+  }
+  .mc-refresh-bar::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inline-size: 40%;
+    background: var(--mc-ink-accent);
+    animation: mc-refresh-run calc(var(--mc-duration-move) * 6 * var(--mc-pace))
+      var(--mc-ease-in-out) infinite paused;
+  }
+  [data-refreshing] > .mc-refresh-bar {
+    opacity: 1;
+    transition: opacity calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out) var(--mc-delay-wait);
+  }
+  [data-refreshing] > .mc-refresh-bar::before {
+    animation-play-state: running;
+  }
+  /* A view or table mounted already refreshing still waits out the delay.
+     @starting-style rules come after the rules they override. */
+  @starting-style {
+    [data-refreshing] > .mc-loading-view,
+    [data-refreshing] > .mc-table > .mc-data-table-body > tr {
+      opacity: 1;
+    }
+    [data-refreshing] > .mc-refresh-bar {
+      opacity: 0;
+    }
+  }
+  @keyframes mc-refresh-run {
+    from {
+      translate: calc(-100% * var(--mc-move)) 0;
+    }
+    to {
+      translate: calc(250% * var(--mc-move)) 0;
+    }
+  }
   .mc-loading-head {
     display: flex;
     flex-wrap: wrap;
@@ -5578,6 +5660,7 @@
      that fits, which the page scrolls, never widens the page. */
   .mc-data-table-scroll {
     position: relative;
+    --mc-refresh-bar-top: calc(var(--mc-data-table-head, 0px) - 2px);
     contain: inline-size;
     overflow: auto;
   }
@@ -5915,43 +5998,6 @@
   }
   .mc-data-table-arriving > tr:nth-child(7) {
     --mc-i: 6;
-  }
-  /* Refreshing: the rows stay, dimmed once the wait passes
-     `--mc-delay-wait`, under a bar that fades in then and runs below the
-     header, and stands still without movement. The wait is no motion, so it
-     holds after a key too. */
-  .mc-data-table-refreshing > tr {
-    animation: mc-dim calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out) var(--mc-delay-wait) both;
-  }
-  .mc-data-table-busy {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: calc(var(--mc-data-table-head) - 2px);
-    z-index: 4;
-    block-size: 2px;
-    overflow: hidden;
-    pointer-events: none;
-    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
-      var(--mc-ease-out) var(--mc-delay-wait) backwards;
-  }
-  .mc-data-table-busy::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inline-size: 40%;
-    background: var(--mc-ink-accent);
-    animation: mc-data-table-run
-      calc(var(--mc-duration-move) * 6 * var(--mc-pace)) var(--mc-ease-in-out)
-      infinite;
-  }
-  @keyframes mc-data-table-run {
-    from {
-      translate: calc(-100% * var(--mc-move)) 0;
-    }
-    to {
-      translate: calc(250% * var(--mc-move)) 0;
-    }
   }
   /* The pager: the size, then at the end the range and its turns. */
   .mc-pager {

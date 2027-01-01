@@ -24,7 +24,14 @@ import { ChevronRightIcon } from '../../glyphs/icons/ChevronRightIcon.js'
 import { cn } from '../../ground/cn.js'
 import { Notice } from '../../status/Notice.js'
 import { usePressableStyle } from '../../ground/app/pressable.js'
-import { EmptyState, ErrorState, LoadingState } from '../../status/states.js'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  RefreshBar,
+  useRefreshing,
+} from '../../status/states.js'
+import { useShownBusy } from '../../ground/busy.js'
 import { Active } from './data-table/filters.js'
 import { Pager } from './data-table/pager.js'
 import { useTableState } from './data-table/state.js'
@@ -351,7 +358,10 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const first = Boolean(loading) && rows.length === 0
   const failed = error != null && !loading
   const held = rows.length > 0
-  const shown = !first && !(failed && !held) && t.paged.length > 0
+  const holding = useShownBusy(first)
+  const waiting = first || holding
+  const refreshing = useRefreshing(Boolean(loading) && held)
+  const shown = !waiting && !(failed && !held) && t.paged.length > 0
 
   // Rows that arrive after a loading or empty state stagger in, once; a table
   // rendered with rows starts settled, even with none matching its filter.
@@ -460,7 +470,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const state = () => {
     if (failed && !held)
       return <ErrorState onRetry={onRetry}>{error}</ErrorState>
-    if (first)
+    if (waiting)
       return (
         <LoadingState shape="rows" count={Math.min(t.pageSize, PLACEHOLDERS)} />
       )
@@ -521,6 +531,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
         className="mc-data-table-scroll"
         data-fits={fits ? '' : undefined}
         data-measured={measured ? '' : undefined}
+        data-refreshing={refreshing}
       >
         {onOpen && (
           <span id={hintId} hidden>
@@ -538,7 +549,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
               </span>
             ),
         )}
-        {loading && held && <div className="mc-data-table-busy" aria-hidden />}
+        {held && <RefreshBar />}
         <Table
           aria-label={label}
           aria-describedby={onOpen ? hintId : undefined}
@@ -607,7 +618,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
           </TableHeader>
           <TableBody
             className={cn(
-              loading && held && 'mc-data-table-refreshing',
+              'mc-data-table-body',
               arrival === 'arriving' && 'mc-data-table-arriving',
             )}
             renderEmptyState={state}

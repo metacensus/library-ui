@@ -260,3 +260,172 @@ test('the loading state says it is loading in words, not by a spinner alone', as
 }) => {
   await expectSaidInWords(page.getByRole('status'), 'Loading papers')
 })
+
+/** Runs in the page, so no round trip eats into the times: a LoadingState
+ *  over `first` ms with no view, then over the view for `then` ms more with
+ *  `loading` on, sampled each frame. `then` 0 ends the wait at once. */
+const run = (page: Page, first: number, then: number) =>
+  page.evaluate(
+    async ([first, then]) => {
+      const { ui, h, mount } = window.harness
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+      const draw = (loading: boolean, view: boolean) =>
+        mount(
+          h(
+            'main',
+            null,
+            h(
+              ui.LoadingState,
+              { label: 'Loading papers', loading },
+              view ? h('p', { id: 'view' }, 'The papers') : undefined,
+            ),
+          ),
+        )
+      const seen = {
+        skeleton: 0,
+        skeletonAt: NaN,
+        viewAt: NaN,
+        viewOpacity: 1,
+        leaving: NaN,
+        entering: NaN,
+        dimmed: 1,
+        dimmedFrom: NaN,
+        dimmedTo: NaN,
+        barMax: 0,
+        busy: [] as (string | null)[],
+        transition: '',
+      }
+      // Every time is on this one clock, from before the first draw; the view's
+      // arrival is read from the DOM's own mutation, not from a frame that a
+      // loaded machine draws late.
+      const start = performance.now()
+      const arrival = new MutationObserver(() => {
+        if (document.querySelector('#view') && Number.isNaN(seen.viewAt))
+          seen.viewAt = performance.now() - start
+      })
+      arrival.observe(document.body, { childList: true, subtree: true })
+      let live = true
+      let lastBox: Element | null = null
+      const frame = () => {
+        const now = performance.now() - start
+        const skeleton = document.querySelector<HTMLElement>('.mc-loading')
+        const opacity = skeleton
+          ? Number(getComputedStyle(skeleton).opacity)
+          : 0
+        seen.skeleton = Math.max(seen.skeleton, opacity)
+        if (opacity > 0.05 && Number.isNaN(seen.skeletonAt))
+          seen.skeletonAt = now
+        const box = document.querySelector<HTMLElement>('.mc-loading-view')
+        // Firefox answers a first read of an inserted box with its settled
+        // style, before its starting style has drawn a frame.
+        const fresh = box !== null && box !== lastBox
+        lastBox = box
+        if (box && !fresh) {
+          const style = getComputedStyle(box)
+          seen.dimmed = Math.min(seen.dimmed, Number(style.opacity))
+          if (Number(style.opacity) < 1 && Number.isNaN(seen.dimmedFrom))
+            seen.dimmedFrom = now
+          if (
+            !Number.isNaN(seen.dimmedFrom) &&
+            Number.isNaN(seen.dimmedTo) &&
+            !box.parentElement!.hasAttribute('data-refreshing')
+          )
+            seen.transition = style.transitionDuration
+          const bar = document.querySelector('.mc-refresh-bar')
+          if (bar)
+            seen.barMax = Math.max(
+              seen.barMax,
+              Number(getComputedStyle(bar).opacity),
+            )
+        }
+        const leaving = document.querySelector('.mc-loading-leaving')
+        if (leaving && Number.isNaN(seen.leaving))
+          seen.leaving = leaving.getAnimations()[0]!.effect!.getComputedTiming()
+            .duration as number
+        if (box?.hasAttribute('data-entering') && Number.isNaN(seen.entering))
+          seen.entering = box.getAnimations()[0]!.effect!.getComputedTiming()
+            .duration as number
+        if (live) requestAnimationFrame(frame)
+      }
+      await draw(true, false)
+      frame()
+      await wait(first)
+      await draw(then > 0, true)
+      if (then > 0) {
+        await wait(then)
+        seen.busy.push(
+          document.querySelector('.mc-loading-view')!.getAttribute('aria-busy'),
+        )
+        await draw(false, true)
+      }
+      await wait(1500)
+      live = false
+      arrival.disconnect()
+      return seen
+    },
+    [first, then] as const,
+  )
+
+test('a load shorter than the delay draws the view at once and never shows the skeleton', async ({
+  page,
+}) => {
+  const seen = await run(page, 100, 0)
+  expect(seen.skeleton).toBe(0)
+  // The view arrives before the 300ms delay could show the skeleton.
+  expect(seen.viewAt).toBeLessThan(290)
+  expect(Number.isNaN(seen.leaving)).toBe(true)
+  expect(Number.isNaN(seen.entering)).toBe(true)
+})
+
+test('a shown skeleton holds 500ms, then leaves in less time than the view takes to enter', async ({
+  page,
+}) => {
+  const seen = await run(page, 400, 0)
+  expect(seen.skeletonAt).toBeGreaterThan(250)
+  // The view was ready at 400ms, and waits for the minimum: the skeleton
+  // drew at 300ms, so the view comes no sooner than 800ms.
+  expect(seen.viewAt).toBeGreaterThan(780)
+  expect(seen.leaving).toBe(150)
+  expect(seen.entering).toBe(200)
+  await expect(page.locator('.mc-loading-leaving')).toHaveCount(0)
+  await expect(page.locator('#view')).toBeVisible()
+})
+
+test('a refetch shorter than the delay never dims the view or shows the bar, and one that was shown holds both for 500ms, then eases them back over 150ms', async ({
+  page,
+}) => {
+  const quick = await run(page, 0, 100)
+  expect(quick.busy).toEqual(['true'])
+  expect(quick.dimmed).toBe(1)
+  expect(quick.barMax).toBe(0)
+  const slow = await run(page, 0, 450)
+  expect(slow.busy).toEqual(['true'])
+  expect(slow.dimmed).toBeCloseTo(0.6, 2)
+  expect(slow.barMax).toBe(1)
+  // The dim began past the delay, and eases back at the exit duration.
+  expect(slow.dimmedFrom).toBeGreaterThan(280)
+  expect(slow.transition).toBe('0.15s')
+  await expect(page.locator('.mc-loading-view')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.mc-loading-root')).not.toHaveAttribute(
+    'data-refreshing',
+  )
+})
+
+test('over a held view the label is announced once, in a status beside the busy box', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { ui, h, mount } = window.harness
+    return mount(
+      h(
+        'main',
+        null,
+        h(ui.LoadingState, { label: 'Loading papers' }, h('p', null, 'Papers')),
+      ),
+    )
+  })
+  await expect(page.getByRole('status')).toHaveText('Loading papers')
+  const box = page.locator('.mc-loading-view')
+  await expect(box).toHaveAttribute('aria-busy', 'true')
+  await expect(box.getByRole('status')).toHaveCount(0)
+})
