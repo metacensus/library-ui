@@ -4,6 +4,7 @@ import {
   expectFoldCloses,
   expectFoldStaysClosedNarrowing,
 } from './rules/fold.js'
+import { landed } from './rules/motion.js'
 
 /** Mounts Rail; with `routed`, each section's `linkProps` routes its click to
  *  `window.calls` and keeps the page where it is, as a client router does.
@@ -195,7 +196,10 @@ test('icons line up in a column, centred on their label’s first line, at 1280p
     await page.setViewportSize({ width, height: 800 })
     await mount(page, 3, false, true)
     const nav = page.getByRole('navigation', { name: 'Sections' })
-    if (width === 375) await nav.locator('.mc-nav-menu').click()
+    if (width === 375) {
+      await nav.locator('.mc-nav-menu').click()
+      await landed(page)
+    }
     const rows = await nav.getByRole('link').evaluateAll((links) =>
       links.map((a) => {
         const icon = a.querySelector('.mc-rail-icon')!.getBoundingClientRect()

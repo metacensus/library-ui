@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, fresh, test, type Page } from './shared'
-import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion.js'
+import {
+  expectFadeOnly,
+  expectInstant,
+  landed,
+  slow,
+  stops,
+} from './rules/motion.js'
 
 /** A HoverRail in a SectionShell, its sections iconed, the second current,
  *  a settings section at its end, a footer button, and a link in the page. */
@@ -105,9 +111,11 @@ test('under reduced motion its edge lands at once and only its labels fade, and 
   page,
 }) => {
   await stops(page, async (stop) => {
+    const undo = await slow(page, '.mc-rail')
     await page.locator('.mc-rail-icon').first().hover()
     expect(await width(page), stop).toBeCloseTo(240, 0)
     await expectFadeOnly(page.locator('.mc-rail'))
+    await undo()
     await page.mouse.move(1200, 700)
     await expect.poll(() => width(page)).toBeCloseTo(56, 0)
   })
