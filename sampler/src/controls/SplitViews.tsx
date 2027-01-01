@@ -19,7 +19,7 @@ export default function SplitViews({ startLabel, endLabel, ...rest }: Props) {
       <SplitView
         {...rest}
         startLabel={startLabel}
-        start={<h3>{startLabel}</h3>}
+        start={<h3 className="sampler-own">{startLabel}</h3>}
         end={
           <SplitViews
             startLabel="The paper"
@@ -36,7 +36,7 @@ export default function SplitViews({ startLabel, endLabel, ...rest }: Props) {
       endLabel={endLabel}
       start={
         <>
-          <h3>{startLabel}</h3>
+          <h3 className="sampler-own">{startLabel}</h3>
           <ul>
             {LINES.map((line) => (
               <li key={line}>{line}</li>
@@ -46,7 +46,7 @@ export default function SplitViews({ startLabel, endLabel, ...rest }: Props) {
       }
       end={
         <>
-          <h3>{endLabel}</h3>
+          <h3 className="sampler-own">{endLabel}</h3>
           <form onSubmit={(e) => e.preventDefault()}>
             {['Title', 'Author', 'Year', 'Notes'].map((field) => (
               <p key={field}>

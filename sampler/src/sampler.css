@@ -208,3 +208,34 @@
     mask-image: linear-gradient(to left, transparent, black 3rem);
   }
 }
+
+/* The sampler's own text, outside the library's components a frame holds and
+   outside its Header and Footer, balances its headings and breaks a long
+   token as the library's do. */
+@layer mc {
+  :where(
+    :is(h1, h2, h3, h4, h5, h6):is(
+      :not(
+        [class*='mc-'],
+        .example-stage [class*='mc-'] *,
+        .mc-header *,
+        .mc-footer *
+      ),
+      .sampler-own
+    )
+  ) {
+    text-wrap: balance;
+  }
+  :where(
+    body
+      *:not(
+        [class*='mc-'],
+        .example-stage [class*='mc-'] *,
+        .mc-prose *,
+        .mc-header *,
+        .mc-footer *
+      )
+  ) {
+    overflow-wrap: break-word;
+  }
+}

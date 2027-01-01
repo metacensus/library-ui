@@ -421,20 +421,25 @@
   .mc-pdf-badge {
     font-variant-numeric: tabular-nums;
   }
-  /* A heading balances wherever it sits; the list below holds the titles
-     that can land on a non-heading element. */
-  :where(h1, h2, h3, h4, h5, h6, [role='heading']) {
-    text-wrap: balance;
-  }
   :is(
+    .mc-page-header-title :is(h1, h2),
+    .mc-card-title,
+    .mc-dialog-title,
+    .mc-view-state-title,
     .mc-type-display,
     .mc-type-title,
     .mc-type-heading,
     .mc-type-subheading,
     .mc-notice-title,
     .mc-toast-title,
-    .mc-key-control-title
-  ) {
+    .mc-chat-title,
+    .mc-key-control-title,
+    .mc-footer-heading,
+    .mc-compare-label,
+    .mc-contributor-name,
+    .mc-estimate
+  ),
+  :where(.mc-prose) :where(h2, h3, h4) {
     text-wrap: balance;
   }
   :where(.mc-prose) :where(p, li, blockquote, figcaption),
@@ -448,13 +453,20 @@
   .mc-toast-words {
     text-wrap: pretty;
   }
-  /* The anywhere list below overrides the root for values, addresses and
-     typed text, which break anywhere; a new selector of that kind goes in it. */
-  :root {
-    overflow-wrap: break-word;
-  }
-  /* A view state that is also a notice breaks at a word, not anywhere. */
-  .mc-view-state {
+  /* Two lists set `overflow-wrap`, and a new selector goes in the one its text
+     belongs to: the first holds words a reader reads; the second, values,
+     addresses and typed text, which break anywhere. */
+  .mc-card-title,
+  .mc-table td,
+  .mc-dialog-title,
+  .mc-view-state,
+  .mc-paper-source,
+  .mc-choice,
+  .mc-label,
+  .mc-flavor-key,
+  .mc-dl dt,
+  .mc-stepper-caption,
+  :where(.mc-prose) {
     overflow-wrap: break-word;
   }
   .mc-card-meta,
