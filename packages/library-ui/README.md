@@ -490,7 +490,7 @@ They read `--mc-shade-faint`, `--mc-shade-soft`, `--mc-shade-firm` and `--mc-she
 - `--mc-stagger-step: 30ms`: between one item of a group and the next
 - `--mc-grow-from: 0.95`, `--mc-rise: 0.5rem`, `--mc-lift-scale: 1.03`, `--mc-swap-blur: 3px` and `--mc-press-scale: 0.97`: the scale a panel grows from, the distance a notice rises by, the scale of what is in the air, the blur an icon passes through, and the scale a pressed control gives to
 
-Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies every kit distance, scale offset and blur, and `--mc-pace: 1` every kit duration but a wait's pulse, which keeps its cue; every element that animates, Dialog and Toast among them, moves by the kit. `.still` on `<html>`, and the OS's reduced motion unless `.full` is there, set move to 0, so only fades remain. `displayScript` sets `data-mc-input` on `<html>`, `pointer` on a press and `key` on a key other than a modifier alone; under `key`, pace is 0 and the next animation lands at once, still firing `animationend`.
+Two switches, set on `:root` alone, scale the kit: `--mc-move: 1` multiplies every kit distance, scale offset and blur, and `--mc-pace: 1` every kit duration but a wait's pulse, which keeps its cue; every element that animates, Dialog and Toast among them, moves by the kit. `.still` on `<html>`, and the OS's reduced motion unless `.full` is there, set move to 0, so only fades remain. `displayScript` sets `data-mc-input` on `<html>`, `pointer` on a press and `key` on a key other than a modifier alone, and removes it once the pointer moves after a key; under `key`, pace is 0 and the next animation lands at once, still firing `animationend`.
 
 `styles.css` carries the kit's classes:
 
