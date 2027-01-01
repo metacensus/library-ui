@@ -866,6 +866,27 @@ test.describe('beside its tabs, and filling its container', () => {
     expect(short.scrolls).toBe(false)
   })
 
+  test('with fill, each panel keeps its own scroll through a swap, by click and by arrow', async ({
+    page,
+  }) => {
+    const panels = views(3).map((v) => ({ ...v, rows: 60 }))
+    await mount(page, { panels, ...chrome, box: '16rem', fill: true })
+    const panel = () => page.getByRole('tabpanel')
+    const at = () => panel().evaluate((el) => el.scrollTop)
+    const scrollTo = (y: number) =>
+      panel().evaluate((el, y) => (el.scrollTop = y), y)
+    await scrollTo(300)
+    expect(await at()).toBe(300)
+    await tab(page, 'View 2').click()
+    expect(await at()).toBe(0)
+    await scrollTo(120)
+    await tab(page, 'View 1').click()
+    expect(await at()).toBe(300)
+    await tab(page, 'View 1').press('ArrowRight')
+    await expect(tab(page, 'View 2')).toHaveAttribute('aria-selected', 'true')
+    expect(await at()).toBe(120)
+  })
+
   test(
     'axe passes with start, end and fill, in light and dark',
     { tag: '@chromium-only' },
