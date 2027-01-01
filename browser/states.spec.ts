@@ -295,7 +295,14 @@ const run = (page: Page, first: number, then: number) =>
         busy: [] as (string | null)[],
         transition: '',
       }
-      let start = performance.now()
+      // Every time is on this one clock, from before the first draw; the view's
+      // arrival is read from the DOM's own mutation, not from a frame that a
+      // loaded machine draws late.
+      const start = performance.now()
+      new MutationObserver(() => {
+        if (document.querySelector('#view') && Number.isNaN(seen.viewAt))
+          seen.viewAt = performance.now() - start
+      }).observe(document.body, { childList: true, subtree: true })
       let live = true
       let lastBox: Element | null = null
       const frame = () => {
@@ -307,8 +314,6 @@ const run = (page: Page, first: number, then: number) =>
         seen.skeleton = Math.max(seen.skeleton, opacity)
         if (opacity > 0.05 && Number.isNaN(seen.skeletonAt))
           seen.skeletonAt = now
-        const view = document.querySelector<HTMLElement>('#view')
-        if (view && Number.isNaN(seen.viewAt)) seen.viewAt = now
         const box = document.querySelector<HTMLElement>('.mc-loading-view')
         // Firefox answers a first read of an inserted box with its settled
         // style, before its starting style has drawn a frame.
@@ -342,7 +347,6 @@ const run = (page: Page, first: number, then: number) =>
         if (live) requestAnimationFrame(frame)
       }
       await draw(true, false)
-      start = performance.now()
       frame()
       await wait(first)
       await draw(then > 0, true)
@@ -375,8 +379,9 @@ test('a shown skeleton holds 500ms, then leaves in less time than the view takes
 }) => {
   const seen = await run(page, 400, 0)
   expect(seen.skeletonAt).toBeGreaterThan(250)
-  // The view was ready at 400ms, and waits for the minimum.
-  expect(seen.viewAt - seen.skeletonAt).toBeGreaterThan(480)
+  // The view was ready at 400ms, and waits for the minimum: the skeleton
+  // drew at 300ms, so the view comes no sooner than 800ms.
+  expect(seen.viewAt).toBeGreaterThan(780)
   expect(seen.leaving).toBe(150)
   expect(seen.entering).toBe(200)
   await expect(page.locator('.mc-loading-leaving')).toHaveCount(0)

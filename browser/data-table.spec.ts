@@ -7,7 +7,7 @@ import { renderToString } from 'react-dom/server'
 declare global {
   interface Window {
     /** When a refresh's `data-refreshing` came off. */
-    refreshed: { off: number }
+    refreshed: { started: number; off: number }
     /** When the placeholder showed and the rows replaced it. */
     arrival: { shown: number; rows: number }
   }
@@ -1505,25 +1505,32 @@ test('a refresh shorter than `--mc-delay-wait` shows neither the dim nor the bar
 test('a refresh that was shown holds its dim and bar for 500ms, then eases them back over 150ms', async ({
   page,
 }) => {
-  await mount(page, { loading: true })
-  const started = await page.evaluate(() => {
-    const box = document.querySelector('.mc-data-table-scroll')!
-    const at = { off: NaN }
+  // Both times are read in the page, on one clock: from before the load is
+  // mounted to the attribute's removal, so a loaded machine's lag between
+  // steps cannot shorten the span.
+  await page.evaluate(() => {
+    const at = { started: performance.now(), off: NaN }
+    let on = false
     new MutationObserver(() => {
-      if (!box.hasAttribute('data-refreshing') && Number.isNaN(at.off))
-        at.off = performance.now()
-    }).observe(box, { attributes: true })
+      const box = document.querySelector('.mc-data-table-scroll')
+      if (box?.hasAttribute('data-refreshing')) on = true
+      else if (on && box && Number.isNaN(at.off)) at.off = performance.now()
+    }).observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
     window.refreshed = at
-    return performance.now()
   })
+  await mount(page, { loading: true })
   await page.waitForTimeout(400)
   await mount(page)
   // Shown at 300ms, held until 800ms, though the load ended at 400ms.
   await expect
     .poll(() => page.evaluate(() => window.refreshed.off))
     .toBeGreaterThan(0)
-  const { off } = await page.evaluate(() => window.refreshed)
-  expect(off - started).toBeGreaterThan(750)
+  const { started, off } = await page.evaluate(() => window.refreshed)
+  expect(off - started).toBeGreaterThan(780)
   const row = grid(page).locator('tbody tr').first()
   expect(
     await row.evaluate((tr) => getComputedStyle(tr).transitionDuration),
@@ -1534,37 +1541,29 @@ test('a refresh that was shown holds its dim and bar for 500ms, then eases them 
 test('a first load holds its placeholder rows 500ms from when they showed, then the rows stagger in', async ({
   page,
 }) => {
-  await mount(page, { rows: [], loading: true })
+  // Both times are read in the page, on one clock, the rows' arrival from the
+  // DOM's own mutation: from before the wait mounts, the placeholders draw at
+  // 300ms and hold 500ms.
   await page.evaluate(() => {
-    const seen = { shown: NaN, rows: NaN }
-    const frame = () => {
-      const holder = document.querySelector('tbody .mc-loading')
+    const seen = { shown: performance.now(), rows: NaN }
+    new MutationObserver(() => {
       if (
-        holder &&
-        Number.isNaN(seen.shown) &&
-        Number(getComputedStyle(holder).opacity) > 0
-      )
-        seen.shown = performance.now()
-      if (
-        !holder &&
+        !document.querySelector('tbody .mc-loading') &&
         Number.isNaN(seen.rows) &&
         document.querySelector('tbody tr td')
       )
         seen.rows = performance.now()
-      requestAnimationFrame(frame)
-    }
-    frame()
+    }).observe(document.body, { childList: true, subtree: true })
     window.arrival = seen
   })
+  await mount(page, { rows: [], loading: true })
   await page.waitForTimeout(400)
   await mount(page)
   await expect
     .poll(() => page.evaluate(() => window.arrival.rows))
     .toBeGreaterThan(0)
   const { shown, rows } = await page.evaluate(() => window.arrival)
-  // The hold counts from the wait's effect, a few frames after the fade-in's
-  // own clock starts, so the observed hold runs a little under 500ms.
-  expect(rows - shown).toBeGreaterThan(450)
+  expect(rows - shown).toBeGreaterThan(780)
   await expect(shownRows(page)).toHaveCount(10)
 })
 
