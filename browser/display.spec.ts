@@ -344,3 +344,52 @@ for (const scheme of ['light', 'dark'] as const)
     await button.click()
     await expectFloats(page.locator('.mc-popover'), scheme)
   })
+
+test('a pointer that moves after a key restores the kit pace, and a layout shift under a resting pointer does not', async ({
+  page,
+}) => {
+  await mount(page)
+  const input = () =>
+    page.evaluate(() => document.documentElement.dataset.mcInput)
+  const pace = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--mc-pace'),
+    )
+  await page.mouse.move(40, 40)
+  await page.keyboard.press('Tab')
+  expect(await input()).toBe('key')
+  expect((await pace()).trim()).toBe('0')
+  await page.evaluate(async () => {
+    const block = document.createElement('div')
+    block.style.height = '200px'
+    document.body.prepend(block)
+    await new Promise((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(done)),
+    )
+    document.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 40, clientY: 40 }),
+    )
+  })
+  expect(await input()).toBe('key')
+  expect((await pace()).trim()).toBe('0')
+  await page.mouse.move(90, 90)
+  expect(await input()).toBeUndefined()
+  expect((await pace()).trim()).toBe('1')
+  await page.keyboard.press('Tab')
+  expect(await input()).toBe('key')
+})
+
+test('a key pressed before any pointer move survives the first move, which only records its position', async ({
+  page,
+}) => {
+  await mount(page)
+  await page.keyboard.press('Tab')
+  await page.evaluate(() =>
+    document.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 10, clientY: 10 }),
+    ),
+  )
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.mcInput),
+  ).toBe('key')
+})
