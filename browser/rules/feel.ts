@@ -288,14 +288,11 @@ export const proportionalFigures = (page: Page): Promise<string[]> =>
     [before, proportional] as const,
   )
 
-/** Headings that set no balanced wrap, each with why. */
-const unbalanced: { selector: string; reason: string }[] = []
-
 /** Names each rendered `h1`–`h6` and `[role=heading]` whose `text-wrap-style`
  *  is not `balance`. */
 export const balancedHeadings = (page: Page): Promise<string[]> =>
   page.evaluate(
-    ([before, unbalanced]) => {
+    ([before]) => {
       const name = (el: Element) =>
         el.localName +
         (el.id ? `#${el.id}` : '') +
@@ -306,11 +303,6 @@ export const balancedHeadings = (page: Page): Promise<string[]> =>
       )) {
         if (el.closest(before) || !el.getClientRects().length) continue
         if (
-          unbalanced.length &&
-          el.closest(unbalanced.map((e) => e.selector).join(','))
-        )
-          continue
-        if (
           getComputedStyle(el).getPropertyValue('text-wrap-style') !== 'balance'
         )
           out.push(
@@ -319,7 +311,7 @@ export const balancedHeadings = (page: Page): Promise<string[]> =>
       }
       return out
     },
-    [before, unbalanced] as const,
+    [before] as const,
   )
 
 /** Names the parent of each text node holding a token of 12 or more characters
@@ -353,10 +345,7 @@ export const unbreakableText = (page: Page): Promise<string[]> =>
         const c = getComputedStyle(parent)
         if (c.overflowWrap !== 'normal' || c.wordBreak === 'break-all') continue
         if (c.whiteSpace === 'nowrap' || c.whiteSpace === 'pre') continue
-        let ellipsis = false
-        for (let a: Element | null = parent; a; a = a.parentElement)
-          if (getComputedStyle(a).textOverflow === 'ellipsis') ellipsis = true
-        if (ellipsis) continue
+        if (c.textOverflow === 'ellipsis') continue
         out.add(
           `${name(parent)} ${JSON.stringify((n.textContent ?? '').trim().slice(0, 20))} < ${parent.closest('[class]')?.className ?? ''}`,
         )
