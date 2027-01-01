@@ -1,7 +1,8 @@
 // Measures the browser suite: builds the packages, serves the harness with source maps, runs `playwright test` with the JSON reporter and
 // Chromium's V8 coverage mapped to source lines (browser/measure-test.ts), and writes one JSON to `--out`
-// (default test-results/browser-measure.json): per test its project, file, title, ms, retries, status, the lines no other test runs (`unique`) and the
-// source lines it ran per file, the totals, and a table per source file.
+// (default test-results/browser-measure.json): per test its project, file, title, ms, retries, status, the lines no other test runs (`unique`), the
+// source lines it ran per file (`covered`, counts) and which of this repository's own lines they are (`lines`: per index into `sources`, merged
+// [first, last, first, last, …]), the totals, and a table per source file. scripts/browser-measure-loss.mjs reads `lines`.
 //
 // The baseline is the number of distinct source lines of the repository's own files, no dependency's, that the whole
 // chromium suite runs (scripts/browser-measure.baseline.json). `retained` is a run's lines over the baseline: a cut
@@ -123,6 +124,19 @@ const alone = (t) => {
           if (owners.get(`${name}:${line}`) === 1) n++
   return n
 }
+// The runs of one file as sorted, merged [first, last, …] ranges.
+const merged = (runs) => {
+  const flat = []
+  for (const [a, b] of [...runs].sort((x, y) => x[0] - y[0])) {
+    if (flat.length && a <= flat.at(-1) + 1)
+      flat[flat.length - 1] = Math.max(flat.at(-1), b)
+    else flat.push(a, b)
+  }
+  return flat
+}
+const sources = [...new Set(tests.flatMap((t) => Object.keys(t.covered)))]
+  .filter(own)
+  .sort()
 const count = (runs) => runs.reduce((sum, [a, b]) => sum + b - a + 1, 0)
 const files = Object.entries(union)
   .map(([name, set]) => ({ file: name, lines: set.size, tests: touched[name] }))
@@ -156,11 +170,17 @@ writeFileSync(
   JSON.stringify({
     totals,
     files,
+    sources,
     tests: tests.map((t) => ({
       ...t,
       unique: alone(t),
       covered: Object.fromEntries(
         Object.entries(t.covered).map(([n, r]) => [n, count(r)]),
+      ),
+      lines: Object.fromEntries(
+        Object.entries(t.covered)
+          .filter(([n]) => own(n))
+          .map(([n, r]) => [sources.indexOf(n), merged(r)]),
       ),
     })),
   }),
