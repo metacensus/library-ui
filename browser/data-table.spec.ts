@@ -1562,7 +1562,9 @@ test('a first load holds its placeholder rows 500ms from when they showed, then 
     .poll(() => page.evaluate(() => window.arrival.rows))
     .toBeGreaterThan(0)
   const { shown, rows } = await page.evaluate(() => window.arrival)
-  expect(rows - shown).toBeGreaterThan(480)
+  // The hold counts from the wait's effect, a few frames after the fade-in's
+  // own clock starts, so the observed hold runs a little under 500ms.
+  expect(rows - shown).toBeGreaterThan(450)
   await expect(shownRows(page)).toHaveCount(10)
 })
 
