@@ -813,7 +813,11 @@ test.describe('the form pattern', () => {
     await page.keyboard.down('Enter')
     await page.keyboard.up('Enter')
     await page.keyboard.up('ControlOrMeta')
-    await expect(page.getByRole('button', { name: 'Saving' })).toBeVisible()
+    // Busy at once, while its words keep to the idle ones until the wait shows.
+    await expect(page.getByRole('button', { name: 'Save' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
     await page.keyboard.press('Control+Enter')
     await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
     expect(await page.evaluate(() => window.calls)).toEqual([

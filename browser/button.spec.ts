@@ -673,6 +673,69 @@ test.describe('state', () => {
     expect(await page.evaluate(() => window.calls)).toEqual([['press']])
   })
 
+  test('a pending shorter than the delay never draws, and a shown one holds 500ms, with aria-busy and the refused press at once', async ({
+    page,
+  }) => {
+    await stateful(page)
+    /** Runs in the page, so no round trip eats into the times: the words
+     *  drawn and `aria-busy` at each step of a pending `ms` long. */
+    const run = (ms: number) =>
+      page.evaluate(async (ms) => {
+        const { ui, h, mount } = window.harness
+        const wait = (t: number) => new Promise((r) => setTimeout(r, t))
+        const at = (state: string) =>
+          mount(
+            h(
+              'main',
+              null,
+              h(
+                ui.Button,
+                {
+                  state: state as 'idle',
+                  pendingLabel: 'Sending invite',
+                  doneLabel: 'Sent',
+                  onClick: () => window.calls.push(['press']),
+                },
+                'Send',
+              ),
+            ),
+          )
+        const button = () => document.querySelector('main button')!
+        const live = () => button().querySelector('.mc-button-row')!.textContent
+        await at('idle')
+        await at('pending')
+        const start = performance.now()
+        const during = {
+          busy: button().getAttribute('aria-busy'),
+          disabled: button().getAttribute('aria-disabled'),
+        }
+        await wait(ms)
+        const before = live()
+        ;(button() as HTMLElement).click()
+        await at('done')
+        const after = live()
+        const words = [before!, after!]
+        const held = performance.now() - start
+        await wait(800)
+        return { during, words, held, settled: live() }
+      }, ms)
+    const quick = await run(100)
+    expect(quick.during).toEqual({ busy: 'true', disabled: 'true' })
+    // A crossing sits both words in one cell for its fade.
+    expect(quick.words[0]).toBe('Send')
+    expect(quick.words[1]).toContain('Sent')
+    expect(quick.words[1]).not.toContain('Sending')
+    expect(await page.evaluate(() => window.calls)).toEqual([])
+    const slow = await run(400)
+    expect(slow.during).toEqual({ busy: 'true', disabled: 'true' })
+    // Shown past the delay, the pending words stay until the minimum is up.
+    for (const words of slow.words) {
+      expect(words).toContain('Sending invite')
+      expect(words).not.toContain('Sent')
+    }
+    expect(slow.settled).toBe('Sent')
+  })
+
   test('the words fade and the icon blurs through a change, only fading under reduced motion, and land at once after a key', async ({
     page,
   }) => {
@@ -680,9 +743,22 @@ test.describe('state', () => {
     await stops(page, async () => {
       await hold(page)
       await to(page, 'pending')
+      // The wait draws once it lasts the delay; `hold` pauses its fade.
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            document
+              .querySelector('main .mc-swap-fade')
+              ?.getAnimations({ subtree: true })
+              .some((a) => a.playState === 'paused'),
+          ),
+        )
+        .toBe(true)
       await expectFadeOnly(send(page).locator('.mc-button-row .mc-swap-fade'))
       await release(page)
       await to(page, 'idle')
+      // The shown wait holds its 500ms before the idle words return.
+      await expect(send(page)).toHaveAccessibleName('Send')
       await landed(page)
     })
     await to(page, 'done')
