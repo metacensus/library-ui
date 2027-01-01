@@ -1,6 +1,7 @@
 import type { PageViewport, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '../../../input/Button.js'
+import { useShownBusy } from '../../../ground/busy.js'
 import { Notice } from '../../../status/Notice.js'
 import { typed } from './document.js'
 import type { PdfError, PdfMark, PdfPoint, PdfResolution } from './index.js'
@@ -124,9 +125,10 @@ export function PageView({
   const canvas = useRef<HTMLCanvasElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
-  // The page the canvas holds a picture of, so the frame pulses until the
-  // view's page is painted; a new size of the same page keeps its picture.
+  // The page the canvas holds a picture of; a new size of the same page keeps
+  // its picture.
   const [painted, setPainted] = useState<PDFPageProxy>()
+  const holding = useShownBusy(near && !painted)
   const paintedRef = useRef<PDFPageProxy | undefined>(undefined)
   // Drawing the text layer drops a selection in it, so one kept for a
   // selection is drawn again only for a new view.
@@ -209,7 +211,7 @@ export function PageView({
       role={cropped ? undefined : role}
       aria-label={cropped ? undefined : name}
       style={size}
-      data-painted={view && painted === view.page ? '' : undefined}
+      data-painted={view && painted === view.page && !holding ? '' : undefined}
       data-near={near ? '' : undefined}
       onClick={click}
     >
