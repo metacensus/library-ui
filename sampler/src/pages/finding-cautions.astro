@@ -1,0 +1,28 @@
+---
+import { findingCautions } from '@metacensus/library-ui'
+import Example from '../components/Example.astro'
+import CataloguePage from '../layouts/CataloguePage.astro'
+
+export const shows = ['findingCautions']
+export const rule =
+  "A screen that shows an analysis's findings warns with findingCautions, FewerThanFiveStudies on a pooled estimate of fewer than five studies and HeterogeneityUnreliable on a heterogeneity finding beside one; no other code decides an analysis finding's cautions."
+
+const rows = (n: number) => Array.from({ length: n }, () => ({}))
+const shown = (findings: Parameters<typeof findingCautions>[0]) =>
+  findingCautions(findings)
+    .map((cautions) => cautions.join(' and ') || 'none')
+    .join('; ')
+---
+
+<CataloguePage shows={shows} rule={rule} props="findingCautions(findings: { pooledEstimate?: { rows }; heterogeneity? }[])">
+  <Fragment slot="variants">
+    <Example id="small-pool" title="A pool of four studies and its heterogeneity">
+      <p>{shown([{ pooledEstimate: { rows: rows(4) } }, { heterogeneity: {} }])}</p>
+    </Example>
+  </Fragment>
+  <Fragment slot="states">
+    <Example id="enough" title="A pool of five studies, no caution">
+      <p>{shown([{ pooledEstimate: { rows: rows(5) } }, { heterogeneity: {} }])}</p>
+    </Example>
+  </Fragment>
+</CataloguePage>
