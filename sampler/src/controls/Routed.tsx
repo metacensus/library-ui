@@ -248,7 +248,7 @@ export function FilledTabs() {
       <Tabs
         label="Table views"
         fill
-        start={<h3 className="drawer-title">Responses</h3>}
+        start={<h3 className="drawer-title sampler-own">Responses</h3>}
         end={<IconButton icon={<CloseIcon />} label="Close" variant="text" />}
         panels={[
           {

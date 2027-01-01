@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
+  balancedHeadings,
   focusRings,
   proportionalFigures,
   selectableControls,
   uncontainedScrollers,
+  unbreakableText,
 } from './rules/feel'
 
 const mount = (page: Page, html: string) =>
@@ -109,4 +111,68 @@ test('a lone count in proportional figures is named, and passes once it is tabul
   expect(await proportionalFigures(page)).toEqual(['span#n "1,284" < '])
   await mount(page, count('font-variant-numeric:tabular-nums'))
   expect(await proportionalFigures(page)).toEqual([])
+})
+
+test('a heading that computes wrap is named, one line or several, and passes once it balances', async ({
+  page,
+}) => {
+  const heading = (style: string) =>
+    `<div style="width:120px"><h2 id="h" style="${style}">Short</h2></div>`
+  await mount(page, heading('text-wrap:wrap'))
+  expect(await balancedHeadings(page)).toEqual(['h2#h < '])
+  await mount(page, heading('text-wrap:balance'))
+  expect(await balancedHeadings(page)).toEqual([])
+  await mount(
+    page,
+    '<div style="width:120px"><h2 id="h" style="text-wrap:wrap">A long heading that wraps onto lines</h2></div>',
+  )
+  expect(await balancedHeadings(page)).toEqual(['h2#h < '])
+})
+
+test('a role=heading is named like a heading element', async ({ page }) => {
+  await mount(
+    page,
+    '<div id="r" role="heading" aria-level="2" style="text-wrap:wrap">Title</div>',
+  )
+  expect(await balancedHeadings(page)).toEqual(['div#r < '])
+})
+
+test('a heading in a before half is left out of the heading walk', async ({
+  page,
+}) => {
+  await mount(page, '<section data-before><h2>Title</h2></section>')
+  expect(await balancedHeadings(page)).toEqual([])
+})
+
+test('a long token that may not break is named, and passes once it breaks', async ({
+  page,
+}) => {
+  const token = (style: string) =>
+    `<div style="width:120px"><span id="t" style="display:block;${style}">${'x'.repeat(40)}</span></div>`
+  await mount(page, token('overflow-wrap:normal'))
+  expect(await unbreakableText(page)).toEqual([
+    expect.stringMatching(/^span#t /),
+  ])
+  await mount(page, token('overflow-wrap:anywhere'))
+  expect(await unbreakableText(page)).toEqual([])
+  await mount(page, token('overflow-wrap:normal;word-break:break-all'))
+  expect(await unbreakableText(page)).toEqual([])
+})
+
+test('a long token on a line that keeps its own end is left alone', async ({
+  page,
+}) => {
+  const token = 'x'.repeat(40)
+  await mount(
+    page,
+    `<span style="white-space:nowrap">${token}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:normal">${token}</span>`,
+  )
+  expect(await unbreakableText(page)).toEqual([])
+})
+
+test('a long token in a before half is left out of the token walk', async ({
+  page,
+}) => {
+  await mount(page, `<section data-before><p>${'x'.repeat(40)}</p></section>`)
+  expect(await unbreakableText(page)).toEqual([])
 })

@@ -7,10 +7,12 @@ import { join } from 'node:path'
 import { exported, listed } from '../sampler/src/pages'
 import { expectAccessible, sideways } from './review-desk'
 import {
+  balancedHeadings,
   focusRings,
   proportionalFigures,
   selectableControls,
   uncontainedScrollers,
+  unbreakableText,
 } from './rules/feel'
 import { expectFadeOnly, expectInstant, landed, stops } from './rules/motion'
 
@@ -103,6 +105,12 @@ for (const [i, path] of pages.entries()) {
       .toEqual([])
     expect
       .soft(await proportionalFigures(page), 'figures not in tabular numerals')
+      .toEqual([])
+    expect
+      .soft(await balancedHeadings(page), 'headings not set to balance')
+      .toEqual([])
+    expect
+      .soft(await unbreakableText(page), 'long tokens that cannot break')
       .toEqual([])
 
     expect(await page.title()).toMatch(/^.+ · Sampler$/)
