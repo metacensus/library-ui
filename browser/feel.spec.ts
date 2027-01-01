@@ -1,4 +1,4 @@
-import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import {
   balancedHeadings,
@@ -105,9 +105,15 @@ test('a control whose label can be selected is named, and passes once it cannot'
   expect(await selectableControls(page)).toEqual([])
 })
 
-test('a control with no text has no label to select', async ({ page }) => {
-  await mount(page, '<button id="b" aria-label="Dismiss"></button>')
-  expect(await selectableControls(page)).toEqual([])
+test('a visually hidden control has no label to select, and a visible icon button is walked', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    `<button id="hidden" aria-label="Dismiss" style="position:absolute;width:1px;height:1px;clip:rect(0,0,0,0)"></button>
+<button id="icon" aria-label="Close" style="width:24px;height:24px"></button>`,
+  )
+  expect(await selectableControls(page)).toEqual(['button#icon < '])
 })
 
 test('a lone count in proportional figures is named, and passes once it is tabular', async ({
@@ -235,10 +241,12 @@ test('prose in a before half is left out of the prose walk', async ({
   expect(await prettyProse(page)).toEqual([])
 })
 
-test("the sampler's control rule styles its own controls and not a library panel portalled out of the stage", async ({
+test("the sampler's rules leave a portalled library panel to the library", async ({
   page,
 }) => {
-  await page.addStyleTag({ path: resolve('sampler/src/sampler.css') })
+  await page.addStyleTag({
+    path: fileURLToPath(new URL('../sampler/src/sampler.css', import.meta.url)),
+  })
   await mount(page, '<main><button id="own">Own</button></main>')
   await page.evaluate(() => {
     const panel = document.createElement('div')

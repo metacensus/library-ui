@@ -234,8 +234,35 @@ export const selectableControls = (page: Page): Promise<string[]> =>
       const out: string[] = []
       for (const el of found) {
         if (el.closest(before) || !el.getClientRects().length) continue
-        // A control with no text, as React Aria's hidden Dismiss button, has no label to select.
-        if (!el.textContent?.trim()) continue
+        // A visually hidden control, as React Aria's Dismiss button, has no label to see.
+        const cs = getComputedStyle(el)
+        const box = el.getBoundingClientRect()
+        const inner = (sides: string[], size: number) =>
+          size -
+          sides.reduce((sum, s) => sum + parseFloat(cs.getPropertyValue(s)), 0)
+        if (
+          (inner(
+            [
+              'padding-left',
+              'padding-right',
+              'border-left-width',
+              'border-right-width',
+            ],
+            box.width,
+          ) <= 1 &&
+            inner(
+              [
+                'padding-top',
+                'padding-bottom',
+                'border-top-width',
+                'border-bottom-width',
+              ],
+              box.height,
+            ) <= 1) ||
+          cs.clip.replace(/\s/g, '') === 'rect(0px,0px,0px,0px)' ||
+          cs.clipPath.replace(/\s/g, '') === 'inset(50%)'
+        )
+          continue
         const bad = (e: Element) => getComputedStyle(e).userSelect
         if (
           bad(el) !== 'none' ||
