@@ -1474,6 +1474,21 @@ test('given total, the filter box is pending while the rows load; in memory, nev
 test('a refresh shorter than `--mc-delay-wait` shows neither the dim nor the bar', async ({
   page,
 }) => {
+  // Each wait is held at its start the moment it runs, before a loaded
+  // machine's lag between steps can play it out: only the waits carry a delay.
+  await page.evaluate(() =>
+    document.addEventListener(
+      'transitionrun',
+      (event) => {
+        for (const a of (event.target as Element).getAnimations())
+          if (a.effect!.getComputedTiming().delay! > 0) {
+            a.pause()
+            a.currentTime = 0
+          }
+      },
+      true,
+    ),
+  )
   await mount(page, { loading: true })
   // Each wait scrubbed to a moment of the delay: the rows whole, the bar
   // unseen, until it has passed.

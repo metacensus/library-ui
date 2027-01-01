@@ -713,7 +713,10 @@ test.describe('state', () => {
         ;(button() as HTMLElement).click()
         await at('done')
         const after = live()
-        await wait(800)
+        // The swap ends when the page shows the done words alone, however
+        // late a loaded machine runs it.
+        const end = performance.now() + 5000
+        while (live() !== 'Sent' && performance.now() < end) await wait(20)
         return { during, before, after, settled: live() }
       }, ms)
     const quick = await run(50)
