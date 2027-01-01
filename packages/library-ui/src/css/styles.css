@@ -2531,9 +2531,8 @@
   [data-refreshing] > .mc-refresh-bar::before {
     animation-play-state: running;
   }
-  /* A view or table mounted already refreshing still waits out the delay;
-     these follow the rules they start from, which they would not outrank
-     before them. */
+  /* A view or table mounted already refreshing still waits out the delay.
+     @starting-style rules come after the rules they override. */
   @starting-style {
     [data-refreshing] > .mc-loading-view,
     [data-refreshing] > .mc-table > .mc-data-table-body > tr {

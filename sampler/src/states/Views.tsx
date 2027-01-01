@@ -41,8 +41,6 @@ export function Slow() {
   )
 }
 
-/** A LoadingState over a view it keeps while a refetch runs, 2 seconds each
- *  press: the view dims under a bar, then eases back. */
 export function Refetch() {
   const [loading, setLoading] = useState(false)
   const refetch = () => {

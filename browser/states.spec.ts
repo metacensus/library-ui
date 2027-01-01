@@ -297,6 +297,7 @@ const run = (page: Page, first: number, then: number) =>
       }
       let start = performance.now()
       let live = true
+      let lastBox: Element | null = null
       const frame = () => {
         const now = performance.now() - start
         const skeleton = document.querySelector<HTMLElement>('.mc-loading')
@@ -309,7 +310,11 @@ const run = (page: Page, first: number, then: number) =>
         const view = document.querySelector<HTMLElement>('#view')
         if (view && Number.isNaN(seen.viewAt)) seen.viewAt = now
         const box = document.querySelector<HTMLElement>('.mc-loading-view')
-        if (box) {
+        // Firefox answers a first read of an inserted box with its settled
+        // style, before its starting style has drawn a frame.
+        const fresh = box !== null && box !== lastBox
+        lastBox = box
+        if (box && !fresh) {
           const style = getComputedStyle(box)
           seen.dimmed = Math.min(seen.dimmed, Number(style.opacity))
           if (Number(style.opacity) < 1 && Number.isNaN(seen.dimmedFrom))

@@ -29,6 +29,7 @@ import {
   ErrorState,
   LoadingState,
   RefreshBar,
+  useRefreshing,
 } from '../../status/states.js'
 import { useShownBusy } from '../../ground/busy.js'
 import { Active } from './data-table/filters.js'
@@ -357,12 +358,9 @@ export function DataTable<R>(props: DataTableProps<R>) {
   const first = Boolean(loading) && rows.length === 0
   const failed = error != null && !loading
   const held = rows.length > 0
-  // The placeholder holds its minimum before the rows replace it, and a
-  // refresh holds its dim and bar the same.
   const holding = useShownBusy(first)
   const waiting = first || holding
-  const refreshing = Boolean(loading) && held
-  const heldRefresh = useShownBusy(refreshing)
+  const refreshing = useRefreshing(Boolean(loading) && held)
   const shown = !waiting && !(failed && !held) && t.paged.length > 0
 
   // Rows that arrive after a loading or empty state stagger in, once; a table
@@ -533,7 +531,7 @@ export function DataTable<R>(props: DataTableProps<R>) {
         className="mc-data-table-scroll"
         data-fits={fits ? '' : undefined}
         data-measured={measured ? '' : undefined}
-        data-refreshing={refreshing || heldRefresh || undefined}
+        data-refreshing={refreshing}
       >
         {onOpen && (
           <span id={hintId} hidden>
