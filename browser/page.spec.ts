@@ -964,3 +964,90 @@ test('an unpainted page pulses past `--mc-delay-wait` near the view, and holds s
       .evaluate((el) => getComputedStyle(el, '::before').animationDuration),
   ).toBe('1.5s')
 })
+
+declare global {
+  interface Window {
+    /** When the page's picture was shown, and when its pulse began. */
+    skeleton: { started: number; painted: number; pulsed: number }
+  }
+}
+
+/** A page whose file arrives `delay` ms after it is asked for. Both times are
+ *  read in the page, on one clock: the start before the mount, the picture's
+ *  from the attribute's mutation, and the pulse's from its animation's start,
+ *  so a loaded machine's lag between steps cannot move them. */
+async function arrives(page: Page, delay: number, shade: number) {
+  const file = await PDFDocument.create()
+  file.addPage([300, 200]).drawRectangle({
+    x: 0,
+    y: 0,
+    width: 300,
+    height: 200,
+    color: rgb(shade, 0, 0),
+  })
+  const bytes = await file.save()
+  const url = `/arrives-${shade}.pdf`
+  await page.route(`**${url}`, async (route) => {
+    await new Promise((done) => setTimeout(done, delay))
+    await route.fulfill({ body: Buffer.from(bytes) })
+  })
+  await page.evaluate(() => {
+    const at = (window.skeleton = {
+      started: performance.now(),
+      painted: NaN,
+      pulsed: NaN,
+    })
+    document.addEventListener(
+      'animationstart',
+      (event) => {
+        if (event.animationName === 'mc-pdf-pulse' && Number.isNaN(at.pulsed))
+          at.pulsed = performance.now()
+      },
+      true,
+    )
+    const watch = new MutationObserver(() => {
+      if (document.querySelector('.mc-pdf-view[data-painted]')) {
+        at.painted = performance.now()
+        watch.disconnect()
+      }
+    })
+    watch.observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+  })
+  await mount(page, [{ url, sha256: sha256(bytes), page: 1 }], 300)
+  await expect
+    .poll(() => page.evaluate(() => window.skeleton.painted))
+    .toBeGreaterThan(0)
+  return page.evaluate(() => window.skeleton)
+}
+
+test('a page painted inside `--mc-delay-wait` never pulses; one painted 400ms in holds its pulse 500ms, then the surface vanishes over 150ms as the picture fades in', async ({
+  page,
+}) => {
+  // A first page loads pdf.js, so the next one's time is its file's alone.
+  await arrives(page, 0, 0.1)
+  const quick = await arrives(page, 0, 0.2)
+  expect(quick.pulsed).toBeNaN()
+  // Asked for at once, the file arrives at 400ms and is painted soon after;
+  // the pulse began at 300ms and holds until 800ms.
+  const slow = await arrives(page, 400, 0.3)
+  expect(slow.pulsed).toBeGreaterThan(0)
+  expect(slow.painted - slow.started).toBeGreaterThan(780)
+  const view = page.locator('.mc-pdf-view')
+  await expect(view).toHaveAttribute('data-painted', '')
+  expect(
+    await view.evaluate((el) => {
+      const surface = getComputedStyle(el, '::before')
+      const canvas = getComputedStyle(el.querySelector('canvas')!)
+      return [
+        surface.animationName,
+        surface.animationDuration,
+        canvas.animationName,
+        canvas.animationDuration,
+      ]
+    }),
+  ).toEqual(['mc-vanish', '0.15s', 'mc-pdf-in', '0.2s'])
+})
