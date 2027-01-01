@@ -6908,9 +6908,9 @@
   .mc-chat-thread > * {
     flex-shrink: 0;
   }
-  /* An entry that rose in is no scroll anchor: Firefox would carry the
-     thread by the distance it rose. */
-  .mc-chat-thread > .mc-rise {
+  /* An entry that is rising is no scroll anchor: Firefox would carry the
+     thread by the distance it rose. Once risen it anchors the reader. */
+  .mc-chat-thread > .mc-rise:not([data-risen]) {
     overflow-anchor: none;
   }
   .mc-chat-message {

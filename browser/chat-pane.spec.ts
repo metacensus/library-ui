@@ -351,6 +351,85 @@ test('scrolling to the foot by hand removes the pill', async ({ page }) => {
   await expect(pill(page)).toHaveCount(0)
 })
 
+/** Mounts 20 lines that arrive after the thread did, and waits for each to
+ *  finish rising. */
+const arrived = async (page: Page) => {
+  await mount(page, 20)
+  await expect(page.locator('[role=log] .mc-rise')).toHaveCount(20)
+  await expect
+    .poll(() =>
+      page
+        .getByRole('log')
+        .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0)
+  await expect.poll(() => gap(page)).toBeLessThan(2)
+}
+
+/** Grows the thread's third entry by 400px through a stylesheet in the head,
+ *  a change outside anything the thread's mutation observer watches. */
+const growsFromHead = (page: Page) =>
+  page.evaluate(() => {
+    const style = document.createElement('style')
+    style.textContent = '[role=log] > :nth-child(3) { min-height: 400px }'
+    document.head.append(style)
+  })
+
+const frames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  )
+
+test('a following thread stays at its foot when an entry grows through a stylesheet', async ({
+  page,
+}) => {
+  await arrived(page)
+  await page.getByRole('log').evaluate((el) => {
+    const w = window as unknown as { left: number }
+    w.left = 0
+    el.addEventListener('scroll', () => {
+      if (el.scrollHeight - el.scrollTop - el.clientHeight > 24) w.left++
+    })
+  })
+  await growsFromHead(page)
+  await frames(page)
+  expect(await gap(page)).toBeLessThanOrEqual(24)
+  expect(
+    await page.evaluate(() => (window as never as { left: number }).left),
+  ).toBe(0)
+})
+
+test('a thread scrolled up over risen entries keeps the first in view where it was when an earlier entry grows', async ({
+  page,
+}) => {
+  await arrived(page)
+  await scrollToTop(page)
+  const log = page.getByRole('log')
+  await log.evaluate((el) => (el.scrollTop = 1200))
+  await frames(page)
+  const first = () =>
+    log.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const entry = [...el.children].find(
+        (c) => c.getBoundingClientRect().bottom > box.top + 1,
+      )!
+      return [
+        [...el.children].indexOf(entry),
+        entry.getBoundingClientRect().top - box.top,
+      ]
+    })
+  const [index, before] = (await first())!
+  expect(index).toBeGreaterThan(5)
+  await growsFromHead(page)
+  await frames(page)
+  const [same, after] = (await first())!
+  expect(same).toBe(index)
+  expect(Math.abs(after! - before!)).toBeLessThanOrEqual(1)
+})
+
 const LAST = '.mc-chat-agent:last-child'
 
 const grows: Record<string, string> = {

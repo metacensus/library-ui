@@ -63,6 +63,24 @@ function useArrival() {
   useLayoutEffect(() => {
     if (arrives?.(ref.current!)) setRises(true)
   }, [arrives])
+  // Once it has risen, or has no rise to make, it is an anchor again.
+  useEffect(() => {
+    const el = ref.current
+    if (!rises || !el) return
+    const done = (event: Event) => {
+      if (event.target === el) el.setAttribute('data-risen', '')
+    }
+    if (getComputedStyle(el).animationName === 'none') {
+      el.setAttribute('data-risen', '')
+      return
+    }
+    el.addEventListener('animationend', done)
+    el.addEventListener('animationcancel', done)
+    return () => {
+      el.removeEventListener('animationend', done)
+      el.removeEventListener('animationcancel', done)
+    }
+  }, [rises])
   return [ref, rises && 'mc-rise'] as const
 }
 
@@ -166,13 +184,24 @@ export function ChatPane({
     el.scrollTop = following.current ? el.scrollHeight : offset.current
     height.current = el.scrollHeight
     setUnread(false)
-    const observer = new MutationObserver(() => {
+    const grown = () => {
       follow()
       const grew = el.scrollHeight > height.current
       height.current = el.scrollHeight
       // Growth out of the reader's sight, wherever in the thread it came
       // from, is said by the pill.
       if (grew && !following.current) setUnread(true)
+    }
+    // An entry's own growth, as an image or font loading, makes no change
+    // the MutationObserver sees.
+    const entries = new ResizeObserver(grown)
+    const watch = () => {
+      for (const child of el.children) entries.observe(child)
+    }
+    watch()
+    const observer = new MutationObserver(() => {
+      watch()
+      grown()
     })
     observer.observe(el, {
       childList: true,
@@ -188,6 +217,7 @@ export function ChatPane({
     resize.observe(el)
     return () => {
       observer.disconnect()
+      entries.disconnect()
       resize.disconnect()
     }
   }, [isFolded])
