@@ -9,6 +9,7 @@ import { expectAccessible, sideways } from './review-desk'
 import {
   balancedHeadings,
   focusRings,
+  prettyProse,
   proportionalFigures,
   selectableControls,
   uncontainedScrollers,
@@ -111,6 +112,9 @@ for (const [i, path] of pages.entries()) {
       .toEqual([])
     expect
       .soft(await unbreakableText(page), 'long tokens that cannot break')
+      .toEqual([])
+    expect
+      .soft(await prettyProse(page), 'wrapped prose not set to pretty')
       .toEqual([])
 
     expect(await page.title()).toMatch(/^.+ · Sampler$/)

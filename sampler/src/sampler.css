@@ -210,8 +210,8 @@
 }
 
 /* The sampler's own text, outside the library's components a frame holds and
-   outside its Header and Footer, balances its headings and breaks a long
-   token as the library's do. */
+   outside its Header and Footer, balances its headings, breaks a long token
+   and avoids a lone last word in its prose as the library's do. */
 @layer mc {
   :where(
     :is(h1, h2, h3, h4, h5, h6):is(
@@ -237,5 +237,10 @@
       )
   ) {
     overflow-wrap: break-word;
+  }
+  :where(
+    :is(p, li, dd, blockquote, figcaption):not([class*='mc-'], [class*='mc-'] *)
+  ) {
+    text-wrap: pretty;
   }
 }

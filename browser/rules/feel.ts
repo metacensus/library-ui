@@ -354,3 +354,60 @@ export const unbreakableText = (page: Page): Promise<string[]> =>
     },
     [before] as const,
   )
+
+/** Prose that wraps without `pretty`, each with why. */
+const unpretty = [
+  { selector: 'code, pre, samp, kbd', reason: 'the author broke those lines' },
+  { selector: '.mc-pdf-text', reason: "the paper's own breaks" },
+  { selector: 'table', reason: 'a column is sized by its content' },
+  {
+    selector: '[contenteditable]',
+    reason: 'the caret moves as lines re-pair',
+  },
+]
+
+/** Names each `p`, `li`, `dd`, `blockquote` and `figcaption` whose own text
+ *  nodes range over two or more lines and whose `text-wrap-style` is neither
+ *  `pretty` nor `balance`. */
+export const prettyProse = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    ([before, unpretty]) => {
+      const name = (el: Element) =>
+        el.localName +
+        (el.id ? `#${el.id}` : '') +
+        [...el.classList].map((c) => `.${c}`).join('')
+      const out: string[] = []
+      for (const el of document.querySelectorAll(
+        'p, li, dd, blockquote, figcaption',
+      )) {
+        if (
+          el.closest(
+            `${before}, ${unpretty.map((e) => e.selector).join(',')}`,
+          ) ||
+          !el.getClientRects().length
+        )
+          continue
+        const style = getComputedStyle(el).getPropertyValue('text-wrap-style')
+        if (style === 'pretty' || style === 'balance') continue
+        const range = document.createRange()
+        const wraps = [...el.childNodes].some((n) => {
+          if (n.nodeType !== Node.TEXT_NODE || !(n.textContent ?? '').trim())
+            return false
+          range.selectNodeContents(n)
+          return (
+            new Set(
+              [...range.getClientRects()]
+                .filter((r) => r.width > 0)
+                .map((r) => Math.round(r.top)),
+            ).size > 1
+          )
+        })
+        if (wraps)
+          out.push(
+            `${name(el)} < ${el.parentElement?.closest('[class]')?.className ?? ''}`,
+          )
+      }
+      return out
+    },
+    [before, unpretty] as const,
+  )

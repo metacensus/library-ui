@@ -450,7 +450,16 @@
   .mc-comment-thread-body,
   .mc-chat-body,
   .mc-notice,
-  .mc-toast-words {
+  .mc-toast-words,
+  .mc-footer-tagline,
+  .mc-paper-source,
+  .mc-stepper-caption,
+  .mc-compare-legend,
+  .mc-dl dd,
+  .mc-card-body,
+  .mc-section-content,
+  .mc-review-now,
+  .mc-audit-strip {
     text-wrap: pretty;
   }
   /* Two lists set `overflow-wrap`, and a new selector goes in the one its text
