@@ -967,7 +967,7 @@ test('an unpainted page pulses past `--mc-delay-wait` near the view, and holds s
 
 declare global {
   interface Window {
-    /** When the page's picture was shown, and when its pulse began. */
+    /** When the test began, its picture was shown and its pulse began. */
     skeleton: { started: number; painted: number; pulsed: number }
   }
 }
@@ -1024,7 +1024,7 @@ async function arrives(page: Page, delay: number, shade: number) {
   return page.evaluate(() => window.skeleton)
 }
 
-test('a page painted inside `--mc-delay-wait` never pulses; one painted 400ms in holds its pulse 500ms, then the surface vanishes over 150ms as the picture fades in', async ({
+test('a page painted inside `--mc-delay-wait` never pulses; a pulse that began holds 500ms before the picture replaces it', async ({
   page,
 }) => {
   // A first page loads pdf.js, so the next one's time is its file's alone.

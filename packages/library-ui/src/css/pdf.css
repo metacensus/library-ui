@@ -23,8 +23,7 @@
   }
   /* Until its picture is shown, the page is a surface; near the view and past
      `--mc-delay-wait` it pulses as a Skeleton does, still where motion is
-     reduced and on after a key press, and a pulse that started runs its
-     minimum. The surface then vanishes as the picture fades in. */
+     reduced and on after a key press. */
   .mc-pdf-view::before {
     content: '';
     position: absolute;

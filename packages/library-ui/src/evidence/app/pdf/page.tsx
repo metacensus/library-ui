@@ -125,10 +125,8 @@ export function PageView({
   const canvas = useRef<HTMLCanvasElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
-  // The page the canvas holds a picture of, so the frame pulses until the
-  // view's page is painted; a new size of the same page keeps its picture.
-  // A pulse that started is held until its minimum is up before the picture
-  // is shown.
+  // The page the canvas holds a picture of; a new size of the same page keeps
+  // its picture.
   const [painted, setPainted] = useState<PDFPageProxy>()
   const holding = useShownBusy(near && !painted)
   const paintedRef = useRef<PDFPageProxy | undefined>(undefined)
