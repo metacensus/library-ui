@@ -92,7 +92,7 @@ export function Counted() {
  *  so in the hint row. */
 export function Pasted() {
   return (
-    <Field description="Copy the text, then paste it here.">
+    <Field description="Copy the text, then paste it here: “  Smith 2021 ”.">
       <Label>Reference</Label>
       <Input maxLength={8} />
     </Field>

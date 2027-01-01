@@ -23,7 +23,7 @@ export function CopyButton() {
       variant="secondary"
       onClick={() => void navigator.clipboard.writeText(COPY)}
     >
-      Copy “{COPY}” (spaces at both ends)
+      Copy text with spaces at its ends
     </Button>
   )
 }
