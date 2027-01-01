@@ -356,9 +356,13 @@ test('scrolling to the foot by hand removes the pill', async ({ page }) => {
 const arrived = async (page: Page) => {
   await mount(page, 20)
   await expect(page.locator('[role=log] .mc-rise')).toHaveCount(20)
-  await expect(
-    page.locator('[role=log] .mc-rise:not([data-risen])'),
-  ).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page
+        .getByRole('log')
+        .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0)
   await expect.poll(() => gap(page)).toBeLessThan(2)
 }
 
