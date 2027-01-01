@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import {
   balancedHeadings,
@@ -102,6 +103,17 @@ test('a control whose label can be selected is named, and passes once it cannot'
   expect(await selectableControls(page)).toEqual(['div#t < '])
   await mount(page, tab('user-select:none'))
   expect(await selectableControls(page)).toEqual([])
+})
+
+test('a visually hidden control has no label to select, and a visible icon button is walked', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    `<button id="hidden" aria-label="Dismiss" style="position:absolute;width:1px;height:1px;clip:rect(0,0,0,0)"></button>
+<button id="icon" aria-label="Close" style="width:24px;height:24px"></button>`,
+  )
+  expect(await selectableControls(page)).toEqual(['button#icon < '])
 })
 
 test('a lone count in proportional figures is named, and passes once it is tabular', async ({
@@ -227,4 +239,23 @@ test('prose in a before half is left out of the prose walk', async ({
   expect(await prettyProse(page)).toHaveLength(1)
   await mount(page, `<section data-before style="width:120px">${p}</section>`)
   expect(await prettyProse(page)).toEqual([])
+})
+
+test("the sampler's rules leave a portalled library panel to the library", async ({
+  page,
+}) => {
+  await page.addStyleTag({
+    path: fileURLToPath(new URL('../sampler/src/sampler.css', import.meta.url)),
+  })
+  await mount(page, '<main><button id="own">Own</button></main>')
+  await page.evaluate(() => {
+    const panel = document.createElement('div')
+    panel.className = 'mc-popover'
+    panel.innerHTML = '<button id="panel">Panel</button>'
+    document.body.append(panel)
+  })
+  expect((await focusRings(page)).unringed).toEqual([
+    expect.stringMatching(/^button#panel\b.*\(0 rings\)$/),
+  ])
+  expect(await selectableControls(page)).toEqual(['button#panel < mc-popover'])
 })

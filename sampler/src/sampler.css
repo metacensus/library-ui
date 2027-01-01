@@ -4,20 +4,15 @@
 
 @layer mc, sampler;
 
-/* The sampler's own controls, those outside the library components a frame holds and outside the
-   library's Header and Footer, and any it marks
-   `sampler-own`, ring and resist selection as the library's do, at zero
-   specificity in the library's layer: a library rule that styles one wins,
-   and a library component's own miss shows. */
+/* The sampler's own controls, in main and the catalogue nav outside library
+   components, or marked `sampler-own`, ring and resist selection as the
+   library's do, at zero specificity: a library rule that styles one wins, and
+   a library miss shows. */
 @layer mc {
   :where(
     :is(a, summary, button, input, select, textarea, div[tabindex]):is(
-        :not(
-          [class*='mc-'],
-          .example-stage [class*='mc-'] *,
-          .mc-header *,
-          .mc-footer *
-        ),
+        :is(main, .catalogue-nav)
+          *:not([class*='mc-'], .example-stage [class*='mc-'] *),
         .sampler-own
       ):focus-visible
   ) {
@@ -31,12 +26,8 @@
       a[href]:where(nav *),
       label:has(> input:is([type='checkbox'], [type='radio']))
     ):is(
-      :not(
-        [class*='mc-'],
-        .example-stage [class*='mc-'] *,
-        .mc-header *,
-        .mc-footer *
-      ),
+      :is(main, .catalogue-nav)
+        *:not([class*='mc-'], .example-stage [class*='mc-'] *),
       .sampler-own
     )
   ) {
@@ -209,37 +200,32 @@
   }
 }
 
-/* The sampler's own text, outside the library's components a frame holds and
-   outside its Header and Footer, balances its headings, breaks a long token
-   and avoids a lone last word in its prose as the library's do. */
+/* The sampler's own text balances headings, breaks long tokens and avoids a
+   lone last word as the library's do. */
 @layer mc {
   :where(
     :is(h1, h2, h3, h4, h5, h6):is(
-      :not(
-        [class*='mc-'],
-        .example-stage [class*='mc-'] *,
-        .mc-header *,
-        .mc-footer *
-      ),
+      :is(main, .catalogue-nav)
+        *:not([class*='mc-'], .example-stage [class*='mc-'] *),
       .sampler-own
     )
   ) {
     text-wrap: balance;
   }
   :where(
-    body
-      *:not(
-        [class*='mc-'],
-        .example-stage [class*='mc-'] *,
-        .mc-prose *,
-        .mc-header *,
-        .mc-footer *
-      )
+    :is(main, .catalogue-nav)
+      *:not([class*='mc-'], .example-stage [class*='mc-'] *, .mc-prose *),
+    .sampler-own
   ) {
     overflow-wrap: break-word;
   }
   :where(
-    :is(p, li, dd, blockquote, figcaption):not([class*='mc-'], [class*='mc-'] *)
+    :is(main, .catalogue-nav)
+      :is(p, li, dd, blockquote, figcaption):not(
+        [class*='mc-'],
+        .example-stage [class*='mc-'] *,
+        .mc-prose *
+      )
   ) {
     text-wrap: pretty;
   }
