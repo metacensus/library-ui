@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '../ground/cn.js'
+import { useShownBusy } from '../ground/busy.js'
 import { CheckIcon } from '../glyphs/icons/CheckIcon.js'
 import { ProgressIcon } from '../glyphs/icons/ProgressIcon.js'
 import type { LinkProps } from '../ground/link.js'
@@ -32,7 +33,8 @@ type Own = {
 
 /** An action under way: `pending` draws a spinner and `pendingLabel`, and
  *  ignores presses while keeping focus, as `aria-busy` with no `state` does;
- *  `done` draws a check and `doneLabel`.
+ *  `done` draws a check and `doneLabel`; the wait is drawn through
+ *  `useShownBusy`.
  *  Each state swaps in place, the button as wide as its widest state. */
 type Async =
   | { state?: undefined; pendingLabel?: undefined; doneLabel?: undefined }
@@ -127,6 +129,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const said = useId()
+  const shown = useShownBusy(state === 'pending')
   const marked = badges !== undefined && badges.length > 0
   const classes = cn(
     'mc-button',
@@ -169,6 +172,11 @@ export function Button({
     done: <CheckIcon />,
   }
   const words = { idle: children, pending: pendingLabel, done: doneLabel }
+  const drawn = shown
+    ? 'pending'
+    : state === 'pending'
+      ? 'idle'
+      : (state ?? 'idle')
   // The live row over a hidden copy of each state's, so the button keeps the
   // widest one's width.
   const body =
@@ -177,11 +185,11 @@ export function Button({
     ) : (
       <span className="mc-button-body">
         <span className="mc-button-row">
-          <Swap value={state} effect="blur">
-            {glyph(glyphs[state])}
+          <Swap value={drawn} effect="blur">
+            {glyph(glyphs[drawn])}
           </Swap>
-          <Swap value={state} effect="fade">
-            {words[state]}
+          <Swap value={drawn} effect="fade">
+            {words[drawn]}
           </Swap>
           {glyph(iconEnd, true)}
         </span>

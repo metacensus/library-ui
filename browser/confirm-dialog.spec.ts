@@ -157,6 +157,9 @@ test('a confirm whose step runs: pending, the dialog busy; done shows, then it c
   await page.keyboard.press('Escape')
   await page.mouse.click(2, 2)
   await expect(dialog(page)).toBeVisible()
+  // The shown wait draws after 300ms and holds 500ms; settled past that, done
+  // draws for the dialog's whole 600ms.
+  await page.waitForTimeout(800)
   await page.evaluate(() => window.settle(true))
   await expect(confirm).toHaveAccessibleName('Survey closed')
   await expect(dialog(page)).toBeHidden()
