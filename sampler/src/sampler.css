@@ -239,10 +239,7 @@
     overflow-wrap: break-word;
   }
   :where(
-    :is(p, li, dd, blockquote, figcaption):not(
-      [class*='mc-'],
-      [class*='mc-'] *
-    )
+    :is(p, li, dd, blockquote, figcaption):not([class*='mc-'], [class*='mc-'] *)
   ) {
     text-wrap: pretty;
   }
