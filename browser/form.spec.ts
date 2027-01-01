@@ -743,7 +743,7 @@ test.describe('the form pattern', () => {
   test('Enter in a field submits, and a double click sends once', async ({
     page,
   }) => {
-    await pattern(page, 600)
+    await pattern(page, 1200)
     await fill(page)
     await page.getByLabel('Protocol').press('Enter')
     await expect(

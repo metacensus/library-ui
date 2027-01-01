@@ -33,9 +33,8 @@ type Own = {
 
 /** An action under way: `pending` draws a spinner and `pendingLabel`, and
  *  ignores presses while keeping focus, as `aria-busy` with no `state` does;
- *  `done` draws a check and `doneLabel`. The spinner and its words draw once
- *  the wait lasts `--mc-delay-wait`, and once drawn stay at least 500 ms
- *  (`useShownBusy`); `aria-busy` and the ignored press follow `state` at once.
+ *  `done` draws a check and `doneLabel`; the wait is drawn through
+ *  `useShownBusy`.
  *  Each state swaps in place, the button as wide as its widest state. */
 type Async =
   | { state?: undefined; pendingLabel?: undefined; doneLabel?: undefined }
@@ -173,12 +172,11 @@ export function Button({
     done: <CheckIcon />,
   }
   const words = { idle: children, pending: pendingLabel, done: doneLabel }
-  // What is drawn lags `state` through the wait's delay and minimum.
   const drawn = shown
     ? 'pending'
-    : state === 'pending' || state === undefined
+    : state === 'pending'
       ? 'idle'
-      : state
+      : (state ?? 'idle')
   // The live row over a hidden copy of each state's, so the button keeps the
   // widest one's width.
   const body =
