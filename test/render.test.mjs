@@ -24,6 +24,7 @@ import 'react-aria-components/Menu'
 import 'react-aria-components/Table'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { FAMILIES } from '@metacensus/library-ui/families'
+import { longDate } from '@metacensus/library-ui'
 import { FOOTER_COLUMNS, HEADER_LINKS } from '@metacensus/library-ui/site-links'
 
 // A browser global read while rendering throws. React Aria alone, with its
@@ -2167,7 +2168,7 @@ test('a time reads date, time and zone in its zone, or relative to now, its date
   for (const [props, said] of [
     [{}, '2 Dec 2026, 14:05 UTC'],
     [{ timeZone: 'Asia/Tokyo' }, '2 Dec 2026, 23:05 GMT+9'],
-    [{ timeZone: 'America/New_York' }, '2 Dec 2026, 09:05 EST'],
+    [{ timeZone: 'America/New_York' }, '2 Dec 2026, 09:05 GMT-5'],
     [{ now: later(0) }, 'now'],
     [{ now: later(20) }, '20 seconds ago'],
     [{ now: later(3 * 3600) }, '3 hours ago'],
@@ -4998,4 +4999,24 @@ test('an Input server-renders the keyboard hints its type derives', () => {
     renderToString(h(ui.Input, { 'aria-label': 'N' })),
     /autoCapitalize/,
   )
+})
+
+test('a Timeline writes a day the way longDate does, as its day label and in a row', () => {
+  const at = '2025-09-30T14:05:00Z'
+  const events = [
+    {
+      id: 'a',
+      at,
+      actor: { kind: 'person', name: 'A. Example' },
+      act: 'wrote',
+    },
+  ]
+  const said = longDate(new Date(at))
+  assert.equal(said, '30 Sept 2025')
+  const day = text(renderToString(h(ui.Timeline, { events, label: 'History' })))
+  assert.ok(day.startsWith(said), day)
+  const row = text(
+    renderToString(h(ui.Timeline, { events, label: 'History', group: 'none' })),
+  )
+  assert.ok(row.includes(`${said}, 14:05 UTC`), row)
 })
