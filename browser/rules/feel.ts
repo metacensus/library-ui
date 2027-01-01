@@ -287,3 +287,81 @@ export const proportionalFigures = (page: Page): Promise<string[]> =>
     },
     [before, proportional] as const,
   )
+
+/** Headings that set no balanced wrap, each with why. */
+const unbalanced: { selector: string; reason: string }[] = []
+
+/** Names each rendered `h1`–`h6` and `[role=heading]` whose `text-wrap-style`
+ *  is not `balance`. */
+export const balancedHeadings = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    ([before, unbalanced]) => {
+      const name = (el: Element) =>
+        el.localName +
+        (el.id ? `#${el.id}` : '') +
+        [...el.classList].map((c) => `.${c}`).join('')
+      const out: string[] = []
+      for (const el of document.querySelectorAll(
+        'h1, h2, h3, h4, h5, h6, [role=heading]',
+      )) {
+        if (el.closest(before) || !el.getClientRects().length) continue
+        if (
+          unbalanced.length &&
+          el.closest(unbalanced.map((e) => e.selector).join(','))
+        )
+          continue
+        if (
+          getComputedStyle(el).getPropertyValue('text-wrap-style') !== 'balance'
+        )
+          out.push(
+            `${name(el)} < ${el.parentElement?.closest('[class]')?.className ?? ''}`,
+          )
+      }
+      return out
+    },
+    [before, unbalanced] as const,
+  )
+
+/** Names the parent of each text node holding a token of 12 or more characters
+ *  with no space, hyphen or slash, whose `overflow-wrap` is `normal` and
+ *  `word-break` is not `break-all`. A line that is `nowrap` or `pre`, or
+ *  truncated by an ellipsis, keeps its own end. */
+export const unbreakableText = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    ([before]) => {
+      const name = (el: Element) =>
+        el.localName +
+        (el.id ? `#${el.id}` : '') +
+        [...el.classList].map((c) => `.${c}`).join('')
+      const out = new Set<string>()
+      const walker = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_TEXT,
+      )
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const parent = n.parentElement
+        if (
+          !parent ||
+          !(n.textContent ?? '').split(/[\s\-/]+/).some((t) => t.length >= 12)
+        )
+          continue
+        if (
+          parent.closest(`${before}, script, style`) ||
+          !parent.getClientRects().length
+        )
+          continue
+        const c = getComputedStyle(parent)
+        if (c.overflowWrap !== 'normal' || c.wordBreak === 'break-all') continue
+        if (c.whiteSpace === 'nowrap' || c.whiteSpace === 'pre') continue
+        let ellipsis = false
+        for (let a: Element | null = parent; a; a = a.parentElement)
+          if (getComputedStyle(a).textOverflow === 'ellipsis') ellipsis = true
+        if (ellipsis) continue
+        out.add(
+          `${name(parent)} ${JSON.stringify((n.textContent ?? '').trim().slice(0, 20))} < ${parent.closest('[class]')?.className ?? ''}`,
+        )
+      }
+      return [...out]
+    },
+    [before] as const,
+  )

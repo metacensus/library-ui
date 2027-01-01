@@ -421,8 +421,12 @@
   .mc-pdf-badge {
     font-variant-numeric: tabular-nums;
   }
+  /* A heading balances wherever it sits; the titles that are not heading
+     elements are listed below. */
+  :where(h1, h2, h3, h4, h5, h6, [role='heading']) {
+    text-wrap: balance;
+  }
   :is(
-    .mc-page-header-title :is(h1, h2),
     .mc-card-title,
     .mc-dialog-title,
     .mc-view-state-title,
@@ -435,8 +439,7 @@
     .mc-chat-title,
     .mc-key-control-title,
     .mc-footer-heading
-  ),
-  :where(.mc-prose) :where(h2, h3, h4) {
+  ) {
     text-wrap: balance;
   }
   :where(.mc-prose) :where(p, li, blockquote, figcaption),
@@ -449,6 +452,14 @@
   .mc-notice,
   .mc-toast-words {
     text-wrap: pretty;
+  }
+  /* Text breaks at a word's end unless it is too long for its line: the root
+     sets `break-word`. The two lists below set it where a rule needs more, and
+     a new selector goes in the list its text belongs to: the first holds words
+     a reader reads; the second, values, addresses and typed text, which break
+     anywhere. */
+  :root {
+    overflow-wrap: break-word;
   }
   .mc-card-title,
   .mc-table td,
