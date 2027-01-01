@@ -24,8 +24,7 @@ export function useShownBusy(
   { delay, min = HOLD_WAIT }: { delay?: number; min?: number } = {},
 ): boolean {
   const [shown, setShown] = useState(false)
-  // When the shown wait was committed, read after the commit that draws it,
-  // so a slow render never shortens the hold.
+  // Set in an effect, after the commit that draws the wait.
   const drawn = useRef(0)
   useEffect(() => {
     if (shown) drawn.current = performance.now()

@@ -23,8 +23,6 @@ export const rule =
   "OrganizationJsonLd puts the organization's ld+json script in a page's head so search engines read who runs the site; render it once per page, and read the organization module directly for any other use of the facts."
 
 const { people, ...facts } = organization
-// The logo drawn is the shipped mark, which a test keeps identical to the file
-// `logo` names, so the page needs no host outside the sampler.
 ---
 
 <CataloguePage shows={shows} rule={rule}>
