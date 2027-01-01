@@ -74,6 +74,8 @@ const here = Astro.url.pathname.replace(/\/$/, '')
 <style>
   .catalogue-nav {
     padding: 0.75rem 0.5rem;
+    /* A focused link scrolls in with its ring. */
+    scroll-padding: calc(var(--mc-focus-width) + var(--mc-focus-offset));
     border-bottom: 1px solid var(--mc-hairline);
     font-size: var(--mc-text-sm);
   }

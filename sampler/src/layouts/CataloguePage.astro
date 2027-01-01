@@ -494,6 +494,9 @@ const grounds = [
       max-height: calc(100dvh - 2 * var(--mc-space-xl));
       overflow-y: auto;
       overscroll-behavior: contain;
+      /* A focused link scrolls in with its ring. */
+      padding-inline: calc(var(--mc-focus-width) + var(--mc-focus-offset));
+      scroll-padding: calc(var(--mc-focus-width) + var(--mc-focus-offset));
     }
     .catalogue-contents-fold > summary {
       display: none;
