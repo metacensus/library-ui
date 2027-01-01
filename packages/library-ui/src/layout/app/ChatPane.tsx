@@ -117,6 +117,16 @@ export function ChatPane({
   const [saidWorking, setSaidWorking] = useState(working)
   if (working && working !== saidWorking) setSaidWorking(working)
   const isFolded = folded ?? ownFolded
+  // Once the fold has changed, what the change mounts fades in: the class
+  // sits on those elements from their first render, and a first paint has
+  // none.
+  const [seenFolded, setSeenFolded] = useState(isFolded)
+  const [changed, setChanged] = useState(false)
+  if (seenFolded !== isFolded) {
+    setSeenFolded(isFolded)
+    setChanged(true)
+  }
+  const fades = changed ? 'mc-chat-arrives' : undefined
   const headingId = useId()
   const thread = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
@@ -253,6 +263,8 @@ export function ChatPane({
     send()
   }
 
+  // Folded, the thread unmounts, which frees the app's children; the width
+  // lands at once, and the rail button fades in.
   if (isFolded)
     return (
       <section
@@ -264,6 +276,7 @@ export function ChatPane({
           icon={<ChevronRightIcon />}
           label={title}
           aria-expanded={false}
+          className={fades}
           variant="text"
           onClick={() => fold(false)}
         />
@@ -275,7 +288,7 @@ export function ChatPane({
       aria-labelledby={headingId}
       className={cn('mc-chat-pane', className)}
     >
-      <header className="mc-chat-header">
+      <header className={cn('mc-chat-header', fades)}>
         <Heading id={headingId} className="mc-chat-title">
           {title}
         </Heading>
@@ -290,7 +303,7 @@ export function ChatPane({
           onClick={() => fold(true)}
         />
       </header>
-      <div id={bodyId} className="mc-chat-body">
+      <div id={bodyId} className={cn('mc-chat-body', fades)}>
         <div className="mc-chat-scroller">
           <div
             ref={thread}

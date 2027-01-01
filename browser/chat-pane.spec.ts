@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from './shared'
 import { drawn } from './rules/contrast'
-import { expectFadeOnly, slow, stops } from './rules/motion'
+import { expectFadeOnly, expectInstant, slow, stops } from './rules/motion'
 import { focusByKeyboard } from './rules/ring'
 
 const SUGGESTIONS = ['One', 'Two', 'Three', 'Four']
@@ -169,6 +169,31 @@ test('only an entry mounting at the foot rises: earlier history mounting above a
   await expect(rising).toHaveCount(0)
   await thread(['a', 'b', 'c2', 'd', 'e', 'f'])
   await expect(rising).toHaveText(['e', 'f'])
+})
+
+test('a fold and an unfold each fade in what arrives and move nothing, and land at once after a key; the first paint is still', async ({
+  page,
+}) => {
+  const fold = page.getByRole('button', { name: 'Fold Agent' })
+  const parts = page.locator('.mc-chat-header, .mc-chat-body')
+  const arrives = page.locator('.mc-chat-arrives')
+  await expect(arrives).toHaveCount(0)
+  await composer(page).fill('typing')
+  await expect(arrives).toHaveCount(0)
+  await stops(page, async () => {
+    await fold.click()
+    await expectFadeOnly(rail(page))
+    await expect(rail(page)).toHaveClass(/mc-chat-arrives/)
+    await rail(page).click()
+    await expectFadeOnly(parts)
+  })
+  await page.evaluate(() => new Function(window.harness.ui.displayScript)())
+  await fold.focus()
+  await page.keyboard.press('Enter')
+  await expectInstant(rail(page))
+  await rail(page).focus()
+  await page.keyboard.press('Enter')
+  await expectInstant(parts)
 })
 
 test('folding leaves a 48px rail holding focus, and unfolding puts focus in the composer with its draft kept', async ({

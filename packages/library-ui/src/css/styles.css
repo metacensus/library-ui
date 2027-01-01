@@ -6864,10 +6864,16 @@
     color: var(--mc-ink);
     border-inline-end: 1px solid var(--mc-hairline);
   }
+  /* The width lands at once: the work beside the pane reflows with it, and
+     text that rewraps on every frame shakes. What arrives fades in. */
   .mc-chat-pane-folded {
     inline-size: 48px;
     align-items: center;
     padding-block-start: 0.25rem;
+  }
+  .mc-chat-arrives {
+    animation: mc-appear calc(var(--mc-duration-enter) * var(--mc-pace))
+      var(--mc-ease-out);
   }
   .mc-chat-header {
     display: flex;
