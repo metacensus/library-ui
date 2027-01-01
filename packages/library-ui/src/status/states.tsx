@@ -1,6 +1,7 @@
 import {
   useEffect,
   useState,
+  type AnimationEvent,
   type ComponentProps,
   type CSSProperties,
   type HTMLAttributes,
@@ -8,6 +9,7 @@ import {
 } from 'react'
 import { Button } from '../input/Button.js'
 import { Disclosure } from '../input/Disclosure.js'
+import { useShownBusy } from '../ground/busy.js'
 import { cn } from '../ground/cn.js'
 import { Swap } from '../motion/Swap.js'
 import { Notice } from './Notice.js'
@@ -94,9 +96,20 @@ function Skeletons({
   )
 }
 
+/** The bar a held view shows while it refreshes, at the top of the box that
+ *  carries `data-refreshing`: it fades in past `--mc-delay-wait` and out when
+ *  the wait is over, and stands still without movement. `DataTable` draws it
+ *  under its header. */
+export function RefreshBar() {
+  return <div className="mc-refresh-bar" aria-hidden="true" />
+}
+
 type LoadingStateProps = HTMLAttributes<HTMLDivElement> &
   Reserve & {
     label?: ReactNode
+    /** Whether the view is loading; true by default, so a `LoadingState`
+     *  mounted while a load runs, as a route's pending view is, needs none. */
+    loading?: boolean
     /** What is coming: `lines` of text, table `rows`, or `cards`. */
     shape?: 'lines' | 'rows' | 'cards'
     /** How many; 3 by default. */
@@ -107,16 +120,27 @@ type LoadingStateProps = HTMLAttributes<HTMLDivElement> &
     /** Sends the request again: a retry shows beside the slow label. */
     onRetry?: () => void
     retryLabel?: ReactNode
+    /** The view this one stands in for, once there is one: the previous view
+     *  while a refetch runs, or the loaded one. */
+    children?: ReactNode
   }
 
 /** A view while it loads: a skeleton shaped like what is coming, under its
- *  label, pulsing in a wave. It fades in only past `--mc-delay-wait`, so a fast load
- *  never flashes it. Past `slowAfter` the label says the wait is long, with a
- *  retry where one is given. Once mounted, a hidden status region takes the
+ *  label, pulsing in a wave. It fades in only past `--mc-delay-wait`, so a fast
+ *  load never flashes it, and a shown one holds at least 500ms (`useShownBusy`)
+ *  before it gives way. Past `slowAfter` the label says the wait is long, with
+ *  a retry where one is given. Once mounted, a hidden status region takes the
  *  label from the visible one, so it is announced, politely, and read once
- *  either way. */
+ *  either way.
+ *
+ *  Given `children`, it owns the switch from the wait to the view: with no
+ *  view it draws the skeleton; once the view is there and a skeleton was shown,
+ *  the skeleton fades out over the view as it fades in; and while `loading`
+ *  runs over a view it keeps the view, dimmed under a running bar, in a box
+ *  that is `aria-busy`. */
 export function LoadingState({
   label = 'Loading',
+  loading = true,
   shape = 'lines',
   count = 3,
   slowAfter = 8000,
@@ -124,39 +148,101 @@ export function LoadingState({
   onRetry,
   retryLabel = 'Try again',
   reserve,
+  children,
   className,
   style,
   ...props
 }: LoadingStateProps) {
+  const view = children != null && children !== false
+  const first = loading && !view
+  const refreshing = loading && view
+  const holding = useShownBusy(first)
+  const heldRefresh = useShownBusy(refreshing)
   const [mounted, setMounted] = useState(false)
   const [slow, setSlow] = useState(false)
+  // The skeleton leaves, and the view enters, when a shown wait lets go.
+  const [wasHolding, setWasHolding] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [entering, setEntering] = useState(false)
+  if (holding !== wasHolding) {
+    setWasHolding(holding)
+    if (wasHolding && view) {
+      setLeaving(true)
+      setEntering(true)
+    }
+  }
   useEffect(() => setMounted(true), [])
   useEffect(() => {
+    if (!loading) return
     const timer = setTimeout(() => setSlow(true), slowAfter)
-    return () => clearTimeout(timer)
-  }, [slowAfter])
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [loading, slowAfter])
   const said = slow ? slowLabel : label
+  const status = (
+    <div role="status" className="mc-visually-hidden">
+      {mounted && loading && said}
+    </div>
+  )
+  if (!view || holding) {
+    if (!first && !holding) return null
+    return (
+      <div
+        className={cn('mc-view-state mc-loading', className)}
+        data-state="loading"
+        style={reserved(reserve, style)}
+        {...props}
+      >
+        <div className="mc-loading-head">
+          <p className="mc-loading-label" aria-hidden={mounted || undefined}>
+            <Swap value={slow ? 'slow' : 'loading'}>{said}</Swap>
+          </p>
+          {slow && onRetry && (
+            <Button variant="secondary" size="compact" onClick={onRetry}>
+              {retryLabel}
+            </Button>
+          )}
+        </div>
+        {status}
+        <Skeletons shape={shape} count={count} />
+      </div>
+    )
+  }
+  const ended =
+    (set: (on: boolean) => void) => (e: AnimationEvent<HTMLDivElement>) => {
+      if (e.target === e.currentTarget) set(false)
+    }
   return (
     <div
-      className={cn('mc-view-state mc-loading', className)}
-      data-state="loading"
+      className={cn('mc-loading-root', className)}
+      data-refreshing={refreshing || heldRefresh || undefined}
       style={reserved(reserve, style)}
       {...props}
     >
-      <div className="mc-loading-head">
-        <p className="mc-loading-label" aria-hidden={mounted || undefined}>
-          <Swap value={slow ? 'slow' : 'loading'}>{said}</Swap>
-        </p>
-        {slow && onRetry && (
-          <Button variant="secondary" size="compact" onClick={onRetry}>
-            {retryLabel}
-          </Button>
-        )}
+      {status}
+      <div
+        className="mc-loading-view"
+        data-entering={entering || undefined}
+        aria-busy={loading || undefined}
+        onAnimationEnd={ended(setEntering)}
+      >
+        {children}
       </div>
-      <div role="status" className="mc-visually-hidden">
-        {mounted && said}
-      </div>
-      <Skeletons shape={shape} count={count} />
+      {leaving && (
+        <div
+          className="mc-view-state mc-loading mc-loading-leaving"
+          aria-hidden="true"
+          onAnimationEnd={ended(setLeaving)}
+        >
+          <div className="mc-loading-head">
+            <p className="mc-loading-label">{label}</p>
+          </div>
+          <Skeletons shape={shape} count={count} />
+        </div>
+      )}
+      <RefreshBar />
     </div>
   )
 }

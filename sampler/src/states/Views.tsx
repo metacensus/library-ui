@@ -41,6 +41,30 @@ export function Slow() {
   )
 }
 
+/** A LoadingState over a view it keeps while a refetch runs, 2 seconds each
+ *  press: the view dims under a bar, then eases back. */
+export function Refetch() {
+  const [loading, setLoading] = useState(false)
+  const refetch = () => {
+    setLoading(true)
+    setTimeout(() => setLoading(false), 2000)
+  }
+  return (
+    <div style={{ display: 'grid', gap: '1rem' }}>
+      <Button variant="secondary" aria-disabled={loading} onClick={refetch}>
+        Refetch
+      </Button>
+      <LoadingState label="Loading papers" loading={loading}>
+        <ul style={{ margin: 0 }}>
+          <li>Reading habits, 2024</li>
+          <li>Panel attrition</li>
+          <li>Survey mode effects</li>
+        </ul>
+      </LoadingState>
+    </div>
+  )
+}
+
 const VIEWS = ['loading', 'empty', 'error', 'loaded'] as const
 
 /** One view moving between its states, each holding the same block size. */

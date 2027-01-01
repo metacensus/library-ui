@@ -2,14 +2,14 @@
 import { LoadingState } from '@metacensus/library-ui'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
-import { Reserved, Slow } from '../states/Views.tsx'
+import { Refetch, Reserved, Slow } from '../states/Views.tsx'
 
 export const shows = ['LoadingState']
 export const rule =
   'LoadingState holds a block of the page in the shape of what is coming while it loads; once it has loaded and has nothing to show, that is an EmptyState, and when it failed, an ErrorState.'
 ---
 
-<CataloguePage shows={shows} rule={rule} props="label; shape: 'lines' | 'rows' | 'cards'; count; slowAfter; slowLabel; onRetry; retryLabel; reserve">
+<CataloguePage shows={shows} rule={rule} props="label; loading; children; shape: 'lines' | 'rows' | 'cards'; count; slowAfter; slowLabel; onRetry; retryLabel; reserve">
   <Fragment slot="variants">
     <Example id="default" title="Lines, by default">
       <LoadingState />
@@ -27,6 +27,9 @@ export const rule =
   <Fragment slot="states">
     <Example id="slow" title="A long wait, after 3 seconds here, with a retry">
       <Slow client:load />
+    </Example>
+    <Example id="refetch" title="A refetch over its view, which it keeps, dimmed under a bar">
+      <Refetch client:load />
     </Example>
     <Example id="reserved" title="Its block size held from loading to empty, error and content">
       <Reserved client:load />

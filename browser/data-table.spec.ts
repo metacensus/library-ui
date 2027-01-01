@@ -3,6 +3,15 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { runsAxe } from './review-desk'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
+
+declare global {
+  interface Window {
+    /** When a refresh's `data-refreshing` came off. */
+    refreshed: { off: number }
+    /** When the placeholder showed and the rows replaced it. */
+    arrival: { shown: number; rows: number }
+  }
+}
 import { DataTable } from '@metacensus/library-ui'
 import { expectProseLink } from './rules/link'
 import { expectSaidInWords } from './rules/words'
@@ -1377,17 +1386,18 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
 }) => {
   await mount(page, { loading: true })
   await expect(shownRows(page)).toHaveCount(10)
-  await expect(grid(page).locator('tbody')).toHaveClass(
-    /mc-data-table-refreshing/,
+  await expect(page.locator('.mc-data-table-scroll')).toHaveAttribute(
+    'data-refreshing',
+    'true',
   )
-  await expect(page.locator('.mc-data-table-busy')).toHaveCount(1)
+  await expect(page.locator('.mc-refresh-bar')).toHaveCount(1)
   // The bar fades in once the wait has lasted, as the dim does.
-  await expect(page.locator('.mc-data-table-busy')).toHaveCSS(
-    'animation-name',
-    'mc-appear',
+  await expect(page.locator('.mc-refresh-bar')).toHaveCSS(
+    'transition-property',
+    'opacity',
   )
-  await expect(page.locator('.mc-data-table-busy')).toHaveCSS(
-    'animation-delay',
+  await expect(page.locator('.mc-refresh-bar')).toHaveCSS(
+    'transition-delay',
     '0.3s',
   )
   await expect(page.locator('.mc-data-table')).toHaveAttribute(
@@ -1410,11 +1420,11 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
       .locator('tbody tr')
       .first()
       .evaluate((tr) => {
-        const [dim] = tr.getAnimations()
-        dim!.pause()
-        dim!.currentTime = 0
+        const dim = tr.getAnimations().find((a) => a instanceof CSSTransition)!
+        dim.pause()
+        dim.currentTime = 0
         return {
-          delay: dim!.effect!.getComputedTiming().delay,
+          delay: dim.effect!.getComputedTiming().delay,
           opacity: getComputedStyle(tr).opacity,
         }
       })
@@ -1439,10 +1449,10 @@ test('refreshing, the rows stay, dimmed after a wait, under a running bar; a fir
     await mount(page)
     await mount(page, { loading: true })
     await expectFadeOnly(grid(page).locator('tbody tr').first())
-    await expectFadeOnly(page.locator('.mc-data-table-busy'))
+    await expectFadeOnly(page.locator('.mc-refresh-bar'))
   })
   await mount(page, { rows: [], loading: true })
-  await expect(page.locator('.mc-data-table-busy')).toHaveCount(0)
+  await expect(page.locator('.mc-refresh-bar')).toHaveCount(0)
   await expect(grid(page).locator('.mc-loading-row')).toHaveCount(8)
 })
 
@@ -1455,7 +1465,7 @@ test('given total, the filter box is pending while the rows load; in memory, nev
   await mount(page, { rows: rows.slice(0, 10), total: 30 })
   await expect(box.locator('.mc-search-spin')).toHaveCount(0)
   await mount(page, { loading: true })
-  await expect(page.locator('.mc-data-table-busy')).toHaveCount(1)
+  await expect(page.locator('.mc-refresh-bar')).toHaveCount(1)
   // Past the spinner's delay and more, it never shows.
   await page.waitForTimeout(600)
   await expect(box.locator('.mc-search-spin')).toHaveCount(0)
@@ -1469,8 +1479,8 @@ test('a refresh shorter than `--mc-delay-wait` shows neither the dim nor the bar
   // unseen, until it has passed.
   const at = (ms: number) =>
     page.evaluate((ms) => {
-      const bar = document.querySelector('.mc-data-table-busy')!
-      const row = document.querySelector('.mc-data-table-refreshing > tr')!
+      const bar = document.querySelector('.mc-refresh-bar')!
+      const row = document.querySelector('.mc-data-table-body > tr')!
       for (const el of [bar, row])
         for (const a of el.getAnimations()) {
           a.pause()
@@ -1486,8 +1496,74 @@ test('a refresh shorter than `--mc-delay-wait` shows neither the dim nor the bar
   expect(await at(5000)).toEqual({ bar: '1', row: '0.6' })
   // Ended inside the delay, the rows stay whole and the bar goes.
   await mount(page)
-  await expect(page.locator('.mc-data-table-busy')).toHaveCount(0)
+  await expect(page.locator('.mc-data-table-scroll')).not.toHaveAttribute(
+    'data-refreshing',
+  )
   await expect(grid(page).locator('tbody tr').first()).toHaveCSS('opacity', '1')
+})
+
+test('a refresh that was shown holds its dim and bar for 500ms, then eases them back over 150ms', async ({
+  page,
+}) => {
+  await mount(page, { loading: true })
+  const started = await page.evaluate(() => {
+    const box = document.querySelector('.mc-data-table-scroll')!
+    const at = { off: NaN }
+    new MutationObserver(() => {
+      if (!box.hasAttribute('data-refreshing') && Number.isNaN(at.off))
+        at.off = performance.now()
+    }).observe(box, { attributes: true })
+    window.refreshed = at
+    return performance.now()
+  })
+  await page.waitForTimeout(400)
+  await mount(page)
+  // Shown at 300ms, held until 800ms, though the load ended at 400ms.
+  await expect
+    .poll(() => page.evaluate(() => window.refreshed.off))
+    .toBeGreaterThan(0)
+  const { off } = await page.evaluate(() => window.refreshed)
+  expect(off - started).toBeGreaterThan(750)
+  const row = grid(page).locator('tbody tr').first()
+  expect(
+    await row.evaluate((tr) => getComputedStyle(tr).transitionDuration),
+  ).toBe('0.15s')
+  await expect(row).toHaveCSS('opacity', '1')
+})
+
+test('a first load holds its placeholder rows 500ms from when they showed, then the rows stagger in', async ({
+  page,
+}) => {
+  await mount(page, { rows: [], loading: true })
+  await page.evaluate(() => {
+    const seen = { shown: NaN, rows: NaN }
+    const frame = () => {
+      const holder = document.querySelector('tbody .mc-loading')
+      if (
+        holder &&
+        Number.isNaN(seen.shown) &&
+        Number(getComputedStyle(holder).opacity) > 0
+      )
+        seen.shown = performance.now()
+      if (
+        !holder &&
+        Number.isNaN(seen.rows) &&
+        document.querySelector('tbody tr td')
+      )
+        seen.rows = performance.now()
+      requestAnimationFrame(frame)
+    }
+    frame()
+    window.arrival = seen
+  })
+  await page.waitForTimeout(400)
+  await mount(page)
+  await expect
+    .poll(() => page.evaluate(() => window.arrival.rows))
+    .toBeGreaterThan(0)
+  const { shown, rows } = await page.evaluate(() => window.arrival)
+  expect(rows - shown).toBeGreaterThan(480)
+  await expect(shownRows(page)).toHaveCount(10)
 })
 
 test('an error with no rows fills the body with its retry; with rows, a notice over them says they are as last loaded, the toolbar still works', async ({
