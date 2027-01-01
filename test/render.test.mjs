@@ -4987,3 +4987,15 @@ test("NotFound's home link takes homeLinkProps and keeps its href and class", ()
   assert.match(html, /<a [^>]*class="mc-button mc-button-primary"/)
   assert.doesNotMatch(html, /<div[^>]*data-router/)
 })
+
+test('an Input server-renders the keyboard hints its type derives', () => {
+  const html = renderToString(h(ui.Input, { type: 'email', 'aria-label': 'E' }))
+  assert.match(html, /autoCapitalize="none"/)
+  assert.match(html, /autoCorrect="off"/)
+  assert.match(html, /spellCheck="false"/)
+  assert.match(html, /inputMode="email"/)
+  assert.doesNotMatch(
+    renderToString(h(ui.Input, { 'aria-label': 'N' })),
+    /autoCapitalize/,
+  )
+})

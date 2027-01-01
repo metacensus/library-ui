@@ -1,6 +1,7 @@
 ---
 import Example from '../components/Example.astro'
-import { Disabled, Plain } from '../forms/Kit.tsx'
+import { CopyButton } from '../forms/Typing.tsx'
+import { Disabled, Pasted, Plain } from '../forms/Kit.tsx'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
 export const shows = ['Input']
@@ -15,6 +16,10 @@ export const rule =
     </Example>
   </Fragment>
   <Fragment slot="states">
+    <Example id="pasted" title="Pasted: trimmed, and cut at maxLength">
+      <CopyButton client:load />
+      <Pasted client:load />
+    </Example>
     <Example id="disabled" title="Disabled">
       <Disabled />
     </Example>
