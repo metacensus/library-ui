@@ -44,7 +44,7 @@ const sides = [
     <div class="pairs">
       {
         sides.map(({ key, name }) => (
-          <div class={key}>
+          <div class={key} data-before={key === 'before' || undefined}>
             <h3>{name}</h3>
             <nav class="mc-tab-links" aria-label={`${name} tab links`}>
               {tabs.map((t, i) => (
@@ -90,7 +90,7 @@ const sides = [
     <div class="pairs">
       {
         sides.map(({ key, name }) => (
-          <div class={key}>
+          <div class={key} data-before={key === 'before' || undefined}>
             <h3>{name}</h3>
             <div class="mc-chat-thread pane" tabindex="0" role="region" aria-label={`${name} chat thread`}>
               {words.map((w) => <p>{w}</p>)}

@@ -33,6 +33,7 @@
   main .row > figure {
     max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
   .grid {
     display: grid;
@@ -66,6 +67,7 @@
   }
   pre.sampler {
     overflow: auto;
+    overscroll-behavior-x: contain;
     padding: 0.75rem;
     background: var(--mc-surface);
     border-radius: var(--mc-radius);
@@ -73,12 +75,14 @@
   }
   main .wide {
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
   main table.sampler,
   main .ground {
     display: block;
     max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
 
   /* An example: its bar on the surface, its stage on the true ground below,
@@ -140,6 +144,7 @@
   }
   .example-wide {
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
   .example-wide[data-more] {
     mask-image: linear-gradient(to left, transparent, black 3rem);

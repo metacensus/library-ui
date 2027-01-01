@@ -28,7 +28,7 @@ const pairs = [
   <div class="feel-grid">
     {
       pairs.map(([label, kind]) => (
-        <section class={`feel-col ${kind}`} aria-label={label}>
+        <section class={`feel-col ${kind}`} aria-label={label} data-before={kind === 'before' || undefined}>
           <h2>{label}</h2>
 
           <h3>Tabular figures</h3>
