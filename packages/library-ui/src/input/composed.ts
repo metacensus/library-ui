@@ -73,7 +73,11 @@ export function useComposedText(report: (text: string) => void) {
   }
   const stop = () => {
     drop()
-    Object.assign(run.current, { composing: false, held: false, process: false })
+    Object.assign(run.current, {
+      composing: false,
+      held: false,
+      process: false,
+    })
     setLive(null)
   }
   useEffect(() => () => clearTimeout(run.current.timer), [])
