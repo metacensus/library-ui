@@ -7,6 +7,7 @@ import {
   organizationJsonLd,
   organizationJsonLdScript,
 } from '@metacensus/library-ui/organization'
+import mark from '@metacensus/library-ui/marks/mark.svg?url'
 import Example from '../components/Example.astro'
 import CataloguePage from '../layouts/CataloguePage.astro'
 
@@ -22,6 +23,8 @@ export const rule =
   "OrganizationJsonLd puts the organization's ld+json script in a page's head so search engines read who runs the site; render it once per page, and read the organization module directly for any other use of the facts."
 
 const { people, ...facts } = organization
+// The logo drawn is the shipped mark, which a test keeps identical to the file
+// `logo` names, so the page needs no host outside the sampler.
 ---
 
 <CataloguePage shows={shows} rule={rule}>
@@ -43,7 +46,7 @@ const { people, ...facts } = organization
             <>
               <dt><code>{key}</code></dt>
               <dd>
-                {key === 'logo' ? <img src={value} alt="" height="32" /> : null}
+                {key === 'logo' ? <img src={mark} alt="" height="32" /> : null}
                 {value}
               </dd>
             </>
