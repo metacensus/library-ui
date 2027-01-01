@@ -1476,6 +1476,8 @@ test('a refresh shorter than `--mc-delay-wait` shows neither the dim nor the bar
 }) => {
   // Each wait is held at its start the moment it runs, before a loaded
   // machine's lag between steps can play it out: only the waits carry a delay.
+  // The listener stays for the page's life; it pauses only delayed transitions,
+  // and no later step starts one.
   await page.evaluate(() =>
     document.addEventListener(
       'transitionrun',

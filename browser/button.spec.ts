@@ -704,20 +704,29 @@ test.describe('state', () => {
         const live = () => button().querySelector('.mc-button-row')!.textContent
         await at('idle')
         await at('pending')
+        const started = performance.now()
         const during = {
           busy: button().getAttribute('aria-busy'),
           disabled: button().getAttribute('aria-disabled'),
         }
         await wait(ms)
         const before = live()
+        const late = performance.now() - started
         ;(button() as HTMLElement).click()
         await at('done')
         const after = live()
-        // The swap ends when the page shows the done words alone, however
-        // late a loaded machine runs it.
-        const end = performance.now() + 5000
-        while (live() !== 'Sent' && performance.now() < end) await wait(20)
-        return { during, before, after, settled: live() }
+        // The swap ends when the page shows the done words alone.
+        const pressed = performance.now()
+        while (live() !== 'Sent' && performance.now() - pressed < 5000)
+          await wait(20)
+        return {
+          during,
+          before,
+          after,
+          late,
+          settled: live(),
+          took: performance.now() - pressed,
+        }
       }, ms)
     const quick = await run(50)
     expect(quick.during).toEqual({ busy: 'true', disabled: 'true' })
@@ -726,7 +735,13 @@ test.describe('state', () => {
     expect(quick.after).toContain('Sent')
     expect(quick.after).not.toContain('Sending')
     expect(await page.evaluate(() => window.calls)).toEqual([])
-    const slow = await run(450)
+    // The pending words hold until 500ms after they are drawn, at about 800ms;
+    // a run whose timer came later than that read past the hold, and is run
+    // again.
+    let slow = await run(450)
+    for (let tries = 1; slow.late >= 700 && tries < 3; tries++)
+      slow = await run(450)
+    expect(slow.late).toBeLessThan(700)
     expect(slow.during).toEqual({ busy: 'true', disabled: 'true' })
     // Shown past the delay, the pending words stay until the minimum is up.
     for (const words of [slow.before, slow.after]) {
@@ -734,6 +749,8 @@ test.describe('state', () => {
       expect(words).not.toContain('Sent')
     }
     expect(slow.settled).toBe('Sent')
+    // The words leave soon after the hold: well under the poll's bound.
+    expect(slow.took).toBeLessThan(2500)
     expect(await page.evaluate(() => window.calls)).toEqual([])
   })
 
